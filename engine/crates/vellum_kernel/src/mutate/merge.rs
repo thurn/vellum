@@ -66,6 +66,7 @@ impl<L: Layout> State<L> {
         };
         self.move_object(sink, card.slot(), Zone::Merged, Place::Top)?;
         self.remember(card.slot(), Memo::PartOf(onto.slot()))?;
+        self.remember_mutated(onto.slot())?;
         // Over a face-down permanent, the merged permanent is face up and every player sees
         // it, but its face-down card stays hidden from those who didn't know it (see [CR 731.2e]):
         // "If a merged permanent contains face-up and face-down components, the permanent's

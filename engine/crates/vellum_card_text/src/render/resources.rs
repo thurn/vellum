@@ -181,6 +181,7 @@ impl Ctx {
             | Amount::OfEach(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
@@ -262,6 +263,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
@@ -402,6 +404,7 @@ impl Ctx {
                         | Amount::Power(_)
                         | Amount::Toughness(_)
                         | Amount::Devoured(_)
+                        | Amount::TimesMutated(_)
                         | Amount::Divided { .. }
                         | Amount::PlayersAttacked
                         | Amount::UnspentMana(_)
@@ -695,6 +698,7 @@ impl Ctx {
                 | Amount::Power(_)
                 | Amount::Toughness(_)
                 | Amount::Devoured(_)
+                | Amount::TimesMutated(_)
                 | Amount::Divided { .. }
                 | Amount::PlayersAttacked
                 | Amount::UnspentMana(_)
@@ -786,6 +790,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)

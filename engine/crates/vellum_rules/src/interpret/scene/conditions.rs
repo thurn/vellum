@@ -112,6 +112,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Did | Condition::DidEach | Condition::WonFlip | Condition::WonClash => {
                 self.registers.outcome.did
             }
+            Condition::CycledThisNameAtLeast(n) => {
+                let of = &self.subject.of;
+                self.s.times_cycled(self.t, of.controller.seat(), of.card) >= n
+            }
             Condition::RolledAtLeast(n) => self.subject.info.amount.to_i64() >= i64::from(n),
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).

@@ -262,6 +262,7 @@ impl Ctx {
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::TimesMutated(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::UnspentMana(_)

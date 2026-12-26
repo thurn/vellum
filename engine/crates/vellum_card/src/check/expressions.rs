@@ -126,6 +126,7 @@ impl Scope<'_> {
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
             Amount::Devoured(_)
+            | Amount::TimesMutated(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
@@ -477,6 +478,7 @@ impl Scope<'_> {
                 both(self.kept(objects), self.objects(objects))
             }
             Amount::BasePower(objects @ Objects::Each)
+            | Amount::TimesMutated(objects @ Objects::This)
             | Amount::TotalToxic(objects @ Objects::All { .. }) => self.objects(objects),
             Amount::TotalToxic(_) => Err(Malformed::NotYet(
                 "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",
@@ -496,6 +498,9 @@ impl Scope<'_> {
             }
             Amount::AttacksThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::AttacksThisTurn outside what a static ability changes of each permanent",
+            )),
+            Amount::TimesMutated(_) => Err(Malformed::NotYet(
+                "Amount::TimesMutated of anything but Objects::This",
             )),
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             // `instruction.rs` checks the one place it is legal, as it does the next.

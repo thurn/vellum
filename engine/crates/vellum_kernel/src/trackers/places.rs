@@ -138,6 +138,9 @@ pub struct Tallies {
     /// What the cards of the game ask about the objects a permanent met this turn
     /// ([`Tallies::met`]).
     met: Vec<Met>,
+    /// The cards that ask how often a player cycled a card with their name this game
+    /// ([`Tallies::cycled`]).
+    cycled: Vec<usize>,
     /// Whether some card asks what left the battlefield or went to a graveyard this turn
     /// ([`Tallies::notes_departures`]).
     departures: bool,
@@ -172,6 +175,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) crewer: Vec<&'static Filter>,
     /// The kinds of object that damaged a permanent or were in a block with it.
     pub(crate) met: Vec<Met>,
+    /// The cards that ask how often a player cycled a card with their name, by their place in the
+    /// game's table.
+    pub(crate) cycled: Vec<usize>,
     /// The moves between zones that tallies count, at most [`MOVE_PLACES`].
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
@@ -218,6 +224,7 @@ impl Tallies {
         sacrifice_filters: Vec::new(),
         crewer_filters: Vec::new(),
         met: Vec::new(),
+        cycled: Vec::new(),
         departures: false,
         ranks_entries: false,
         first_casts: false,
@@ -251,6 +258,7 @@ impl Tallies {
         tallies.sacrifice_filters = history.sacrifice;
         tallies.crewer_filters = history.crewer;
         tallies.met = history.met;
+        tallies.cycled = history.cycled;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -372,7 +380,7 @@ impl Tallies {
 
     /// The kinds of event that the game must raise for its counts, whether or not any card
     /// triggers on one: the acts of bending, and counters put on a permanent, for a card that asks
-    /// for them later in the turn.
+    /// for them later in the turn, and cycling, for a card that asks for it later in the game.
     pub(crate) fn listens(&self) -> Listens {
         let kept = |count| self.place(count, Span::ThisTurn).is_some();
         let mut listens = Listens::NONE;
@@ -384,6 +392,9 @@ impl Tallies {
             || kept(Count::PlusOnePutOnCreatures)
         {
             listens |= Listens::event(EventKind::CountersPut);
+        }
+        if !self.cycled.is_empty() {
+            listens |= Listens::event(EventKind::Cycled);
         }
         listens
     }
@@ -462,6 +473,14 @@ impl Tallies {
     #[inline]
     pub fn moves(&self) -> &[(ZoneMoves, u8)] {
         &self.moves
+    }
+
+    /// The cards of the game that ask how often a player cycled a card with their name
+    /// (`vellum_card`'s `Condition::CycledThisNameAtLeast`), by their place in the table. The
+    /// place of one in this list finds its count ([`State::times_cycled`]).
+    #[inline]
+    pub(crate) fn cycled(&self) -> &[usize] {
+        &self.cycled
     }
 
     /// Each kind of counter whose removals from permanents a card counts
@@ -585,6 +604,12 @@ impl GameTable {
     /// the rules that write a count before any card reads it. Call it before the game begins.
     pub fn read_tallies(&mut self, reads: &[(Count, Span)]) {
         self.tallies.read(reads);
+    }
+
+    /// Counts the cycles of these cards, as a game whose cards ask would, for tests.
+    #[cfg(test)]
+    pub(crate) fn ask_cycles(&mut self, cards: &[usize]) {
+        self.tallies.cycled = cards.to_vec();
     }
 }
 

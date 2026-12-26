@@ -22,7 +22,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Attacks(_, x)
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
-            | Memo::Devoured(x) => !x.is_zero(),
+            | Memo::Devoured(x)
+            | Memo::Mutated(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::PhyrexianLife(symbols) => symbols != 0,
@@ -276,6 +277,7 @@ impl<L: Layout> Memo<L> {
             Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
             Memo::Kicked(times) => Memo::Kicked(number(times)),
             Memo::Devoured(count) => Memo::Devoured(number(count)),
+            Memo::Mutated(times) => Memo::Mutated(number(times)),
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability.relayout()),
             Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },

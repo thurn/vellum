@@ -38,6 +38,7 @@ mod graveyard_targets;
 pub(crate) mod groups;
 mod hexproof;
 mod legends;
+mod lethal;
 mod locks;
 mod makers;
 mod named;
@@ -67,6 +68,8 @@ pub(crate) use graveyard_targets::targetable_in_graveyards;
 pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
+pub(crate) use lethal::judged_by_power;
+pub use lethal::lethal_total;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{
     each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,

@@ -322,6 +322,7 @@ pub use continuous::ability_cost::loyalty_added;
 pub use continuous::combat_rules::{CombatBans, combat_bans_from_effects, defender_stops};
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
+pub use continuous::rule_change::lethal_total;
 pub use continuous::rule_change::stations_with_toughness;
 pub use continuous::rule_change::ward_never_triggers;
 pub use continuous::rule_change::{

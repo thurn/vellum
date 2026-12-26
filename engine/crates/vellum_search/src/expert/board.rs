@@ -23,7 +23,8 @@ impl<L: Layout> Expert<'_, L> {
         let (power, toughness) = (f.power.unwrap_or(0), f.toughness.unwrap_or(0));
         attackers.iter().any(|&a| {
             let d = self.obs().derived(a);
-            let left = d.toughness.quantity_i64() - self.obs().object(a).damage().quantity_i64();
+            let total = vellum_engine::lethal_total(self.obs().shown(), self.p.t, a, d.toughness);
+            let left = total - self.obs().object(a).damage().quantity_i64();
             self.value(a) >= 20
                 && (i64::from(power) >= left || d.power.quantity_i64() < i64::from(toughness))
         })

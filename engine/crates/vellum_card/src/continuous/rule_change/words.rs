@@ -2,8 +2,8 @@
 
 use super::spell_cost::cost_words;
 use super::{
-    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PermanentRule, PlayerRules,
-    RuleChange, SpellCost, When,
+    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PlayerRules, RuleChange,
+    SpellCost, When,
 };
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
@@ -775,39 +775,7 @@ impl RuleChange {
                 "with permanents whose entering causes some abilities not to trigger".to_owned()
             }
             (Governed::GetCounters(kind), _) => format!("unable to get {} counters", kind.name()),
-            (
-                Governed::OfPermanents {
-                    rule: PermanentRule::ActivateAsThoughHasty,
-                    ..
-                },
-                _,
-            ) => "activating abilities of creatures as though they had haste".to_owned(),
-            (
-                Governed::OfPermanents {
-                    rule: PermanentRule::AttackedByAtMost(limit),
-                    ..
-                },
-                _,
-            ) => {
-                format!("with planeswalkers that at most {limit} creatures can attack each combat")
-            }
-            (
-                Governed::OfPermanents {
-                    rule: PermanentRule::ActivateLoyaltyTwice,
-                    ..
-                },
-                _,
-            ) => "with loyalty abilities they may activate twice each turn".to_owned(),
-            (
-                Governed::OfPermanents {
-                    rule: PermanentRule::CantGetCounters(kind),
-                    ..
-                },
-                _,
-            ) => format!(
-                "with permanents that can't have {} counters put on them",
-                kind.name()
-            ),
+            (Governed::OfPermanents { rule, .. }, _) => rule.words(),
             (
                 Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }

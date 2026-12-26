@@ -215,6 +215,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
@@ -657,6 +658,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }

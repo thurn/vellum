@@ -113,7 +113,7 @@ pub(super) fn spill<L: Layout>(
                 continue;
             }
             let deathtouch = has(s, source, Keywords::DEATHTOUCH);
-            needed = needed.max(lethal_damage(s, walker, deathtouch).to_i64());
+            needed = needed.max(lethal_damage(s, t, walker, deathtouch).to_i64());
         }
         // A share is what each creature of a stack of tokens assigns.
         let creatures = |a: &Assignment<L>| i64::try_from(a.source_mult.get()).unwrap_or(i64::MAX);

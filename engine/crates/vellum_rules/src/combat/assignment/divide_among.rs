@@ -35,6 +35,7 @@ type Shares<L> = <L as Layout>::Queue<(<L as Layout>::Slot, <L as Layout>::Count
 /// [CR 702.19d]: https://yawgatog.com/resources/magic-rules/#R70219d
 pub(super) fn divide_among<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     recipients: Bitboard<L::Slot>,
     mut left: L::Count,
     trample: bool,
@@ -49,7 +50,7 @@ pub(super) fn divide_among<L: Layout>(
             .filter(move |&b| set.contains(b))
     };
     for b in entered(killed) {
-        let n = lethal_damage(s, b, deathtouch).min(left);
+        let n = lethal_damage(s, t, b, deathtouch).min(left);
         left -= n;
         out.push_bounded((b, n));
     }
@@ -61,7 +62,7 @@ pub(super) fn divide_among<L: Layout>(
         return (out, L::Count::ZERO);
     }
     for b in entered(recipients & !killed) {
-        let n = (lethal_damage(s, b, deathtouch) - L::Count::ONE).min(left);
+        let n = (lethal_damage(s, t, b, deathtouch) - L::Count::ONE).min(left);
         left -= n;
         if !n.is_zero() {
             out.push_bounded((b, n));
@@ -87,6 +88,7 @@ pub fn combat_damage_shares<L: Layout>(
     let recipients = recipients(s, source);
     let (shares, _) = divide_among(
         s,
+        t,
         recipients,
         assigned(s, t, source),
         tramples(s, t, source),

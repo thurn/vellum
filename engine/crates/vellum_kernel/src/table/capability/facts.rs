@@ -345,7 +345,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Amount::Power(Objects::This)
             | Amount::Toughness(Objects::This)
             | Amount::Counters(Objects::This, _)
-            | Amount::AllCounters(Objects::This),
+            | Amount::AllCounters(Objects::This)
+            | Amount::TimesMutated(_),
         ) => Capability::ReadsSourceStats.bit(),
         Node::Filter(
             Filter::Stat {
@@ -585,6 +586,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
     }
     let mut found = HistoryFilters {
         as_cast: questions_as_cast(defs)?,
+        cycled: super::turn_facts::asking_cycles(defs),
         ..HistoryFilters::default()
     };
     for def in defs {

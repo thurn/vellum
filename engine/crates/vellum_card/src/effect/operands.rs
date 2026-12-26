@@ -611,6 +611,9 @@ impl Effect {
                     amount: below.as_ref(),
                     ..Operands::of_players(player).filter(Some(filter))
                 },
+                super::ExileMatch::Cards { filter, count } => {
+                    (Operands::of_players(player).amount(count)).filter(Some(filter))
+                }
                 super::ExileMatch::SharesTypeWithTriggeringSpell
                 | super::ExileMatch::TotalManaValue(_) => Operands::of_players(player),
             },

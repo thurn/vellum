@@ -598,6 +598,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)

@@ -764,6 +764,20 @@ fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, U
                 Err(Unchecked::Filter)
             }
         }
+        // "Creatures you control": read as damage is compared with what is lethal.
+        (
+            PermanentRule::LethalDamageByPower,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::LethalByPower)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
@@ -799,6 +813,7 @@ fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, U
             PermanentRule::ActivateAsThoughHasty
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
+            | PermanentRule::LethalDamageByPower
             | PermanentRule::CantGetCounters(_),
             _,
         ) => Err(Unchecked::Rule),

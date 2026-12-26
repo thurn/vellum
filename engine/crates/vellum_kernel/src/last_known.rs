@@ -26,10 +26,12 @@ mod cast;
 mod departing;
 mod flags;
 mod gift;
+mod helped;
 mod standing;
 
 pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
+pub use helped::Helped;
 pub use standing::Standing;
 
 use vellum_card::Keywords;
@@ -38,7 +40,7 @@ use crate::bitboard::Bitboard;
 use crate::counters::KnownCounters;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
-use crate::layout::{Layout, Number, Queue, Small};
+use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
 use crate::object::{Derived, ObjectRef};
 use crate::player_set::PlayerSet;
 use crate::query::Copiable;
@@ -64,8 +66,9 @@ pub struct LastKnown<L: Layout = Small> {
     pub counters: KnownCounters<L>,
     /// Whether it was a token, was saddled, was cast, and the rest of [`KnownFlags`].
     pub flags: KnownFlags,
-    /// How many creatures had crewed it that turn ([`State::crewers`]).
-    pub crewers: u8,
+    /// How many creatures had crewed it that turn ([`State::crewers`]), and how many times it had
+    /// mutated ([`State::times_mutated`]).
+    pub helped: Helped<L>,
     /// The kinds of creature that had crewed it that turn ([`State::crewer_kinds`]).
     pub crewer_kinds: L::Count,
     /// How much damage it had been dealt that turn ([`State::damage_taken`]), in a game with a
@@ -153,8 +156,8 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         self.copiable.hash(h);
         self.attached_to().hash(h);
         // Hashed only when a creature crewed it, so any other row hashes as it did before.
-        if self.crewers != 0 {
-            self.crewers.hash(h);
+        if self.helped.crewers() != 0 {
+            self.helped.crewers().hash(h);
         }
         // Hashed only when a card asked and the answer was yes, for the same reason.
         if !self.crewer_kinds.is_zero() {
@@ -162,6 +165,11 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         }
         if !self.damage_taken.is_zero() {
             self.damage_taken.hash(h);
+        }
+        // Tagged, so that it is not taken for the damage above.
+        if self.helped.times_mutated() != 0 {
+            1u8.hash(h);
+            self.helped.times_mutated().hash(h);
         }
     }
 }
@@ -202,7 +210,7 @@ impl<L: Layout> LastKnown<L> {
         self.derived == other.derived
             && self.counters == other.counters
             && self.flags == other.flags
-            && self.crewers == other.crewers
+            && self.helped == other.helped
             && self.crewer_kinds == other.crewer_kinds
             && self.damage_taken == other.damage_taken
             && self.standing == other.standing
@@ -381,7 +389,7 @@ impl<L: Layout> State<L> {
             derived,
             counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
-            crewers: self.crewers(slot),
+            helped: Helped::new(self.crewers(slot), self.times_mutated(slot).to_u64())?,
             crewer_kinds: self.crewer_kinds(slot),
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),

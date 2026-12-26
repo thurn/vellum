@@ -163,6 +163,7 @@ pub mod mounted;
 pub mod moved_and_equipped;
 pub mod moved_and_noted;
 pub mod multiplayer;
+pub mod mutations_and_cycles;
 mod named_groups;
 pub mod names_and_origins;
 mod no_abilities;
@@ -451,6 +452,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     moved_and_equipped::BY_CARD,
     multiplayer::BY_CARD,
     named_groups::BY_CARD,
+    mutations_and_cycles::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
     toxic::BY_CARD,

@@ -377,6 +377,15 @@ pub enum Amount {
     ///
     /// [CR 702.82b]: https://yawgatog.com/resources/magic-rules/#R70282b
     Devoured(Objects),
+    /// "The number of times this creature has mutated": how many mutating creature spells have
+    /// merged with the permanent, over or under it ([CR 702.140c]). The merged permanent is the
+    /// object it was, so becoming a copy of something keeps the number, and a token that is a copy
+    /// of it has none. Of [`Objects::This`] alone, which is read as it last existed once it has
+    /// left (see CR 608.2h). Porcuparrot and Insatiable Hemophage. A "whenever this creature
+    /// mutates" trigger carries the number too, for [`crate::TargetSpec::up_to_carried`].
+    ///
+    /// [CR 702.140c]: https://yawgatog.com/resources/magic-rules/#R702140c
+    TimesMutated(Objects),
     /// The fewest any of the players has of an amount, the mirror of [`Amount::Most`]: the
     /// amount is read for each of them in your place. Shelldock Isle's "if a library has
     /// twenty or fewer cards in it" holds the smallest library against twenty, and
@@ -674,6 +683,7 @@ impl Amount {
             | Amount::ManaSpentFromType { objects, .. }
             | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
+            | Amount::TimesMutated(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
@@ -759,6 +769,7 @@ impl Amount {
             | Amount::ManaSpentFromType { objects, .. }
             | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
+            | Amount::TimesMutated(objects)
             | Amount::ExcessDamage(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)

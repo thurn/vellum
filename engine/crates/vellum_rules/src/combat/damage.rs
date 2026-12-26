@@ -530,7 +530,8 @@ fn mark_stacked_blocker_damage<L: Layout>(
         1_u64
     } else {
         let s = game.state();
-        let left = s.derived(slot).toughness.to_i64() - s.object(slot).damage().to_i64();
+        let total = rule_change::lethal_total(s, game.table, slot, s.derived(slot).toughness);
+        let left = total - s.object(slot).damage().to_i64();
         u64::try_from(left.max(1)).expect("at least 1")
     };
     let total = amount.to_u64();

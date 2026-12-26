@@ -531,8 +531,10 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Mutated = classified else {
                 return Ok(None);
             };
+            // It carries how often the creature has mutated, for "up to X target creatures": the
+            // number of targets is settled as they are chosen (see CR 601.2c).
             (whose(controller) && subject.matches(object, words))
-                .then(|| info(Some(object), controller, L::Count::ZERO))
+                .then(|| info(Some(object), controller, s.times_mutated(object.slot)))
         }
         MatchedEvent::Blocked {
             attacker,

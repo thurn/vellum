@@ -260,6 +260,11 @@ fn player_condition_parts(
                 )
             })
             .collect(),
+        Condition::CycledThisNameAtLeast(n) => [n.checked_sub(1), n.checked_add(1)]
+            .into_iter()
+            .flatten()
+            .map(|n| (format!("{n} or more"), Condition::CycledThisNameAtLeast(n)))
+            .collect(),
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
         }

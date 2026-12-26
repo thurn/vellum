@@ -504,6 +504,10 @@ pub enum RuleKind {
     /// counters (see CR 606.4). Asked of each permanent that says it, since two of them add up, as
     /// a loyalty ability is offered and as it is paid for.
     LoyaltyCost,
+    /// The damage that is lethal to the creatures a filter accepts is their power rather than their
+    /// toughness (see CR 704.5g). Asked of the permanents that say it, wherever damage is compared
+    /// with what is lethal.
+    LethalByPower,
 }
 
 impl RuleKind {
@@ -511,5 +515,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::LoyaltyCost as usize + 1;
+    pub(super) const COUNT: usize = Self::LethalByPower as usize + 1;
 }

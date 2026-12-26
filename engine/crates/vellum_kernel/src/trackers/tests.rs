@@ -507,3 +507,26 @@ fn the_turn_clears_turn_flags_and_colors_cast_but_keeps_game_spells_cast() {
     let large: Trackers<Large> = trackers.relayout();
     assert_eq!(large.game_spells_cast[..2], [0, 1]);
 }
+
+/// [`Small`] keeps the cycles of two cards that ask, up to the most a card can ask for, and a third
+/// card's fit only [`Large`], from which there is then no way back.
+#[test]
+fn the_cycles_of_a_third_card_need_large() {
+    let (mut t, mut s) = counting(false);
+    t.ask_cycles(&[0, 1, 2]);
+    let card = crate::CardIx::new;
+    for _ in 0..20 {
+        s.note_cycled(&t, Seat::P0, card(1)).unwrap();
+    }
+    s.note_cycled(&t, Seat::P0, card(0)).unwrap();
+    s.note_cycled(&t, Seat::P0, card(7)).unwrap();
+    assert!(s.note_cycled(&t, Seat::P0, card(2)).is_err());
+    let times = |s: &State, player| [0, 1, 2].map(|at| s.times_cycled(&t, player, card(at)));
+    assert_eq!(times(&s, Seat::P0), [1, Condition::CYCLES_COUNTED, 0]);
+    assert_eq!(times(&s, Seat::P1), [0, 0, 0]);
+
+    let mut large: Trackers<Large> = s.trackers.relayout();
+    assert_eq!(large.fits::<Small>(), Ok(()));
+    large.game_cycles[0] += 1 << 8;
+    assert!(large.fits::<Small>().is_err());
+}

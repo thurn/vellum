@@ -540,6 +540,7 @@ impl Ctx {
             | Amount::OfEach(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)

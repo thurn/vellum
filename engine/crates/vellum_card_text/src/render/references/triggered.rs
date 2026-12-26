@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::zone_name;
 use crate::ids::Zone;
-use crate::trigger::TriggerEvent;
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// The object of the trigger, where it went: "that card from your graveyard".
@@ -15,6 +15,14 @@ impl Ctx {
             && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
         {
             return "it".to_owned();
+        }
+        // "When you cycle this card, shuffle it into your library from your graveyard."
+        if zone == Zone::Graveyard
+            && (self.trigger).is_some_and(|trigger| {
+                trigger.event == TriggerEvent::Cycles && matches!(trigger.subject, Subject::This)
+            })
+        {
+            return format!("it from {}", owners_zone(zone));
         }
         // "Exile that spell instead of putting it into your graveyard as it resolves".
         if zone == Zone::Stack && self.trigger.is_some_and(|trigger| trigger.event.is_cast()) {

@@ -238,7 +238,7 @@ impl<L: Layout> Scene<'_, L> {
             // (`look_back::keep_marked_sources`).
             Amount::CrewersThisTurn => match self.source() {
                 Some(vehicle) => i64::from(self.s.crewers(vehicle.slot)),
-                None => self.departed_this(|row| i64::from(row.crewers)),
+                None => self.departed_this(|row| i64::from(row.helped.crewers())),
             },
             // See CR 608.2h: a source that has left is read from its last-known row
             // (`look_back::keep_source_stats`). The card table refuses it of anything else.
@@ -262,6 +262,14 @@ impl<L: Layout> Scene<'_, L> {
             // The colors the ability's entry keeps where it would keep its X, a bit each
             // (`StackEntry::activation_spent`).
             Amount::ActivationColorsSpent => self.x.to_i64().count_ones().into(),
+            // See CR 608.2h: a source that has left is read from its last-known row
+            // (`look_back::keep_source_stats`). The card table refuses it of anything else.
+            Amount::TimesMutated(objects) => match self.objects(objects).sole() {
+                Some(slot) => self.s.times_mutated(slot).to_i64(),
+                None => self.departed_this(|row| {
+                    i64::try_from(row.helped.times_mutated()).unwrap_or(i64::MAX)
+                }),
+            },
             // Divided amounts are read directly by the damage and counter interpreters.
             Amount::Divided { .. } => 0,
             // The total amount of mana spent to cast each spell (or the spell that became

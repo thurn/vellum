@@ -42,4 +42,38 @@ pub enum PermanentRule {
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     CantGetCounters(CounterKind),
+    /// "Lethal damage dealt to creatures you control is determined by their power rather than their
+    /// toughness.": wherever the rules compare damage with a creature's toughness, they compare it
+    /// with its power: as state-based actions destroy it ([CR 704.5g]), as trample assigns lethal
+    /// damage, and for excess damage. Zilortha's rulings: "A creature with 0 power isn't destroyed
+    /// unless it has at least 1 damage marked on it.", and a creature with toughness 0 still goes to
+    /// the graveyard. Only a static ability says it, of the creatures a filter accepts.
+    ///
+    /// [CR 704.5g]: https://yawgatog.com/resources/magic-rules/#R7045g
+    LethalDamageByPower,
+}
+
+impl PermanentRule {
+    /// What a player it is for is like, for a card's prompt and for an unchecked rule's message:
+    /// "with loyalty abilities they may activate twice each turn".
+    pub(super) fn words(self) -> String {
+        match self {
+            PermanentRule::ActivateAsThoughHasty => {
+                "activating abilities of creatures as though they had haste".to_owned()
+            }
+            PermanentRule::AttackedByAtMost(limit) => {
+                format!("with planeswalkers that at most {limit} creatures can attack each combat")
+            }
+            PermanentRule::ActivateLoyaltyTwice => {
+                "with loyalty abilities they may activate twice each turn".to_owned()
+            }
+            PermanentRule::CantGetCounters(kind) => format!(
+                "with permanents that can't have {} counters put on them",
+                kind.name()
+            ),
+            PermanentRule::LethalDamageByPower => {
+                "with creatures whose power says what damage is lethal".to_owned()
+            }
+        }
+    }
 }

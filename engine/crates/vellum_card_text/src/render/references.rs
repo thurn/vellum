@@ -565,6 +565,7 @@ impl Ctx {
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
+            Amount::TimesMutated(_) => format!("the number of times {} has mutated", self.this),
             Amount::WereAttached(&filter) => self.number_attached(filter),
             Amount::PlayersAttacked => {
                 "the number of opponents you attacked with a creature this combat".to_owned()

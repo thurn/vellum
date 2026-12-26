@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 701.13, CR 702.85a
 
-use vellum_card::{Effect, ExileMatch, Objects, Players, Types};
+use std::cell::Cell;
+
+use vellum_card::{Amount, Effect, ExileMatch, Filter, Objects, Players, Types};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -119,7 +121,14 @@ pub(crate) fn until_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut original = None;
+    // The cards that match, where several are wanted.
+    let mut several = None;
     let (cards, found) = match matching {
+        ExileMatch::Cards { filter, count } => {
+            let (cards, matched) = until_counted(run, player, filter, count)?;
+            several = Some(matched);
+            (cards, None)
+        }
         ExileMatch::Card { filter, below } => {
             let below = below.map(|below| run.scene().value(below)).transpose()?;
             let (game, resolving) = run.resolving();
@@ -163,11 +172,9 @@ pub(crate) fn until_instruction<L: Layout>(
     let exiled = (cards.iter()).filter_map(|&card| run.state().current(card));
     let exiled = exiled.map(|card| card.reference().slot).collect();
     run.now_exiled(exiled)?;
-    if let Some(found) = found {
-        run.carry_out_after(
-            Outcome::acted_on(run.state(), Bitboard::single(found)),
-            when_found,
-        )?;
+    let found = several.unwrap_or_else(|| found.map_or(Bitboard::EMPTY, Bitboard::single));
+    if !found.is_empty() {
+        run.carry_out_after(Outcome::acted_on(run.state(), found), when_found)?;
     }
     let s = run.state();
     let exiled: Bitboard<L::Slot> = cards
@@ -179,6 +186,39 @@ pub(crate) fn until_instruction<L: Layout>(
         .collect();
     run.keep_exiled(exiled);
     Ok(Outcome::acted_on(run.state(), exiled))
+}
+
+/// Exiles cards from the top of `player`'s library until `count` of them pass `filter`
+/// ([`ExileMatch::Cards`]), and returns every card exiled and the matching ones. A library with
+/// fewer is exiled whole.
+#[cold]
+#[inline(never)]
+fn until_counted<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    filter: Filter,
+    count: Amount,
+) -> Result<(ExiledCards<L>, Bitboard<L::Slot>), Full> {
+    // Read before anything is exiled (see CR 608.2h).
+    let wanted = run.scene().count_amount(count)?;
+    if wanted == 0 {
+        return Ok((ExiledCards::<L>::default(), Bitboard::EMPTY));
+    }
+    let (game, resolving) = run.resolving();
+    let words = resolving.words(game);
+    let you = resolving.entry.controller();
+    let x = vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x);
+    let matched = Cell::new((Bitboard::EMPTY, 0));
+    let (cards, _) = from_top_until(game, player, |game, slot| {
+        let (mut slots, mut found) = matched.get();
+        if filter.matches_x(game.state, game.table, slot, you, &words, x) {
+            slots.insert(slot);
+            found += 1;
+            matched.set((slots, found));
+        }
+        found >= wanted
+    })?;
+    Ok((cards, matched.get().0))
 }
 
 /// The types of the spell the ability triggered on, read as it is on the stack or as it

@@ -328,6 +328,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))
             .collect(),
+        // Once, however often it has mutated.
+        Amount::TimesMutated(_) => vec![("one".to_owned(), Amount::Fixed(1))],
         Amount::ManaSpent(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::ManaSpent(which)))
