@@ -9309,6 +9309,15 @@
       "covered": "Keywords::DECAYED"
     }
   ],
+  "Jeweled Bird": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "39ce2b5208ff",
+      "scenario": [
+        "The Bird replaces every card you had in the ante"
+      ]
+    }
+  ],
   "Jhoira, Weatherlight Captain": [
     {
       "published_at": "2020-08-07",

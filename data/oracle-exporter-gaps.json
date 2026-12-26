@@ -8030,5 +8030,11 @@
     "card": "Ilharg, the Raze-Boar",
     "scenario": "generated 32: attack a player with less life",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jeweled Bird",
+    "scenario": "A controller who does not own the Bird can't ante it",
+    "gap": "Forge moves the anted Bird into its controller's ante zone without asking who owns it (ChangeZoneEffect.changeKnownOriginResolve), against CR 407.4, so the controller also returns their cards and draws. XMage lacks Jeweled Bird, so `card diverge` can't record this as a rules bug."
   }
 ]
