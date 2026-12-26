@@ -558,6 +558,8 @@ impl Scope<'_> {
             | Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -590,6 +592,18 @@ impl Scope<'_> {
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {
                 Ok(())
+            }
+            Condition::SpentSnowMana
+                if matches!(self.ability.kind(), crate::AbilityKind::Spell)
+                    || self.ability.triggers_as_this_enters() =>
+            {
+                Ok(())
+            }
+            Condition::SpentSnowMana => Err(Malformed::NotYet(
+                "Condition::SpentSnowMana outside the object's own spell or enters ability",
+            )),
+            Condition::SpentSnowManaOfSpellsColor => {
+                Err(Malformed::NotYet("Condition::SpentSnowManaOfSpellsColor"))
             }
             Condition::ActivationSpentFrom(_) => Err(Malformed::NotYet(
                 "Condition::ActivationSpentFrom outside an activated ability",

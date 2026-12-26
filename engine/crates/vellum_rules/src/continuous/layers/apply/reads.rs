@@ -168,6 +168,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)

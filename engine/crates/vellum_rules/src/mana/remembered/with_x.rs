@@ -79,7 +79,7 @@ impl<L: Layout> Paying<L> {
                 card, face, costs, ..
             } => self.for_costs(t, t.def(card).face(face), costs, free),
             StackItem::Activated { .. } => match entry.ability_in(t) {
-                Some(ability) => self.for_ability(ability).reading(t, ability),
+                Some(ability) => (self.for_ability(ability).reading(t, ability)).snowy(t, ability),
                 None => self,
             },
             StackItem::Triggered { .. } => self,

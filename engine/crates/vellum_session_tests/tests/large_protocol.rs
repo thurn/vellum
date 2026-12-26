@@ -168,6 +168,7 @@ fn wire_roundtrip_64bit_and_default_count() {
         colorless: 6,
 
         kept: false,
+        snow: 0,
     };
     let roundtrip_player: PlayerState =
         serde_json::from_str(&serde_json::to_string(&player).unwrap()).unwrap();

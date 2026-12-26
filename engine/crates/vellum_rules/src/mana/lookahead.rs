@@ -579,7 +579,7 @@ pub(super) fn looking_ahead<L: Layout>(
             // The same mana from the sources that the spell counts, if it counts any.
             && (kept.get(i)).is_none_or(|k| {
                 let total = cost.total(0);
-                sources.counted(p, total) >= sources.counted(k, total)
+                sources.gained(p, total) >= sources.gained(k, total)
             })
         {
             let o = outlook(sources, p, &ahead, &creatures, &extra_creatures, &mut memo);

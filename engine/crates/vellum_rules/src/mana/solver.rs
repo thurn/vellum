@@ -291,7 +291,8 @@ fn complete<L: Layout, const MEMORY: bool>(
 /// Whether a paying plan taps a source it could leave untapped, spending the same floating
 /// mana: three Plains and a Mana Crypt for {3}{W}, when the Crypt and two Plains pay it. The
 /// extra source only turns into floating mana, which tapping it later would make as well, so
-/// the plan is dominated (§10) and never offered or taken. No implemented card has a {C} symbol in a
+/// the plan is dominated (§10) and never offered or taken. A snow source that pays an {S} is not
+/// extra, though the others make as much mana as the cost takes. No implemented card has a {C} symbol in a
 /// cost, so colorless mana left floating is never worth more than the source's own mana.
 // Inline in each copy of [`walk`], as it was in the one walk before there were two: called
 // apart, it costs the rollout benchmark 1M instructions more.
@@ -309,7 +310,8 @@ fn wasteful<L: Layout, const MEMORY: bool>(
             return Ok(found);
         }
         plan.taps[i] -= 1;
-        let fewer = complete::<L, MEMORY>(cost, total, pool, sources, plan)?.is_some();
+        let fewer = complete::<L, MEMORY>(cost, total, pool, sources, plan)?.is_some()
+            && sources.pays_snow(PlanRef::plain(plan), total);
         plan.taps[i] += 1;
         Ok(fewer)
     })
@@ -437,11 +439,15 @@ pub(super) fn plans_from<L: Layout>(
     accept: Accept<'_, L>,
 ) -> Result<Plans<L>, Full> {
     sink.work.solver_runs += 1;
+    // The search finds what pays the cost with {S} as generic mana, and `accepted` those of its
+    // plans that spend enough snow mana.
+    let (cost, snow) = super::snow::as_generic(cost);
+    sources.need_snow(snow);
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = check_all || (check && paying.tap_cost.is_some());
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !sources.keeps_limit(p, cost.total(0)) {
+        if !sources.keeps_limit(p, cost.total(0), snow) {
             return false;
         }
         if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
@@ -555,6 +561,9 @@ pub(super) fn plans_from<L: Layout>(
         };
         if watching {
             let total = cost.total(0);
+            if sources.counts_for_snow() {
+                return rating.sparing(sources.counted(p, total), snow);
+            }
             rating.counting(sources.counted(p, total), total)
         } else {
             rating
@@ -684,7 +693,7 @@ pub(super) fn plans_from<L: Layout>(
         let sequences = &kept.sequences;
         sorting::by_key(kept.entries.as_mut_slice(), |p| {
             let p = PlanRef::resolve(p, sequences);
-            let counted = std::cmp::Reverse(sources.counted(p, cost.total(0)));
+            let counted = std::cmp::Reverse(sources.gained(p, cost.total(0)));
             (sources.price(p).0, sources.sacrificed(p), counted)
         });
     }

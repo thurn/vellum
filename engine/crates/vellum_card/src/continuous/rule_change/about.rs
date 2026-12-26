@@ -211,6 +211,7 @@ impl Governed {
             | Governed::Equip(_)
             | Governed::SpellXAtMost(_)
             | Governed::SpendAsAnyColorToCast(_)
+            | Governed::SpendSnowAsAnyColor(_)
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

@@ -43,8 +43,10 @@ mod marked;
 pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
 pub(super) use marked::{keep_source, spend_counted};
+pub(super) use snow::spend_planned;
 mod pool;
 pub(super) use pool::{add_amount, add_units, made_by, spend};
+mod snow;
 mod with_x;
 pub(crate) use with_x::{contains_x, may_pay};
 mod spells;
@@ -82,6 +84,10 @@ pub struct Paying<L: Layout = Small> {
     /// The marks of the only mana that may pay for it, a bit each, or 0 where any may: "Spend only
     /// mana produced by Treasures to cast it this way" ([`limited`]).
     only: u8,
+    /// The mark of the mana that alone pays its {S} symbols, or 0 where it has none ([`snow`]).
+    snow: u8,
+    /// How many {S} symbols a plan being paid has yet to pay ([`Paying::owing_snow`]).
+    snow_owed: u64,
     /// Whether it is for the ability being activated, the top of the stack, which `marks` are read
     /// for and which remembers the mana spent ([`marked`]).
     activation: bool,
@@ -122,6 +128,8 @@ impl<L: Layout> Paying<L> {
         colors: false,
         marks: 0,
         only: 0,
+        snow: 0,
+        snow_owed: 0,
         activation: false,
         untaps: false,
         from: None,

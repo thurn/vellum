@@ -80,6 +80,10 @@ impl Ctx {
                 "mana from {} was spent to activate this ability",
                 super::words::with_article(from.name())
             ),
+            Condition::SpentSnowMana => "{S} was spent to cast this spell".to_owned(),
+            Condition::SpentSnowManaOfSpellsColor => {
+                "{S} of any of that spell's colors was spent to cast it".to_owned()
+            }
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }
@@ -392,6 +396,10 @@ impl Ctx {
                 "no mana from {} was spent to activate this ability",
                 super::words::with_article(from.name())
             ),
+            Condition::SpentSnowMana => "{S} wasn't spent to cast this spell".to_owned(),
+            Condition::SpentSnowManaOfSpellsColor => {
+                "{S} of any of that spell's colors wasn't spent to cast it".to_owned()
+            }
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_) => {

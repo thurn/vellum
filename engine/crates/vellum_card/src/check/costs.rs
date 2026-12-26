@@ -544,6 +544,9 @@ impl Scope<'_> {
     /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
+        if let Err(malformed) = super::snow::as_it_resolves(cost) {
+            return Err(malformed);
+        }
         match cost.parts() {
             [] if cost.mana.x > 0 && !self.announces_x() => Err(Malformed::UnlessX),
             [] => Ok(()),
@@ -621,6 +624,9 @@ impl Scope<'_> {
     /// The cost an [`crate::Effect::MayPay`] offers ([`may_pay_cost`]), or a choice between a
     /// sacrifice and a discard.
     pub(super) const fn offered_cost(self, cost: &Cost) -> Checked {
+        if let Err(malformed) = super::snow::as_it_resolves(cost) {
+            return Err(malformed);
+        }
         match (may_pay_cost(cost), cost.parts()) {
             (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
                 self.either_cost(alternatives)

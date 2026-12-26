@@ -261,6 +261,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendSnowAsAnyColor(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
@@ -791,6 +792,10 @@ impl RuleChange {
             }
             (Governed::SpendAsAnyColorToCast(filter), _) => format!(
                 "spending mana as though it were mana of any color to cast {}",
+                spells(filter)
+            ),
+            (Governed::SpendSnowAsAnyColor(filter), _) => format!(
+                "spending snow mana as though it were mana of any color to cast {}",
                 spells(filter)
             ),
             (Governed::SpendAsAnyColor(_), _) => {

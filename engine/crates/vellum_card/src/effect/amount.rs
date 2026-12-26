@@ -277,6 +277,13 @@ pub enum Amount {
         objects: Objects,
         from: crate::Types,
     },
+    /// "The amount of {S} spent to cast this spell" ([CR 107.4h]): "The {S} symbol can also be used
+    /// to refer to mana of any type produced by a snow source spent to pay a cost." It is
+    /// [`Amount::ManaSpentFrom`] of snow permanents, read of the object itself alone, on the stack or
+    /// as the permanent enters. Graven Lore.
+    ///
+    /// [CR 107.4h]: https://yawgatog.com/resources/magic-rules/#R1074h
+    SnowManaSpent,
     /// The mana spent to cast the permanents a "one or more permanents enter" trigger is about,
     /// all of them together, as Satoru, the Infiltrator's "if none of them were cast or no mana
     /// was spent to cast them" asks: that is 0 when no mana was spent on any of them. One put onto
@@ -556,7 +563,8 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::CrewersThisTurn => false,
+            | Amount::CrewersThisTurn
+            | Amount::SnowManaSpent => false,
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
@@ -654,6 +662,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::SnowManaSpent
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)

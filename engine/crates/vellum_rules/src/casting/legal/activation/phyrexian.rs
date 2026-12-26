@@ -87,7 +87,8 @@ fn plain_symbols<L: Layout>(
             spent,
             spare_moved(mana::Paying::NOTHING, t, slot, a, None)
                 .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))
-                .activating_ability(a),
+                .activating_ability(a)
+                .snowy(t, a),
         )
         .unwrap_or(false)
     })

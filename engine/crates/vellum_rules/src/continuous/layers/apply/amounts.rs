@@ -286,6 +286,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)

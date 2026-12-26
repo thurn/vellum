@@ -75,24 +75,6 @@ impl<L: Layout> Scene<'_, L> {
             })
     }
 
-    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
-    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
-    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
-    /// `entered`; see CR 608.2h).
-    #[cold]
-    #[inline(never)]
-    fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
-        let of = if objects == Objects::TriggeredOn {
-            self.triggered_on()
-        } else {
-            self.source()
-        };
-        let Some(of) = of else {
-            return self.subject.info.amount.to_i64();
-        };
-        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
-    }
-
     /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
     /// any spell, and otherwise 0.
     pub(super) fn kept_mana_spent(&self, slot: L::Slot) -> u32 {
@@ -294,6 +276,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpentFromType { objects, from } => {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
+            Amount::SnowManaSpent => self.mana_spent_from(Objects::This, ManaMark::Snow),
             // The check keeps it to "this".
             Amount::ColorSpent(_, color) => match self.source() {
                 Some(this) => self.s.color_spent(this.slot, color).into(),

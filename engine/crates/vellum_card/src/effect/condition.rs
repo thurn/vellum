@@ -300,6 +300,13 @@ pub enum Condition {
     ///
     /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
     ActivationSpentFrom(crate::Subtype),
+    /// "If {S} was spent to cast this spell", of the object itself, on the stack or as the permanent
+    /// enters: whether [`Amount::SnowManaSpent`] is one or more. Berg Strider.
+    SpentSnowMana,
+    /// "If {S} of any of that spell's colors was spent to cast it", of the spell that a "whenever you
+    /// cast" ability triggered on. No game keeps the colors of the snow mana spent yet, so the
+    /// definition check refuses it. Boreal Outrider.
+    SpentSnowManaOfSpellsColor,
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".
     All(&'static [Condition]),
@@ -566,6 +573,8 @@ impl Condition {
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
@@ -684,6 +693,8 @@ impl Condition {
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)
                 | Condition::ActivationSpentFrom(_)
+                | Condition::SpentSnowMana
+                | Condition::SpentSnowManaOfSpellsColor
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
                 | Condition::HasAnotherActivatedAbility

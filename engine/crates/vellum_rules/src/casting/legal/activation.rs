@@ -461,7 +461,8 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         .flatten();
     let paying = mana::Paying::activating(s, t, slot, equip)
         .owing_all(owes)
-        .activating_ability(a);
+        .activating_ability(a)
+        .snowy(t, a);
     let paying = spare_moved(paying, t, slot, a, granted.map(|g| g.slot));
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), x)

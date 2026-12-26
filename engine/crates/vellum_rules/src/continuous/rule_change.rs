@@ -273,6 +273,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendSnowAsAnyColor(_)
         | Governed::PlayFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)

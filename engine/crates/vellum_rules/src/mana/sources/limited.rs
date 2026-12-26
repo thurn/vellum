@@ -67,9 +67,11 @@ impl<L: Layout> Sources<L> {
     }
 
     /// Whether the plan `p` spends on a cost of `total` mana only mana that may pay for it, and none
-    /// that another effect added as a source was tapped.
+    /// that another effect added as a source was tapped, and pays its `snow` {S} symbols with mana
+    /// of snow sources (see CR 107.4h).
     #[inline]
-    pub(in crate::mana) fn keeps_limit(&self, p: PlanRef<'_, L>, total: u64) -> bool {
-        self.limited.is_none() || self.counted(p, total) >= total
+    pub(in crate::mana) fn keeps_limit(&self, p: PlanRef<'_, L>, total: u64, snow: u64) -> bool {
+        let least = if self.limited.is_none() { snow } else { total };
+        least == 0 || self.counted(p, total) >= least
     }
 }

@@ -240,6 +240,7 @@ mod mana_ability_resolves;
 mod mana_in_its_colors;
 mod mana_limited;
 mod mana_riders;
+mod mana_snow;
 mod mana_sources;
 mod mana_spent;
 mod mana_stacks;

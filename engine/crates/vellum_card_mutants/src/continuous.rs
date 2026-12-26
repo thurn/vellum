@@ -729,6 +729,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // of the Aura itself, and its condition has its own neighbours.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
+        // No card may have it yet.
+        | G::SpendSnowAsAnyColor(_)
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)

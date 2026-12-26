@@ -96,6 +96,19 @@ was not found and fixed in the same session. Newest first.
   "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
   ties a new `Objects` variant to the information it needs kept, because the
   scan matches the variants it cares about.
+- An ability that costs {1}{S} could not be activated with Sol Ring and one
+  Snow-Covered Island. Sol Ring alone makes two mana, so the payment search left
+  out every plan that also tapped the Island, as one that taps a source in vain.
+  It now asks whether enough snow mana is left without the source. Guards:
+  `a_source_of_two_mana_pays_beside_a_snow_land`, and the check of every {S}
+  ability's payment against a count of the mana in `vellum_rules`'
+  `reference::snow`; no type says which plans a search may leave out.
+
+- An ability that costs {1}{S}, paid with floating mana, spent two snow mana
+  where one and another mana of the same color would do, which left none for the
+  next {S}. A payment spent all the snow mana of a color first. It now does so
+  only for as many {S} symbols as are still unpaid. Guard:
+  `floating_snow_mana_is_kept_for_the_next_snow_symbol`.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

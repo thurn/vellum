@@ -52,6 +52,16 @@ pub(super) fn unrestricted_units<L: Layout>(
     reference_units(s, t, player, Paying::NOTHING, Bitboard::EMPTY)
 }
 
+/// [`unrestricted_units`] of the permanents that aren't in `exclude`.
+pub(super) fn units_without<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    exclude: Bitboard<L::Slot>,
+) -> Option<Units> {
+    reference_units(s, t, player, Paying::NOTHING, exclude)
+}
+
 /// The units of mana `player` could spend now on what `paying` is for, each as the set of
 /// kinds it may be: their floating mana, and one activation per permanent they control
 /// with a mana ability whose only costs are {T}, sacrificing it, or both, read from its face

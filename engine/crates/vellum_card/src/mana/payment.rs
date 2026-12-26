@@ -81,6 +81,11 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     /// The same with these monocolored symbols, which take the place of any others.
     #[must_use]
     fn with_monocolored(self, symbols: Monocolored) -> Self;
+    /// How many {S} symbols there are ([`Hybrid::snow`]).
+    fn snow(self) -> u8;
+    /// The same with `n` {S} symbols, which take the place of any others.
+    #[must_use]
+    fn with_snow(self, n: u8) -> Self;
     /// Whether colorless mana may pay the colored symbols of the cost
     /// ([`ManaCost::paid_with_colorless`]).
     fn takes_colorless(self) -> bool;
@@ -166,6 +171,13 @@ impl HybridCounts for Hybrid {
         self.with_monocolored(symbols)
     }
     #[inline]
+    fn snow(self) -> u8 {
+        self.snow()
+    }
+    fn with_snow(self, n: u8) -> Self {
+        self.with_snow(n)
+    }
+    #[inline]
     fn takes_colorless(self) -> bool {
         self.takes_colorless()
     }
@@ -211,8 +223,8 @@ pub struct WideHybrid {
     /// The pair of its hybrid Phyrexian symbol, which `counts` count too, in bytes the struct
     /// would otherwise leave unused.
     phyrexian_pair: Option<u8>,
-    /// Its monocolored symbols alone, as a printed cost holds them, in bytes the struct would
-    /// otherwise leave unused.
+    /// Its monocolored or snow symbols alone, as a printed cost holds them, in bytes the struct
+    /// would otherwise leave unused.
     monocolored: Hybrid,
     takes_colorless: bool,
 }
@@ -284,7 +296,14 @@ impl HybridCounts for WideHybrid {
         self.monocolored.monocolored()
     }
     fn with_monocolored(mut self, symbols: Monocolored) -> Self {
-        self.monocolored = Hybrid::NONE.with_monocolored(symbols);
+        self.monocolored = self.monocolored.with_monocolored(symbols);
+        self
+    }
+    fn snow(self) -> u8 {
+        self.monocolored.snow()
+    }
+    fn with_snow(mut self, n: u8) -> Self {
+        self.monocolored = self.monocolored.with_snow(n);
         self
     }
     fn takes_colorless(self) -> bool {
@@ -334,6 +353,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if self.hybrid.has_monocolored() {
             hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
         }
+        if self.hybrid.snow() > 0 {
+            hybrid = hybrid.with_snow(self.hybrid.snow());
+        }
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);
         }
@@ -363,6 +385,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         }
         if self.hybrid.has_monocolored() {
             hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
+        }
+        if self.hybrid.snow() > 0 {
+            hybrid = hybrid.with_snow(self.hybrid.snow());
         }
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);

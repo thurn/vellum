@@ -177,6 +177,24 @@ impl Rating {
             saturated: self.saturated && counted == total,
         }
     }
+
+    /// The rating of a plan that spends `spent` mana of snow sources on a cost with `needed` {S}
+    /// symbols: of plans that keep the same later costs payable, one that leaves more snow mana for
+    /// a later {S} is better.
+    #[cold]
+    pub(super) fn sparing(self, spent: u64, needed: u64) -> Self {
+        let (most, payable, all) = self.value;
+        let over = u8::try_from(spent.saturating_sub(needed)).unwrap_or(u8::MAX);
+        Rating {
+            value: (
+                most,
+                payable,
+                all.saturating_mul(256)
+                    .saturating_add((u8::MAX - over).into()),
+            ),
+            saturated: self.saturated && over == 0,
+        }
+    }
 }
 
 /// Plans under consideration and their cached ratings. The ratings stay in a separate
