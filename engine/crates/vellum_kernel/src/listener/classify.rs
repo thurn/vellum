@@ -175,6 +175,7 @@ pub enum ClassifiedTrigger {
     BecomesPlotted,
     FinalSagaChapter,
     PhasesIn,
+    BecomesRenowned,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
@@ -424,6 +425,7 @@ impl ClassifiedTrigger {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfAbilityOf(filter))
             }
             TriggerEvent::PhasesIn => Self::PhasesIn,
+            TriggerEvent::BecomesRenowned => Self::BecomesRenowned,
             TriggerEvent::BecomesTargetOfSpellOrAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpellOrAbility)
             }
@@ -547,6 +549,7 @@ impl ClassifiedTrigger {
             Self::BecomesPlotted => EventKind::BecomesPlotted,
             Self::FinalSagaChapter => EventKind::FinalSagaChapter,
             Self::PhasesIn => EventKind::PhasesIn,
+            Self::BecomesRenowned => EventKind::BecomesRenowned,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {

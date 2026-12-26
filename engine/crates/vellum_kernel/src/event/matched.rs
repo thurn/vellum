@@ -354,6 +354,11 @@ pub enum MatchedEvent<L: Layout> {
     PhasesIn {
         object: ObjectRef<L>,
     },
+    /// `object` was not renowned and is now (see CR 702.112b): only from the rules, in a game
+    /// where something listens for it.
+    BecomesRenowned {
+        object: ObjectRef<L>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -412,6 +417,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
             Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,
             Self::PhasesIn { .. } => EventKind::PhasesIn,
+            Self::BecomesRenowned { .. } => EventKind::BecomesRenowned,
         }
     }
 }

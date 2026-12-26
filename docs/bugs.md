@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When several creatures in one token stack became renowned, each of two alike
+  watching tokens ("whenever a creature you control becomes renowned, put a
+  +1/+1 counter on this creature") got one counter instead of one for each
+  creature. `resolve_per_member_self` in
+  `engine/crates/vellum_rules/src/stack/batch/members.rs` drops the triggers
+  beyond the number of watching tokens for the events in its list, which is
+  right only for an ability about its own permanent. It now does so for this
+  event only when the trigger's subject is "this". Guard:
+  `each_watching_token_hears_each_creature_that_becomes_renowned` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
+  No lint can find the class, because whether one event can happen several times
+  depends on the event and the subject together.
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The

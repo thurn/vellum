@@ -272,6 +272,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 701.37a]: https://yawgatog.com/resources/magic-rules/#R70137a
     BecomesMonstrous,
+    /// A permanent just changed from not renowned to renowned ([`Trigger::BECOMES_RENOWNED`]). The
+    /// object is the permanent.
+    BecomesRenowned,
     /// "When this card becomes plotted" ([CR 702.170c]): "In addition to the plot special action,
     /// some spells and abilities cause a card in exile to become plotted." It triggers from exile
     /// however the card became plotted, so its ability says `.in_zones(ZoneSet::EXILE)`.
@@ -294,18 +297,14 @@ pub enum TriggerEvent {
     /// a spell, whose source the filter accepts. Skophos Maze-Warden's "an ability of a land
     /// you control named Labyrinth of Skophos". The player is the ability's controller.
     BecomesTargetOfAbilityOf(&'static Filter),
-    /// "Whenever you become the target of a spell or ability [whose] controls" ([CR 115.1]), once for
+    /// "Whenever you become the target of a spell or ability [whose] controls" (see CR 115.1), once for
     /// each. No subject. It records what [`TriggerEvent::BecomesTargetOfSpellOrAbility`] does, and
     /// [`Trigger::also`] joins that to it for "you or another permanent you control".
-    ///
-    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
     YouBecomeTargetOfSpellOrAbility,
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,
-    /// "At the beginning of [whose] first [step] each turn" (see [CR 500.6]).
-    ///
-    /// [CR 500.6]: https://yawgatog.com/resources/magic-rules/#R5006
+    /// "At the beginning of [whose] first [step] each turn" (see CR 500.6).
     FirstStep(TurnStep),
     /// A permanent becomes a particular Class level (see CR 717.2a).
     ClassLevel(u8),

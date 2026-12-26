@@ -167,6 +167,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Trains
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
+        // The permanent that became renowned, any player's.
+        | ClassifiedTrigger::BecomesRenowned
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
         // The source, of all the damage it deals at one time.
@@ -551,6 +553,7 @@ const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
 /// Where a delayed trigger whose event is of `kind` waits: in the state (`None`), for a step's
 /// beginning or its source's leaving, which their own paths match, or for another event, which
 /// is offered to the delayed-trigger store as it happens (`vellum_rules`' `trigger`).
+#[allow(clippy::too_many_lines)] // One exhaustive match, a line per event.
 fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
     let once = trigger.until.is_none();
     match kind {
@@ -625,6 +628,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::BecomesPlotted
         | EventKind::FinalSagaChapter
         | EventKind::PhasesIn
+        | EventKind::BecomesRenowned
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile

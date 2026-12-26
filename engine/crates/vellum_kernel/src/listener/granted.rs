@@ -86,6 +86,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Played
             | EventKind::PlayerCounters
             | EventKind::PhasesIn
+            | EventKind::BecomesRenowned
             | EventKind::FinalSagaChapter
             | EventKind::State),
         )) => Some(kind),

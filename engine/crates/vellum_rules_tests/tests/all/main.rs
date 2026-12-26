@@ -336,6 +336,7 @@ mod reducing_costs;
 mod reflexive;
 mod regeneration;
 mod remembered_mana;
+mod renown;
 mod repeat;
 mod repeat_modes;
 mod replace;

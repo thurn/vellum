@@ -113,6 +113,15 @@ impl Trigger {
     /// "When this becomes monstrous."
     pub const BECOMES_MONSTROUS: Trigger =
         Trigger::of(TriggerEvent::BecomesMonstrous, Subject::This);
+    /// "When this becomes renowned" ([CR 702.112b]): "Once a permanent becomes renowned, it stays
+    /// renowned until it leaves the battlefield." So this triggers once for one that stays there
+    /// ([CR 603.2e]): "Some trigger events use the word “becomes” (for example, “becomes attached”
+    /// or “becomes blocked”). These trigger only at the time the named event happens—they don’t
+    /// trigger if that state already exists or retrigger if it persists." Relic Seeker.
+    ///
+    /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+    /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
+    pub const BECOMES_RENOWNED: Trigger = Trigger::of(TriggerEvent::BecomesRenowned, Subject::This);
     /// "When this card becomes plotted."
     pub const BECOMES_PLOTTED: Trigger = Trigger::of(TriggerEvent::BecomesPlotted, Subject::This);
 
