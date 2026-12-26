@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
 - "You may put that card on the bottom of your library" asked its question when
   the library was empty and no card had been revealed, so a yes did nothing. CR
   608.2d says that a player can't choose an impossible option. `may.rs` skipped
@@ -203,6 +204,7 @@ was not found and fixed in the same session. Newest first.
   every other zone's list does. Guard: its `itself` argument, which each caller
   must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/processing.rs`.
+
 - A throw could hit a whole batch of identical tokens in one cell because the
   large game layout stored the batch in a single slot. A game with a throw that
   can hit tokens now keeps them in separate slots. A rules test checks that two
@@ -9774,8 +9776,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw.
-  color is chosen.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
