@@ -798,6 +798,10 @@ class Cards:
             "basic land type",
             "card type",
         ):
+            # XMage finds no payable mana at all beside a land that taps for "the chosen
+            # color" and has none, so such a land gets one.
+            if "of the chosen color" in text and "other than" not in text:
+                return "White"
             return "[choice_skip]"
         return None
 
