@@ -9193,6 +9193,7 @@ was not found and fixed in the same session. Newest first.
   to draft the `those()` form after a destroy, and both cards have an
   indestructible-target scenario. A hand-written card can still make the
   mistake, because `those()` is right for "destroyed this way".
+
 - "Dina gets +X/+0 until end of turn, where X is the sacrificed creature's
   power" (Dina, Soul Steeper) gave her +0/+0. The engine records what an
   ability's cost took only when `Ability::names_paid` says that the effect reads
