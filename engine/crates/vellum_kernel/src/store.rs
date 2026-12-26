@@ -105,6 +105,10 @@ pub enum Duration {
     /// phase of the turn of whoever controls the permanent then begins, it becomes "until end of
     /// combat" ([`State::begin_awaited_combat`]).
     ControllersNextCombat,
+    /// For as long as a static ability of an attachment has it apply, of the copy effect that
+    /// "enchanted creature is a copy of the chosen creature" makes. The rules say which apply now
+    /// each time they recompute the layers ([`State::settle_entry_copies`]).
+    WhileStaticApplies,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -168,7 +172,8 @@ impl Duration {
             | Duration::UntilNextEndStep
             | Duration::WhileTapped
             | Duration::WhileSuspected
-            | Duration::ControllersNextCombat => false,
+            | Duration::ControllersNextCombat
+            | Duration::WhileStaticApplies => false,
         }
     }
 
@@ -200,6 +205,7 @@ impl Duration {
             Duration::WhileSuspected => 13,
             Duration::UntilCastFromExile => 14,
             Duration::ControllersNextCombat => 15,
+            Duration::WhileStaticApplies => 16,
         }
     }
 
@@ -237,6 +243,7 @@ impl Duration {
             Duration::WhileTapped => "while it stays tapped".to_owned(),
             Duration::WhileSuspected => "while it stays suspected".to_owned(),
             Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
+            Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
         }
     }
 }

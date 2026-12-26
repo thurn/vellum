@@ -121,8 +121,27 @@ impl Ctx {
             );
         }
         let (who, plural) = self.layered_subject(layer);
+        // A static ability reads back the name its permanent chose as it entered: "lands your
+        // opponents control with the chosen name". An instruction says "with that name" instead.
+        let that_name = crate::render::chosen::filter(crate::ChosenKind::CardName);
+        let who = who.replace(that_name, "with the chosen name");
         if let Some(text) = self.becomes_artifact_creature(layer) {
             return text;
+        }
+        // "Lose all land types and abilities, and they gain "{T}: Add one mana of any color."", as
+        // Alpine Moon says.
+        if let [
+            Modification::LoseLandTypes,
+            Modification::LoseAllAbilities,
+            Modification::Grant(ix),
+        ] = *layer.modifications
+        {
+            let granted = self.granted(ix);
+            return if plural {
+                format!("{who} lose all land types and abilities, and they gain {granted}")
+            } else {
+                format!("{who} loses all land types and abilities, and it gains {granted}")
+            };
         }
         // "Enchanted creature loses all abilities and is a Citizen with base power and toughness
         // 1/1 and "{T}: Add {C}" named Humble Merchant", as Honest Work says.

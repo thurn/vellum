@@ -100,65 +100,18 @@ impl<L: Layout> State<L> {
                 continue;
             }
             for modification in spec.modifications {
-                match *modification {
-                    Modification::DefinePt {
-                        power: p,
-                        toughness: tough,
-                    } => {
-                        if let Some(p) = p {
-                            power = number(p);
-                        }
-                        if let Some(tough) = tough {
-                            toughness = number(tough);
-                        }
-                        record(vellum_card::Layer::PtDefining, power, toughness);
+                if let Modification::DefinePt {
+                    power: p,
+                    toughness: tough,
+                } = *modification
+                {
+                    if let Some(p) = p {
+                        power = number(p);
                     }
-                    Modification::Control
-                    | Modification::AddTypes(_)
-                    | Modification::AddSupertypes(_)
-                    | Modification::RemoveSupertypes(_)
-                    | Modification::RemoveTypes(_)
-                    | Modification::SetTypes(_)
-                    | Modification::AddSubtypeWord(_)
-                    | Modification::SetSubtypeWord(_)
-                    | Modification::SetLandTypeWords(_)
-                    | Modification::AddKeywords(_)
-                    | Modification::Grant(_)
-                    | Modification::ModifyPt(..)
-                    | Modification::ModifyPtLarge(..)
-                    | Modification::MultiplyPt { .. }
-                    | Modification::ModifyPtBy { .. }
-                    | Modification::LoseAllAbilities
-                    | Modification::LoseLandTypes
-                    | Modification::LoseAbility(_)
-                    | Modification::LoseKeywords(_)
-                    | Modification::LoseProtection
-                    | Modification::LoseWard
-                    | Modification::CantHaveKeywords(_)
-                    | Modification::SetColorWords(_)
-                    | Modification::AddColorWords(_)
-                    | Modification::Chosen { .. }
-                    | Modification::SetBasePt(..)
-                    | Modification::SwitchPt
-                    | Modification::AddProtection(_)
-                    | Modification::GrantEscape
-                    | Modification::HexproofFromChosenColor
-                    | Modification::GrantRetrace
-                    | Modification::GrantJumpStart
-                    | Modification::BorrowKeywords { .. }
-                    | Modification::BorrowProtection(_)
-                    | Modification::GrantDredge(_)
-                    | Modification::GrantMayhem
-                    | Modification::AddEveryBasicLandType
-                    | Modification::GrantFlashback { .. }
-                    | Modification::GrantToCards(_)
-                    | Modification::SetName(_)
-                    | Modification::ControlBy(_)
-                    | Modification::SetBasePower(_)
-                    | Modification::SetBaseToughness(_)
-                    | Modification::AddEveryCreatureType
-                    | Modification::GrantOthers
-                    | Modification::Lend(_) => {}
+                    if let Some(tough) = tough {
+                        toughness = number(tough);
+                    }
+                    record(vellum_card::Layer::PtDefining, power, toughness);
                 }
             }
         }

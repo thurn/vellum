@@ -37,6 +37,17 @@ impl Ctx {
         format!("the chosen {noun}")
     }
 
+    /// Whether the face is of a card type that `among` asks for, so that a permanent it chooses
+    /// among them as it enters is "another" one: a creature chooses "another creature" and an Aura
+    /// "a creature".
+    pub(super) fn is_one_of(&self, among: &Filter) -> bool {
+        let differs = |filter: &Filter| {
+            matches!(*filter, Filter::Types(types)
+                if self.face.is_some_and(|face| !face.types.intersects(types)))
+        };
+        !differs(among) && !(among.conjunction()).is_some_and(|all| all.iter().any(differs))
+    }
+
     /// "As this creature transforms into [name], choose an opponent", or what the body of a
     /// [`Rewrite::Also`] does: "you get an emblem with ...".
     pub(super) fn as_transforms(

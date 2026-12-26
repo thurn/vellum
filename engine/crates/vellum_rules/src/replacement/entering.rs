@@ -317,6 +317,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }
+            Rewrite::PutCounterOnControlled { among, .. } => {
+                choose::controlled(s, t, sink, slot, controller, among)?;
+            }
             Rewrite::Also => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
@@ -698,6 +701,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Tribute(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::ChooseRandomNumber { .. }
+            | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)

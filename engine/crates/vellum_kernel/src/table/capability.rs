@@ -527,4 +527,8 @@ with_first_capabilities! {
     /// An ability triggers on loyalty counters being removed, which damage does without an event
     /// of its own, so the loyalty of each planeswalker is compared before and after damage.
     WatchesLoyaltyLost = 252,
+    /// An Aura makes what it enchants a copy of the permanent chosen as it entered
+    /// ([`vellum_card::Modification::CopyEntryChoice`]), so each recompute of the layers first
+    /// starts and ends those copy effects ([`crate::State::settle_entry_copies`]).
+    CopiesEntryChoice = 255,
 }

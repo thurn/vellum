@@ -200,6 +200,22 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         .chain(another)
 }
 
+/// Whether the layers can compare a permanent with the value of `kind` that the permanent with a
+/// static ability chose. The value is that one's memo, made before it entered (see CR 614.12a). The
+/// color, types and subtypes compared with it are the layers', and the name is settled in layers 1
+/// and 3.
+pub(crate) const fn layers_read(kind: ChosenKind) -> bool {
+    matches!(
+        kind,
+        ChosenKind::Color
+            | ChosenKind::CreatureType
+            | ChosenKind::PlaneswalkerType
+            | ChosenKind::BasicLandType
+            | ChosenKind::CardType
+            | ChosenKind::CardName
+    )
+}
+
 impl<L: Layout> ChosenValue<L> {
     /// The kind of value it is.
     #[inline]

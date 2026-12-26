@@ -12,9 +12,9 @@ impl<L: Layout> Continuous<L> {
     #[inline]
     pub fn affected(self) -> Affects<L> {
         match self {
-            Continuous::Layer(permanent, _) | Continuous::Regeneration(permanent) => {
-                Affects::object(permanent.into())
-            }
+            Continuous::Layer(permanent, _)
+            | Continuous::Regeneration(permanent)
+            | Continuous::EntryChoice(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
                 Affects::object(spell.into())
             }
@@ -67,6 +67,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
             Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
+            Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
         }
     }
 }

@@ -20,8 +20,8 @@
 //! Implements: none. Checks static ability definitions and reads their conditions.
 
 use vellum_card::{
-    Amount, Behavior, CardDef, ChosenKind, Comparison, Filter, LayerSpec, Modification, Objects,
-    Stat, StatValue, Zone,
+    Amount, Behavior, CardDef, Comparison, Filter, LayerSpec, Modification, Objects, Stat,
+    StatValue, Zone,
 };
 
 mod attached;
@@ -737,16 +737,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage
-        // The value the ability's permanent chose is its memo, made before it entered (see
-        // CR 614.12a), and the color, types and subtypes compared with it are the layers'.
-        | Filter::Chosen(
-            ChosenKind::Color
-            | ChosenKind::CreatureType
-            | ChosenKind::PlaneswalkerType
-            | ChosenKind::BasicLandType
-            | ChosenKind::CardType,
-        )
         | Filter::InZone(_) => true,
+        Filter::Chosen(kind) if crate::chosen::layers_read(kind) => true,
         // The layers have no resolution X input and do not watch blocks or attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }

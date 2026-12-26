@@ -256,6 +256,10 @@ impl Ability {
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent { among: of, .. } => {
                     of.walk(visit);
                 }
+                Rewrite::PutCounterOnControlled { among, kind } => {
+                    among.walk(visit);
+                    visit(Node::PlacedCounter(*kind));
+                }
                 Rewrite::EnterAsCopyWithCounter {
                     of,
                     counter,

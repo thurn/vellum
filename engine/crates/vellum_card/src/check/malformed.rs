@@ -80,6 +80,9 @@ pub enum Malformed {
     /// own permanent or the one it is attached to, or [`Modification::ControlBy`] outside a
     /// resolving effect.
     NameOrControl,
+    /// [`Modification::CopyEntryChoice`] outside a static ability with no condition that affects
+    /// what its permanent is attached to.
+    EntryChoice,
     /// A battlefield entry under the control of players that may be several ("each player",
     /// "each other player"): a permanent has one controller. [`crate::PutOnto::under`] reads
     /// [`crate::Players::EachOpponent`] as "an opponent", whom the controller chooses.

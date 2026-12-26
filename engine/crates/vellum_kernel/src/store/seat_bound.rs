@@ -208,6 +208,7 @@ mod tests {
             Duration::WhileTapped,
             Duration::WhileSuspected,
             Duration::ControllersNextCombat,
+            Duration::WhileStaticApplies,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

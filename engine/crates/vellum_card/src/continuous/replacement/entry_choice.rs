@@ -76,6 +76,12 @@ impl Replacement {
         })
     }
 
+    /// "As this enters, put a [kind] counter on a [permanent `among` accepts] you control"
+    /// ([`Rewrite::PutCounterOnControlled`]). The filter need not say "you control".
+    pub const fn put_counter_as_enters(among: &'static Filter, kind: CounterKind) -> Replacement {
+        Replacement::this_enters(Rewrite::PutCounterOnControlled { among, kind })
+    }
+
     /// "As this enters, look at an opponent's hand" ([`Rewrite::LookAtHand`]).
     pub const LOOK_AT_OPPONENTS_HAND: Replacement =
         Replacement::this_enters(Rewrite::LookAtHand(Players::EachOpponent));
@@ -171,6 +177,7 @@ impl Rewrite {
             self,
             Rewrite::Choose(..)
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }

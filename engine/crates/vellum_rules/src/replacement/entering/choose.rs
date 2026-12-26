@@ -6,26 +6,30 @@
 //! Looking at an opponent's hand as the permanent enters ([`vellum_card::Rewrite::LookAtHand`])
 //! chooses the opponent the same way.
 //! A permanent another chooses as it enters ([`vellum_card::Rewrite::ChoosePermanent`]) is one pick
-//! among those on the battlefield, and remembers which chose it.
+//! among those on the battlefield, and remembers which chose it. One of its controller's own that it
+//! puts a counter on ([`vellum_card::Rewrite::PutCounterOnControlled`]) is chosen the same way.
 //! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode.
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::{ChosenKind, Face, Filter, Prompt, Purpose, Words};
+use vellum_card::{ChosenKind, Face, Filter, Prompt, Purpose, Rewrite, Words};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::super::answer;
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{State, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
+use crate::zones::counters::{self, Putter};
 
 /// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters or
 /// transforms,
@@ -88,11 +92,43 @@ pub(super) fn permanent<L: Layout>(
     player: Seat,
     (among, optional): (&Filter, bool),
 ) -> Result<(), Full> {
-    sink.chosen_permanents.retain(|&(by, _)| by != slot);
     // The battlefield's list has no phased-out permanent (see CR 702.26b).
+    let here = s.battlefield().iter().copied().collect();
+    pick(s, t, sink, slot, player, here, (among, optional))
+}
+
+/// Has `player`, who will control the permanent in `slot`, choose one of the permanents they
+/// control that `among` accepts, to put a counter on as it enters
+/// ([`vellum_card::Rewrite::PutCounterOnControlled`]). [`remember_permanents`] puts it there once
+/// the permanent has entered. Everything else is as [`permanent`] says.
+#[cold]
+#[inline(never)]
+pub(super) fn controlled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    among: &Filter,
+) -> Result<(), Full> {
     let here = (s.battlefield().iter().copied())
-        .filter(|&p| p != slot)
+        .filter(|&p| s.controller(p) == player)
         .collect();
+    pick(s, t, sink, slot, player, here, (among, false))
+}
+
+/// The choice of [`permanent`] and [`controlled`], among the permanents `here`.
+fn pick<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    here: Bitboard<L::Slot>,
+    (among, optional): (&Filter, bool),
+) -> Result<(), Full> {
+    sink.chosen_permanents.retain(|&(by, _)| by != slot);
+    let here = here.filter(|p| p != slot);
     let offered = crate::engine::collapse(s, among.select(s, t, here, player, &Words::NONE));
     if offered.is_empty() {
         return Ok(());
@@ -119,22 +155,59 @@ pub(super) fn permanent<L: Layout>(
     Ok(())
 }
 
-/// Has each permanent chosen by one of the batch that has just moved remember which chose it, for
-/// that one's other abilities (see [CR 607.2d]): "The second ability refers only to a choice made as a
-/// result of the first ability." One that has left the battlefield since is no longer there to
-/// choose, as one the entering permanent devoured.
+/// Carries out what the batch that has just moved chose permanents for. Each remembers which chose
+/// it, for that one's other abilities (see [CR 607.2d]): "The second ability refers only to a choice
+/// made as a result of the first ability." An attachment whose other ability makes what it is
+/// attached to a copy of the one chosen keeps that one's copiable values
+/// ([`State::keep_entry_choice`]), read now, before its own copy effect applies. One chosen for a
+/// counter gets the counter and remembers nothing. One that has left the battlefield since is no
+/// longer there to choose, as one the entering permanent devoured.
 ///
 /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent entered with (see CR 614.12)"
+)]
 pub(in crate::replacement) fn remember_permanents<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     for (chooser, chosen) in std::mem::take(&mut sink.chosen_permanents) {
-        if s.permanent_at(chooser).is_some() && s.permanent_at(chosen).is_some() {
-            let memo = Memo::linked(LinkKind::ChosenAsEntered, s.object_ref(chooser));
-            s.remember(chosen, memo)?;
+        let (Some(by), Some(permanent)) = (s.permanent_at(chooser), s.permanent_at(chosen)) else {
+            continue;
+        };
+        let face = s.definition(chooser).face(t);
+        let counter = (face.abilities.iter()).find_map(|ability| {
+            if let Rewrite::PutCounterOnControlled { kind, .. } = ability.replacement()?.rewrite {
+                Some(kind)
+            } else {
+                None
+            }
+        });
+        if let Some(kind) = counter {
+            // What replaces or forbids the counter is read from the layer results.
+            layers::refresh(s, t, sink)?;
+            let putter = Putter::effect(s.controller(chooser));
+            sink.enter_source(|| s.object_ref(chooser));
+            let one = L::Count::from(1);
+            let put = counters::add(&mut Game::new(s, t, sink), permanent, kind, one, putter);
+            sink.leave();
+            put?;
+            continue;
+        }
+        let memo = Memo::linked(LinkKind::ChosenAsEntered, s.object_ref(chooser));
+        s.remember(chosen, memo)?;
+        if t.can(Capability::CopiesEntryChoice) && layers::copies_choice(face) {
+            // A face-down permanent gives its blank values, never its hidden card (see CR 707.2).
+            let values = s.copiable(chosen).recorded(t);
+            let x = crate::zones::tokens::sized_x(t, values, s.x_of(chosen));
+            s.keep_entry_choice(by, values)?;
+            if !vellum_kernel::Number::is_zero(x) {
+                s.take_x(chooser, x)?;
+            }
         }
     }
     Ok(())

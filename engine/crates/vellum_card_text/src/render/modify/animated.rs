@@ -156,6 +156,7 @@ impl Ctx {
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::SetName(_)
+                | Modification::CopyEntryChoice
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)

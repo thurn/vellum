@@ -507,11 +507,13 @@ impl<L: Layout> State<L> {
     }
 
     /// The value of X the permanent in `slot` was cast with
-    /// (see [CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)), 0 if none. With
-    /// no permanent in the game that remembers one, one AND.
+    /// (see [CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)), 0 if none. One that an
+    /// attachment makes a copy has the X of what it copies, which the attachment keeps
+    /// ([`State::keep_entry_choice`]). With no permanent in the game that remembers one, two ANDs.
     #[inline]
     pub fn x_of(&self, slot: L::Slot) -> L::Count {
         let x = |memo| if let Memo::X(x) = memo { Some(x) } else { None };
+        let slot = self.copied_through(slot).unwrap_or(slot);
         self.memos.find(Kinds::X, slot, x).unwrap_or(L::Count::ZERO)
     }
 

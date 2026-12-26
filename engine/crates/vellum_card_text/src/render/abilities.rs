@@ -582,6 +582,7 @@ impl Ctx {
                 format!("{has} {}", super::lent::flashback(cost))
             }
             Modification::SetName(name) => format!("{is} named {name}"),
+            Modification::CopyEntryChoice => format!("{is} a copy of {}", self.chosen_permanent()),
             Modification::ControlBy(player) => {
                 return Part::Clause(
                     self.clause(*player, ("control", "controls"), |_| who.to_owned()),

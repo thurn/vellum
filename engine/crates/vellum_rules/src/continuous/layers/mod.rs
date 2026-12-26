@@ -10,6 +10,7 @@ mod copied;
 mod dependency;
 mod emblems;
 pub mod entering;
+mod entry_copies;
 mod forbidden;
 mod granted;
 mod graveyards;
@@ -28,6 +29,7 @@ use key::{Apply, Target};
 use text::reader;
 
 pub(crate) use entering::{entered, lost_entering};
+pub(crate) use entry_copies::copies_choice;
 pub(crate) use forbidden::lost_grant;
 pub(super) use forbidden::start_allowed;
 pub(crate) use player_rules::{listening, rule_applies};
@@ -91,6 +93,11 @@ pub(crate) fn refresh_stale<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(s.is_derived_stale());
     sink.work.layer_recomputes += 1;
+    if t.can(Capability::CopiesEntryChoice) {
+        let settled = entry_copies::settle(s, t);
+        let recomputed = recompute(s, t, &mut sink.work.dependency_trials, &mut ());
+        return settled.and(recomputed);
+    }
     recompute(s, t, &mut sink.work.dependency_trials, &mut ())
 }
 

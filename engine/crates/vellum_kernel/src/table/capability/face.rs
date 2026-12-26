@@ -304,6 +304,9 @@ impl Capability {
                     if modification.sets_name().is_some() {
                         found |= Capability::SetsNames.bit();
                     }
+                    if matches!(modification, Modification::CopyEntryChoice) {
+                        found |= Capability::CopiesEntryChoice.bit();
+                    }
                     if let Modification::Lend(lent) = modification {
                         found |=
                             Capabilities::when(lent.which.triggered(), Capability::LendsTriggers);

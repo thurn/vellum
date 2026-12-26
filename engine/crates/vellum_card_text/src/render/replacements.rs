@@ -220,8 +220,20 @@ impl Ctx {
                 if optional {
                     vec![format!("as {this} enters, you may choose a {what}")]
                 } else {
-                    vec![format!("as {this} enters, choose another {what}")]
+                    let article = if self.is_one_of(among) {
+                        "another"
+                    } else {
+                        "a"
+                    };
+                    vec![format!("as {this} enters, choose {article} {what}")]
                 }
+            }
+            (_, Rewrite::PutCounterOnControlled { among, kind }) => {
+                let what = self.controlled(1, *among);
+                let counter = with_article(kind.name());
+                vec![format!(
+                    "as {this} enters, put {counter} counter on {what} you control"
+                )]
             }
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]
@@ -779,6 +791,7 @@ impl Count {
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::ChoosePermanent { .. }
+            | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersAsForm(_)

@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   mana abilities from taking a permanent that the cost exiles or sacrifices, and
   did not name the new cost. It now keeps both the Equipment and the creature.
   Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - A token that takes the triggered abilities of the cards exiled to create it
   (Vecna) was first linked to them after it had entered, so an "enters" ability
   among them never triggered, and the second link to a card already exiled with
@@ -31,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   shares the links as it arrives, and a card may be exiled with two sources.
   Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
   `engine/crates/vellum_cards/tests/vecna.rs`.
+
 - Players could name Bonecrusher Giant but could not name Stomp. The card name
   catalog omitted the alternative names of adventurer, omen and flip cards. It
   now includes those names. A Runed Halo scenario chooses Stomp and checks the
@@ -130,6 +132,26 @@ was not found and fixed in the same session. Newest first.
   translator that drafts cards from Phase's data writes it on both. Guard: the
   definition check refuses a card whose faces disagree about disturb
   (`Malformed::Disturb`), so such a card file no longer compiles.
+
+- A creature token enchanted by Metamorphic Alteration, which makes it a copy of
+  another creature, stopped a debug build as it died, and in a release build
+  stayed that other creature in the graveyard. A token takes its latest copy
+  effect with it as it changes zones, since a token copy is a copy wherever it
+  is, and the Aura's effect was taken too, though it ends with the enchanting.
+  `State::carried_copy` now takes only the effects that made the token, and the
+  token is otherwise what it was created as. Guard: the scenario of
+  `engine/crates/vellum_cards/src/library/entry_choices.rs` in which an
+  enchanted token dies and the test
+  `a_token_copy_leaves_an_auras_copy_effect_behind`. Debug runs check the
+  invariants of copy effects at each step of both.
+
+- Alpine Moon ("Lands your opponents control with the chosen name lose all land
+  types and abilities") would have changed no land. The layers compared the
+  chosen value with a permanent's types and colors only, so a chosen name
+  matched nothing. They now compare it with the permanent's name, which is
+  settled before layer 4. Guard: the kernel lists the chosen kinds that the
+  layers can read in `read_by_the_layers`, and refuses a card that reads any
+  other.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate

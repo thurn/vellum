@@ -788,6 +788,13 @@ pub enum Rewrite {
         among: &'static Filter,
         optional: bool,
     },
+    /// As this enters, put one counter on a matching permanent you control if able: a choice
+    /// made before entry among the permanents already there, with no target (see CR 614.12a).
+    /// Phylactery Lich.
+    PutCounterOnControlled {
+        among: &'static Filter,
+        kind: CounterKind,
+    },
     /// "As this creature transforms into [name], [do something]": the event happens, and the
     /// ability's [`body`](crate::Ability::body) is done with it. The body is an instruction that
     /// asks nothing, and "you" is the permanent's controller. Sephiroth, One-Winged Angel's "you

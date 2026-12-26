@@ -384,6 +384,7 @@ impl Ctx {
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::SetName(_)
+                | Modification::CopyEntryChoice
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
@@ -511,6 +512,13 @@ impl Ctx {
                 format!("{} {}", verb("gains", "gain"), super::lent::flashback(cost))
             }
             Modification::SetName(name) => format!("{} named {name}", verb("is", "are")),
+            Modification::CopyEntryChoice => {
+                format!(
+                    "{} a copy of {}",
+                    verb("is", "are"),
+                    self.chosen_permanent()
+                )
+            }
             Modification::ControlBy(player) => {
                 return Said::Clause(self.clause(*player, ("gain", "gains"), |c| {
                     format!("control of {}", c.objects(objects))

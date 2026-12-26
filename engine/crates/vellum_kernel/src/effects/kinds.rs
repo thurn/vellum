@@ -31,6 +31,7 @@ impl Kinds {
     pub(super) const DAMAGE_SOURCE: u32 = 1 << 16;
     pub(super) const CARD_ABILITY: u32 = 1 << 17;
     pub(super) const NEXT_DRAW: u32 = 1 << 18;
+    pub(super) const ENTRY_CHOICE: u32 = 1 << 19;
 }
 
 impl<L: Layout> Payload<L> {
@@ -57,6 +58,7 @@ impl<L: Layout> Payload<L> {
             Payload::DamageSource(_) | Payload::DamageToPlayer(..) => Kinds::DAMAGE_SOURCE,
             Payload::CardAbility(_) => Kinds::CARD_ABILITY,
             Payload::NextDraw(_) => Kinds::NEXT_DRAW,
+            Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,
         }
     }
 }

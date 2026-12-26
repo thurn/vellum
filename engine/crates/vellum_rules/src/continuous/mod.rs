@@ -336,6 +336,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
             | Modification::SetName(_)
+            | Modification::CopyEntryChoice
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }

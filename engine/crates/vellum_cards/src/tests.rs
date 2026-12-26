@@ -20,6 +20,7 @@ mod companion;
 mod copies;
 mod defined_power;
 mod derive;
+mod entry_choices;
 mod equipment;
 mod face_down;
 mod facts;

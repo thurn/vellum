@@ -114,6 +114,12 @@ pub(super) fn passes<L: Layout>(
             filter::is_for(players, d.controller, by.you)
                 && s.ring_bearer_memo(s.battlefield()[i]) == Some(d.controller)
         }
+        // "Lands your opponents control with the chosen name": the name is settled in layers 1 and
+        // 3, before the layers this function serves.
+        Filter::Chosen(ChosenKind::CardName) => by
+            .at
+            .and_then(|at| s.chosen(s.battlefield()[at])?.card_name(t))
+            .is_some_and(|name| s.has_name(t, s.battlefield()[i], name)),
         // The value the ability's permanent chose as it entered (see CR 607.2d: "The second
         // ability refers only to a choice made as a result of the first ability."), compared
         // with the layer results so far. An effect of a resolved spell has no such permanent.

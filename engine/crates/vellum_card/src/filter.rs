@@ -482,8 +482,8 @@ pub enum Filter {
     ///   cards with that name" and Disruptor Flute's "Spells with the chosen name" ([CR 201.2a]):
     ///   "Two or more objects have the same name if they have at least one name in common". A
     ///   name is a copiable value, so a split card has both of its halves' names, and "another
-    ///   card" is no card's name. Only a resolution or a spell's cost reads it
-    ///   ([`Filter::compares_names`]).
+    ///   card" is no card's name. A resolution, a spell's cost ([`Filter::compares_names`]) and a
+    ///   static ability of the permanent that chose it read it.
     ///
     /// A chosen player is no characteristic: "the chosen player's" is
     /// `Filter::Whose(&Players::Chosen)`, and `check` refuses this of a player or a word. A

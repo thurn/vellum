@@ -99,7 +99,7 @@ impl<L: Layout> Store<L> for Effects<L> {
         )?;
         for e in self.entries.iter() {
             match e.payload {
-                Payload::Copy(values) => values.fits::<M>()?,
+                Payload::Copy(values) | Payload::EntryChoice(values) => values.fits::<M>()?,
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
