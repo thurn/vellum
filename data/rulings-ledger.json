@@ -4969,6 +4969,15 @@
       ]
     }
   ],
+  "Deathgorge Scavenger": [
+    {
+      "published_at": "2017-09-29",
+      "hash": "17c5598c584f",
+      "scenario": [
+        "Exiling an artifact creature gains life without increasing power"
+      ]
+    }
+  ],
   "Deathrite Shaman": [
     {
       "published_at": "2016-06-08",

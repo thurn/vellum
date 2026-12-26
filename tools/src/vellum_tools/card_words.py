@@ -495,6 +495,13 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # After a search by another player, your own instruction may say "you" again.
     (r"(\bthen shuffle ?\. )you create\b", r"\1create"),
     (r"\byou draw a card and you lose\b", "you draw a card and lose"),
+    # A single exiled card cannot satisfy both complementary type tests.
+    (
+        r"(\bexile target card from a graveyard ?\. if a (\w+) card was exiled "
+        r"this way ?, [^.]+\. )otherwise ?, if a non\2 card was exiled this way\b",
+        r"\1if a non\2 card was exiled this way",
+    ),
+    (r"\bif a (\w+) card is exiled this way\b", r"if a \1 card was exiled this way"),
     # The cards you just exiled "were exiled this way".
     (
         r"\bif you exiled an? (land|nonland) card this way\b",

@@ -492,6 +492,16 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
         ),
         ("You draw a card and you lose 1 life.", "You draw a card and lose 1 life."),
         (
+            "exile target card from a graveyard . if a creature card is exiled this way , "
+            "you gain 2 life . if a noncreature card is exiled this way , draw a card .",
+            "exile target card from a graveyard . if a creature card was exiled this way , "
+            "you gain 2 life . otherwise , if a noncreature card was exiled this way , draw a card .",
+        ),
+        (
+            "If a noncreature card is exiled this way, draw a card.",
+            "If a noncreature card was exiled this way, draw a card.",
+        ),
+        (
             "If you exiled a land card this way, draw a card.",
             "If at least one land card was exiled this way, draw a card.",
         ),
