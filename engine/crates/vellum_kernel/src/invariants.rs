@@ -12,7 +12,6 @@ use crate::state::{
     AbilityMask, AbilityTarget, DelayedTrigger, Flag, Object, ObjectRef, Pending, RuleKind, State,
     Zone, is_shared,
 };
-use crate::store::Store as _;
 use crate::table::GameTable;
 use vellum_card::{FaceIx, Governed, PlayerRules};
 
@@ -312,7 +311,7 @@ impl<L: Layout> State<L> {
         if expected.is_empty() {
             return Ok(());
         }
-        let mut forbidden = self.memos.names();
+        let mut forbidden = self.named_by_memos();
         for slot in self.current_slots(self.individual_token_references()) {
             forbidden.insert(slot);
         }

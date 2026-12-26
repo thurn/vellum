@@ -168,6 +168,18 @@ impl<L: Layout> Memo<L> {
     /// holds it to.
     #[inline]
     pub(super) fn names(self) -> Option<L::Slot> {
+        if let Memo::Prepared(copy) = self {
+            copy
+        } else if let Memo::PartOf(of) = self {
+            Some(of)
+        } else {
+            self.link().map(|link| link.slot)
+        }
+    }
+
+    /// The link it holds to another object, which may have left its slot since.
+    #[inline]
+    pub(super) fn link(self) -> Option<Link<L>> {
         match self {
             Memo::Paid(_)
             | Memo::X(_)
@@ -238,8 +250,9 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedByKinds(_)
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
-            | Memo::PhyrexianLife(_) => None,
-            Memo::Prepared(copy) => copy,
+            | Memo::PhyrexianLife(_)
+            | Memo::Prepared(_)
+            | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
             | Memo::ExiledFor(link)
@@ -259,8 +272,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasBlockedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
-            | Memo::ReducedWith(link) => Some(link.slot),
-            Memo::PartOf(of) => Some(of),
+            | Memo::ReducedWith(link) => Some(link),
         }
     }
 
@@ -557,6 +569,16 @@ impl<L: Layout> crate::state::State<L> {
         self.remember(card, memo)
     }
 
+    /// The objects that memos name now ([`Memo::names`]). A link to an object that has left its
+    /// slot stays with whatever remembers it and names nothing in that slot, so the new object
+    /// there is not among them (see CR 400.7).
+    pub(crate) fn named_by_memos(&self) -> Bitboard<L::Slot> {
+        (self.memos.of(Kinds::NAMING).iter())
+            .filter(|e| (e.memo.link()).is_none_or(|link| link.is(self.object_ref(link.slot))))
+            .filter_map(|e| e.memo.names())
+            .collect()
+    }
+
     /// Ends the links to an earlier object in `slot` that would read as links to the new
     /// object arriving there, or to a freed token slot: the zone move calls it. The new object
     /// is not that object (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)).
@@ -581,101 +603,9 @@ impl<L: Layout> crate::state::State<L> {
     #[inline(never)]
     fn forget_links_to_slot(&mut self, slot: L::Slot) {
         let incarnation = self.object(slot).incarnation;
-        let done = self.memos.end(|e| match e.memo {
-            Memo::ExiledWith(link)
-            | Memo::LastChosenBy(link)
-            | Memo::ExiledFor(link)
-            | Memo::PutOntoBattlefieldWith(link)
-            | Memo::ExiledUntil(link)
-            | Memo::PhasedOutUntil(link)
-            | Memo::ExiledFromPileOf(link)
-            | Memo::Convoked(link)
-            | Memo::WasAttachedTo(link)
-            | Memo::ChosenAsEntered(link)
-            | Memo::CrewedBy(link)
-            | Memo::BuriedWith(link)
-            | Memo::Mounted(link)
-            | Memo::DamagedBy(link)
-            | Memo::SoleTarget(link)
-            | Memo::WasBlocking(link)
-            | Memo::WasBlockedBy(link)
-            | Memo::CostAttackedPlaneswalker(link)
-            | Memo::PairedWith(link)
-            | Memo::ReducedWith(link) => {
-                !(link.slot == slot && link.shares_generation(incarnation))
-            }
-            Memo::Paid(_)
-            | Memo::X(_)
-            | Memo::Chosen(_)
-            | Memo::SecretChoice { .. }
-            | Memo::FaceUnderCopy(_)
-            | Memo::NotedLife(_)
-            | Memo::NotedType(_)
-            | Memo::Really(_)
-            | Memo::PhasedOutUnder(_)
-            | Memo::ControlledBy(_)
-            | Memo::PartOf(_)
-            | Memo::FaceDownUnder(_)
-            | Memo::Morphed
-            | Memo::TurnsUpWhenUsed
-            | Memo::Holds(_)
-            | Memo::TributePaid
-            | Memo::Doors(_)
-            | Memo::DamageTaken(_)
-            | Memo::Damaged
-            | Memo::NoncombatDamaged
-            | Memo::Resolutions(..)
-            | Memo::AbilityUsedThisTurn(_)
-            | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard(_)
-            | Memo::ClassLevel(_)
-            | Memo::Modes(_)
-            | Memo::ColorsSpent(_)
-            | Memo::ManaSpent(_)
-            | Memo::ColorSpent(_, _)
-            | Memo::ManaSpentFrom(_, _)
-            | Memo::ConvokedBy(_)
-            | Memo::Drawn
-            | Memo::DiscardedOn { .. }
-            | Memo::LorePutBy(_)
-            | Memo::TargetedBy(_)
-            | Memo::Solved
-            | Memo::Monstrous
-            | Memo::AttackedBattle
-            | Memo::Marks(_)
-            | Memo::CombatBand(_)
-            | Memo::Prepared(_)
-            | Memo::CostAttackedPlayer(_)
-            | Memo::Cast
-            | Memo::RingBearer(_)
-            | Memo::Protector(_)
-            | Memo::PairedUnder(_)
-            | Memo::Manifested
-            | Memo::CraftMaterial
-            | Memo::TurnedFaceDown
-            | Memo::CastFrom(_)
-            | Memo::EnteredFrom(_)
-            | Memo::Spliced(_)
-            | Memo::Kicked(_)
-            | Memo::Devoured(_)
-            | Memo::Mutated(_)
-            | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. }
-            | Memo::ModeChosenThisTurn { .. }
-            | Memo::CastRank(..)
-            | Memo::HeldAsCast(_)
-            | Memo::AmountAsCast(..)
-            | Memo::SpellTakenFrom(_)
-            | Memo::ExiledBy(_)
-            | Memo::PhyrexianLife(_)
-            | Memo::PutIntoGraveyardThisTurn(_)
-            | Memo::CombatDamaged(_)
-            | Memo::Attacks(..)
-            | Memo::Met(..)
-            | Memo::FirstCast(..)
-            | Memo::CrewedByKinds(_)
-            | Memo::FirstEntry(..) => true,
+        let done = self.memos.end(|e| {
+            (e.memo.link())
+                .is_none_or(|link| !(link.slot == slot && link.shares_generation(incarnation)))
         });
         self.settle_ended(done);
     }
