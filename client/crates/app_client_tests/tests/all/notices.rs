@@ -46,7 +46,10 @@ fn scry(player: Side) -> Act {
 /// The sample table with a reset script, and the same table after a script of one beat for
 /// each of `beats`, timed as the session times them, where `change` makes the view the script
 /// leads to.
-pub(crate) fn scripted(beats: Vec<Vec<Act>>, change: impl FnOnce(&mut GameUpdate)) -> [GameUpdate; 2] {
+pub(crate) fn scripted(
+    beats: Vec<Vec<Act>>,
+    change: impl FnOnce(&mut GameUpdate),
+) -> [GameUpdate; 2] {
     let mut builder = ViewBuilder::sample();
     builder.script(ScriptBuilder::reset().build());
     let start = builder.update();

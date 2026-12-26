@@ -137,9 +137,8 @@ fn the_turn_banner_never_crosses_the_back_face() {
     let mut shown = 0;
     for step in 1..=8 {
         let frame = client.frame(mid + step * MS);
-        let drawn = |words: &str| {
-            (frame.resolved.iter()).any(|element| frame.name(element.name) == words)
-        };
+        let drawn =
+            |words: &str| (frame.resolved.iter()).any(|element| frame.name(element.name) == words);
         if !drawn("Transforms Into") {
             continue;
         }
