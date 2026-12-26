@@ -238,7 +238,10 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         return targets.refusal(least, &now.probe, &mut { refusal_at });
     }
     let x = u64::from(least.unwrap_or(0));
-    if let Some(refusal) = refusal_at(x, Raise::NONE) {
+    // A spell that costs less for some targets may be payable with those alone, which the check
+    // of its targets below finds.
+    let may_fall = TARGETS && target_costs::priced(t) && target_costs::may_fall(t, ability);
+    if !may_fall && let Some(refusal) = refusal_at(x, Raise::NONE) {
         return Some(refusal);
     }
     (TARGETS
@@ -253,7 +256,8 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                     itself,
                     x,
                     &mut |raise| {
-                        Ok((raise.mana == 0 && raise.life == 0) || refusal_at(x, raise).is_none())
+                        let checked = !may_fall && raise.mana == 0 && raise.life == 0;
+                        Ok(checked || refusal_at(x, raise).is_none())
                     },
                 )
                 .unwrap_or(true))))

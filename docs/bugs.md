@@ -54,6 +54,25 @@ was not found and fixed in the same session. Newest first.
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
   `vellum_rules_tests/tests/all/play_limits.rs`.
+- With one Island, a 3-power creature and Killian, Ink Duelist ("Spells you cast
+  that target a creature cost {2} less to cast"), Ureni's Rebuff could not be
+  cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays for
+  it. A spell cast for emerge or harmonize was offered only if its cost could be
+  paid before any target lowered it. `reduced_cost::refused` now leaves that to
+  the check of its targets, as the check of other spells already did. Guard: the
+  scenario "A target that lowers the cost is offered beside the creature that
+  pays" in `engine/cards/cards_2025_h1/tdm/urenis_rebuff.rs`. No type says that
+  two checks of a cost read the same reductions.
+
+- A fuzzed game stopped with "a decision with no candidates" when Ureni's Rebuff
+  was cast for its harmonize cost. A card in the game priced spells by what they
+  target, so each target was checked against what the caster could pay. That
+  check read the full {5}{U}, because the creature that reduces the cost is
+  chosen after the targets, and so it refused every target. Fixed in e6832a4cd1:
+  `RaiseCheck::covers` also asks `reduced::pays`. Guard: the scenario "A target
+  is offered before the creature that pays for it is chosen" in the same file,
+  and the engine's assertion that no decision is empty. No type can say that a
+  later question will have an answer.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
