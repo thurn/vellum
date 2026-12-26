@@ -1,9 +1,8 @@
 //! Filters a card file writes as a function or a constant.
 
 use super::Filter;
-use crate::characteristics::{Colors, Supertypes, Types};
+use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
-use crate::subtype::Subtype;
 use crate::words::{ColorWords, SubtypeWord};
 
 /// [`Filter::WithCounter`] of one kind: "with a [kind] counter on it", as Dauthi Voidwalker's

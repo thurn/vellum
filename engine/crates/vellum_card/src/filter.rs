@@ -1,7 +1,7 @@
 //! `Filter`: the predicates targets and affected sets are written in.
 
 use crate::ChosenKind;
-use crate::characteristics::{Colors, Keywords, Subtype, Supertypes, Types};
+use crate::characteristics::{Keywords, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::effect::{Players, Recipients};
 use crate::ids::Zone;
