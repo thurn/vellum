@@ -4,7 +4,7 @@
 //! lists them. A cost that settles X ([`Ability::x_from_cost`]) says which object does.
 
 use super::checked;
-use crate::ability::Ability;
+use crate::ability::{Ability, Modal, Mode};
 use crate::check::Malformed;
 use crate::continuous::{Duration, Modification};
 use crate::cost::{CastingKind, CastingOption, Cost, CostPart};
@@ -35,6 +35,15 @@ static X_ENTERS: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
 static X_DIES: [Ability; 1] = [Ability::triggered(&Trigger::DIES)
     .targeting(&[X])
     .effect(&TAP)];
+static X_MODES: [Mode; 2] = [
+    Mode::new(&TAP, &[X]),
+    Mode::new(&TAP, &[TargetSpec::creature()]),
+];
+static X_MODE: [Ability; 1] = [Ability::modal(&Modal::choose_one(&X_MODES))];
+static X_COSTED: [Mode; 1] = [Mode::new(&TAP, &[X]).costed(ManaCost::generic(1), None)];
+static X_MODE_COSTED: [Ability; 1] = [Ability::modal(&const { Modal::spree(&X_COSTED) })];
+static X_MODE_ENTERS: [Ability; 1] =
+    [Ability::triggered(&Trigger::ENTERS).choosing(&const { Modal::choose_one(&X_MODES) })];
 static NAMES: [Ability; 1] = [Ability::spell()
     .targeting(&[SIX.different(Quality::Name)])
     .effect(&TAP)];
@@ -101,6 +110,9 @@ fn x_targets_belong_to_what_announces_x() {
     assert_eq!(checked(&X_ACTIVATED), Err(Malformed::ExactlyX));
     assert_eq!(checked(&X_ENTERS), Ok(()));
     assert_eq!(checked(&X_DIES), Err(Malformed::ExactlyX));
+    assert_eq!(checked(&X_MODE), Ok(()));
+    assert_eq!(checked(&X_MODE_COSTED), Err(Malformed::ExactlyX));
+    assert_eq!(checked(&X_MODE_ENTERS), Err(Malformed::ExactlyX));
 }
 
 #[test]

@@ -366,24 +366,35 @@ pub(super) fn targetable<L: Layout>(
     source: Option<ObjectRef<L>>,
 ) -> bool {
     ability.is_none_or(|ability| match ability.targets_or_modes() {
-        Ok(specs) => {
-            specs.iter().all(|spec| {
-                paid::required(s, t, spec, itself, x) == 0
-                    || enough_candidates(s, t, spec, you, itself, x, source, &|| {
-                        printed_on(s, itself, source)
-                    })
-            }) && distinct::linked(specs).is_none_or(|n| {
-                let words = printed_on(s, itself, source);
-                distinct::fillable(s, t, specs, n, you, itself, x, source, words)
-                    && restricted::pairable(s, specs, |spec| {
-                        candidates_through(s, t, spec, you, itself, x, source, words)
-                    })
-            })
-        }
+        Ok(specs) => specs_fillable(s, t, specs, you, itself, x, source),
         Err(modal) => {
             debug_assert!(t.can(Capability::ModalSpells));
             super::modal::can_choose(s, t, modal, you, itself, x, source)
         }
+    })
+}
+
+/// [`targetable`] for the target specs of one ability or mode.
+pub(super) fn specs_fillable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    specs: &[TargetSpec],
+    you: Seat,
+    itself: Itself<L>,
+    x: u64,
+    source: Option<ObjectRef<L>>,
+) -> bool {
+    specs.iter().all(|spec| {
+        paid::required(s, t, spec, itself, x) == 0
+            || enough_candidates(s, t, spec, you, itself, x, source, &|| {
+                printed_on(s, itself, source)
+            })
+    }) && distinct::linked(specs).is_none_or(|n| {
+        let words = printed_on(s, itself, source);
+        distinct::fillable(s, t, specs, n, you, itself, x, source, words)
+            && restricted::pairable(s, specs, |spec| {
+                candidates_through(s, t, spec, you, itself, x, source, words)
+            })
     })
 }
 

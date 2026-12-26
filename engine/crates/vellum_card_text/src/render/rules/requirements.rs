@@ -194,6 +194,19 @@ impl Ctx {
         }
     }
 
+    /// "This creature can't block this combat."
+    pub(in crate::render) fn block_ban_this_combat(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        let bans = matches!(
+            (rule.what, rule.when, duration),
+            (Governed::Block(_), When::Never, Duration::EndOfCombat)
+        );
+        bans.then(|| format!("{} this combat", self.rule_change(rule)))
+    }
+
     /// "It can't be blocked this turn." and "Target creature can't block this turn."
     pub(in crate::render) fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
         if let Governed::BeBlocked(attackers) = rule.what {

@@ -18,19 +18,25 @@ pub(super) fn granted_taxes<'a, L: Layout>(
         .iter()
         .enumerate()
         .filter_map(move |(index, row)| {
-            let rule = row.ability(t)?.rule()?;
+            let ability = row.ability(t)?;
+            let rule = ability.rule()?;
             matches!(rule.what, Governed::SpellCosts { .. }).then_some((
                 index,
+                ability,
                 rule,
                 t.rule_id(rule)?,
             ))
         })
-        .flat_map(move |(index, rule, id)| {
-            s.permanents_with_derived().filter_map(move |(slot, d)| {
-                (d.granted.has_row(index)
-                    && is_for_caster(s, slot, &rule.players, player, d.controller))
-                .then_some((id, slot))
-            })
+        .flat_map(move |(index, ability, rule, id)| {
+            s.permanents_with_derived()
+                .filter(move |(slot, d)| {
+                    d.granted.has_row(index)
+                        && is_for_caster(s, *slot, &rule.players, player, d.controller)
+                })
+                .map(move |(slot, _)| {
+                    crate::coverage::hit(ability);
+                    (id, slot)
+                })
         })
 }
 

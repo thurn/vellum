@@ -8,9 +8,10 @@ use vellum_card::{
 use super::{Neighbours, costs, filters, leak, leak_slice, operands};
 
 /// The neighbour of a ban on casting the spells `named`: the same names stopped from activating. A
-/// name chosen as an effect resolves stops casting alone, so its neighbour stops every spell.
+/// name chosen as an effect resolves or taken from an exiled card stops casting alone, so its
+/// neighbour stops every spell.
 pub(super) fn another_named_ban(named: Named) -> (String, Governed) {
-    if named == Named::SpellChosen {
+    if named != Named::Chosen {
         return ("every spell".to_owned(), Governed::CastSpells(Filter::Any));
     }
     let sources = AbilitySources::Named(named);

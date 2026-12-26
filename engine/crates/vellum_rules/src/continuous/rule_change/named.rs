@@ -2,14 +2,14 @@
 //! abilities of sources with the chosen name can't be activated unless they're mana abilities."
 //! and "Spells with the chosen name can't be cast.", and those that keep the name chosen as the
 //! effect that started them resolved: "Opponents can't cast spells with the chosen name until your
-//! next turn."
+//! next turn." So do those that read the names of the cards exiled with the permanent making them:
+//! "Your opponents can't cast spells with the same name as the exiled card."
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::ChosenKind;
-#[cfg(doc)]
-use vellum_card::Named;
+use vellum_card::{ChosenKind, Governed, Named};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::filter::same_name;
 use vellum_kernel::query::Copiable;
 
 use super::{maker_of, player_rules_of};
@@ -106,9 +106,42 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
     spell: Copiable<L>,
 ) -> bool {
     let in_force = s.rules_for(player).common(of_kind);
-    !in_force.is_empty()
-        && (prohibited_names(s, t, in_force, player).any(|name| spell.has_name(t, name))
-            || started_names(s, t, in_force, player).any(|name| spell.has_name(t, name)))
+    if in_force.is_empty() {
+        return false;
+    }
+    let by_exiled = (in_force.iter())
+        .filter(|&id| matches!(t.rule(id).what, Governed::CastNamed(Named::ExiledWithThis)))
+        .fold(Rules::NONE, Rules::with);
+    let by_choice = in_force.without(by_exiled);
+    prohibited_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
+        || started_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
+        || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, spell))
+}
+
+/// Whether `spell` has a name in common with a card exiled with a permanent that makes one of
+/// `rules`, each a ban on such names, for `player` ([`Named::ExiledWithThis`]). Each permanent
+/// bans the names of its own exiled cards (see [CR 607.2a]). A split card in exile has the names of
+/// both halves (see [CR 709.4c]), and an adventurer card only that of its creature (see
+/// [CR 716.4]), while `spell` has only those of the half or the Adventure being cast.
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+/// [CR 709.4c]: https://yawgatog.com/resources/magic-rules/#R7094c
+/// [CR 716.4]: https://yawgatog.com/resources/magic-rules/#R7164
+#[cold]
+#[inline(never)]
+fn names_an_exiled_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    rules: Rules,
+    player: Seat,
+    spell: Copiable<L>,
+) -> bool {
+    let names = spell.names(t);
+    s.permanents_with_derived().any(|(maker, _)| {
+        (made_for(s, t, rules, player, maker).next().is_some())
+            && s.exiled_with(t, s.object_ref(maker))
+                .any(|card| same_name(names, s.names_of(t, card)))
+    })
 }
 
 /// The card names that `rules`, started for `player` by resolved effects, stop them from casting:

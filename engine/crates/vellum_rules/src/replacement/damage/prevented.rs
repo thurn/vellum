@@ -59,13 +59,24 @@ pub(crate) struct Row<L: Layout> {
     amount: L::Count,
 }
 
+/// How many counters the damage that an ability prevents removes from its permanent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Removal {
+    /// One for the whole event ([`Rewrite::PreventAndRemoveOneCounter`]).
+    One,
+    /// One for each damage. The reflexive ability at this place of the same face, if there is one,
+    /// triggers for the number removed ([`Rewrite::PreventAndRemoveCounters`]).
+    ThatMany(Option<AbilityIx>),
+}
+
 /// Each ability removes one counter or counts damage across simultaneous sources (see CR 510.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum CounterChange<L: Layout> {
     Add,
     RemoveOne,
-    /// The reflexive ability triggers this many times for the number of counters removed.
-    RemoveAndTrigger(On<L>, u64),
+    /// Removes a counter for each damage. The reflexive ability, if any, triggers this many times
+    /// for the number of counters removed.
+    RemoveThatMany(Option<(On<L>, u64)>),
 }
 
 /// An ability of a card's face, which outlasts the permanent it was read from.
@@ -226,21 +237,19 @@ impl<L: Layout> Prevented<L> {
     }
 
     /// The counters stay until [`Prevented::put`], so every simultaneous source finds them.
-    /// Without a reflexive ability, remove just one for the event. Damage that can't be
-    /// prevented counts too (see CR 615.12).
+    /// Damage that can't be prevented counts too (see CR 615.12).
     pub(super) fn remove(
         &mut self,
         game: &Game<'_, L>,
         (by, ability): (L::Slot, ObjectAbility),
-        (kind, then): (CounterKind, Option<AbilityIx>),
+        (kind, removal): (CounterKind, Removal),
         (amount, combat): (L::Count, bool),
     ) -> Result<(), Full> {
-        let change = match then {
-            Some(then) => {
-                let (on, times) = reflexive(game, (by, ability), then, combat);
-                CounterChange::RemoveAndTrigger(on, times)
-            }
-            None => CounterChange::RemoveOne,
+        let change = match removal {
+            Removal::ThatMany(then) => CounterChange::RemoveThatMany(
+                then.map(|then| reflexive(game, (by, ability), then, combat)),
+            ),
+            Removal::One => CounterChange::RemoveOne,
         };
         self.row(Row {
             on: game.state().object_ref(by),
@@ -407,7 +416,7 @@ impl<L: Layout> Prevented<L> {
             // The permanent's own ability puts them, so its controller does (see CR 109.5).
             // Counters put instead of damage are put by the controller of the ability that says so.
             let you = (row.instead).unwrap_or_else(|| game.state.controller(permanent.slot()));
-            let (on, times) = match row.change {
+            let trigger = match row.change {
                 CounterChange::Add => {
                     let by = counters::Putter::effect(you);
                     counters::add(game, permanent, row.kind, row.amount, by)?;
@@ -419,7 +428,7 @@ impl<L: Layout> Prevented<L> {
                     }
                     continue;
                 }
-                CounterChange::RemoveAndTrigger(on, times) => (on, times),
+                CounterChange::RemoveThatMany(trigger) => trigger,
             };
             // All the damage is prevented however few counters there are, and the ability
             // counts only those removed. It triggers when one or more are (see CR 603.12).
@@ -429,6 +438,9 @@ impl<L: Layout> Prevented<L> {
                 continue;
             }
             counters::remove(game, permanent, row.kind, removed)?;
+            let Some((on, times)) = trigger else {
+                continue;
+            };
             let cards = Cards {
                 by: Some(row.on),
                 you,
@@ -634,12 +646,12 @@ pub(super) fn candidates<L: Layout>(
             Change::PreventForCounter { kind, prevents }
         } else if let Rewrite::PreventAndRemoveCounters(kind, then) = rewrite {
             Change::PreventForRemoval {
-                removes: (kind, Some(then)),
+                removes: (kind, Removal::ThatMany(then)),
                 prevents,
             }
         } else if let Rewrite::PreventAndRemoveOneCounter(kind) = rewrite {
             Change::PreventForRemoval {
-                removes: (kind, None),
+                removes: (kind, Removal::One),
                 prevents,
             }
         } else if let (Rewrite::PreventAndTrigger(then), true) = (rewrite, prevents) {

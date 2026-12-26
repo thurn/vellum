@@ -7,7 +7,7 @@
 
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure};
+use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure, ModePicks};
 use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
@@ -31,7 +31,18 @@ use super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
 
+/// [`x_options_with`] the modes the spell or ability on top of the stack has chosen, if any.
+pub(super) fn x_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    x_options_with(s, t, c, s.entry_modes(top(s)), false)
+}
+
 /// The X values the payment can still cover, with convoke and improvise, from the least allowed.
+/// Those for a modal spell leave the modes `picks` their targets. With `first`, one value may stand
+/// for all of them, which says only whether there is any.
 ///
 /// When a `Large` state can pay more than 63 for X, emits a compact canonical set of at most
 /// 64 values (`0..=32`, powers of 2 / powers of 10 up to `max_x`, `max_x / 2`, and `max_x`)
@@ -44,10 +55,12 @@ const MAX_X_CAP: u64 = i64::MAX as u64;
     clippy::too_many_lines,
     reason = "the ways to bound X share one check of what a value of it costs"
 )]
-pub(super) fn x_options<L: Layout>(
+pub(super) fn x_options_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
+    picks: ModePicks,
+    first: bool,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
     let least = u64::from(match entry.item {
@@ -159,16 +172,11 @@ pub(super) fn x_options<L: Layout>(
         && let StackItem::Spell {
             card, face, costs, ..
         } = entry.item
-        && let Some(targets) = XTargets::of(
-            s,
-            t,
-            t.def(card).face(face),
-            costs,
-            c.player,
-            Itself::top(entry),
-        )
+        && let (face, itself) = (t.def(card).face(face), Itself::top(entry))
+        && let Some(targets) = XTargets::of(s, t, face, costs, c.player, itself)
+            .or_else(|| XTargets::of_modes(s, t, face, costs, picks, c.player, itself))
     {
-        return targeted_x_options(&targets, least, pay_at);
+        return targeted_x_options(&targets, least, first, pay_at);
     }
     if matches!(entry.item, StackItem::Activated { .. })
         && let Some(ability) = entry.ability_in(t)
@@ -195,7 +203,7 @@ pub(super) fn x_options<L: Layout>(
             s.entry_words(entry),
         )
     {
-        return targeted_x_options(&targets, least, pay_at);
+        return targeted_x_options(&targets, least, false, pay_at);
     }
     // An X that leaves too little for what every legal target adds can't be announced.
     let can_pay = |x| {
@@ -475,7 +483,7 @@ fn exactly_x_options<L: Layout>(
         None
     };
     let out = match &targets {
-        Some(targets) => targeted_x_options(targets, least, |x, _| covers(x)),
+        Some(targets) => targeted_x_options(targets, least, false, |x, _| covers(x)),
         None => affordable_x_options::<L>(least, covers),
     }?;
     full.get().map_or(Ok(out), Err)
@@ -489,6 +497,7 @@ fn exactly_x_options<L: Layout>(
 fn targeted_x_options<L: Layout>(
     targets: &XTargets<'_, L>,
     least: u64,
+    first: bool,
     pay_at: impl Fn(u64, Raise) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let probe = rule_change::CastProbe::new();
@@ -499,6 +508,10 @@ fn targeted_x_options<L: Layout>(
     for (i, &start) in starts.iter().enumerate() {
         if !legal(start)? {
             continue;
+        }
+        if first {
+            values.push(start);
+            break;
         }
         let end = starts.get(i + 1).map_or(MAX_X_CAP, |next| next - 1);
         let max = if start == end {

@@ -609,6 +609,19 @@ impl Modal {
         picks.iter().map(move |ix| &modes[ix.index()])
     }
 
+    /// Whether the X announced decides if the targets of some mode can be chosen
+    /// ([`TargetSpec::filled_by_x`]). Modes that each have a cost are offered without looking for
+    /// an X.
+    pub fn filled_by_x(&self) -> bool {
+        !self.has_mode_costs()
+            && (self.modes.iter()).any(|mode| mode.targets.iter().any(TargetSpec::filled_by_x))
+    }
+
+    /// Whether the X announced decides if the targets of one of the modes `picks` can be chosen.
+    pub fn picks_filled_by_x(&self, picks: ModePicks) -> bool {
+        (self.chosen(picks)).any(|mode| mode.targets.iter().any(TargetSpec::filled_by_x))
+    }
+
     /// The pawprints of `picks`, each repeat counted again (see CR 700.2d and CR 700.2i).
     pub fn spent(&self, picks: ModePicks) -> u8 {
         self.chosen(picks).map(|mode| mode.pawprints).sum()

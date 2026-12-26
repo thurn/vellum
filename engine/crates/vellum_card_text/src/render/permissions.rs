@@ -293,7 +293,7 @@ impl Ctx {
             );
         }
         if duration != Duration::EndOfTurn {
-            return None;
+            return self.block_ban_this_combat(rule, duration);
         }
         match (rule.what, rule.when) {
             (

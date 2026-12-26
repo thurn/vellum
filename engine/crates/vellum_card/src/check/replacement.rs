@@ -183,7 +183,15 @@ impl Scope<'_> {
                 }
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => self.amount(amount),
-                Rewrite::PreventAndTrigger(then) | Rewrite::PreventAndRemoveCounters(_, then) => {
+                Rewrite::PreventAndRemoveCounters(_, None) => {
+                    if matches!(replacement.replaces, Replaced::DamageToThis) {
+                        Ok(())
+                    } else {
+                        Err(Malformed::PreventionRider)
+                    }
+                }
+                Rewrite::PreventAndTrigger(then)
+                | Rewrite::PreventAndRemoveCounters(_, Some(then)) => {
                     if matches!(replacement.replaces, Replaced::DamageToThis)
                         && super::prevention::reflexive(self.face, then)
                     {

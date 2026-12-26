@@ -21,9 +21,12 @@ pub const MOST_LINKED: usize = 5;
 pub(super) const fn ability(ability: &Ability) -> Checked {
     let spell = matches!(ability.kind(), AbilityKind::Spell);
     if let Some(modal) = ability.modes() {
+        // The modes are chosen before X, so each mode of a spell may ask for X targets (see CR
+        // 601.2b). Modes that each have a cost are offered without looking for an X.
+        let x = spell && !modal.has_mode_costs();
         let mut i = 0;
         while i < modal.modes.len() {
-            if let Err(malformed) = specs(modal.modes[i].targets, spell, false) {
+            if let Err(malformed) = specs(modal.modes[i].targets, spell, x) {
                 return Err(malformed);
             }
             i += 1;
@@ -46,7 +49,7 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
 }
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
-/// spell's own, those of an activated ability whose mana cost has {X} or those of "When this
+/// spell's own or one of its modes', those of an activated ability whose mana cost has {X} or those of "When this
 /// enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
 const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;

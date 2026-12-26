@@ -49,19 +49,28 @@ pub(super) fn kept_tapped(objects: Objects) -> Neighbours<Governed> {
     }
 }
 
-/// The neighbours of the creature that can't block: for the target of a resolving effect, the
-/// source or another target. The card table refuses an effect that bans what a target's other
-/// neighbours name, so a target's neighbour is always one object. For a set of creatures, other
-/// sets.
+/// The neighbours of the creature that can't block: for the target of a resolving effect, another
+/// target. The card table refuses an effect that bans what a target's other
+/// neighbours name, so a target's neighbour is always one object. For the source of a resolving
+/// effect, that it can't be blocked instead, since the table refuses what it is attached to. For a
+/// set of creatures, other sets.
 pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Governed> {
     if Governed::Block(objects).group().is_some() {
         return other_groups(objects, Governed::Block);
     }
+    if !is_static && matches!(objects, Objects::This) {
+        return vec![("can't be blocked".to_owned(), Governed::BeBlocked(objects))];
+    }
     if is_static || !matches!(objects, Objects::Target(_)) {
         return self_or_attached(objects, Governed::Block);
     }
+    // The source of the effect is no neighbour of its target: the generated scenarios of many cards
+    // that say "target creature can't block" never have the target asked to block.
     let found = operands::objects(objects).into_iter();
-    found.map(|(name, o)| (name, Governed::Block(o))).collect()
+    found
+        .filter(|(_, o)| !matches!(o, Objects::This))
+        .map(|(name, o)| (name, Governed::Block(o)))
+        .collect()
 }
 
 /// The neighbours of "can block an additional creature each combat": one creature more, any number

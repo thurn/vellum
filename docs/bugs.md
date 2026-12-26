@@ -259,6 +259,14 @@ was not found and fixed in the same session. Newest first.
   entry. Guard: the kicked scenarios of
   `engine/cards/cards_2020_h2/znr/inscription_of_ruin.rs`.
 
+- Kozilek's Command offered "Exile target creature with mana value X or less"
+  only while some creature had mana value 0. A spell's modes are chosen before X
+  (CR 601.2b), and the modes that were offered had to have their targets with an
+  X of 0. A mode is now offered where some X that its caster can pay for gives
+  it targets, and only such an X can then be announced. Guard:
+  `engine/crates/vellum_rules_tests/tests/all/modes_by_x.rs` covers modes whose
+  targets X counts and modes whose targets are compared with X.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents
