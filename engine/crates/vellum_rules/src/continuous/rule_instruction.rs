@@ -23,10 +23,13 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     rule: &'static RuleChange,
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
-    if matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
+    let duration = if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
+        lasting(duration, run.resolution().entry.controller())
+    } else if rule.what.awaits_controllers_turn() {
+        Duration::ControllersNextTurn
+    } else {
         return during_next_turns(run, rule);
-    }
-    let duration = lasting(duration, run.resolution().entry.controller());
+    };
     if let Governed::CantPhaseIn(objects) = rule.what {
         return crate::objects::phasing::cant_phase_in(run, rule, objects, duration);
     }
@@ -40,6 +43,9 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     } = rule.what
     {
         return paired_rule(run, rule, blockers, attackers, duration);
+    }
+    if let Governed::AttacksPermanentIfAble(attackers, attacked) = rule.what {
+        return paired_rule(run, rule, attackers, attacked, duration);
     }
     if let Governed::BlockedBy { attackers, by } = rule.what
         && let Some(blockers) = by.targeted_blocker()
@@ -131,8 +137,9 @@ fn during_next_turns<L: Layout>(
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
-/// A blocker must block a particular attacker (see [CR 509.1c]), or an attacker cannot be
-/// blocked by a particular blocker (see [CR 509.1b]). Keep both identities as the effect
+/// A blocker must block a particular attacker (see [CR 509.1c]), an attacker cannot be
+/// blocked by a particular blocker (see [CR 509.1b]), or a creature must attack a particular
+/// permanent (see CR 508.1d). Keep both identities as the effect
 /// begins (see [CR 611.2c]): "the set of objects it affects is determined when that continuous
 /// effect begins." A creature that leaves and returns is no longer either member of the pair (see
 /// [CR 400.7]): "An object that moves from one zone to another becomes a new object with no

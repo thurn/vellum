@@ -258,6 +258,10 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             );
             out
         }
+        // Any player or permanent may be attacked, not only the one named.
+        G::AttacksPermanentIfAble(attackers, _) => {
+            vec![("attacks anything".to_owned(), G::MustAttack(attackers))]
+        }
         // Unblockable, or only harder to block.
         G::BeBlocked(o) => {
             let mut out = vec![(

@@ -148,6 +148,10 @@ fn take_turn<L: Layout>(
         s.begin_awaited_turn(active);
     }
     layers::refresh(s, t, sink)?;
+    // "Target creature attacks this planeswalker during its controller's next turn if able."
+    if t.can(Capability::BoundDurations) {
+        s.begin_controllers_turn();
+    }
     // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player
     // who has left the game.
     if s.has_departures() {

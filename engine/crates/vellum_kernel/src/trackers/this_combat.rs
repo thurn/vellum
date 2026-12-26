@@ -1,5 +1,5 @@
-//! What each player declared as attackers in the current combat phase, their kinds and their
-//! total power, which the end of that phase forgets where the counts beside them last the turn.
+//! What each player declared as attackers in the current combat phase, their number, their kinds
+//! and their total power, which the end of that phase forgets where the counts beside them last the turn.
 //! Also which creature is attacking alone.
 //!
 //! Implements: none. Stores the combat's activity that card abilities query.
@@ -70,6 +70,15 @@ impl<L: Layout> State<L> {
             >= i64::from(least)
     }
 
+    /// Whether at least `others` creatures besides one of them were declared as attackers this
+    /// combat, wherever they are now. Only the active player declares attackers (see CR 508.1).
+    pub fn attacked_with_others(&self, t: &GameTable, others: u8) -> bool {
+        let count = Count::AttackersDeclaredThisCombat;
+        self.counted(t, count, Span::ThisTurn, self.turn.active())
+            .to_i64()
+            > i64::from(others)
+    }
+
     /// Whether the creature in `slot` is attacking alone now (see [CR 506.5]): "A creature is
     /// attacking alone if it's attacking but no other creatures are." A stack of tokens is
     /// several creatures.
@@ -92,6 +101,7 @@ impl<L: Layout> State<L> {
         }
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
+            self.clear_this_turn(t, Count::AttackersDeclaredThisCombat);
         }
         if t.can(Capability::ReadsEarlierBlocks) {
             self.forget_block_pairs();
@@ -103,11 +113,17 @@ impl<L: Layout> State<L> {
             Count::AttackerKindsThisCombat,
             Count::AttackedPowerThisCombat,
         ] {
-            if let Some(place) = t.tally_place(count, Span::ThisTurn) {
-                for row in self.trackers.counts.as_mut_slice() {
-                    if let Some(noted) = row.as_mut().get_mut(usize::from(place)) {
-                        *noted = L::Count::ZERO;
-                    }
+            self.clear_this_turn(t, count);
+        }
+    }
+
+    /// Clears each player's `count` of this turn, if a card of the game reads it.
+    #[inline]
+    fn clear_this_turn(&mut self, t: &GameTable, count: Count) {
+        if let Some(place) = t.tally_place(count, Span::ThisTurn) {
+            for row in self.trackers.counts.as_mut_slice() {
+                if let Some(noted) = row.as_mut().get_mut(usize::from(place)) {
+                    *noted = L::Count::ZERO;
                 }
             }
         }

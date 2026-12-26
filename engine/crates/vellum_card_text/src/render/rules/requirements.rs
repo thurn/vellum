@@ -70,6 +70,33 @@ impl Ctx {
         format!("{} {verb} {what} if able", self.objects(objects))
     }
 
+    /// "Target creature attacks during its controller's next combat phase if able", "target creature
+    /// attacks this planeswalker during its controller's next turn if able", and either "this turn":
+    /// a requirement that a resolving effect starts for `duration`.
+    pub(in crate::render) fn attacks_during(
+        &mut self,
+        what: Governed,
+        duration: Duration,
+    ) -> Option<String> {
+        let when = if duration == Duration::ControllersNextCombat {
+            "during its controller's next combat phase"
+        } else if duration == Duration::DuringTheirNextTurn {
+            "during its controller's next turn"
+        } else if duration == Duration::EndOfTurn {
+            "this turn"
+        } else {
+            return None;
+        };
+        if let Governed::MustAttack(objects) = what {
+            Some(self.attacks_if_able(objects, when))
+        } else if let Governed::AttacksPermanentIfAble(objects, attacked) = what {
+            let attacked = self.objects(attacked);
+            Some(self.attacks_if_able(objects, &format!("{attacked} {when}")))
+        } else {
+            None
+        }
+    }
+
     /// "This creature attacks a player each combat if able", "those tokens attack each opponent if
     /// able", or "all creatures attack enchanted creature's controller each combat if able": a
     /// requirement to attack the players `who`.

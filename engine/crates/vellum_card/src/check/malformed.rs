@@ -307,7 +307,8 @@ pub enum Malformed {
     /// to be.
     TheirNextTurn,
     /// [`crate::Duration::DuringTheirNextTurn`] on an instruction other than an
-    /// [`crate::Effect::ChangeRule`] that says players can't cast spells.
+    /// [`crate::Effect::ChangeRule`] that says players can't cast spells or that a creature the
+    /// effect names attacks if able.
     DuringTheirNextTurn,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer

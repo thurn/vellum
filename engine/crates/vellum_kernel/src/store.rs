@@ -105,6 +105,10 @@ pub enum Duration {
     /// phase of the turn of whoever controls the permanent then begins, it becomes "until end of
     /// combat" ([`State::begin_awaited_combat`]).
     ControllersNextCombat,
+    /// "During its controller's next turn", of a rule change on one permanent, before that turn
+    /// has begun: it changes nothing yet. As a turn of whoever controls the permanent then
+    /// begins, it becomes "until end of turn" ([`State::begin_controllers_turn`]).
+    ControllersNextTurn,
     /// For as long as a static ability of an attachment has it apply, of the copy effect that
     /// "enchanted creature is a copy of the chosen creature" makes. The rules say which apply now
     /// each time they recompute the layers ([`State::settle_entry_copies`]).
@@ -150,6 +154,17 @@ impl Duration {
         matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::DuringNextTurn))
     }
 
+    /// Whether an effect of this duration on a permanent waits for a turn or a combat phase of
+    /// whoever controls that permanent, and changes nothing yet.
+    #[inline]
+    #[must_use]
+    pub const fn awaits_controller(self) -> bool {
+        matches!(
+            self,
+            Duration::ControllersNextCombat | Duration::ControllersNextTurn
+        )
+    }
+
     /// The kind and the player of a duration that names one.
     #[inline]
     #[must_use]
@@ -188,6 +203,7 @@ impl Duration {
             | Duration::WhileTapped
             | Duration::WhileSuspected
             | Duration::ControllersNextCombat
+            | Duration::ControllersNextTurn
             | Duration::WhileStaticApplies => false,
         }
     }
@@ -221,6 +237,7 @@ impl Duration {
             Duration::UntilCastFromExile => 14,
             Duration::ControllersNextCombat => 15,
             Duration::WhileStaticApplies => 16,
+            Duration::ControllersNextTurn => 17,
         }
     }
 
@@ -259,6 +276,7 @@ impl Duration {
             Duration::WhileTapped => "while it stays tapped".to_owned(),
             Duration::WhileSuspected => "while it stays suspected".to_owned(),
             Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
+            Duration::ControllersNextTurn => "during its controller's next turn".to_owned(),
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
         }
     }

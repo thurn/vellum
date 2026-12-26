@@ -13,7 +13,7 @@ use vellum_card::{GOADED, Objects};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::combat::{attackable, attacks_others, attacks_player};
+use crate::combat::{attackable, attacks_others, attacks_permanent, attacks_player};
 use crate::continuous::combat_rules::{attack_cost, combat_rules_on};
 use crate::continuous::start;
 use crate::decision::{OPTIONS, Opt};
@@ -153,7 +153,8 @@ pub(crate) fn of_a_player<L: Layout>(
 /// attack a player: to attack a player other than a goader ([CR 701.15b]), and to attack some
 /// players this turn or each combat (`combat::attacks_player`) or a player other than an effect's own
 /// (`combat::attacks_others`). A planeswalker or a battle obeys none of them,
-/// since attacking it is attacking no player. Nothing changes for a creature with neither.
+/// since attacking it is attacking no player, but it may obey one to attack that permanent
+/// (`combat::attacks_permanent`). Nothing changes for a creature with neither.
 ///
 /// `Opt::Defender(None)` is the defending player of a game of two, the one each player has.
 /// A game with more defending players offers each as an `Opt::AttackPlayer`, and keeps those
@@ -176,6 +177,9 @@ pub(crate) fn keep_targets<L: Layout>(
             + attacks_player::of_hosts(s, t, attacker, Some(player))
             + attacks_others::obeyed_by(s, t, attacker, player)
     };
+    if !t.rules_of(RuleKind::AttacksPermanent).is_empty() {
+        return attacks_permanent::keep_targets(s, t, attacker, goaders, &toward, targets);
+    }
     if goaders.is_empty()
         && rules.is_empty()
         && attacks_others::count(s, t, attacker) == 0

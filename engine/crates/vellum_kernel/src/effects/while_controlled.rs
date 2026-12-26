@@ -353,6 +353,7 @@ impl<L: Layout> State<L> {
                             | Duration::WhileTapped
                             | Duration::WhileSuspected
                             | Duration::ControllersNextCombat
+                            | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileHolderAttached => false,
                         }

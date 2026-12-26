@@ -21,6 +21,17 @@ pub struct Group {
 }
 
 impl Governed {
+    /// Whether this is a requirement to attack on creatures an instruction names, which
+    /// [`crate::Duration::DuringTheirNextTurn`] has wait for the next turn of whoever controls
+    /// each of them.
+    pub const fn awaits_controllers_turn(self) -> bool {
+        matches!(
+            self,
+            Governed::MustAttack(Objects::Target(_) | Objects::Those)
+                | Governed::AttacksPermanentIfAble(Objects::Target(_) | Objects::Those, _)
+        )
+    }
+
     /// The permanents this is about, where it says that a set of them can't attack, can't block,
     /// can't be blocked, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
@@ -131,6 +142,7 @@ impl Governed {
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
+            | Governed::AttacksPermanentIfAble(objects, _)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::Alone {
                 creatures: objects, ..

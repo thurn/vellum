@@ -263,7 +263,9 @@ fn number_for(
             if kind != RuleKind::AttacksHostsController
                 && matches!(
                     rule.what,
-                    Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
+                    Governed::AttacksPlayerIfAble(_)
+                        | Governed::AttacksPermanentIfAble(..)
+                        | Governed::BlocksIfAble { .. }
                 ) =>
         {
             Err(Unchecked::Rule)

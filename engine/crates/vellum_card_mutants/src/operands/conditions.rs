@@ -161,6 +161,21 @@ fn parts_with(
             rebuild,
             valid,
         ),
+        // One attacker more or less.
+        Condition::AttackedAlongside(which, least) => {
+            let wrap = |o| Condition::AttackedAlongside(o, least);
+            let mut out = object_condition(which, wrap, rebuild, valid);
+            for n in [least.checked_sub(1), least.checked_add(1)]
+                .into_iter()
+                .flatten()
+            {
+                let changed = Condition::AttackedAlongside(which, n);
+                if valid(rebuild(changed)) {
+                    out.push((format!("alongside {n}"), changed));
+                }
+            }
+            out
+        }
         Condition::AttackedBattleThisTurn(which) => {
             object_condition(which, Condition::AttackedBattleThisTurn, rebuild, valid)
         }

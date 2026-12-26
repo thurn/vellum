@@ -153,6 +153,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
         }
         Governed::AttacksPlayerIfAble(_) => Err(Unchecked::Players),
+        // Of a creature an effect names as it resolves and the permanent it must attack, never of a
+        // static ability's ([`super::number`]).
+        Governed::AttacksPermanentIfAble(
+            Objects::Target(_) | Objects::Those,
+            Objects::This | Objects::Target(_),
+        ) => for_controller(rule, RuleKind::AttacksPermanent),
         // Of the creatures on the battlefield as attackers are declared, so the filter reads
         // nothing of the resolution that started it.
         Governed::AttacksOthersIfAble(Objects::All {
@@ -213,6 +219,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksOthersIfAble(_)
+        | Governed::AttacksPermanentIfAble(..)
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)

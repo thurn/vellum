@@ -478,6 +478,7 @@ impl Condition {
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
+            | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)

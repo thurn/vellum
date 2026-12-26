@@ -587,6 +587,13 @@ pub enum RuleKind {
     ///
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     ChooseBlocks,
+    /// The creature this is about attacks one planeswalker or battle if able (see [CR 508.1d]): "The
+    /// active player checks each creature they control to see whether it's affected by any
+    /// requirements". Only a resolving effect starts it, about the creature and the permanent
+    /// together ([`crate::state::Continuous::RuleWith`]).
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    AttacksPermanent,
 }
 
 impl RuleKind {
@@ -594,5 +601,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ChooseBlocks as usize + 1;
+    pub(super) const COUNT: usize = Self::AttacksPermanent as usize + 1;
 }

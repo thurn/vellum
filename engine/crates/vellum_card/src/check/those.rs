@@ -123,6 +123,7 @@ impl super::Scope<'_> {
             Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::Paired(objects)

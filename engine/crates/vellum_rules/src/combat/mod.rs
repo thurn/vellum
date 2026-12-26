@@ -29,6 +29,7 @@ pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
 pub(crate) mod attackable;
 pub(crate) mod attacks_others;
+pub(crate) mod attacks_permanent;
 pub(crate) mod attacks_player;
 mod banding;
 pub(crate) mod battles;
@@ -249,13 +250,14 @@ pub fn attack_decision<L: Layout>(
             attack_cost::keep_payable_targets(s, t, &mut list)?;
         }
         // A goaded creature attacks a player other than a goader if able (see CR 701.15b), and
-        // a creature required to attack some players attacks one of them if able (see
-        // CR 508.1d).
+        // a creature required to attack some players or a permanent attacks one of them if able
+        // (see CR 508.1d).
         if let Some(attacker) = attacker
             && t.can(Capability::CombatRequirements)
             && !(t.rules_of(crate::state::RuleKind::Goaded))
                 .union(t.rules_of(crate::state::RuleKind::MustAttack))
                 .union(t.rules_of(crate::state::RuleKind::AttacksOthers))
+                .union(t.rules_of(crate::state::RuleKind::AttacksPermanent))
                 .union(t.rules_of(crate::state::RuleKind::AttacksHostsController))
                 .union(t.rules_of(crate::state::RuleKind::MustAttackYouOrPlaneswalkers))
                 .is_empty()
@@ -440,6 +442,9 @@ fn declare_attacker<L: Layout>(
             attacker.slot(),
             vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT,
         )?;
+        let declared = stacks::attacker_count(s, attacker.slot())?;
+        let active = s.turn().active();
+        s.count_by(t, Count::AttackersDeclaredThisCombat, active, declared)?;
     }
     if t.can(Capability::RemembersAttacks) {
         s.count_attack(attacker.slot())?;

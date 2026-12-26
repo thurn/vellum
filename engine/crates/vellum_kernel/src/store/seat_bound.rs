@@ -225,6 +225,7 @@ mod tests {
             Duration::WhileTapped,
             Duration::WhileSuspected,
             Duration::ControllersNextCombat,
+            Duration::ControllersNextTurn,
             Duration::WhileStaticApplies,
         ];
         for bound in SeatBound::ALL {

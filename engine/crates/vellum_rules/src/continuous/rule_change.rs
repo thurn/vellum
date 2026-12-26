@@ -334,6 +334,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksPlayerIfAble(_)
+        | Governed::AttacksPermanentIfAble(..)
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::Goaded

@@ -2,9 +2,17 @@
 //!
 //! Implements: none. Reads static ability conditions.
 
-use vellum_card::{Amount, Condition, Players};
+use vellum_card::{Amount, Condition, Players, TriggerEvent};
 
 use super::{Counted, counted};
+
+/// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
+pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condition> {
+    let TriggerEvent::State(condition) = ability.trigger()?.event else {
+        return None;
+    };
+    Some(condition)
+}
 
 /// Whether `condition` reads the layers' own results: whether the permanent with the ability
 /// passes a filter, how many permanents do, what its controller has in hand or in their
@@ -66,6 +74,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)

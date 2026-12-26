@@ -114,10 +114,12 @@ fn obeyed_at<L: Layout>(
     slot: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<u32, Full> {
-    let aim = if let AttackTarget::Player(player) = target {
-        Aim::Player(player)
-    } else {
-        Aim::NoPlayer
+    let aim = match target {
+        AttackTarget::Player(player) => Aim::Player(player),
+        AttackTarget::Planeswalker(defender) | AttackTarget::Battle(defender) => {
+            Aim::Permanent(defender)
+        }
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => Aim::Nothing,
     };
     must_attack_count_at(s, t, slot, aim)
 }

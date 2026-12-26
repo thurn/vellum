@@ -17,7 +17,8 @@ impl<L: Layout> State<L> {
     /// The objects the rule change the game numbered `rule` is about for `object`, of the
     /// effects that started it for that pair ([`Continuous::RuleWith`]), each once for each
     /// such effect: the attackers a creature must block if able. An object that has left
-    /// since is still named, as it was, and is current no more ([`State::is_current`]).
+    /// since is still named, as it was, and is current no more ([`State::is_current`]). An effect
+    /// that waits for a turn to begin names none yet.
     #[cold]
     #[inline(never)]
     pub fn rule_partners(
@@ -30,7 +31,8 @@ impl<L: Layout> State<L> {
             let Payload::RuleWith(id, other) = e.payload else {
                 return None;
             };
-            (id == rule && e.affected == affected).then_some(other)
+            (id == rule && e.affected == affected && !e.duration.awaits_controller())
+                .then_some(other)
         })
     }
 

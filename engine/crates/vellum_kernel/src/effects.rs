@@ -797,7 +797,7 @@ impl<L: Layout> State<L> {
     /// no effect changes a rule. Its own static abilities' are its copiable values'
     /// ([`crate::Copiable::rules`]), which a face-down permanent has none of
     /// (see [CR 708.2](https://yawgatog.com/resources/magic-rules/#R7082)). One that waits for a
-    /// combat phase to begin makes none yet ([`Duration::ControllersNextCombat`]).
+    /// turn or a combat phase to begin makes none yet ([`Duration::awaits_controller`]).
     #[inline]
     pub fn effect_rules_on(&self, object: ObjectRef<L>) -> Rules {
         self.effect_rule_ids_on(object)
@@ -811,9 +811,7 @@ impl<L: Layout> State<L> {
         self.effects
             .of(Kinds::RULE)
             .iter()
-            .filter(move |e| {
-                e.affected == affected && e.duration != Duration::ControllersNextCombat
-            })
+            .filter(move |e| e.affected == affected && !e.duration.awaits_controller())
             .filter_map(|e| {
                 let (Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _)) =
                     e.payload

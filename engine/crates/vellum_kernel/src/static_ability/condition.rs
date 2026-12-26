@@ -3,9 +3,7 @@
 //!
 //! Implements: none. Validates and reads static ability and state trigger conditions.
 
-use vellum_card::{
-    Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, TriggerEvent, Zone,
-};
+use vellum_card::{Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, Zone};
 
 use crate::layout::Layout;
 use crate::player::Player;
@@ -27,16 +25,8 @@ mod turns;
 
 pub use after_layers::reads_only_controller;
 pub(crate) use after_layers::supported_after_layers;
-pub use results::reads_results;
+pub use results::{reads_results, state_condition};
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
-
-/// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
-pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condition> {
-    let TriggerEvent::State(condition) = ability.trigger()?.event else {
-        return None;
-    };
-    Some(condition)
-}
 
 /// Whether a change in whether `condition` holds always marks the layer results stale, so
 /// that a state trigger with it needs to be matched only after they were stored
@@ -84,6 +74,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
@@ -186,6 +177,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
@@ -275,6 +267,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
@@ -501,6 +494,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
@@ -776,6 +770,7 @@ pub fn holds<L: Layout>(
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)

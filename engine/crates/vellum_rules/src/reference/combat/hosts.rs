@@ -101,6 +101,6 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     let on = combat_rules_on(s, t, slot);
     Some(
         creature_requirements(s, t, slot, RuleKind::MustAttack)
-            + goad_requirements(s, t, slot, on, attacking),
+            + goad_requirements(s, t, slot, on, attacking, PlayerSet::only(host)),
     )
 }

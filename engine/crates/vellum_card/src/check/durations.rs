@@ -122,7 +122,7 @@ impl Scope<'_> {
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
     /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
-    /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and
+    /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and "attacks if able", and
     /// [`Duration::ControllersNextCombat`] for "attacks if able".
     #[allow(
         clippy::wildcard_enum_match_arm,
@@ -144,8 +144,9 @@ impl Scope<'_> {
             Some(Duration::ControllersNextCombat) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::MustAttack(Objects::Target(_) | Objects::Those))) => {
                 Err(Malformed::ControllersNextCombat)
             }
-            // Its waiting part is only read of a ban on casting that a resolved effect makes.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never)) => {
+            // Its waiting part is only read of a ban on casting that a resolved effect makes, and
+            // of a requirement on creatures the effect names.
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn) => match effect {

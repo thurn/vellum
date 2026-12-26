@@ -738,6 +738,10 @@ impl crate::RuleChange {
                 blockers.walk(visit);
                 attackers.walk(visit);
             }
+            Governed::AttacksPermanentIfAble(attackers, attacked) => {
+                attackers.walk(visit);
+                attacked.walk(visit);
+            }
             Governed::BlocksOnly {
                 blockers,
                 attackers,

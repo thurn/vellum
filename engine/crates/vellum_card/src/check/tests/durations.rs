@@ -269,10 +269,11 @@ fn a_replacement_of_the_next_entry_gives_fixed_counters_this_turn() {
     assert!(matches!(checked(ALWAYS), Err(Malformed::NotYet(_))));
 }
 
-/// "During that player's next turn" is said only of a ban on casting, which alone waits for a
-/// turn to begin.
+/// "During that player's next turn" is said only of a ban on casting, and "during its controller's
+/// next turn" of a requirement to attack on a creature an effect names: those alone wait for a turn
+/// to begin.
 #[test]
-fn only_a_casting_ban_waits_for_a_players_next_turn() {
+fn only_a_casting_ban_or_an_attack_requirement_waits_for_a_players_next_turn() {
     const fn next_turn(rule: &'static RuleChange) -> Effect {
         change_rule(rule, Duration::DuringTheirNextTurn)
     }
@@ -299,7 +300,16 @@ fn only_a_casting_ban_waits_for_a_players_next_turn() {
         &[Modification::ModifyPt(1, 1)],
         Duration::DuringTheirNextTurn,
     ))];
+    const TARGET: Objects = Objects::Target(crate::SpecIx::new(0));
+    const LURE: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::creature()])
+        .effect(&next_turn(&RuleChange {
+            players: Players::You,
+            what: Governed::AttacksPermanentIfAble(TARGET, Objects::This),
+            when: When::AsUsual,
+        }))];
     assert_eq!(checked(BAN), Ok(()));
+    assert_eq!(checked(LURE), Ok(()));
     for refused in [FLASH, ATTACKS, LARGER] {
         assert_eq!(checked(refused), Err(Malformed::DuringTheirNextTurn));
     }

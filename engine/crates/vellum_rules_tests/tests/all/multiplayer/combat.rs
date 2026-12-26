@@ -29,6 +29,7 @@ use vellum_card::FaceIx;
 use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
+mod attacked_permanent;
 mod barred;
 mod chooser;
 mod defending;
@@ -167,6 +168,7 @@ static CARDS: CardTable = CardTable::new(&[
     &WALKER,
     &BATTLE,
     &HUMAN,
+    &attacked_permanent::LURE,
     &barred::WARDER,
     &barred::HEDGE,
     &barred::CHARM,
@@ -216,6 +218,7 @@ const DECK: &Decklist = &[
     (2, "Test Enemy"),
     (2, "Test Trove"),
     (1, "Test Narrows"),
+    (2, "Test Lure"),
 ];
 
 struct Pod {

@@ -21,7 +21,7 @@ pub(super) static ENEMY: CardDef = vellum_card::card(
 );
 
 /// P0's Aura on a new creature of `host`'s.
-fn mark(g: &mut Pod, host: Seat) -> Slot {
+pub(super) fn mark(g: &mut Pod, host: Seat) -> Slot {
     let creature = g.put(host, "Test Raider");
     let aura = g.put(Seat::P0, "Test Enemy");
     let [aura, creature_ref] =

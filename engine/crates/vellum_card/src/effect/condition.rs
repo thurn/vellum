@@ -262,6 +262,10 @@ pub enum Condition {
     /// The objects were declared as attackers or blockers this combat, even if later
     /// removed from combat (see CR 506.4). Entering attacking or blocking does not count.
     AttackedOrBlockedThisCombat(Objects),
+    /// The object attacked this combat alongside at least this many other declared attackers.
+    /// Those that left combat or the battlefield since still count, and creatures put onto the
+    /// battlefield attacking never do (see CR 508.4).
+    AttackedAlongside(Objects, u8),
     /// "If you both own and control this and a [filter] named [its partner]": the ability's
     /// controller owns and controls this permanent and a permanent the filter accepts that has
     /// the name of the other card of this card's meld pair
@@ -721,6 +725,7 @@ impl Condition {
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
+            | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
@@ -792,6 +797,7 @@ impl Condition {
                 | Condition::AttackingBattle(_)
                 | Condition::AttackingAlone(_)
                 | Condition::AttackedOrBlockedThisCombat(_)
+                | Condition::AttackedAlongside(..)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::DealtCombatDamageToCreatureThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)

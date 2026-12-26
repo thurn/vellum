@@ -233,6 +233,7 @@ mod phasing_in;
 pub mod piles;
 pub mod piles_and_chosen_permanents;
 pub mod pilots;
+mod planeswalker_lures;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
@@ -589,6 +590,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pawprints::BY_CARD,
     piles::BY_CARD,
     piles_and_chosen_permanents::BY_CARD,
+    planeswalker_lures::BY_CARD,
     effects_and_piles::BY_CARD,
     plotting::BY_CARD,
     pilots::BY_CARD,
