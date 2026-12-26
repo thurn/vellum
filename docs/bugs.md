@@ -9791,5 +9791,5 @@ was not found and fixed in the same session. Newest first.
   token created with it, so a copied Equipment entered unattached. "Made other
   tokens instead" was one flag for all kinds of token in an event, which was
   right while such an effect replaced every kind. The flag is now one for each
-  kind. Guard: "Divine Visitation leaves a copied Equipment attached" in the same
-  file.
+  kind. Guard: "Divine Visitation leaves a copied Equipment attached" in the
+  same file.

@@ -61,8 +61,7 @@ impl<L: Layout> Paying<L> {
             matches!(
                 restriction.rider,
                 Some(Rider::Triggers { .. } | Rider::EntersWithCounters { .. })
-            )
-                && (t.restriction_id(restriction)).is_some_and(|id| self.rides(s, t, id))
+            ) && (t.restriction_id(restriction)).is_some_and(|id| self.rides(s, t, id))
         })
     }
 }
