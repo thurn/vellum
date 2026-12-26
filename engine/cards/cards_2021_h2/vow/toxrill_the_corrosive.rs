@@ -61,18 +61,19 @@ pub static CARD: CardDef = Printed::ToxrillTheCorrosive
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Each creature gets -1/-1 only for the slime counters on it",
-    )
-    .at(1, P0, TurnStep::PostcombatMain)
-    .battlefield(P0, &[Card::ToxrillTheCorrosive])
-    .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
-    .actions(&[
-        advance_to(1, TurnStep::End),
-        Resolve,
-        THEM.pt(Prop::GreenCreature, 1, 1),
-        THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
-        Resolve,
-        ME.has(Zone::Battlefield, "Slug Token", 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Each creature gets -1/-1 only for the slime counters on it")
+                .at(1, P0, TurnStep::PostcombatMain)
+                .battlefield(P0, &[Card::ToxrillTheCorrosive])
+                .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
+                .actions(&[
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    THEM.pt(Prop::GreenCreature, 1, 1),
+                    THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+                    Resolve,
+                    ME.has(Zone::Battlefield, "Slug Token", 1),
+                ]),
+        ];
 }

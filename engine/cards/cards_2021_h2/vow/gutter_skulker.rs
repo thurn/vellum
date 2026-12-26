@@ -33,8 +33,9 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::GutterSkulker,
     &[
         Printed::GutterSkulker
-            .abilities(&[Ability::rule_change(&SKULKER_ALONE)
-                .only_if(&Condition::AttackingAlone(this()))])
+            .abilities(&[
+                Ability::rule_change(&SKULKER_ALONE).only_if(&Condition::AttackingAlone(this()))
+            ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
         Printed::GutterShortcut.abilities(&[
             Ability::spell().target(&TargetSpec::creature()),

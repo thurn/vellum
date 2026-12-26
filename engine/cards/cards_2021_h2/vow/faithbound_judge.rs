@@ -49,10 +49,12 @@ pub static CARD: CardDef = card_with_shape(
             .casting(&[CastingOption::Disturb(mana("{5}{W}{W}"))]),
         Printed::SinnersJudgment.abilities(&[
             Ability::spell().target(&TargetSpec::player()),
-            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
-                add_counters(this(), CounterKind::Judgment, 1),
-                if_then(THREE_OR_MORE, &lose_game(Players::Enchanted)),
-            ])),
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(
+                &[
+                    add_counters(this(), CounterKind::Judgment, 1),
+                    if_then(THREE_OR_MORE, &lose_game(Players::Enchanted)),
+                ],
+            )),
             Ability::replacing(&Replacement::put_into(
                 &Filter::Named("Sinner's Judgment"),
                 Zone::Graveyard,

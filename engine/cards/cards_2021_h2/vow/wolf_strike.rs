@@ -24,7 +24,11 @@ pub static CARD: CardDef = Printed::WolfStrike
         .effect(&sequence(&[
             if_then(
                 Condition::ItIs(TimeOfDay::Night),
-                &modify(target(), &[Modification::ModifyPt(2, 0)], Duration::EndOfTurn),
+                &modify(
+                    target(),
+                    &[Modification::ModifyPt(2, 0)],
+                    Duration::EndOfTurn,
+                ),
             ),
             damage_from(
                 target(),
