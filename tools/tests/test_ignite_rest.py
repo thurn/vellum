@@ -297,6 +297,53 @@ def test_every_listed_exhaust_check_runs(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("manual", [False, True])
+def test_exhaust_reports_the_failed_test_and_first_panic_line(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    manual: bool,
+) -> None:
+    repository(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    results = tmp_path / "ignite-results.jsonl"
+    if manual:
+        monkeypatch.delenv("IGNITE_RESULTS", raising=False)
+    else:
+        monkeypatch.setenv("IGNITE_RESULTS", str(results))
+
+    failed = "exhaust::every_scenario::part_00"
+    panic = 'Alpha: "generated 15" (Lifelink): a triggered ability resolves differently'
+    stdout = (
+        f"running 65 tests\ntest {failed} ... FAILED\n"
+        + "".join(
+            f"test exhaust::every_scenario::part_{i:02} ... ok\n" for i in range(1, 65)
+        )
+        + f"\nfailures:\n    {failed}\n\ntest result: FAILED. 64 passed; 1 failed\n"
+    )
+    stderr = (
+        f"\nthread '{failed}' (417) panicked at tests/exhaust/departing.rs:120:5:\n"
+        f"{panic}\n"
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        "error: test failed, to rerun pass `-p vellum_cards --test cards`\n"
+    )
+    check = "exhaust:alpha/depth6-nodes20000"
+    with patch.object(subprocess, "Popen") as cargo:
+        process = cargo.return_value.__enter__.return_value
+        process.communicate.return_value = (stdout, stderr)
+        process.returncode = 101
+        assert adapter.main(["run", "exhaust", check]) == int(manual)
+
+    printed = capsys.readouterr().out
+    assert json.loads(printed if manual else results.read_text()) == {
+        "check": check,
+        "outcome": "fail",
+        "message": f"{failed}: {panic}",
+    }
+    if not manual:
+        assert printed == ""
+
+
 def test_exhaust_yields_a_pool_batch_over_fresh_seeds(tmp_path: Path) -> None:
     repository(tmp_path)
     state = tmp_path / "fuzz.json"

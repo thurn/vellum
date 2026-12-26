@@ -13,7 +13,9 @@ Run from the repository's root as `python -m vellum_tools.ignite.rest <verb> <fa
   a verdict to the file named by `IGNITE_RESULTS`: `{"check", "outcome"}` and, for a failure,
   `message`. A check the tool ended without judging gets no line, so Ignite records it as
   `incomplete`. A run that cannot happen on this machine (the count gate's virtual machine is
-  missing, say) writes an `incomplete` line whose message starts with `cannot-run:`.
+  missing, say) writes an `incomplete` line whose message starts with `cannot-run:`. A manual
+  `fuzz` or `exhaust` run without `IGNITE_RESULTS` prints verdicts and exits nonzero if any
+  check failed or did not reach a verdict.
 
 The families:
 
@@ -390,6 +392,19 @@ def judged(code: int, output: str, what: str) -> dict[str, Any] | None:
     for line in output.splitlines():
         if FIRST_FAILURE in line:
             return {"outcome": "fail", "message": clip(line)}
+    failed = re.findall(r"^test (\S+) \.\.\. FAILED$", output, re.M)
+    if failed:
+        # With --nocapture, libtest writes test statuses to stdout and panic text to stderr.
+        # Match by the thread's test name because passing tests can run between those lines.
+        panics = re.finditer(
+            r"^thread '([^']+)'(?: \(\d+\))? panicked at [^\n]*:\n([^\n]*)",
+            output,
+            re.M,
+        )
+        for panic in panics:
+            if panic[1] in failed:
+                return {"outcome": "fail", "message": clip(f"{panic[1]}: {panic[2]}")}
+        return {"outcome": "fail", "message": clip(f"{failed[0]} failed")}
     findings = [
         line.strip()
         for line in output.splitlines()
@@ -778,6 +793,24 @@ def run_checks(family: str, names: Sequence[str], root: Path, results: Path) -> 
     runners[family](names, root, results)
 
 
+def replay(family: str, names: Sequence[str], root: Path) -> int:
+    with tempfile.TemporaryDirectory() as scratch:
+        results = Path(scratch) / "results.jsonl"
+        run_checks(family, names, root, results)
+        lines = results.read_text().splitlines() if results.is_file() else []
+    verdicts: dict[str, dict[str, Any]] = {}
+    for line in lines:
+        verdict = json.loads(line)
+        verdicts[verdict["check"]] = verdict
+    status = 0
+    for name in names:
+        verdict = verdicts.get(name, {"check": name, "outcome": "incomplete"})
+        print(json.dumps(verdict))
+        if verdict["outcome"] != "pass":
+            status = 1
+    return status
+
+
 def main(argv: Sequence[str]) -> int:
     root = Path.cwd()
     verbs = ("list", "next", "run")
@@ -798,6 +831,8 @@ def main(argv: Sequence[str]) -> int:
         return 0
     results = os.environ.get(RESULTS_ENV)
     if not results:
+        if family in EXPLORING:
+            return replay(family, rest, root)
         print(f"{RESULTS_ENV} is not set", file=sys.stderr)
         return 1
     run_checks(family, rest, root, Path(results))
