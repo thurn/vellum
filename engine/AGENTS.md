@@ -121,9 +121,10 @@ In `vellum_session`, read and write JSON through its `json` module, since
 
 - `just test-rust` runs the engine's tests: the workspace less the client's
   packages (`workspace.build_scope` in `tools/src/vellum_tools/workspace.py`).
-- While iterating, type-check and lint the crates you edit with
-  `ignite run -- cargo clippy -p <crate> --all-targets -- -D warnings` in
-  `engine/` of your tree: it checks that crate and what it depends on.
+- While iterating, type-check and lint each crate you edit with
+  `ignite run -- just clippy <crate>` from your build tree. It checks all of
+  that crate's targets, denies warnings and reuses compatible dependencies
+  prepared for the Clippy gate.
 - Do not build the `clippy` product (`ignite test clippy:<package>`) as a step
   before landing, even where `ignite prime` says to run your files' lint checks.
   `ignite land` runs that check itself and prints what failed, and the product

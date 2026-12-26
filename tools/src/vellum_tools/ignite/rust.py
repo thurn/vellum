@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -90,12 +90,12 @@ CLIPPY_FLAGS: str = (
 # under a changed hash. Rustup's proxy in `$CARGO_HOME/bin` runs the same driver, and Ignite
 # gives the pack's builds and a container's the same `CARGO_HOME` path (`cloud_pack.py`), so
 # both get the same hashes.
-def _clippy_prefix() -> list[str]:
+def _clippy_prefix(env: Mapping[str, str] = os.environ) -> list[str]:
     """`cargo check` with rustup's `clippy-driver` proxy in `CARGO_HOME` as the workspace
     wrapper, or `cargo clippy` where that proxy is missing (a toolchain rustup does not
     manage). `CARGO_HOME` is used as given, never resolved, since the pack's is a symlink.
     """
-    home = os.environ.get("CARGO_HOME") or str(Path.home() / ".cargo")
+    home = env.get("CARGO_HOME") or str(Path.home() / ".cargo")
     driver = (
         Path(home) / "bin" / f"clippy-driver{'.exe' if sys.platform == 'win32' else ''}"
     )
@@ -147,11 +147,17 @@ CLIENT_CLIPPY: list[str] = [
 ]
 
 
-def clippy_command(scope: Sequence[str] = (), *, client: bool = False) -> list[str]:
+def clippy_command(
+    scope: Sequence[str] = (),
+    *,
+    client: bool = False,
+    env: Mapping[str, str] | None = None,
+) -> list[str]:
     """`cargo clippy` for `scope` (Cargo's `-p` or `--workspace --exclude` arguments),
     or the whole side when `scope` is empty."""
     selected = list(scope) if scope else (workspace.client_scope() if client else SCOPE)
-    return [*_CLIPPY_PREFIX, *selected, *_CLIPPY_SUFFIX]
+    prefix = _CLIPPY_PREFIX if env is None else _clippy_prefix(env)
+    return [*prefix, *selected, *_CLIPPY_SUFFIX]
 
 
 def clippy_env(*, client: bool = False) -> dict[str, str] | None:

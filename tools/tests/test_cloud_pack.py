@@ -1895,20 +1895,41 @@ def _clippy_units(
 
 @pytest.mark.skipif(ON_WINDOWS, reason="the pack's CARGO_HOME alias is a symlink")
 def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an_edit(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     # A container's `CARGO_HOME` is the pack's path, symlinked to a home whose driver lives in
     # another folder than the producer's. The units must keep their names there, and an edit
     # must still recheck the crate and report its lint.
+    from vellum_tools import paths, workspace
+    from vellum_tools.ignite import clippy_iteration, rust
+
     home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
     proxy = home / "bin" / "clippy-driver"
     if shutil.which("cargo") is None or not proxy.is_file():
         pytest.skip("no rustup clippy-driver proxy")
     crate = tmp_path / "tiny"
     (crate / "src").mkdir(parents=True)
-    (crate / "Cargo.toml").write_text('[package]\nname = "tiny"\nversion = "0.1.0"\n')
+    (crate / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["shared", "dependent"]\nresolver = "3"\n'
+        '[package]\nname = "tiny"\nversion = "0.1.0"\nedition = "2024"\n'
+        '[dependencies]\nshared = { path = "shared" }\n'
+    )
+    shared = crate / "shared"
+    (shared / "src").mkdir(parents=True)
+    (shared / "Cargo.toml").write_text(
+        '[package]\nname = "shared"\nversion = "0.1.0"\nedition = "2024"\n'
+    )
+    (shared / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
+    dependent = crate / "dependent"
+    (dependent / "src").mkdir(parents=True)
+    (dependent / "Cargo.toml").write_text(
+        '[package]\nname = "dependent"\nversion = "0.1.0"\nedition = "2024"\n'
+        '[dependencies]\ntiny = { path = ".." }\n'
+    )
+    (dependent / "src/lib.rs").write_text('compile_error!("dependent was checked");\n')
+    source = crate / "src/lib.rs"
+    source.write_text("pub fn f() -> u8 { shared::f() }\n")
     shutil.copyfile(REPO / "rust-toolchain.toml", crate / "rust-toolchain.toml")
-    (crate / "src/lib.rs").write_text("pub fn f() -> u8 { 1 }\n")
     subprocess.run(
         ["cargo", "generate-lockfile"], cwd=crate, check=True, capture_output=True
     )
@@ -1951,7 +1972,33 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
     restored, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
     assert restored == built
     assert "Fresh tiny" in output
-    (crate / "src/lib.rs").write_text("pub fn f() -> bool { let x = 1; x == x }\n")
-    edited, output = _clippy_units(crate, alias, monkeypatch, verbose=True)
-    assert "clippy::eq_op" in output
-    assert edited == built
+
+    # The worker inherits its own Cargo home. The lease's record lets the
+    # iteration command find the prepared wrapper through the producer's alias.
+    (tmp_path / ".tiny.cloud-pack-cargo-home").write_text(str(alias))
+    monkeypatch.setenv("CARGO_HOME", str(container))
+    monkeypatch.setenv("CARGO_TERM_VERBOSE", "true")
+    monkeypatch.setattr(paths, "REPO", crate)
+    monkeypatch.setattr(paths, "ENGINE", crate)
+    monkeypatch.setattr(
+        workspace, "side_packages", lambda _: ("tiny", "shared", "dependent")
+    )
+    assert clippy_iteration.lint("tiny") == 0
+    output = capfd.readouterr().err
+    assert "Fresh tiny" in output and "Fresh shared" in output
+    assert "Running `" not in output
+
+    source.write_text("pub fn f() -> u8 { shared::f() + 1 }\n")
+    assert clippy_iteration.lint("tiny") == 0
+    output = capfd.readouterr().err
+    assert "Fresh shared" in output
+    assert "--crate-name tiny" in output
+    assert "--crate-name shared" not in output
+    assert set(os.listdir(crate / rust.CLIPPY_TARGET / "debug" / "deps")) == built
+
+    source.write_text("pub fn f() -> u8 { return shared::f(); }\n")
+    for _ in range(2):
+        assert clippy_iteration.lint("tiny") == 101
+        output = capfd.readouterr().err
+        assert "error: unneeded `return` statement" in output
+        assert "clippy::needless_return" in output

@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from vellum_tools import card_files, ignite, paths
-from vellum_tools.ignite import card_scenarios, rust
+from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
 from vellum_tools.render_diff import Diff
 
 FORBIDDEN: list[str] = str(
@@ -610,6 +610,71 @@ def test_clippy_build_and_run_scope_to_requested_packages(
             "engine/crates/vellum_rules/src/lib.rs:4",
         ),
     ]
+
+
+@pytest.mark.parametrize(
+    "prepared_result",
+    ["pass", "warning", "dependency warning", "error", "no proxy", "registry"],
+)
+def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failures(
+    monkeypatch: pytest.MonkeyPatch, prepared_result: str
+) -> None:
+    env: dict[str, str] = {"CARGO_HOME": "/pack/cargo"}
+    monkeypatch.setattr(paths, "cargo_env", lambda: env)
+    prefix = (
+        ["cargo", "clippy", "--locked"]
+        if prepared_result == "no proxy"
+        else [
+            "cargo",
+            "check",
+            "--locked",
+            "--config",
+            "build.rustc-workspace-wrapper='/pack/cargo/bin/clippy-driver'",
+        ]
+    )
+    monkeypatch.setattr(
+        rust, "_clippy_prefix", lambda given: prefix if given is env else []
+    )
+    package = "vellum_cards" if prepared_result == "registry" else "vellum_kernel"
+    scope = ["-p", package]
+    output: list[str] = [message("compiler-artifact", KERNEL), BUILD_FINISHED]
+    if prepared_result in ("warning", "dependency warning"):
+        output.append(
+            message(
+                "compiler-message",
+                KERNEL if prepared_result == "warning" else RULES,
+                message={"level": "warning", "message": "unused variable"},
+            )
+        )
+    seen: list[list[str]] = []
+
+    def fake_run(
+        command: list[str], **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        assert options["env"] is env
+        assert options["cwd"] == paths.ENGINE
+        seen.append(command)
+        if command[1] == "clippy":
+            return subprocess.CompletedProcess(command, 101)
+        status = 101 if prepared_result == "error" else 0
+        return subprocess.CompletedProcess(command, status, "\n".join(output), "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert clippy_iteration.lint(package) == (0 if prepared_result == "pass" else 101)
+    expected = []
+    if prepared_result not in ("no proxy", "registry"):
+        expected.append(
+            [
+                *rust.clippy_command(scope, env=env),
+                "--message-format=json",
+                "--color=never",
+            ]
+        )
+    if prepared_result != "pass":
+        expected.append(
+            ["cargo", "clippy", *scope, "--all-targets", "--", "-D", "warnings"]
+        )
+    assert seen == expected
 
 
 # Card scenarios.

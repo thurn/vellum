@@ -360,6 +360,7 @@
       "tools/src/vellum_tools/bench.py",
       "tools/src/vellum_tools/client/cargo.py",
       "tools/src/vellum_tools/count_gate.py",
+      "tools/src/vellum_tools/ignite/clippy_iteration.py",
       "tools/src/vellum_tools/ignite/rust.py",
       "tools/src/vellum_tools/paths.py",
       "tools/src/vellum_tools/system.py"
