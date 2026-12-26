@@ -289,7 +289,7 @@ def test_a_harness_edit_neither_dumps_nor_exports_again(
     fake = Fake(tmp_path, monkeypatch, ENTRIES)
     fake.listed()
     before = fake.found
-    dumps = Path(f"{fake.lines}.args")
+    dumps: Path = Path(f"{fake.lines}.args")
     dumps.unlink()
     harness = fake.repo / adapter.ENGINE_SIDES["forge"][0]
     harness.parent.mkdir(parents=True)
@@ -812,8 +812,8 @@ def test_a_listing_of_named_groups_dumps_and_exports_only_their_cards(
 def test_a_second_scoped_listing_of_the_same_build_dumps_and_exports_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake = Fake(tmp_path, monkeypatch, ENTRIES)
-    dumps = Path(f"{fake.lines}.args")
+    fake: Fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    dumps: Path = Path(f"{fake.lines}.args")
 
     def listing() -> tuple[list[dict[str, object]], int, list[str]]:
         """A listing's lines, and the dumps and exports it ran."""
