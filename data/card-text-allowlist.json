@@ -6274,5 +6274,16 @@
       "other"
     ],
     "extra": []
+  },
+  "Flameskull": {
+    "reason": "wording",
+    "note": "\"One of those cards\" prints as \"one of the exiled cards\": both name the two cards this ability exiled, Flameskull and the top card of the library.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1",
+      "exiled"
+    ]
   }
 }
