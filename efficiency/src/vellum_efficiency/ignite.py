@@ -869,6 +869,7 @@ class MirrorTickets(HubTickets):
                         value = whole.get(field)
                         ticket[field] = json.dumps(value) if value is not None else None
                     found.append(ticket)
+        # pyre-ignore[66]: the stubs have no compression.zstd, so ZstdError is unknown
         except (sqlite3.Error, zstd.ZstdError, ValueError, TypeError) as e:
             raise SourceError(f"reading Ignite's ticket mirror: {e}") from e
         return json.dumps(found, sort_keys=True).encode()
