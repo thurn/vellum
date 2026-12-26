@@ -41,6 +41,27 @@ impl Ability {
         Ability::activated(cost).as_a_sorcery().effect(&LEVEL_UP)
     }
 
+    /// Whether this is an outlast ability
+    /// ([CR 702.107a](https://yawgatog.com/resources/magic-rules/#R702107a)): "“Outlast
+    /// [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a
+    /// sorcery.”"
+    pub fn is_outlast(&self) -> bool {
+        matches!(
+            self.body(),
+            super::Behavior::Data(Effect::AddCounters {
+                objects: Objects::This,
+                kind: CounterKind::PlusOne,
+                count: Amount::Fixed(1),
+            })
+        ) && self.timing() == super::Timing::Sorcery
+            && self.kind() == super::AbilityKind::Activated
+            && self.limit() == super::Limit::None
+            && matches!(
+                self.cost().parts(),
+                [crate::CostPart::This(crate::CostAction::Tap)]
+            )
+    }
+
     /// Whether this is a level up ability ([`Ability::level_up`]).
     pub fn is_level_up(&self) -> bool {
         matches!(

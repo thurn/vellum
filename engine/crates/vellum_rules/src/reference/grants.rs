@@ -6,7 +6,7 @@
 use vellum_card::{LayerSpec, Words};
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
-use crate::filter::Evaluate;
+use crate::filter::{Evaluate, Filter};
 use crate::ids::SlotId;
 use crate::invariants::{At, Violation};
 use crate::layout::Layout;
@@ -192,7 +192,6 @@ pub(super) fn affects<L: Layout>(
     if spec.condition.is_some() {
         return None;
     }
-    let you = s.controller(from);
     let words = s.words_of(from);
     let late = Characteristics::PT
         .union(Characteristics::ADDS_ABILITIES)
@@ -204,13 +203,13 @@ pub(super) fn affects<L: Layout>(
             if crate::continuous::layers::filter_reads(filter).intersects(late) {
                 return None;
             }
-            filter.matches(s, t, slot, you, &words)
+            passes(s, t, filter, from, slot, &words)
         }
         Objects::Other(&Objects::All { filter, .. }) => {
             if crate::continuous::layers::filter_reads(filter).intersects(late) {
                 return None;
             }
-            from != slot && filter.matches(s, t, slot, you, &words)
+            from != slot && passes(s, t, filter, from, slot, &words)
         }
         Objects::Target(_)
         | Objects::Those
@@ -251,4 +250,25 @@ pub(super) fn affects<L: Layout>(
         | Objects::Paid(_)
         | Objects::Other(_) => return None,
     })
+}
+
+/// Whether the permanent in `slot` passes `filter` of a static ability of the permanent in
+/// `from`. A filter read by itself knows no source, so the parts that name "this" are read
+/// here: "Creatures other than this one" leaves out its source (see CR 109.5).
+fn passes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    from: L::Slot,
+    slot: L::Slot,
+    words: &Words,
+) -> bool {
+    let inner = |filter| passes(s, t, filter, from, slot, words);
+    match filter {
+        Filter::OneOf(Objects::This) => from == slot,
+        Filter::Not(filter) => !inner(*filter),
+        Filter::All(filters) => filters.iter().all(|&filter| inner(filter)),
+        Filter::AnyOf(filters) => filters.iter().any(|&filter| inner(filter)),
+        _ => filter.matches(s, t, slot, s.controller(from), words),
+    }
 }

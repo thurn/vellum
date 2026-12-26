@@ -6,7 +6,7 @@
 //! Outlast {G/W} ({G/W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)
 //! Each other creature you control without a +1/+1 counter on it has outlast {G/W}.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
