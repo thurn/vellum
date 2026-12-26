@@ -122,6 +122,9 @@ pub(crate) struct ManaMarks {
     asked: Vec<ManaMark>,
     /// The marks an ability counts of a spell that it triggered on the casting of, a bit each.
     of_spells_cast: u8,
+    /// The marks a permanent's ability counts of the mana spent to cast other permanents as they
+    /// enter, a bit each.
+    of_entrants: u8,
 }
 
 impl ManaMarks {
@@ -174,6 +177,8 @@ impl ManaMarks {
                 let place = marks.place(mark);
                 if objects == Objects::TriggeredOn {
                     marks.of_spells_cast |= 1 << place;
+                } else if objects == Objects::Those {
+                    marks.of_entrants |= 1 << place;
                 }
             });
         }
@@ -201,6 +206,15 @@ impl GameTable {
     #[inline]
     pub fn mana_marks_of_spells_cast(&self) -> u8 {
         self.mana_marks.of_spells_cast
+    }
+
+    /// The marks that an ability of some card of the game counts of the mana spent to cast other
+    /// permanents, as they enter, a bit each: "Other creatures you control enter with an
+    /// additional +1/+1 counter on them for each mana from a Treasure spent to cast them." Every
+    /// permanent spell remembers them, since the one that asks may arrive after the mana is spent.
+    #[inline]
+    pub fn mana_marks_of_entrants(&self) -> u8 {
+        self.mana_marks.of_entrants
     }
 }
 

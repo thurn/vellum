@@ -206,6 +206,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
         | LayerChange::RemoveSupertypes(_)
+        | LayerChange::RemoveSubtype(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)

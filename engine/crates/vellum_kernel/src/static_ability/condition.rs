@@ -4,7 +4,7 @@
 //! Implements: none. Validates and reads static ability and state trigger conditions.
 
 use vellum_card::{
-    Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, Tally, TriggerEvent, Zone,
+    Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, TriggerEvent, Zone,
 };
 
 use crate::layout::Layout;
@@ -13,7 +13,7 @@ use crate::state::State;
 
 mod counted;
 
-use counted::{Counted, counted, different_powers};
+use counted::{Counted, counted, different_powers, flag_compared};
 
 use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
@@ -59,6 +59,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -156,6 +157,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -233,6 +235,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::Paid(_)
         | Condition::SpentMana(_)
@@ -415,43 +418,6 @@ pub fn reads_counters(condition: &Condition, kind: CounterKind) -> bool {
     })
 }
 
-/// The tally a static ability's condition compares only for whether it happened this turn
-/// ([`Tally::reads_flag`]), with its players and whether it asks that it happened: "as long as
-/// you've committed a crime this turn". `None` for any other condition.
-fn flag_compared(condition: &Condition) -> Option<(Players, Tally, bool)> {
-    let Condition::Compare(Amount::Tally(players, tally, span), comparison, Amount::Fixed(n)) =
-        condition
-    else {
-        return None;
-    };
-    let happened = tally.reads_flag(*span, *comparison, i64::from(*n))?;
-    tally_players(*players).map(|players| (players, *tally, happened))
-}
-
-/// The players a static ability's tally may name: you, each opponent or each player, of the
-/// permanent's controller.
-const fn tally_players(players: Players) -> Option<Players> {
-    match players {
-        Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
-        Players::Target(_)
-        | Players::ControllerOf(_)
-        | Players::OwnerOf(_)
-        | Players::Enchanted
-        | Players::ThatPlayer
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::SubgameNonwinners
-        | Players::Unable
-        | Players::Unpaid
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::EachOther(_) => None,
-    }
-}
-
 /// Whether [`holds`] reads `condition`.
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
@@ -489,6 +455,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -790,6 +757,7 @@ pub fn holds<L: Layout>(
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

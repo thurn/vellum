@@ -220,6 +220,9 @@ pub(crate) fn instruction<L: Layout>(
     modifications: &[Modification],
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Stop> {
+    if objects == Objects::This && run.game().table.can(Capability::AsksPowerBefore) {
+        run.keep_power_before();
+    }
     // "You" in what it says is the ability's controller as it resolves.
     let you = run.resolution().entry.controller();
     let holder = bound::attachment(run, duration);
@@ -307,6 +310,7 @@ pub(crate) fn instruction<L: Layout>(
             modification @ (Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
             | Modification::RemoveSupertypes(_)
+            | Modification::RemoveSubtype(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)

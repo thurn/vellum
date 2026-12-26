@@ -6,6 +6,7 @@
 
 use vellum_card::{Amount, Filter, Objects};
 use vellum_kernel::filter::enchanted_as_x;
+use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::query::Copiable;
 
 use crate::bitboard::Bitboard;
@@ -54,6 +55,10 @@ fn others_entering<L: Layout>(
                     | Amount::Tally(..)
                     | Amount::PlayersWithMore(..)
                     | Amount::PlayersWho(..)
+                    | Amount::ManaSpentFrom {
+                        objects: Objects::Those,
+                        ..
+                    }
                     | Amount::Count(_)),
                 ),
         } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, amount)))),
@@ -89,6 +94,11 @@ fn others_entering<L: Layout>(
         if let Some((kind, amount)) = counters {
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
+            } else if let Amount::ManaSpentFrom { from, .. } = *amount {
+                // Of the spell that is becoming this permanent: none where it was not cast.
+                (t.mana_mark(ManaMark::Subtype(from))).map_or(L::Count::ZERO, |mark| {
+                    as_it_enters.spent_from[usize::from(mark)]
+                })
             } else {
                 // Read for the permanent with the ability: "for each land that entered the
                 // battlefield under your control this turn", "for each Angel you already

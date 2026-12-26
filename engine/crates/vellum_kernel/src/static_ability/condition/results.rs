@@ -45,6 +45,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

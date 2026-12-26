@@ -44,7 +44,7 @@ pub(crate) use limited::limits_mana;
 mod marked;
 pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
-pub(super) use marked::{keep_source, spend_counted};
+pub(super) use marked::{keep_source, notes, spend_counted};
 use snow::OfColors;
 pub(super) use snow::spend_planned;
 mod pool;

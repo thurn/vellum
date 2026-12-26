@@ -4,6 +4,7 @@
 //! "[Instruction]. If this spell was kicked, [alternative] instead." of an instruction that
 //! depends on a cost paid as the spell was cast.
 
+mod chosen_power;
 mod printed;
 
 use std::fmt::Write as _;
@@ -98,7 +99,7 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         if let Some(clauses) = self
             .twice_that_damage_instead(condition, then, otherwise)
-            .or_else(|| self.chosen_instead(condition, then, otherwise))
+            .or_else(|| self.instead_by_choice(condition, then, otherwise))
             .or_else(|| self.sacrificed_tokens_instead(condition, then, otherwise))
             .or_else(|| self.longer_look_instead(condition, then, otherwise))
             .or_else(|| self.revealed_elsewhere(condition, then, otherwise))

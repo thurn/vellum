@@ -99,6 +99,16 @@ impl Ctx {
                 "each {what} enters with an additional {name} counter on it for each {lands}"
             );
         }
+        // "Other creatures you control enter with an additional +1/+1 counter on them for each mana
+        // from a Treasure spent to cast them."
+        if let Amount::ManaSpentFrom { from, .. } = n {
+            let them = self.noun(objects, noun).plural(noun);
+            let source = with_article(from.name());
+            return format!(
+                "other {them} enter with an additional {name} counter on them for each mana from \
+                 {source} spent to cast them"
+            );
+        }
         // "For each Angel you already control": the permanent entering is not there yet to be
         // counted ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
         if let Amount::Count(counted) = n {

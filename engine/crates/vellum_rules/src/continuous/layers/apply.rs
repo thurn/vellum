@@ -216,6 +216,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
         | LayerChange::RemoveSupertypes(_)
+        | LayerChange::RemoveSubtype(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)
@@ -344,6 +345,7 @@ fn read<L: Layout>(
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
         | Modification::RemoveSupertypes(_)
+        | Modification::RemoveSubtype(_)
         | Modification::RemoveTypes(_)
         | Modification::SetTypes(_)
         | Modification::AddSubtypeWord(_)
@@ -415,6 +417,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
         | LayerChange::RemoveSupertypes(_)
+        | LayerChange::RemoveSubtype(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)
@@ -580,6 +583,9 @@ fn modify<L: Layout>(
         LayerChange::RemoveTypes(types) => {
             d.types = d.types.minus(types);
             d.subtypes = d.subtypes.of_types(t.subtypes(), d.types);
+        }
+        LayerChange::RemoveSubtype(subtype) => {
+            d.subtypes = d.subtypes.without(t.subtypes(), subtype);
         }
         LayerChange::SetTypes(types) => {
             d.types = types;

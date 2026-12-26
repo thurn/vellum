@@ -4,13 +4,15 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostKeyword, CostPart,
-    CostedAbilities, EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span,
-    StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    CostedAbilities, EquipRule, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue,
+    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+mod as_cast;
 mod targets;
 mod triggers;
 
+use as_cast::questions_as_cast;
 use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
 
@@ -22,7 +24,7 @@ use super::{Capabilities, Capability};
 use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::memos::Met;
 use crate::rule_changes::Unchecked;
-use crate::trackers::{AS_CAST_QUESTIONS, AsCast, AskedAsCast, Count, HistoryFilters, TurnFlag};
+use crate::trackers::{Count, HistoryFilters, TurnFlag};
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
@@ -262,6 +264,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
+        Node::Condition(Condition::PowerBecameThisWay(_)) => Capability::AsksPowerBefore.bit(),
         Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
@@ -581,7 +584,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// ([`Tally::CountersRemoved`]), each once, in the order the cards name them. No game is played
 /// with more of the last two than there are places for ([`crate::trackers::MOVE_PLACES`],
 /// [`crate::trackers::REMOVED_KIND_PLACES`]). What each
-/// face asks as its spell becomes cast ([`AskedAsCast`]) is found with them.
+/// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
         if !filters.contains(&filter) {
@@ -663,43 +666,6 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         }
     }
     Ok(found)
-}
-
-/// Each question a face of `defs` asks as its spell becomes cast ([`AskedAsCast`]), once for each
-/// face. No game is played with a face that asks more than its spell has bits for
-/// ([`AS_CAST_QUESTIONS`]).
-fn questions_as_cast(defs: &[&CardDef]) -> Result<Vec<AsCast>, TableError> {
-    let mut asked: Vec<AsCast> = Vec::new();
-    for (card, def) in defs.iter().enumerate() {
-        for (face, at) in def.faces.iter().zip(0..) {
-            let first = asked.len();
-            for ability in face.abilities {
-                ability.walk(&mut |node| {
-                    let question = if let Node::Condition(&Condition::AsCast(condition)) = node {
-                        AskedAsCast::Held(condition)
-                    } else if let Node::Amount(&Amount::AsCast(amount)) = node {
-                        AskedAsCast::Amount(amount)
-                    } else {
-                        return;
-                    };
-                    if !(asked[first..].iter()).any(|other| other.question == question) {
-                        asked.push(AsCast {
-                            card,
-                            face: FaceIx::of_index(at),
-                            question,
-                        });
-                    }
-                });
-            }
-            if asked.len() - first > AS_CAST_QUESTIONS {
-                return Err(TableError::Rule {
-                    card: def.name,
-                    unchecked: Unchecked::Rules,
-                });
-            }
-        }
-    }
-    Ok(asked)
 }
 
 /// Adds the count of this turn to `reads`, once.

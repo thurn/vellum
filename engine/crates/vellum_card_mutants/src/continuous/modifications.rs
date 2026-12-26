@@ -15,6 +15,7 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
     match modification {
         M::AddTypes(types) | M::RemoveTypes(types) => add(M::SetTypes(types)),
         M::SetTypes(types) => add(M::AddTypes(types)),
+        M::RemoveSubtype(subtype) => add(M::AddSubtype(subtype)),
         M::RemoveSupertypes(set) => add(M::AddSupertypes(set)),
         M::AddSubtypeWord(word) => add(M::SetSubtypeWord(word)),
         M::SetSubtypeWord(word) => add(M::AddSubtypeWord(word)),
@@ -298,6 +299,15 @@ pub(super) fn counter_rewrites(
         Rewrite::MayAddCounter { kind, otherwise } => {
             change_kind(kind, &|kind| Rewrite::MayAddCounter { kind, otherwise });
         }
+        Rewrite::RevealOrControlCounter {
+            filter,
+            kind,
+            count,
+        } => change_kind(kind, &|kind| Rewrite::RevealOrControlCounter {
+            filter,
+            kind,
+            count,
+        }),
         Rewrite::ForEach { .. } | Rewrite::Tribute(_) => {
             operands::fixed_counter(CounterKind::PlusOne);
         }

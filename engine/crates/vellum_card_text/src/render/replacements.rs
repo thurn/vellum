@@ -190,6 +190,27 @@ impl Ctx {
                     ),
                 ]
             }
+            (
+                _,
+                Rewrite::RevealOrControlCounter {
+                    filter,
+                    kind,
+                    count,
+                },
+            ) => {
+                let card = Kind::Card(None);
+                let counters = self.enters_with_counters(&this, kind, crate::Amount::Fixed(count));
+                vec![
+                    format!(
+                        "as {this} enters, you may reveal {} from your hand",
+                        self.noun(*filter, card).indefinite(card)
+                    ),
+                    format!(
+                        "if you do or if you control {}, {counters}",
+                        self.controlled(1, *filter)
+                    ),
+                ]
+            }
             (_, Rewrite::EntersTappedUnlessPayLife(n)) => vec![
                 format!("as {this} enters, you may pay {n} life"),
                 "if you don't, it enters tapped".to_owned(),
@@ -752,6 +773,7 @@ impl Count {
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersTappedUnlessPayLife(_)
+            | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap

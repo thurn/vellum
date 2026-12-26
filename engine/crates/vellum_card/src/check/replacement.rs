@@ -51,6 +51,7 @@ impl Scope<'_> {
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(
                     _,
@@ -182,6 +183,23 @@ impl Scope<'_> {
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)
+                }
+                // "For each mana from a Treasure spent to cast them": of the permanent entering.
+                Rewrite::EntersWithCounters(
+                    _,
+                    Amount::ManaSpentFrom {
+                        objects: Objects::Those,
+                        ..
+                    },
+                ) if matches!(
+                    replacement.replaces,
+                    Replaced::Enters {
+                        not_cast: false,
+                        ..
+                    }
+                ) =>
+                {
+                    Ok(())
                 }
                 Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
                 // Madness's discard works in the hand, and only with a madness cost to cast for.

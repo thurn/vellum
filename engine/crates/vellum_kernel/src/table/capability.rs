@@ -519,4 +519,7 @@ with_first_capabilities! {
     /// A card asks whether a player surveilled this turn
     /// ([`crate::trackers::TurnFlag::Surveiled`]).
     Surveiled = 251,
+    /// An instruction asks whether its source's power just became some number
+    /// ([`Condition::PowerBecameThisWay`]), so the instruction before keeps what it was.
+    AsksPowerBefore = 252,
 }

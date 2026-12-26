@@ -266,6 +266,10 @@ impl Ability {
                 }
                 Rewrite::EntersTappedUnlessRevealOrControl(filter) => filter.walk(visit),
                 Rewrite::MayCreateCopiesOf(of) | Rewrite::BecomeCopyOf { of, .. } => of.walk(visit),
+                Rewrite::RevealOrControlCounter { filter, kind, .. } => {
+                    visit(Node::PlacedCounter(*kind));
+                    filter.walk(visit);
+                }
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     filter.walk(visit);

@@ -14,6 +14,12 @@
 //! a spell such an ability is about reads the marks as one for a spell that asks itself
 //! ([`counted_as_cast`]).
 //!
+//! A permanent's replacement effect may ask it of the spells that other permanents were, as "Other
+//! creatures you control enter with an additional +1/+1 counter on them for each mana from a
+//! Treasure spent to cast them" does. Every permanent spell of such a game remembers those marks
+//! ([`noted`]), since that permanent may arrive after the mana is spent, and a payment takes the
+//! marked mana first only for a spell such a permanent of its caster's is about.
+//!
 //! The mana of a permanent that asks which spells were cast with it is marked too
 //! ([`ASKED_ABOUT`]), and the permanent's ability triggers as such mana is spent on a spell it
 //! is about ([`super::rider::whenever_cast`]).
@@ -22,7 +28,10 @@
 //!
 //! Implements: none. The module above declares the rules of mana that remembers.
 
-use vellum_card::{Filter, Objects, Players, Rewrite, Rider, Subject, Supertypes, TriggerEvent};
+use vellum_card::{
+    Amount, Filter, Objects, Players, Replaced, Replacement, Rewrite, Rider, Subject, Supertypes,
+    TriggerEvent,
+};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::{ASKED_ABOUT, MANA_MARKS, ManaMark};
@@ -155,7 +164,7 @@ pub(in crate::mana) fn spend_counted<L: Layout>(
     amount: L::Mana,
     paying: &Paying<L>,
 ) -> Result<(), Full> {
-    if paying.marks | paying.only | paying.snow == 0 {
+    if paying.marks | paying.only | paying.snow == 0 && noted(t, paying) == 0 {
         s.spend_mana(player, color, amount);
         return Ok(());
     }
@@ -186,7 +195,7 @@ fn spend_marked<L: Layout>(
         paying.marks()
     };
     let spent = s.spend_marked_mana(player, color, amount, first);
-    remember(s, paying, spent_of_colors(paying, color, spent))?;
+    remember(s, t, paying, spent_of_colors(paying, color, spent))?;
     let held = |pool: &[RememberedMana<L>], maker| {
         (pool.iter())
             .filter(|m| m.maker == maker && m.color == color)
@@ -231,11 +240,42 @@ fn made_by_asker<L: Layout>(
     }
 }
 
+/// The marks that the spell `paying` is for remembers for other permanents to count as it enters
+/// ([`GameTable::mana_marks_of_entrants`]), a bit each: none for a spell that is no permanent's.
+#[inline]
+fn noted<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
+    if paying.object.is_some() && t.mana_marks_of_entrants() != 0 {
+        noted_by_face(t, paying)
+    } else {
+        0
+    }
+}
+
+/// Whether the spell `paying` is for remembers some mark for other permanents to count, so that
+/// every unit of its payment must be spent through [`spend_counted`].
+#[inline]
+pub(in crate::mana) fn notes<L: Layout>(t: &GameTable, paying: &Paying<L>) -> bool {
+    noted(t, paying) != 0
+}
+
+#[cold]
+#[inline(never)]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+fn noted_by_face<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
+    match paying.spell {
+        Some((card, face)) if !t.def(card).face(face).is_instant_or_sorcery() => {
+            t.mana_marks_of_entrants()
+        }
+        _ => 0,
+    }
+}
+
 /// Has the spell `paying` is for remember the mana spent on it, by mark, that it reads.
 #[cold]
 #[inline(never)]
 fn remember<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     paying: &Paying<L>,
     spent: [u64; MANA_MARKS],
 ) -> Result<(), Full> {
@@ -249,8 +289,9 @@ fn remember<L: Layout>(
         }
         return Ok(());
     };
+    let read = paying.marks | noted(t, paying);
     for (mark, n) in (0u8..).zip(spent) {
-        if paying.marks & (1 << mark) != 0 {
+        if read & (1 << mark) != 0 {
             let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
             s.add_mana_spent_from(spell.slot(), mark, n)?;
         }
@@ -268,11 +309,11 @@ pub(super) fn remember_one<L: Layout>(
     mana: &RememberedMana<L>,
 ) -> Result<(), Full> {
     let marks = mana.marks;
-    if marks & paying.marks() == 0 {
+    if marks & (paying.marks() | noted(t, paying)) == 0 {
         return Ok(());
     }
     let one = std::array::from_fn(|bit| u64::from(marks >> bit & 1));
-    remember(s, paying, spent_of_colors(paying, mana.color, one))?;
+    remember(s, t, paying, spent_of_colors(paying, mana.color, one))?;
     made_by_asker(s, t, player, paying, mana.maker)
 }
 
@@ -316,8 +357,8 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
     read
 }
 
-/// The marks of the mana that the triggered abilities of permanents count of a spell being cast, a
-/// bit each: the spell `object` with the player casting it, or while it is not yet on the stack,
+/// The marks of the mana that the triggered abilities of permanents, and their replacements of
+/// other permanents' entering, count of a spell being cast, a bit each: the spell `object` with the player casting it, or while it is not yet on the stack,
 /// one cast as `face` of `card` by whoever controls such a permanent. Mana is spent as the cost is
 /// paid, before the abilities trigger (see CR 601.2h, see CR 601.2i).
 #[inline]
@@ -327,7 +368,9 @@ pub(super) fn counted_as_cast<L: Layout>(
     (card, face): (L::Card, FaceIx),
     object: Option<(Spell<L>, Seat)>,
 ) -> u8 {
-    if t.can(Capability::MarksMana) && t.mana_marks_of_spells_cast() != 0 {
+    if t.can(Capability::MarksMana)
+        && t.mana_marks_of_spells_cast() | t.mana_marks_of_entrants() != 0
+    {
         counted_by_triggers(s, t, (card, face), object)
     } else {
         0
@@ -352,12 +395,33 @@ fn counted_by_triggers<L: Layout>(
         Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
         None => rule_change::accepts(*spells, t.def(card).face(face), 0),
     };
+    let enters = |permanents: &Filter| match object {
+        Some((spell, player)) => permanents.matches(s, t, spell.slot(), player, &Words::NONE),
+        // Of a card not on the stack yet, only whether it would be a permanent is asked.
+        None => !t.def(card).face(face).is_instant_or_sorcery(),
+    };
     let mut marks = 0;
     for &slot in s.battlefield() {
         if object.is_some_and(|(_, player)| s.controller(slot) != player) {
             continue;
         }
         for (_, ability) in s.abilities(t, slot) {
+            if let Some(&Replacement {
+                replaces: Replaced::Enters { objects, .. },
+                rewrite:
+                    Rewrite::EntersWithCounters(
+                        _,
+                        &Amount::ManaSpentFrom {
+                            objects: Objects::Those,
+                            from,
+                        },
+                    ),
+            }) = ability.replacement()
+                && enters(objects)
+                && let Some(mark) = t.mana_mark(ManaMark::Subtype(from))
+            {
+                marks |= 1 << mark;
+            }
             if let Some(trigger) = ability.trigger()
                 && trigger.event == TriggerEvent::Casts
                 && trigger.whose == Players::You

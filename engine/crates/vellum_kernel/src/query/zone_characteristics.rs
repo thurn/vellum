@@ -666,6 +666,9 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
             so_far.types = types;
             so_far.subtypes = so_far.subtypes.of_types(t.subtypes(), types);
         }
+        LayerChange::RemoveSubtype(subtype) => {
+            so_far.subtypes = so_far.subtypes.without(t.subtypes(), subtype);
+        }
         LayerChange::AddSubtype(subtype) => {
             so_far.subtypes = so_far.subtypes.with(t.subtypes(), subtype);
         }
@@ -737,6 +740,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
     matches!(
         change,
         LayerChange::AddTypes(_)
+            | LayerChange::RemoveSubtype(_)
             | LayerChange::RemoveTypes(_)
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)

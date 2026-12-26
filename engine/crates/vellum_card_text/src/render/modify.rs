@@ -350,6 +350,7 @@ impl Ctx {
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
                 | Modification::RemoveSupertypes(_)
+                | Modification::RemoveSubtype(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
                 | Modification::AddSubtypeWord(_)
@@ -450,6 +451,9 @@ impl Ctx {
             Modification::RemoveSupertypes(set) => {
                 let set = super::words::supertypes(set).join(" ");
                 format!("{} {set}", verb("isn't", "aren't"))
+            }
+            Modification::RemoveSubtype(set) => {
+                format!("{} {}", verb("isn't", "aren't"), with_article(set.name()))
             }
             Modification::RemoveTypes(set) => {
                 format!("{} {}", verb("stops being", "stop being"), a_types(set))

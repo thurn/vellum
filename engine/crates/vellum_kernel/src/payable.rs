@@ -638,10 +638,14 @@ fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
 /// object once it has moved (see CR 400.7), so the effect reads what it was as it left, which
 /// `State::record_departing_sources` keeps.
 fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
-    let mut with_objects = face
-        .additional_cost
-        .iter()
-        .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)));
+    // What an optional additional cost chose is kept too: "you may reveal a Dragon card from your
+    // hand or choose a Dragon you control".
+    let optional = (face.casting.iter())
+        .flat_map(|option| option.parts())
+        .filter(|part| matches!(part, CostPart::Choose(_)));
+    let mut with_objects = (face.additional_cost.iter())
+        .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)))
+        .chain(optional);
     let action = match (with_objects.next(), with_objects.next()) {
         (Some(CostPart::Choose(_)), None) => CostAction::Choose,
         (

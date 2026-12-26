@@ -116,11 +116,16 @@ impl Ctx {
                 }
                 Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
-                Modification::Grant(ix) if is_land && granted.is_none() => granted = Some(ix),
+                Modification::Grant(ix)
+                    if (is_land || objects == Objects::This) && granted.is_none() =>
+                {
+                    granted = Some(ix);
+                }
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
                 | Modification::RemoveSupertypes(_)
+                | Modification::RemoveSubtype(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
                 | Modification::SetSubtypeWord(_)

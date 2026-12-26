@@ -458,7 +458,7 @@ impl Ctx {
             CostPart::Chosen(..) if let Some(words) = evidence_words(part) => words,
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
-            CostPart::Choose(objects) => format!("choose {}", self.choosable(*objects)?),
+            CostPart::Choose(objects) => return self.chooses(*objects),
             CostPart::Loyalty(_) | CostPart::LoyaltyX => return None,
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::LifeX => "pay X life".to_owned(),

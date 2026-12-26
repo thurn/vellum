@@ -2,9 +2,10 @@
 //!
 //! Implements: none. Validates the amounts of static ability conditions.
 
-use vellum_card::{Amount, Colors, CounterKind, Filter, Objects, Players, Span, Tally, Zone};
+use vellum_card::{
+    Amount, Colors, Condition, CounterKind, Filter, Objects, Players, Span, Tally, Zone,
+};
 
-use super::tally_players;
 use crate::static_ability::{GraveyardScope, owned_quality, read_by_the_layers, reads_printed};
 
 /// An amount a static ability's condition may compare.
@@ -287,5 +288,42 @@ pub(super) fn different_powers(amount: &Amount) -> Option<Filter> {
         Some(*filter)
     } else {
         None
+    }
+}
+
+/// The tally a static ability's condition compares only for whether it happened this turn
+/// ([`Tally::reads_flag`]), with its players and whether it asks that it happened: "as long as
+/// you've committed a crime this turn". `None` for any other condition.
+pub(super) fn flag_compared(condition: &Condition) -> Option<(Players, Tally, bool)> {
+    let Condition::Compare(Amount::Tally(players, tally, span), comparison, Amount::Fixed(n)) =
+        condition
+    else {
+        return None;
+    };
+    let happened = tally.reads_flag(*span, *comparison, i64::from(*n))?;
+    tally_players(*players).map(|players| (players, *tally, happened))
+}
+
+/// The players a static ability's tally may name: you, each opponent or each player, of the
+/// permanent's controller.
+const fn tally_players(players: Players) -> Option<Players> {
+    match players {
+        Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
+        Players::Target(_)
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_)
+        | Players::Enchanted
+        | Players::ThatPlayer
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Chosen
+        | Players::MostLife
+        | Players::SubgameNonwinners
+        | Players::Unable
+        | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
+        | Players::OpponentsWhoAttackedYou
+        | Players::EachOther(_) => None,
     }
 }

@@ -132,6 +132,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         }
         Condition::Did
         | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::AbilityNotUsedThisTurn
         | Condition::HasAnotherActivatedAbility
