@@ -26,8 +26,8 @@ mod tests;
 #[cfg(windows)]
 pub mod window;
 
+use vellum_update::BootstrapStage;
 use vellum_update::setup::Progress;
-use vellum_update::{BootstrapError, BootstrapStage};
 
 /// What the installer is doing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -98,22 +98,5 @@ impl From<Progress> for Step {
             },
             Progress::Installing => Self::Installing,
         }
-    }
-}
-
-/// Puts what the player can do about a failed download above the error itself.
-#[must_use]
-pub fn explain(error: BootstrapError) -> BootstrapError {
-    match error {
-        BootstrapError::Failed(why) => {
-            // The errors of a request that got no answer start with its address.
-            let advice = if why.starts_with("http") {
-                "Check your internet connection."
-            } else {
-                "Vellum could not be downloaded."
-            };
-            BootstrapError::Failed(format!("{advice}\n{why}"))
-        }
-        BootstrapError::Cancelled => BootstrapError::Cancelled,
     }
 }

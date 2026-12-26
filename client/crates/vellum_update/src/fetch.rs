@@ -41,6 +41,11 @@ pub trait Http: Send + Sync {
     /// When no answer arrives: the connection fails or times out. A failed connection's own I/O
     /// error, such as a refused connection, comes back as it is.
     fn get(&self, request: &Request<'_>) -> io::Result<Response>;
+
+    /// Waits before a failed request is sent again. A test answers without waiting.
+    fn pause(&self, wait: Duration) {
+        std::thread::sleep(wait);
+    }
 }
 
 /// The longest one read of a body may wait. Closing the app joins the updater thread, which
@@ -61,6 +66,43 @@ const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::PlatformVerifier;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::WebPki;
+
+/// The certificate authorities an installer trusts. A published Linux launcher is never rebuilt,
+/// so the list compiled into it can lack the authority the release server uses years later. It
+/// therefore also trusts the system's list, which the distribution keeps up to date.
+#[cfg(not(target_os = "linux"))]
+fn setup_roots() -> ureq::tls::RootCerts {
+    ROOTS
+}
+#[cfg(target_os = "linux")]
+fn setup_roots() -> ureq::tls::RootCerts {
+    /// Where Debian, Ubuntu and Arch, then Fedora, then openSUSE keep the system's list.
+    const SYSTEM: [&str; 3] = [
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/etc/pki/tls/certs/ca-bundle.crt",
+        "/etc/ssl/ca-bundle.pem",
+    ];
+    let system = SYSTEM.iter().find_map(|path| std::fs::read(path).ok());
+    roots_with(&system.unwrap_or_default())
+}
+
+/// The compiled list of authorities and the certificates in `pem`. Anything else in `pem` is
+/// ignored, so a damaged system list leaves the compiled one.
+#[cfg(target_os = "linux")]
+fn roots_with(pem: &[u8]) -> ureq::tls::RootCerts {
+    use ureq::tls::{Certificate, PemItem, parse_pem};
+
+    let system = parse_pem(pem).filter_map(|item| match item {
+        Ok(PemItem::Certificate(certificate)) => Some(certificate),
+        _ => None,
+    });
+    webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .map(|der| Certificate::from_der(der.as_ref()))
+        .chain(system)
+        .collect::<Vec<_>>()
+        .into()
+}
 
 /// How many redirects an installer follows for one file.
 const SETUP_REDIRECTS: u32 = 5;
@@ -95,15 +137,16 @@ impl Ureq {
     /// The client of an installer, which is never rebuilt once it is published. Unlike the
     /// updater's it follows redirects, so that the release server can move. A redirect to plain
     /// HTTP is refused, and everything it downloads is checked against the signed manifest.
+    /// It also waits longer for a slow connection (`Limits::SETUP`).
     pub fn for_setup(sha: &str) -> Ureq {
-        Ureq::with_transport(sha, Limits::UPDATES, true, SETUP_REDIRECTS)
+        Ureq::with_transport(sha, Limits::SETUP, true, SETUP_REDIRECTS, setup_roots())
     }
 
     /// A client for the build of commit `sha` bounded by `limits`, which a test makes short.
     /// `limits.total` bounds the wait for the response's headers, not the body (see
     /// `Limits::UPDATES`).
     pub fn within(sha: &str, limits: Limits) -> Ureq {
-        Ureq::with_transport(sha, limits, true, 0)
+        Ureq::with_transport(sha, limits, true, 0, ROOTS)
     }
 
     /// Allows plain HTTP for the packaged-host smoke's loopback origin.
@@ -112,15 +155,21 @@ impl Ureq {
         let loopback = origin
             .strip_prefix("http://127.0.0.1:")
             .is_some_and(|port| port.parse::<u16>().is_ok());
-        Ureq::with_transport(sha, Limits::UPDATES, !loopback, 0)
+        Ureq::with_transport(sha, Limits::UPDATES, !loopback, 0, ROOTS)
     }
 
     #[cfg(test)]
     pub(crate) fn loopback(sha: &str) -> Ureq {
-        Ureq::with_transport(sha, Limits::UPDATES, false, 0)
+        Ureq::with_transport(sha, Limits::UPDATES, false, 0, ROOTS)
     }
 
-    fn with_transport(sha: &str, limits: Limits, require_https: bool, redirects: u32) -> Ureq {
+    fn with_transport(
+        sha: &str,
+        limits: Limits,
+        require_https: bool,
+        redirects: u32,
+        roots: ureq::tls::RootCerts,
+    ) -> Ureq {
         let agent = ureq::Agent::config_builder()
             .user_agent(user_agent(sha))
             .https_only(require_https)
@@ -134,7 +183,7 @@ impl Ureq {
             .tls_config(
                 ureq::tls::TlsConfig::builder()
                     .provider(TLS)
-                    .root_certs(ROOTS)
+                    .root_certs(roots)
                     .build(),
             )
             .build()
@@ -212,6 +261,32 @@ mod tests {
         assert_eq!(timeouts.recv_response, Some(limits.total));
         assert_eq!(client.agent.config().timeout_per_read(), Some(limits.read));
         assert_eq!(READ_TIMEOUT, limits.read);
+    }
+
+    #[test]
+    fn an_installer_waits_longer_than_the_updater_for_a_slow_server() {
+        let limits = vellum_net::registered("setup").expect("the installer is registered");
+        assert!(limits.read >= Duration::from_secs(10));
+        let config = Ureq::for_setup("sha").agent.config().clone();
+        assert_eq!(config.timeout_per_read(), Some(limits.read));
+        assert_eq!(config.timeouts().connect, Some(limits.connect));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_linux_installer_trusts_the_systems_authorities_and_its_own() {
+        let compiled = webpki_root_certs::TLS_SERVER_ROOT_CERTS;
+        let count = |pem: &[u8]| match roots_with(pem) {
+            ureq::tls::RootCerts::Specific(certificates) => certificates.len(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(count(b""), compiled.len());
+        assert_eq!(count(b"not a certificate"), compiled.len());
+        let pem = format!(
+            "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+            crate::key::encode_base64(compiled[0].as_ref())
+        );
+        assert_eq!(count(pem.as_bytes()), compiled.len() + 1);
     }
 
     #[test]

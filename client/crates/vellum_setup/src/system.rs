@@ -206,6 +206,8 @@ fn write_uninstall_entry(
 ) -> Result<(), String> {
     let (hkey, _guard) = create_key(subkey)?;
     let uninstall_cmd = format!("\"{}\" --uninstall", host_exe.display());
+    // The installed host shows no dialog when it is given `--silent`.
+    let quiet_cmd = format!("{uninstall_cmd} --silent");
     let install_loc = install_dir.display().to_string();
     let icon = host_exe.display().to_string();
     for (name, value) in [
@@ -214,7 +216,7 @@ fn write_uninstall_entry(
         ("DisplayIcon", icon.as_str()),
         ("Publisher", "Vellum"),
         ("UninstallString", uninstall_cmd.as_str()),
-        ("QuietUninstallString", uninstall_cmd.as_str()),
+        ("QuietUninstallString", quiet_cmd.as_str()),
         ("InstallLocation", install_loc.as_str()),
     ] {
         set_reg_sz(hkey, name, value)?;

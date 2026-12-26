@@ -4,7 +4,7 @@
 #![expect(unsafe_code, reason = "finding the started game's window")]
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -20,7 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use windows_sys::core::BOOL;
 
 use crate::system::{self, InstallPaths};
-use crate::{Step, explain, running, window};
+use crate::{Step, running, window};
 
 /// How long the installer waits for the game's window before it closes anyway.
 const GAME_WINDOW: Duration = Duration::from_secs(20);
@@ -163,14 +163,39 @@ pub fn run(options: Options) -> Result<(), String> {
     }
 }
 
-/// Installs the newest release, over any that is there, and registers it with Windows.
+/// Installs the newest release, over any that is there, and registers it with Windows. The result
+/// goes to `logs/setup.log` in the data folder, because a silent install shows nothing and a
+/// Windows program has no console to print to.
 fn install(
     options: &Options,
     cancel: &AtomicBool,
     report: &mut dyn FnMut(Step),
 ) -> Result<InstallPaths, BootstrapError> {
     let data = options.data_dir()?;
-    if running::is_running(&data) {
+    let done = install_in(&data, options, cancel, report);
+    let result = match &done {
+        Ok((_, serial)) => format!("Installed release {serial}."),
+        Err(error) => error.to_string(),
+    };
+    let logs = data.join("logs");
+    let commit = option_env!("VELLUM_COMMIT").unwrap_or("setup");
+    // The log is only a help, so an install does not fail for it.
+    let _ = std::fs::create_dir_all(&logs).and_then(|()| {
+        std::fs::write(
+            logs.join("setup.log"),
+            format!("Vellum installer {commit}\n{result}\n"),
+        )
+    });
+    done.map(|(paths, _)| paths)
+}
+
+fn install_in(
+    data: &Path,
+    options: &Options,
+    cancel: &AtomicBool,
+    report: &mut dyn FnMut(Step),
+) -> Result<(InstallPaths, u64), BootstrapError> {
+    if running::is_running(data) {
         return Err(BootstrapError::Failed(
             "Quit Vellum before installing it again.".to_owned(),
         ));
@@ -182,7 +207,7 @@ fn install(
         platform: "windows-x64".to_owned(),
         interface_major: 0,
         keys: options.keys()?,
-        layout: Layout::running(&data),
+        layout: Layout::running(data),
     };
     let serial = setup::install(
         &config,
@@ -192,9 +217,9 @@ fn install(
         cancel,
         &mut |progress| report(progress.into()),
     )
-    .map_err(explain)?;
+    .map_err(setup::explain)?;
     system::register(&paths, &serial.to_string()).map_err(|error| stopped(&error))?;
-    Ok(paths)
+    Ok((paths, serial))
 }
 
 fn stopped(why: &str) -> BootstrapError {

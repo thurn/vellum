@@ -111,6 +111,26 @@ pub fn install(
     Ok(manifest.serial)
 }
 
+/// Puts what the player can do about a failed download above the error itself. The advice names
+/// the download page, because an installer is never rebuilt and may one day be too old to read a
+/// release.
+#[must_use]
+pub fn explain(error: BootstrapError) -> BootstrapError {
+    match error {
+        BootstrapError::Failed(why) => {
+            // The errors of a request start with its address. One that got an answer gives its
+            // status.
+            let advice = if why.starts_with("http") && !why.contains(": HTTP ") {
+                "Check your internet connection."
+            } else {
+                "Try again, or get the latest installer at playvellum.com."
+            };
+            BootstrapError::Failed(format!("{advice}\n{why}"))
+        }
+        BootstrapError::Cancelled => BootstrapError::Cancelled,
+    }
+}
+
 #[cfg(test)]
 #[path = "setup_tests.rs"]
 mod tests;

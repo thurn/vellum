@@ -95,6 +95,10 @@ fn an_install_is_registered_and_uninstalling_it_keeps_the_players_data() {
         read("UninstallString"),
         Some(format!("\"{host}\" --uninstall"))
     );
+    assert_eq!(
+        read("QuietUninstallString"),
+        Some(format!("\"{host}\" --uninstall --silent"))
+    );
     let open = format!("{}\\shell\\open\\command", paths.scheme_subkey);
     assert_eq!(
         read_reg_sz(&open, "").unwrap(),

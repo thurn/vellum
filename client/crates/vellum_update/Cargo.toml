@@ -13,7 +13,7 @@ workspace = true
 default = ["updater"]
 # The updater thread, its downloads and their dependencies, which only the library needs. The
 # host links this crate without it.
-updater = ["dep:vellum_net", "dep:vellum_threads", "dep:ureq", "dep:ruzstd"]
+updater = ["dep:vellum_net", "dep:vellum_threads", "dep:ureq", "dep:ruzstd", "dep:webpki-root-certs"]
 # Lets the packaged-host smoke serve test releases on loopback.
 test-hooks = ["updater"]
 
@@ -48,6 +48,11 @@ ureq = { version = "3", default-features = false, features = ["native-tls"], opt
 
 [target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
+
+# Mozilla's certificate authorities as whole certificates, which the Linux installer trusts
+# together with the system's own. `ureq` takes one list or the other. It is data with no code.
+[target.'cfg(target_os = "linux")'.dependencies]
+webpki-root-certs = { version = "1", optional = true }
 
 [dev-dependencies]
 # Matches the workspace's embedded card store in standalone tests.
