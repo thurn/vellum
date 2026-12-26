@@ -230,9 +230,8 @@ impl Evaluate for Filter {
             Filter::OwnedByController => owned_by_controller(s, slot),
             Filter::Tapped => o.flags.has(Flag::Tapped),
             // See CR 508.1k: "Each chosen creature still controlled by the active player
-            // becomes an attacking creature." See CR 508.4: creatures put onto the
-            // battlefield attacking "remain attacking creatures until they're removed
-            // from combat or the combat phase ends".
+            // becomes an attacking creature." See CR 508.4: so is one put onto the
+            // battlefield attacking.
             // See CR 506.4: a creature removed from combat "stops being an attacking,
             // blocking, blocked, and/or unblocked creature."
             Filter::Attacking => o.is_attacking(),
@@ -254,9 +253,7 @@ impl Evaluate for Filter {
             Filter::WithCounter(None) => s.counters(slot).any(),
             Filter::Token => o.is_token(),
             // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
-            // to a card in that zone that is a commander." The candidates are already the
-            // zone's, so this asks only whether the card is one. False without a test in a
-            // layout with no command zone.
+            // to a card in that zone that is a commander." The candidates are the zone's already.
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.permanent_name(t, slot) == name,
@@ -318,6 +315,8 @@ impl Evaluate for Filter {
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::InCombatWith(..)
+            | Filter::BlockedThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
@@ -544,6 +543,7 @@ fn matches_printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -555,6 +555,7 @@ fn matches_printed(
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -693,126 +694,4 @@ fn that_player_in_targets(def: &CardDef) -> usize {
         }
     }
     found
-}
-
-/// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
-/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search and a
-/// destroyed set evaluate.
-const fn equals_amount(filter: &Filter) -> bool {
-    matches!(
-        filter,
-        Filter::Stat {
-            cmp: Comparison::Equal,
-            value: StatValue::Amount(_),
-            ..
-        }
-    )
-}
-
-/// How many [`Filter::Stat`] terms "equal to" an amount ([`equals_amount`]) appear directly in `filter`'s boolean structure,
-/// without descending into an amount or object expression inside it.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
-fn direct_equals_amount(filter: &Filter) -> usize {
-    match filter {
-        Filter::Stat { .. } => usize::from(equals_amount(filter)),
-        Filter::Not(inner) => direct_equals_amount(inner),
-        Filter::All(filters) | Filter::AnyOf(filters) => {
-            filters.iter().map(direct_equals_amount).sum()
-        }
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::Historic
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::OwnedByController
-        | Filter::Tapped
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::AttackingPlayer(_)
-        | Filter::ProtectedBy(_)
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn { .. }
-        | Filter::DealtDamageThisTurn
-        | Filter::DealtNoncombatDamageThisTurn
-        | Filter::WasCast
-        | Filter::HasDealtDamage
-        | Filter::DealtDamageAsSourceThisTurn
-        | Filter::DealtDamageByMatchingThisTurn(_)
-        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-        | Filter::DealtCombatDamageToYouThisTurn
-        | Filter::AttackedThisCombat
-        | Filter::ActivatedThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::AttachedTo(_)
-        | Filter::AttachedToPlayer(_)
-        | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::Keywords(_)
-        | Filter::HasWarp
-        | Filter::HasForetell
-        | Filter::WasKicked
-        | Filter::Warped
-        | Filter::Foretold
-        | Filter::Renowned
-        | Filter::Suspected
-        | Filter::GreatestOfController(..)
-        | Filter::LeastOfController(..)
-        | Filter::SharesNameWithAnother(_)
-        | Filter::SharesCreatureTypeWith(_)
-        | Filter::SharesColorWith(_)
-        | Filter::SharesLandTypeWith(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Transformed
-        | Filter::Nameless
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::HasFreerunning
-        | Filter::HasDisguise
-        | Filter::HasDisturb
-        | Filter::HasUnearth
-        | Filter::HasAdventure
-        | Filter::DoubleFaced
-        | Filter::Modal
-        | Filter::CastFromOwnersHand
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::EquippedWith(_)
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::Multicolored
-        | Filter::ColorCount(_)
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::HasActivatedAbility
-        | Filter::HasNonManaActivatedAbility
-        | Filter::HasManaAbility
-        | Filter::WithToxic
-        | Filter::NoAbilities
-        | Filter::Targets { .. }
-        | Filter::InZone(_) => 0,
-    }
 }

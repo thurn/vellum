@@ -42,6 +42,7 @@ pub(crate) fn player_matches(
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -53,6 +54,7 @@ pub(crate) fn player_matches(
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped

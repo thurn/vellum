@@ -320,6 +320,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -328,6 +329,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

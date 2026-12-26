@@ -242,6 +242,8 @@ fn numbers() {
         (Memo::ExiledFor(link), 89),
         (Memo::Attacks(PlayerSet::only(Seat::P0), 1), 90),
         (Memo::Mutated(1), 91),
+        (Memo::PutIntoGraveyardThisCombat, 92),
+        (Memo::BlockedThisTurn, 93),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

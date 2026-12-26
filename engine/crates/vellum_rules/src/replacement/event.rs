@@ -671,8 +671,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let cast_from = origin::cast_from(s, t, slot, from);
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
         s.move_object(sink, slot, dest, place_of(slot))?;
-        if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
-            buried::note(s, slot, from)?;
+        if dest == Zone::Graveyard && buried::asks(t) {
+            buried::note(s, t, slot, from)?;
         }
         if dest == Zone::Battlefield {
             let permanent = s
@@ -739,7 +739,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         }
     }
     if !piles.is_empty() {
-        if t.can(Capability::ReadsGraveyardArrivals) {
+        if buried::asks(t) {
             buried::note_pile(s, t, piles)?;
         }
         piles::open(s, piles);

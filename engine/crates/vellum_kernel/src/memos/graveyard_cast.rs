@@ -569,6 +569,59 @@ impl<L: Layout> State<L> {
             .is_some_and(|zone| from.is_none_or(|from| from == zone))
     }
 
+    /// Has the card in `slot`, just put into a graveyard during combat, remember it until the
+    /// combat phase ends ([`Memo::PutIntoGraveyardThisCombat`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_put_into_graveyard_in_combat(&mut self, slot: L::Slot) -> Result<(), Full> {
+        self.remember(slot, Memo::PutIntoGraveyardThisCombat)
+    }
+
+    /// Whether the card in `slot` was put into the graveyard it is in during the combat phase in
+    /// progress, in a game with a card that asks ([`Memo::PutIntoGraveyardThisCombat`]).
+    #[inline]
+    pub fn put_into_graveyard_this_combat(&self, slot: L::Slot) -> bool {
+        (self.memos).has(
+            Kinds::USED_THIS_TURN,
+            slot,
+            Memo::PutIntoGraveyardThisCombat,
+        )
+    }
+
+    /// Forgets which cards were put into a graveyard in the combat phase that is ending.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_combat_arrivals(&mut self) {
+        let done = (self.memos).end(|e| e.memo != Memo::PutIntoGraveyardThisCombat);
+        self.settle_ended(done);
+    }
+
+    /// Has the creature in `slot` remember that it was declared as a blocker this turn
+    /// ([`Memo::BlockedThisTurn`]). Remembering it again, in a later combat, does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_blocked(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.blocked_this_turn(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::BlockedThisTurn)
+    }
+
+    /// Whether the creature in `slot` was declared as a blocker this turn, in a game with a card
+    /// that asks ([`Memo::BlockedThisTurn`]).
+    #[inline]
+    pub fn blocked_this_turn(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::BlockedThisTurn)
+    }
+
     /// Has the permanent in `slot` remember that `source` dealt damage to it this turn
     /// ([`Memo::DamagedBy`]). Remembering it twice does nothing more.
     ///
@@ -638,6 +691,8 @@ impl<L: Layout> State<L> {
                         | Memo::TargetedBy(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
+                        | Memo::PutIntoGraveyardThisCombat
+                        | Memo::BlockedThisTurn
                         | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::DamagedBy(_)
                         | Memo::WasBlocking(_)

@@ -50,6 +50,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -61,6 +62,7 @@ impl Filter {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -168,6 +170,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -179,6 +182,7 @@ impl Filter {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -289,6 +293,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -300,6 +305,7 @@ impl Filter {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -410,6 +416,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -421,6 +428,7 @@ impl Filter {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

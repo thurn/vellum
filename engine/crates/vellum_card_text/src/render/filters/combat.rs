@@ -2,6 +2,7 @@
 //! and the alternatives "attacking or blocking".
 
 use super::super::Ctx;
+use super::Noun;
 use crate::effect::{Objects, Players};
 use crate::filter::{CombatSide, Filter};
 use crate::trigger::Subject;
@@ -27,6 +28,20 @@ pub(super) fn adjective(filter: Filter) -> Option<&'static str> {
 /// blocking.
 pub(super) fn alternatives(filters: &[Filter]) -> Option<&'static str> {
     matches!(filters, [Filter::Attacking, Filter::Blocking]).then_some("attacking or blocking")
+}
+
+/// Adds what an object did or what happened to it earlier in the turn or the combat: "that attacked
+/// this turn". Nothing, of any other filter.
+pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
+    let did = match filter {
+        Filter::AttackedThisTurn => "that attacked this turn",
+        Filter::BlockedThisTurn => "that blocked this turn",
+        Filter::AttackedThisCombat => "that attacked this combat",
+        Filter::EnteredThisTurn => "that entered this turn",
+        Filter::PutIntoGraveyardThisCombat => "that was put into a graveyard this combat",
+        _ => return,
+    };
+    noun.suffix(did.to_owned());
 }
 
 /// Whom a creature attacks: "one of your opponents" of Oviya, Automech Artisan's "each creature

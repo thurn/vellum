@@ -559,12 +559,11 @@ pub(super) fn fires<L: Layout>(
             };
             blocked::unblocked(&subject, kind, attacker, words)
         }
-        MatchedEvent::CountersRemoved { object, kind, .. } => {
-            let ClassifiedTrigger::CountersRemoved(wanted) = classified else {
-                return Ok(None);
-            };
-            blocked::last_counter(&subject, wanted, object, kind, words)
-        }
+        MatchedEvent::CountersRemoved {
+            object,
+            kind,
+            amount,
+        } => blocked::counters_removed(&subject, &classified, object, (kind, amount), words),
         MatchedEvent::Tapped { object, .. } | MatchedEvent::Untapped { object } => {
             tapping::turned(&subject, &classified, e, object, whose, words)
         }

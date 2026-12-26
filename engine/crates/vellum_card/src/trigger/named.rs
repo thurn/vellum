@@ -5,6 +5,15 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// Whether this is about a spell that targets only one thing, which
+    /// [`crate::Objects::TriggeringSpellTarget`] can then name.
+    pub const fn names_one_target(&self) -> bool {
+        matches!(
+            self.subject,
+            Subject::A(crate::Filter::Targets { only: true, .. })
+        )
+    }
+
     /// Each event that can trigger the ability, with its subject and player in text order.
     pub fn events(&self) -> impl Iterator<Item = &Self> {
         std::iter::successors(Some(self), |trigger| trigger.alternative)

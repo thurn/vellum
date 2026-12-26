@@ -26,17 +26,9 @@ pub use acts::{Act, Acts};
 pub use attackers::Declared;
 pub use cast_number::CastNumber;
 pub use damage::{DamageTaker, Dealing, DealtTo};
+pub use event::Cause;
 pub use room::Room;
 pub use subject::Subject;
-
-/// Which event caused a second ability to trigger.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Cause {
-    /// A creature attacking caused its own ability to trigger.
-    Attacking,
-    /// A permanent entering caused an ability of any object to trigger.
-    Entering,
-}
 
 /// What a triggered ability triggers on
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)): "Whenever a game event
@@ -497,6 +489,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
     LastCounterRemoved(CounterKind),
+    /// "Whenever one or more [kind] counters are removed from [subject]"
+    /// ([`Trigger::counters_removed`]): once for all of those removed at one time.
+    CountersRemoved(CounterKind),
     /// "Is dealt damage" seen from the recipient ([`DamageTaker`]): a permanent or a player is
     /// dealt damage, or a source deals damage to a player. `combat` limits it to combat damage
     /// ("is dealt combat damage"). An ability triggers once for each occurrence an event holds
@@ -846,15 +841,4 @@ pub enum TriggerEvent {
     RolledNatural(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
-}
-
-impl Trigger {
-    /// Whether this is about a spell that targets only one thing, which
-    /// [`crate::Objects::TriggeringSpellTarget`] can then name.
-    pub const fn names_one_target(&self) -> bool {
-        matches!(
-            self.subject,
-            Subject::A(crate::Filter::Targets { only: true, .. })
-        )
-    }
 }

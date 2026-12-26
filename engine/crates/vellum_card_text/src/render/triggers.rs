@@ -247,20 +247,8 @@ impl Ctx {
                 player_verb("put")
             ),
             TriggerEvent::ControlChanges { from } => self.control_changes_text(trigger, from),
-            TriggerEvent::LastCounterRemoved(kind) => {
-                let object = match trigger.subject {
-                    Subject::AttachedTo => self.attached_to(),
-                    Subject::This
-                    | Subject::A(_)
-                    | Subject::Another(_)
-                    | Subject::Carried(_)
-                    | Subject::AttackingYouOrYourPlaneswalkers
-                    | Subject::ThisOr(_) => self.this.clone(),
-                };
-                format!(
-                    "when the last {} counter is removed from {object}",
-                    kind.name()
-                )
+            TriggerEvent::LastCounterRemoved(kind) | TriggerEvent::CountersRemoved(kind) => {
+                self.counters_removed_text(trigger, kind)
             }
             TriggerEvent::PlayerAttacks(declared) => self.player_attacks_text(trigger, declared),
             // Only a turn's first main phase is precombat, so the first postcombat one is its
@@ -591,6 +579,7 @@ impl Ctx {
             | TriggerEvent::Room(_)
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::LastCounterRemoved(_)
+            | TriggerEvent::CountersRemoved(_)
             | TriggerEvent::State(_)
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
@@ -824,6 +813,7 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::LastCounterRemoved(_)
+            | TriggerEvent::CountersRemoved(_)
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)
             | TriggerEvent::CountersPutAnywhere

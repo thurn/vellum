@@ -114,6 +114,7 @@ fn matches_spell<L: Layout>(
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -126,6 +127,7 @@ fn matches_spell<L: Layout>(
         | Filter::DoubleFaced
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

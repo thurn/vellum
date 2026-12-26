@@ -53,6 +53,11 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if what.face(t).types.contains(Types::BATTLE) {
         return false;
     }
+    // Damage dealt to one of the stacked planeswalkers splits it off, and its loyalty is compared
+    // with what the same object had before (`combat::damage::loyalty_lost`).
+    if t.can(Capability::WatchesLoyaltyLost) && what.face(t).types.contains(Types::PLANESWALKER) {
+        return false;
+    }
     // The doors of one of the stacked Rooms could not be unlocked alone.
     if what.shape(t) == vellum_card::definition::Shape::Room {
         return false;

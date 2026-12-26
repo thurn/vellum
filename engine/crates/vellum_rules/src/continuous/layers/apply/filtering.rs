@@ -210,6 +210,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -221,6 +222,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn => {
             unreachable!("the card table refuses a filter the layers cannot read")
         }
@@ -306,6 +308,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -317,6 +320,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

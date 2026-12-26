@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the capabilities that readers of the turn's history need.
 
-use vellum_card::{CardDef, Condition, Node, Span, Tally};
+use vellum_card::{CardDef, Condition, Filter, Node, Span, Tally};
 
 use super::{Capabilities, Capability};
 use crate::trackers::{Count, TurnFlag};
@@ -28,6 +28,19 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
         Condition::DealtCombatDamageBy { .. } | Condition::DealtCombatDamageWith { .. }
     ) {
         Capability::CombatDamageDealt.bit()
+    } else {
+        Capabilities::NONE
+    }
+}
+
+/// What a filter about what an object did in an earlier combat, or about the combat in progress,
+/// needs a game to keep: which creatures blocked, or which cards were put into a graveyard. None
+/// for any other filter.
+pub(super) fn combat_history(filter: &Filter) -> Capabilities {
+    if *filter == Filter::BlockedThisTurn {
+        Capability::ReadsBlockedThisTurn.bit() | Capability::BlockDeclarationRules.bit()
+    } else if *filter == Filter::PutIntoGraveyardThisCombat {
+        Capability::ReadsCombatArrivals.bit()
     } else {
         Capabilities::NONE
     }

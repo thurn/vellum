@@ -225,6 +225,11 @@ impl Ctx {
             );
             return true;
         }
+        // "A creature that attacked or blocked this turn".
+        if filters == [Filter::AttackedThisTurn, Filter::BlockedThisTurn] {
+            noun.suffix("that attacked or blocked this turn".to_owned());
+            return true;
+        }
         if let Some(roles) = super::combat::alternatives(filters) {
             noun.adjectives.push(roles.to_owned());
             return true;

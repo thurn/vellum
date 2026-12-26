@@ -516,6 +516,13 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::DealtDamageByThisThisTurn | Filter::DealtNoncombatDamageThisTurn => {
             modified::any_damage()
         }
+        // Blocking still.
+        Filter::BlockedThisTurn => vec![("filter blocking".to_owned(), Filter::Blocking)],
+        // Put there at any time in the turn.
+        Filter::PutIntoGraveyardThisCombat => vec![(
+            "put there this turn".to_owned(),
+            Filter::PutIntoGraveyardThisTurn { from: None },
+        )],
         // Put there from anywhere, or from the battlefield alone.
         Filter::PutIntoGraveyardThisTurn { from } => {
             let from = if from.is_some() {

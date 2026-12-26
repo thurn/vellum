@@ -1,14 +1,11 @@
 //! Starting positions and game actions that exercise a card's abilities. Recipes change
 //! only their own starting positions, so ordinary openings keep their original setup.
 
-use std::cell::RefCell;
-
 use vellum_card::mana::Kinds;
 use vellum_card::{
-    Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
-    Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter, Governed,
-    ManaChange, Objects, Players, Replaced, Rewrite, Seat, Subject, Taken, TargetKind, Trigger,
-    TriggerEvent, Types,
+    Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, CardDef, CastNumber,
+    Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Filter, Governed, ManaChange,
+    Objects, Players, Replaced, Rewrite, Seat, Subject, TargetKind, Trigger, TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1};
@@ -20,6 +17,7 @@ mod acts;
 mod attached_bans;
 mod attackers;
 mod battles;
+mod conditions;
 mod counter_payments;
 mod delayed;
 mod designation;
@@ -40,6 +38,7 @@ pub(super) use ability_costs::{
 };
 use attackers::attacker_target_recipes;
 pub(super) use attackers::attacker_targets;
+use conditions::{conditional_dig_recipes, needed_of_the_defender, small_hand};
 pub(super) use counter_payments::counter_payment_setup;
 pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
@@ -411,6 +410,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::LosesExactLife(_)
         | TriggerEvent::GetsCounters(_)
         | TriggerEvent::PlayerLoses
+        // An activation or damage removes loyalty counters, which other recipes of the card reach.
+        | TriggerEvent::CountersRemoved(_)
         | TriggerEvent::ControlChanges { .. }
         | TriggerEvent::BecomesAttached { .. }
         | TriggerEvent::LeavesGraveyard
@@ -606,46 +607,6 @@ fn paid_removal(
     u8::try_from(index).ok().map(Recipe::RemoveSourceCastFor)
 }
 
-fn conditional_dig_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
-    if place == Place::Hand
-        && ability.kind() == AbilityKind::Spell
-        && let Behavior::Data(effect) = ability.body()
-    {
-        let extra_digs = RefCell::new(recipes);
-        effect.any(&|instruction| {
-            if let Effect::Dig {
-                take: Taken::PutIf { condition, .. },
-                ..
-            } = *instruction
-            {
-                extra_digs
-                    .borrow_mut()
-                    .push(Recipe::DigWithGraveyard(condition));
-            }
-            false
-        });
-    }
-}
-
-/// What the defending player must control for the ability's ban on attacking not to apply:
-/// "unless defending player controls an Island".
-fn needed_of_the_defender(ability: &Ability) -> Option<Filter> {
-    if let Some(Condition::Not(Condition::Compare(
-        Amount::Count(Objects::InZoneOf {
-            zone: Zone::Battlefield,
-            players: Players::DefendingPlayer,
-            filter,
-        }),
-        Comparison::AtLeast,
-        Amount::Fixed(1),
-    ))) = ability.condition()
-    {
-        Some(*filter)
-    } else {
-        None
-    }
-}
-
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
     // Toxic gives poison counters only when its creature deals combat damage to a player
     // (CR 702.164c), which an unblocked branch of an attack by player 0 does.
@@ -746,26 +707,6 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 .chain(ability.layer().and_then(|layer| layer.condition.as_ref()))
                 .filter_map(graveyard_recipe),
         );
-    }
-}
-
-fn small_hand(condition: &Condition) -> Option<u8> {
-    let Condition::Compare(
-        Amount::Count(Objects::InZoneOf {
-            zone: Zone::Hand,
-            players: Players::You,
-            filter: Filter::Any,
-        }),
-        comparison,
-        Amount::Fixed(count),
-    ) = *condition
-    else {
-        return None;
-    };
-    match comparison {
-        Comparison::AtMost => Some(count),
-        Comparison::LessThan => count.checked_sub(1),
-        _ => None,
     }
 }
 

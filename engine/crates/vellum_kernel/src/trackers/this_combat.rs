@@ -82,13 +82,16 @@ impl<L: Layout> State<L> {
                 .any(|&other| other != slot && self.object(other).is_attacking())
     }
 
-    /// Forgets the kinds of attacker declared this combat, their total power, and which creatures
-    /// they were, as the combat phase ends. In a game whose cards do not ask it costs three loads
-    /// of the table.
+    /// Forgets the kinds of attacker declared this combat, their total power, which creatures
+    /// they were, and which cards were put into a graveyard, as the combat phase ends. In a game
+    /// whose cards do not ask it costs four loads of the table.
     #[inline]
     pub fn forget_combat_attackers(&mut self, t: &GameTable) {
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
+        }
+        if t.can(Capability::ReadsCombatArrivals) {
+            self.forget_combat_arrivals();
         }
         for count in [
             Count::AttackerKindsThisCombat,

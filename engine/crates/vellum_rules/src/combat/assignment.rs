@@ -620,6 +620,7 @@ fn deal_keeping<L: Layout>(
     let batches = t.listens_anywhere().hears(EventKind::CombatDamageBatch);
     let keeps_lifelink = tally.keeps_lifelink();
     let lost_before = life_lost::before(s, t);
+    let loyalty_before = damage::loyalty_lost::before(s, t);
     let mut dealt_to = batch::Batches::new(s, t, batches);
     // The permanents whose shield counters' prevention effect has removed a counter in this
     // step. It is one prevention effect (see [CR 122.1c]): "One or more shield counters on a
@@ -698,6 +699,9 @@ fn deal_keeping<L: Layout>(
     tally.offer(s, t)?;
     if let Some(before) = lost_before {
         life_lost::announce_alone(s, t, &before)?;
+    }
+    if let Some(before) = loyalty_before {
+        damage::loyalty_lost::announce(s, t, &before)?;
     }
     if batches {
         batch::announce(s, t, sink, &dealt_to)?;

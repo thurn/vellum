@@ -658,6 +658,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -669,6 +670,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

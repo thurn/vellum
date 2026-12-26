@@ -921,6 +921,7 @@ mod damage_assignment;
 mod goad;
 mod group_picks;
 mod keywords;
+mod loyalty_removed;
 mod prevention;
 mod requirements;
 mod stacked_damage;

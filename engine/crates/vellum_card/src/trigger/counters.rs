@@ -1,5 +1,5 @@
-//! Counters put on a permanent: "whenever one or more +1/+1 counters are put on this
-//! creature".
+//! Counters put on a permanent, "whenever one or more +1/+1 counters are put on this creature",
+//! or removed from one.
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::counter::CounterKind;
@@ -7,6 +7,21 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// "Whenever one or more [kind] counters are removed from [subject]"
+    /// ([`TriggerEvent::CountersRemoved`]), as a cost, by an effect, or for loyalty counters by
+    /// damage ([CR 306.8]): "Damage dealt to a planeswalker results in that many loyalty counters
+    /// being removed from it." It triggers once for all the counters removed at one time, however
+    /// many sources dealt the damage ([CR 603.2c]): "An ability triggers only once each time its
+    /// trigger event occurs." A permanent that leaves the battlefield has none removed. The
+    /// trigger's object is the permanent, and "that much" is the number of counters removed
+    /// ([`crate::Amount::Carried`]). Chandra, Fire Artisan.
+    ///
+    /// [CR 306.8]: https://yawgatog.com/resources/magic-rules/#R3068
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn counters_removed(kind: CounterKind, subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::CountersRemoved(kind), subject)
+    }
+
     /// "Whenever a [kind] counter is put on [subject]", once for each counter, or with `None`
     /// "whenever a counter is put on" ([`TriggerEvent::CountersPut`]). Its
     /// [`Trigger::batched`] form is "whenever one or more [kind] counters are put on

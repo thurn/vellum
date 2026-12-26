@@ -1,12 +1,51 @@
-//! Who controls what a noun names, and whose zone it is in.
+//! Who controls what a noun names, and whose zone it is in. Also the nouns made of a filter without
+//! its controller, or without a card type.
 
 use super::super::Ctx;
 use super::super::words::with_article;
 use super::{Kind, Noun};
+use crate::Types;
 use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Ctx {
+    /// The creatures matching a filter, including when it names no card type.
+    pub(in crate::render) fn creatures_matching(&mut self, filter: Filter) -> String {
+        let kind = Kind::Permanent;
+        let mut noun = self.noun(Filter::Types(Types::CREATURE), kind);
+        self.add(&mut noun, filter, kind);
+        noun.plural(kind)
+    }
+
+    /// The noun of a filter with its `Filter::Whose(Players::You)` stripped, when it has one
+    /// (including `Filter::All` with three or more parts, such as "a creature with power 4 or
+    /// greater").
+    pub(in crate::render) fn noun_without_you(
+        &mut self,
+        filter: Filter,
+        kind: Kind,
+    ) -> Option<Noun> {
+        if matches!(filter, Filter::Whose(Players::You)) {
+            return Some(self.noun(Filter::Any, kind));
+        }
+        let Filter::All(parts) = filter else {
+            return None;
+        };
+        if !parts
+            .iter()
+            .any(|p| matches!(p, Filter::Whose(Players::You)))
+        {
+            return None;
+        }
+        let mut noun = Noun::default();
+        for &part in parts {
+            if !matches!(part, Filter::Whose(Players::You)) {
+                self.add(&mut noun, part, kind);
+            }
+        }
+        Some(noun)
+    }
+
     /// "You control", "an opponent controls", and with `does` false, "you don't control".
     pub(in crate::render) fn controls(&mut self, players: Players, does: bool) -> String {
         let (who, third) = match players {

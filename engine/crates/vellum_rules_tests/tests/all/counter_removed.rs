@@ -2,7 +2,11 @@
 //! vanishing-shaped permanent, a suspend-shaped card in exile and a planeswalker whose loyalty
 //! cost removes its last loyalty counter.
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{gain_life, target, you};
+use vellum_card::phrases::creature_you_control;
+use vellum_card::{
+    Amount, Cost, Effect, Filter, Objects, Players, Recipients, Subject, TargetSpec,
+};
 
 use super::LAND;
 use super::cast::Game;
@@ -59,13 +63,52 @@ static WALKER: CardDef = vellum_card::definition::card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &FADER, &SUSPENDED, &WALKER]);
+/// "Whenever one or more loyalty counters are removed from this planeswalker, you gain 10 plus that
+/// much life", so that two triggers gain more than one does.
+static STEADY: CardDef = vellum_card::definition::card(
+    "Test Steady",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::PLANESWALKER)
+        .loyalty(7)
+        .abilities(&[Ability::triggered(
+            &const { Trigger::counters_removed(CounterKind::Loyalty, Subject::This) },
+        )
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Plus(10, &Amount::Carried),
+        })])],
+);
+const YOUR_CREATURES: Objects = Objects::All {
+    zone: vellum_card::Zone::Battlefield,
+    filter: creature_you_control(),
+};
+/// "Creatures you control each deal damage equal to their power to target planeswalker."
+static VOLLEY: CardDef = vellum_card::definition::card(
+    "Test Volley",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::permanent(Filter::Types(Types::PLANESWALKER)))
+            .effect(&Effect::DealDamageFrom {
+                from: YOUR_CREATURES,
+                to: &Recipients::Permanents(target()),
+                amount: Amount::Power(YOUR_CREATURES),
+            })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY]);
 
 const DECK: &Decklist = &[
     (30, LAND.name),
     (2, FADER.name),
     (2, SUSPENDED.name),
     (2, WALKER.name),
+    (2, STEADY.name),
+    (2, VOLLEY.name),
 ];
 
 fn game() -> Game {
@@ -170,4 +213,27 @@ fn a_loyalty_cost_that_removes_the_last_loyalty_counter_triggers() {
         "the loyalty ability and the trigger"
     );
     assert_eq!(g.s.object(walker).zone(), Zone::Graveyard, "see CR 704.5i");
+}
+
+/// CR 603.2c: "An ability triggers only once each time its trigger event occurs." The damage of
+/// one instruction's several sources is dealt at once, so it removes loyalty counters once.
+#[test]
+fn loyalty_that_several_sources_remove_at_once_triggers_once() {
+    for creatures in 1..=2_u8 {
+        let mut g = game();
+        g.main(g.me);
+        let volley = g.give(g.me, VOLLEY.name, Zone::Battlefield);
+        let steady = g.give(g.me, STEADY.name, Zone::Battlefield);
+        for _ in 0..creatures {
+            g.give(g.me, FADER.name, Zone::Battlefield);
+        }
+        let life = g.s.player(g.me).life();
+        g.pick(Opt::Activate {
+            slot: volley,
+            ability: ObjectAbility::own(0),
+        });
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+        assert_eq!(g.s.counters_of(steady, CounterKind::Loyalty), 7 - creatures);
+        assert_eq!(g.s.player(g.me).life(), life + 10 + i16::from(creatures));
+    }
 }

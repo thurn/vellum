@@ -13,7 +13,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::card::{Players, TriggerEvent, Types, Words};
-use crate::combat::damage::excess;
+use crate::combat::damage::{excess, loyalty_lost};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -320,6 +320,8 @@ pub(crate) type CombatTotals<L> = <L as Layout>::Queue<CombatTotal<L>, 128>;
 pub(crate) struct AtOnce<L: Layout> {
     totals: Option<CombatTotals<L>>,
     excess: Option<excess::Shared<L>>,
+    /// The loyalty of each planeswalker before the damage, where an ability triggers on its loss.
+    loyalty: Option<Vec<loyalty_lost::Had<L>>>,
 }
 
 impl<L: Layout> AtOnce<L> {
@@ -328,12 +330,14 @@ impl<L: Layout> AtOnce<L> {
     pub(crate) fn begin(s: &mut State<L>, t: &GameTable, sources: usize) -> Self {
         let keeps = sources > 1 && t.listens_anywhere().hears(EventKind::DealtDamage);
         let excess = (sources > 1).then(|| excess::Shared::new(t)).flatten();
-        if keeps || excess.is_some() {
+        let loyalty = (sources > 1).then(|| loyalty_lost::before(s, t)).flatten();
+        if keeps || excess.is_some() || loyalty.is_some() {
             s.set_dealing_at_once(true);
         }
         AtOnce {
             totals: keeps.then(Default::default),
             excess,
+            loyalty,
         }
     }
 
@@ -374,6 +378,10 @@ impl<L: Layout> AtOnce<L> {
         if let Some(shared) = self.excess {
             s.set_dealing_at_once(false);
             shared.offer(s, t)?;
+        }
+        if let Some(before) = self.loyalty {
+            s.set_dealing_at_once(false);
+            loyalty_lost::announce(s, t, &before)?;
         }
         let Some(totals) = self.totals else {
             return Ok(());

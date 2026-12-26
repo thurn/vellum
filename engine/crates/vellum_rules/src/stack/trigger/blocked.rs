@@ -1,13 +1,13 @@
 //! Matches the events of blocking pairs ("becomes blocked", "blocks or becomes blocked"), of
 //! attackers no blocker was declared for ("attacks and isn't blocked"), and of counters removed
-//! ("when the last time counter is removed").
+//! ("when the last time counter is removed", "whenever one or more loyalty counters are removed").
 //!
 //! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3g
 
 use vellum_card::{CounterKind, Filter, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
-use vellum_kernel::listener::BlockedTrigger;
+use vellum_kernel::listener::{BlockedTrigger, ClassifiedTrigger};
 
 use super::subject::MatchSubject;
 use crate::layout::Layout;
@@ -130,20 +130,29 @@ fn opposing_passes<L: Layout>(
         )
 }
 
-/// What "when the last [kind] counter is removed from [subject]" triggers with on a removal of
-/// `removed` counters from `object`, if it does: none of that kind is left on it now, after the
-/// removal. The object and the ability's controller.
+/// What "when the last [kind] counter is removed from [subject]" and "whenever one or more [kind]
+/// counters are removed from [subject]" trigger with on a removal of `removed` counters, of a kind
+/// and in a number, from `object`. The first asks that none of that kind is left on it now, after
+/// the removal. The object, the ability's controller and, of the second, how many were removed.
 #[cold]
 #[inline(never)]
-pub(super) fn last_counter<L: Layout>(
+pub(super) fn counters_removed<L: Layout>(
     subject: &MatchSubject<'_, L>,
-    wanted: CounterKind,
+    classified: &ClassifiedTrigger,
     object: ObjectRef<L>,
-    removed: CounterKind,
+    removed: (CounterKind, L::Count),
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    (wanted == removed
-        && subject.state.counters_of(object.slot, removed).is_zero()
-        && subject.matches(object, words))
-    .then(|| TriggerInfo::new(Some(object), subject.controller, L::Count::ZERO))
+    let (kind, number) = removed;
+    let (wanted, amount) = if let ClassifiedTrigger::CountersRemoved(wanted) = *classified {
+        (wanted, number)
+    } else if let ClassifiedTrigger::LastCounterRemoved(wanted) = *classified
+        && subject.state.counters_of(object.slot, kind).is_zero()
+    {
+        (wanted, L::Count::ZERO)
+    } else {
+        return None;
+    };
+    (wanted == kind && subject.matches(object, words))
+        .then(|| TriggerInfo::new(Some(object), subject.controller, amount))
 }

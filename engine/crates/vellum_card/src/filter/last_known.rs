@@ -38,6 +38,7 @@ impl Filter {
             | Filter::InCombatWith(..)
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -62,6 +63,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::Equipped
             | Filter::EquippedWith(_)

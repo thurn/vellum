@@ -48,6 +48,7 @@ pub mod combat;
 pub mod combat_and_exile;
 pub mod combat_costs;
 pub mod combat_damage_dealt;
+pub mod combat_history;
 pub mod combat_roles;
 mod companions;
 mod completed_dungeons;
@@ -327,6 +328,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat_costs::BY_CARD,
     copies_of_exiled::BY_CARD,
     combat_damage_dealt::BY_CARD,
+    combat_history::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,
     become_treasures::BY_CARD,

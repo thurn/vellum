@@ -305,6 +305,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             use vellum_card::CounterKind::{PlusOne, Time};
             Event::LastCounterRemoved(if kind == Time { PlusOne } else { Time })
         }
+        Event::CountersRemoved(kind) => {
+            use vellum_card::CounterKind::{Loyalty, PlusOne};
+            Event::CountersRemoved(if kind == PlusOne { Loyalty } else { PlusOne })
+        }
         // At the next end step instead of immediately after the instruction.
         Event::Reflexive => Event::Step(TurnStep::End),
         // Without the exile.

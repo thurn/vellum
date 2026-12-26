@@ -37,6 +37,7 @@ impl Ctx {
         if condition_last && self.this.starts_with("this ") {
             self.name_again(then, otherwise, &mut alternative);
         }
+        name_sacrificed_again(then, otherwise, &mut alternative);
         let last = alternative.last_mut()?;
         last.push_str(" instead");
         if condition_last {
@@ -115,6 +116,30 @@ impl Ctx {
         } else if let Some(rest) = clause.strip_prefix(&format!("{} ", self.this)) {
             *clause = format!("it {rest}");
         }
+    }
+}
+
+/// "That player sacrifices two of those creatures of their choice" of an alternative that has the
+/// same player sacrifice another number of what the sentence before describes.
+fn name_sacrificed_again(then: &Effect, otherwise: &Effect, clauses: &mut [String]) {
+    let (
+        Effect::SacrificeChosen { player, filter, .. },
+        Effect::SacrificeChosen {
+            player: same_player,
+            filter: same_filter,
+            ..
+        },
+    ) = (then, otherwise)
+    else {
+        return;
+    };
+    if player == same_player
+        && filter == same_filter
+        && let [clause] = clauses
+        && let Some((many, described)) = clause.split_once(" creatures of their choice")
+        && described.starts_with(" that ")
+    {
+        *clause = format!("{many} of those creatures of their choice");
     }
 }
 

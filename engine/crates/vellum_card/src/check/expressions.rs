@@ -275,6 +275,8 @@ impl Scope<'_> {
                             | TriggerEvent::ManaAbilityResolves
                             // The number of counters the player got.
                             | TriggerEvent::GetsCounters(_)
+                            // The number of counters removed.
+                            | TriggerEvent::CountersRemoved(_)
                             // "Whenever you attack with ...", whose amount is the number
                             // of the attackers (CR 508.3d).
                             | TriggerEvent::PlayerAttacks(_)
