@@ -23,6 +23,16 @@ pub(super) fn adjective(filter: Filter) -> Option<&'static str> {
         .map(|&(_, word)| word)
 }
 
+/// Adds a combat role's adjective before any excluded subtype, whichever the filter names
+/// first: "attacking non-Human creature".
+pub(super) fn add_adjective(noun: &mut Noun, filter: Filter) {
+    let at = (noun.adjectives.iter())
+        .position(|word| word.starts_with("non-"))
+        .unwrap_or(noun.adjectives.len());
+    let said = adjective(filter).map(str::to_owned);
+    noun.adjectives.splice(at..at, said);
+}
+
 /// The one adjective that alternatives of combat roles say together, as Divine Verdict's
 /// "target attacking or blocking creature": `None` unless `filters` is exactly attacking and
 /// blocking.

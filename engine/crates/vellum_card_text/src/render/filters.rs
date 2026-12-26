@@ -327,14 +327,8 @@ impl Ctx {
             }
             Filter::OwnedByController => noun.suffix("they own".to_owned()),
             Filter::Tapped => noun.adjectives.push("tapped".to_owned()),
-            // "Attacking non-Human creature": combat comes before an excluded subtype,
-            // whichever the filter names first.
             Filter::Attacking | Filter::Unblocked | Filter::Blocking | Filter::Blocked => {
-                let at = (noun.adjectives.iter())
-                    .position(|word| word.starts_with("non-"))
-                    .unwrap_or(noun.adjectives.len());
-                let said = combat::adjective(filter).map(str::to_owned);
-                noun.adjectives.splice(at..at, said);
+                combat::add_adjective(noun, filter);
             }
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix(ATTACKING_YOU.to_owned());
