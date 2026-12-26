@@ -300,7 +300,10 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
                     )
                 }));
             }
-            Recipients::Players(_) | Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => {}
+            Recipients::Players(_)
+            | Recipients::AttackedBy(_)
+            | Recipients::PlayersWho(..)
+            | Recipients::TargetAndCreatures(_) => {}
         }
     }
     // "Combat damage" read as any damage, and as noncombat damage.

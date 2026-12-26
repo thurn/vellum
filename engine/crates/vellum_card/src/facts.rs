@@ -605,7 +605,7 @@ impl Effect {
                 Recipients::Players(players)
                 | Recipients::Both(players, _)
                 | Recipients::PlayersWho(players, _) => includes_opponent(players),
-                Recipients::AttackedBy(_) => true,
+                Recipients::AttackedBy(_) | Recipients::TargetAndCreatures(_) => true,
                 Recipients::Permanents(_) => false,
             }
         {

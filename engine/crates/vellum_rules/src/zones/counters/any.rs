@@ -350,7 +350,9 @@ pub(crate) fn remove_all_from<L: Layout>(
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => {
+        Recipients::AttackedBy(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => {
             unreachable!("the definition check refuses counters removed from these")
         }
     };

@@ -29,7 +29,7 @@ const fn change_targets_ok(
                 Objects::Those,
                 crate::TargetChange::ReselectAtRandomExcluding(_)
             )
-        );
+        ) || super::history::changes_cast_spell(ability, of, how);
     };
     let targets = ability.targets();
     if n.index() >= targets.len() {
@@ -191,7 +191,8 @@ impl Scope<'_> {
                     | Recipients::Permanents(_)
                     | Recipients::Both(..)
                     | Recipients::AttackedBy(_)
-                    | Recipients::PlayersWho(..) => {
+                    | Recipients::PlayersWho(..)
+                    | Recipients::TargetAndCreatures(_) => {
                         return Err(Malformed::Target);
                     }
                 };

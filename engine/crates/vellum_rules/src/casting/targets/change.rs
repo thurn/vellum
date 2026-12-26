@@ -4,6 +4,7 @@
 //!
 //! Implements: CR 115.9a
 
+use crate::bitboard::Bitboard;
 use crate::card::{TargetSpec, Words};
 use crate::layout::{Layout, Queue as _};
 use crate::state::{StackEntry, State, TargetPlace, placed};
@@ -155,6 +156,21 @@ pub(crate) fn kept_target<L: Layout>(
     let spec = entry.targets.as_slice()[at.index()].spec();
     target_spec(s, t, entry, spec)
         .is_none_or(|spec| super::restricted::may_keep(s, entry, spec, at))
+}
+
+/// Whether `spells` names something and each is a spell on the stack with exactly one target, as
+/// "if it has a single target" asks ([`vellum_card::Condition::HasSingleTarget`]). What was chosen
+/// is counted, as [`with_a_single_target`] counts it (see [CR 115.9a]): "not the number of its
+/// targets that are currently legal."
+///
+/// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
+#[cold]
+#[inline(never)]
+pub(crate) fn have_a_single_target<L: Layout>(s: &State<L>, spells: Bitboard<L::Slot>) -> bool {
+    !spells.is_empty()
+        && spells.all(|slot| {
+            (s.spell_stack_position(slot)).is_some_and(|place| s.stack()[place].targets.len() == 1)
+        })
 }
 
 /// The members of `set` that a spec "with a single target" may choose ([CR 115.9a]): "An

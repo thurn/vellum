@@ -387,7 +387,8 @@ const fn what_read(what: &Recipients) -> Checked {
         Recipients::Players(_)
         | Recipients::Both(..)
         | Recipients::AttackedBy(_)
-        | Recipients::PlayersWho(..) => Err(Malformed::SpellTargets),
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => Err(Malformed::SpellTargets),
     }
 }
 

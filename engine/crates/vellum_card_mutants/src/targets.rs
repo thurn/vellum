@@ -450,7 +450,9 @@ fn targets_filter_parts(
             );
         }
         // The definition check refuses it in this filter.
-        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => {}
+        Recipients::AttackedBy(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => {}
     }
     out
 }

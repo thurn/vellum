@@ -85,7 +85,8 @@ impl Ctx {
             Recipients::Players(_)
             | Recipients::Permanents(_)
             | Recipients::AttackedBy(_)
-            | Recipients::PlayersWho(..) => "it".to_owned(),
+            | Recipients::PlayersWho(..)
+            | Recipients::TargetAndCreatures(_) => "it".to_owned(),
         };
         if only { format!("only {named}") } else { named }
     }

@@ -24,6 +24,7 @@ impl Ctx {
             Some(Recipients::Permanents(objects) | Recipients::AttackedBy(objects)) => {
                 self.counted_objects(objects)
             }
+            Some(Recipients::TargetAndCreatures(spec)) => self.target_and_creatures(spec),
             Some(Recipients::Both(players, objects)) => {
                 let permanents = self.counted_objects(objects);
                 format!("{} and {permanents}", self.player(players))

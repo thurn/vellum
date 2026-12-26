@@ -167,6 +167,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
+        | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)

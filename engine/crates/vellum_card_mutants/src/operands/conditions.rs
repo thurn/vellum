@@ -166,6 +166,9 @@ fn parts_with(
                 .map(|(n, changed)| (format!("at least {n} colored symbols"), changed))
                 .collect()
         }
+        Condition::HasSingleTarget(which) => {
+            object_condition(which, Condition::HasSingleTarget, rebuild, valid)
+        }
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
         Condition::ShareCardType(which) => {
             object_condition(which, Condition::ShareCardType, rebuild, valid)

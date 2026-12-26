@@ -56,6 +56,29 @@ fn change_one_to_renders_its_new_target() {
     );
 }
 
+/// Captured by the Consulate: once the condition has asked for a single target, "the target" is it.
+#[test]
+fn a_single_target_asked_for_is_the_one_changed() {
+    use crate::{Condition, Filter, Players, Trigger};
+    static CAST: Trigger = Trigger::casts(Players::EachOpponent, Filter::Any);
+    static SINGLE: Condition = Condition::HasSingleTarget(Objects::TriggeredOn);
+    static SEVERAL: Condition = Condition::Not(&SINGLE);
+    static CHANGE: Effect = Effect::OnStack(StackEffect::ChangeTargets {
+        of: Objects::TriggeredOn,
+        how: TargetChange::ChangeOneTo(Objects::This),
+    });
+    assert_eq!(
+        render_ability(&Ability::triggered(&CAST).only_if(&SINGLE).effect(&CHANGE)),
+        "Whenever an opponent casts a spell, if it has a single target, change the target to this \
+         permanent if able."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&CAST).only_if(&SEVERAL).effect(&CHANGE)),
+        "Whenever an opponent casts a spell, if it doesn't have a single target, change a target \
+         of that spell to this permanent."
+    );
+}
+
 /// Unbound Flourishing: a spell's X doubled, and one ability about a spell or an ability whose
 /// cost contains {X}.
 #[test]

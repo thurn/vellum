@@ -195,6 +195,9 @@ fn recipients(
             "the defending player".to_owned(),
             Recipients::Players(Players::DefendingPlayer),
         )),
+        Recipients::TargetAndCreatures(spec) => {
+            out.push(("only the target".to_owned(), Recipients::target(spec)));
+        }
         Recipients::Permanents(o) => out.extend(
             objects_in(o, &|o| build(Recipients::Permanents(o)))
                 .into_iter()

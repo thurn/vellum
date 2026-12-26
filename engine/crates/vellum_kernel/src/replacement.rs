@@ -71,7 +71,11 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     match to {
         None => Ok(()),
         Some(Recipients::Players(players)) => reads_players(players),
-        Some(Recipients::PlayersWho(..) | Recipients::AttackedBy(_)) => Err(Unreplaced::Players),
+        Some(
+            Recipients::PlayersWho(..)
+            | Recipients::AttackedBy(_)
+            | Recipients::TargetAndCreatures(_),
+        ) => Err(Unreplaced::Players),
         Some(Recipients::Permanents(objects)) => permanents(objects),
         Some(Recipients::Both(players, objects)) => {
             reads_players(players)?;

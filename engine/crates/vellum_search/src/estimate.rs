@@ -278,6 +278,11 @@ impl Effects {
                 to: Recipients::Permanents(objects),
                 ..
             } => e.removal = removed(objects),
+            // Every creature of one player, and the planeswalker if one is the target.
+            Effect::DealDamage {
+                to: Recipients::TargetAndCreatures(_),
+                ..
+            } => e.removal = SWEEP,
             Effect::Modify {
                 objects,
                 modifications,

@@ -439,6 +439,13 @@ pub enum Condition {
     ///
     /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
     ColoredManaSymbolsAtLeast(Objects, u8),
+    /// "If it has a single target": there is such a spell on the stack, and each has exactly one
+    /// target. An object chosen twice counts twice, and one that is no longer legal still counts
+    /// ([CR 115.9a]): "If the same object or player became a target more than once, each of those
+    /// instances is counted separately." Captured by the Consulate.
+    ///
+    /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
+    HasSingleTarget(Objects),
     /// "If it's night", "if it's day", "if it's neither day nor night": the game has that
     /// designation (see CR 732.1). The Celestus, Brimstone Vandal and Tovolar, Dire Overlord.
     ItIs(super::TimeOfDay),
@@ -692,6 +699,7 @@ impl Condition {
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
+            | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::ShareCardType(objects)
@@ -790,6 +798,7 @@ impl Condition {
                 | Condition::AttackedOrBlockedThisCombat(_)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)
+                | Condition::HasSingleTarget(_)
                 | Condition::Renowned(_)
                 | Condition::Paired(_)
                 | Condition::WasControlledBy(..)

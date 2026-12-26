@@ -63,7 +63,9 @@ fn host<L: Layout>(run: &Run<'_, '_, L>, to: Recipients) -> Option<Attachment<L:
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
         // The card definition check refuses it (`TransformedAttached::names_one_host`).
-        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => (None, None),
+        Recipients::AttackedBy(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => (None, None),
     };
     let player = players.and_then(|players| scene.players(players).sole());
     if let Some(player) = player {
