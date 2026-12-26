@@ -4,10 +4,10 @@ use super::one_face;
 use crate::continuous::{LayerSpec, Modification, RuleChange, When};
 use crate::definition::Face;
 use crate::effect::{Objects, Players};
-use crate::prelude::{Ability, Duration, modify, sequence, target};
+use crate::prelude::{Ability, Duration, modify, permanents, sequence, target, whenever_attacks};
 use crate::render::render;
 use crate::target::TargetSpec;
-use crate::{Amount, Filter, Governed, Keywords, Types};
+use crate::{Amount, Colors, Filter, Governed, Keywords, Subtype, Types};
 
 fn text(types: Types, abilities: &'static [Ability]) -> String {
     let face = Box::leak(Box::new([Face::EMPTY.types(types).abilities(abilities)]));
@@ -155,5 +155,57 @@ fn an_enchanted_land_that_replaces_its_destruction() {
         render(Box::leak(Box::new(one_face("Test Card", face)))),
         "Enchant land\nEnchanted land is a 3/3 green Spirit creature with vigilance and haste. It's still a land.\n\
          If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible until end of turn."
+    );
+}
+
+/// Frogify, listing its changes in the order a drafted definition does.
+#[test]
+fn an_attached_creature_is_said_once_however_its_changes_are_listed() {
+    static FROG: [Ability; 1] = [Ability::static_ability(&LayerSpec {
+        affected: Objects::AttachedTo,
+        condition: None,
+        modifications: &[
+            Modification::LoseAllAbilities,
+            Modification::SetTypes(Types::CREATURE),
+            Modification::SetColors(Colors::BLUE),
+            Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1)),
+            Modification::SetSubtype(Subtype::Frog),
+        ],
+    })];
+    assert_eq!(
+        text(Types::ENCHANTMENT, &FROG),
+        "Enchanted creature loses all abilities and is a blue Frog creature with base power \
+         and toughness 1/1."
+    );
+}
+
+/// Ferocity of the Wilds and Belle of the Brawl.
+#[test]
+fn attackers_and_the_others_of_an_attacker_are_named_as_cards_name_them() {
+    static WILDS: [Ability; 1] = [Ability::static_ability(&LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Not(&Filter::Subtype(Subtype::Human)),
+            Filter::Whose(&Players::You),
+            Filter::Attacking,
+        ])),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 0)],
+    })];
+    static BELLE: [Ability; 1] = [whenever_attacks(&modify(
+        Objects::Other(&permanents(Filter::All(&[
+            Filter::Subtype(Subtype::Knight),
+            Filter::Whose(&Players::You),
+        ]))),
+        &[Modification::ModifyPt(1, 0)],
+        Duration::EndOfTurn,
+    ))];
+    assert_eq!(
+        text(Types::ENCHANTMENT, &WILDS),
+        "Attacking non-Human creatures you control get +1/+0."
+    );
+    assert_eq!(
+        text(Types::CREATURE, &BELLE),
+        "Whenever Test Card attacks, other Knights you control get +1/+0 until end of turn."
     );
 }
