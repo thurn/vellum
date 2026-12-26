@@ -16,6 +16,7 @@
 pub use vellum_kernel::DayNight;
 pub use vellum_kernel::copiable::additions;
 pub use vellum_kernel::format::{Format, ZoneRule};
+pub use vellum_kernel::mana_memory::REMEMBERED_MANA;
 pub use vellum_kernel::repeats::{SAME_STATE_LIMIT, SameState};
 pub use vellum_kernel::{
     bitboard, chance, chosen, decision, definition, edit, filter, fixed, ids, observation,

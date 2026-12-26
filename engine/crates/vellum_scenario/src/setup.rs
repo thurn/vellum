@@ -1,6 +1,8 @@
 //! A scenario's starting position (architecture §17.1): every card starts in its owner's
 //! library, in slots numbered as [`Slots`] says, and moves to its zone.
 
+mod large;
+
 use vellum_engine::card::{CardShape, Colors, Effect, FaceIx, Modification};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::LinkKind;
@@ -83,7 +85,8 @@ pub(crate) fn setup_shared(
 }
 
 /// Starts in Small if the deal fits, the cards cannot start a subgame, none records the mana
-/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), and none changes a
+/// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none adds more
+/// restricted mana than Small's pool holds, and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
 /// decisions in a subgame, after an activation that records mana or after such a change.
@@ -100,6 +103,7 @@ pub fn with_layout<T, Context>(
     if !has_subgame_card(&t)
         && !t.can(Capability::SpentOnX)
         && !has_large_change(&t)
+        && !large::overfills_the_pool(&t)
         && let Ok(s) = State::new(&t, seed, Profile::EXACT)
     {
         let s = arrange(&t, s, scenario, slots)?;

@@ -106,13 +106,17 @@ impl<'a> Operands<'a> {
             Some(amount) => amount.names_paid(),
             None => false,
         };
-        // "Mana value equal to 1 plus the sacrificed artifact's mana value".
+        // "Mana value equal to 1 plus the sacrificed artifact's mana value", and "shares a card
+        // type with the sacrificed permanent".
         let amount = amount
             || match self.filter {
-                Some(filter) => match filter.reads_amount() {
-                    Some(amount) => amount.names_paid(),
-                    None => false,
-                },
+                Some(filter) => {
+                    filter.shares_a_paid_type()
+                        || match filter.reads_amount() {
+                            Some(amount) => amount.names_paid(),
+                            None => false,
+                        }
+                }
                 None => false,
             };
         let condition = match self.condition {

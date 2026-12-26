@@ -1,0 +1,32 @@
+//! Cards whose games do not stay in Small.
+
+use std::cell::Cell;
+
+use vellum_engine::card::{Amount, Effect};
+use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
+
+/// Whether one ability of a card of the game adds more restricted mana than Small's pool
+/// holds, as "Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Spend this mana only to ..." does: the game
+/// outgrows Small as it resolves.
+pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
+    table.indices::<LargeCardIx>().any(|card| {
+        let faces = table.def(card).faces;
+        (faces.iter().flat_map(|face| face.abilities.iter().chain(face.grants))).any(|ability| {
+            let added = Cell::new(0_usize);
+            for effect in ability.data_effects() {
+                effect.any(&|effect| {
+                    if let Effect::AddManaOfKind {
+                        amount: Amount::Fixed(n),
+                        spent_only: Some(_),
+                        ..
+                    } = effect
+                    {
+                        added.set(added.get() + usize::try_from(*n).unwrap_or(usize::MAX));
+                    }
+                    false
+                });
+            }
+            added.get() > REMEMBERED_MANA
+        })
+    })
+}

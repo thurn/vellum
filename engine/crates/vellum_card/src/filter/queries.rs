@@ -636,6 +636,27 @@ impl Filter {
         }
     }
 
+    /// Whether it asks, itself or through a filter it is made of, for a card type shared with
+    /// an object a cost took ([`crate::Objects::Paid`]).
+    pub const fn shares_a_paid_type(&self) -> bool {
+        if let Filter::SharesCardTypeWith(objects) = self {
+            return objects.names_paid();
+        }
+        if let Filter::Not(filter) = self {
+            return filter.shares_a_paid_type();
+        }
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].shares_a_paid_type() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        false
+    }
+
     /// Whether it asks for "defending player's" objects ([`Players::DefendingPlayer`]), as only
     /// an attack trigger's target may: the reader passes the recorded player, plus one, as X.
     pub fn reads_defending_player(&self) -> bool {

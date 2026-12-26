@@ -198,7 +198,9 @@ pub(super) fn allows_face<L: Layout>(
     face: FaceIx,
 ) -> bool {
     match terms.faces {
-        FacesPermitted::InstantsAndSorceries | FacesPermitted::AdventureOnly => {
+        FacesPermitted::InstantsAndSorceries
+        | FacesPermitted::AdventureOnly
+        | FacesPermitted::ThreeColors => {
             allows_that_face(s, t, terms, slot, face)
         }
         FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, &Face::EMPTY),

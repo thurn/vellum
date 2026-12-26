@@ -209,9 +209,9 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
             ));
         }
     }
-    if terms.spell.is_some() && !terms.of_instants_and_sorceries() {
+    if terms.spell.is_some() && !terms.of_instants_and_sorceries() && !terms.of_three_colors() {
         return Err(Malformed::NotYet(
-            "a lasting permission to cast one kind of spell, but for instants and sorceries",
+            "a lasting permission to cast one kind of spell, but for instants and sorceries, or three colors",
         ));
     }
     // A permission keeps one limit on the faces it allows, and an Adventure is no land.

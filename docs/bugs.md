@@ -11,6 +11,22 @@ was not found and fixed in the same session. Newest first.
   the last known information of what granted the ability, and nothing recorded
   it. The rules now record it in both cases. Guard: the rules library's two Hold
   for Ransom scenarios.
+- A spell whose filter compares a permanent with the one its cost sacrificed
+  ("shares a card type with the sacrificed permanent") made no opponent
+  sacrifice anything. The spell records what its cost took only when its effect
+  names it, and the test for that did not look inside a filter. It now does, for
+  this filter. Guard: the three-player scenario in
+  `engine/cards/cards_2022_h1/snc/fatal_grudge.rs`. No type stops the class: a
+  new filter that holds an object must be added to
+  `Filter::shares_a_paid_type`'s callers.
+
+- Under a new permission to cast only spells with exactly three colors, a
+  three-color morph card in exile could be cast face down, as a colorless spell
+  (CR 708.4). The offer of a face-down cast read only the permission for the
+  front face. It now asks for one that accepts the face-down spell. Guard: the
+  scenario "a three-color morph card is not cast face down" in
+  `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
+  class.
 
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its

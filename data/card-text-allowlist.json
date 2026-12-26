@@ -4960,5 +4960,13 @@
       "2",
       "2"
     ]
+  },
+  "Fatal Grudge": {
+    "reason": "wording",
+    "note": "Each opponent sacrificing a permanent they choose, of those they control that share a card type, is what choosing one and sacrificing it says, since a player can sacrifice only a permanent they control.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
   }
 }

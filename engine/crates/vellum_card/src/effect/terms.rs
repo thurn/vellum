@@ -262,7 +262,8 @@ pub struct CastTerms {
     /// with an instant face offers that face as an instant spell and not as a permanent one.
     /// A lasting permission says it only of instant and sorcery spells
     /// ([`CastTerms::of_instants_and_sorceries`]): "You may cast instant and sorcery spells from
-    /// among them this turn".
+    /// among them this turn", and of spells with exactly three colors
+    /// ([`CastTerms::of_three_colors`]).
     pub spell: Option<&'static Filter>,
     /// "As an Adventure": the card may be cast only as its Adventure ([CR 716.3]): "As a player
     /// plays an adventurer card, the player chooses whether they play the card normally or as an
@@ -416,7 +417,14 @@ impl CastTerms {
         CastTerms { free: true, ..self }
     }
 
-    /// Whether they are for instant and sorcery spells, the one kind of spell that a permission
+    /// Whether they are for spells with exactly three colors, a kind of spell that a permission
+    /// that lasts can keep ([`CastTerms::spell`]).
+    #[must_use]
+    pub const fn of_three_colors(&self) -> bool {
+        matches!(self.spell, Some(Filter::ColorCount(3)))
+    }
+
+    /// Whether they are for instant and sorcery spells, a kind of spell that a permission
     /// that lasts can keep ([`CastTerms::spell`]).
     #[must_use]
     pub const fn of_instants_and_sorceries(&self) -> bool {
