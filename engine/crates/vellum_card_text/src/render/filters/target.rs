@@ -29,6 +29,7 @@ impl Ctx {
             TargetKind::SpellPermanentOrGraveyardCard => return self.any_of_three_zones(spec),
             TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
+            TargetKind::AnteCard => (Kind::Card(Some(Zone::Ante)), ""),
             TargetKind::Player => (Kind::Player, ""),
             TargetKind::Ability
             | TargetKind::ActivatedAbility
@@ -82,6 +83,9 @@ impl Ctx {
                 {
                     noun.suffix(put_there);
                 }
+            }
+            if spec.kind == TargetKind::AnteCard {
+                noun.suffix("in the ante".to_owned());
             }
             self.together(&mut noun, spec);
             if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {
@@ -342,6 +346,7 @@ impl Ctx {
             TargetKind::GraveyardOrExiledCard | TargetKind::ExiledCard => {
                 Kind::Card(Some(Zone::Exile))
             }
+            TargetKind::AnteCard => Kind::Card(Some(Zone::Ante)),
             TargetKind::Player => Kind::Player,
             TargetKind::Ability
             | TargetKind::ActivatedAbility

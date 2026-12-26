@@ -60,6 +60,13 @@ was not found and fixed in the same session. Newest first.
   compared only the single-object slot, so it never fired. It now fires when the
   first object of the group leaves (CR 603.7b). Guard: the two-Spirit scenario
   of Ugin, the Ineffable, whose delayed ability always carries a group.
+- A Bronze Tablet that a creature had mutated onto gave the other player one of
+  its cards and let its controller own the other. The effect finds "this card"
+  in exile with `Objects::ThisIn`, which named one slot, although an effect that
+  finds what a merged permanent became finds all of its cards (CR 731.3c). It
+  now names every card that went to exile together. Guard: the scenario "Every
+  card of a Tablet that something mutated onto is given away". No type tells one
+  card from the cards of one permanent.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy

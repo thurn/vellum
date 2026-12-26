@@ -80,6 +80,7 @@ impl Ctx {
             ] if previous.is_none_or(|before| !joined_by_then(before, draw)) => {
                 (draw, &effects[1..], "and")
             }
+            _ if super::ante::both_own(effects) => (&effects[0], &effects[1..2], "and"),
             _ => return None,
         };
         self.state_you = subject_of(first) == Some(Players::You);

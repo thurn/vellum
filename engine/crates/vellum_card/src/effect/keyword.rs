@@ -658,6 +658,7 @@ impl KeywordEffect {
     /// The player who carries it out, for rendering a clause about them.
     pub const fn subject(&self) -> Option<Players> {
         match self {
+            KeywordEffect::Ante(ante) => ante.subject(),
             KeywordEffect::Bolster { player, .. }
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
@@ -701,7 +702,6 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Ante(_)
             // Its permanents are the subject of the sentence, not the player.
             | KeywordEffect::NextTime(NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..)) => None,
         }
