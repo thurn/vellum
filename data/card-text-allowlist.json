@@ -6023,5 +6023,65 @@
       "had"
     ],
     "extra": []
+  },
+  "Bookwurm": {
+    "reason": "wording",
+    "note": "The ability works only in the graveyard, so it moves this card from your graveyard, and its owner's library is yours.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Crackle with Power": {
+    "reason": "wording",
+    "note": "Five times X damage is damage equal to 5 times X, and \"target battles, creatures, and/or planeswalkers\" is the renderer's list for any target, whose kind also takes players.",
+    "missing": [],
+    "extra": [
+      "battle",
+      "creature",
+      "planeswalker"
+    ]
+  },
+  "Culling Ritual": {
+    "reason": "wording",
+    "note": "Adding X mana in any combination of the two colors, X being the number destroyed, is adding one of either color for each permanent destroyed.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": [
+      "any",
+      "combination",
+      "many"
+    ]
+  },
+  "Devouring Tendrils": {
+    "reason": "wording",
+    "note": "The creature or planeswalker the delayed trigger watches is the second target, the permanent you don't control.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Dragon's Approach": {
+    "reason": "wording",
+    "note": "The optional cost exiles the four other copies, and \"if you do\" then exiles the spell itself, so both are exiled exactly when the four copies are.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, exile, shuffle -> deal, exile, exile, shuffle"
+  },
+  "Vanishing Verse": {
+    "reason": "wording",
+    "note": "A monocolored permanent is one that is colored and not multicolored.",
+    "missing": [
+      "monocolored"
+    ],
+    "extra": [
+      "colored",
+      "multicolored",
+      "not"
+    ]
   }
 }
