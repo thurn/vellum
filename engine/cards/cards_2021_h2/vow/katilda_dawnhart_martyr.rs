@@ -15,7 +15,7 @@
 //! X is the number of permanents you control that are Spirits and/or enchantments.
 //! If Katilda's Rising Dawn would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -92,6 +92,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{3}{W}{W}"))])
             .wordings(&[
                 Wording::of(1)
                     .joined(&[Join::And])
