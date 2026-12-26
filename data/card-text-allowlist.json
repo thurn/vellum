@@ -5975,20 +5975,6 @@
     ],
     "extra": []
   },
-  "Ochre Jelly": {
-    "reason": "wording",
-    "note": "The renderer cannot word counters that a token copy arrives with. The copy enters with half the carried number of +1/+1 counters, rounded down.",
-    "missing": [
-      "down",
-      "enter",
-      "had",
-      "many",
-      "rounded"
-    ],
-    "extra": [
-      "{ of: carried, round_up: false }"
-    ]
-  },
   "Orcus, Prince of Undeath": {
     "reason": "wording",
     "note": "\"Put ... from a graveyard onto the battlefield under your control\" of targets limited to your graveyard is returning them from your graveyard.",
