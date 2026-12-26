@@ -296,7 +296,7 @@ impl Effect {
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
-            | Effect::DealDamageFrom { .. } | Effect::Fight(..)
+            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::Subgame
@@ -531,6 +531,7 @@ impl Effect {
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }

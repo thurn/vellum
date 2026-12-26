@@ -100,6 +100,7 @@ impl Effect {
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Regenerate(_)

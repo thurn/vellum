@@ -314,9 +314,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
-        ClassifiedTrigger::Mutated
+        ClassifiedTrigger::Mutated => (About::Either, true),
         // The card with the ability, where its discard put it, and the player who discarded it.
-        | ClassifiedTrigger::DiscardedByOpponent
+        ClassifiedTrigger::DiscardedByOpponent
         | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
     };
     if !AWAY.union(ZoneSet::BATTLEFIELD).includes(zones) {

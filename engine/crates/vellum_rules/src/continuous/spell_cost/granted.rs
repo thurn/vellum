@@ -1,0 +1,69 @@
+//! Cost increases granted to individual permanents in layer 6.
+//!
+//! Implements: none. Reads grants for the spell-cost calculation.
+
+use super::{
+    CostChanges, Face, GameTable, Governed, Layout, RuleId, Seat, Spelled, State, chosen,
+    is_for_caster, targeted,
+};
+
+/// Each grant makes a separate cost increase, even when two rows grant the same rule.
+pub(super) fn granted_taxes<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+) -> impl Iterator<Item = (RuleId, L::Slot)> + 'a {
+    use crate::state::AbilityMask as _;
+    s.grant_rows()
+        .iter()
+        .enumerate()
+        .filter_map(move |(index, row)| {
+            let rule = row.ability(t)?.rule()?;
+            matches!(rule.what, Governed::SpellCosts { .. }).then_some((
+                index,
+                rule,
+                t.rule_id(rule)?,
+            ))
+        })
+        .flat_map(move |(index, rule, id)| {
+            s.permanents_with_derived().filter_map(move |(slot, d)| {
+                (d.granted.has_row(index)
+                    && is_for_caster(s, slot, &rule.players, player, d.controller))
+                .then_some((id, slot))
+            })
+        })
+}
+
+/// Apply the same taxes as the cache when the number of cost changes exceeds its capacity.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the same inputs as the ordinary spell-cost calculation"
+)]
+pub(super) fn apply<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    x: u64,
+    changes: &mut CostChanges,
+) {
+    for (id, slot) in granted_taxes(s, t, player) {
+        if let Governed::SpellCosts { spells, change, .. } = t.rule(id).what
+            && targeted(
+                s,
+                t,
+                spells,
+                face,
+                spelled,
+                x,
+                slot,
+                s.derived(slot).controller,
+                chosen(s, spell),
+            )
+        {
+            changes.add(change, 0);
+        }
+    }
+}

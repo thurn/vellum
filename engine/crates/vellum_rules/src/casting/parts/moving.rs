@@ -268,6 +268,10 @@ impl<L: Layout> Payment<'_, L> {
             parts.split_first()
             && supplies_cost_objects(part)
         {
+            // Before announcement a discard cost can always take zero cards.
+            if *part == CostPart::discard_x() {
+                return self.can_finish(s, tail);
+            }
             // "Any number" is paid with the fewest it takes, none.
             let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
                 unreachable!("a spell's moving cost is counted");

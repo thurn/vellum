@@ -30,6 +30,14 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
         } => Err(Malformed::NotYet(
             "divided damage, or damage to what a creature attacks, that can't be prevented",
         )),
+        Effect::DealDamageFromExcess {
+            from: Objects::Target(_),
+            to: Recipients::Permanents(Objects::Target(_)),
+            amount: Amount::Power(Objects::Target(_)),
+        } => Ok(()),
+        Effect::DealDamageFromExcess { .. } => Err(Malformed::NotYet(
+            "excess damage from a permanent needs a targeted source and recipient and a target's power",
+        )),
         Effect::DealDamageExcess {
             to:
                 Recipients::Players(_)

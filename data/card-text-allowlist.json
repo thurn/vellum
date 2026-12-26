@@ -8734,5 +8734,19 @@
     "extra": [
       "among"
     ]
+  },
+  "Titans' Nest": {
+    "reason": "wording",
+    "note": "A colored spell has at least one color, and both restrictions exclude X in the mana cost alone.",
+    "missing": [
+      "1",
+      "color",
+      "least",
+      "without"
+    ],
+    "extra": [
+      "colored",
+      "not"
+    ]
   }
 }

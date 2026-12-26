@@ -143,10 +143,16 @@ fn deal<L: Layout>(
 #[inline(never)]
 pub(crate) fn excess_to_controller<L: Layout>(
     run: &mut Run<'_, '_, L>,
+    from: Objects,
     to: Recipients,
     amount: Amount,
 ) -> Result<Outcome<L>, Full> {
-    let source = run.resolution().needed_source();
+    let source = if from == Objects::This {
+        run.resolution().needed_source()
+    } else {
+        let mut sources = run.permanents(from);
+        run.state().next_permanent(&mut sources).map(Into::into)
+    };
     let Some(source) = source else {
         return Ok(Outcome::NOTHING);
     };

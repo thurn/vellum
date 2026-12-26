@@ -523,6 +523,7 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Tap Outlet").is_ok());
     assert!(table("Pair Tapper").is_ok());
     assert!(table("Graveyard Outlet").is_ok());
+    assert!(table("Untapped Graveyard Outlet").is_ok());
     assert!(table("Hybrid Improviser").is_ok());
     assert!(table("Hand Mana").is_ok());
     assert!(table("Prism").is_ok());
@@ -557,11 +558,6 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
         table("Twice Bent").err(),
         refused("Twice Bent", Unpayable::Part(CostPart::waterbend(1)))
     );
-    // The mana solver counts a graveyard outlet once, for its {T}.
-    assert_eq!(
-        table("Untapped Graveyard Outlet").err(),
-        refused("Untapped Graveyard Outlet", Unpayable::ManaAbility)
-    );
     // An outlet taps several permanents but sacrifices only one.
     assert_eq!(
         table("Pair Sacrificer").err(),
@@ -587,6 +583,15 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
     assert!(spell(&exile) && !activation(&exile));
     for part in [
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter: CREATURE,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        ),
         CostPart::TAP,
         CostPart::EXERT,
         CostPart::crew(2),
@@ -600,6 +605,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     for part in [
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
+        CostPart::discard_x(),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),
         CostPart::exile(1, Zone::Battlefield, Filter::Any),
         CostPart::return_to_hand(Filter::Unblocked),

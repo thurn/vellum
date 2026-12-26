@@ -117,7 +117,10 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
                     || part.is_some_and(is_casualty_x)
                     || matches!(
                         action,
-                        CostAction::Sacrifice | CostAction::Discard | CostAction::Exile
+                        CostAction::Sacrifice
+                            | CostAction::Discard
+                            | CostAction::Exile
+                            | CostAction::Tap
                     ) && {
                         let face = t.def(card).face(face);
                         (face.additional_cost.iter())

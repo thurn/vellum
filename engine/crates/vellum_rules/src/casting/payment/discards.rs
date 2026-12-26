@@ -171,6 +171,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }

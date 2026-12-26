@@ -40,6 +40,8 @@ pub(super) struct PermanentCost<L: Layout> {
     costs: Castings,
     /// The alternative of the face's choice of costs that is paid, once chosen.
     chosen: Option<&'static Cost>,
+    /// Cards a mana ability must leave in hand for "discard X cards" (see CR 601.2h).
+    discard: u64,
 }
 
 impl<L: Layout> PermanentCost<L> {
@@ -68,6 +70,7 @@ impl<L: Layout> PermanentCost<L> {
             face,
             costs,
             chosen,
+            discard: 0,
         })
     }
 
@@ -101,6 +104,17 @@ impl<L: Layout> PermanentCost<L> {
             costs,
             choice,
         )
+        .map(|other| other.with_x(entry))
+    }
+
+    /// A probe of a different X reuses the payment's other parts.
+    pub(super) fn with_x(&self, entry: &StackEntry<L>) -> Self {
+        let discard = if self.face.additional_cost.contains(&CostPart::discard_x()) {
+            entry.x.to_u64()
+        } else {
+            0
+        };
+        Self { discard, ..*self }
     }
 
     pub(super) fn payable(
@@ -164,7 +178,8 @@ impl<L: Layout> PermanentCost<L> {
 
     fn rest_is_payable(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
         Ok(
-            parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)?
+            (self.discard == 0 || self.discard <= u64::from(s.hand_size(self.player)))
+                && parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)?
                 && self.chosen.is_none_or(|cost| {
                     let (player, slot) = (self.player, self.slot);
                     parts::alternative_payable(s, t, player, slot, self.face, self.costs, cost)

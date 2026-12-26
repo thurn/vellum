@@ -363,21 +363,21 @@ pub enum Effect {
     /// [CR 730.1a](https://yawgatog.com/resources/magic-rules/#R7301a), "The main game is temporarily
     /// discontinued while the subgame is in progress. It resumes when the subgame ends."
     Subgame,
-    /// "This deals [amount] damage to [recipients]", to each of them
-    /// ([CR 120.1](https://yawgatog.com/resources/magic-rules/#R1201)): "Objects can deal damage to
-    /// battles, creatures, planeswalkers, and players." The source is the object the ability is on,
-    /// or the spell ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)).
+    /// The spell or ability's source deals this much to each recipient (see CR 120.2b).
     DealDamage { to: Recipients, amount: Amount },
-    /// [`Effect::DealDamage`] to a permanent, with "excess damage is dealt to that creature's
-    /// controller instead" (see CR 120.4a): the permanent is dealt what is lethal and its
-    /// controller the rest, at the same time. Gandalf's Sanction.
+    /// Deal lethal damage to a permanent and the rest to its controller simultaneously (see CR 120.4a).
     DealDamageExcess { to: Recipients, amount: Amount },
-    /// [`Effect::DealDamage`] of an amount that is not divided, "and the damage can't be prevented"
-    /// (see CR 615.12): this damage alone, whatever else its source deals. Urza's Rage.
+    /// Only this damage can't be prevented (see CR 615.12).
     DealDamageUnpreventable { to: Recipients, amount: Amount },
-    /// Each permanent in `from` deals damage simultaneously, using its own power for
-    /// [`Amount::Power`] of `from` (see [`super::build::damage_from`] and CR 120.2b).
+    /// Each source deals damage simultaneously, using its own power for [`Amount::Power`] (see CR 120.2b).
     DealDamageFrom {
+        from: Objects,
+        to: &'static Recipients,
+        amount: Amount,
+    },
+    /// A permanent deals damage to another permanent, with excess dealt to its controller
+    /// instead (see CR 120.4a). Both objects must still be legal as damage is dealt.
+    DealDamageFromExcess {
         from: Objects,
         to: &'static Recipients,
         amount: Amount,

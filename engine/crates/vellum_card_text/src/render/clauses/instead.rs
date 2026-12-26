@@ -621,6 +621,21 @@ impl Ctx {
                 Some(clauses)
             }
             (
+                &Effect::DealDamageFromExcess { from, to, amount },
+                &Effect::DealDamageFrom {
+                    from: source,
+                    to: recipient,
+                    amount: base,
+                },
+            ) if from == source && to == recipient && amount == base => {
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                clauses.push(format!(
+                    "if {condition}, excess damage is dealt to that creature's controller instead"
+                ));
+                Some(clauses)
+            }
+            (
                 &Effect::DealDamageFrom {
                     from,
                     to,

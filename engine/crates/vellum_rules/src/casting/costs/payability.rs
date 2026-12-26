@@ -124,7 +124,9 @@ impl<L: Layout> Payability<L> {
             .cost_choice()
             .and_then(|choice| PermanentCost::of_entry(t, entry, Some(choice)));
         let available = match chosen.as_ref().or(self.other.as_ref()) {
-            Some(other) => other.payable(s, t, cost, self.exclude, paying)?,
+            Some(other) => other
+                .with_x(entry)
+                .payable(s, t, cost, self.exclude, paying)?,
             None => match ActivationPayment::of_entry(s, t, entry, cost, c) {
                 Some(payment) => payment.owing(paying).payable(s, t, cost)?,
                 None => mana::payable(s, t, c.player, cost, self.exclude, paying)?,

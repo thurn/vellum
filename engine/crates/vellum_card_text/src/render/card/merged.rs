@@ -30,6 +30,13 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     if let Some(text) = ctx.you_and_permanents_protected(before, ability) {
         return Some(text);
     }
+    if let Some((kind, amount)) = discounted_and_protected(before, ability) {
+        use super::super::filters::Kind;
+        let spells = ctx.noun(kind, Kind::Spell).plural(Kind::Spell);
+        return Some(sentences(&[format!(
+            "{spells} you cast cost {{{amount}}} less to cast and can't be countered"
+        )]));
+    }
     if prohibitions_join(before, ability) {
         return ctx.joined_prohibitions(before, ability);
     }
@@ -97,7 +104,32 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
 
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
 pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
-    prohibitions_join(before, ability)
+    prohibitions_join(before, ability) || discounted_and_protected(before, ability).is_some()
+}
+
+/// Two rules about the same spells their controller casts.
+fn discounted_and_protected(before: &Ability, ability: &Ability) -> Option<(crate::Filter, u8)> {
+    use crate::{Filter, SpellCost, Zone};
+    let (cost, protection) = (before.rule()?, ability.rule()?);
+    if let Governed::SpellCosts {
+        spells,
+        change: SpellCost::Less(n),
+        nth: None,
+    } = cost.what
+        && let Governed::Counter(Objects::All {
+            zone: Zone::Stack,
+            filter: Filter::All(&[kind, Filter::WasCast]),
+        }) = protection.what
+        && cost.players == Players::You
+        && protection.players == Players::You
+        && kind == spells
+        && before.condition().is_none()
+        && ability.condition().is_none()
+    {
+        Some((kind, n))
+    } else {
+        None
+    }
 }
 
 /// "This land enters tapped. As it enters, choose a color.": two replacements of one entry

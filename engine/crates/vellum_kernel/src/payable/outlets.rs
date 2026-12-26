@@ -128,9 +128,9 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
         return None;
     };
     let valid_part = match cost {
-        // The most mana these add is bounded by their sources, each of which {T} uses once.
+        // Even without {T}, each activation consumes a distinct graveyard card.
         OutletCost::One(CostAction::Exile, chosen) if chosen.zone == Zone::Graveyard => {
-            taps && chosen.measure == Measure::Count(1)
+            chosen.measure == Measure::Count(1)
         }
         OutletCost::One(CostAction::Exile | CostAction::Discard, chosen) => {
             chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1)

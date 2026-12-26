@@ -423,7 +423,7 @@ impl Effect {
                 amount: Some(amount),
                 ..Operands::NONE
             },
-            Effect::DealDamageFrom { from, to, amount } => Operands {
+            Effect::DealDamageFromExcess { from, to, amount } | Effect::DealDamageFrom { from, to, amount } => Operands {
                 to: match *to {
                     Recipients::Permanents(objects)
                     | Recipients::AttackedBy(objects)

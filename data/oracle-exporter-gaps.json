@@ -7772,5 +7772,11 @@
     "card": "Twisted Reflection",
     "scenario": "generated 5: cast with options 1 from hand",
     "gap": "Forge's harness can't target the entwined spell whose two modes each take a creature ('Couldn't add to stack, failed to target'), so the game ends before the first step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Channeled Force",
+    "scenario": "generated 45: cast from hand with no targets",
+    "gap": "XMage's test player reports \"Can't find ability to activate command: Cast Channeled Force\" before the script can announce X or choose the player."
   }
 ]

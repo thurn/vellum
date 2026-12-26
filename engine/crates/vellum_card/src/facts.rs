@@ -290,6 +290,7 @@ impl Effect {
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
@@ -613,7 +614,10 @@ impl Effect {
             changed |= Quantities::OPPONENT_LIFE;
         }
         // The excess is dealt to whoever controls the permanent.
-        if matches!(self, Effect::DealDamageExcess { .. }) {
+        if matches!(
+            self,
+            Effect::DealDamageExcess { .. } | Effect::DealDamageFromExcess { .. }
+        ) {
             changed |= Quantities::OPPONENT_LIFE;
         }
         if let Effect::LoseLife { player, .. }
