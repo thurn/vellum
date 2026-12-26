@@ -1768,5 +1768,32 @@
       "resulting total cost becomes 'locked in.' If effects would change the ",
       "total cost after this time, they have no effect.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "You Meet in a Tavern",
+    "scenario": [
+      "generated 19: cast from hand with three creatures among the top six ",
+      "cards"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage ends with three cards in the caster's hand where Vellum, taking ",
+      "all the creature cards it looked at, ends with four. The hand pick is ",
+      "queued for XMage's test player as one target list, and whether that ",
+      "list or XMage drops a card is not established."
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

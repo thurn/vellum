@@ -168,6 +168,18 @@
     ],
     "extra": []
   },
+  "Leather Armor": {
+    "reason": "wording",
+    "note": "The renderer leaves \"Activate only once each turn\" off an equip line; the equip ability has that limit.",
+    "missing": [
+      "activate",
+      "once",
+      "only",
+      "turn"
+    ],
+    "extra": [],
+    "order": "activate -> "
+  },
   "Let's Play a Game": {
     "reason": "wording",
     "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
@@ -227,6 +239,16 @@
       "another"
     ],
     "extra": []
+  },
+  "Minimus Containment": {
+    "reason": "wording",
+    "note": "The renderer says each change on its own: the types become artifact alone with the Treasure subtype, other abilities are lost, and the Treasure ability is granted.",
+    "missing": [],
+    "extra": [
+      "card",
+      "type"
+    ],
+    "order": "treasure, sacrifice, add, lose -> lose, treasure, lose, sacrifice, add"
   },
   "Necrotic Ooze": {
     "reason": "wording",
@@ -317,11 +339,28 @@
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
   },
+  "Thieves' Tools": {
+    "reason": "wording",
+    "note": "The renderer words \"as long as its power\" by naming the equipped creature and permanent again; the condition is the same.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
   "Time Spiral": {
     "reason": "wording",
     "note": "The untap is the caster's (\"you untap up to six lands\"); the renderer leaves out the subject of an instruction its controller carries out.",
     "missing": [
       "you"
+    ],
+    "extra": []
+  },
+  "Wild Shape": {
+    "reason": "wording",
+    "note": "The renderer writes each form's power, type and ability into its own mode instead of the shared first sentence.",
+    "missing": [
+      "ability",
+      "type"
     ],
     "extra": []
   },
@@ -484,6 +523,18 @@
     "missing": [],
     "extra": [
       "3"
+    ]
+  },
+  "You Meet in a Tavern": {
+    "reason": "wording",
+    "note": "Revealing up to five of the five cards looked at is the same choice as revealing any number of them, none included.",
+    "missing": [
+      "any",
+      "may"
+    ],
+    "extra": [
+      "5",
+      "up"
     ]
   },
   "Zuko's Conviction": {
