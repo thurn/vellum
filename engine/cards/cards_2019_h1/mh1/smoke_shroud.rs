@@ -13,7 +13,10 @@ use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
 
 const THAT_NINJA: Filter = Filter::OneOf(&Objects::TriggeredOn);
-const NINJA: Filter = Filter::All(&[Filter::Subtype(Subtype::Ninja), Filter::Whose(&Players::You)]);
+const NINJA: Filter = Filter::All(&[
+    Filter::Subtype(Subtype::Ninja),
+    Filter::Whose(&Players::You),
+]);
 
 pub static CARD: CardDef = Printed::SmokeShroud
     .abilities(&[

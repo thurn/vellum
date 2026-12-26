@@ -9,8 +9,11 @@
 
 use crate::prelude::*;
 
-const CREATURE_CARDS: Objects =
-    cards_in(Zone::Graveyard, &Players::You, Filter::Types(Types::CREATURE));
+const CREATURE_CARDS: Objects = cards_in(
+    Zone::Graveyard,
+    &Players::You,
+    Filter::Types(Types::CREATURE),
+);
 const ONLY_CREATURE_CARD: Condition = Condition::All(&[
     Condition::Is(Objects::This, Filter::InZone(Zone::Graveyard)),
     Condition::Compare(

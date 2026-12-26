@@ -13,18 +13,19 @@
 use crate::prelude::*;
 
 static MYR: CardDef = Token::MyrToken.card();
-const ARTIFACTS_IN_GRAVEYARD: Objects =
-    cards_in(Zone::Graveyard, &Players::You, Filter::Types(Types::ARTIFACT));
+const ARTIFACTS_IN_GRAVEYARD: Objects = cards_in(
+    Zone::Graveyard,
+    &Players::You,
+    Filter::Types(Types::ARTIFACT),
+);
 
 pub static CARD: CardDef = Printed::MirrodinBesieged
     .anchors(&["Mirran", "Phyrexian"])
     .abilities(&[
         Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Anchor)),
-        Ability::triggered(
-            &const { Trigger::casts(Players::You, Filter::Types(Types::ARTIFACT)) },
-        )
-        .effect(&create_tokens(you(), &MYR, 1))
-        .anchored(0),
+        Ability::triggered(&const { Trigger::casts(Players::You, Filter::Types(Types::ARTIFACT)) })
+            .effect(&create_tokens(you(), &MYR, 1))
+            .anchored(0),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[

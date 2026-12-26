@@ -23,11 +23,9 @@ const MAY_EXILE: Effect = may(
 pub static CARD: CardDef = Printed::AstralDrift
     .abilities(&[
         Ability::when_cycled(&MAY_EXILE).target(&TargetSpec::creature()),
-        Ability::triggered(
-            &const { Trigger::cycles(Players::You, Subject::Another(Filter::Any)) },
-        )
-        .target(&TargetSpec::creature())
-        .effect(&MAY_EXILE),
+        Ability::triggered(&const { Trigger::cycles(Players::You, Subject::Another(Filter::Any)) })
+            .target(&TargetSpec::creature())
+            .effect(&MAY_EXILE),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_battlefield(carried_object())),
         Ability::cycling(mana("{2}{W}")),
