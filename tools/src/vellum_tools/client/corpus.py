@@ -403,7 +403,8 @@ def cards_by_crate() -> Cards:
 
 
 def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
-    """The audited cards that `listed`, the text of `corpus.txt`, holds no name of, and the remedy.
+    """The audited cards that `listed`, the text of `corpus.txt`, holds no name of, and the cards
+    it names although the corpus leaves them out (`left_out`), each with the remedy.
 
     A new card, or a draft whose provisional line was deleted, needs names in the corpus. The check
     that compares signatures needs a recorder, so a landing often leaves it to a release train.
@@ -411,15 +412,21 @@ def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
     `unrecorded` (`UNRECORDED`) names those cards, and one that has a name does not belong there.
     """
     named = {recorded_card(line) for line in listed.splitlines() if "/" in line}
+    found = cards_by_crate()
     skipped = set(unrecorded)
     problems = [
         f"{UNRECORDED} lists {name}, which has a recording in data/client/corpus.txt"
         for name in sorted(skipped)
         if slug(name) in named
     ]
+    problems += [
+        f"data/client/corpus.txt names recordings of {card}/, a card the corpus leaves out "
+        f"because its `// Provisional` line says `unread`, `ui` or `sampled`. Delete those lines."
+        for card in sorted(named & found.drafted)
+    ]
     unnamed = [
         (crate, name)
-        for crate, names in sorted(cards_by_crate().audited.items())
+        for crate, names in sorted(found.audited.items())
         for name in sorted(names)
         if slug(name) not in named and name not in skipped
     ]

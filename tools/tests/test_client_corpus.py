@@ -292,6 +292,8 @@ def test_an_audited_card_needs_a_name_in_the_corpus(
     assert corpus.unnamed_cards("bear-cub/cast\n", ["Bear"]) == []
     [stale] = corpus.unnamed_cards("bear-cub/cast\nbear/cast\n", ["Bear"])
     assert "lists Bear, which has a recording" in stale
+    [excluded] = corpus.unnamed_cards("bear-cub/cast\nbear/cast\nant/cast\nant/die\n", [])
+    assert "names recordings of ant/" in excluded
 
 
 def test_a_card_change_in_one_crate_invalidates_every_crate(
