@@ -50,7 +50,9 @@ pub mod scenarios {
             .hand(P0, &[TUSKER])
             .battlefield(
                 P0,
-                &[LOTUS, BEARS, BEARS, LIONS, LIONS, LIONS, PETAL, COFFERS, SWAMP],
+                &[
+                    LOTUS, BEARS, BEARS, LIONS, LIONS, LIONS, PETAL, COFFERS, SWAMP,
+                ],
             )
             .actions(&[ME.casts(TUSKER), Resolve, ME.mana(ManaColor::Green, 0)]),
     ];
