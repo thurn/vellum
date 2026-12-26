@@ -209,13 +209,10 @@ pub(super) fn entering<L: Layout>(
                 }
             }
             // CR 614.1c: "Effects that read ... 'As [this permanent] enters . . . ' ... are
-            // replacement effects." A player who controls one is not asked to reveal.
-            Rewrite::EntersTappedUnlessRevealOrControl(filter) => {
-                if !controls_at_least(s, t, controller, 1, filter)
-                    && !super::entry_choice::revealed_to_enter(s, t, sink, slot, controller, filter)?
-                {
-                    entry.tapped = true;
-                }
+            // replacement effects."
+            Rewrite::EntersTappedUnlessRevealOrControl(_)
+            | Rewrite::EntersTappedUnlessReveal(_) => {
+                entry.tapped |= !super::entry_choice::shown(s, t, sink, slot, controller, replacement.rewrite)?;
             }
             Rewrite::RevealOrControlCounter {
                 filter,
@@ -378,6 +375,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ExileLinked
             | Rewrite::Instead
             | Rewrite::Dredge(_)
+            | Rewrite::ReturnToBattlefield
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
@@ -748,6 +746,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
+            | Rewrite::EntersTappedUnlessReveal(_)
+            | Rewrite::ReturnToBattlefield
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead

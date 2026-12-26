@@ -5116,6 +5116,16 @@ public final class VellumForgeHarness {
             if (!ComputerUtilCost.canPayCost(cost, sa, player, true)) {
                 return false;
             }
+            // "You may reveal an Island or Mountain card from your hand. If you don't, this land
+            // enters tapped." is an unless cost in Forge: Vellum answers it with the card shown,
+            // or with Done.
+            if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostReveal
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "reveal-for-mana")) {
+                if (!run.takeFor(player, "reveal-for-mana").has("card")) {
+                    return false;
+                }
+                return new CostPayment(cost, sa).payComputerCosts(new AiCostDecision(player, sa, true));
+            }
             if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostTapType tap
                     && !tap.payCostFromSource()) {
                 Optional<Boolean> paid = tapToPay(cost, tap, sa);

@@ -622,6 +622,7 @@ pub(super) fn target_options<L: Layout>(
         }),
         Some(Err(_)) | None => None,
     };
+    let of_mode = own.is_none();
     let (spec, later) = own.unwrap_or_else(|| {
         let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
         (spec, distinct::later(s, t, entry, c.spec))
@@ -637,6 +638,14 @@ pub(super) fn target_options<L: Layout>(
             let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
             restricted::narrow_shared(s, specs, c.spec.index(), candidates, &mut set);
         }
+    }
+    if of_mode
+        && let Some(modal) = entry
+            .ability_in(t)
+            .and_then(Ability::modes)
+            .filter(|modal| modal.choose.distinct_targets)
+    {
+        distinct::across_modes(s, t, modal, entry, c.spec, itself, &mut set);
     }
     if together::compared(spec) {
         together::announce(s, t, c, entry, spec, &mut set);

@@ -300,6 +300,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             Rewrite::EntersTappedUnlessRevealOrControl(filter) => {
                 controls_at_least(s, t, player, 1, filter) || holds_to_reveal(s, t, player, filter)
             }
+            Rewrite::EntersTappedUnlessReveal(filter) => holds_to_reveal(s, t, player, filter),
             Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
@@ -330,6 +331,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::RevealOrControlCounter { .. }
+            | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::Instead
             | Rewrite::Also
@@ -420,7 +422,11 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         Timing::YourUpkeep => {
             s.turn().active() == player && s.turn().step() == vellum_kernel::state::TurnStep::Upkeep
         }
-        Timing::Sorcery => sorcery || rule_change::equips_as_instant(s, t, player, a),
+        // A mana ability with this timing is not one a payment may activate.
+        Timing::Sorcery => {
+            a.kind() != AbilityKind::Mana
+                && (sorcery || rule_change::equips_as_instant(s, t, player, a))
+        }
         Timing::AsInstant => sorcery,
         // A special action, which makes no mana (see CR 116.2f).
         Timing::AsCastable => false,

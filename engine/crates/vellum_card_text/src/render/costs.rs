@@ -219,6 +219,9 @@ impl Ctx {
         if once {
             text.push_str(" Activate only once each turn.");
         }
+        if ability.timing() == Timing::Sorcery {
+            text.push_str(" Activate only as a sorcery.");
+        }
         if ability.timing() == Timing::AsInstant {
             text.push_str(" Activate only as an instant.");
         }

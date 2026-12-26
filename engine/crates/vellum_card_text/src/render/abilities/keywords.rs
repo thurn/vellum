@@ -185,6 +185,7 @@ impl Ctx {
                 Some(&Filter::Supertypes(set)) => {
                     format!("Equip {} creature {mana}", supertypes(set).join(" "))
                 }
+                Some(&Filter::Token) => format!("Equip creature token {mana}"),
                 _ => format!("Equip {mana}"),
             };
             // "Equip {4}. This ability costs {1} less to activate for each ...".

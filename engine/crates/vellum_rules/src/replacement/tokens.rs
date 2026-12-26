@@ -311,6 +311,8 @@ impl Change {
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
+            | Rewrite::EntersTappedUnlessReveal(_)
+            | Rewrite::ReturnToBattlefield
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap

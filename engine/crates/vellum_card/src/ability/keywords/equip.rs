@@ -115,7 +115,7 @@ impl Ability {
     pub const fn equip_quality_filter(&self) -> Option<Option<&'static Filter>> {
         match self.equip_qualities() {
             Some([]) => Some(None),
-            Some([quality @ (Filter::SubtypeWord(_) | Filter::Supertypes(_))]) => {
+            Some([quality @ (Filter::SubtypeWord(_) | Filter::Supertypes(_) | Filter::Token)]) => {
                 Some(Some(quality))
             }
             Some(_) | None => None,

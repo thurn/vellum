@@ -234,6 +234,7 @@ impl Ability {
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
+                | Replaced::Learn
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
@@ -275,7 +276,8 @@ impl Ability {
                     visit(Node::PlacedCounter(*counter));
                     if_copied.walk(visit);
                 }
-                Rewrite::EntersTappedUnlessRevealOrControl(filter) => filter.walk(visit),
+                Rewrite::EntersTappedUnlessRevealOrControl(filter)
+                | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
                 Rewrite::MayCreateCopiesOf(of)
                 | Rewrite::BecomeCopyOf { of, .. }
                 | Rewrite::EnterAsCopyOf(of) => of.walk(visit),
@@ -313,6 +315,7 @@ impl Ability {
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::ReturnToBattlefield
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead

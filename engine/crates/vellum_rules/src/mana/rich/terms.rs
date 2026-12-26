@@ -6,9 +6,7 @@ use vellum_card::{AlsoPays, CounterKind};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
-use crate::card::{
-    Ability, AbilityKind, Amount, CostAction, Limit, ManaCost, ObjectAbility, Timing,
-};
+use crate::card::{Ability, AbilityKind, Amount, CostAction, Limit, ManaCost, ObjectAbility};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -348,7 +346,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         if a.kind() != AbilityKind::Mana
             || (!can_tap && a.cost().does(CostAction::Tap))
             || (a.cost().untaps() && !super::super::sources::can_untap(s, t, player, slot, d))
-            || a.timing() == Timing::AsInstant
+            || a.timing().needs_priority()
             || !allowed(s, t, slot, a, player, || {
                 s.ability_words(t, slot, obj_ability)
             })

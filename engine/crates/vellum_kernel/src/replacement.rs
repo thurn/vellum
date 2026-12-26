@@ -301,7 +301,13 @@ fn kinds(
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
             // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
             // replaces no event by itself, and the card's check holds its body.
+            // Dredge and the return instead of a learn work from a graveyard, not the battlefield,
+            // so they add no kind to the mask the layers fold over permanents: the game's table says
+            // whether any card has dredge ([`crate::table::Capability::Dredge`]), and learn looks in
+            // the graveyard itself.
             (Replaced::None, Rewrite::Also)
+            | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
+            | (Replaced::Learn, Rewrite::ReturnToBattlefield)
             | (
                 Replaced::ThisTransforms,
                 Rewrite::AttachToChosenPlayer
@@ -320,6 +326,8 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
+                | Rewrite::EntersTappedUnlessReveal(_)
+                | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
@@ -498,10 +506,6 @@ fn kinds(
             (Replaced::Explore(_), Rewrite::ScryFirst(n)) if n > 0 => {
                 mask = mask | ReplacementKind::Explore;
             }
-            // Dredge works from a graveyard, not the battlefield, so it adds no kind to the
-            // mask the layers fold over permanents: the game's table says whether any card has
-            // it ([`crate::table::Capability::Dredge`]).
-            (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(n)) if n > 0 => {}
             (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_)) => {
                 mask = mask | ReplacementKind::Untap;
             }
@@ -673,6 +677,7 @@ fn kinds(
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
+                | Replaced::Learn
                 | Replaced::Destroyed(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
@@ -718,6 +723,8 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
+                | Rewrite::EntersTappedUnlessReveal(_)
+                | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::RemoveCounterToUntap(_)

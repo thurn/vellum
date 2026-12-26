@@ -6977,5 +6977,23 @@
     "card": "Rise to Glory",
     "scenario": "generated 3: cast with choices for mode 1 from hand",
     "gap": "The script cannot tell Forge which creature the returned Aura enters attached to, so Forge picks a different one from Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Retriever Phoenix returns instead of a learn",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Retriever Phoenix may be left in the graveyard",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Declining Retriever Phoenix leaves the learn to take its usual course",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
   }
 ]

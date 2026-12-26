@@ -184,6 +184,21 @@ pub(super) fn of_trigger<L: Layout>(
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
     let legal = legal_modes(s, t, modal, player, itself, x, entry.source())
         & !chosen_before(s, entry, modal);
+    let legal = if modal.choose.distinct_targets {
+        distinct::offers(
+            s,
+            t,
+            modal,
+            ModePicks::default(),
+            legal,
+            player,
+            itself,
+            x,
+            entry.source(),
+        )
+    } else {
+        legal
+    };
     let (min, max) = mode_bounds(s, t, modal, player, itself);
     if max == 0 || legal.count_ones() < u32::from(min.max(1)) {
         return Ok(None);
@@ -560,7 +575,8 @@ pub(super) fn decision<L: Layout>(
     let itself = Itself::top(entry);
     let (min_choose, max_choose) = mode_bounds(s, t, modal, c.player, itself);
     let mut list = L::Queue::default();
-    let mut done = picks.len() >= min_choose && picks.len() < max_choose;
+    let mut done = picks.len() >= min_choose && picks.len() < max_choose
+        || modal.choose.or_none && picks.is_empty();
     // A spree spell, or one that chooses "one or both" or "one or more", offers "Done" first
     // once it has its fewest modes, so a policy that takes the first answer casts it with its
     // first legal mode only. A spell that may choose more on a condition offers it last, and so
@@ -577,6 +593,22 @@ pub(super) fn decision<L: Layout>(
         vellum_kernel::UnsignedNumber::to_u64(entry.x),
         entry.source(),
     ) & !chosen_before(s, entry, modal);
+    let legal = if modal.choose.distinct_targets {
+        let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+        distinct::offers(
+            s,
+            t,
+            modal,
+            picks,
+            legal,
+            c.player,
+            itself,
+            x,
+            entry.source(),
+        )
+    } else {
+        legal
+    };
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
     let bounds = (min_choose, most_tried(t, min_choose, max_choose));
     let (legal, affordable) = if costed {
@@ -679,6 +711,22 @@ fn pick<L: Layout>(
             vellum_kernel::UnsignedNumber::to_u64(entry.x),
             entry.source(),
         ) & !chosen_before(s, entry, modal);
+        let legal = if modal.choose.distinct_targets {
+            let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+            distinct::offers(
+                s,
+                t,
+                modal,
+                picks,
+                legal,
+                c.player,
+                itself,
+                x,
+                entry.source(),
+            )
+        } else {
+            legal
+        };
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
             let bounds = (min_choose, most_tried(t, min_choose, max_choose));
             payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?.modes

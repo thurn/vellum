@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 
 use crate::bitboard::Bitboard;
-use crate::card::{CostAction, ManaCost, ManaSet, Timing};
+use crate::card::{CostAction, ManaCost, ManaSet};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -64,7 +64,7 @@ pub(super) fn untappers<L: Layout>(
         }
         for (ability, a) in abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
             if !is_untap_with_mana_price(a)
-                || a.timing() == Timing::AsInstant
+                || a.timing().needs_priority()
                 || a.spend().is_some()
                 || used_up(s, t, slot, ability, a)
                 || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))

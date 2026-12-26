@@ -476,7 +476,7 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if a.asks() {
         found |= Capability::ManaAbilityChoices.bit();
     }
-    if crate::table::is_instant_mana(a) {
+    if crate::table::is_instant_mana(a) || crate::table::is_sorcery_mana(a) {
         found |= Capability::InstantMana.bit();
     }
     if crate::table::is_hand_mana(a) {

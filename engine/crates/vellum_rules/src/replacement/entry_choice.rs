@@ -295,6 +295,31 @@ pub(crate) fn revealed_to_enter<L: Layout>(
     }
 }
 
+/// Whether the land in `slot` enters untapped: `player` controls what it names, where
+/// `rewrite` lets that do ([`Rewrite::EntersTappedUnlessRevealOrControl`]), and so is not asked,
+/// or reveals a card from their hand ([`Rewrite::EntersTappedUnlessReveal`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn shown<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    rewrite: Rewrite,
+) -> Result<bool, Full> {
+    let (Rewrite::EntersTappedUnlessRevealOrControl(filter)
+    | Rewrite::EntersTappedUnlessReveal(filter)) = rewrite
+    else {
+        return Ok(false);
+    };
+    let or_control = matches!(rewrite, Rewrite::EntersTappedUnlessRevealOrControl(_));
+    Ok(
+        or_control && super::controls_at_least(s, t, player, 1, filter)
+            || revealed_to_enter(s, t, sink, slot, player, filter)?,
+    )
+}
+
 /// The question of [`revealed_to_enter`], if `player` holds a card to reveal.
 fn reveal_decision<L: Layout>(
     s: &State<L>,
@@ -334,6 +359,9 @@ pub(crate) fn reveal_question<L: Layout>(
         if let Rewrite::EntersTappedUnlessRevealOrControl(filter) = replacement.rewrite
             && !super::controls_at_least(s, t, player, 1, filter)
         {
+            return reveal_decision(s, t, slot, player, filter);
+        }
+        if let Rewrite::EntersTappedUnlessReveal(filter) = replacement.rewrite {
             return reveal_decision(s, t, slot, player, filter);
         }
     }

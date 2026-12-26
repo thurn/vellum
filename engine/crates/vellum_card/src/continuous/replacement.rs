@@ -212,19 +212,6 @@ impl Replacement {
         }
     }
 
-    /// Dredge N ([CR 702.52a]): "Dredge is a static ability that functions only while the
-    /// card with dredge is in a player's graveyard. 'Dredge N' means 'As long as you have at
-    /// least N cards in your library, if you would draw a card, you may instead mill N cards
-    /// and return this card from your graveyard to your hand.'"
-    ///
-    /// [CR 702.52a]: https://yawgatog.com/resources/magic-rules/#R70252a
-    pub const fn dredge(n: u8) -> Replacement {
-        Replacement {
-            replaces: Replaced::Draw(Players::You, Draws::Each),
-            rewrite: Rewrite::Dredge(n),
-        }
-    }
-
     /// "If [objects] would be put into [zone] from anywhere, put it into [instead] instead":
     /// "If a card or token would be put into a graveyard from anywhere, exile it instead."
     pub const fn put_into(objects: &'static Filter, zone: Zone, instead: Zone) -> Replacement {
@@ -322,6 +309,9 @@ impl Replacement {
 /// The event a replacement effect replaces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Replaced {
+    /// "You" learning ([CR 701.48a](https://yawgatog.com/resources/magic-rules/#R70148a)),
+    /// "you" being the owner of the card with the ability, which works in a graveyard.
+    Learn,
     /// No event.
     None,
     /// The permanent with the ability entering the battlefield
@@ -544,6 +534,11 @@ pub enum Rewrite {
         kind: CounterKind,
         count: u8,
     },
+    /// [`Replacement::enters_tapped_unless_reveal`].
+    EntersTappedUnlessReveal(&'static Filter),
+    /// The card returns from its owner's graveyard to the battlefield instead of the learn
+    /// ([`Replaced::Learn`], [`Replacement::LEARN_RETURNS_THIS`]).
+    ReturnToBattlefield,
     /// It enters with an amount of counters of a kind on it
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),

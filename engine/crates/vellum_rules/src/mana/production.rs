@@ -14,7 +14,7 @@ use crate::state::{
     TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable, counted_removal, counted_term};
-use vellum_card::Kinds;
+use vellum_card::{CostPart, Kinds};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::reference::Permanent;
@@ -111,6 +111,12 @@ pub(super) fn activate_product<L: Layout>(
         // See [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h):
         // "The player pays the total cost." The source leaves before the ability resolves.
         consume(s, t, sink, slot, printed)?;
+    } else if printed.cost().parts().contains(&CostPart::RETURN_THIS) {
+        if let Some(permanent) = s.permanent_at(slot) {
+            remembered::keep_source(s, t, permanent)?;
+        }
+        s.record_last_known(permanent)?;
+        event::move_one(s, t, sink, slot, Zone::Hand, event::Reason::Effect)?;
     }
     crate::coverage::hit(printed);
     let mut fixed = [L::Mana::ZERO; 6];

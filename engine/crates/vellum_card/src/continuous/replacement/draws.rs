@@ -1,5 +1,8 @@
 //! Which of a player's card draws an ability is about.
 
+use super::{Replaced, Replacement, Rewrite};
+use crate::effect::Players;
+
 /// Which of a player's draws a replacement or triggered ability listens for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Draws {
@@ -35,4 +38,19 @@ pub enum Draws {
     /// 'Cycling [cost]' means '[Cost], Discard this card: Draw a card.'" In the replacement's
     /// body, [`crate::Objects::TriggeredOn`] is the cycled card. Unpredictable Cyclone.
     FromCyclingOtherNonland,
+}
+
+impl Replacement {
+    /// Dredge N ([CR 702.52a]): "Dredge is a static ability that functions only while the
+    /// card with dredge is in a player's graveyard. 'Dredge N' means 'As long as you have at
+    /// least N cards in your library, if you would draw a card, you may instead mill N cards
+    /// and return this card from your graveyard to your hand.'"
+    ///
+    /// [CR 702.52a]: https://yawgatog.com/resources/magic-rules/#R70252a
+    pub const fn dredge(n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(Players::You, Draws::Each),
+            rewrite: Rewrite::Dredge(n),
+        }
+    }
 }

@@ -401,6 +401,7 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 /// says.
 fn is_paid_apart(a: &Ability) -> bool {
     is_instant_mana(a)
+        || crate::table::is_sorcery_mana(a)
         || is_hand_mana(a)
         || crate::table::is_graveyard_mana(a)
         || crate::table::reveal_mana(a).is_some()

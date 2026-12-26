@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::abilities::sentences;
+use super::super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::{Replacement, Rewrite};
 use crate::effect::Players;
@@ -138,5 +139,29 @@ impl Ctx {
         Some(format!(
             "{choose} Then you may pay {n} life. If you don't, it enters tapped."
         ))
+    }
+
+    /// The two sentences of a land that enters tapped unless a card is revealed from its
+    /// controller's hand.
+    pub(super) fn reveal_clauses(&mut self, this: &str, rewrite: Rewrite) -> Vec<String> {
+        let (filter, or_control) = match rewrite {
+            Rewrite::EntersTappedUnlessRevealOrControl(filter) => (filter, true),
+            Rewrite::EntersTappedUnlessReveal(filter) => (filter, false),
+            _ => return Vec::new(),
+        };
+        let kind = Kind::Card(None);
+        let card = self.noun(*filter, kind).indefinite(kind);
+        let second = if or_control {
+            let held = self.controlled(1, *filter);
+            format!(
+                "{this} enters tapped unless you revealed {card} this way or you control {held}"
+            )
+        } else {
+            format!("if you don't, {this} enters tapped")
+        };
+        vec![
+            format!("as {this} enters, you may reveal {card} from your hand"),
+            second,
+        ]
     }
 }
