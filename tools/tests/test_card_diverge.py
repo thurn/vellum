@@ -13,6 +13,8 @@ RULES = {
     " that player isn't required to find some or all of those cards. Example: skipped.",
 }
 KEY = ("Spellseeker", "finds nothing")
+CODE = "Mage.Sets/src/mage/cards/s/Spellseeker.java#Spellseeker"
+FORGE_CODE = "forge-gui/res/cardsfolder/s/spellseeker.txt#T"
 
 
 def scenario(status: str) -> dict[str, object]:
@@ -28,7 +30,10 @@ def report(xmage: str, forge: str | None) -> dict[str, dict[str, object]]:
 def judge(
     found: dict[str, dict[str, object]], oracle: str = "xmage", rule: str = "701.23b"
 ) -> dict[str, str]:
-    return card_diverge.judge(found, *KEY, oracle, rule, "it must find one", RULES)
+    evidence = {"code": CODE if oracle == "xmage" else FORGE_CODE}
+    return card_diverge.judge(
+        found, *KEY, oracle, rule, "it must find one", RULES, evidence
+    )
 
 
 def test_writes_an_entry_when_the_other_oracle_agrees() -> None:
@@ -80,6 +85,39 @@ def test_check_fails_a_hand_edited_entry() -> None:
         assert card_diverge.problems([{**entry, **edit}], RULES)
     assert card_diverge.problems([entry, entry], RULES)
     assert card_diverge.problems([{**entry, "extra": "x"}], RULES)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Mage.Tests/src/test/java/org/mage/test/player/TestPlayer.java#choose",
+        "forge-ai/src/main/java/forge/ai/ComputerUtilMana.java#payManaCost",
+        "Mage.Sets/src/../../Mage.Tests/TestPlayer.java#choose",
+        "tools/oracles/VellumXmageRunner.java#run",
+        "Mage.Sets/src/mage/cards/s/Spellseeker.java",
+    ],
+)
+def test_a_rules_bug_names_the_oracles_own_rules_code(code: str) -> None:
+    entry = judge(report("fail", "pass"))
+    assert card_diverge.problems([{**entry, "code": code}], RULES)
+
+
+def test_an_unconfirmed_entry_has_a_kind_and_is_in_one_file() -> None:
+    bug = judge(report("fail", "pass"))
+    unconfirmed = {k: v for k, v in bug.items() if k != "code"} | {"kind": "harmless"}
+    assert card_diverge.all_problems([], [unconfirmed], RULES) == []
+    assert card_diverge.all_problems([unconfirmed], [], RULES)
+    assert card_diverge.all_problems([], [{**unconfirmed, "kind": "harness"}], RULES)
+    assert card_diverge.all_problems([bug], [unconfirmed], RULES)
+
+
+def test_code_turns_an_unconfirmed_entry_into_a_rules_bug() -> None:
+    found = report("allowlisted", "pass")
+    why = (*KEY, "xmage", "701.23b", "it must find one", RULES)
+    entry = card_diverge.judge(found, *why, {"code": CODE}, unconfirmed=True)
+    assert entry["code"] == CODE
+    with pytest.raises(card_diverge.Refused, match="already has an entry"):
+        card_diverge.judge(found, *why, {"kind": "harmless"}, unconfirmed=True)
 
 
 def test_oracle_run_fails_unbacked_and_stale_entries() -> None:

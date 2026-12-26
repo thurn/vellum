@@ -132,10 +132,21 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `rule-ownership-allowlist.json`: kernel and rules source files exempt from the
   `rule-ownership` check. It is empty: every module declares the rules it
   implements, and a new file starts with its `Implements:` header.
-- `oracle-divergences.json`: test scenarios where an oracle (XMage or Forge)
-  gets the rules wrong, each with its rules citation. Never edit it by hand:
-  `just card diverge` writes an entry, only when the other oracle agrees with
-  Vellum, and the `divergences` check holds each entry to the pinned rules.
+- `oracle-divergences.json`: unambiguous rules bugs in an oracle (XMage or
+  Forge), by the test scenario that shows each. The oracle's own engine or card
+  definition makes a game between people go differently from the Comprehensive
+  Rules or a ruling, and the entry's `code` names the file and member at fault.
+  Someone has read that code: a plausible reason is not enough. Never edit it by
+  hand: `just card diverge --code` writes an entry, only when the other oracle
+  agrees with Vellum, and the `divergences` check holds each entry to the pinned
+  rules and refuses code in Forge's AI, XMage's test player or our harness.
+- `oracle-unconfirmed.json`: the other scenarios where an oracle disagrees with
+  Vellum and the other oracle agrees. An entry's `kind` is `harmless` (the game
+  ends up the same, as when the oracle only lists as playable something that
+  can't be paid for or completed) or `unproven` (nobody has found the code at
+  fault, or the rules leave room for the oracle's reading).
+  `just card diverge --unconfirmed` writes an entry, and running it again with
+  `--code` moves the entry to `oracle-divergences.json`.
 - `oracle-candidates.json`: reviewed upstream test fixtures and their card and
   scenario requirements, reported by `vl oracle-candidates`. Each source names
   its pinned test and supporting files. An adaptation names its Vellum scenario
@@ -143,10 +154,11 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `oracle-token-names.json`: the tokens and designations an oracle names
   otherwise than Vellum does, which its exporter writes by the oracle's name.
 - `oracle-exporter-gaps.json`: scenarios that an oracle's exporter or harness
-  can't express or misplaces, each with the gap, which are reported as
-  unsupported (`oracles.py`). An optional `failure` matches the exact XMage
-  failure message and leaves other failures visible. The oracle run flags an
-  entry when its scenario passes.
+  can't express or misplaces, that an AI chooses or pays for wrongly, or where
+  the oracle asks a question whose answer changes nothing. Each names the gap
+  and is reported as unsupported (`oracles.py`). An optional `failure` matches
+  the exact XMage failure message and leaves other failures visible. The oracle
+  run flags an entry when its scenario passes.
 - `card-leaves-allowlist.json`: the crates that may depend on `vellum_cards` or
   a set crate outside `[dev-dependencies]` (`card_leaves.py`). It may only
   shrink; the check fails on an entry that no longer needs it.

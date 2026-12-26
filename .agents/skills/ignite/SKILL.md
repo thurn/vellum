@@ -75,9 +75,10 @@ one rules-library scenario of the mechanism
 (`engine/crates/vellum_cards/src/library/`) that passes in Vellum, XMage and
 Forge, shown by `just card check` on the card that scenario plays. Where an
 oracle engine cannot express the mechanism, the ticket itself records the
-divergence in `data/oracle-divergences.json` or the exporter gap in
-`data/oracle-exporter-gaps.json`. Otherwise the first card ticket that uses the
-mechanism is released waiting for the oracle work.
+gap in `data/oracle-exporter-gaps.json`, or a rules bug in that oracle with
+`just card diverge` (the `card-writing` skill says which is which). Otherwise
+the first card ticket that uses the mechanism is released waiting for the oracle
+work.
 
 ### The graph
 

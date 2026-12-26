@@ -425,6 +425,7 @@
       "data/card-store.tsv",
       "data/oracle-divergences.json",
       "data/oracle-token-names.json",
+      "data/oracle-unconfirmed.json",
       "tools/oracles/VellumForgeHarness.java",
       "tools/tests/fixtures/forge-replays.json",
       "tools/tests/fixtures/scenarios-forge-commander.json",
@@ -482,6 +483,7 @@
     "tools/tests/test_ignite_oracle.py": [
       "data/oracle-divergences.json",
       "data/oracle-exporter-gaps.json",
+      "data/oracle-unconfirmed.json",
       "ignite/checks/oracle.toml",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",
@@ -1718,6 +1720,7 @@
       "data/card-store.tsv",
       "data/oracle-divergences.json",
       "data/oracle-token-names.json",
+      "data/oracle-unconfirmed.json",
       "data/oracle-xmage-card-bugs.json",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",

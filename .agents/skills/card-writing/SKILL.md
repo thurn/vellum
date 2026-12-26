@@ -253,10 +253,25 @@ Keep the card out of staging until the check passes.
   `card-scenarios` check (`ignite test card-scenarios:<crate>/<set>/<card>`)
   plays its mutants against all sources.
 - `oracles` fails in one engine while the other passes the same scenario.
-  If the pinned rules establish an oracle fault, run
-  `just card diverge "<name>" "<scenario>" <xmage|forge> --cr <rule> --reason "<text>"`
-  and check the card again. The command verifies both outcomes and includes
-  the rule quotation. Use it for changes to `data/oracle-divergences.json`.
+  If the pinned rules side with Vellum, read the oracle's source under
+  `$VELLUM_CACHE/oracles/` to find out why it fails, and record what you found:
+  - Its own engine or card definition makes a game between people go wrong. Run
+    `just card diverge "<name>" "<scenario>" <xmage|forge> --cr <rule> --code "<path>#<member>" --reason "<text>"`,
+    where the path is from the root of that oracle's source and the reason says
+    how that code causes the wrong outcome. This is the only kind of entry in
+    `data/oracle-divergences.json`.
+  - Our script or harness, Forge's AI (`forge-ai`) or XMage's test player
+    (`Mage.Tests`) causes it, or the oracle asks a question whose answer changes
+    nothing. Add an entry to `data/oracle-exporter-gaps.json`.
+  - The game ends up the same, as when it only lists as playable something that
+    can't be paid for or completed. Run the command with `--unconfirmed harmless`
+    in place of `--code`.
+  - You can't find the code, or the rule leaves room for the oracle's reading.
+    Use `--unconfirmed unproven`, and never guess at a cause. Running the command
+    later with `--code` moves the entry.
+
+  The command verifies both outcomes and includes the rule quotation. Check the
+  card again afterwards.
 - An oracle answers a decision, cost or effect that its harness or the
   scenario generator does not support yet. File a ticket against the
   mechanism's epic for that work, and do not release the card ticket for it.

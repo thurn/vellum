@@ -255,8 +255,11 @@ def rule_ownership_check(root: Path) -> list[str]:
 
 
 def divergences(root: Path) -> list[str]:
-    entries = json.loads((root / "data" / "oracle-divergences.json").read_text("utf-8"))
-    return card_diverge.problems(entries, pinned_rules(root))
+    bugs, unconfirmed = (
+        json.loads((root / "data" / name).read_text("utf-8"))
+        for name in ("oracle-divergences.json", "oracle-unconfirmed.json")
+    )
+    return card_diverge.all_problems(bugs, unconfirmed, pinned_rules(root))
 
 
 def rulings_check(root: Path) -> list[str]:
@@ -601,6 +604,7 @@ CHECKS: tuple[Check, ...] = (
         divergences,
         (
             "data/oracle-divergences.json",
+            "data/oracle-unconfirmed.json",
             RULES_VERSION,
             module("card_diverge"),
             module("citations"),

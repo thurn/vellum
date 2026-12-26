@@ -1,5 +1,6 @@
-"""The summary of an oracle's results: one status per scenario, with the known divergences
-where the oracle is wrong (`data/oracle-divergences.json`) taken out of the failures."""
+"""The summary of an oracle's results: one status per scenario, with the listed disagreements
+(`data/oracle-divergences.json`, the oracle's rules bugs, and `data/oracle-unconfirmed.json`)
+taken out of the failures."""
 
 from __future__ import annotations
 
@@ -16,13 +17,16 @@ JsonObject = dict[str, object]
 
 @dataclass(frozen=True)
 class Divergence:
-    """A known disagreement where the oracle is wrong, with the rule that says so."""
+    """A known disagreement with an oracle, with the rule that Vellum follows. A rules bug of
+    the oracle names the `code` at fault; an unconfirmed one has a `kind` instead."""
 
     oracle: str
     card: str
     scenario: str
     cr: str
     reason: str
+    code: str = ""
+    kind: str = ""
 
 
 def divergences(path: Path, oracle: str) -> dict[str, Divergence]:

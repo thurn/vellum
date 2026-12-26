@@ -12,10 +12,10 @@ command prints a JSON summary on stdout.
 deck against itself.
 
 `oracle` dumps every card scenario (`vellum_scenario dump`), plays them in XMage and in Forge,
-and prints a JSON summary per oracle: each scenario passes, fails, is on the divergence
-allowlist (data/oracle-divergences.json: where the oracle is wrong, with the Comprehensive Rules
-citation that says so) or is unsupported (outside the exporter's vocabulary, with the reason).
-It fails on any failure the allowlist does not explain. Logs and the full results go to
+and prints a JSON summary per oracle: each scenario passes, fails, is on an
+allowlist (data/oracle-divergences.json: the oracle's rules bugs, and data/oracle-unconfirmed.json:
+other disagreements, each with a Comprehensive Rules citation) or is unsupported (outside the exporter's vocabulary, with the reason).
+It fails on any failure the allowlists do not explain. Logs and the full results go to
 oracles/logs. Forge's AI also plays a few games of the deck, unless `--no-sim`. With
 `--lock-wait`, a run that finds another holding the oracles that long gives up with
 `deps.CANNOT_RUN` instead of waiting further.
@@ -486,6 +486,16 @@ def smoke(args: argparse.Namespace) -> int:
 SIM_GAMES = 3
 
 DIVERGENCES: Path = paths.REPO / "data" / "oracle-divergences.json"
+UNCONFIRMED: Path = paths.REPO / "data" / "oracle-unconfirmed.json"
+
+
+def listed(oracle: str) -> dict[str, oracle_summary.Divergence]:
+    """The failures of `oracle` that a run allows: its rules bugs and the disagreements that
+    nobody has shown to be one, by "card / scenario"."""
+    return {
+        **oracle_summary.divergences(UNCONFIRMED, oracle),
+        **oracle_summary.divergences(DIVERGENCES, oracle),
+    }
 
 
 # Generated scenarios the dump adds to the cards' own (architecture section 17.2): random
@@ -588,9 +598,7 @@ def check_forge(
         log or log_dir() / "forge-oracle.log",
         oracle_runner.cds_archive(root(), "forge", side),
     )
-    return oracle_summary.summarize(
-        results, exports.skipped, oracle_summary.divergences(DIVERGENCES, "forge")
-    )
+    return oracle_summary.summarize(results, exports.skipped, listed("forge"))
 
 
 def compiled_tests() -> Path:
@@ -639,7 +647,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     have = functools.partial(xmage_java.xmage_cards, checkout(XMAGE))
     if fault := oracle_summary.database_fault(outcomes.values(), have):
         raise StepFailed(f"XMage could not load its card database; see {log}: {fault}")
-    allowed = oracle_summary.divergences(DIVERGENCES, "xmage")
+    allowed = listed("xmage")
     scenarios: list[dict[str, object]] = []
     for export in exports:
         entry: dict[str, object] = {"card": export.card, "name": export.scenario}

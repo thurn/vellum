@@ -5327,5 +5327,143 @@
     "card": "Dusk Mangler",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fire Magic",
+    "scenario": "Fork copies Firaga without choosing or paying for a tier",
+    "gap": "Forge's AI chooses new targets for the copy and chooses its mode again (CharmAi), which loses the copied Firaga. Forge's engine keeps the mode."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rest in Peace",
+    "scenario": "a card discarded under Rest in Peace is exiled and still discarded",
+    "gap": "XMage asks whether to exile a card that Rest in Peace has already exiled. Either answer changes nothing, and the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stifle",
+    "scenario": "Stifle counters a leaves trigger",
+    "gap": "The script's Stifle is aimed at any ability on the stack, so it counters Fiend Hunter's enters trigger instead of its leaves trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animate Dead",
+    "scenario": "Stifle on the sacrifice trigger leaves the creature",
+    "gap": "The script's Stifle is aimed at any ability on the stack, so it counters Animate Dead's enters trigger instead of the sacrifice trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindslaver",
+    "scenario": "the controller chooses the controlled player's cleanup discard",
+    "gap": "XMage's test player for the controlled player is asked for the cleanup discard, and the script gives its answers to the controller."
+  },
+  {
+    "oracle": "forge",
+    "card": "Svyelunite Temple",
+    "scenario": "Svyelunite Temple and Mana Crypt pay for Dissolve",
+    "gap": "Forge's AI, which pays for the script, never activates Svyelunite Temple's sacrifice ability, so it does not cast Dissolve."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shrapnel Blast",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a permanent that the spell targets (ComputerUtilCost.paymentChoicesWithoutTargets)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "a Forest taps for white mana under Chromatic Lantern",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "generated 3: cast Wetland Sambar paying beside Plains",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "Blood Moon leaves the Lantern's granted mana ability on a Mountain",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sylvan Library",
+    "scenario": "Sylvan Library can't draw extra cards under Narset",
+    "gap": "XMage asks whether to draw two cards that Narset, Parter of Veils stops the player from drawing. Either answer changes nothing, and the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Natural Order",
+    "scenario": "Phyrexian Altar pays for Natural Order with the creatures it spares",
+    "gap": "Forge's AI, which decides what the script can pay for, does not count mana made by sacrificing creatures to Phyrexian Altar."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Heliod, Sun-Crowned",
+    "scenario": "generated 10: attack on the battlefield with a lifelinker and two blockers",
+    "gap": "The script names Wetland Sambar as the blocker, but the opponent has two and one is tapped. XMage's test player declares the tapped one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 6: cast with options 1 from hand with a creature of one's own",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a creature that the spell targets, so it never casts the kicked spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 12: cast with options 1 from hand with filter partners",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a creature that the spell targets, so it never casts the kicked spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chemister's Insight",
+    "scenario": "in the graveyard on the opponent's turn, cast at instant speed",
+    "gap": "The harness asks whether the card can be played without its optional jump-start cost (`hasChoice`), so it sees no choice and passes priority for the player."
+  },
+  {
+    "oracle": "forge",
+    "card": "Repeal",
+    "scenario": "Repeal for X = 2 returns a two-mana creature and draws",
+    "gap": "The harness decides whether Repeal can be cast by looking for a target while X is still 0, so it finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
+    "gap": "XMage asks for another permanent to tap for waterbend after the cost is paid in full. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barter in Blood",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Black Cat, Cunning Thief",
+    "scenario": "Black Cat exiles the one card left in the library",
+    "gap": "XMage's test player refuses a choice of two cards when only one is there (TestPlayer.makeChoose). A person can choose the one card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Galadriel, Gift-Giver",
+    "scenario": "generated 19: cast from hand with filter partners",
+    "gap": "Forge's script lists the Treasure mode before the Food mode, and the harness finds a mode by its printed position, so it chooses the wrong one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "gap": "XMage's Strict Proctor does not trigger for an ability that is removed from the stack for want of a target. Paying or not paying for that ability changes nothing, and Forge does the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "gap": "Forge's Strict Proctor does not trigger for an ability that is removed from the stack for want of a target. Paying or not paying for that ability changes nothing, and XMage does the same."
   }
 ]

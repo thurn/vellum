@@ -19,8 +19,8 @@ A check's `digest` is the input of its own that Ignite adds to its input hash: a
 Java method and Forge JSON the exporters prepared for it (or their reasons for refusing it), and
 its own engine's pin and Java harness files (`ENGINE_SIDES`), so an edit to the Forge harness
 keeps every XMage check's hash. It also covers the engine and the entries of
-`data/oracle-divergences.json` and `data/oracle-exporter-gaps.json` that name the scenario for
-that engine, since they turn a failure into a pass.
+`data/oracle-divergences.json`, `data/oracle-unconfirmed.json` and
+`data/oracle-exporter-gaps.json` that name the scenario for that engine, since they turn a failure into a pass.
 
 The family's `inputs` are only `RUN_MODULES`, the modules whose code still decides a verdict
 once the scenario is exported. The modules that only build the exported text, and the inputs
@@ -169,9 +169,13 @@ def side(repo: Path, engine: str) -> str:
 
 
 def allowlisted(repo: Path) -> dict[tuple[str, str], list[dict[str, str]]]:
-    """The entries of the divergence and exporter-gap lists, by engine and "card / scenario"."""
+    """The entries of the disagreement and exporter-gap lists, by engine and "card / scenario"."""
     found: dict[tuple[str, str], list[dict[str, str]]] = {}
-    for name in ("oracle-divergences.json", "oracle-exporter-gaps.json"):
+    for name in (
+        "oracle-divergences.json",
+        "oracle-unconfirmed.json",
+        "oracle-exporter-gaps.json",
+    ):
         entries = cast(
             list[dict[str, str]], json.loads((repo / "data" / name).read_text())
         )
@@ -642,7 +646,7 @@ def verdict(scenario: Mapping[str, object], stale_gap: bool) -> dict[str, str]:
             return {
                 "outcome": "pass",
                 "message": "the scenario passes, so its entry in "
-                "data/oracle-divergences.json is stale",
+                "data/oracle-divergences.json or data/oracle-unconfirmed.json is stale",
             }
         return {"outcome": "pass"}
     if status == "allowlisted":

@@ -4,7 +4,8 @@
 #
 # Each check's own input is the `digest` its list line carries: a hash of the scenario's
 # exported Java method and Forge JSON, its own engine's pin and Java harness files
-# (`ENGINE_SIDES` in the adapter) and the entries of data/oracle-divergences.json and
+# (`ENGINE_SIDES` in the adapter) and the entries of data/oracle-divergences.json,
+# data/oracle-unconfirmed.json and
 # data/oracle-exporter-gaps.json that name it. The family `inputs` are only the modules whose
 # code decides a verdict once the scenario is exported (`RUN_MODULES` in the adapter). Every
 # other module the adapter loads, and the `engine-bins` product's inputs, are under
@@ -150,6 +151,7 @@ digest_inputs = [
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
   "data/oracle-divergences.json",
+  "data/oracle-unconfirmed.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
   "data/oracle-xmage-card-bugs.json",
@@ -437,6 +439,7 @@ digest_inputs = [
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
   "data/oracle-divergences.json",
+  "data/oracle-unconfirmed.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
   "data/oracle-xmage-card-bugs.json",

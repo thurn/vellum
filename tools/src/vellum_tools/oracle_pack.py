@@ -87,6 +87,7 @@ VM: str = "vellum3d-bench"
 DATA: tuple[str, ...] = (
     "data/oracle-exporter-gaps.json",
     "data/oracle-divergences.json",
+    "data/oracle-unconfirmed.json",
 )
 APT_PACKAGES: str = "openjdk-21-jdk-headless maven zstd git"
 

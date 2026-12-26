@@ -1,0 +1,666 @@
+[
+  {
+    "oracle": "xmage",
+    "card": "Animate Dead",
+    "scenario": "Animate Dead under Containment Priest",
+    "cr": "CR 603.7a (https://yawgatog.com/resources/magic-rules/#R6037a): \"Delayed triggered abilities are created during the resolution of spells or abilities, as the result of a replacement effect being applied, or as a result of a static ability that allows a player to take an action. A delayed triggered ability won't trigger until it has actually been created, even if its trigger event occurred just beforehand. Other events that happen earlier may make the trigger event impossible.\"",
+    "kind": "harmless",
+    "reason": "XMage creates Animate Dead's leaves-the-battlefield ability only once a creature has returned, so when Containment Priest exiles the card instead, nothing triggers as Animate Dead goes to the graveyard; the enters ability's resolution creates the delayed ability whatever it returned The missing trigger would have nothing to sacrifice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fork",
+    "scenario": "Fork preserves Life from the Loam's target count",
+    "cr": "CR 707.10c (https://yawgatog.com/resources/magic-rules/#R70710c): \"Some effects copy a spell or ability and state that its controller may choose new targets for the copy. The player may leave any number of the targets unchanged, even if those targets would be illegal. If the player chooses to change some or all of the targets, the new targets must be legal. Once the player has decided what the copy's targets will be, the copy is put onto the stack with those targets.\"",
+    "kind": "unproven",
+    "reason": "Forge does not let the copy replace the original Loam's Island target with a legal Plains target. The run ends before the scripted target choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Containment Priest",
+    "scenario": "a creature entering as a creature copy is exiled by Containment Priest",
+    "cr": "CR 616.1c (https://yawgatog.com/resources/magic-rules/#R6161c): \"If any of the replacement and/or prevention effects would cause an object to become a copy of another object as it enters the battlefield, one of them must be chosen. If not, proceed to rule 616.1d.\"",
+    "kind": "harmless",
+    "reason": "XMage exiles the uncopied Clever Impersonator without offering the copy choice. The controller should be allowed to choose the creature copy before Containment Priest exiles it. The card ends in exile either way."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Containment Priest",
+    "scenario": "a creature declining to copy is exiled by Containment Priest",
+    "cr": "CR 616.1c (https://yawgatog.com/resources/magic-rules/#R6161c): \"If any of the replacement and/or prevention effects would cause an object to become a copy of another object as it enters the battlefield, one of them must be chosen. If not, proceed to rule 616.1d.\"",
+    "kind": "harmless",
+    "reason": "XMage exiles Clever Impersonator without asking whether to copy a permanent. Containment Priest should exile it after the controller declines the copy or chooses to copy a creature. The card ends in exile either way."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gisela, the Broken Blade",
+    "scenario": "Brisela exiled by Flickerwisp returns as Gisela and Bruna",
+    "cr": "CR 713.8c (https://yawgatog.com/resources/magic-rules/#R7138c): \"If an effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds both cards. (See rule 400.7.) If that effect causes actions to be taken upon those cards, the same actions are taken upon each of them.\"",
+    "kind": "unproven",
+    "reason": "XMage's Flickerwisp returns only one of the two cards the exiled melded permanent became, where the delayed ability finds both. ReturnToBattlefieldUnderOwnerControlTargetEffect separates the halves in only one of its branches, but nobody has followed the move after that."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agatha's Soul Cauldron",
+    "scenario": "A creature card exiled fires the reflexive trigger and puts a counter on the target",
+    "cr": "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A resolving spell or ability may allow or instruct a player to take an action and create a triggered ability that triggers 'when [a player] [does or doesn't]' take that action or 'when [something happens] this way.' These reflexive triggered abilities follow the rules for delayed triggered abilities (see rule 603.7), except that they're checked immediately after being created and trigger based on whether the trigger event or events occurred earlier during the resolution of the spell or ability that created them.\"",
+    "kind": "unproven",
+    "reason": "Forge does not put the reflexive triggered ability onto the stack as a separate object after the activated ability resolves."
+  },
+  {
+    "oracle": "forge",
+    "card": "Propaganda",
+    "scenario": "a vigilant Gold Myr pays for its attack under Propaganda",
+    "cr": "CR 508.1h (https://yawgatog.com/resources/magic-rules/#R5081h): \"If any of the chosen creatures require paying costs to attack, or if any optional costs to attack were chosen, the active player determines the total cost to attack. Costs may include paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on. Once the total cost is determined, it becomes 'locked in.' If effects would change the total cost after this time, ignore this change.\"",
+    "kind": "unproven",
+    "reason": "Forge does not declare the vigilant Gold Myr as an attacker even though its controller can pay the attack cost with the Myr and a Plains."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The One Ring",
+    "scenario": "The One Ring copied by Clever Impersonator grants no protection",
+    "cr": "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A triggered ability may read 'When/Whenever/At [trigger event], if [condition], [effect].' When the trigger event occurs, the ability checks whether the stated condition is true. The ability triggers only if it is; otherwise it does nothing. If the ability triggers, it checks the stated condition again as it resolves. If the condition isn't true at that time, the ability is removed from the stack and does nothing. Note that this mirrors the check for legal targets. This rule is referred to as the 'intervening 'if' clause' rule. (The word 'if' has only its normal English meaning anywhere else in the text of a card; this rule only applies to an 'if' that immediately follows a trigger condition.)\"",
+    "kind": "unproven",
+    "reason": "Clever Impersonator was cast, and CR 400.7d lets an ability of the permanent it became use that, so \"if you cast it\" looks true for the copied Ring and XMage's protection looks right. Vellum and Forge, which grant none, look wrong."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Emrakul, the Aeons Torn",
+    "scenario": "Emrakul can't be countered and its cast gives an extra turn",
+    "cr": "CR 702.16b (https://yawgatog.com/resources/magic-rules/#R70216b): \"A permanent or player with protection can't be targeted by spells with the stated quality and can't be targeted by abilities from a source with the stated quality.\"",
+    "kind": "unproven",
+    "reason": "XMage does not let the opponent's Counterspell target Emrakul on the stack. Nobody has found the code that stops it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Emrakul, the Aeons Torn",
+    "scenario": "Force of Will targeting Emrakul resolves and does not counter it",
+    "cr": "CR 702.16b (https://yawgatog.com/resources/magic-rules/#R70216b): \"A permanent or player with protection can't be targeted by spells with the stated quality and can't be targeted by abilities from a source with the stated quality.\"",
+    "kind": "unproven",
+    "reason": "XMage does not let the opponent's Force of Will target Emrakul on the stack. Nobody has found the code that stops it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Icetill Explorer",
+    "scenario": "Exploration and Icetill Explorer allow three land plays",
+    "cr": "CR 305.2a (https://yawgatog.com/resources/magic-rules/#R3052a): \"To determine whether a player can play a land, compare the number of lands the player can play this turn with the number of lands they have already played this turn (including lands played as special actions and lands played during the resolution of spells and abilities). If the number of lands the player can play is greater, the play is legal.\"",
+    "kind": "unproven",
+    "reason": "Forge offers only two land plays when the active player controls both Exploration and Icetill Explorer. Each permanent increases the number of lands that player can play by one, so the usual land play and both additional plays are available. Vellum and XMage allow the third play."
+  },
+  {
+    "oracle": "forge",
+    "card": "Caves of Chaos Adventurer",
+    "scenario": "Taking the initiative finishes Lost Mine and lets Caves of Chaos Adventurer cast for free",
+    "cr": "CR 309.7 (https://yawgatog.com/resources/magic-rules/#R3097): \"A player completes a dungeon as that dungeon card is removed from the game.\"",
+    "kind": "unproven",
+    "reason": "After the last Lost Mine room resolves, the dungeon is complete. Caves of Chaos Adventurer therefore allows the exiled Wetland Sambar to be cast without paying its mana cost. Vellum and XMage cast it, but Forge leaves it in exile and offers no cast action."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani, Nacatl Pariah",
+    "scenario": "Doubling Season makes two Cats and two reflexive triggers",
+    "cr": "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ability triggers only once each time its trigger event occurs. However, it can trigger repeatedly if one event contains multiple occurrences.\"",
+    "kind": "unproven",
+    "reason": "XMage triggers \"When you do\" once for creating both Cat Warriors, and Vellum and Forge trigger it once for each token. CR 603.12a counts how many times the event occurred during the resolution, and no ruling says whether two tokens created at once are two times."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boros Reckoner",
+    "scenario": "generated 18: attack on the battlefield with a shield counter",
+    "cr": "CR 704.5g (https://yawgatog.com/resources/magic-rules/#R7045g): \"If a creature has toughness greater than 0, it has damage marked on it, and the total damage marked on it is greater than or equal to its toughness, that creature has been dealt lethal damage and is destroyed. Regeneration can replace this event.\"",
+    "kind": "unproven",
+    "reason": "Boros Reckoner's trigger aimed at itself deals 2 more damage to it, 4 in all on a 3/3, but XMage leaves it on the battlefield"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boros Reckoner",
+    "scenario": "generated 48: face an opponent attack on the battlefield",
+    "cr": "CR 704.5g (https://yawgatog.com/resources/magic-rules/#R7045g): \"If a creature has toughness greater than 0, it has damage marked on it, and the total damage marked on it is greater than or equal to its toughness, that creature has been dealt lethal damage and is destroyed. Regeneration can replace this event.\"",
+    "kind": "unproven",
+    "reason": "Boros Reckoner's trigger aimed at itself deals 2 more damage to it, 4 in all on a 3/3, but XMage leaves it on the battlefield"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boros Reckoner",
+    "scenario": "generated 49: face an opponent attack on the battlefield",
+    "cr": "CR 704.5g (https://yawgatog.com/resources/magic-rules/#R7045g): \"If a creature has toughness greater than 0, it has damage marked on it, and the total damage marked on it is greater than or equal to its toughness, that creature has been dealt lethal damage and is destroyed. Regeneration can replace this event.\"",
+    "kind": "unproven",
+    "reason": "Boros Reckoner's trigger aimed at itself deals 2 more damage to it, 4 in all on a 3/3, but XMage leaves it on the battlefield"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boon Satyr",
+    "scenario": "bestowed Boon Satyr pumps its creature and stays when the creature leaves",
+    "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
+    "kind": "harmless",
+    "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum. It is no longer attached to anything on the battlefield, so nothing else differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lavaspur Boots",
+    "scenario": "Paying {1} for Lavaspur Boots' ward lets the removal resolve",
+    "cr": "CR 702.21a (https://yawgatog.com/resources/magic-rules/#R70221a): \"Ward is a triggered ability. Ward [cost] means 'Whenever this permanent becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays [cost].'\"",
+    "kind": "unproven",
+    "reason": "XMage counters the removal spell although its controller answers yes and has an untapped Island for ward {1}, so the stack is empty where the spell should still be on it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Warmaker Gunship",
+    "scenario": "generated 12: activate ability 1 on the battlefield with filter partners",
+    "cr": "CR 702.184a (https://yawgatog.com/resources/magic-rules/#R702184a): \"Station is an activated ability. 'Station' means 'Tap another untapped creature you control: Put a number of charge counters on this permanent equal to the tapped creature's power. Activate only as a sorcery.'\"",
+    "kind": "unproven",
+    "reason": "Forge throws an IndexOutOfBoundsException when station taps a 0-power creature, where the rule puts zero charge counters on the Spacecraft (XMage and Vellum agree)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Caustic Bronco",
+    "scenario": "Caustic Bronco saddles again while it is saddled",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "unproven",
+    "reason": "XMage does not offer the saddle ability of a Mount that is already saddled, where Caustic Bronco's ruling lets it be activated again. SaddleAbility has no such restriction. The first activation may have tapped both creatures, but nobody has shown it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Caustic Bronco",
+    "scenario": "Caustic Bronco can't saddle with 2 power",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage reports the saddle ability available with only 2 total power of other creatures to tap, where Saddle 3 needs total power 3 or greater (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Springheart Nantuko",
+    "scenario": "Springheart Nantuko stays when the enchanted creature dies",
+    "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
+    "kind": "harmless",
+    "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum. It is no longer attached to anything on the battlefield, so nothing else differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Springheart Nantuko",
+    "scenario": "Bestowed Springheart Nantuko buffs the enchanted creature and becomes a creature when it dies",
+    "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
+    "kind": "harmless",
+    "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum. It is no longer attached to anything on the battlefield, so nothing else differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bogslither's Embrace",
+    "scenario": "Bogslither's Embrace can't sacrifice the creature it would blight for mana",
+    "cr": "CR 601.2g (https://yawgatog.com/resources/magic-rules/#R6012g): \"Mana abilities must be activated before costs are paid.\"",
+    "kind": "harmless",
+    "reason": "XMage offers the cast when the mana is payable and a creature exists to blight, without checking that the only mana source besides one Swamp is Phyrexian Altar sacrificing that same creature, so it shows Bogslither's Embrace as castable with no way to pay both its {1}{B} and blight 1."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Heap Gate",
+    "scenario": "Heap Gate alone can't tap itself twice for a Treasure",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage counts Heap Gate itself as the untapped Gate that its 'Tap an untapped Gate you control' cost taps, though the same cost's {T} taps Heap Gate, so it offers an activation that no payment can complete when Heap Gate is its controller's only Gate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "An exiled Aura stays in exile when its only creature is gone",
+    "cr": "CR 303.4g (https://yawgatog.com/resources/magic-rules/#R3034g): \"If an Aura is entering the battlefield and there is no legal object or player for it to enchant, the Aura remains in its current zone, unless that zone is the stack. In that case, the Aura is put into its owner's graveyard instead of entering the battlefield. If the Aura is a token, it isn't created.\"",
+    "kind": "unproven",
+    "reason": "XMage reports no Holy Strength in exile after the Iceberg leaves. Unsummon has removed the only creature, so the Aura must stay in exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "Mana Crypt cannot both produce two mana and tap for waterbend",
+    "cr": "CR 601.2g (https://yawgatog.com/resources/magic-rules/#R6012g): \"If the total cost includes a mana payment, the player then has a chance to activate mana abilities (see rule 605, 'Mana Abilities'). Mana abilities must be activated before costs are paid.\"",
+    "kind": "harmless",
+    "reason": "XMage offers the activation with only Mana Crypt available. Producing two mana taps it before payment, leaving no untapped artifact for the third mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Slip Out the Back",
+    "scenario": "A phased-out Ledger Shredder keeps only the counter from Slip Out the Back",
+    "cr": "CR 701.50a (https://yawgatog.com/resources/magic-rules/#R70150a): \"Certain spells and abilities instruct a permanent to connive. To do so, that permanent's controller draws a card, then discards a card. If a nonland card is discarded this way, that player puts a +1/+1 counter on the conniving permanent.\"",
+    "kind": "unproven",
+    "reason": "XMage leaves Wetland Sambar out of the graveyard. The connive trigger still resolves after Ledger Shredder phases out, so its controller draws and discards. Only the counter cannot be added to the phased-out creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Iron Spider, Stark Upgrade",
+    "scenario": "One counter among your artifacts can't pay for the draw",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage offers the ability with one +1/+1 counter among the artifacts. Its RemoveCounterCost.canPay only asks whether an artifact can be chosen, never how many counters the artifacts have."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Daily Bugle Building",
+    "scenario": "generated 60: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "The ability costs {1} and {T}. With one other mana short, XMage counts the land's own mana ability as paying {1}, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "forge",
+    "card": "Katara, Water Tribe's Hope",
+    "scenario": "An ability whose X can't be 0 needs something to pay 1 with",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "Forge offers the ability although Katara is tapped and nothing else can pay for the least X the ability allows, which is 1."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Palace Jailer",
+    "scenario": "any opponent becoming the monarch returns the card Palace Jailer exiled",
+    "cr": "CR 726.2 (https://yawgatog.com/resources/magic-rules/#R7262): \"There are two inherent triggered abilities associated with being the monarch. These triggered abilities have no source and are controlled by the player who was the monarch at the time the abilities triggered. This is an exception to rule 113.8. The full texts of these abilities are \"At the beginning of the monarch's end step, that player draws a card\" and \"Whenever a creature deals combat damage to the monarch, its controller becomes the monarch.\"\"",
+    "kind": "unproven",
+    "reason": "In a three-seat Commander game, XMage does not make P2 the monarch after P2's Wetland Sambar deals combat damage to the monarch, P0. Vellum and Forge do."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forth Eorlingas!",
+    "scenario": "lethal combat damage to the monarch still crowns the attacking player",
+    "cr": "CR 726.2 (https://yawgatog.com/resources/magic-rules/#R7262): \"There are two inherent triggered abilities associated with being the monarch. These triggered abilities have no source and are controlled by the player who was the monarch at the time the abilities triggered. This is an exception to rule 113.8. The full texts of these abilities are \"At the beginning of the monarch's end step, that player draws a card\" and \"Whenever a creature deals combat damage to the monarch, its controller becomes the monarch.\"\"",
+    "kind": "unproven",
+    "reason": "In a three-seat Commander game, XMage does not make P1 the monarch after P1's Human Knight token deals combat damage to P2 in the turn Forth Eorlingas! resolved. Vellum and Forge do."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ice Magic",
+    "scenario": "generated 19: unavailable from hand without targets",
+    "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires. A spell may require some targets only if an alternative or additional cost (such as a kicker cost) or a particular mode was chosen for it; otherwise, the spell is cast as though it did not require those targets. Similarly, a spell may require alternative targets only if an alternative or additional cost was chosen for it. If the spell has a variable number of targets, the player announces how many targets they will choose before they announce those targets. In some cases, the number of targets will be defined by the spell's text. Once the number of targets the spell has is determined, that number doesn't change, even if the information used to determine the number of targets does. The same target can't be chosen multiple times for any one instance of the word 'target' on the spell. However, if the spell uses the word 'target' in multiple places, the same object or player can be chosen once for each instance of the word 'target' (as long as it fits the targeting criteria). If any effects say that an object or player must be chosen as a target, the player chooses targets so that they obey the maximum possible number of such effects without violating any rules or effects that say that an object or player can't be chosen as a target. The chosen objects and/or players each become a target of that spell. (Any abilities that trigger when those objects and/or players become the target of a spell trigger at this point; they'll wait to be put on the stack until the spell has finished being cast.)\"",
+    "kind": "harmless",
+    "reason": "Every mode of Ice Magic targets a creature, and a tiered spell requires choosing exactly one mode. With no creature to target no mode can be chosen, so the spell cannot be cast (ruling of June 6, 2025: \"If a mode requires a target, you can select that mode only if there's a legal target available.\"). Forge reports it as castable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "Its mana casts no creature spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn't affect the mana's type.\"",
+    "kind": "harmless",
+    "reason": "XMage's playable check counts Steelswarm Operator's mana without its spending restriction, so it offers to cast a spell that mana cannot pay for. Forge and Vellum do not."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "One blue mana casts a one-mana artifact and no other spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn't affect the mana's type.\"",
+    "kind": "harmless",
+    "reason": "XMage's playable check counts Steelswarm Operator's mana without its spending restriction, so it offers to cast a spell that mana cannot pay for. Forge and Vellum do not."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Autarch Mammoth",
+    "scenario": "generated 14: cannot pay ability 2 with power 4 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own 5 power count, and it offers saddle 5 with only 4 power of other creatures."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ral, Crackling Wit",
+    "scenario": "A countered spell is still copied by granted storm",
+    "cr": "CR 702.40a (https://yawgatog.com/resources/magic-rules/#R70240a): \"Storm is a triggered ability that functions on the stack. 'Storm' means 'When you cast this spell, copy it for each other spell that was cast before it this turn. If the spell has any targets, you may choose new targets for any of the copies.'\"",
+    "kind": "unproven",
+    "reason": "Only one other spell was cast before the countered one this turn, so storm makes one copy. XMage counts as the trigger resolves, and counts the Counterspell that was cast after it too."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 31: cast a matching spell on the battlefield",
+    "cr": "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The player determines the total cost of the spell. Usually this is just the mana cost. Some spells have additional or alternative costs. Some effects may increase or reduce the cost to pay, or may provide other alternative costs. Costs may include paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on. The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and cost increases, and minus all cost reductions. If multiple cost reductions apply, the player may apply them in any order. If the mana component of the total cost is reduced to nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to less than {0}. Once the total cost is determined, any effects that directly affect the total cost are applied. Then the resulting total cost becomes 'locked in.' If effects would change the total cost after this time, they have no effect.\"",
+    "kind": "unproven",
+    "reason": "Two white mana are left of the five that pay for a seven-mana legendary creature spell, so XMage takes {2} off the cost twice. Serah Farron's one ability takes it off once."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 36: cast a matching spell on the battlefield transformed",
+    "cr": "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The player determines the total cost of the spell. Usually this is just the mana cost. Some spells have additional or alternative costs. Some effects may increase or reduce the cost to pay, or may provide other alternative costs. Costs may include paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on. The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and cost increases, and minus all cost reductions. If multiple cost reductions apply, the player may apply them in any order. If the mana component of the total cost is reduced to nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to less than {0}. Once the total cost is determined, any effects that directly affect the total cost are applied. Then the resulting total cost becomes 'locked in.' If effects would change the total cost after this time, they have no effect.\"",
+    "kind": "unproven",
+    "reason": "Two white mana are left of the five that pay for a seven-mana legendary creature spell, so XMage takes {2} off the cost twice. Serah Farron's one ability takes it off once."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alacrian Jaguar",
+    "scenario": "generated 28: cannot pay ability 1 with power 0 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brightfield Glider",
+    "scenario": "generated 16: cannot pay ability 1 with power 2 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brightfield Mustang",
+    "scenario": "generated 18: cannot pay ability 1 with power 0 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dracosaur Auxiliary",
+    "scenario": "generated 14: cannot pay ability 1 with power 2 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gilded Ghoda",
+    "scenario": "generated 20: cannot pay ability 1 with power 0 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gloryheath Lynx",
+    "scenario": "generated 13: cannot pay ability 1 with power 1 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Guardian Sunmare",
+    "scenario": "generated 23: cannot pay ability 2 with power 3 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unswerving Sloth",
+    "scenario": "generated 16: cannot pay ability 1 with power 3 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Venomsac Lagac",
+    "scenario": "generated 20: cannot pay ability 1 with power 1 on the battlefield",
+    "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
+    "kind": "harmless",
+    "reason": "XMage's saddle cost asks for the untapped creatures without naming its source, so its test for another creature lets the Mount's own power count, and it offers to saddle where the other creatures' total power is too low."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enduring Courage",
+    "scenario": "an artifact that died as a copy of the creature returns as an enchantment",
+    "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
+    "kind": "unproven",
+    "reason": "XMage does not return a permanent that died as a copy of Enduring Courage: Mirage Mirror stays in the graveyard, although the permanent had the ability and was a creature as it last existed on the battlefield (the ruling of 2024-09-20 says that it returns)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fishing Pole",
+    "scenario": "A tapped Fishing Pole can't be tapped to pay",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage's TapAttachmentCost inherits a check that only looks for the Equipment still being attached, so the creature's ability is offered while Fishing Pole is tapped, and only paying the cost fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lamplight Phoenix",
+    "scenario": "Lamplight Phoenix asks nothing when the other cards can't reach 4",
+    "cr": "CR 701.59b (https://yawgatog.com/resources/magic-rules/#R70159b): \"If a player is given the choice to collect evidence but is unable to exile cards with total mana value N or greater from their graveyard (usually because there aren't enough cards to do so) they can't choose to collect evidence.\"",
+    "kind": "harmless",
+    "reason": "Forge counts the Phoenix toward its own evidence, but it is exiled by the instruction before the evidence, so the other cards can't reach 4."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lathril, Blade of the Elves",
+    "scenario": "Lathril is not one of the ten Elves the ability taps",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage lists the ability as available with Lathril and only nine other Elves: its check of the ten-Elf cost does not set aside Lathril, which the same cost's {T} has to tap. Lathril can't pay both parts (ruling of 2021-02-05: 'Lathril doesn't count as one of the ten')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vraska, the Silencer",
+    "scenario": "a mana creature that is a Treasure makes mana with either ability",
+    "cr": "CR 605.3a (https://yawgatog.com/resources/magic-rules/#R6053a): \"A player may activate an activated mana ability whenever they have priority, whenever they are casting a spell or activating an ability that requires a mana payment, or whenever a rule or effect asks for a mana payment, even if it's in the middle of casting or resolving a spell or activating or resolving an ability.\"",
+    "kind": "unproven",
+    "reason": "XMage counts only the green mana of the mana ability the creature card has of its own, and offers no spell that needs the red mana its granted Treasure ability could make. Its controller may activate either ability, so Lightning Bolt can be cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Secluded Courtyard",
+    "scenario": "The Courtyard's mana activates no ability of a creature of another type",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent.\"",
+    "kind": "harmless",
+    "reason": "XMage offers Shivan Dragon's ability with only Secluded Courtyard's mana, whose chosen type is Elf, to pay for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chthonian Nightmare",
+    "scenario": "With too little energy for any creature card, the ability is not offered",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage reports the ability available to a player with two energy whose graveyard has only a creature card of mana value 3, though no X that player can pay has a target (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indebted Spirit",
+    "scenario": "A creature enchanted by Indebted Spirit leaves a Spirit behind",
+    "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
+    "kind": "harmless",
+    "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum. It is no longer attached to anything on the battlefield, so nothing else differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abstruse Appropriation",
+    "scenario": "Mana of another color pays no symbol of the exiled card",
+    "cr": "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If an effect allows a player to spend mana “as though it were mana of any [type or color],” this affects only how the player may pay a cost.\"",
+    "kind": "harmless",
+    "reason": "XMage offers the cast of a {W}{U} card with only red mana left. The permission is for colorless mana alone, but `AbstruseAppropriationAsThoughEffect` applies to any mana source as XMage works out what can be cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Three Bowls of Porridge",
+    "scenario": "A countered ability has used its mode, and no other has a target",
+    "cr": "CR 700.2a (https://yawgatog.com/resources/magic-rules/#R7002a): \"If one of the modes would be illegal (due to an inability to choose legal targets, for example), that mode can't be chosen.\"",
+    "kind": "harmless",
+    "reason": "XMage offers the ability because the sacrifice mode needs no target, without asking whether that mode was chosen before (AbilityImpl.canChooseTargetAbility reads every mode). Activating it then fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deconstruction Hammer",
+    "scenario": "Deconstruction Hammer can't also be sacrificed for the mana",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage counts the Hammer among the artifacts that Krark-Clan Ironworks can sacrifice for the {3}, though the same cost has to sacrifice the Hammer. Without it the Ironworks makes only {C}{C}. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Likeness Looter",
+    "scenario": "The ability can't be activated when no X the player can pay has a target",
+    "cr": "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The remainder of the process for activating an ability is identical to the process for casting a spell listed in rules 601.2b-i. Those rules apply to activating an ability just as they apply to casting a spell. An activated ability's analog to a spell's mana cost (as referenced in rule 601.2f) is its activation cost.\"",
+    "kind": "harmless",
+    "reason": "The only creature card in the graveyard has mana value 2 and the player can pay for no X above 1, so no X leaves a legal target. XMage limits the targets to mana value X only after X is announced, and before that it asks only for a creature card in the graveyard, so it offers the ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fabrication Foundry",
+    "scenario": "The Foundry can't be exiled for its own ability",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can’t pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "Forge's CostExile.canPay lets any cost with a total mana value of X pass while X is not announced yet, so Forge offers the ability to a player with no other artifact to exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 33: cast a matching spell on the battlefield",
+    "cr": "CR 712.6c (https://yawgatog.com/resources/magic-rules/#R7126c): \"While a double-faced permanent has its front face up, it has only the characteristics of its front face.\"",
+    "kind": "unproven",
+    "reason": "XMage gives the cost reduction to Serah Farron from both of its faces at once, so the first legendary creature spell costs {4} less. Only the face that is up has its ability, so the spell costs {2} less. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Serah Farron",
+    "scenario": "generated 38: cast a matching spell on the battlefield transformed",
+    "cr": "CR 712.6d (https://yawgatog.com/resources/magic-rules/#R7126d): \"While a nonmodal double-faced permanent has its back face up, it has only the characteristics of its back face. However, its mana value is calculated using the mana cost of its front face. If a permanent is copying the back face of a nonmodal double-faced permanent (even if the object representing that copy is itself a double-faced permanent), the mana value of that permanent is 0. See rule 202.3b.\"",
+    "kind": "unproven",
+    "reason": "XMage gives the cost reduction to Serah Farron from both of its faces at once, so the first legendary creature spell costs {4} less. Only the face that is up has its ability, so the spell costs {2} less. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Throne of the Grim Captain",
+    "scenario": "A changeling stands for only one of the Throne's four materials",
+    "cr": "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"Partial payments are not allowed. Unpayable costs can't be paid.\"",
+    "kind": "harmless",
+    "reason": "Forge asks of each of the four materials alone whether there is one, so it offers the craft ability to a player who has only three objects, one of them a creature with changeling. The card's ruling says that the four need to be separate objects and that one creature with changeling is not enough."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overgrown Zealot",
+    "scenario": "mana kept for turning face up casts no spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn’t affect the mana’s type.\"",
+    "kind": "harmless",
+    "reason": "XMage's playable check counts Overgrown Zealot's mana without its spending restriction, so it lists Grizzly Bears as castable for the two mana kept for turning permanents face up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Caduceus, Staff of Hermes",
+    "scenario": "Caduceus prevents damage to the creature until its player has less life",
+    "cr": "CR 615.6 (https://yawgatog.com/resources/magic-rules/#R6156): \"If damage that would be dealt is prevented, it never happens.\"",
+    "kind": "unproven",
+    "reason": "XMage marks the first Lightning Bolt's damage on the equipped creature although its player has 30 life, so it dies when it becomes 2/2 again. With no Bolt dealt to it first, the creature stays on the battlefield in XMage too. The ability Caduceus gives the creature prevents that damage, as Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit the Mother Lode",
+    "scenario": "Hit the Mother Lode makes no Treasures without a discovered card",
+    "cr": "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the “discovered card,” regardless of whether it was cast or put into a player’s hand.\"",
+    "kind": "unproven",
+    "reason": "CR 701.57c calls the final card exiled the discovered card if its mana value is N or less. In a library of lands that card is a land of mana value 0, so by the rule's text XMage's ten Treasure tokens look right, and Vellum and Forge, which create none, look wrong."
+  },
+  {
+    "oracle": "forge",
+    "card": "Multiversal Passage",
+    "scenario": "the chosen type is defined before Urborg adds its type, whichever was first",
+    "cr": "CR 613.3 (https://yawgatog.com/resources/magic-rules/#R6133): \"Within layers 2-6, apply effects from characteristic-defining abilities first (see rule 604.3), then all other effects in timestamp order (see rule 613.7). Note that dependency may alter the order in which effects are applied within a layer. (See rule 613.8.)\"",
+    "kind": "unproven",
+    "reason": "XMage and Vellum read Multiversal Passage's \"This land is the chosen type\" as a characteristic-defining ability (CR 604.3a), which applies before an older Urborg, Tomb of Yawgmoth. Forge applies it in timestamp order, so the land loses the Swamp type. No ruling says which is right."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Capitoline Triad",
+    "scenario": "The Triad's ability is not offered for a total mana value of 29",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "kind": "harmless",
+    "reason": "XMage adds up the mana values of every card in the graveyard to say whether the ability can be activated, Grizzly Bears among them, though only historic cards can be exiled for it. So it offers an activation that no payment can complete. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Saruman of Many Colors",
+    "scenario": "a countered second spell still bounds what Saruman exiles by its mana value",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "kind": "unproven",
+    "reason": "Forge offers no card once the second spell has been countered, although the ability uses that spell's last known mana value; XMage and the rules agree with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tekuthal, Inquiry Dominus",
+    "scenario": "Tekuthal's cost takes no counter from Tekuthal",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "XMage offers the ability when there is another permanent to choose, without counting its counters. The other creature here has two counters and the cost removes three."
+  },
+  {
+    "oracle": "xmage",
+    "card": "White Sun's Twilight",
+    "scenario": "generated 15: cast from hand with regeneration shields",
+    "cr": "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To destroy a permanent, move it from the battlefield to its owner's graveyard.\"",
+    "kind": "unproven",
+    "reason": "XMage leaves the opponent's two unshielded creatures on the battlefield when X is 5 and three other permanents have regeneration shields, though the spell destroys all other creatures. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin-town",
+    "scenario": "generated 12: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "The ability costs {2}{B}{R} and {T}. With one other mana short, XMage counts the land's own mana ability as paying part of the mana, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lake-town",
+    "scenario": "generated 10: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "The ability costs {2}{W}{U} and {T}. With one other mana short, XMage counts the land's own mana ability as paying part of the mana, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mammoth Bellow",
+    "scenario": "A creature that shrinks as the card leaves the graveyard doesn't pay for it",
+    "cr": "CR 601.2a (https://yawgatog.com/resources/magic-rules/#R6012a): \"To propose the casting of a spell, a player first moves that card (or that copy of a card) from where it is to the stack.\"",
+    "kind": "harmless",
+    "reason": "The card has left the graveyard by the time the harmonize cost is worked out, so Tarmogoyf has already lost the power that the card gave it and cannot pay for enough of the cost. XMage reads Tarmogoyf's power while the card is still in the graveyard and offers the cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rakish Revelers",
+    "scenario": "The land Rakish Revelers gives red mana pays for the Revelers and loses it",
+    "cr": "CR 611.2a (https://yawgatog.com/resources/magic-rules/#R6112a): \"A continuous effect generated by the resolution of a spell or ability lasts as long as stated by the spell or ability creating it (such as 'until end of turn'). If no duration is stated, it lasts until the end of the game.\"",
+    "kind": "unproven",
+    "reason": "XMage does not offer casting Rakish Revelers from exile when the land it gave \"{T}: Add {R}, {G}, or {W}\" is the only source of {R}, though it offers the cast with a Mountain in play and offers Lightning Bolt with that land's {R}. The effect lasts until the card is cast, and the ruling of 2022-04-29 says that this mana ability may be used while casting the card from exile. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rakish Revelers",
+    "scenario": "The land Rakish Revelers gives red mana has none once the Revelers are cast",
+    "cr": "CR 611.2a (https://yawgatog.com/resources/magic-rules/#R6112a): \"A continuous effect generated by the resolution of a spell or ability lasts as long as stated by the spell or ability creating it (such as 'until end of turn'). If no duration is stated, it lasts until the end of the game.\"",
+    "kind": "unproven",
+    "reason": "XMage does not offer casting Rakish Revelers from exile when the land it gave \"{T}: Add {R}, {G}, or {W}\" is the only source of {R}, though it offers the cast with a Mountain in play and offers Lightning Bolt with that land's {R}. The effect lasts until the card is cast, and the ruling of 2022-04-29 says that this mana ability may be used while casting the card from exile. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maestros Ascendancy",
+    "scenario": "Maestros Ascendancy asks for a creature to sacrifice",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "XMage lists the sorcery in the graveyard as castable while its controller has no creature to sacrifice, because its class adds the sacrifice to the cost only once the cast has begun. Forge offers no cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Radiant Grace",
+    "scenario": "Radiant Grace returns transformed and taps the enchanted opponent's entering creatures",
+    "cr": "CR 614.1d (https://yawgatog.com/resources/magic-rules/#R6141d): \"Continuous effects that read '[This permanent] enters . . .' or '[Objects] enter [the battlefield] . . .' are replacement effects.\"",
+    "kind": "unproven",
+    "reason": "XMage returns Radiant Restraints to the battlefield, but the creature that the enchanted opponent casts afterwards enters untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karn's Sylex",
+    "scenario": "Karn's Sylex stops K'rrik's life from paying for a spell",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "kind": "harmless",
+    "reason": "XMage lists Dark Ritual as castable with no black mana, although Karn's Sylex says that players can't pay life to cast spells and only K'rrik's life could pay for it. Forge does not offer the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cut of the Profits",
+    "scenario": "generated 20: cast with options 1 from hand with filter partners",
+    "cr": "CR 707.10 (https://yawgatog.com/resources/magic-rules/#R70710): \"To copy a spell, activated ability, or triggered ability means to put a copy of it onto the stack; a copy of a spell isn't cast and a copy of an activated ability isn't activated. A copy of a spell or ability copies both the characteristics of the spell or ability and all decisions made for it, including modes, targets, the value of X, and additional or alternative costs. (See rule 601, 'Casting Spells.') Choices that are normally made on resolution are not copied. If an effect of the copy refers to objects used to pay its costs, it uses the objects used to pay the costs of the original spell or ability. A copy of a spell is owned by the player under whose control it was put on the stack. A copy of a spell or ability is controlled by the player under whose control it was put on the stack. A copy of a spell is itself a spell, even though it has no spell card associated with it. A copy of an ability is itself an ability.\"",
+    "kind": "unproven",
+    "reason": "Forge's casualty copy does not keep the value of X announced for the original spell, so the copy draws no cards and loses no life. The card's 2022-04-29 ruling says X is the same for the spell and its copy."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Volshe Tideturner",
+    "scenario": "a creature spell that only Volshe Tideturner's mana can pay for is kicked",
+    "cr": "CR 702.33d (https://yawgatog.com/resources/magic-rules/#R70233d): \"If a spell's controller declares the intention to pay any of that spell's kicker costs, that spell has been 'kicked.' If a spell has two kicker costs or has multikicker, it may be kicked multiple times. See rule 601.2b.\"",
+    "kind": "unproven",
+    "reason": "XMage does not list Enclave Elite as castable: it counts the restricted mana only for a spell that is already kicked. Nobody has shown whether a person could still cast it and then kick it."
+  }
+]

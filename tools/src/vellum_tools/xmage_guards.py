@@ -452,7 +452,7 @@ def refuse_repeated_phase(trace: Sequence[Position]) -> None:
 
 def is_random(exporter: Exporter) -> bool:
     """Whether the scenario is one of the random ones. A known difference in a scenario of a
-    card is an entry of data/oracle-divergences.json that names it. A seed draws other cards
+    card is an entry of data/oracle-divergences.json or data/oracle-unconfirmed.json that names it. A seed draws other cards
     once cards are added, so no entry can name a random scenario, which is refused instead.
     """
     return exporter.export.card == "Generated"

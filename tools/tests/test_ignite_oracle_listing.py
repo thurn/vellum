@@ -93,6 +93,7 @@ class Fake:
         self.found: list[dict[str, object]] = []
         for name, text in {
             "data/oracle-divergences.json": "[]",
+            "data/oracle-unconfirmed.json": "[]",
             "data/oracle-exporter-gaps.json": "[]",
             "ignite/checks/oracle.toml": f'[family.oracle]\ndigest_inputs = ["{MODULE}"]\n',
             MODULE: "# an exporter\n",

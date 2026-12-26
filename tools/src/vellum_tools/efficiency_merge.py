@@ -1,7 +1,7 @@
 """The git merge driver for JSON data files that concurrent changes add entries to.
 
-`data/efficiency-changes.json` and the two oracle lists (`data/oracle-exporter-gaps.json`,
-`data/oracle-divergences.json`) are arrays, and `data/card-text-allowlist.json` and
+`data/efficiency-changes.json` and the three oracle lists (`data/oracle-exporter-gaps.json`,
+`data/oracle-divergences.json`, `data/oracle-unconfirmed.json`) are arrays, and `data/card-text-allowlist.json` and
 `data/rulings-ledger.json` are objects keyed by card name. Two changes in flight that each add an entry at the end conflict in git's
 text merge even though the additions are independent, and a landing that conflicts has to be
 rebased by hand and run its whole gate again. On 2026-11-19 three of about twenty Ignite

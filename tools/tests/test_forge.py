@@ -1586,7 +1586,8 @@ def test_summary_applies_the_allowlist() -> None:
 
 
 def test_the_allowlist_parses() -> None:
-    oracle_summary.divergences(paths.REPO / "data" / "oracle-divergences.json", "forge")
+    for name in ("oracle-divergences.json", "oracle-unconfirmed.json"):
+        oracle_summary.divergences(paths.REPO / "data" / name, "forge")
 
 
 # A made-up card's description, as the dump gives it, with each kind of ability the rules read.

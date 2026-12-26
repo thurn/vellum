@@ -24,6 +24,7 @@ from vellum_tools.ignite import oracle_seeds
 def repo_with_lists(root: Path, divergences: list[dict[str, str]]) -> Path:
     (root / "data").mkdir()
     (root / "data" / "oracle-divergences.json").write_text(json.dumps(divergences))
+    (root / "data" / "oracle-unconfirmed.json").write_text("[]")
     (root / "data" / "oracle-exporter-gaps.json").write_text("[]")
     return root
 

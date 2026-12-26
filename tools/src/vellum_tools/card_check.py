@@ -13,7 +13,8 @@ stops the rest:
 4. `generated`: mutation coverage from generated scenarios alone. A file with no
    scenarios of its own must have generated scenarios that kill every mutant.
 5. `oracles`: the same scenarios in XMage and Forge, `vl oracle <name> --no-sim`, which holds
-   the oracle lock and applies data/oracle-divergences.json and data/oracle-exporter-gaps.json.
+   the oracle lock and applies data/oracle-divergences.json, data/oracle-unconfirmed.json and
+   data/oracle-exporter-gaps.json.
    A card without scenarios of its own must have a generated scenario that passes in at
    least one oracle. `--no-oracles` skips the oracle step for a fast loop.
 6. `render`: the rules text the card's definition renders to against its Oracle text in the

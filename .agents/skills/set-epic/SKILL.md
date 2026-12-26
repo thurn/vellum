@@ -302,8 +302,9 @@ wreck the game, such as paying life to death.
 > show at `--mark`. When one of them fails, decide which side is wrong:
 >
 > - The definition is wrong: fix it.
-> - The oracle plays the card against its text or a ruling: add an entry to
->   `data/oracle-divergences.json` that quotes the rule.
+> - The oracle plays the card against its text or a ruling: record it with
+>   `just card diverge`, with `--code` naming the oracle's code at fault once you
+>   have read it, or `--unconfirmed` (the `card-writing` skill says which).
 > - Our script cannot drive the oracle, such as a choice it never answers or a
 >   command it does not find: add an entry to `data/oracle-exporter-gaps.json`
 >   that names the oracle, the card, the scenario and the gap. The card stays in

@@ -1,24 +1,41 @@
-"""`card diverge`: record that one oracle, XMage or Forge, is wrong about a card's scenario.
+"""`card diverge`: record that Vellum and one oracle, XMage or Forge, disagree about a scenario.
 
-A card that is right can still fail in an oracle: XMage's Spellseeker must find a card although
-CR 701.23b lets the player find none. An entry in data/oracle-divergences.json lets that failure
-pass, which also makes it the easiest way to hide a wrong definition. So a card writer never edits
-the file. `card diverge <card> <scenario> <xmage|forge> --cr <rule> --reason <text>` plays the
-card's scenarios in both oracles and writes the entry only when:
+A card that is right can still fail in an oracle, and an entry in one of two files lets that
+failure pass:
+
+- data/oracle-divergences.json holds only unambiguous rules bugs of the oracle: its own engine or
+  card definition makes a game between people go differently from what the Comprehensive Rules or
+  a ruling say. Each entry names the `code` at fault, so a reader can check the claim. Our
+  harness, an AI that chooses or pays, and XMage's test player are never such code.
+- data/oracle-unconfirmed.json holds the other disagreements where the other oracle agrees with
+  Vellum, each with a `kind`: `harmless` (the game ends up the same, as when the oracle only
+  lists as playable something that can't be paid for or completed) or `unproven` (nobody has found the code at fault, or
+  the rules leave room for the oracle's reading).
+
+A failure that our script, the harness or an AI causes, or an extra question whose answer changes
+nothing, is in neither: it is a gap in data/oracle-exporter-gaps.json.
+
+An entry is also the easiest way to hide a wrong definition, so a card writer never edits the
+files. `card diverge <card> <scenario> <xmage|forge> --cr <rule> --reason <text>` with `--code
+<path>#<member>` or `--unconfirmed <kind>` plays the card's scenarios in both oracles and writes
+the entry only when:
 
 - the named oracle fails that scenario;
 - the other oracle plays it and passes, so two engines of three (Vellum, the other oracle) agree
   and the named one is the odd one out;
 - the rule exists in the release pinned in data/rules-version.json, whose text the tool quotes
-  itself.
+  itself;
+- the file that `--code` names exists in the oracle's pinned source.
 
 Otherwise it refuses and says why. When both oracles fail the scenario, or the other cannot play
-it, the definition is treated as wrong.
+it, the definition is treated as wrong. `--code` for a scenario that is unconfirmed moves its
+entry to the rules bugs.
 
-Two checks keep the file honest after that. `divergences` (a step of the `names` lane) fails an
-entry that is malformed, names no single card, scenario and oracle, or whose `cr` does not quote the rule it names. The oracle run fails (`faults`) when an entry's scenario now
-passes in its own oracle, so that a fixed XMage or Forge loses its entries, or when the other
-oracle does not pass it.
+Two checks keep the files honest after that. `divergences` (a source check) fails an entry that
+is malformed, names no single card, scenario and oracle, names code that can't be a rules bug, is
+in both files, or whose `cr` does not quote the rule it names. The oracle run fails (`faults`)
+when an entry's scenario now passes in its own oracle, so that a fixed XMage or Forge loses its
+entries, or when the other oracle does not pass it.
 """
 
 from __future__ import annotations
@@ -37,7 +54,19 @@ Json = card_store.Json
 
 ORACLES = ("xmage", "forge")
 DIVERGENCES: Path = paths.REPO / "data" / "oracle-divergences.json"
+UNCONFIRMED: Path = paths.REPO / "data" / "oracle-unconfirmed.json"
 FIELDS = {"oracle", "card", "scenario", "cr", "reason"}
+KINDS = ("harmless", "unproven")
+# Where each oracle keeps its own rules and card definitions. Forge's AI (`forge-ai`) and XMage's
+# test player (`Mage.Tests`) are outside: they choose and pay for the script, as a person would.
+RULES_CODE: dict[str, tuple[str, ...]] = {
+    "xmage": ("Mage/src/main/java/mage/", "Mage.Sets/src/mage/"),
+    "forge": (
+        "forge-game/src/main/java/",
+        "forge-core/src/main/java/",
+        "forge-gui/res/",
+    ),
+}
 # The `cr` field: `CR 701.23b (link): "quotation"`.
 CR_FIELD: re.Pattern[str] = re.compile(
     r"^CR (?P<number>\d{1,3}(?:\.\d+[a-z]*)?) "
@@ -74,6 +103,20 @@ def rule_quotation(number: str, rules: Mapping[str, str]) -> str | None:
     return f'CR {number} ({link}): "{text}"'
 
 
+def code_problem(oracle: str, code: str) -> str | None:
+    """Why `code` can't be what is at fault in a rules bug of `oracle`, or None."""
+    path, _, member = code.partition("#")
+    if not path or not member:
+        return "`code` must read <path>#<member>, e.g. forge-gui/res/cardsfolder/f/fork.txt#A"
+    if ".." in path.split("/") or not path.startswith(RULES_CODE[oracle]):
+        return (
+            f"{path} is not {oracle}'s rules or card code ({', '.join(RULES_CODE[oracle])}):"
+            " a fault in an AI, a test player or our harness is a gap in"
+            " data/oracle-exporter-gaps.json"
+        )
+    return None
+
+
 def judge(
     report: Mapping[str, object],
     card_name: str,
@@ -82,9 +125,13 @@ def judge(
     number: str,
     reason: str,
     rules: Mapping[str, str],
+    evidence: Mapping[str, str],
+    unconfirmed: bool = False,
 ) -> dict[str, str]:
     """The entry for `oracle` failing `scenario` of `card_name`, or `Refused` saying why not,
-    from an oracle report (`oracle.json`) of the card's scenarios."""
+    from an oracle report (`oracle.json`) of the card's scenarios. `evidence` is the entry's
+    `code` or its `kind`. `unconfirmed` says that the scenario is listed as unconfirmed, so
+    that its allowed failure may become a rules bug."""
     if oracle not in ORACLES:
         raise Refused(f"the oracle is xmage or forge, not {oracle!r}")
     if not reason.strip():
@@ -98,6 +145,8 @@ def judge(
     named = statuses(report, oracle).get(key)
     if named is None:
         raise Refused(f"{oracle} did not play {key!r}")
+    if named == "allowlisted" and unconfirmed and "code" in evidence:
+        named = "fail"
     if named == "allowlisted":
         raise Refused(f"{oracle} already has an entry for {key!r}")
     if named != "fail":
@@ -124,20 +173,27 @@ def judge(
         "card": card_name,
         "scenario": scenario,
         "cr": cr,
+        **evidence,
         "reason": reason.strip(),
     }
 
 
-def problems(entries: object, rules: Mapping[str, str]) -> list[str]:
-    """What is wrong with the entries of the divergences file, one line each."""
+def problems(
+    entries: object, rules: Mapping[str, str], evidence: str = "code"
+) -> list[str]:
+    """What is wrong with the entries of the rules bugs, or with `evidence` of `kind` those of
+    the unconfirmed disagreements, one line each."""
+    fields_needed = FIELDS | {evidence}
     if not isinstance(entries, list):
         return ["the file is not a list of entries"]
     found: list[str] = []
     seen: set[tuple[str, str, str]] = set()
     for index, entry in enumerate(entries):
         where = f"entry {index + 1}"
-        if not isinstance(entry, dict) or set(entry) != FIELDS:
-            found.append(f"{where}: must have exactly the fields {sorted(FIELDS)}")
+        if not isinstance(entry, dict) or set(entry) != fields_needed:
+            found.append(
+                f"{where}: must have exactly the fields {sorted(fields_needed)}"
+            )
             continue
         fields = entry
         if not all(isinstance(v, str) and v.strip() for v in fields.values()):
@@ -147,6 +203,10 @@ def problems(entries: object, rules: Mapping[str, str]) -> list[str]:
         where = f"{text['card']} / {text['scenario']} ({text['oracle']})"
         if text["oracle"] not in ORACLES:
             found.append(f"{where}: the oracle is xmage or forge")
+        elif evidence == "code" and (why := code_problem(text["oracle"], text["code"])):
+            found.append(f"{where}: {why}")
+        if evidence == "kind" and text["kind"] not in KINDS:
+            found.append(f"{where}: the kind is one of {', '.join(KINDS)}")
         if "*" in text["card"] or "*" in text["scenario"]:
             found.append(f"{where}: no wildcard; name one card and one scenario")
         key = (text["oracle"], text["card"], text["scenario"])
@@ -169,6 +229,26 @@ def problems(entries: object, rules: Mapping[str, str]) -> list[str]:
             if not all(s in rules[anchor] for s in citations.segments(quote)):
                 found.append(f"{where}: the quotation is not CR {number}'s text")
     return found
+
+
+def all_problems(
+    bugs: object, unconfirmed: object, rules: Mapping[str, str]
+) -> list[str]:
+    """What is wrong with the entries of both files, one line each."""
+    found = problems(bugs, rules) + problems(unconfirmed, rules, "kind")
+    if found:
+        return found
+    both = {scenario_key(e) for e in cast(list[dict[str, str]], bugs)} & {
+        scenario_key(e) for e in cast(list[dict[str, str]], unconfirmed)
+    }
+    return [
+        f"{card} / {scenario} ({oracle}): in both files"
+        for card, scenario, oracle in sorted(both)
+    ]
+
+
+def scenario_key(entry: Mapping[str, str]) -> tuple[str, str, str]:
+    return entry["card"], entry["scenario"], entry["oracle"]
 
 
 def faults(results: Mapping[str, object]) -> list[str]:
@@ -207,7 +287,11 @@ def step(*args: str) -> int:
     if rules is None:
         print(f"divergences: skipped: {missing}")
         return 0
-    found = problems(json.loads(DIVERGENCES.read_text(encoding="utf-8")), rules)
+    found = all_problems(
+        json.loads(DIVERGENCES.read_text(encoding="utf-8")),
+        json.loads(UNCONFIRMED.read_text(encoding="utf-8")),
+        rules,
+    )
     for line in found:
         print(f"divergences: {line}")
     return 1 if found else 0
@@ -251,17 +335,26 @@ def remove_stale(
     key = f"{name} / {scenario}"
     if statuses(report, oracle).get(key) != "pass":
         raise Refused(f"{oracle} has not passed {key!r}")
-    entries = cast(list[dict[str, str]], json.loads(path.read_text(encoding="utf-8")))
-    kept = [
-        e
-        for e in entries
-        if (e["card"], e["scenario"], e["oracle"]) != (name, scenario, oracle)
-    ]
-    if len(kept) != len(entries) - 1:
+    if not take(path, (name, scenario, oracle)):
         raise Refused(f"expected one divergence for {key!r}")
+
+
+def lists(path: Path, key: tuple[str, str, str]) -> bool:
+    """Whether the file at `path` has an entry for `key`, as `scenario_key` gives it."""
+    entries = cast(list[dict[str, str]], json.loads(path.read_text(encoding="utf-8")))
+    return any(scenario_key(e) == key for e in entries)
+
+
+def take(path: Path, key: tuple[str, str, str]) -> bool:
+    """Removes the entry for `key` from the file at `path`; whether there was exactly one."""
+    entries = cast(list[dict[str, str]], json.loads(path.read_text(encoding="utf-8")))
+    kept = [e for e in entries if scenario_key(e) != key]
+    if len(kept) != len(entries) - 1:
+        return False
     path.write_text(
         json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    return True
 
 
 def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
@@ -281,7 +374,9 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             print(f"card diverge: refused: {report}", file=sys.stderr)
             return 1
         try:
-            remove_stale(DIVERGENCES, report, name, args.scenario, args.oracle)
+            key = (name, args.scenario, args.oracle)
+            path = UNCONFIRMED if lists(UNCONFIRMED, key) else DIVERGENCES
+            remove_stale(path, report, name, args.scenario, args.oracle)
         except Refused as e:
             print(f"card diverge: refused: {e}", file=sys.stderr)
             return 1
@@ -295,6 +390,26 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             file=sys.stderr,
         )
         return 1
+    if bool(args.code) == bool(args.unconfirmed):
+        print(
+            "card diverge: give --code <path>#<member> for a rules bug whose code you have read,"
+            f" or --unconfirmed {'|'.join(KINDS)}. A failure of our script, the harness or an AI,"
+            " or a question whose answer changes nothing, is a gap in"
+            " data/oracle-exporter-gaps.json instead",
+            file=sys.stderr,
+        )
+        return 1
+    if args.code:
+        why = code_problem(args.oracle, args.code)
+        source = (
+            paths.cache_root() / "oracles" / args.oracle / args.code.partition("#")[0]
+        )
+        if why is None and not source.is_file():
+            why = f"{source} does not exist"
+        if why is not None:
+            print(f"card diverge: refused: {why}", file=sys.stderr)
+            return 1
+    evidence = {"code": args.code} if args.code else {"kind": args.unconfirmed}
     version = citations.pinned(paths.REPO)
     rules, missing = citations.step_rules(version, True)
     if rules is None:
@@ -305,15 +420,30 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         print(f"card diverge: refused: {report}", file=sys.stderr)
         return 1
     try:
+        front = name.split(" // ")[0]
+        listed = any(
+            lists(UNCONFIRMED, (n, args.scenario, args.oracle)) for n in {name, front}
+        )
         entry = judge(
-            report, name, args.scenario, args.oracle, args.cr, args.reason, rules
+            report,
+            name,
+            args.scenario,
+            args.oracle,
+            args.cr,
+            args.reason,
+            rules,
+            evidence,
+            listed,
         )
     except Refused as e:
         print(f"card diverge: refused: {e}", file=sys.stderr)
         return 1
-    write(DIVERGENCES, entry)
+    if args.code:
+        take(UNCONFIRMED, scenario_key(entry))
+    write(DIVERGENCES if args.code else UNCONFIRMED, entry)
+    what = "rules bug" if args.code else "unconfirmed disagreement"
     print(
-        f"card diverge: recorded {args.oracle}'s fault in {args.scenario!r} of {name}"
+        f"card diverge: recorded {args.oracle}'s {what} in {args.scenario!r} of {name}"
     )
     return 0
 
@@ -321,13 +451,23 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = commands.add_parser(
         "diverge",
-        help="record that XMage or Forge is wrong about a scenario, when the other agrees",
+        help="record that XMage or Forge disagrees about a scenario, when the other agrees",
     )
     p.add_argument("name", help="the card's name or slug")
     p.add_argument("scenario", help="the scenario's name, as `card check` prints it")
-    p.add_argument("oracle", choices=ORACLES, help="the oracle that is wrong")
+    p.add_argument("oracle", choices=ORACLES, help="the oracle that disagrees")
     p.add_argument("--cr", help="the rule that says so, e.g. 701.23b")
     p.add_argument("--reason", help="what that oracle does instead")
+    p.add_argument(
+        "--code",
+        help="for a rules bug: the oracle's code at fault, <path in its source>#<member>",
+    )
+    p.add_argument(
+        "--unconfirmed",
+        choices=KINDS,
+        help="for any other disagreement: the game ends up the same,"
+        " or its cause or the rule is not certain",
+    )
     p.add_argument(
         "--remove", action="store_true", help="remove an entry after that oracle passes"
     )
