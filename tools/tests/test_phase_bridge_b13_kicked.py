@@ -123,6 +123,9 @@ def test_mana_spent_to_cast() -> None:
         "Ability::spell().target(&TargetSpec::player()).effect(&Effect::Discard "
         "{ player: target_player(), count: Amount::ColorsSpent })"
     )
+    marut = entry_of("Marut")
+    node = first(marut, "triggers")
+    node["condition"]["lhs"]["qty"]["metric"]["type"] = "NoSuchKind"
     with pytest.raises(Unsupported) as refused:
-        trigger("Marut")
-    assert refused.value.node_kind == "qty:ManaSpentToCast.metric:SelfObject:FromSource"
+        phase_draft.triggers.read(node, build_of(marut))
+    assert refused.value.node_kind == "qty:ManaSpentToCast.metric:SelfObject:NoSuchKind"
