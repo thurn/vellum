@@ -493,16 +493,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 // XMage offers more: stop there.
                 return false;
             }
+            // Crew and saddle targets declare min 0, so a leftover optional skip must not fire
+            // before enough power has been selected.
             return withOptional(
                     name -> name.equals(CHOICE_SKIP) && target.getMinNumberOfTargets() == 0
+                            && (!isCrewOrSaddle(target) || crewed(target, game))
                             || selectable(name, outcome, target, source, game, null),
                     () -> super.choose(outcome, target, source, game, options));
         }
 
-        private static boolean crewed(Target target, Game game) {
+        private static boolean isCrewOrSaddle(Target target) {
             String cost = target.getClass().getName();
-            if (!cost.startsWith("mage.abilities.keyword.CrewCost")
-                    && !cost.startsWith("mage.abilities.keyword.SaddleCost")) {
+            return cost.startsWith("mage.abilities.keyword.CrewCost")
+                    || cost.startsWith("mage.abilities.keyword.SaddleCost");
+        }
+
+        private static boolean crewed(Target target, Game game) {
+            if (!isCrewOrSaddle(target)) {
                 return false;
             }
             Matcher power = CREW_POWER.matcher(target.getMessage(game));

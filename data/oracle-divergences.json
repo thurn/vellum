@@ -6316,5 +6316,28 @@
       "\"A creature with exploit 'exploits a creature' when the controller of ",
       "the exploit ability sacrifices a creature as that ability resolves.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aragorn, Company Leader",
+    "scenario": [
+      "Aragorn triggers once for the kinds of counters one instruction puts"
+    ],
+    "reason": [
+      "XMage's Gift of the Viper puts each counter in a separate effect and ",
+      "Aragorn triggers once for each kind of counter put on it, so XMage ",
+      "asks for another target instead of triggering once and giving the ",
+      "target one counter of each of those kinds."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AragornCompanyLeader.java",
+      "#AragornCompanyLeaderTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
   }
 ]
