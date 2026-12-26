@@ -43,20 +43,21 @@ pub mod scenarios {
 
     const CHANDRA: &str = Card::ChandraNovicePyromancer;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Chandra's Regulator pays {1} to copy a loyalty ability of Chandra",
-    )
-    .interaction(&[CHANDRA])
-    .battlefield(P0, &[Card::ChandrasRegulator, CHANDRA, Card::Mountain])
-    .actions(&[
-        ME.activates(CHANDRA, 2),
-        ME.targets_player(THEM),
-        stack(2),
-        Resolve,
-        ME.yes(),
-        ME.targets_player(THEM),
-        Resolve,
-        Resolve,
-        THEM.life(16),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Chandra's Regulator pays {1} to copy a loyalty ability of Chandra")
+                .interaction(&[CHANDRA])
+                .battlefield(P0, &[Card::ChandrasRegulator, CHANDRA, Card::Mountain])
+                .actions(&[
+                    ME.activates(CHANDRA, 2),
+                    ME.targets_player(THEM),
+                    stack(2),
+                    Resolve,
+                    ME.yes(),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    Resolve,
+                    THEM.life(16),
+                ]),
+        ];
 }
