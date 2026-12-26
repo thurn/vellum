@@ -72,7 +72,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging, or
-/// tapping or sacrificing N permanents, each with no mana, exiling N cards from the payer's
+/// tapping or sacrificing N permanents, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, discarding N cards with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
 /// ([`Cost::sacrifice_or_mana`]).
@@ -120,9 +120,18 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                 },
             ),
         ] if cost.mana.x == 0 => Ok(()),
-        // A discard alone is `may(player, discard(..))`.
+        // "You may pay {1} and sacrifice an artifact" or "... and discard a card".
         [
             CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1),
+                    ..
+                },
+            )
+            // A discard alone is `may(player, discard(..))`.
+            | CostPart::Chosen(
                 CostAction::Discard,
                 Chosen {
                     zone: Zone::Hand,

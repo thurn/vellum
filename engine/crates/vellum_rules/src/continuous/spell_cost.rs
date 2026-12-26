@@ -172,6 +172,7 @@ impl<L: Layout> SpellCosts<L> {
                 }
                 // Other dynamic amounts still need the permanent that makes the rule.
                 if matches!(spells, Filter::Any)
+                    && !change.counts_targets()
                     && !matches!(
                         change,
                         SpellCost::LessBy(_)
@@ -303,6 +304,9 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::LessManaForEach(_) => {
                         count_of(s, t, *source, s.derived(*source).controller, player, change)?
                     }
+                    SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
+                        changes::different_targets(chosen(s, spell))
+                    }
                     SpellCost::More(_)
                     | SpellCost::Less(_)
                     | SpellCost::AtLeast(_)
@@ -324,12 +328,14 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessBy(_)
         | SpellCost::NextLessBy(_)
         | SpellCost::LessMana(_)
-        | SpellCost::LessManaForEach(_) => !before && after,
+        | SpellCost::LessManaForEach(_)
+        | SpellCost::LessPerTarget(_) => !before && after,
         SpellCost::More(_)
         | SpellCost::MoreBy(_)
         | SpellCost::AtLeast(_)
         | SpellCost::PerExtraTarget(_)
-        | SpellCost::Life(_) => before && !after,
+        | SpellCost::Life(_)
+        | SpellCost::MorePerTarget(_) => before && !after,
     }
 }
 
@@ -536,7 +542,9 @@ fn count_of<L: Layout>(
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
         | SpellCost::PerExtraTarget(_)
-        | SpellCost::Life(_) => Ok(0),
+        | SpellCost::Life(_)
+        | SpellCost::LessPerTarget(_)
+        | SpellCost::MorePerTarget(_) => Ok(0),
     }
 }
 
@@ -670,7 +678,11 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 })
                 && cost_rule_holds(s, t, slot, id, lost)
             {
-                let by = count_of(s, t, slot, d.controller, player, change)?;
+                let by = if change.counts_targets() {
+                    changes::different_targets(chosen(s, spell))
+                } else {
+                    count_of(s, t, slot, d.controller, player, change)?
+                };
                 changes.add(change, by);
             }
         }

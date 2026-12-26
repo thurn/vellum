@@ -37,6 +37,7 @@ pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence
 mod forage;
 pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
+mod sacrificing;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
@@ -93,8 +94,11 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
-        [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
+        [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] if cost.mana.is_zero() => {
             return may_sacrifice(run, player, chosen);
+        }
+        [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
+            return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen);
         }
         [CostPart::Chosen(action @ (CostAction::Exile | CostAction::Discard), ref chosen)] => {
             return may_pay_with_cards(run, player, cost.mana, (action, chosen));

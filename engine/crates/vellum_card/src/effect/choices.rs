@@ -92,6 +92,14 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     PutOrRemoveCounter { on: Objects, kind: CounterKind },
+    /// "For each kind of counter on [permanent], put another counter of that kind on it or
+    /// remove one from it": [`ChoiceEffect::PutOrRemoveCounter`]'s choice once for each kind
+    /// the one permanent `on` names has as this applies, each chosen apart ([CR 608.2d],
+    /// [CR 122.1]). Dramatist's Puppet.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    AdjustEachCounterKind { on: Objects },
     /// "Separate all [permanents `among` accepts] [`whose`] controls into two piles", and the
     /// choice of one: `separator` puts each into one of the piles, either of which may be empty
     /// (see CR 700.3a and CR 700.3d), and `chooser` chooses a pile. Either one is the player whose

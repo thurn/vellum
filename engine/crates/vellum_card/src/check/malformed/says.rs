@@ -238,7 +238,7 @@ impl Malformed {
                 "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`"
             }
             Malformed::TriggeredOn => {
-                "`Objects::TriggeredOn` and `Amount::TimesResolvedThisTurn` need a triggered ability, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
+                "`Objects::TriggeredOn` and a triggered ability, `Amount::TimesResolvedThisTurn` a triggered or activated one, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
             }
             Malformed::Chosen => {
                 "`Effect::Choose` must pick exactly one object (a pick prompt with `most` 1), and a hidden pick, which may take up to `most` cards, must be optional and among the cards of a hand or library (`Objects::InZoneOf`)"

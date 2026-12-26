@@ -270,7 +270,8 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The permanent `objects` named, once it has left the battlefield, as a source of damage
     /// reads it ([CR 608.2h]): "the effect uses the object's last known information." Only
-    /// what the ability triggered on and what its source was attached to are kept.
+    /// what the ability triggered on, what granted it and what its source was attached to are
+    /// kept.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -282,7 +283,7 @@ impl<L: Layout> Scene<'_, L> {
         self.subject.info.object.filter(|&object| {
             matches!(
                 objects,
-                Objects::TriggeredOn | Objects::TriggeringSpellTarget
+                Objects::TriggeredOn | Objects::TriggeringSpellTarget | Objects::Granter
             ) && !self.s.is_current(object)
         })
     }

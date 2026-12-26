@@ -131,7 +131,9 @@ pub enum Objects {
     /// first ability's source by name, the name refers only to the specific object which is
     /// that first ability's source." Trusty Boomerang's "Return Trusty Boomerang to its
     /// owner's hand". Kept as the ability is activated, and nothing once that permanent has
-    /// left the battlefield or where no permanent granted the ability.
+    /// left the battlefield or where no permanent granted the ability, except as a source of
+    /// damage, which is then read as that permanent last existed
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
     ///
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     Granter,

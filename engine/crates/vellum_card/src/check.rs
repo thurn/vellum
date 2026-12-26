@@ -62,6 +62,7 @@ mod rooms;
 mod siege;
 mod snow;
 mod sources;
+mod spell_costs;
 mod suspend;
 mod target_amounts;
 mod targets_filter;

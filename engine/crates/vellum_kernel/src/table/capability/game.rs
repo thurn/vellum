@@ -49,7 +49,8 @@ pub(in crate::table) fn target_prices(changes: &RuleChanges) -> Capabilities {
     let priced = changes.of_kind(RuleKind::SpellCost).iter().any(|id| {
         matches!(
             changes.get(id).what,
-            Governed::SpellCosts { spells, .. } if spells.reads_spell_targets()
+            Governed::SpellCosts { spells, change, .. }
+                if spells.reads_spell_targets() || change.counts_targets()
         )
     });
     Capabilities::when(priced, Capability::PricesByTargets)

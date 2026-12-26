@@ -89,6 +89,15 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        // The kinds are read from one permanent, so only its choice can differ.
+        ChoiceEffect::AdjustEachCounterKind { on } => {
+            for (name, on) in objects(on) {
+                let changed = Effect::Choice(ChoiceEffect::AdjustEachCounterKind { on });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         // Each half of the choice made without asking.
         ChoiceEffect::PutOrRemoveCounter { on, kind } => {
             let count = Amount::Fixed(1);

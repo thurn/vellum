@@ -92,6 +92,26 @@ pub enum SpellCost {
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     Life(u8),
+    /// "Spells you cast cost {N} less to cast for each target.": a reduction of N generic mana
+    /// for each different object or player the spell targets, however many times it names each.
+    /// Its targets are chosen before the total cost is determined ([CR 601.2f]). Hinata,
+    /// Dawn-Crowned.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessPerTarget(u8),
+    /// [`SpellCost::LessPerTarget`] as an increase: "Spells your opponents cast cost {1} more
+    /// to cast for each target."
+    MorePerTarget(u8),
+}
+
+impl SpellCost {
+    /// Whether the change depends on how many targets the spell has.
+    pub const fn counts_targets(self) -> bool {
+        matches!(
+            self,
+            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_)
+        )
+    }
 }
 
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast

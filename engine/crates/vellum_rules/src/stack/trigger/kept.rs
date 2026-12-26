@@ -31,7 +31,7 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ReadsTriggeringController) {
         keep_triggering_objects(s, t, leaving.clone())?;
     }
-    if t.can(Capability::ReadsPaid) {
+    if t.can_either(Capability::ReadsPaid, Capability::ReadsGranter) {
         keep_paid_objects(s, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {

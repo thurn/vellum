@@ -10,6 +10,7 @@ use crate::filter::Filter;
 
 impl Ctx {
     /// Renders a cost change with the affected spells as the subject.
+    #[allow(clippy::too_many_lines, reason = "one arm per cost change")]
     pub(super) fn spell_cost_change(
         &mut self,
         spells: Filter,
@@ -114,6 +115,12 @@ impl Ctx {
             }
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
             SpellCost::Life(n) => format!("{plural} cost an additional {n} life to cast"),
+            SpellCost::LessPerTarget(n) => {
+                format!("{plural} cost {{{n}}} less to cast for each target")
+            }
+            SpellCost::MorePerTarget(n) => {
+                format!("{plural} cost {{{n}}} more to cast for each target")
+            }
         }
     }
 
@@ -222,6 +229,9 @@ impl Ctx {
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
             SpellCost::Life(n) => format!("{one} an additional {n} life to cast"),
+            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
+                unreachable!("the load check keeps it off the stack and off unlock costs")
+            }
         }
     }
 
@@ -428,6 +438,9 @@ impl Ctx {
                 super::super::words::mana_text(*cost)
             ),
             SpellCost::Life(n) => format!("this spell costs an additional {n} life to cast"),
+            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
+                unreachable!("the load check keeps it off the stack and off unlock costs")
+            }
         }
     }
 

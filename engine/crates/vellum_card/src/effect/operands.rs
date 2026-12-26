@@ -542,7 +542,10 @@ impl Effect {
             Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }
-            Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
+            Effect::Choice(
+                crate::ChoiceEffect::PutOrRemoveCounter { on, .. }
+                | crate::ChoiceEffect::AdjustEachCounterKind { on },
+            ) => {
                 Operands::of_objects(on)
             }
             Effect::Choice(crate::ChoiceEffect::SeparatePermanents {

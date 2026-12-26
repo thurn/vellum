@@ -202,6 +202,9 @@ impl Scope<'_> {
                 Err(Malformed::Strive)
             };
         }
+        if !self.per_target_checked(rule.what) {
+            return Err(Malformed::Rules);
+        }
         if !self.target_life_checked(rule.what) {
             return Err(Malformed::TargetLife);
         }
@@ -244,22 +247,6 @@ impl Scope<'_> {
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
                     | Governed::PlayFromExileOnceEachTurn { .. }
             ) && !matches!(self.ability.kind(), crate::AbilityKind::Static))
-    }
-
-    /// Whether a cost of life for what a spell targets ([`SpellCost::Life`]) is some life, said by
-    /// a static ability of spells that have a target. True of any other change.
-    const fn target_life_checked(self, what: Governed) -> bool {
-        let Governed::SpellCosts {
-            spells,
-            change: SpellCost::Life(life),
-            ..
-        } = what
-        else {
-            return true;
-        };
-        life > 0
-            && spells.needs_a_target()
-            && matches!(self.ability.kind(), crate::AbilityKind::Static)
     }
 
     const fn check_cast_limits(self, filter: &Filter) -> Checked {

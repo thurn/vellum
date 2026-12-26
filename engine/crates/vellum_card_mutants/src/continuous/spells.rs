@@ -119,11 +119,18 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
-        SpellCost::More(n) | SpellCost::Less(n) | SpellCost::AtLeast(n) | SpellCost::Life(n) => {
+        SpellCost::More(n)
+        | SpellCost::Less(n)
+        | SpellCost::AtLeast(n)
+        | SpellCost::Life(n)
+        | SpellCost::LessPerTarget(n)
+        | SpellCost::MorePerTarget(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
                 SpellCost::Less(_) => SpellCost::Less,
                 SpellCost::Life(_) => SpellCost::Life,
+                SpellCost::LessPerTarget(_) => SpellCost::LessPerTarget,
+                SpellCost::MorePerTarget(_) => SpellCost::MorePerTarget,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)

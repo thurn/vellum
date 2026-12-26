@@ -671,6 +671,7 @@ prompt-may-sacrifice =
             [one] Sacrifice { $count } permanent?
            *[other] Sacrifice { $count } permanents?
         }
+    .pay = Pay { $cost } and sacrifice a permanent?
 
 # Composed: a card looked at that may go onto the battlefield instead of into the hand, over
 # Decline and Take Action. `$card` is the card.

@@ -80,6 +80,13 @@ impl Ctx {
                 let counter = with_article(&format!("{} counter", kind.name()));
                 format!("put {counter} on {on} or remove one from it")
             }
+            &ChoiceEffect::AdjustEachCounterKind { on } => {
+                let on = self.objects(on);
+                format!(
+                    "for each kind of counter on {on}, put another counter of that kind on it \
+                     or remove one from it"
+                )
+            }
             ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
                 "choose land or nonland. An opponent guesses whether the top card of your \
                  library is the chosen kind. Reveal that card"

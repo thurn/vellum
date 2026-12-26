@@ -270,7 +270,9 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             return Ok(true);
         }
         let spec = self.needs[at].ix.index();
-        let counted = self.needs[at + 1..].iter().any(|need| need.avoids(spec));
+        // A cost for each target depends on every one chosen too.
+        let counted = self.prices.counts_targets()
+            || self.needs[at + 1..].iter().any(|need| need.avoids(spec));
         for (i, group) in groups.iter().enumerate() {
             let sizes = groups[i..].iter().map(|group| group.size);
             if left == 0 || sizes.fold(spare, u64::saturating_add) < left {

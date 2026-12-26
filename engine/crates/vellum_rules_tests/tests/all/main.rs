@@ -378,6 +378,7 @@ mod tallies;
 mod tap_triggers;
 mod tapped_for_mana;
 mod tapped_source;
+mod target_costs;
 mod target_life;
 mod targets_filter;
 mod that_player;

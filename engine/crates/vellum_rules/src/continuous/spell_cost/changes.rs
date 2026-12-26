@@ -6,6 +6,9 @@
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{ManaCost, SpellCost};
 
+use crate::layout::Layout;
+use crate::state::Target;
+
 /// What the rule changes found so far do to the total cost of one spell.
 #[derive(Clone, Copy, Default)]
 pub(super) struct CostChanges {
@@ -52,6 +55,9 @@ impl CostChanges {
             // changes (`casting::strive`), so it counts 0 here.
             // Life is no part of the mana ([`super::Raise::life`]).
             SpellCost::PerExtraTarget(_) | SpellCost::Life(_) => {}
+            // `by` is the number of targets.
+            SpellCost::LessPerTarget(n) => self.less += u64::from(n) * u64::from(by),
+            SpellCost::MorePerTarget(n) => self.more += u64::from(n) * u64::from(by),
         }
     }
 
@@ -276,4 +282,22 @@ mod tests {
         let cost = changes.apply(mana("{2}{W}").map_generic(u64::from));
         assert_eq!(cost, mana("{1}").map_generic(u64::from));
     }
+}
+
+/// How many different objects and players `targets` name, each counted once however many
+/// instances of "target" name it. One instance names like tokens of one stack as one place more
+/// than once, and those are different tokens.
+#[cold]
+#[inline(never)]
+pub(super) fn different_targets<L: Layout>(targets: &[Target<L>]) -> u32 {
+    // Which of its instance's choices of that place the target at `i` is.
+    let nth = |i: usize| {
+        let same = |earlier: &&Target<L>| {
+            earlier.same_choice(targets[i]) && earlier.spec() == targets[i].spec()
+        };
+        targets[..i].iter().filter(same).count()
+    };
+    let first =
+        |&i: &usize| !(0..i).any(|j| targets[j].same_choice(targets[i]) && nth(j) == nth(i));
+    u32::try_from((0..targets.len()).filter(first).count()).unwrap_or(u32::MAX)
 }

@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   splice ability as exercised, not the spell ability whose text the spell gains.
   Both are now marked. Guard: Evermind's own card check, since a card with no
   mana cost can only be exercised by splicing it.
+
 - A stack of tokens with two party types counted as one creature in its
   controller's party, so two Cleric Wizard tokens gave a party of one instead of
   two. The count looked at each permanent once and ignored how many tokens it
@@ -19,6 +20,18 @@ was not found and fixed in the same session. Newest first.
   each creature's types, so no caller can leave it out. Guard:
   `a_stack_of_two_type_tokens_fills_two_places` in
   `engine/crates/vellum_rules_tests/tests/all/party.rs`.
+
+- While a cost for each target was being added, a target-count prompt could
+  offer a number whose total cost could not be paid: under "Spells your
+  opponents cast cost {1} more to cast for each target.", six mana offered three
+  targets for a spell that then cost seven, and no target could be picked. The
+  search for a payable choice tried at most two targets of those that cost
+  alike, which was enough while no price depended on how many there were.
+  `Completions::choose` in
+  `engine/crates/vellum_rules/src/casting/targets/completion.rs` now tries each
+  number where a price counts targets. Guard:
+  `a_tax_for_each_target_limits_the_targets_offered` in
+  `engine/crates/vellum_rules_tests/tests/all/target_costs.rs`.
 
 - A copy of a triggered ability with a target "that player controls" offered no
   new targets, for example when Strionic Resonator copied it, because the copy
