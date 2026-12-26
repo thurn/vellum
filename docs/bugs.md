@@ -25,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+
 - Three faults in trample over planeswalkers, found in review before it landed.
   A stack of ten 1/1 tokens attacking beside the trampler counted as 1 damage
   towards the planeswalker's loyalty, because a share of combat damage is what
@@ -95,6 +96,7 @@ was not found and fixed in the same session. Newest first.
   accepted the definition instead of refusing it. Guard:
   `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
   `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+
 - A creature that "gets +1/+0 for each time it has attacked this turn" kept its
   old power as it attacked for the first time, and kept the bonus into the next
   turn. The memo of its attacks was not listed as something the layers read
