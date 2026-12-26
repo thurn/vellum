@@ -33,10 +33,17 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             }
             Self::DeclareAttackers { attacker } => (6_isize, attacker).hash(state),
             // `done` is always empty in a game of two, whose hash is therefore unchanged.
-            Self::DeclareBlockers { blocker, done } => {
+            Self::DeclareBlockers {
+                blocker,
+                done,
+                most,
+            } => {
                 (7_isize, blocker).hash(state);
                 if !done.is_empty() {
                     done.hash(state);
+                }
+                if *most != u8::MAX {
+                    (38_isize, most).hash(state);
                 }
             }
             Self::CombatDamage {
@@ -137,6 +144,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 slot,
                 remaining,
             } => (36_isize, player, slot, remaining).hash(state),
+            Self::AgreeToBlock { done } => (39_isize, done).hash(state),
         }
     }
 }

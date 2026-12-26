@@ -252,6 +252,7 @@ fn decision_of<L: Layout>(
         Pending::PayingToBlock { remaining, .. } => {
             combat::block_cost::decision(s, t, sink, remaining)
         }
+        Pending::AgreeToBlock { .. } => combat::block_cost::agreement(s, t),
         Pending::DeclareBlockers { blocker, .. } => combat::block_decision(s, t, blocker),
         Pending::CombatDamage {
             source, ref lethal, ..
@@ -498,7 +499,7 @@ pub fn refusal<L: Layout>(
     casting::refusal(s, t, player, slot, land).ok().flatten()
 }
 
-/// Gives `d`, built for the player it belongs to, to the player controlling them this turn, if
+/// Gives `d`, built for the player who answers it, to the player controlling them this turn, if
 /// one does ([`State::decider`]; [CR 724.5]): "While controlling another player, a player
 /// makes all choices and decisions the controlled player is allowed to make or is told to
 /// make by the rules or by any objects." Set only on a decision `next` returns, rather than
@@ -510,7 +511,7 @@ pub fn refusal<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn controlled<L: Layout>(s: &State<L>, mut d: Decision<L>) -> Decision<L> {
-    d.decider = s.decider(d.player);
+    d.decider = s.decider(d.decider);
     d
 }
 
@@ -615,6 +616,13 @@ pub(super) fn perform_machine<L: Layout>(
             let paid = combat::block_cost::pay(s, t, &mut x.events, remaining, done, option);
             x.events.leave();
             paid
+        }
+        Pending::AgreeToBlock { done } => {
+            let yes = d.candidates.option(c) == Some(Opt::Yes);
+            act(s, &mut x.events, d.player, None);
+            let done = combat::block_cost::answer(s, t, &mut x.events, done, yes);
+            x.events.leave();
+            done
         }
         Pending::Exert { attacker } => {
             let yes = d.candidates.option(c) == Some(Opt::Yes);

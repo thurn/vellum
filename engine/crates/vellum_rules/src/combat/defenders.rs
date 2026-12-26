@@ -14,7 +14,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{AttackTarget, Pending, State};
+use crate::state::{AttackTarget, Pending, RuleKind, State};
 use crate::table::GameTable;
 
 /// The attack option for each defending player of a game with more than one, in turn order
@@ -42,12 +42,43 @@ pub(super) fn push_players<L: Layout>(
 pub(super) fn done<L: Layout>(s: &State<L>) -> PlayerSet {
     if let Pending::DeclareBlockers { done, .. }
     | Pending::PayingToBlock { done, .. }
+    | Pending::AgreeToBlock { done }
     | Pending::ColorForLife(crate::state::ColorForLife::Blocking { done, .. }) = *s.pending()
     {
         done
     } else {
         PlayerSet::NOBODY
     }
+}
+
+/// The most creatures the open declaration of blockers may have: [`u8::MAX`] but where the player
+/// declaring has refused to pay for more ([`Pending::DeclareBlockers`]).
+#[inline]
+pub(super) fn most<L: Layout>(s: &State<L>) -> u8 {
+    if let Pending::DeclareBlockers { most, .. } = *s.pending() {
+        most
+    } else {
+        u8::MAX
+    }
+}
+
+/// The player who chooses how the creatures of the defending player `player` block: that player
+/// ([CR 509.1a]: "The defending player chooses which creatures they control, if any, will
+/// block."), or the one that an effect says chooses instead
+/// ([`vellum_card::Governed::ChooseBlocks`]). Of several such effects, the last to begin says who
+/// it is. One test in a game with no card that says it.
+///
+/// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+#[inline]
+pub(super) fn chooser<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Seat {
+    let of_kind = t.rules_of(RuleKind::ChooseBlocks);
+    if of_kind.is_empty() {
+        return player;
+    }
+    (s.latest_rule_number(player, of_kind))
+        .and_then(|number| number.checked_sub(1))
+        .and_then(|seat| (Seat::ALL.into_iter()).find(|other| u32::from(other.get()) == seat))
+        .unwrap_or(player)
 }
 
 /// The defending player declaring blockers now: the first in turn order from the active
@@ -108,6 +139,7 @@ pub(super) fn ask_next<L: Layout>(s: &mut State<L>, t: &GameTable, mut done: Pla
     s.ask(Pending::DeclareBlockers {
         blocker: None,
         done,
+        most: u8::MAX,
     });
     true
 }

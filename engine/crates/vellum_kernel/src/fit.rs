@@ -520,6 +520,7 @@ impl<L: Layout> State<L> {
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
+            | Pending::AgreeToBlock { .. }
             | Pending::TurningFaceUp { .. }
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }

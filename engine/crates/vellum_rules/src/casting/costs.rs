@@ -647,6 +647,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::PayingToAttack { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
+        | Pending::AgreeToBlock { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

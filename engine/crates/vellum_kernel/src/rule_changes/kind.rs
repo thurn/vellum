@@ -564,6 +564,13 @@ pub enum RuleKind {
     CantActivateLoyalty,
     /// One creature of a specified set must block the attacker if able (see CR 509.1c).
     RequireBlock,
+    /// Another player declares the blockers of the players this applies to (see [CR 509.1a]):
+    /// "The defending player chooses which creatures they control, if any, will block." Only a
+    /// resolving effect starts it, with the seat of the player who chooses as its number
+    /// ([`crate::state::Continuous::RuleBy`]).
+    ///
+    /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+    ChooseBlocks,
 }
 
 impl RuleKind {
@@ -571,5 +578,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::RequireBlock as usize + 1;
+    pub(super) const COUNT: usize = Self::ChooseBlocks as usize + 1;
 }

@@ -44,6 +44,7 @@ pub mod causes_and_batches;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
+mod chosen_blocks;
 mod chosen_counters_and_x_sacrifices;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
@@ -363,6 +364,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     clues_and_found::BY_CARD,
     investigations::BY_CARD,
     choices::BY_CARD,
+    chosen_blocks::BY_CARD,
     constrained_choices::BY_CARD,
     chosen::BY_CARD,
     coins::BY_CARD,

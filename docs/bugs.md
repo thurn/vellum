@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
   casts it with a nonzero X.
+
 - Gruesome Menagerie offered an end to the picks even when a mana value still
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
@@ -33,6 +34,18 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
+- "Defending player can't cast spells" would have named the wrong player for a
+  creature that attacks a planeswalker whose controller was changing. The layers
+  find whom a static ability's rule is for while the results they are computing
+  are not stored yet, and the first version asked `State::defending_player`,
+  which reads the planeswalker's controller from the old results. It now reads
+  the controller that the layers have just settled (`attacked_by` in
+  `engine/crates/vellum_rules/src/continuous/layers/player_rules.rs`). Guard:
+  `State` refuses to read stale results in debug builds ("derived read while
+  dirty"), which
+  `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
+  reaches with a planeswalker.
 
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
@@ -128,6 +141,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A land card in a graveyard was marked as castable, and the client showed it
   beside the hand, while a permission to cast spells from the graveyard accepted
   something its face has (an artifact land under Noctis, Prince of Lucis, or a

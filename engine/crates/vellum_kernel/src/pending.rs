@@ -243,9 +243,13 @@ pub enum Pending<L: Layout = Small> {
     /// A defending player declares blockers (see CR 509.1), one creature at a time: `blocker`
     /// is the creature just chosen, whose attacker is still to choose, if any. `done` holds the
     /// defending players already declared or passed over (see CR 802.4); the next one declares.
+    /// `most` is the most creatures the declaration may have, [`u8::MAX`] for no limit: once the
+    /// player has refused to pay the cost of blocks that another player chose for them, the
+    /// next blocks proposed are fewer (see CR 509.1d).
     DeclareBlockers {
         blocker: Option<L::Slot>,
         done: PlayerSet,
+        most: u8,
     },
     /// The controller of `source` chooses which opposing creatures take lethal damage
     /// (see CR 510.1c and see CR 510.1d). `done` holds the sources already divided.
@@ -454,6 +458,12 @@ pub enum Pending<L: Layout = Small> {
         slot: L::Slot,
         remaining: ManaCost,
     },
+    /// Whether the defending player pays the total cost of the blocks that another player chose
+    /// for them (see [CR 509.1d]). Refusing takes the blocks back, and others are proposed. `done`
+    /// holds the defending players who declared before them, as in [`Pending::DeclareBlockers`].
+    ///
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    AgreeToBlock { done: PlayerSet },
 }
 
 impl Copy for Pending<Small> {}
@@ -507,6 +517,7 @@ impl<L: Layout> Pending<L> {
             | Pending::PlottingTop { .. }
             | Pending::PayingToAttack { .. }
             | Pending::PayingToBlock { .. }
+            | Pending::AgreeToBlock { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

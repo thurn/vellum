@@ -17,6 +17,9 @@ impl Ctx {
         if let Some(clause) = self.attacks_or_blocks(effects) {
             return Some(clause);
         }
+        if let Some(clause) = self.blocks_as_chosen(effects) {
+            return Some(clause);
+        }
         let [
             change @ Effect::ChangeRule { duration, .. },
             replacement @ Effect::ReplaceUntil {

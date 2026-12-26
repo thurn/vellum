@@ -699,7 +699,9 @@ impl crate::RuleChange {
                 objects.walk(visit);
                 players.walk(visit);
             }
-            Governed::DrawDuringDrawStepOf(players) => players.walk(visit),
+            Governed::DrawDuringDrawStepOf(players) | Governed::ChooseBlocks(players) => {
+                players.walk(visit);
+            }
             Governed::BlockedBy { attackers, by } => {
                 attackers.walk(visit);
                 if let Some(filter) = by.filter() {

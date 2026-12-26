@@ -13,7 +13,7 @@ use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::{Listens, Replaces};
-use crate::state::{AbilityMask, Derived, Flag, Rules, State};
+use crate::state::{AbilityMask, AttackTarget, Derived, Flag, Rules, State};
 use crate::table::{Capability, GameTable};
 
 /// The kinds of events permanents listen to or replace, leaving out those that `rows`
@@ -191,14 +191,13 @@ pub(super) fn add_granted<L: Layout>(
         else {
             continue;
         };
-        for permanent in s
-            .rows()
-            .iter()
-            .filter(|permanent| permanent.granted.has_row(k))
+        for (permanent, &slot) in (s.rows().iter().zip(s.battlefield()))
+            .filter(|(permanent, _)| permanent.granted.has_row(k))
         {
             crate::coverage::hit(ability);
+            let defending = defending_now(s, &rule.players, slot);
             for player in s.players().in_seat_order() {
-                if rule_applies(s, t, &rule.players, player, permanent.controller) {
+                if rule_applies(s, t, &rule.players, player, permanent.controller, defending) {
                     rules[player.index()] = rules[player.index()].with(id);
                 }
             }
@@ -209,7 +208,8 @@ pub(super) fn add_granted<L: Layout>(
 /// Whether a rule change for `players`, made by a static ability `controller` controls, applies to
 /// `player` now: [`filter::is_for`], or "each opponent who attacked you or a planeswalker you
 /// control this turn". An opponent may become one of those as they declare attackers, which marks
-/// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`).
+/// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`). `defending`
+/// is the player that the creature with the ability attacks ([`attacked_by`]), for "defending player".
 #[inline]
 pub(crate) fn rule_applies<L: Layout>(
     s: &State<L>,
@@ -217,11 +217,64 @@ pub(crate) fn rule_applies<L: Layout>(
     players: &Players,
     player: Seat,
     controller: Seat,
+    defending: Option<Seat>,
 ) -> bool {
     if matches!(players, Players::OpponentsWhoAttackedYou) {
         s.attackers_of(t, controller).contains(player)
+    } else if matches!(players, Players::DefendingPlayer) {
+        defending == Some(player)
     } else {
         filter::is_for(players, player, controller)
+    }
+}
+
+/// The player that the creature in `slot` attacks, for a static ability of it that changes a rule
+/// for `players`, "defending player" ([`attacked_by`]); nobody for a rule for other players. The
+/// controllers are those the layers have just settled, since the results are not stored yet.
+#[inline]
+fn defending_now<L: Layout>(s: &Rederive<'_, L>, players: &Players, slot: L::Slot) -> Option<Seat> {
+    if !matches!(players, Players::DefendingPlayer) {
+        return None;
+    }
+    attacked_by(s, slot, &|permanent| {
+        (s.battlefield_position(permanent)).map(|i| s.rows()[i].controller)
+    })
+}
+
+/// [`rule_applies`] once the layer results are stored, for a static ability of the permanent
+/// `maker`, given with its controller.
+pub(crate) fn rule_of_permanent_applies<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    players: &Players,
+    player: Seat,
+    maker: (L::Slot, Seat),
+) -> bool {
+    let (slot, controller) = maker;
+    let defending = matches!(players, Players::DefendingPlayer)
+        .then(|| attacked_by(s, slot, &|permanent| Some(s.controller(permanent))))
+        .flatten();
+    rule_applies(s, t, players, player, controller, defending)
+}
+
+/// The defending player of the attacking creature in `slot` (see CR 508.5): whom it attacks, who
+/// controls the planeswalker or protects the battle it attacks, or who controlled the
+/// planeswalker that it was attacking and that has left combat. Nobody for a creature that
+/// isn't attacking. `controller` says who controls a permanent.
+#[cold]
+#[inline(never)]
+fn attacked_by<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    controller: &dyn Fn(L::Slot) -> Option<Seat>,
+) -> Option<Seat> {
+    match s.object(slot).attack_target()? {
+        AttackTarget::Player(player) | AttackTarget::RemovedPlaneswalker(player) => Some(player),
+        AttackTarget::Planeswalker(walker) => controller(walker),
+        AttackTarget::Battle(battle) => s.protector(battle),
+        // Of a battle that has left combat, only a game with one defending player still says whose
+        // it was.
+        AttackTarget::Removed => s.defending_players().sole(),
     }
 }
 
@@ -278,13 +331,14 @@ fn player_rules_of<L: Layout>(
         if !asked_later {
             crate::coverage::hit(ability);
         }
+        let defending = defending_now(s, &rule.players, s.battlefield()[i]);
         // Each player's set is a union: the order they are met in is nothing.
         for player in s.players().in_seat_order() {
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
             let applies = if rule.players == Players::Enchanted {
                 s.object(s.battlefield()[i]).enchanted_player() == Some(player)
             } else {
-                rule_applies(s, t, &rule.players, player, controller)
+                rule_applies(s, t, &rule.players, player, controller, defending)
             };
             if applies {
                 rules[player.index()] = rules[player.index()].with(id);

@@ -255,7 +255,8 @@ impl Recorded {
 }
 
 /// Keep the live decision for a permanent that may stay tapped or limits its
-/// own blockers. A second candidate changes what the player can select.
+/// own blockers, and blocks chosen for another player, whose creatures the player then
+/// selects. A second candidate changes what the player can select.
 fn step_choices(view: &PlayerView, def: &CardDef) -> Option<usize> {
     let Status::Deciding { decision } = &view.status else {
         return None;
@@ -269,6 +270,7 @@ fn step_choices(view: &PlayerView, def: &CardDef) -> Option<usize> {
                     .iter()
                     .any(|m| m.on == Subject::Object { slot: o.slot })
         }),
+        Purpose::Block if decision.acting_for.is_some() => true,
         Purpose::Block => {
             def.front().abilities.iter().any(|a| {
                 a.rule()

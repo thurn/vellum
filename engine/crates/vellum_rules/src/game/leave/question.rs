@@ -67,9 +67,9 @@ impl<L: Layout> Before<L> {
             Pending::ColorForLife(ref paying) => {
                 (paying.attacking().is_none()).then(|| special::payer(s, paying))
             }
-            Pending::DeclareBlockers { .. } | Pending::PayingToBlock { .. } => {
-                combat::blocking_player(s)
-            }
+            Pending::DeclareBlockers { .. }
+            | Pending::PayingToBlock { .. }
+            | Pending::AgreeToBlock { .. } => combat::blocking_player(s),
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
             | Pending::Outlet { slot, .. } => Some(s.controller(slot)),
@@ -212,8 +212,17 @@ pub(super) fn settle<L: Layout>(
             done,
             ..
         }) => combat::settle_block_payment(s, t, sink, remaining, done, asked_left),
-        Pending::DeclareBlockers { blocker, done } => {
-            combat::settle_blocks(s, t, sink, blocker.zip(before.asked), done)
+        Pending::AgreeToBlock { done } => {
+            combat::settle_block_agreement(s, t, sink, done, asked_left)
+        }
+        Pending::DeclareBlockers {
+            blocker,
+            done,
+            most,
+        } => {
+            // What a player who left refused to pay for limits nobody else.
+            let most = if asked_left { u8::MAX } else { most };
+            combat::settle_blocks(s, t, sink, blocker.zip(before.asked), done, most)
         }
         Pending::CombatDamage { done, lethal, .. } => {
             combat::settle_damage(s, t, sink, done, lethal.as_slice())

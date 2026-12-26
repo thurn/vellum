@@ -81,7 +81,8 @@ fn may_still_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Re
 
 /// Goes on with the block declaration. `blocker` names the creature and the defending player
 /// who chose it. `done` names the defending players who have declared or were passed over.
-/// A defending player who left is passed over (see CR 802.4). A blocker that returns to another
+/// `most` is the most creatures that the player now declaring may still be asked to pay for
+/// ([`Pending::DeclareBlockers`]). A defending player who left is passed over (see CR 802.4). A blocker that returns to another
 /// defender's control leaves combat (see CR 506.4): "A permanent is removed from combat ... if
 /// its controller or protector changes".
 pub(crate) fn settle_blocks<L: Layout>(
@@ -90,6 +91,7 @@ pub(crate) fn settle_blocks<L: Layout>(
     sink: &mut Sink<L>,
     blocker: Option<(L::Slot, Seat)>,
     done: PlayerSet,
+    most: u8,
 ) -> Result<(), Full> {
     if let Some((slot, defender)) = blocker
         && s.object(slot).is_blocking()
@@ -106,6 +108,7 @@ pub(crate) fn settle_blocks<L: Layout>(
     s.ask(Pending::DeclareBlockers {
         blocker: None,
         done,
+        most,
     });
     if let Some(player) = blocking_player(s)
         && block_decision(s, t, None)?.is_empty()
@@ -115,10 +118,11 @@ pub(crate) fn settle_blocks<L: Layout>(
         withdraw_blocks(s, player);
     }
     match defenders::next_blocking_player(s, t, done) {
-        Some((_, done)) => {
+        Some((_, next)) => {
             s.ask(Pending::DeclareBlockers {
                 blocker: None,
-                done,
+                done: next,
+                most: if next == done { most } else { u8::MAX },
             });
             Ok(())
         }
@@ -128,7 +132,7 @@ pub(crate) fn settle_blocks<L: Layout>(
 
 /// Removes from combat the creatures of `player` declared as blockers, and makes unblocked
 /// each attacker that none but they blocked.
-fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
+pub(super) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
     let theirs: Bitboard<L::Slot> = (s.battlefield().iter().copied())
         .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
         .collect();
@@ -214,6 +218,37 @@ pub(crate) fn settle_payment<L: Layout>(
     Ok(())
 }
 
+/// Goes on with the question whether the defending player pays for the blocks another player chose
+/// for them, `done` being the defending players who declared before. One who left pays nothing,
+/// and the next player declares. Blocks that can no longer be paid for are proposed again (see
+/// CR 509.1), and what the blocks left cost is asked as it is now.
+pub(crate) fn settle_block_agreement<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    done: PlayerSet,
+    payer_left: bool,
+) -> Result<(), Full> {
+    if payer_left {
+        return settle_blocks(s, t, sink, None, done, u8::MAX);
+    }
+    if attacking(s).is_empty() {
+        return super::blocks::next_declaration(s, t, sink, done);
+    }
+    let Some(player) = blocking_player(s) else {
+        return blocks_declared(s, t, sink);
+    };
+    if s.count_objects(block_cost::blockers(s, player)) > u64::from(block_cost::most(s, t, player))
+    {
+        withdraw_blocks(s, player);
+        return settle_blocks(s, t, sink, None, done, u8::MAX);
+    }
+    if block_cost::pay_or_ask(s, t, sink, done)? {
+        super::blocks::next_declaration(s, t, sink, done)?;
+    }
+    Ok(())
+}
+
 /// Goes on with paying the cost to block, `done` being the defending players who declared before
 /// the one paying. The total was locked in, so one who can still pay goes on. One who left pays
 /// nothing, and the next player declares. One who can no longer pay makes the declaration again
@@ -227,7 +262,7 @@ pub(crate) fn settle_block_payment<L: Layout>(
     payer_left: bool,
 ) -> Result<(), Full> {
     if payer_left {
-        return settle_blocks(s, t, sink, None, done);
+        return settle_blocks(s, t, sink, None, done, u8::MAX);
     }
     if attacking(s).is_empty() {
         return super::blocks::next_declaration(s, t, sink, done);
@@ -242,7 +277,7 @@ pub(crate) fn settle_block_payment<L: Layout>(
     };
     if decision.is_empty() {
         withdraw_blocks(s, player);
-        return settle_blocks(s, t, sink, None, done);
+        return settle_blocks(s, t, sink, None, done, u8::MAX);
     }
     Ok(())
 }

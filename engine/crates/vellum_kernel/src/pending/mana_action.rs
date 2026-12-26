@@ -78,6 +78,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
+            | Pending::AgreeToBlock { .. }
             | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)

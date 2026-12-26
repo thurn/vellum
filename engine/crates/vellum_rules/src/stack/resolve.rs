@@ -148,6 +148,7 @@ fn resolve_top<L: Layout>(
         | Pending::PayingToAttack { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
+        | Pending::AgreeToBlock { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

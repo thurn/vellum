@@ -15,7 +15,7 @@ use crate::continuous::combat_rules::{
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, RuleKind, State};
+use crate::state::{AttackTarget, Pending, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
 
@@ -122,6 +122,11 @@ impl<L: Layout> BlockEnv<L> {
             })
             .min()
             .unwrap_or(u8::MAX) as usize;
+        // A player who refused to pay for blocks another player chose is proposed fewer.
+        let limit = match *s.pending() {
+            Pending::DeclareBlockers { most, .. } => limit.min(usize::from(most)),
+            _ => limit,
+        };
 
         let per = block_cost(s, t, defender).ok()?;
         let paid_for = if per.is_zero() {
@@ -195,7 +200,8 @@ impl<L: Layout> BlockEnv<L> {
             let any = combat_rules_on(s, t, slot)
                 .common(t.rules_of(RuleKind::BlocksAnyIfAble))
                 .iter()
-                .count();
+                .count()
+                + rule_change::groups::count(s, t, slot, RuleKind::BlocksAnyIfAble) as usize;
             let mut options = vec![0u8];
             for mask in 1u8..(1u8 << attackers.len()) {
                 if (mask & !legal_mask) == 0 && mask.count_ones() as usize <= left {

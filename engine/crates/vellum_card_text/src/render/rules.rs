@@ -545,7 +545,8 @@ impl Ctx {
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
-            | Governed::BlockCost(_) => return self.combat_rule(rule.what, &who),
+            | Governed::BlockCost(_)
+            | Governed::ChooseBlocks(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {
             (When::Never, _) => format!("{who} can't {what}"),

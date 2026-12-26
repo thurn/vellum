@@ -3,9 +3,9 @@
 //!
 //! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
 
-use vellum_card::{
-    Ability, AbilityKind, Amount, CounterKind, Face, LentFrom, Modification, Objects,
-};
+mod player_rules;
+
+use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects};
 
 use crate::layout::Layout;
 use crate::state::State;
@@ -19,6 +19,7 @@ use super::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, greatest_graveyard_power,
     reads_counters, state_condition,
 };
+use player_rules::player_rule_condition;
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
 /// each: the layer results are stale when one of these changes while a permanent on the
@@ -142,6 +143,7 @@ impl Inputs {
             {
                 inputs = inputs.union(inputs_read(condition));
             }
+            inputs = inputs.union(player_rules::of_defending_player(ability));
         }
         inputs
     }
@@ -154,7 +156,9 @@ impl Inputs {
     /// counters on the permanent's face, where a granted one is not, so a granted one counts
     /// as reading those of any permanent.
     pub fn of_granted(ability: &Ability) -> Inputs {
-        let inputs = ability.layer().map_or(Inputs::NONE, Inputs::of_effect);
+        let inputs = (ability.layer())
+            .map_or(Inputs::NONE, Inputs::of_effect)
+            .union(player_rules::of_defending_player(ability));
         if inputs.contains(Inputs::COUNTERS) {
             inputs.union(Inputs::ANY_COUNTERS)
         } else {
@@ -286,18 +290,6 @@ impl Inputs {
         }
         inputs
     }
-}
-
-/// Conditions for rules checked after the layers (see CR 613.11). The conditions of a
-/// permanent's own rules are read when applying those rules, without caching their result.
-fn player_rule_condition(ability: &Ability) -> Option<&'static vellum_card::Condition> {
-    let condition = ability.condition()?;
-    let (AbilityKind::Static, Some(rule)) = (ability.kind(), ability.rule()) else {
-        return None;
-    };
-    crate::rule_changes::RuleKind::of(rule)
-        .is_ok_and(crate::rule_changes::RuleKind::of_players)
-        .then_some(condition)
 }
 
 /// Whether the layers read which creatures are attacking as they apply `spec`: to find what it
