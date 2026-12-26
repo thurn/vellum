@@ -20,14 +20,8 @@ pub static CARD: CardDef = Printed::SilverBolt
             amount: Amount::Fixed(3),
         },
         if_then(
-            Condition::Is(
-                Objects::Target(SpecIx::new(0)),
-                Filter::All(&[
-                    Filter::Subtype(Subtype::Werewolf),
-                    Filter::DealtDamageByThisThisTurn,
-                ]),
-            ),
-            &destroy(target()),
+            Condition::Is(Objects::Those, Filter::Subtype(Subtype::Werewolf)),
+            &destroy(Objects::Those),
         ),
     ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

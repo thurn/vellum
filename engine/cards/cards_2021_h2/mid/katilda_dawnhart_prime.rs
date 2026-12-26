@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::KatildaDawnhartPrime
             1,
         )),
     ])
-    .grants(&[Ability::tap_for_mana(ManaSet::from_terms(&[Term::colors_of_this()]))])
+    .grants(&[Ability::mana_of(Cost::TAP, &[Term::colors_of_this()])])
     .card();
 
 #[cfg(feature = "scenarios")]

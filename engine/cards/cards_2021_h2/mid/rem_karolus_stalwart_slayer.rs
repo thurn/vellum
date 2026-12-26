@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{DamageMatch, Replaced, Rewrite};
 const A_SPELL: Filter = Filter::InZone(Zone::Stack);
 static TO_YOURS: DamageMatch = DamageMatch {
     source: A_SPELL,
