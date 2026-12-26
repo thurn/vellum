@@ -29,6 +29,11 @@ impl Client {
         if !self.throw_takes_input() {
             return false;
         }
+        // The key that started the meter ends it, whatever modifiers are held by then.
+        if key.phase == KeyPhase::Up && self.features.throw_charge_key == Some(key.code) {
+            self.features.throw_charge_key = None;
+            return self.throw_nav(Nav::Confirm, NavPhase::Up);
+        }
         let nav = self
             .rebinds()
             .action_for_key(self.nav_context(), &key, self.mac())
@@ -38,7 +43,11 @@ impl Client {
             KeyPhase::Repeat => NavPhase::Repeat,
             KeyPhase::Up => NavPhase::Up,
         };
-        nav.is_some_and(|nav| self.throw_nav(nav, phase))
+        let taken = nav.is_some_and(|nav| self.throw_nav(nav, phase));
+        if taken && nav == Some(Nav::Confirm) && phase == NavPhase::Down {
+            self.features.throw_charge_key = Some(key.code);
+        }
+        taken
     }
 
     /// Takes a navigation action or a controller event the throw screen uses.

@@ -237,6 +237,8 @@ pub(super) struct Features {
     /// The layer's waiting elements draw and take input after playback settles.
     /// The bug report opens the layer even while it freezes the table.
     pub layer_open: bool,
+    /// The key whose release ends the throw screen's speed meter.
+    pub throw_charge_key: Option<kit_ui::input::KeyCode>,
     /// When the result's flare and emblem began (`game_hud::screens::game_over::fx`).
     pub result_fx: game_hud::screens::game_over::fx::ResultFx,
     /// The route of the open sheet, shared by the settings and bug report.
@@ -314,6 +316,7 @@ impl Default for Features {
             shown: (Screen::Game, None, None),
             prompts: prompts::router::Router::default(),
             layer_open: false,
+            throw_charge_key: None,
             result_fx: game_hud::screens::game_over::fx::ResultFx::default(),
             sheet: None,
             uninstall: None,
