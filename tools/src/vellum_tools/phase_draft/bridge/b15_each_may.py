@@ -79,9 +79,7 @@ def drew_then_gain(link: Json, following: object) -> bool:
         and node.get("player_scope") == DREW_ALL
         and isinstance(eff, dict)
         and tag(eff) == "GainLife"
-        and not any(
-            node.get(name) for name in ("sub_ability", "optional", "condition")
-        )
+        and not any(node.get(name) for name in ("sub_ability", "optional", "condition"))
     )
 
 
@@ -234,9 +232,7 @@ class Offering:
                 build.description,
                 re.IGNORECASE,
             ):
-                raise reject(
-                    "ability.optional@player_scope", "the text differs"
-                )
+                raise reject("ability.optional@player_scope", "the text differs")
         offer = f"may(that_player(), &{drafted})"
         if gain_code is not None:
             if not re.search(
@@ -244,9 +240,7 @@ class Offering:
                 build.description,
                 re.IGNORECASE,
             ):
-                raise reject(
-                    "ability.optional@player_scope", "the text differs"
-                )
+                raise reject("ability.optional@player_scope", "the text differs")
             offer = f"sequence(&[{offer}, if_then(Condition::Did, &{gain_code})])"
         if who_does:
             yours = rf"\bfor each opponent who does, you {verb}\b"

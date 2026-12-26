@@ -24,7 +24,16 @@ from ..registry import PLAYER_SCOPES, Reader
 from ..targets import filter_of
 
 # The effects a scope's players can follow, by Phase `type`.
-SCOPED = ("LoseLife", "GainLife", "Draw", "Discard", "Mill", "Sacrifice", "Token", "Scry")
+SCOPED = (
+    "LoseLife",
+    "GainLife",
+    "Draw",
+    "Discard",
+    "Mill",
+    "Sacrifice",
+    "Token",
+    "Scry",
+)
 # The effects an unscoped link may have, and the verb the controller does them with.
 CONTROLLERS = {
     "GainLife": "gain",
@@ -268,7 +277,11 @@ class Scoped:
                 == {"type": "Ref", "qty": {"type": "ObjectCount", "filter": target}}
             ):
                 rounding = str(cnode["rounding"])
-                want = r"\bround(?:ed)? up\b" if rounding == "Up" else r"\bround(?:ed)? down\b"
+                want = (
+                    r"\bround(?:ed)? up\b"
+                    if rounding == "Up"
+                    else r"\bround(?:ed)? down\b"
+                )
                 if not re.search(r"\bhalf\b", build.description, re.I) or not re.search(
                     want, build.description, re.I
                 ):
@@ -285,9 +298,7 @@ class Scoped:
                 )
         raise refused("effect:Sacrifice@theirs", "it differs by player")
 
-    def half_hand(
-        self, code: Node, build: Build, players: str, rounding: str
-    ) -> str:
+    def half_hand(self, code: Node, build: Build, players: str, rounding: str) -> str:
         """ "Each player discards half the cards in their hand, rounded up/down"."""
         if players not in ("each_player()", "each_opponent()"):
             raise refused("effect:Discard@theirs", "not each player or opponent")

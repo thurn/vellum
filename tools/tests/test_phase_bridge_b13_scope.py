@@ -199,10 +199,10 @@ def test_unknown_per_player_sacrifice_count_is_refused() -> None:
         entry = shapes.card(raw, lines, context)
         node = cast(list[object], entry["abilities"])[0]
         build = Build(
-        oracle_lines=lines,
-        card_type=entry["card_type"],
-        is_spell=cast("dict[str, object]", node).get("kind") == "Spell",
-        has_x="X" in json.dumps(entry.get("mana_cost", "")),
-    )
+            oracle_lines=lines,
+            card_type=entry["card_type"],
+            is_spell=cast("dict[str, object]", node).get("kind") == "Spell",
+            has_x="X" in json.dumps(entry.get("mana_cost", "")),
+        )
         phase_draft.compose.ability(node, build)
     assert raised.value.node_kind == "effect:Sacrifice@theirs"
