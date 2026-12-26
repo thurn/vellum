@@ -10,8 +10,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DivinersLockbox
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
             .effect(&sequence(&[
                 choose_value(you(), ChosenKind::CardName),
                 Effect::Reveal(top_of_library(&you(), 1)),
@@ -20,8 +20,8 @@ pub static CARD: CardDef = Printed::DivinersLockbox
                     &sequence(&[sacrifice(this()), draw(you(), 3)]),
                 ),
             ]))
-            .as_a_sorcery(),
-    ])
+            .as_a_sorcery()],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

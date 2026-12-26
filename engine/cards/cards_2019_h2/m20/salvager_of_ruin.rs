@@ -10,20 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SalvagerOfRuin
-    .abilities(&[
-        Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
-            .target(&TargetSpec::one(
-                TargetKind::GraveyardCard,
-                Filter::All(&[
-                    Filter::Types(Types::PERMANENT),
-                    Filter::Whose(&Players::You),
-                    Filter::PutIntoGraveyardThisTurn {
-                        from: Some(Zone::Battlefield),
-                    },
-                ]),
-            ))
-            .effect(&return_to_hand(target())),
-    ])
+    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
+        .target(&TargetSpec::one(
+            TargetKind::GraveyardCard,
+            Filter::All(&[
+                Filter::Types(Types::PERMANENT),
+                Filter::Whose(&Players::You),
+                Filter::PutIntoGraveyardThisTurn {
+                    from: Some(Zone::Battlefield),
+                },
+            ]),
+        ))
+        .effect(&return_to_hand(target()))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -19,12 +19,12 @@ const IT_AND_ITS_AURAS: Objects = Objects::And(
 );
 
 pub static CARD: CardDef = Printed::PortalOfSanctuary
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
             .target(&TargetSpec::permanent(creature_you_control()))
             .effect(&return_to_hand(IT_AND_ITS_AURAS))
-            .during_your_turn(),
-    ])
+            .during_your_turn()],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]
