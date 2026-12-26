@@ -670,7 +670,9 @@ fn another(filter: Filter, said: String) -> String {
         if parts.contains(&Filter::Not(&Filter::OneOf(&Objects::This))));
     if leaves_this_out
         && let Some((source, _)) = said.split_once(" other than ")
-        && let Some(noun) = source.strip_prefix("a ").or_else(|| source.strip_prefix("an "))
+        && let Some(noun) = source
+            .strip_prefix("a ")
+            .or_else(|| source.strip_prefix("an "))
     {
         return format!("another {noun}");
     }

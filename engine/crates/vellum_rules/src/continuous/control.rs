@@ -140,7 +140,11 @@ pub(crate) fn exchange_instruction<L: Layout>(
     // One operand twice is "two target permanents": the two exchange with each other. With one
     // of them an illegal target, one is left and nothing happens (see CR 701.12a).
     let named = if first == second {
-        let mut slots = run.permanents(first).slots().sorted(|slot| slot).into_iter();
+        let mut slots = run
+            .permanents(first)
+            .slots()
+            .sorted(|slot| slot)
+            .into_iter();
         match (slots.next(), slots.next(), slots.next()) {
             (Some(a), Some(b), None) => Some((a, b)),
             _ => None,

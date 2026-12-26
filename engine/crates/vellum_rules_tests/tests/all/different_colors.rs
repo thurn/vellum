@@ -25,12 +25,10 @@ static VESSEL: CardDef = vellum_card::card(
 /// "{W}{U}: You gain 1 life." and "{2}: You gain 1 life."
 static SINK: CardDef = vellum_card::card(
     "Test Sink",
-    &[Face::EMPTY
-        .types(Types::ARTIFACT)
-        .abilities(&[
-            Ability::activated(Cost::mana(cost("{W}{U}"))).effect(&gain_life(you(), 1)),
-            Ability::activated(Cost::mana(cost("{2}"))).effect(&gain_life(you(), 1)),
-        ])],
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+        Ability::activated(Cost::mana(cost("{W}{U}"))).effect(&gain_life(you(), 1)),
+        Ability::activated(Cost::mana(cost("{2}"))).effect(&gain_life(you(), 1)),
+    ])],
 );
 static DOUBLER: CardDef = vellum_card::card(
     "Test Artifact Doubler",

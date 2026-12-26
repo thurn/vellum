@@ -24,21 +24,22 @@ pub mod scenarios {
     const ROLE: &str = Card::RoleReversal;
     const DJINN: &str = Card::MahamotiDjinn;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Role Reversal exchanges control of two creatures")
-            .interaction(&[DJINN])
-            .battlefield(
-                P0,
-                &[Card::Island, Card::Island, Card::Mountain, Prop::Vanilla],
-            )
-            .hand(P0, &[ROLE])
-            .battlefield(P1, &[DJINN])
-            .actions(&[
-                ME.casts(ROLE),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.controls(DJINN, 1),
-                THEM.controls(Prop::Vanilla, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Role Reversal exchanges control of two creatures")
+                .interaction(&[DJINN])
+                .battlefield(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Mountain, Prop::Vanilla],
+                )
+                .hand(P0, &[ROLE])
+                .battlefield(P1, &[DJINN])
+                .actions(&[
+                    ME.casts(ROLE),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.controls(DJINN, 1),
+                    THEM.controls(Prop::Vanilla, 1),
+                ]),
+        ];
 }
