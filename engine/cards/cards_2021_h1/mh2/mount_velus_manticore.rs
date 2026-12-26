@@ -12,10 +12,12 @@ use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::MountVelusManticore
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(&sequence(&[
-            may(you(), &discard(you(), 1)),
-            reflexive_carrying_objects(Condition::Did, 1, &Objects::Those),
-        ])),
+        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
+            &sequence(&[
+                may(you(), &discard(you(), 1)),
+                reflexive_carrying_objects(Condition::Did, 1, &Objects::Those),
+            ]),
+        ),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::any_target())
             .effect(&Effect::DealDamage {
