@@ -445,4 +445,11 @@ with_first_capabilities! {
     UntilCastFromExile = 228,
     /// A card asks whose ability exiled a card ([`crate::Memo::ExiledBy`]).
     ReadsExilers = 229,
+    /// A static ability finds permanents with toxic in layer 6, where others may give toxic
+    /// ([`vellum_card::Filter::WithToxic`]).
+    ReadsToxicInLayer6 = 230,
+    /// A static ability's "as long as" compares the counters a player has
+    /// ([`crate::static_ability::Inputs::PLAYER_COUNTERS`]), so the poison counters of combat
+    /// damage are given once all of it is dealt.
+    LayersReadPlayerCounters = 231,
 }

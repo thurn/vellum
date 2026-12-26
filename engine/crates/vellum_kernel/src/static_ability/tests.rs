@@ -284,6 +284,59 @@ fn only_a_power_and_toughness_change_finds_its_set_by_a_keyword() {
     assert_eq!(applied(&of(powerful, &[BIGGER])), Err(Unapplied::Affected));
 }
 
+/// "Creatures you control with toxic have lifelink" finds its set in layer 6, where the layers
+/// order it after the effects that give toxic. With a part in an earlier layer it would find its
+/// set before any ability is known (see CR 613.6).
+#[test]
+fn an_effect_that_begins_in_layer_6_or_7_finds_its_set_by_toxic() {
+    const TOXIC: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::WithToxic]),
+    };
+    const BIGGER: Modification = Modification::ModifyPt(1, 1);
+    const ARTIFACT: Modification = Modification::AddTypes(Types::ARTIFACT);
+    let of = |affected, modifications| LayerSpec {
+        affected,
+        condition: None,
+        modifications,
+    };
+    for (modifications, in_layer_6) in [
+        (&[BIGGER][..], false),
+        (&[GAINS_FLYING], true),
+        (&[BIGGER, GAINS_FLYING], true),
+    ] {
+        let spec = of(TOXIC, modifications);
+        assert_eq!(applied(&spec), Ok(()));
+        assert_eq!(super::reads_toxic_in_layer_6(&spec), in_layer_6);
+    }
+    for modifications in [&[ARTIFACT][..], &[ARTIFACT, GAINS_FLYING]] {
+        assert_eq!(applied(&of(TOXIC, modifications)), Err(Unapplied::Affected));
+    }
+    let everywhere = of(Objects::Everywhere(Filter::WithToxic), &[GAINS_FLYING]);
+    assert_eq!(applied(&everywhere), Err(Unapplied::Affected));
+}
+
+/// "As long as an opponent has three or more poison counters" compares the most that one
+/// opponent has. Their sum is no amount a static ability may compare.
+#[test]
+fn a_condition_may_compare_a_players_counters() {
+    static YOURS: Amount = Amount::PlayerCounters(Players::You, CounterKind::Poison);
+    for amount in [YOURS, Amount::Most(Players::EachOpponent, &YOURS)] {
+        let condition = at_least(amount, 3);
+        assert_eq!(applied(&spec(Objects::This, Some(condition))), Ok(()));
+        assert!(reads_results(&condition));
+        assert_eq!(
+            super::condition::inputs_read(&condition),
+            Inputs::PLAYER_COUNTERS
+        );
+    }
+    let sum = Amount::PlayerCounters(Players::EachOpponent, CounterKind::Poison);
+    assert_eq!(
+        applied(&spec(Objects::This, Some(at_least(sum, 3)))),
+        Err(Unapplied::Condition)
+    );
+}
+
 /// "+1/+1 for each other creature you control with flying" is read in layer 7, after every
 /// keyword is settled. A characteristic-defining amount is also read off the battlefield, where
 /// no layer gives keywords.

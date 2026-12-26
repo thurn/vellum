@@ -737,7 +737,8 @@ pub fn read_layer(modification: Modification) -> Layer {
 /// its amount reads, which the layers compare to find the effects that may depend on
 /// others (see [CR 613.8a]). Gaining and losing abilities are apart: what a face's static
 /// ability rests on is that its permanent has not lost it, which only a removal changes.
-/// Only the filter of an effect that begins in layer 7 reads keywords.
+/// Only the filter of an effect that begins in layer 7 reads keywords, and only that of one that
+/// begins in layer 6 or 7 reads toxic.
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -766,7 +767,8 @@ impl Characteristics {
     );
     /// What any effect may read: what a filter reads, and whether a static ability's
     /// permanent has lost it. An effect that writes nothing of this, as one that changes
-    /// power and toughness or grants an ability, changes nothing another reads.
+    /// power and toughness or grants an ability, changes nothing another reads, but for a filter
+    /// that asks for toxic in layer 6 ([`crate::Capability::ReadsToxicInLayer6`]).
     pub const READABLE: Characteristics =
         Characteristics(Characteristics::FILTERED.0 | Characteristics::REMOVES_ABILITIES.0);
 

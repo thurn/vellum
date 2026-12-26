@@ -30,6 +30,7 @@ mod dealer;
 pub(crate) mod excess;
 pub(crate) mod excess_this_turn;
 mod gathered;
+pub(crate) mod held_poison;
 mod in_combat;
 mod one_gain;
 mod one_loyalty;
@@ -328,7 +329,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some((player, life)) = lost_life {
         life::lost(game.state, game.table, player, life)?;
     }
-    if as_counters {
+    if as_counters && !held_poison::waits(game.table, combat, to) {
         let by = as_counters::source_controller(game.state, source);
         as_counters::damage_counters(game, to, counters_on, amount, keywords, by)?;
     }
@@ -344,8 +345,8 @@ fn apply<L: Layout, const GAIN: bool>(
     };
     if combat && let Recipient::Player(player) = to {
         // Toxic adds to combat damage dealt to a player (see CR 702.164c).
-        if game.table.can(Capability::DamageKeywords) {
-            toxic(game, source, player)?;
+        if game.table.can(Capability::DamageKeywords) && !held_poison::holds(game.table) {
+            toxic(game, source, player, amount)?;
         }
         // Combat damage from a commander counts toward the 21 that loses the game (see
         // CR 903.10a). The card is the commander, so a copy of one, another object, counts
@@ -436,30 +437,51 @@ fn toxic<L: Layout>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     player: Seat,
+    amount: L::Count,
 ) -> Result<(), Full> {
-    let s = game.state();
-    if !s.is_current(source) || !s.object(source.slot).on_battlefield() {
+    let each = toxic_total(game.state(), game.table(), source);
+    if each == 0 {
         return Ok(());
     }
-    if !s.derived(source.slot).types.contains(Types::CREATURE) {
-        return Ok(());
-    }
+    let total = each.saturating_mul(tokens_dealing::<L>(tokens_of(game.state(), source), amount));
     // The creature's controller gives the player the counters.
-    let by = s.controller(source.slot);
-    let total: u64 = s
-        .abilities(game.table(), source.slot)
+    let by = game.state().controller(source.slot);
+    let count = L::Count::try_from_u64(total).ok_or(Full::here())?;
+    crate::zones::counters::give_player_counters(game, player, by, CounterKind::Poison, count)?;
+    Ok(())
+}
+
+/// The total toxic value of `source`, 0 unless it is a creature on the battlefield: that
+/// of one token for a stack of them ([`tokens_dealing`]).
+fn toxic_total<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u64 {
+    if !s.is_current(source)
+        || !s.object(source.slot).on_battlefield()
+        || !s.derived(source.slot).types.contains(Types::CREATURE)
+    {
+        return 0;
+    }
+    s.abilities(t, source.slot)
         .filter_map(|(_, ability)| {
             let n = ability.toxic_value()?;
             crate::coverage::hit(ability);
             Some(u64::from(n))
         })
-        .sum();
-    if total == 0 {
-        return Ok(());
+        .sum()
+}
+
+/// How many creatures `source` is: 1, or the number of tokens in a stack.
+fn tokens_of<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u64 {
+    if L::Multiplicity::SUPPORTED && s.is_current(source) {
+        s.multiplicity(source.slot)
+    } else {
+        1
     }
-    let count = L::Count::try_from_u64(total).ok_or(Full::here())?;
-    crate::zones::counters::give_player_counters(game, player, by, CounterKind::Poison, count)?;
-    Ok(())
+}
+
+/// How many of `tokens` creatures deal damage when they deal `amount` in all: no more than the
+/// damage left after some of it was prevented.
+fn tokens_dealing<L: Layout>(tokens: u64, amount: L::Count) -> u64 {
+    tokens.min(amount.to_u64())
 }
 
 /// A stack of tokens dealt damage by a source with infect or wither, and how many -1/-1

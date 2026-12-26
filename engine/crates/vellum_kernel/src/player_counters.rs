@@ -17,6 +17,7 @@ use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::relayout::{Relayout, number, queue};
 use crate::state::State;
+use crate::static_ability::Inputs;
 use crate::table::{Capability, GameTable};
 
 const ROWS: usize = 8;
@@ -148,7 +149,6 @@ impl<L: Layout> State<L> {
             Ok(at) => {
                 let row = &mut store.rows.as_mut_slice()[at];
                 row.count = row.count.checked_add(amount).ok_or(Full::here())?;
-                Ok(())
             }
             Err(at) => store.rows.insert(
                 at,
@@ -157,7 +157,17 @@ impl<L: Layout> State<L> {
                     kind,
                     count: amount,
                 },
-            ),
+            )?,
+        }
+        self.player_counters_changed();
+        Ok(())
+    }
+
+    /// Marks the layer results stale while a static ability on the battlefield compares the
+    /// counters a player has ([`Inputs::PLAYER_COUNTERS`]).
+    fn player_counters_changed(&mut self) {
+        if self.layer_inputs.contains(Inputs::PLAYER_COUNTERS) {
+            self.flags.derived_dirty = true;
         }
     }
 
@@ -177,5 +187,6 @@ impl<L: Layout> State<L> {
         if row.count == L::Count::ZERO {
             store.rows.remove(at);
         }
+        self.player_counters_changed();
     }
 }

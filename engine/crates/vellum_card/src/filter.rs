@@ -613,9 +613,9 @@ pub enum Filter {
     HasUnearth,
     /// "With toxic" ([CR 702.164a]): "Toxic is a static ability. It is written “toxic N,” where N
     /// is a number." It takes an object with a toxic ability of any N, its own or one an effect
-    /// gave it, that it has not lost. A static ability may have it only where it may have a
-    /// keyword, in an effect that only changes power and toughness. "Creature you control with
-    /// toxic", as Slaughter Singer says.
+    /// gave it, that it has not lost. A static ability may have it in an effect with no part in a
+    /// layer before the sixth, such as one that gives a keyword or changes power and toughness.
+    /// "Creature you control with toxic", as Slaughter Singer says.
     ///
     /// [CR 702.164a]: https://yawgatog.com/resources/magic-rules/#R702164a
     WithToxic,

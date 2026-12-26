@@ -28,6 +28,13 @@ pub(super) enum Counted {
     /// less life". The opponents' life totals are never added together, because no card asks
     /// for their sum.
     LowestOpposingLife,
+    /// The counters of a kind that the controller of the permanent with the ability has
+    /// ([`Amount::PlayerCounters`]).
+    PlayerCounters(CounterKind),
+    /// The most counters of a kind that any one of that player's opponents has: "as long as an
+    /// opponent has three or more poison counters". Their counters are never added together,
+    /// because the words ask whether some one opponent has that many.
+    MostOpposingCounters(CounterKind),
     /// The starting life total of that player, 20 or, in a Commander game, 40: "as long as your
     /// life total is greater than your starting life total".
     StartingLife,
@@ -123,6 +130,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             filter,
         }) => owned_quality(*filter).map(Counted::OwnedInExile),
         Amount::Life(Players::You) => Some(Counted::Life),
+        Amount::PlayerCounters(Players::You, kind) => Some(Counted::PlayerCounters(*kind)),
+        Amount::Most(Players::EachOpponent, Amount::PlayerCounters(Players::You, kind)) => {
+            Some(Counted::MostOpposingCounters(*kind))
+        }
         Amount::StartingLife(Players::You) => Some(Counted::StartingLife),
         Amount::Plus(more, amount) => counted_plus(*more, amount),
         Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {

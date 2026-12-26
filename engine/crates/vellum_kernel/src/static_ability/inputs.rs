@@ -101,6 +101,10 @@ impl Inputs {
     /// ([`vellum_card::Filter::InCombatWith`]): "creatures blocking or blocked by this creature
     /// have lifelink".
     pub const BLOCKS: Inputs = Inputs(8192);
+    /// The counters a player has, which an "as long as" compares
+    /// ([`vellum_card::Amount::PlayerCounters`]): "as long as an opponent has three or more
+    /// poison counters".
+    pub const PLAYER_COUNTERS: Inputs = Inputs(16384);
 
     /// Both sets' inputs.
     #[inline]
