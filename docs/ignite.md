@@ -9121,10 +9121,10 @@ stops after the pack's manifest when the pack does not bring the directory the
 next build compiles into, because the pack has none or the disk has no room for
 it, and the next build into another directory looks again. A landing's record
 says for each pack whether the start or a refresh took it, how far behind it
-was, and which folders it left out. It unpacks it as the lease
-does, which touches every file that differs from the pack's commit, including
-the worker's own changes, and builds in the tree wait for it. A failure leaves
-the tree's build as it was and says why on the command's output.
+was, and which folders it left out. It unpacks it as the lease does, which
+touches every file that differs from the pack's commit, including the worker's
+own changes, and builds in the tree wait for it. A failure leaves the tree's
+build as it was and says why on the command's output.
 
 Unpacking needs the tree to itself. It waits for the commands of its own verb,
 such as the other checks of a landing. When a command of another verb is using
