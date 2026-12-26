@@ -534,6 +534,11 @@
       ],
       "shows": "text \"Delirium 4/4\""
     },
+    "An emblem": {
+      "recording": "kaito-emblem",
+      "at": "end",
+      "shows": "region \"Your Kaito, Bane of Nightmares Emblem\""
+    },
     "The local player's scry": {
       "recording": "verbs-scry",
       "at": "prompt:3",

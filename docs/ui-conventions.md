@@ -889,6 +889,19 @@ restore the old behavior.
   <player>'s control." goes above the land's own ability (IACoyoys7w8 6:43.5,
   IACoyoys7w8 6:55.0, IEXcjBn3BXk 57:06.0, IEXcjBn3BXk 57:07.5, Z7v8MeRXmR0
   6:05.8, Z7v8MeRXmR0 6:06.8, Z7v8MeRXmR0 8:29.0).
+- **An emblem.** Each emblem name a player has gets a plate in the place of
+  their designation badges, after the monarch's when they hold it, running
+  toward the middle of the table. The plate shows the emblem's card and "x2"
+  when the player has two of that name. The plate's tip shows the card at full
+  size, which prints the emblem's text. While its owner can activate an ability
+  of the emblem, the plate has a gold border, and a press on it activates the
+  ability. On the desktop the row starts at the left edge of its owner's half,
+  where Arena puts the emblem. As the ability that makes an emblem resolves and
+  its card leaves the stack, a dark shield-shaped plate with the planeswalker's
+  picture appears at the left edge of its owner's half of the table, and it
+  stays there through the next turn. The trigger of Chandra's emblem comes out
+  of her plate when its owner casts a spell (0VsYGs88NXA 57:07.0, UrGalw_f35w
+  29:51.0, SN9QFe2kM4Y 1:06:03.0, 3sEoP_s4DQE 48:40.5, 3sEoP_s4DQE 48:43.5).
 - **An exalted trigger.** Each exalted trigger goes on the stack as its source's
   ability card with the plate text "Exalted" alone, without the reminder. Two
   exalted permanents put two cards on the stack, one after the other. The
@@ -1928,24 +1941,27 @@ restore the old behavior.
   still fanned in the middle of the screen, falls into the hand at the bottom,
   most of the way in two frames of 30 and at rest after four (3SEgIYXJgdQ
   13:33.95, 2VW6ZzmS8U4 6:56.25, 2VW6ZzmS8U4 14:07.75).
-- **The local player's scry.** The shaded table shows Scry, one box holding the
-  face-up cards and a card back for the library in one overlapping row, BOTTOM
-  under the box's left end and TOP under its right, and Done. The cards left of
-  the card back go to the bottom of the library and those right of it stay on
-  top, the rightmost on top of all; a card dragged across the card back changes
-  pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5,
-  FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library
-  boxes, with a card back behind the face-up cards in the Library box. Explore
-  asks about its one card in the same two boxes, and the card starts in the
-  Library box (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards
-  to their piles at pile size. A scry result pill can read “Scry: 1 top, 1
-  bottom.” (by-8qq, by-2wn7, by-kyig, by-1mrh). Surveil has the heading
-  “Surveil” above a line explaining how to drag the cards, a Graveyard box on
-  the left, a Library box in the middle, the resolving trigger on the right and
-  Done below the boxes. The Library box retains a card back when the player
-  moves every viewed card to the Graveyard box (SN9QFe2kM4Y 14:50.5, SN9QFe2kM4Y
-  14:52.7, SN9QFe2kM4Y 13:08.5, iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ 7:04.7,
-  2VW6ZzmS8U4 12:47.5).
+- **The local player's scry.** The shaded table shows Scry over "Drag cards to
+  put them on the top or bottom of your library.", one box holding the face-up
+  cards and a card back for the library in one overlapping row, BOTTOM under the
+  box's left end and TOP under its right, and Done. On the desktop the heading
+  is centered above the box and Done is centered below it, as for a surveil
+  (E5Hzcz9AWLk 9:03.0, E5Hzcz9AWLk 27:23.5). The cards left of the card back go
+  to the bottom of the library and those right of it stay on top, the rightmost
+  on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y
+  29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5,
+  HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card
+  back behind the face-up cards in the Library box. Explore asks about its one
+  card in the same two boxes, and the card starts in the Library box
+  (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards to their
+  piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”
+  (by-8qq, by-2wn7, by-kyig, by-1mrh). Surveil has the heading “Surveil” above a
+  line explaining how to drag the cards, a Graveyard box on the left, a Library
+  box in the middle, the resolving trigger on the right and Done below the
+  boxes. The Library box retains a card back when the player moves every viewed
+  card to the Graveyard box (SN9QFe2kM4Y 14:50.5, SN9QFe2kM4Y 14:52.7,
+  SN9QFe2kM4Y 13:08.5, iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ 7:04.7, 2VW6ZzmS8U4
+  12:47.5).
 - **The monarch.** The monarch has a badge, a dark plate with a gold crown, in
   its holder's half of the table. On the desktop it stands at the left edge: in
   the viewer's half beside their creatures, in the opponent's half beside their
@@ -2543,17 +2559,6 @@ recordings do not show them.
   row, as a permanent changing sides does (Coveted Jewel, 0VsYGs88NXA 27:39.5).
   When the Aura leaves, the creature slides back the same way, after the spell
   that removed the Aura has gone.
-- **An emblem.** Each emblem name a player has gets a plate in the place of
-  their designation badges, after the monarch's when they hold it, running
-  toward the middle of the table. The plate shows the emblem's card and "x2"
-  when the player has two of that name. The plate's tip shows the card at full
-  size, which prints the emblem's text. While its owner can activate an ability
-  of the emblem, the plate has a gold border, and a press on it activates the
-  ability. The abilities that make an emblem resolve on Arena's table and leave
-  nothing beside the avatar or along the edge. Kaito's, Gideon's and Chandra's
-  emblem abilities resolve from the stack and nothing appears on the table;
-  Gideon's emblem shows only in the creatures' raised power and toughness
-  (0VsYGs88NXA 57:06.5, UrGalw_f35w 29:49.5, SN9QFe2kM4Y 1:06:00.5).
 - **An exchange of life totals.** "You may exchange life totals" asks "Exchange
   life totals with your opponent?" over both totals, with Take Action and
   Decline, as other optional effects do. Nothing is asked when the totals are

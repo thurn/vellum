@@ -110,7 +110,8 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if held_up
         && matches!(
             prompt.purpose,
-            Purpose::Surveil
+            Purpose::Scry
+                | Purpose::Surveil
                 | Purpose::Explore
                 | Purpose::Separate
                 | Purpose::SeparateRevealed
