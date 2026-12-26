@@ -12,26 +12,28 @@
 
 use crate::prelude::*;
 
-static NOT_GIANTS_AND_PLANESWALKERS: Recipients = Recipients::Permanents(permanents(Filter::AnyOf(&[
-    Filter::All(&[creature(), Filter::Not(&Filter::Subtype(Subtype::Giant))]),
-    Filter::Types(Types::PLANESWALKER),
-])));
+static NOT_GIANTS_AND_PLANESWALKERS: Recipients =
+    Recipients::Permanents(permanents(Filter::AnyOf(&[
+        Filter::All(&[creature(), Filter::Not(&Filter::Subtype(Subtype::Giant))]),
+        Filter::Types(Types::PLANESWALKER),
+    ])));
 
-pub static CARD: CardDef = Printed::BattleOfFrostAndFire
-    .abilities(&[
-        Ability::chapter(1).effect(&damage_from(
-            this(),
-            &NOT_GIANTS_AND_PLANESWALKERS,
-            Amount::Fixed(4),
-        )),
-        Ability::chapter(2).effect(&scry(you(), 3)),
-        Ability::chapter(3).effect(&grant_trigger(3)),
-        Ability::triggered(
-            &const {
-                Trigger::casts(Players::You, mana_value_at_least(5)).until(Duration::EndOfTurn)
-            },
-        )
-        .effect(&sequence(&[draw(you(), 2), discard(you(), 1)])),
-    ])
-    .wordings(&[Wording::of(1).joined(&[Join::Then])])
-    .card();
+pub static CARD: CardDef =
+    Printed::BattleOfFrostAndFire
+        .abilities(&[
+            Ability::chapter(1).effect(&damage_from(
+                this(),
+                &NOT_GIANTS_AND_PLANESWALKERS,
+                Amount::Fixed(4),
+            )),
+            Ability::chapter(2).effect(&scry(you(), 3)),
+            Ability::chapter(3).effect(&grant_trigger(3)),
+            Ability::triggered(
+                &const {
+                    Trigger::casts(Players::You, mana_value_at_least(5)).until(Duration::EndOfTurn)
+                },
+            )
+            .effect(&sequence(&[draw(you(), 2), discard(you(), 1)])),
+        ])
+        .wordings(&[Wording::of(1).joined(&[Join::Then])])
+        .card();

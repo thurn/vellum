@@ -29,7 +29,11 @@ pub static CARD: CardDef = Printed::TheThreeSeasons
         Ability::chapter(3).effect(&for_each_player(
             Players::EachPlayer,
             &sequence(&[
-                choose_cards_among(you(), cards_in(Zone::Graveyard, &Players::ThatPlayer, Filter::Any), 3),
+                choose_cards_among(
+                    you(),
+                    cards_in(Zone::Graveyard, &Players::ThatPlayer, Filter::Any),
+                    3,
+                ),
                 shuffle_into(Players::ThatPlayer, those()),
             ]),
         )),

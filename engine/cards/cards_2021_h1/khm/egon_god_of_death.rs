@@ -24,20 +24,19 @@ pub static CARD: CardDef = card_with_shape(
     &[
         Printed::EgonGodOfDeath
             .keywords(Keywords::DEATHTOUCH)
-            .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-                &if_else(
-                    Condition::Compare(
-                        Amount::Count(&CARDS_IN_YOURS),
-                        Comparison::AtLeast,
-                        Amount::Fixed(2),
+            .abilities(&[
+                Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
+                    &if_else(
+                        Condition::Compare(
+                            Amount::Count(&CARDS_IN_YOURS),
+                            Comparison::AtLeast,
+                            Amount::Fixed(2),
+                        ),
+                        &sequence(&[choose_cards_among(you(), CARDS_IN_YOURS, 2), exile(those())]),
+                        &sequence(&[sacrifice(this()), draw(you(), 1)]),
                     ),
-                    &sequence(&[
-                        choose_cards_among(you(), CARDS_IN_YOURS, 2),
-                        exile(those()),
-                    ]),
-                    &sequence(&[sacrifice(this()), draw(you(), 1)]),
                 ),
-            )]),
+            ]),
         Printed::ThroneOfDeath.abilities(&[
             Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
                 .effect(&mill(you(), 1)),

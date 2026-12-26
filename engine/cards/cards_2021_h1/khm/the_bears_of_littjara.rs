@@ -12,7 +12,9 @@
 
 use crate::prelude::*;
 
-static SHAPESHIFTER: CardDef = Token::ShapeshifterToken.keywords(Keywords::CHANGELING).card();
+static SHAPESHIFTER: CardDef = Token::ShapeshifterToken
+    .keywords(Keywords::CHANGELING)
+    .card();
 
 const BIG: Objects = permanents(Filter::All(&[
     creature(),

@@ -12,7 +12,8 @@
 
 use crate::prelude::*;
 
-const ELF_YOU_CONTROL: Filter = Filter::All(&[Filter::Subtype(Subtype::Elf), Filter::Whose(&Players::You)]);
+const ELF_YOU_CONTROL: Filter =
+    Filter::All(&[Filter::Subtype(Subtype::Elf), Filter::Whose(&Players::You)]);
 
 pub static CARD: CardDef = Printed::HaraldUnitesTheElves
     .abilities(&[

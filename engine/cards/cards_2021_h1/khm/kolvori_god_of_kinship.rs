@@ -18,7 +18,8 @@
 
 use crate::prelude::*;
 
-const LEGENDARY_CREATURE: Filter = Filter::All(&[creature(), Filter::Supertypes(Supertypes::LEGENDARY)]);
+const LEGENDARY_CREATURE: Filter =
+    Filter::All(&[creature(), Filter::Supertypes(Supertypes::LEGENDARY)]);
 
 static FOR_THE_TYPE_OR_A_LEGEND: ManaRestriction = ManaRestriction {
     cast: Filter::AnyOf(&[
