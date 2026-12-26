@@ -6707,9 +6707,9 @@
   },
   "Moss-Pit Skeleton": {
     "reason": "wording",
-    "note": "The renderer leaves out the zone from the existence check for this specific card in your graveyard, whose owner is the player putting it on top of their library.",
+    "note": "The renderer says \"its owner's library\" for a card moved out of a graveyard. The card is in your graveyard, so its owner's library is yours.",
     "diff": [
-      "Moss-Pit Skeleton: whenever one or more +1/+1 counters are put on a creature you control , if {+there are one or more+} ~ [-is in your graveyard-] , you may put ~ on top of [-your-] {+its owner's+} library ."
+      "Moss-Pit Skeleton: whenever one or more +1/+1 counters are put on a creature you control , if ~ is in your graveyard , you may put ~ on top of [-your-] {+its owner's+} library ."
     ]
   },
   "Reclaim the Wastes": {

@@ -6,8 +6,9 @@ use crate::effect::{Amount, PreventSide, Prevention, Recipients};
 use crate::prelude::{
     Ability, Duration, Effect, Filter, Keywords, LibraryPosition, Modification, Objects, Players,
     Subtype, TargetKind, TargetSpec, TurnStep, Types, cards_in, create_tokens, discard,
-    each_opponent, gain_life, lose_life, may, modify, permanents, prevent_damage, put_into_library,
-    return_to_hand, sequence, shuffle, target, target_player, this, when_enters, you,
+    each_opponent, exists, gain_life, lose_life, may, modify, permanents, prevent_damage,
+    put_into_library, return_to_hand, sequence, shuffle, target, target_player, this,
+    this_card_in_graveyard, when_enters, you,
 };
 use crate::render::{render, render_ability};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -151,7 +152,10 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
         "Test Buried",
         &[Face::EMPTY
             .types(Types::CREATURE)
-            .abilities(&[Ability::triggered(&UPKEEP).in_graveyard().effect(&EFFECT)])],
+            .abilities(&[Ability::triggered(&UPKEEP)
+                .in_graveyard()
+                .only_if(&exists(&this_card_in_graveyard()))
+                .effect(&EFFECT)])],
     );
     let text = render(&CARD);
     assert!(
@@ -160,8 +164,16 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     );
     assert!(text.contains("to your hand"), "{text}");
     assert!(!text.contains("from your graveyard"), "{text}");
-    let put = render_ability(&Ability::triggered(&UPKEEP).in_graveyard().effect(&PUT));
+    let put = render_ability(
+        &Ability::triggered(&UPKEEP)
+            .in_graveyard()
+            .only_if(&exists(&this_card_in_graveyard()))
+            .effect(&PUT),
+    );
     assert!(!put.contains("from your graveyard"), "{put}");
+    // A definition that never checks where its card is must not read as though it did.
+    let unchecked = render_ability(&Ability::triggered(&UPKEEP).in_graveyard().effect(&PUT));
+    assert!(!unchecked.contains("is in your graveyard"), "{unchecked}");
 }
 
 /// Mass Diminish: what a base size becomes says how long first.

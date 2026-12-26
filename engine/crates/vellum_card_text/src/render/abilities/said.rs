@@ -68,19 +68,6 @@ pub(super) fn returns_itself(body: Behavior) -> bool {
     )
 }
 
-/// Whether any instruction of an ability returns its own card.
-pub(super) fn returns_this_anywhere(body: Behavior) -> bool {
-    let Behavior::Data(effect) = body else {
-        return false;
-    };
-    effect.any(&|instruction| {
-        matches!(
-            instruction,
-            Effect::ReturnToHand(Objects::This) | Effect::ReturnToBattlefield { .. }
-        )
-    })
-}
-
 /// Whether the first thing a triggered ability does takes its source off the battlefield or
 /// turns it over, so that the ability doesn't trigger again.
 pub(in crate::render) fn removes_its_source(body: Behavior) -> bool {
