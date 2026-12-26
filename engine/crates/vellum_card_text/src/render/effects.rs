@@ -133,7 +133,20 @@ impl Ctx {
             }
             Effect::Attach { objects, to } => {
                 let host = self.attach_host(to);
-                vec![self.acts(("attach", "attaches"), objects, &format!(" to {host}"))]
+                // "Attach all Equipment on the battlefield to it", whoever controls them.
+                let anywhere = if matches!(
+                    objects,
+                    Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        filter: Filter::Subtype(crate::Subtype::Equipment),
+                    }
+                ) {
+                    " on the battlefield"
+                } else {
+                    ""
+                };
+                let rest = format!("{anywhere} to {host}");
+                vec![self.acts(("attach", "attaches"), objects, &rest)]
             }
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],

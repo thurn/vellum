@@ -325,6 +325,15 @@ impl Ctx {
                     }
                 )
             );
+        // "Prevent all combat damage that would be dealt this turn by target attacking
+        // creature": how long comes before the target that deals it.
+        if side == PreventSide::By
+            && source.is_none()
+            && prevention == Prevention::All
+            && subject.starts_with("target ")
+        {
+            return format!("prevent all {damage} that would be dealt this turn by {subject}");
+        }
         let event = match (side, source.as_deref()) {
             (_, None) if everything => "would be dealt".to_owned(),
             (PreventSide::To, Some(source)) => {
