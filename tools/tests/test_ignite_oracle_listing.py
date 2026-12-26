@@ -555,6 +555,8 @@ def test_gate_listing_bounds_dump_and_matches_full_filtering(
         json.dumps({"changed_paths": [edited_path], "required": ["oracle:malformed"]})
     )
     args_log.unlink()
+    # A new build: the full listings above saved the whole dump of the last one.
+    fake.write([*changed_pool, {"card": "Unrelated", "name": "also never dumped"}])
     fallback = adapter.list_checks("oracle", fake.repo, "gate")
     fb_args = json.loads(args_log.read_text().splitlines()[-1])
     assert "--cards" not in fb_args
@@ -804,6 +806,50 @@ def test_a_listing_of_named_groups_dumps_and_exports_only_their_cards(
     full = adapter.list_checks("oracle", whole.repo, "author")
     assert len(whole.exported) == len(ENTRIES)
     assert part == [line for line in full if "Trinket+Mage" in str(line["check"])]
+
+
+def test_a_second_scoped_listing_of_the_same_build_dumps_and_exports_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    dumps = Path(f"{fake.lines}.args")
+
+    def listing() -> tuple[list[dict[str, object]], int, list[str]]:
+        """A listing's lines, and the dumps and exports it ran."""
+        dumps.unlink(missing_ok=True)
+        fake.exported = []
+        found = adapter.list_checks("oracle", fake.repo, "author", ["Mana+Tithe"])
+        ran = len(dumps.read_text().splitlines()) if dumps.exists() else 0
+        return found, ran, fake.exported
+
+    first, ran, exported = listing()
+    assert (ran, len(exported)) == (1, 2)
+    assert listing() == (first, 0, [])
+
+    changed = [{**ENTRIES[0], "setup": {"seed": 9}}, *ENTRIES[1:]]
+    fake.write(changed)
+    second, ran, exported = listing()
+    assert (ran, exported) == (1, ["Mana Tithe / counters a spell"])
+    assert second[0]["digest"] != first[0]["digest"]
+    assert second[2:] == first[2:]
+
+    # Other cards of the same build are another dump.
+    dumps.unlink()
+    adapter.list_checks("oracle", fake.repo, "author", ["Trinket+Mage"])
+    assert len(dumps.read_text().splitlines()) == 1
+
+
+def test_a_dump_that_fails_is_not_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    command = adapter.dump_command(fake.repo)
+    failing = [sys.executable, "-c", "raise SystemExit(1)"]
+    monkeypatch.setattr(adapter, "dump_command", lambda _repo: failing)
+    with pytest.raises(RuntimeError):
+        adapter.list_checks("oracle", fake.repo, "author", ["Mana+Tithe"])
+    monkeypatch.setattr(adapter, "dump_command", lambda _repo: command)
+    assert len(adapter.list_checks("oracle", fake.repo, "author", ["Mana+Tithe"])) == 4
 
 
 def test_the_groups_name_each_card_and_each_front_face_as_checks_do(

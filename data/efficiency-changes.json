@@ -4390,5 +4390,10 @@
     "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A scoped or named-card oracle listing saves its dump and replays it while the binary, card store, exporters and named cards are unchanged. A two-pass fixture runs vellum_scenario dump once, down from twice, and exports nothing on the second pass.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

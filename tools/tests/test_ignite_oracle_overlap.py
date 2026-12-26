@@ -97,6 +97,35 @@ def test_run_checks_respects_the_core_grant(
     assert {line["check"]: line["outcome"] for line in lines} == expected
 
 
+def test_a_rerun_of_an_unchanged_scenario_fails_on_a_changed_oracle_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The listing saves its dump, but no verdict is kept: each run plays the oracle."""
+    monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    scenario: dict[str, object] = {"card": "Ponder", "name": "draws"}
+    monkeypatch.setattr(oracle, "dump", lambda *args: [scenario])
+    monkeypatch.setattr(
+        oracle_exports.Exports,
+        "prepare",
+        lambda *args: oracle_exports.Exports([], [], []),
+    )
+    monkeypatch.setattr(oracles, "require_built", lambda: None)
+    monkeypatch.setattr(oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "locked", nullcontext)
+    check = oracle.check_name("oracle", scenario, "forge")
+    results = tmp_path / "results.jsonl"
+
+    for status in ["pass", "fail"]:
+        result: dict[str, object] = {"scenarios": [{**scenario, "status": status}]}
+        monkeypatch.setattr(oracles, "check_forge", lambda *args, r=result: r)
+        oracle.run_checks("oracle", [check], tmp_path, results)
+
+    lines = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [line["outcome"] for line in lines] == ["pass", "fail"]
+
+
 def random_scenarios(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, cores: int, panics: set[int]
 ) -> tuple[list[tuple[str, int]], Path]:

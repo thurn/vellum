@@ -28,11 +28,18 @@ deletes the rows no listing has used in `KEEP_DAYS` days.
 The nightly dump chooses witnesses before it writes its first line. It takes pages of whole
 cards so even this work survives a retry. Each complete page stores only the ordered listing
 fields and export digests. The adapter still computes file paths and exceptions on every run.
+
+A scoped or narrowed listing keeps its whole dump, compressed, under the hash of everything the
+dump reads and the cards it names (`saved_dump`). A gate retried after edits that leave the
+binary, the card store and the exporters alone lists from that copy without running the dump.
+No verdict of an oracle is kept here: every check Ignite asks for is played.
 """
 
 from __future__ import annotations
 
+import gzip
 import hashlib
+import io
 import json
 import os
 import sqlite3
@@ -196,6 +203,10 @@ class Cache:
                 "CREATE TABLE IF NOT EXISTS pages (dump TEXT, start INTEGER, "
                 "payload BLOB NOT NULL, PRIMARY KEY (dump, start))"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS dumps "
+                "(dump TEXT PRIMARY KEY, payload BLOB NOT NULL)"
+            )
             db.commit()
             path = None if repo is None else repo / STORE
             store = (
@@ -263,12 +274,44 @@ class Cache:
             self.db.execute(
                 "INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", (key, start, payload)
             )
-            self.db.execute(
-                "DELETE FROM pages WHERE rowid IN (SELECT rowid FROM "
-                "(SELECT rowid, SUM(length(payload)) OVER (ORDER BY rowid DESC) AS total "
-                "FROM pages) WHERE total > ?)",
-                (PAGE_BYTES,),
-            )
+            self._bound("pages")
+
+    def _bound(self, table: str) -> None:
+        """Deletes the oldest rows of `table` past `PAGE_BYTES` of payload."""
+        self.db.execute(
+            f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM "
+            "(SELECT rowid, SUM(length(payload)) OVER (ORDER BY rowid DESC) AS total "
+            f"FROM {table}) WHERE total > ?)",
+            (PAGE_BYTES,),
+        )
+
+    def saved_dump(
+        self, key: str, dump: Callable[[], Iterable[bytes]]
+    ) -> Iterator[bytes]:
+        """The lines saved under `key`, or else those of `dump`, saved once it has finished
+        without an error if they compress to at most `PAGE_BYTES`."""
+        row = self.db.execute(
+            "SELECT payload FROM dumps WHERE dump = ?", (key,)
+        ).fetchone()
+        if row is not None:
+            print("oracle: listing from the saved dump", file=sys.stderr, flush=True)
+            with gzip.GzipFile(fileobj=io.BytesIO(row[0])) as lines:
+                yield from lines
+            return
+        buffer = io.BytesIO()
+        packer = gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=1)
+        for line in dump():
+            if buffer.tell() <= PAGE_BYTES:
+                packer.write(line)
+            yield line
+        packer.close()
+        if buffer.tell() <= PAGE_BYTES:
+            with self.db:
+                self.db.execute(
+                    "INSERT OR REPLACE INTO dumps VALUES (?, ?)",
+                    (key, buffer.getvalue()),
+                )
+                self._bound("dumps")
 
     def prune(self) -> None:
         self.db.execute("DELETE FROM exports WHERE used < ?", (self.today - KEEP_DAYS,))
