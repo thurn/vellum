@@ -6,7 +6,7 @@
 //! Modified creatures you control have lifelink. (Equipment, Auras you control, and counters are
 //! modifications.)
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

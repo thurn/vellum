@@ -1567,22 +1567,6 @@
     ],
     "order": "support -> "
   },
-  "Envoy of the Ancestors": {
-    "reason": "wording",
-    "note": "Outlast is the keyword for an activated ability that costs its mana and {T}, puts a +1/+1 counter on the creature and is activated only as a sorcery, and the renderer writes that out.",
-    "missing": [
-      "outlast"
-    ],
-    "extra": [
-      "+1/+1",
-      "activate",
-      "counter",
-      "only",
-      "sorcery",
-      "{t}"
-    ],
-    "order": " -> activate"
-  },
   "Full Bore": {
     "reason": "wording",
     "note": "\"It\" is the target creature, and the two keywords are granted together in either order.",
@@ -5762,22 +5746,13 @@
   },
   "Arcus Acolyte": {
     "reason": "wording",
-    "note": "Outlast is the keyword for an activated ability that costs its mana and {T}, puts a +1/+1 counter on the creature and is activated only as a sorcery, and the renderer writes that out, both for Arcus Acolyte and for the ability it grants.",
+    "note": "\"Each other creature without a +1/+1 counter on it has\" and \"other creatures with no +1/+1 counters on them have\" name the same creatures.",
     "missing": [
-      "outlast",
       "without"
     ],
     "extra": [
-      "+1/+1",
-      "+1/+1",
-      "activate",
-      "no",
-      "only",
-      "sorcery",
-      "{t}",
-      "{t}"
-    ],
-    "order": " -> activate, activate"
+      "no"
+    ]
   },
   "Harmonic Prodigy": {
     "reason": "wording",

@@ -111,7 +111,7 @@ impl Ctx {
         {
             return Some(line);
         }
-        self.activated_keyword_line(ability, reminder)
+        outlast(ability, reminder).or_else(|| self.activated_keyword_line(ability, reminder))
     }
 
     /// "[Spells] you cast have storm.": an emblem's triggered ability that does what storm
@@ -305,6 +305,27 @@ impl Ctx {
              the last is removed, you may cast it without paying its mana cost.{haste})"
         ))
     }
+}
+
+/// Outlast's whole ability ([CR 702.107a](https://yawgatog.com/resources/magic-rules/#R702107a)):
+/// "“Outlast [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a
+/// sorcery.”"
+fn outlast(ability: &Ability, reminder: bool) -> Option<String> {
+    let cost = ability.cost();
+    let whole = ability.is_outlast()
+        && ability.condition().is_none()
+        && ability.cost_reduction().is_none();
+    whole.then(|| {
+        let mana = mana_text(cost.mana);
+        if reminder {
+            format!(
+                "Outlast {mana} ({mana}, {{T}}: Put a +1/+1 counter on this creature. Outlast \
+                 only as a sorcery.)"
+            )
+        } else {
+            format!("Outlast {mana}")
+        }
+    })
 }
 
 /// The keyword lines of the activated abilities that put +1/+1 counters on a creature from a

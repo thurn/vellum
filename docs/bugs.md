@@ -18,6 +18,13 @@ was not found and fixed in the same session. Newest first.
   that a phased-in permanent has no last-known information, exercised by the
   generated Pooling Venom scenario with regeneration shields in
   `exhaust::every_scenario::part_44`.
+- The invariant check on granted abilities panicked on a static ability that
+  leaves its own permanent out with a filter, `Not(OneOf(This))`: the layers
+  granted nothing to the source and the reference calculation expected a grant.
+  A filter read by itself knows no source and answers that "this" matches
+  nothing, so its negation matched the source too. The reference now reads the
+  source's identity. Guard: the test `granted_to_others`. No type stops another
+  caller of `Filter::matches` from asking about "this".
 
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
