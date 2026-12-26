@@ -1,18 +1,24 @@
-//! A pick of a Role behind a creature on a phone, where the creature and what is attached to it
-//! are one touch target: the press opens the viewer rather than pick either, the Role is picked
-//! there, and the creature wears the mark of what is selected behind it.
+//! Picking cards that share a press area. A creature and its Role open a viewer on a phone.
+//! Interchangeable permanents share one target on both layouts.
 
+use app_client::Input;
 use glam::Vec2;
 use kit_frame::frame::{Frame, Role};
 use kit_scene::hit::bounds;
+use kit_ui::input::{Insets, PointerPhase, Size};
 use vellum_protocol::GameUpdate;
-use vellum_protocol::prompt::{Click, Marked};
-use vellum_protocol::protocol::{CardType, DecisionView, Kind, ObjectId, Side, Status, ZoneName};
-use vellum_protocol::script::{Mark, Subject};
-use vellum_protocol::testing::ViewBuilder;
+use vellum_protocol::prompt::{Click, Marked, Purpose, ShapeBody};
+use vellum_protocol::protocol::{
+    Candidate, CardType, DecisionView, Kind, ObjectId, Side, Status, ZoneName,
+};
+use vellum_protocol::script::{Arrow, Mark, Subject};
+use vellum_protocol::testing::{self, ViewBuilder};
 
 use super::collapsed_row::{clicks, client, tap};
-use super::flat_layer::{decision, prompt};
+use super::flat_layer::{decision, pointer, prompt};
+use super::prompts::deciding;
+use super::stack_targets::target;
+use super::touch::client_in;
 
 /// A millisecond, in the nanoseconds `Client::frame` takes.
 const MS: u64 = 1_000_000;
@@ -100,5 +106,69 @@ fn a_creature_wears_only_the_selected_mark_of_the_role_behind_it() {
         // The marks begin to come up in the frame that shows the prompt.
         client.frame(500 * MS);
         assert_eq!(marks(client.frame(1_500 * MS)), [worn]);
+    }
+}
+
+/// Both copies carry the eligible mark when Teferi's emblem asks for a target.
+/// Reachability checks can see a pressable card, but only the outgoing click
+/// tells us whether the session gets the one slot it offers for the pair (K20).
+#[test]
+fn pressing_a_pile_targets_the_copy_the_session_offers() {
+    let mut board = ViewBuilder::new();
+    let slots = [(); 2].map(|()| {
+        let card = board.card(ZoneName::Battlefield, Side::OPPONENT, "Portable Hole");
+        card.types = vec![CardType::Artifact];
+        card.slot
+    });
+    let mut pick = testing::prompt(
+        Purpose::Target,
+        "Target a permanent an opponent controls.",
+        Vec::new(),
+        ShapeBody::Pick {
+            tray: Vec::new(),
+            least: 1,
+            most: 1,
+            picked: Vec::new(),
+            warned: Vec::new(),
+            blocked: Vec::new(),
+            aim: Some(Arrow::HostileTarget),
+        },
+    );
+    pick.marks = slots
+        .map(|slot| Marked {
+            on: Subject::Object { slot },
+            mark: Mark::Eligible,
+        })
+        .to_vec();
+    let slot = slots[0];
+    let offered = target("Portable Hole", Candidate::Object { slot });
+    let Input::Update(mut update) = deciding(&board, pick, vec![offered]) else {
+        unreachable!("deciding supplies an update")
+    };
+    let Status::Deciding { decision } = &mut update.view.status else {
+        unreachable!("deciding supplies a decision")
+    };
+    decision.kind = Kind::Target;
+    update.view.battlefield.reverse();
+
+    for (width, height, touch) in [(1600.0, 900.0, false), (393.0, 759.0, true)] {
+        let size = Size { width, height };
+        let mut client = client_in(*update.clone(), size, Insets::default());
+        let frame = client.frame(500 * MS);
+        let pile = frame
+            .resolved
+            .iter()
+            .find(|card| card.role == Role::Card && card.count == 2)
+            .expect("the two copies share a pile");
+        let at = bounds(pile).centre();
+        if touch {
+            tap(&mut client, at);
+        } else {
+            client.handle(pointer(PointerPhase::Down, at));
+            client.handle(pointer(PointerPhase::Up, at));
+        }
+        client.frame(516 * MS);
+        let on = Subject::Object { slot };
+        assert_eq!(clicks(&mut client), [Click::On { on }], "{size:?}");
     }
 }

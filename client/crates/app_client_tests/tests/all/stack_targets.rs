@@ -51,7 +51,7 @@ fn trigger(name: &str) -> StackItem {
     }
 }
 
-fn target(label: &str, option: Candidate) -> CandidateView {
+pub(super) fn target(label: &str, option: Candidate) -> CandidateView {
     CandidateView {
         label: Msg::literal(label),
         option,
