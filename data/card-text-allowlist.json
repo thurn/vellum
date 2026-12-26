@@ -8684,5 +8684,26 @@
       "not",
       "spell"
     ]
+  },
+  "Polukranos, Unchained": {
+    "reason": "wording",
+    "note": "The renderer says that it enters with six counters if it didn't escape, where Oracle says that it escapes with twelve instead. Either way it has six from any other entry and twelve from an escape.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Flummoxed Cyclops": {
+    "reason": "wording",
+    "note": "The renderer says that an opponent attacks with two or more creatures, where Oracle says that two or more creatures your opponents control attack. Only the active player's creatures attack, so the two are the same.",
+    "missing": [
+      "control",
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
+    ]
   }
 }

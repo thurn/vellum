@@ -12,7 +12,7 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Amount, Behavior, DividedTotal, Effect, Prompt, Purpose, SpecIx};
+use vellum_card::{Amount, Behavior, DividedTotal, Effect, Prompt, Purpose, SpecIx, TargetSpec};
 
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
@@ -98,16 +98,13 @@ pub(super) fn most_shares<L: Layout>(
     Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
-/// Whether every amount `ability` divides among "X target" things leaves at least one for each
-/// of them when X is `x`, since each target receives at least one (see CR 601.2d): Meteor
+/// Whether every amount `effect` divides among those of `targets` that are "X target" things leaves
+/// at least one for each of them when X is `x`, since each target receives at least one (see CR 601.2d): Meteor
 /// Swarm's 8 damage can't be divided among nine targets.
 #[cold]
 #[inline(never)]
-pub(super) fn shares_allow_x(ability: &crate::card::Ability, x: u64) -> bool {
-    let Behavior::Data(effect) = ability.body() else {
-        return true;
-    };
-    (ability.targets().iter().enumerate())
+pub(super) fn shares_allow_x(effect: &Effect, targets: &[TargetSpec], x: u64) -> bool {
+    (targets.iter().enumerate())
         .filter(|(_, spec)| spec.exactly_x)
         .all(|(n, _)| {
             let local = SpecIx::new(u8::try_from(n).expect("target spec index fits u8"));

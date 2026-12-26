@@ -26,6 +26,7 @@ use crate::table::{Capability, GameTable};
 mod casters;
 mod changes;
 mod chosen;
+mod granted;
 mod nth;
 mod own;
 mod raises;
@@ -33,6 +34,7 @@ pub(super) mod started;
 use casters::is_for_caster;
 use changes::CostChanges;
 use chosen::{accepts_with_chosen, reads_chosen};
+use granted::{add_granted, granted_rules};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
@@ -189,8 +191,16 @@ impl<L: Layout> SpellCosts<L> {
                 }
             }
         }
-        if t.can(Capability::EmblemStatics)
-            && !add_emblem_rules(s, t, player, rules, &mut any, &mut active, &mut len)
+        for granted in granted_rules(s, t, rules, player) {
+            // One more than fit is counted, which the check below finds.
+            if let Some(room) = active.get_mut(len) {
+                *room = Some((granted.id, granted.source));
+            }
+            len += 1;
+        }
+        if len > active.len()
+            || (t.can(Capability::EmblemStatics)
+                && !add_emblem_rules(s, t, player, rules, &mut any, &mut active, &mut len))
         {
             return SpellCosts {
                 any,
@@ -721,6 +731,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             }
         }
     }
+    let caster = (player, chosen(s, spell));
+    add_granted(s, t, matching, caster, face, spelled, x, &mut changes);
     if t.can(Capability::EmblemStatics) {
         add_emblem_changes(s, t, player, matching, &mut changes);
     }

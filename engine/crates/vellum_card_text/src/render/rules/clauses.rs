@@ -39,7 +39,8 @@ pub(super) fn only_more_spells(who: &str, more: u8) -> String {
 
 /// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
 /// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
-/// while.
+/// while. Of an exiled card's name, "your opponents can't cast spells with the same name as the
+/// exiled card".
 pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
     let spells = "spells with the chosen name";
     match (named, rule.when) {
@@ -50,6 +51,14 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
                 who
             };
             format!("{who} can't cast {spells}")
+        }
+        (Named::ExiledWithThis, _) => {
+            let who = if rule.players == Players::EachOpponent {
+                "your opponents"
+            } else {
+                who
+            };
+            format!("{who} can't cast spells with the same name as the exiled card")
         }
         (Named::Chosen, When::Never) => format!("{spells} can't be cast"),
         (

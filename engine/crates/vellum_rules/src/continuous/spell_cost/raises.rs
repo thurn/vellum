@@ -9,6 +9,7 @@ use vellum_kernel::rule_changes::RuleKind;
 
 use super::casters::is_for_caster;
 use super::changes::CostChanges;
+use super::granted::granted_rules;
 use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own, types_of};
 use crate::filter;
 use crate::fixed::Full;
@@ -160,6 +161,14 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 {
                     add(spells, slot, d.controller, change)?;
                 }
+            }
+        }
+        for granted in granted_rules(s, t, cost_rules, player) {
+            let rule = t.rule(granted.id);
+            if let Governed::SpellCosts { spells, change, .. } = rule.what
+                && may_apply(spells, granted.source, change, &rule.players, granted.you)
+            {
+                add(spells, granted.source, granted.you, change)?;
             }
         }
         Ok(Self {

@@ -26,4 +26,13 @@ pub enum Named {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     SpellChosen,
+    /// Those with a name in common with a card in exile that an ability of the permanent with this
+    /// one exiled ([`crate::Objects::ExiledWithThis`]), as "Your opponents can't cast spells with
+    /// the same name as the exiled card." says ([CR 607.2a]): "The second ability refers only to
+    /// cards in the exile zone that were put there as a result of an instruction to exile them in
+    /// the first ability." With no such card it names nothing. Only [`Governed::CastNamed`] of a
+    /// static ability says it. Ashiok's Erasure.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExiledWithThis,
 }

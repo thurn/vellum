@@ -21,7 +21,12 @@ use crate::table::{Capability, GameTable};
 use super::costs::{Payability, add_mode_costs, as_mana_pays, base_spell_cost, fit_cost};
 use super::steps::top;
 use super::targets::costs as target_costs;
-use super::targets::{Itself, distinct, enough_candidates, paid, printed_on};
+use super::targets::{Itself, distinct};
+
+mod by_x;
+mod legality;
+pub(super) use by_x::some_complete;
+pub(super) use legality::legal_modes;
 
 /// The step after announcing X and Phyrexian payments, if any: the modes of a modal spell
 /// whose modes were not chosen yet, else its targets. A spell with X and modes chose its modes
@@ -286,42 +291,6 @@ pub(super) fn entwine_refused<L: Layout>(
                 let every = u8::MAX >> (8 - modal.modes.len().min(8));
                 legal_modes(s, t, modal, player, itself, 0, None) != every
             })
-}
-
-/// CR 700.2a: "If one of the modes would be illegal (due to an inability to choose legal
-/// targets, for example), that mode can't be chosen." `source` is the source of a modal
-/// ability, which a mode's "another target" can't choose.
-#[cold]
-#[inline(never)]
-pub(super) fn legal_modes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    modal: &Modal,
-    player: crate::ids::Seat,
-    itself: Itself<L>,
-    x: u64,
-    source: Option<ObjectRef<L>>,
-) -> u8 {
-    modal
-        .modes
-        .iter()
-        .enumerate()
-        .fold(0, |legal, (index, mode)| {
-            let available = mode.targets.iter().all(|spec| {
-                paid::required(s, t, spec, itself, x) == 0
-                    || enough_candidates(s, t, spec, player, itself, x, source, &|| {
-                        printed_on(s, itself, source)
-                    })
-            }) && distinct::linked(mode.targets).is_none_or(|n| {
-                let words = printed_on(s, itself, source);
-                distinct::fillable(s, t, mode.targets, n, player, itself, x, source, words)
-            });
-            if available {
-                legal | (1 << index)
-            } else {
-                legal
-            }
-        })
 }
 
 /// CR 702.183a: "Choose one. As an additional cost to cast this spell, pay the cost
@@ -615,6 +584,9 @@ pub(super) fn decision<L: Layout>(
         let payable = payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?;
         done &= payable.done || payable.modes == 0;
         (payable.modes, payable.most)
+    } else if let Some(offered) = by_x::offered(s, t, c, entry, modal, picks, bounds)? {
+        done = done && (offered == 0 || by_x::some_x(s, t, c, picks)?);
+        (offered, u8::MAX)
     } else if target_costs::priced(t) && entry.spell().is_some() {
         // Each mode offered leaves targets the caster can pay for.
         let pays = |picks| target_costs::leaves_priced_targets(s, t, c, entry, Some(picks));
@@ -730,6 +702,10 @@ fn pick<L: Layout>(
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
             let bounds = (min_choose, most_tried(t, min_choose, max_choose));
             payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?.modes
+        } else if let Some(offered) =
+            by_x::offered(s, t, c, entry, modal, picks, (min_choose, max_choose))?
+        {
+            offered
         } else {
             unpicked(modal, picks, legal)
         };

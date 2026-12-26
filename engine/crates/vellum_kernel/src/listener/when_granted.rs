@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Designation, Filter, Governed, Objects, Players, Recipients, Replaced,
-    Rewrite, When,
+    Rewrite, SpellCost, When, ZoneSet,
 };
 
 use super::granted_kind;
@@ -25,10 +25,11 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Five of those are read of the permanent instead: the choice of
+/// replacement and rule masks. Six of those are read of the permanent instead: the choice of
 /// an additional counter as it enters, a counter removed instead of untapping, a replacement of
 /// damage by or to the permanent ([`replaces_own_damage`]), a rule about itself that the rules
-/// read of the permanent, and a rule about players ([`changes_player_rules`]).
+/// read of the permanent, a rule about players ([`changes_player_rules`]), and a change to what
+/// the spells that target the permanent cost ([`prices_spells_that_target_it`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 pub fn read_when_granted(ability: &Ability) -> bool {
@@ -37,6 +38,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Static if ability.rule().is_some() => {
             rule_of_its_own(ability)
                 || changes_player_rules(ability)
+                || prices_spells_that_target_it(ability)
                 || super::classify::triggers_again(ability)
         }
         // A granted effect on objects in every zone would leave the battlefield's layers for
@@ -126,6 +128,41 @@ pub fn changes_player_rules(ability: &Ability) -> bool {
                 Players::You | Players::EachOpponent | Players::EachPlayer
             ) && rule.when == When::AsUsual
         })
+        && ability.condition().is_none()
+        && ability.designation() == Designation::None
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
+}
+
+/// Whether `ability` is a static ability that adds a fixed amount to what the spells that target the
+/// permanent with it cost, or takes one off, as "Spells your opponents cast that target this
+/// permanent cost {1} more to cast." does. When another object grants it to a permanent, each
+/// instance the permanent has changes the cost on its own (see [CR 113.2c]): "If an object has
+/// multiple instances of the same ability, each instance functions independently." The rules find
+/// it among the abilities granted to each permanent (`vellum_rules`' `continuous::spell_cost`), and read "you"
+/// for that permanent's controller. One that reads anything else of the spell or its maker, or has
+/// a condition, is refused.
+///
+/// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
+pub fn prices_spells_that_target_it(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability.rule().is_some_and(|rule| {
+            matches!(
+                rule.what,
+                Governed::SpellCosts {
+                    spells: Filter::Targets {
+                        what: Recipients::Permanents(Objects::This),
+                        ..
+                    },
+                    change: SpellCost::More(_) | SpellCost::Less(_) | SpellCost::Life(_),
+                    nth: None,
+                }
+            ) && matches!(
+                rule.players,
+                Players::You | Players::EachOpponent | Players::EachPlayer
+            )
+        })
+        && ability.zones() == ZoneSet::BATTLEFIELD
         && ability.condition().is_none()
         && ability.designation() == Designation::None
         && ability.layer().is_none()

@@ -117,6 +117,7 @@ was not found and fixed in the same session. Newest first.
   the damage of the event. Guard: the card check refuses a carried number on
   such an ability (`counts_damage` in `vellum_card`'s `check/trigger.rs`), so
   its number can only be the damage.
+
 - Orvar, the All-Form's discard trigger was lost in a shared-deck game when the
   discarded card was exiled instead of put into the graveyard. The rules looked
   for the discarder only among the players who put cards into the shared
@@ -152,6 +153,14 @@ was not found and fixed in the same session. Newest first.
   definition a word of its own. Guard:
   `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
   `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
+- Kozilek's Command offered "Exile target creature with mana value X or less"
+  only while some creature had mana value 0. A spell's modes are chosen before X
+  (CR 601.2b), and the modes that were offered had to have their targets with an
+  X of 0. A mode is now offered where some X that its caster can pay for gives
+  it targets, and only such an X can then be announced. Guard:
+  `engine/crates/vellum_rules_tests/tests/all/modes_by_x.rs` covers modes whose
+  targets X counts and modes whose targets are compared with X.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
@@ -244,6 +253,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/bans_and_partial_prevention.rs`. No
   type stops the class, because the ban is on an event and a choice comes before
   it.
+
 - Squee, the Immortal exiled by Elite Spellbinder cost its owner {2} more, and
   casting it after Unlucky Witness exiled it used up the one play that the
   Witness allows. An effect's permission always came before the permission that

@@ -658,10 +658,9 @@ pub enum Rewrite {
     /// ([`Replaced::DamageToThis`]), or matching [`Replaced::Damage`]. Damage that can't be
     /// prevented puts one too (see CR 615.12). Nine Lives, Ironscale Hydra.
     PreventAndPutCounter(CounterKind),
-    /// While this permanent has a counter of this kind, prevent all the damage and remove
-    /// that many such counters. If any were removed, the reflexive ability at this index
-    /// carries the number removed, even if less than the damage (see [`Amount::Carried`]).
-    PreventAndRemoveCounters(CounterKind, AbilityIx),
+    /// While this permanent has a counter of this kind, prevent all the damage and remove that many,
+    /// or all there are. The reflexive ability at this index, if any, carries the number removed.
+    PreventAndRemoveCounters(CounterKind, Option<AbilityIx>),
     /// While this permanent has a counter of this kind, prevent all damage to it and remove
     /// one such counter per simultaneous damage event (see CR 615.5). Damage that can't be
     /// prevented is dealt and still removes one counter (see CR 615.12).

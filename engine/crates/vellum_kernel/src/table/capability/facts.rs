@@ -32,13 +32,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
         .map_or(Capabilities::NONE, facts_read_by_rule);
-    if matches!(ability.kind(), AbilityKind::Spell | AbilityKind::Activated)
-        && ability
-            .targets()
-            .iter()
-            .any(vellum_card::TargetSpec::filled_by_x)
-        || ability.takes_x_from_cost()
-    {
+    if x_fills_targets(ability) || ability.takes_x_from_cost() {
         found |= Capability::XTargets.bit();
     }
     found |= kept_target_facts(ability.targets());
@@ -134,6 +128,24 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| found |= facts_read_by_node(node, works_on_stack));
     found
+}
+
+/// Whether the X announced for a spell or an activated ability decides if its targets, or those of a
+/// mode of a spell, can be chosen.
+fn x_fills_targets(ability: &Ability) -> bool {
+    let mut targets = ability.targets().iter();
+    match ability.kind() {
+        AbilityKind::Spell => {
+            targets.any(vellum_card::TargetSpec::filled_by_x)
+                || ability.modes().is_some_and(vellum_card::Modal::filled_by_x)
+        }
+        AbilityKind::Activated => targets.any(vellum_card::TargetSpec::filled_by_x),
+        AbilityKind::Static
+        | AbilityKind::Mana
+        | AbilityKind::Triggered
+        | AbilityKind::Replacement
+        | AbilityKind::ManaChange => false,
+    }
 }
 
 /// What the layers read as they apply `spec` that few games have a card for.

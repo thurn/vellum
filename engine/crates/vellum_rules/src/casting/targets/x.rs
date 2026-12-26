@@ -1,5 +1,5 @@
-//! Required targets of a spell or activated ability that X counts or that compare a
-//! characteristic with X. The same value must leave every required target available and the
+//! Required targets of a spell, of the modes chosen for one, or of an activated ability, that X
+//! counts or that compare a characteristic with X. The same value must leave every required target available and the
 //! spell or ability payable (see [CR 601.2c], which [CR 602.2b] applies to an ability):
 //! "The player announces their choice of an appropriate object or player for each
 //! target the spell requires".
@@ -9,7 +9,7 @@
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 
-use crate::card::{Ability, Castings, Face, TargetSpec, Words};
+use crate::card::{Ability, Behavior, Castings, Face, FaceIx, Modal, ModePicks, TargetSpec, Words};
 use crate::continuous::rule_change::{self, CastProbe, SpellCosts};
 use crate::continuous::spell_cost::{Raise, lowers_per_target};
 use crate::decision::Refusal;
@@ -20,15 +20,18 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
-use super::{Itself, costs, domain, targetable, targetable_through};
+use super::{Itself, costs, domain, specs_fillable, targetable, targetable_through};
 use crate::casting::costs::within_x_max;
 use crate::casting::divide::shares_allow_x;
+use crate::casting::modal;
 
 pub(in crate::casting) struct XTargets<'a, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
     of: Of<'a>,
     ability: &'a Ability,
+    /// The modes chosen for a modal spell, whose targets they are.
+    modes: Option<(&'static Modal, ModePicks)>,
     player: Seat,
     itself: Itself<L>,
     /// The object an activated ability is of; none for a spell.
@@ -66,11 +69,50 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 t,
                 of: Of::Spell(face),
                 ability,
+                modes: None,
                 player,
                 itself,
                 source: None,
                 priced: costs::priced(t),
             })
+    }
+
+    /// [`XTargets::of`] for the modal spell `face` with the modes `picks`, which are chosen before
+    /// X (see CR 601.2b). None unless X decides whether the targets of some mode of it can be
+    /// chosen ([`Modal::filled_by_x`]), be that mode among `picks` or not.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::casting) fn of_modes(
+        s: &'a State<L>,
+        t: &'a GameTable,
+        face: &'a Face,
+        costs: Castings,
+        picks: ModePicks,
+        player: Seat,
+        itself: Itself<L>,
+    ) -> Option<Self> {
+        let ability = face.spell_ability_with(costs)?;
+        let modal = ability.modes().filter(|modal| modal.filled_by_x())?;
+        Some(Self {
+            s,
+            t,
+            of: Of::Spell(face),
+            ability,
+            modes: Some((modal, picks)),
+            player,
+            itself,
+            source: None,
+            priced: costs::priced(t),
+        })
+    }
+
+    /// The target specs that X may count or be compared with: the ability's own, or those of the
+    /// modes chosen.
+    fn specs(&self) -> Vec<&'a TargetSpec> {
+        match self.modes {
+            Some((modal, picks)) => modal.chosen(picks).flat_map(|mode| mode.targets).collect(),
+            None => self.ability.targets().iter().collect(),
+        }
     }
 
     /// [`XTargets::of`] for the activated ability `ability` of `source`, whose cost no rule
@@ -95,6 +137,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 t,
                 of: Of::Ability(words),
                 ability,
+                modes: None,
                 player,
                 itself,
                 source,
@@ -110,7 +153,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
     /// sparse choice in Large without scanning every number up to the mana in the pool.
     pub(in crate::casting) fn boundaries(&self, least: u64) -> Vec<u64> {
         let mut starts = vec![least];
-        for spec in self.ability.targets() {
+        let specs = self.specs();
+        for spec in &specs {
             let Some((stat, more)) = spec.required_x_stat() else {
                 continue;
             };
@@ -129,7 +173,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         }
         // Each X target may take more off the cost than a greater X adds to it.
         if self.priced && lowers_per_target(self.t) {
-            for spec in self.ability.targets().iter().filter(|spec| spec.exactly_x) {
+            for spec in specs.iter().filter(|spec| spec.exactly_x) {
                 let set = domain(self.s, self.t, spec, self.player, self.itself, self.source);
                 starts.extend(least + 1..=set.count(self.s).min(u8::MAX.into()));
             }
@@ -196,11 +240,12 @@ impl<'a, L: Layout> XTargets<'a, L> {
             player,
             of,
             ability,
+            modes,
             itself,
             source,
             ..
         } = *self;
-        if t.can(Capability::DividesDamage) && !shares_allow_x(ability, x) {
+        if t.can(Capability::DividesDamage) && !self.divides(x) {
             return Ok(false);
         }
         let face = match of {
@@ -215,14 +260,94 @@ impl<'a, L: Layout> XTargets<'a, L> {
         if (t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
             || !within_x_max(s, t, player, itself.spell, face, x)?
-            || !targetable(s, t, Some(ability), player, itself, x, None)
+            || !match modes {
+                Some((modal, picks)) => (modal.chosen(picks))
+                    .all(|mode| specs_fillable(s, t, mode.targets, player, itself, x, None)),
+                None => targetable(s, t, Some(ability), player, itself, x, None),
+            }
         {
             return Ok(false);
         }
-        if self.priced {
+        if let Some((modal, picks)) = modes
+            && self.priced
+        {
+            costs::modes_payable(s, t, modal, picks, face, player, itself, x, pays)
+        } else if self.priced {
             costs::some_payable(s, t, Some(ability), face, player, itself, x, pays)
         } else {
             pays(Raise::NONE)
         }
     }
+
+    /// Whether every amount divided among X targets leaves at least one for each with this X.
+    fn divides(&self, x: u64) -> bool {
+        if let Some((modal, picks)) = self.modes {
+            return (modal.chosen(picks)).all(|mode| shares_allow_x(mode.effect, mode.targets, x));
+        }
+        let Behavior::Data(effect) = self.ability.body() else {
+            return true;
+        };
+        shares_allow_x(effect, self.ability.targets(), x)
+    }
+}
+
+/// Whether the least X of a spell is always its cheapest and always allowed if any X is: no rule in
+/// the game prices a spell by its targets or by its mana value, or forbids casting it for its mana
+/// value.
+#[inline]
+pub(in crate::casting) fn least_is_cheapest(t: &GameTable) -> bool {
+    !costs::priced(t) && !t.rules_can_change_x_options()
+}
+
+/// Why the spell `face` can't be cast with any X of at least `least`, where X decides whether its
+/// targets can be chosen. The outer None is for every other spell. `refused` says why the cost with
+/// an X, and what the targets add to it, can't be paid.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments, reason = "the parts of one cast")]
+#[allow(clippy::option_option, reason = "whether it was asked, and the answer")]
+pub(in crate::casting) fn refusal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    (slot, face_index, face, costs, increase): (L::Slot, FaceIx, &Face, Castings, u8),
+    least: u8,
+    probe: &CastProbe,
+    refused: &mut dyn FnMut(u64, Raise) -> Option<Refusal<L>>,
+) -> Option<Option<Refusal<L>>> {
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
+    if let Some(targets) = XTargets::of(s, t, face, costs, player, itself) {
+        return Some(targets.refusal(least, probe, refused));
+    }
+    // Some modes, one X and targets for them must go together (see CR 700.2a).
+    let modal = (face.spell_ability_with(costs)?.modes()).filter(|modal| modal.filled_by_x())?;
+    // Where neither the targets nor a rule changes the cost, no X costs less than the least, and
+    // modes whose targets don't depend on X can be cast with that one.
+    let least_is_cheapest = least_is_cheapest(t);
+    if least_is_cheapest && let Some(refusal) = refused(u64::from(least), Raise::NONE) {
+        return Some(Some(refusal));
+    }
+    let mut reason = Refusal::Target;
+    let found = modal::some_complete(s, t, modal, face, costs, player, itself, &mut |picks| {
+        if least_is_cheapest && !modal.picks_filled_by_x(picks) {
+            return Ok(true);
+        }
+        let targets = XTargets::of_modes(s, t, face, costs, picks, player, itself);
+        let refusal = targets.and_then(|targets| targets.refusal(least, probe, refused));
+        Ok(match refusal {
+            Some(refusal) => {
+                reason = refusal;
+                false
+            }
+            None => true,
+        })
+    });
+    Some(match found {
+        Ok(true) => None,
+        Ok(false) => Some(reason),
+        Err(_) => {
+            probe.mark_incomplete();
+            None
+        }
+    })
 }

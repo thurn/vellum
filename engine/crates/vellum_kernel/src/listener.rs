@@ -37,7 +37,9 @@ mod when_copied;
 pub(crate) use when_copied::changes_ability_costs;
 pub use when_copied::kept_with_grants;
 mod when_granted;
-pub use when_granted::{changes_player_rules, read_when_granted, replaces_own_damage};
+pub use when_granted::{
+    changes_player_rules, prices_spells_that_target_it, read_when_granted, replaces_own_damage,
+};
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.
 #[derive(Clone, Copy, Debug)]

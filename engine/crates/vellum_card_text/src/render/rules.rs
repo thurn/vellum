@@ -13,7 +13,7 @@ mod steps;
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{number, plural};
-use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, SpellCost, When};
+use crate::continuous::{AbilitySources, Governed, HandSize, RuleChange, SpellCost, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -271,7 +271,7 @@ impl Ctx {
             Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(Named::Chosen | Named::SpellChosen),
+                sources: AbilitySources::Named(_),
                 mana_abilities,
             } => {
                 let sources = "activated abilities of sources with the chosen name";

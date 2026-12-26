@@ -21,7 +21,7 @@ use super::super::costs::{From, fit_cost};
 use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
-use super::super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
+use super::super::targets::{Itself, costs as target_costs, targetable, x as by_x};
 use super::super::{any_mana, color_for_life, life_for_less, owed};
 use super::payment::{pays_without_spending_mana, permitted};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
@@ -253,9 +253,11 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     if TARGETS
         && let Some(least) = least
         && t.can(Capability::XTargets)
-        && let Some(targets) = XTargets::of(s, t, face, costs, player, itself)
+        && let cast = (slot, face_index, face, costs, increase)
+        && let Some(refusal) =
+            by_x::refusal(s, t, player, cast, least, &now.probe, &mut { refusal_at })
     {
-        return targets.refusal(least, &now.probe, &mut { refusal_at });
+        return refusal;
     }
     let x = u64::from(least.unwrap_or(0));
     // A spell that costs less for some targets may be payable with those alone, which the check

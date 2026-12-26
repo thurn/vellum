@@ -463,11 +463,13 @@ impl Ctx {
                     "if damage would be dealt to {this} while it has a {name} counter on it, \
                      prevent that damage and remove that many {name} counters from it"
                 )];
-                clauses.extend(self.reflexive_led(
-                    &format!("one or more counters are removed from {this} this way"),
-                    then,
-                    false,
-                ));
+                if let Some(then) = then {
+                    clauses.extend(self.reflexive_led(
+                        &format!("one or more counters are removed from {this} this way"),
+                        then,
+                        false,
+                    ));
+                }
                 clauses
             }
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {

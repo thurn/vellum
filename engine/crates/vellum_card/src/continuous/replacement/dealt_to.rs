@@ -86,7 +86,17 @@ impl Replacement {
     pub const fn prevents_damage_removing_counters(kind: CounterKind, then: u8) -> Replacement {
         Replacement {
             replaces: Replaced::DamageToThis,
-            rewrite: Rewrite::PreventAndRemoveCounters(kind, AbilityIx::new(then)),
+            rewrite: Rewrite::PreventAndRemoveCounters(kind, Some(AbilityIx::new(then))),
+        }
+    }
+
+    /// "If damage would be dealt to this creature while it has a [kind] counter on it, prevent
+    /// that damage and remove that many [kind] counters from it.", with nothing that triggers on
+    /// it ([`Rewrite::PreventAndRemoveCounters`]). (Polukranos, Unchained)
+    pub const fn prevents_damage_removing_that_many(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndRemoveCounters(kind, None),
         }
     }
 

@@ -331,14 +331,17 @@ fn number_for(
                 Err(Unchecked::Rule)
             }
         }
-        // "Target creature can't block this turn.": of the creature the effect targeted or acted
-        // on, never of the ability's own source or what it is attached to, which only a static
-        // ability says.
+        // "Target creature can't block this turn.", "this creature can't block this combat.": of the
+        // creature the effect targeted or acted on, or of the ability's own source, never of what
+        // that is attached to, which only a static ability says.
         (false, false) if matches!(kind, RuleKind::CantBlock) => {
             if matches!(
                 rule.what,
                 Governed::Block(
-                    Objects::Target(_) | Objects::Those | Objects::ExceptThose(Objects::Target(_))
+                    Objects::This
+                        | Objects::Target(_)
+                        | Objects::Those
+                        | Objects::ExceptThose(Objects::Target(_))
                 )
             ) {
                 Ok(Replaces::NONE)

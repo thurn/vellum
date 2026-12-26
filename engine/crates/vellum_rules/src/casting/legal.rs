@@ -26,7 +26,7 @@ use super::delve;
 use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
-use super::targets::{Itself, targetable};
+use super::targets::{Itself, targetable, x as by_x};
 use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
 use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
@@ -468,16 +468,12 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     if TARGETS
         && let Some(least) = least
         && t.can(Capability::XTargets)
-        && let Some(targets) = super::targets::x::XTargets::of(
-            view,
-            t,
-            face,
-            costs,
-            player,
-            Itself::casting(slot, face_index, costs).costing_more(increase),
-        )
+        && let cast = (slot, face_index, face, costs, increase)
+        && let Some(refusal) = by_x::refusal(view, t, player, cast, least, &now.probe, &mut {
+            raised_refusal
+        })
     {
-        return targets.refusal(least, &now.probe, &mut { raised_refusal });
+        return refusal;
     }
     // A spell that costs less for some targets may be payable with those alone, which the check
     // of its targets below finds.

@@ -31,7 +31,7 @@ mod prevented;
 mod shields;
 
 pub(crate) use modifiers::{accepts_source, redirects};
-pub(crate) use prevented::{Prevented, puts_counters};
+pub(crate) use prevented::{Prevented, Removal, puts_counters};
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).
@@ -251,11 +251,10 @@ enum Change {
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
     /// is put (see CR 615.12).
     PreventForCounter { kind: CounterKind, prevents: bool },
-    /// Remove one counter for the event, or one per point of damage if a reflexive ability
-    /// counts the counters removed ([`prevented`]). Either removal happens even when the
-    /// damage can't be prevented (see CR 615.12).
+    /// Prevents all of it and removes counters of this kind ([`prevented`]). They are removed
+    /// even when the damage can't be prevented (see CR 615.12).
     PreventForRemoval {
-        removes: (CounterKind, Option<AbilityIx>),
+        removes: (CounterKind, Removal),
         prevents: bool,
     },
     /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
