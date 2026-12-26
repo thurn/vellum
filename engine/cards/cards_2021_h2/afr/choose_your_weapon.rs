@@ -11,29 +11,29 @@
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::ChooseYourWeapon
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[Modification::MultiplyPt {
-                        factor: 2,
-                        power: true,
-                        toughness: true,
-                    }],
-                    Duration::EndOfTurn,
-                ),
-                &[TargetSpec::creature()],
-            )
-            .costed(ManaCost::NONE, Some("Two-Weapon Fighting")),
-            Mode::new(
-                &Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Fixed(5),
-                },
-                &[TargetSpec::permanent(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Keywords(Keywords::FLYING),
-                ]))],
-            )
-            .costed(ManaCost::NONE, Some("Archery")),
+        Mode::new(
+            &modify(
+                target(),
+                &[Modification::MultiplyPt {
+                    factor: 2,
+                    power: true,
+                    toughness: true,
+                }],
+                Duration::EndOfTurn,
+            ),
+            &[TargetSpec::creature()],
+        )
+        .costed(ManaCost::NONE, Some("Two-Weapon Fighting")),
+        Mode::new(
+            &Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: Amount::Fixed(5),
+            },
+            &[TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Keywords(Keywords::FLYING),
+            ]))],
+        )
+        .costed(ManaCost::NONE, Some("Archery")),
     ]))])
     .card();
