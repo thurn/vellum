@@ -824,12 +824,20 @@ fn a_narrow_test_build_falls_back_to_the_workspace_after_a_feature_change() {
     let f = package_fixture("test-targets-feature-change");
     let build = |packages: &[&str]| f.manager.ensure(&tree(), "test-targets", &names(packages));
     assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
-    assert_eq!(f.manager.selected(&tree(), "test-targets", &names(&["a", "b"])), names(&["a", "b"]));
+    assert_eq!(
+        f.manager
+            .selected(&tree(), "test-targets", &names(&["a", "b"])),
+        names(&["a", "b"])
+    );
     f.git.set_object("Cargo.lock", oid('2'));
     f.launcher.with(|s| {
         s.subset_tree = "a v0.1.0 (/t/a)|extra\nb v0.1.0 (/t/b)|\n".into();
     });
-    assert!(f.manager.selected(&tree(), "test-targets", &names(&["a", "b"])).is_empty());
+    assert!(
+        f.manager
+            .selected(&tree(), "test-targets", &names(&["a", "b"]))
+            .is_empty()
+    );
     assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
     let command = ["cargo", "test", "--no-run"];
     let narrow = [&command[..], &["-p", "a", "-p", "b", "--tests"]].concat();
