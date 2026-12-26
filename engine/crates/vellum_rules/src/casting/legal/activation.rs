@@ -5,10 +5,9 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, AbilityKind, CostAction, CostPart, FaceAbility, Limit, ObjectAbility, TargetSpec,
-    Timing, Types,
+    Ability, AbilityKind, CostAction, FaceAbility, Limit, ObjectAbility, TargetSpec, Timing, Types,
 };
-use crate::continuous::rule_change::{self, CastProbe};
+use crate::continuous::rule_change;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -25,10 +24,9 @@ use super::super::convoke;
 use super::super::owed;
 use super::super::own_mana_cost;
 use super::super::parts;
-use super::super::targets::{Itself, targetable_through, x::XTargets};
+use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
-use super::super::x_options::resources_cover_x;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::resources::{ability_payable, player_resources_payable};
 use super::{Failure, Situation, card_grants, split_second};
@@ -38,6 +36,8 @@ use crate::card::{ManaCost, Measure};
 mod exact_total;
 mod phyrexian;
 pub(super) use phyrexian::activation_life as phyrexian_activation_life;
+mod some_x;
+use some_x::some_x_has_targets;
 mod untapped;
 use untapped::{can_untap, granter_payable, spent_with_granter};
 
@@ -283,46 +283,6 @@ fn has_targets<L: Layout, const TARGETS: bool>(
     )
 }
 
-/// Whether some X the player can pay for gives each target of `a`, an ability of the object in
-/// `slot` with a target that X counts or compares with, something legal to choose: X is announced
-/// before the targets (see [CR 601.2c], which [CR 602.2b] applies to an ability), so the ability
-/// can be activated if any such X completes it.
-///
-/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
-/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
-#[cold]
-#[inline(never)]
-fn some_x_has_targets<L: Layout, const TARGETS: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    now: &Situation<L, TARGETS>,
-    slot: L::Slot,
-    ability: ObjectAbility,
-    a: &Ability,
-) -> bool {
-    let player = now.player;
-    let words = s.ability_words(t, slot, ability);
-    let source = Some(s.object_ref(slot));
-    let itself = Itself::default();
-    let Some(targets) = XTargets::of_ability(s, t, a, player, itself, source, words) else {
-        return false;
-    };
-    let least = u64::from(a.least_x());
-    // The mana for the least X was checked already, and only an {X} in it asks for more.
-    let payable = |x: u64| {
-        resources_cover_x(s, t, player, Some(slot), a.cost(), x)
-            && (x == least
-                || a.cost().mana.x == 0
-                || activation_payable(s, t, now, slot, ability, a, x))
-    };
-    let probe = CastProbe::new();
-    (targets.boundaries(least).into_iter()).any(|x| {
-        targets
-            .allows(x, &probe, &mut |_| Ok(payable(x)))
-            .unwrap_or(true)
-    })
-}
-
 /// Whether the ability's activation limit ([`Limit`]) and its "Activate only if" condition let
 /// it be activated now. Out of line: only a game with such an ability asks.
 #[cold]
@@ -469,21 +429,9 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     } else {
         None
     };
-    let tapped = a.cost().chooses().then(|| {
-        a.cost().parts().iter().find_map(|part| {
-            let CostPart::Chosen(CostAction::Tap, chosen) = part else {
-                return None;
-            };
-            let Measure::Count(n) = chosen.measure else {
-                return None;
-            };
-            let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
-            let words = s.ability_words(t, slot, ability);
-            let action = CostAction::Tap;
-            let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
-            Some((able, u16::from(n)))
-        })
-    });
+    let tapped = (a.cost().chooses())
+        .then(|| some_x::taps_chosen(s, t, player, slot, ability, a, x))
+        .flatten();
     now.funds(s, t).is_some_and(|funds| {
         let pays = |spent: Bitboard<L::Slot>| {
             let payment = checks_remaining_costs.then(|| {
@@ -529,7 +477,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
             }
         };
         // A permanent the cost taps cannot also have tapped for its mana.
-        match tapped.flatten() {
+        match tapped {
             Some((able, n)) => parts::tap_beside_mana(s, able, n, spent, &pays),
             None => pays(spent),
         }

@@ -20,6 +20,30 @@ was not found and fixed in the same session. Newest first.
   that permanent became in the graveyard (see CR 400.7e). Guard: the scenario
   "Demonic Vigor returns the card its dead creature became" in
   `engine/cards/cards_2018/dom/demonic_vigor.rs`, which XMage and Forge play.
+- Demonic Torment, Muzzle, Temporal Isolation, Defang and Candletrap prevented
+  none of the damage that the enchanted creature dealt. Their source is
+  `Filter::OneOf(&Objects::AttachedTo)`, and a filter read without a resolution
+  accepts no object for `OneOf`. The rules read only "this creature" apart from
+  the filter. `accepts` in
+  `engine/crates/vellum_rules/src/replacement/damage/modifiers.rs` now also
+  reads the permanent the ability's own is attached to. Guard: `damage_match` in
+  `engine/crates/vellum_kernel/src/replacement.rs` refuses a card whose damage
+  replacement names any other single object as its source, and the Sandskin
+  scenarios in `engine/crates/vellum_cards/src/tests/playable_forms.rs`.
+
+- Activating Aryel, Knight of Windgrace's "{B}, {T}, Tap X untapped Knights you
+  control: Destroy target creature with power X or less" stopped the game with
+  "a decision with no candidates". The player was offered X = 0 where no
+  creature had power 0, and then had no target to choose. The values of X for a
+  cost paid with X objects were limited by the objects alone, and the check that
+  some X has a target did not count the objects. `exactly_x_options` in
+  `engine/crates/vellum_rules/src/casting/x_options.rs` now leaves out an X with
+  no legal target, and `some_x_has_targets` in
+  `engine/crates/vellum_rules/src/casting/legal/activation/some_x.rs` leaves out
+  an X above the number of objects. Guard: the Aryel scenarios in
+  `engine/crates/vellum_cards/src/tests/playable_forms.rs`, and the assertion in
+  `vellum_rules`' `engine.rs` that every decision has a candidate, which each
+  generated scenario of a card with such a cost runs under.
 
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
@@ -92,6 +116,7 @@ was not found and fixed in the same session. Newest first.
   is offered before the creature that pays for it is chosen" in the same file,
   and the engine's assertion that no decision is empty. No type can say that a
   later question will have an answer.
+
 - A permanent that chooses something as it enters was not asked when it returned
   from an exile that lasted until another permanent left the battlefield: a
   Siege got its first anchor word and a Saga with read ahead started on chapter

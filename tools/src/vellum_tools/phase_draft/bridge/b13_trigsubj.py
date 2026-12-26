@@ -303,7 +303,12 @@ def attacks_you(node: Node, build: Build) -> list[Ability]:
     if found["walkers"]:
         if who != "vellum_card::Subject::A(Filter::Types(Types::CREATURE))":
             raise refuse("Attacks", "filtered-planeswalker-defender")
-        who = "vellum_card::Subject::AttackingYouOrYourPlaneswalkers"
+        # The subject of this name is matched only for a delayed trigger
+        # (`vellum_kernel::listener`); a printed one filters its attackers.
+        who = (
+            "vellum_card::Subject::A(Filter::All(&[Filter::Types(Types::CREATURE), "
+            "Filter::AttackingYouOrYourPlaneswalkers]))"
+        )
     trigger = f"Trigger::of(vellum_card::TriggerEvent::Attacks, {who})"
     if not found["walkers"]:
         if not who.startswith("vellum_card::Subject::A"):

@@ -75,7 +75,7 @@ def test_enters_untapped() -> None:
 
 def test_attacks_you_or_your_planeswalkers() -> None:
     assert read("isperia, supreme judge") == (
-        "Ability::triggered(&const { Trigger::of(vellum_card::TriggerEvent::Attacks, vellum_card::Subject::AttackingYouOrYourPlaneswalkers) })"
+        "const TRIGGER_0: Trigger = Trigger::of(vellum_card::TriggerEvent::Attacks, vellum_card::Subject::A(Filter::All(&[Filter::Types(Types::CREATURE), Filter::AttackingYouOrYourPlaneswalkers]))); Ability::triggered(&TRIGGER_0)"
     )
 
 

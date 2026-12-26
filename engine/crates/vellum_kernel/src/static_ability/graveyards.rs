@@ -26,6 +26,11 @@ impl GraveyardScope {
             Objects::All {
                 zone: Zone::Graveyard,
                 filter: Filter::Any,
+            }
+            | Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::EachPlayer,
+                filter: Filter::Any,
             } => Some(Self::All),
             Objects::InZoneOf {
                 zone: Zone::Graveyard,
@@ -92,6 +97,11 @@ impl GraveyardScope {
 pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     let (scope, filter) = if let Objects::All {
         zone: Zone::Graveyard,
+        filter,
+    }
+    | Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::EachPlayer,
         filter,
     } = objects
     {
