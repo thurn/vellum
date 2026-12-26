@@ -84,6 +84,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttacksOthersIfAble(_) => {
             "whom creatures attack another player rather than, each combat if able".to_owned()
         }
+        Governed::MustAttackYouOrPlaneswalkers => {
+            "who must attack a player or their planeswalkers each combat if able".to_owned()
+        }
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()
         }
@@ -251,6 +254,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
@@ -637,6 +641,7 @@ impl RuleChange {
                 | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
+                | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }

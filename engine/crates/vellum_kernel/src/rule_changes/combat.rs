@@ -122,6 +122,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::AttacksOthers)
         }
+        // Of the declaration of each opponent as a whole, read of the permanents that say it.
+        Governed::MustAttackYouOrPlaneswalkers => {
+            if matches!(rule.players, Players::EachOpponent) {
+                Ok(RuleKind::MustAttackYouOrPlaneswalkers)
+            } else {
+                Err(Unchecked::Players)
+            }
+        }
         // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
         Governed::Goaded => for_controller(rule, RuleKind::Goaded),
         Governed::Alone {

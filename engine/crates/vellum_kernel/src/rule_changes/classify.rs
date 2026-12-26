@@ -4,9 +4,8 @@
 
 use vellum_card::{
     AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Filter, Governed, Group, Named,
-    Objects, PermanentRule, Players, RuleChange, SpellCost, TriggerSources, When,
+    Objects, PermanentRule, Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
 };
-use vellum_card::{TurnStep, Zone};
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x,
@@ -46,9 +45,8 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CantCastFromZone)
             }
-            // To play a card is to play it as a land or cast it as a spell (see CR 701.18b). The
-            // casts are stopped as those of `CastFromZone` are, and the land plays ask for this
-            // change by itself.
+            // To play a card is to play it as a land or cast it as a spell (see CR 701.18b). Casts
+            // are stopped as those of `CastFromZone` are, and land plays ask for this by itself.
             (Governed::PlayFromZone { zones }, When::Never) if !zones.is_empty() => {
                 for_players(RuleKind::CantCastFromZone)
             }
@@ -563,6 +561,7 @@ impl RuleKind {
                 | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
+                | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }

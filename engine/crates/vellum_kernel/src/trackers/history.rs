@@ -10,7 +10,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
-use crate::memos::Memo;
+use crate::memos::{Memo, Met};
 use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::GameTable;
@@ -129,14 +129,18 @@ impl<L: Layout> State<L> {
     /// Notes which of the kinds of source a card of the game asks about
     /// ([`super::Tallies::damager_filters`]) the permanent in `slot` is, as it deals `player`
     /// combat damage: for `player`, and for the permanent's controller, as whom the filters are
-    /// read. Each is kept only in a game with a card that asks about that player. [`Full`] as
-    /// [`State::note_attacker_kinds`] is.
+    /// read. Each is kept only in a game with a card that asks about that player. Counts the
+    /// permanent too for each filter that counts the sources of such damage
+    /// ([`State::combat_damagers`]). [`Full`] as [`State::note_attacker_kinds`] is.
     pub fn note_damager_kinds(
         &mut self,
         t: &GameTable,
         player: Seat,
         slot: L::Slot,
     ) -> Result<(), Full> {
+        if !t.tallies().damager_counts().is_empty() {
+            self.count_damager(t, player, slot)?;
+        }
         let filters = t.tallies().damager_filters();
         if filters.is_empty() {
             return Ok(());
@@ -152,6 +156,29 @@ impl<L: Layout> State<L> {
             kinds,
             false,
         )?;
+        Ok(())
+    }
+
+    /// Counts the permanent in `slot`, which deals `player` combat damage, among the sources that
+    /// did this turn, for each filter that counts them and accepts it, read for its controller. The
+    /// permanent remembers that it was counted ([`Met::DealtCombatDamage`]), so one with double
+    /// strike, or one that attacks again, is counted once. Each token of a stack is a source of its
+    /// own (see CR 120.1: "An object that deals damage is the source of that damage.").
+    #[cold]
+    #[inline(never)]
+    fn count_damager(&mut self, t: &GameTable, player: Seat, slot: L::Slot) -> Result<(), Full> {
+        let controller = self.controller(slot);
+        for &(filter, place) in t.tallies().damager_counts() {
+            let met = Met::DealtCombatDamage(filter);
+            if !filter.matches(self, t, slot, controller, &Words::NONE)
+                || self.has_met(t, slot, met, player)
+            {
+                continue;
+            }
+            self.note_met_by(t, slot, met, player)?;
+            let tokens = L::Count::try_from_u64(self.multiplicity(slot).max(1));
+            self.count_at(t, place, player, tokens.ok_or(Full::here())?)?;
+        }
         Ok(())
     }
 

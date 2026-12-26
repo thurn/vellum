@@ -74,8 +74,28 @@ static LOOKOUT: CardDef = vellum_card::definition::card(
     ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SOLDIER, &MARKSMAN, &LOOKOUT]);
-const DECK: &Decklist = &[(50, "Plains"), (5, "Marksman"), (5, "Lookout")];
+/// "Permanents controlled by a player who was dealt combat damage by three or more creatures this
+/// turn get +1/+1 until end of turn."
+const RAIDED: Filter = Filter::ControlledByDealtCombatDamageBy {
+    sources: &CREATURE,
+    at_least: 3,
+};
+static PLUNDER: CardDef = vellum_card::definition::card(
+    "Plunder",
+    &[Face::EMPTY
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::permanent(RAIDED))
+            .effect(&gain_life(you(), 1))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SOLDIER, &MARKSMAN, &LOOKOUT, &PLUNDER]);
+const DECK: &Decklist = &[
+    (50, "Plains"),
+    (5, "Marksman"),
+    (5, "Lookout"),
+    (1, "Plunder"),
+];
 
 struct Game {
     t: GameTable,
@@ -178,4 +198,43 @@ fn an_ability_about_one_player_triggers_for_each_token_that_hits_them() {
     assert_eq!(g.triggers(mine, Recipient::Player(them), 10, true), 5);
     assert_eq!(g.triggers(mine, Recipient::Player(them), 10, false), 0);
     assert_eq!(g.triggers(mine, Recipient::Player(me), 10, true), 0);
+}
+
+/// How many creatures dealt `player` combat damage this turn, and whether their permanent in
+/// `slot` is one of a player dealt it by three or more.
+fn raided(g: &Game, player: Seat, slot: LargeSlot) -> (u64, bool) {
+    use crate::facade::filter::Evaluate as _;
+    use vellum_kernel::UnsignedNumber as _;
+    let you = player.other();
+    let passes = RAIDED.matches(&g.s, &g.t, slot, you, &vellum_card::Words::NONE);
+    (
+        g.s.combat_damagers(&g.t, &CREATURE, player).to_u64(),
+        passes,
+    )
+}
+
+/// Each token of a stack is a source of its own, and is counted once however often it deals
+/// damage: again as one stack, and again after the stack was split between two damage steps.
+#[test]
+fn each_token_of_a_stack_is_one_source_of_combat_damage() {
+    let mut g = Game::new();
+    let two = g.soldiers(Seat::P0, 2);
+    let theirs = g.soldiers(Seat::P1, 1);
+    let to = Recipient::Player(Seat::P1);
+    g.triggers(two, to, 4, false);
+    assert_eq!(
+        raided(&g, Seat::P1, theirs),
+        (0, false),
+        "not combat damage"
+    );
+    g.triggers(two, to, 4, true);
+    assert_eq!(raided(&g, Seat::P1, theirs), (2, false));
+    let split = g.s.split_token_stack(&mut Sink::off(), two, 1).unwrap();
+    g.triggers(two, to, 2, true);
+    g.triggers(split, to, 2, true);
+    assert_eq!(raided(&g, Seat::P1, theirs), (2, false), "the same tokens");
+    let third = g.soldiers(Seat::P0, 1);
+    g.triggers(third, to, 2, true);
+    assert_eq!(raided(&g, Seat::P1, theirs), (3, true));
+    assert_eq!(raided(&g, Seat::P0, two), (0, false), "their attacker's");
 }

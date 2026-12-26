@@ -132,7 +132,10 @@ impl Filter {
             | Filter::SharesLandTypeWith(filter)
             | Filter::EquippedWith(filter)
             | Filter::DealtDamageByMatchingThisTurn(filter)
-            | Filter::BlockedOrBlockedByMatchingThisTurn(filter) => filter.walk(visit),
+            | Filter::BlockedOrBlockedByMatchingThisTurn(filter)
+            | Filter::ControlledByDealtCombatDamageBy {
+                sources: filter, ..
+            } => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 for filter in *filters {
                     filter.walk(visit);

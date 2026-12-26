@@ -257,7 +257,9 @@ pub fn attack_decision<L: Layout>(
                 .union(t.rules_of(crate::state::RuleKind::MustAttack))
                 .union(t.rules_of(crate::state::RuleKind::AttacksOthers))
                 .union(t.rules_of(crate::state::RuleKind::AttacksHostsController))
+                .union(t.rules_of(crate::state::RuleKind::MustAttackYouOrPlaneswalkers))
                 .is_empty()
+            && !requirements::keep_targets(s, t, attacker, &mut list)?
         {
             crate::actions::goad::keep_targets(s, t, attacker, &mut list)?;
         }

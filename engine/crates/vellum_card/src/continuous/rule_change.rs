@@ -57,13 +57,11 @@ pub enum Governed {
     CastSpells(Filter),
     /// Each affected player may cast at most `limit` matching spells per turn.
     SpellCap { spells: Filter, limit: u8 },
-    /// Venturing into the dungeon ([CR 701.49]), more than this many times in a turn. With
+    /// Venturing into the dungeon (see CR 701.49), more than this many times in a turn. With
     /// [`When::Never`], "Each opponent can't venture into the dungeon more than once each turn.":
     /// each further instruction to venture does nothing. The ventures of the turn count from its
     /// beginning, also those made before the change began, and so does venturing into Undercity.
     /// Keen-Eared Sentry says it.
-    ///
-    /// [CR 701.49]: https://yawgatog.com/resources/magic-rules/#R70149
     VentureCap(u8),
     /// Casting the spells with the card name the permanent with the ability chose as it
     /// entered, as Meddling Mage's "Spells with the chosen name can't be cast." and
@@ -84,12 +82,10 @@ pub enum Governed {
     UntapInUntapStep(Objects),
     /// "Untap this artifact during each other player's untap step.": the permanents untap in
     /// the untap step of each of these players, together with that player's own permanents
-    /// ([CR 502.3]): "Then they untap them all simultaneously." It is no choice, and an effect
+    /// (see CR 502.3): "Then they untap them all simultaneously." It is no choice, and an effect
     /// that keeps a permanent tapped during its controller's untap step says nothing of another
     /// player's. Made with [`When::AsUsual`] for "you", whom `players` is read for. Bender's
     /// Waterskin says it of itself.
-    ///
-    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapDuringUntapStepOf { objects: Objects, players: Players },
     /// "You draw a card during each opponent's draw step.": the player draws one card in the draw
     /// step of each of these players, right after that player's own draw and before anyone receives
@@ -489,6 +485,9 @@ pub enum Governed {
     /// able": two requirements of each creature a filter accepts, whoever controls it.
     /// [Rules](combat_docs#attacksothersifable).
     AttacksOthersIfAble(Objects),
+    /// Each affected player must attack the source's controller or a planeswalker they control with
+    /// at least one creature each combat if able. [Rules](combat_docs#mustattackyouorplaneswalkers).
+    MustAttackYouOrPlaneswalkers,
     /// "You may cast [filter] spells from the top of your library": the top card of the
     /// library of each player it applies to may be cast if the filter accepts it, with its
     /// normal timing and costs (see CR 601.3). The filter reads the spell's own

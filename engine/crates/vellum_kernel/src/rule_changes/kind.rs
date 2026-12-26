@@ -533,6 +533,10 @@ pub enum RuleKind {
     /// abilities controlled by the affected player as though they didn't have hexproof
     /// (see CR 702.11).
     IgnoresOpponentHexproof,
+    /// Each opponent of the player whose permanent says it must attack that player or a planeswalker
+    /// they control with at least one creature, each combat if able (see CR 508.1d). Only a static
+    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    MustAttackYouOrPlaneswalkers,
 }
 
 impl RuleKind {
@@ -540,5 +544,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::IgnoresOpponentHexproof as usize + 1;
+    pub(super) const COUNT: usize = Self::MustAttackYouOrPlaneswalkers as usize + 1;
 }

@@ -69,20 +69,14 @@ pub enum Filter {
     /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
     OwnedByController,
     Tapped,
-    /// Was declared as an attacker this turn ([CR 508.4]).
-    ///
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    /// Was declared as an attacker this turn (see CR 508.4).
     AttackedThisTurn,
-    /// Was declared as a blocker this turn, even if it has left combat since ([CR 509.1g]).
-    ///
-    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    /// Was declared as a blocker this turn, even if it has left combat since (see CR 509.1g).
     BlockedThisTurn,
     /// Was declared as an attacker in the combat phase in progress, and is the same object still
-    /// ([CR 508.4]). A creature put onto the battlefield attacking never attacked. It stays true of
-    /// one removed from combat, and is false again once the combat phase ends. Tolsimir,
+    /// (see CR 508.4). A creature put onto the battlefield attacking never attacked. It stays true
+    /// of one removed from combat, and is false again once the combat phase ends. Tolsimir,
     /// Midnight's Light's "if Tolsimir attacked this combat".
-    ///
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedThisCombat,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
@@ -446,6 +440,13 @@ pub enum Filter {
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     DealtCombatDamageToYouThisTurn,
+    /// A permanent controlled by a player who was dealt combat damage by at least `at_least`
+    /// distinct creatures matching `sources` this turn (see CR 510.2). One that dealt it twice
+    /// counts once. Each is read for its controller as it deals the damage. Admiral Beckett Brass.
+    ControlledByDealtCombatDamageBy {
+        sources: &'static Filter,
+        at_least: u8,
+    },
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."

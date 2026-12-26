@@ -21,6 +21,7 @@
 //! Implements: none. Reference enumeration for combat requirements and restrictions.
 
 use super::{check, payment::reference_payment};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
@@ -40,6 +41,7 @@ use vellum_card::Governed;
 use vellum_kernel::decision::interchangeable;
 
 mod blocking;
+mod hosts;
 use blocking::BlockEnv;
 
 const MAX_CREATURES_PER_SIDE: usize = 6;
@@ -128,18 +130,19 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
 /// see CR 701.15c), the same two for each effect that makes them of every creature, and each
 /// to attack some players this turn (see CR 508.1d). Attacking a
 /// player it costs nothing to attack, and that the creature may attack, obeys those that name
-/// that player.
+/// that player. It attacks one of the players of `attacking`, or nobody.
 fn goad_requirements<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     on: crate::state::Rules,
+    attacking: PlayerSet,
 ) -> usize {
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
     let toward = crate::combat::attacks_player::count(t, on);
     let barred = combat::attackable::barred(s, t, slot).unattackable();
-    let obeyed = (s.defending_players().in_seat_order())
+    let obeyed = (attacking.in_seat_order())
         .filter(|&p| !barred.contains(p))
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
         .map(|p| {
@@ -199,7 +202,7 @@ fn enumerate_attacks<L: Layout>(
         let on = combat_rules_on(s, t, slot);
         on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
             + rule_change::groups::count(s, t, slot, RuleKind::MustAttack) as usize
-            + goad_requirements(s, t, slot, on)
+            + goad_requirements(s, t, slot, on, s.defending_players())
     };
 
     // Whether the creatures of `mask` can be paid for to attack something, and whether they can with
@@ -242,7 +245,8 @@ fn enumerate_attacks<L: Layout>(
         if !paid {
             continue;
         }
-        let obeyed: usize = chosen.iter().map(|&c| reqs(c)).sum();
+        let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c)).collect();
+        let obeyed = hosts::obeyed(s, t, already, &chosen[already.len()..], &of_each);
         legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
         if required_free {
             best = best.max(Some(obeyed));
@@ -558,7 +562,9 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     let mut sink = crate::replacement::event::Sink::default();
                     combat::attack(&mut next, t, &mut sink, opt).expect("apply attack");
                     // Aims the attacker at the last target offered: a planeswalker if the
-                    // defending player controls one, which never costs more to attack.
+                    // defending player controls one, which never costs more to attack. Where some
+                    // creature must attack a player, what the others may do depends on what this
+                    // one attacks, so every target is tried.
                     if let Pending::DeclareAttackers {
                         attacker: Some(aiming),
                         ..
@@ -568,11 +574,19 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                         let Candidates::Options(targets) = aim.candidates else {
                             panic!("expected Options");
                         };
-                        let target = *targets.as_slice().last().expect("a target");
-                        combat::attack(&mut next, t, &mut sink, target).expect("apply defender");
+                        let targets = targets.as_slice();
+                        let last = targets.len().checked_sub(1).expect("a target");
+                        let each = !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty();
+                        for &target in &targets[if each { 0 } else { last }..] {
+                            let mut aimed = next.clone();
+                            combat::attack(&mut aimed, t, &mut sink, target)
+                                .expect("apply defender");
+                            stack.push(aimed);
+                        }
+                    } else {
+                        stack.push(next);
                     }
                     let _ = slot;
-                    stack.push(next);
                 }
             }
         }
