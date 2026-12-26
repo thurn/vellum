@@ -9,7 +9,8 @@
 //! ability resolves alone and the two positions are compared.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects, Recipients,
+    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Effect, Node, Objects,
+    Recipients,
 };
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
@@ -81,14 +82,18 @@ fn counter_read(def: &'static CardDef) -> Option<CounterKind> {
 }
 
 /// Whether the ability puts counters on its source, as "put a burden counter on The One Ring,
-/// then draw a card for each burden counter on The One Ring" does. Only a source that is still
-/// there gets the counter, so what the ability then reads correctly differs once it has left.
+/// then draw a card for each burden counter on The One Ring" does, or doubles those there. Only a
+/// source that is still there gets the counters, so what the ability then reads correctly
+/// differs once it has left.
 fn adds_counters_to_source(ability: &Ability) -> bool {
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| {
             matches!(
                 instruction,
                 Effect::AddCounters {
+                    objects: Objects::This,
+                    ..
+                } | Effect::DoubleCounters {
                     objects: Objects::This,
                     ..
                 }
@@ -153,15 +158,63 @@ fn damages_source(ability: &Ability) -> bool {
     })
 }
 
+/// Whether another object deals damage to the ability's source, as "that creature deals damage
+/// equal to its power to this creature" does. The source's lifelink gains nothing for it.
+fn source_is_dealt_damage_by_another(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::DealDamageFrom {
+                    to: Recipients::Permanents(Objects::This),
+                    ..
+                }
+            )
+        })
+    })
+}
+
+/// Whether what the ability does next rests on having sacrificed its source, as in "sacrifice
+/// this creature. If you do, this creature deals 4 damage to that creature". A source that has
+/// left the battlefield can't be sacrificed ([CR 701.21a]): "A player can't sacrifice something
+/// that isn't a permanent". So the rest correctly does nothing once it has left.
+///
+/// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+fn rests_on_sacrificing_source(ability: &Ability) -> bool {
+    let sacrifices = |effect: &Effect| {
+        effect.any(&|instruction| matches!(instruction, Effect::Sacrifice(Objects::This)))
+    };
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            let Effect::Sequence(steps) = instruction else {
+                return false;
+            };
+            steps.windows(2).any(|pair| {
+                sacrifices(&pair[0])
+                    && matches!(
+                        pair[1],
+                        Effect::If {
+                            condition: Condition::Did,
+                            ..
+                        }
+                    )
+            })
+        })
+    })
+}
+
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
     // Graft moves a counter off its source, so it correctly does nothing once that has left.
-    !ability.is_graft_move()
+    let correctly_differs = ability.is_graft_move()
+        || rests_on_sacrificing_source(ability)
+        || (reads_source(ability) && adds_counters_to_source(ability));
+    !correctly_differs
         && matches!(
             ability.kind(),
             AbilityKind::Activated | AbilityKind::Triggered
         )
         && match variant {
-            Variant::Reads => reads_source(ability) && !adds_counters_to_source(ability),
+            Variant::Reads => reads_source(ability),
             Variant::Lifelink => {
                 def.front().types.contains(vellum_card::Types::CREATURE)
                     && deals_damage(ability)
@@ -188,6 +241,14 @@ fn prepare(def: &'static CardDef, scenario: &Scenario, variant: Variant) -> Opti
             || !mine.iter().any(|p| p.card == def.name)
         {
             return None;
+        }
+        // An ability that damages each creature damages its own source too. The branch where the
+        // source stays leaves out the life gained for that damage, which it reads from the source
+        // afterward ([`branch`]), so the source needs the toughness to survive it.
+        for p in &mut mine {
+            if p.card == def.name && p.counters.is_none() {
+                *p = p.counters(CounterKind::PlusZeroPlusOne, 20);
+            }
         }
         mine.push(Permanent::new(names::PLAINS));
         let mut hand = setup.players[0].hand.to_vec();
@@ -253,7 +314,8 @@ fn about_to_resolve(live: &Live, def: &'static CardDef) -> Option<&'static Abili
 struct Facts {
     life: Vec<i64>,
     libraries: Vec<usize>,
-    /// Every permanent but the source, the Citadel and the Aura.
+    /// Every permanent but the source, the Citadel and what was attached to the source: an Aura
+    /// is put into its owner's graveyard once the source has left.
     permanents: Vec<String>,
 }
 
@@ -270,6 +332,14 @@ fn branch(
     let mut live = start.clone();
     let entry = live.state().stack().last()?;
     let (ability, source) = (entry.ability_in(live.table())?, entry.source()?);
+    let mut skipped = vec![names::DARKSTEEL_CITADEL];
+    skipped.extend(
+        live.state()
+            .battlefield()
+            .iter()
+            .filter(|&&slot| live.state().object(slot).attached_to() == Some(source.slot))
+            .map(|&slot| live.name(slot)),
+    );
     if let Ok(Step::Decide(d)) = live.position(Action::pass(P0))
         && d.kind == DecisionKind::Priority
         && d.player == P0
@@ -311,12 +381,13 @@ fn branch(
         .clone()
         .map(|&p| state.player(p).life().to_i64())
         .collect();
-    // Lifelink pays for damage to the source only while there is a source to damage.
-    if variant == Variant::Lifelink && present(&live) {
+    // Lifelink pays for the damage the source deals to itself only while there is a source to
+    // damage.
+    if variant == Variant::Lifelink && !source_is_dealt_damage_by_another(ability) && present(&live)
+    {
         totals[0] -= damage(&live) - marked;
     }
     let libraries = seats.map(|&p| state.library(p).len()).collect();
-    let skipped = [names::DARKSTEEL_CITADEL, names::LIFELINK];
     let mut permanents: Vec<String> = state
         .battlefield()
         .iter()
@@ -428,26 +499,63 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
     report
 }
 
-/// The two abilities that players saw fail are still among those compared: a change to the
+/// What comparing the abilities of the card named `name` found.
+fn compared(name: &str) -> Report {
+    let def = CARDS
+        .cards()
+        .iter()
+        .copied()
+        .find(|def| def.name == name)
+        .expect("an implemented card");
+    compare(def, derive::of_card(def))
+}
+
+/// The two abilities that players saw fail are still among those compared, and so are those that
+/// damage their own source along with every other creature, those that have another creature
+/// damage it, and one whose source has an Aura: a change to the
 /// generator or to what an ability is eligible for must not drop them without notice.
 #[test]
 fn the_reported_abilities_are_compared() {
-    for (name, variant) in [
-        ("The One Ring", Variant::Reads),
-        ("Slimefoot, the Stowaway", Variant::Lifelink),
+    for (name, variant, kind) in [
+        ("The One Ring", Variant::Reads, AbilityKind::Triggered),
+        (
+            "Slimefoot, the Stowaway",
+            Variant::Lifelink,
+            AbilityKind::Triggered,
+        ),
+        (
+            "Hammerfist Giant",
+            Variant::Lifelink,
+            AbilityKind::Activated,
+        ),
+        ("Infected Vermin", Variant::Lifelink, AbilityKind::Activated),
+        ("Karplusan Yeti", Variant::Lifelink, AbilityKind::Activated),
+        ("Vein Drinker", Variant::Lifelink, AbilityKind::Activated),
+        ("Bellowing Fiend", Variant::Lifelink, AbilityKind::Triggered),
+        ("Dawn of a New Age", Variant::Reads, AbilityKind::Triggered),
     ] {
-        let def = CARDS
-            .cards()
-            .iter()
-            .copied()
-            .find(|def| def.name == name)
-            .expect("an implemented card");
-        let report = compare(def, derive::of_card(def));
+        let report = compared(name);
         assert!(
-            report.compared.contains(&(variant, AbilityKind::Triggered)),
-            "{name}'s triggered ability is no longer compared: {:?}",
+            report.compared.contains(&(variant, kind)),
+            "{name}'s {kind:?} ability is no longer compared: {:?}",
             report.compared
         );
         assert!(report.failures.is_empty(), "{}", report.failures.join("\n"));
+    }
+}
+
+/// The two branches correctly differ, and so are not compared, for "sacrifice this creature. If
+/// you do", which deals no damage once the creature has left, and for an ability that puts
+/// counters on its source and then reads them.
+#[test]
+fn abilities_that_correctly_differ_are_not_compared() {
+    for name in [
+        "Flame-Kin War Scout",
+        "Furnace Scamp",
+        "Caldera Pyremaw",
+        "Paradox Zone",
+    ] {
+        let report = compared(name);
+        assert!(report.compared.is_empty(), "{name}: {:?}", report.compared);
     }
 }
