@@ -5029,5 +5029,50 @@
     "extra": [
       "if-done"
     ]
+  },
+  "Creepy Puppeteer": {
+    "reason": "wording",
+    "note": "\"Attacks with exactly one other creature\" is the same event as attacking while you attacked with exactly one other, since attackers are declared together, and \"that creature\" is the one other creature that attacked this combat.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Runo Stromkirk // Krothuss, Lord of the Deep": {
+    "reason": "wording",
+    "note": "The renderer counts the copies as two or one in place of \"create two instead\", and a card revealed with \"you may reveal it\" is the one tested.",
+    "missing": [
+      "instead",
+      "revealed",
+      "runo"
+    ],
+    "extra": [
+      "1",
+      "otherwise"
+    ],
+    "order": "look, reveal, transform, create, create -> look, reveal, transform, create"
+  },
+  "Skulking Killer": {
+    "reason": "wording",
+    "note": "The target is one of its controller's creatures, so that player controlling one or fewer creatures means no other creature.",
+    "missing": [
+      "no",
+      "other",
+      "player"
+    ],
+    "extra": [
+      "1",
+      "controller",
+      "fewer"
+    ]
+  },
+  "Soulcipher Board // Cipherbound Spirit": {
+    "reason": "wording",
+    "note": "The card not put into the graveyard stays on top, and a creature card is never a token.",
+    "missing": [],
+    "extra": [
+      "nontoken",
+      "rest"
+    ]
   }
 }

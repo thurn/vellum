@@ -1716,5 +1716,26 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Wedding Security",
+    "scenario": "generated 11: attack a player with less life",
+    "kind": "harmless",
+    "reason": [
+      "Forge does not put the attack trigger on the stack when there is no ",
+      "Blood token to sacrifice; the ability would do nothing on resolution, ",
+      "so the game ends the same."
+    ],
+    "cr": [
+      "CR 603.3 (https://yawgatog.com/resources/magic-rules/#R6033): \"Once ",
+      "an ability has triggered, its controller puts it on the stack as an ",
+      "object that's not a card the next time a player would receive ",
+      "priority. See rule 117, 'Timing and Priority.' The ability becomes the ",
+      "topmost object on the stack. It has the text of the ability that ",
+      "created it, and no other characteristics. It remains on the stack ",
+      "until it's countered, it resolves, a rule causes it to be removed from ",
+      "the stack, or an effect moves it elsewhere.\""
+    ]
   }
 ]

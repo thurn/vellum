@@ -5858,5 +5858,23 @@
     "card": "Urza's Sylex",
     "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
     "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soulcipher Board",
+    "scenario": "generated 23: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks for the card to put into the graveyard as a target, and the exporter does not answer that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulcipher Board",
+    "scenario": "generated 23: activate ability 1 on the battlefield with filter partners",
+    "gap": "The exporter does not pass Forge the choice of which of the two looked-at cards goes to the graveyard, so Forge takes the other one and the Island Vellum put there is not there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stitched Assistant",
+    "scenario": "generated 11: cast from hand with two creatures to sacrifice",
+    "gap": "The exporter does not answer XMage's choice of what to exploit, so XMage still waits on a decision when the script expects none."
   }
 ]
