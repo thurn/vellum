@@ -6222,6 +6222,7 @@
       "lifelink. Applying the Communion's effect changes what the Hive's ",
       "applies to, so the Hive's depends on it and waits for it."
     ],
+    "code": "Mage.Sets/src/mage/cards/s/SkrelvsHive.java#SkrelvsHive",
     "cr": [
       "CR 613.8b (https://yawgatog.com/resources/magic-rules/#R6138b): \"An ",
       "effect dependent on one or more other effects waits to apply until ",
@@ -6243,6 +6244,9 @@
     "reason": [
       "Forge exiles the creature although the enchantment it was to be exiled ",
       "until had already left the battlefield."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/c/calix_destinys_hand.txt#A:AB$ ChangeZone"
     ],
     "cr": [
       "CR 610.3a (https://yawgatog.com/resources/magic-rules/#R6103a): \"If a ",
