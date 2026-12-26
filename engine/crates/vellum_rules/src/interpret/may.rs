@@ -450,6 +450,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }
+        | Effect::AddRandomMissingCounter { .. }
         | Effect::Airbend(_)
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }

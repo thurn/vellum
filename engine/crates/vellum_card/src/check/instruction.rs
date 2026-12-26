@@ -650,6 +650,7 @@ impl Scope<'_> {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

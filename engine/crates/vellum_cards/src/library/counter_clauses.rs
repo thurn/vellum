@@ -5,10 +5,11 @@
 use vellum_engine::card::{Colors, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+const GIANT: &str = names::CRYSTALLINE_GIANT;
 const PLUS: CounterKind = CounterKind::PlusOne;
 const CHARGE: CounterKind = CounterKind::Charge;
 const BEAR: &str = props::GREEN_CREATURE.card;
@@ -176,9 +177,47 @@ pub const PUT_FOR_DAMAGE: &[Scenario] = &[
         ]),
 ];
 
+/// After ten combats the Giant has exactly one of each counter, regardless of the order it
+/// picked them. Its next trigger still goes on the stack and resolving it adds no counter.
+const MISSING_COUNTERS: &[Scenario] =
+    &[
+        Scenario::new("Crystalline Giant gets each kind once and stops when it has them all")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .interaction(&[names::MEEKSTONE, names::RELIQUARY_TOWER])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(GIANT).tapped(),
+                    Permanent::new(names::MEEKSTONE),
+                    Permanent::new(names::RELIQUARY_TOWER),
+                ],
+            )
+            .battlefield(P1, &[names::RELIQUARY_TOWER])
+            .library(P0, &[names::ISLAND; 11])
+            .library(P1, &[names::ISLAND; 11])
+            .actions(&[
+                advance_to(20, TurnStep::BeginningOfCombat),
+                stack(0),
+                advance_to(21, TurnStep::BeginningOfCombat),
+                stack(1),
+                Resolve,
+                ME.counters(GIANT, CounterKind::Flying, 1),
+                ME.counters(GIANT, CounterKind::FirstStrike, 1),
+                ME.counters(GIANT, CounterKind::Deathtouch, 1),
+                ME.counters(GIANT, CounterKind::Hexproof, 1),
+                ME.counters(GIANT, CounterKind::Lifelink, 1),
+                ME.counters(GIANT, CounterKind::Menace, 1),
+                ME.counters(GIANT, CounterKind::Reach, 1),
+                ME.counters(GIANT, CounterKind::Trample, 1),
+                ME.counters(GIANT, CounterKind::Vigilance, 1),
+                ME.counters(GIANT, CounterKind::PlusOne, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (GIANT, MISSING_COUNTERS),
     (NOIR, EVERY_KIND_COUNTED),
     (MILES, EVERY_KIND_DOUBLED),
     (IRON_SPIDER, REMOVED_FROM_AMONG),

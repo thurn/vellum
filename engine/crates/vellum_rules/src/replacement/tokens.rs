@@ -1,5 +1,4 @@
-//! Token creation proposed before the tokens are made, and the replacement effects that
-//! modify how many tokens an effect creates ([CR 616.1]).
+//! Token creation proposals and the effects that replace them ([CR 616.1]).
 //!
 //! Implements: none. Applies the parent module's replacement rules to token creation.
 //!
@@ -294,6 +293,7 @@ impl Change {
             // Read with the subtypes it replaces ([`counted`]).
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::TransformAndSetLifeOrLose(_)

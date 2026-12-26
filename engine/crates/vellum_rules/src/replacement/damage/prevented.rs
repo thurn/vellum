@@ -1,6 +1,7 @@
 //! Damage prevented by an ability with an additional effect that counts it: one of the permanent
 //! it would be dealt to, which puts that many counters on the permanent
-//! ([`Replaced::DamageToThis`]), one that puts a single counter on its own permanent for each
+//! ([`Replaced::DamageToThis`], or only noncombat damage, [`Replaced::NoncombatDamageToThis`]),
+//! one that puts a single counter on its own permanent for each
 //! source ([`Rewrite::PreventAndPutCounter`]), one of any permanent, which has players mill that many cards
 //! ([`Rewrite::PreventAndMill`]) or a multiple of it ([`Rewrite::PreventAndMillTimes`]), or one of the permanent that would deal it, which has two
 //! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
@@ -555,32 +556,45 @@ fn carry_out<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>, on: On<L>) -> Re
     interpret::finish(game, flow).map(|_| ())
 }
 
-/// Whether an ability of the permanent `to` counts the damage it would be dealt, to put
-/// counters on it, to remove them or to trigger for that much. One test in a game where no permanent replaces damage.
+/// Whether an ability of the permanent `to` counts the damage it would be dealt, combat damage
+/// or not as `combat` says, to put counters on it, to remove them or to trigger for that much.
+/// One test in a game where no permanent replaces damage.
 #[inline]
-pub(crate) fn puts_counters<L: Layout>(s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
+pub(crate) fn puts_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    to: Recipient<L>,
+    combat: bool,
+    preventable: bool,
+) -> bool {
     s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-        && matches!(to, Recipient::Permanent(r) if s.is_current(r) && of(s, t, r).next().is_some())
+        && matches!(to, Recipient::Permanent(r)
+            if s.is_current(r) && of(s, t, r, combat, preventable).next().is_some())
 }
 
-/// The abilities of the permanent `to` that prevent damage to it, and put counters on it,
-/// remove them or trigger: each with its rewrite.
+/// The abilities of the permanent `to` that prevent damage to it, combat damage or not as
+/// `combat` says, and put counters on it, remove them or trigger: each with its rewrite.
 fn of<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
     to: ObjectRef<L>,
+    combat: bool,
+    preventable: bool,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, Rewrite)> + 'a {
     let puts = move |slot, a: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::DamageToThis,
+            replaces: replaces @ (Replaced::DamageToThis | Replaced::NoncombatDamageToThis),
             rewrite:
                 rewrite @ (Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)),
-        } if slot == to.slot && a.kind() == AbilityKind::Replacement => {
+        } if slot == to.slot
+            && a.kind() == AbilityKind::Replacement
+            && (replaces == Replaced::DamageToThis || (!combat && preventable)) =>
+        {
             // "While it has a +1/+1 counter on it": the counters come off once all the damage
             // dealt at the same time has been prevented, so every source finds them.
             let applies = if let Rewrite::PreventAndRemoveCounters(kind, _)
@@ -601,7 +615,8 @@ fn of<'a, L: Layout>(
 /// Adds the abilities of the permanent `to` that prevent damage to it, and put counters on it,
 /// remove them or trigger. With `prevents` unset the damage can't be prevented: the counters are
 /// put or removed all the same (see CR 615.12), but nothing triggers "when damage is prevented
-/// this way".
+/// this way". An ability that counts only the damage "prevented this way", of noncombat damage
+/// ([`Replaced::NoncombatDamageToThis`]), counts none of that and so isn't offered.
 #[cold]
 #[inline(never)]
 pub(super) fn candidates<L: Layout>(
@@ -609,9 +624,10 @@ pub(super) fn candidates<L: Layout>(
     t: &GameTable,
     to: ObjectRef<L>,
     prevents: bool,
+    combat: bool,
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
-    for (ability, a, rewrite) in of(s, t, to) {
+    for (ability, a, rewrite) in of(s, t, to, combat, prevents) {
         let change = if let Rewrite::PreventAndAddCounters(kind) = rewrite {
             Change::PreventForCounters { kind, prevents }
         } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {

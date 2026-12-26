@@ -100,6 +100,10 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndRemoveOneCounter(_)
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndTrigger(_)),
+                )
+                | (
+                    Replaced::NoncombatDamageToThis,
+                    rewrite @ Rewrite::PreventAndAddCounters(_),
                 ) => Some(rewrite),
                 _ => None,
             })

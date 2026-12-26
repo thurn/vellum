@@ -270,6 +270,7 @@ impl Ability {
                 | Replaced::BeginTurn
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::DamageToThis
+                | Replaced::NoncombatDamageToThis
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
@@ -329,7 +330,8 @@ impl Ability {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     visit(Node::PlacedCounter(CounterKind::Charge));
                 }
-                Rewrite::EntersWithChoiceOfCounters(kinds) => {
+                Rewrite::EntersWithChoiceOfCounters(kinds)
+                | Rewrite::EntersWithCounterChoice { kinds, .. } => {
                     for &kind in *kinds {
                         visit(Node::PlacedCounter(kind));
                     }

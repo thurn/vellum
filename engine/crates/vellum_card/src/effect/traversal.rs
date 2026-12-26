@@ -183,6 +183,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
@@ -431,6 +432,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::DistributeCountersBy { .. }
@@ -751,6 +753,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

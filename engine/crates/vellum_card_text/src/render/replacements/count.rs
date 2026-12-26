@@ -35,6 +35,7 @@ impl Count {
             | Rewrite::PlusTokenEach(_)
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer

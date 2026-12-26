@@ -1,7 +1,7 @@
 //! Damage prevention can depend on the source. Its additional effect still happens for
 //! unpreventable damage (see CR 615.12).
 
-use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
+use vellum_engine::{DecisionKind, TurnStep, Zone, card::FaceIx, state::CounterKind};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
@@ -17,6 +17,49 @@ const SAMBAR: &str = props::VANILLA.card;
 const SORCERER: &str = names::PRODIGAL_SORCERER;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const FOUR: Permanent = Permanent::new(KNIGHT).counters(CounterKind::PlusOne, 4);
+const CAPRIDOR: &str = names::STORMWILD_CAPRIDOR;
+const STOMP: &str = names::BONECRUSHER_GIANT;
+
+pub const NONCOMBAT: &[Scenario] = &[
+    // Three damage would kill the 1/3, which instead gets three counters.
+    Scenario::new("Stormwild Capridor prevents noncombat damage and gets that many counters")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[CAPRIDOR])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(CAPRIDOR),
+            Resolve,
+            THEM.counters(CAPRIDOR, CounterKind::PlusOne, 3),
+            THEM.pt(CAPRIDOR, 4, 6),
+        ]),
+    Scenario::new("Stormwild Capridor is dealt combat damage as usual")
+        .interaction(&[GIANT])
+        .battlefield(P0, &[GIANT])
+        .battlefield(P1, &[CAPRIDOR])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            THEM.chooses(DecisionKind::Blocker, CAPRIDOR),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.has(Zone::Graveyard, CAPRIDOR, 1),
+        ]),
+    // Stomp's two damage can't be prevented, so none is prevented and no counter is put.
+    Scenario::new("Stormwild Capridor gets no counters for damage that can't be prevented")
+        .interaction(&[STOMP])
+        .hand(P0, &[STOMP])
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN])
+        .battlefield(P1, &[CAPRIDOR])
+        .actions(&[
+            ME.casts_face(STOMP, FaceIx::BACK),
+            ME.targets(CAPRIDOR),
+            Resolve,
+            THEM.counters(CAPRIDOR, CounterKind::PlusOne, 0),
+            THEM.controls(CAPRIDOR, 1),
+        ]),
+];
 
 pub const COMBAT_SOURCES: &[Scenario] = &[
     // The three damage is lethal only if it is dealt and the Knight loses one counter.

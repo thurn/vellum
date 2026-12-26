@@ -146,6 +146,7 @@ impl Effect {
             | Effect::BecomeCopy { .. }
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

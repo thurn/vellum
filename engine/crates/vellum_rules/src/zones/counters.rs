@@ -30,6 +30,7 @@ pub(crate) mod moved;
 mod noted;
 mod picked;
 mod putter;
+pub(crate) mod random;
 mod together;
 pub(crate) mod up_to;
 pub(crate) use noted::note_put;

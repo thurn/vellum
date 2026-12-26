@@ -32,7 +32,9 @@ use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
+use super::entry_choice::chosen_counters;
 use super::{Move, Source, answer, replacements};
+
 use crate::card::{
     Ability, AbilityIx, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite, Types,
 };
@@ -338,9 +340,10 @@ pub(super) fn entering<L: Layout>(
                 choose::controlled(s, t, sink, slot, controller, among)?;
             }
             Rewrite::EntersWithChoiceOfCounters(kinds) => {
-                let kind =
-                    super::entry_choice::chosen_counter(s, sink, slot, controller, kinds)?;
-                entry.enters_with(kind, L::Count::from(1u8))?;
+                chosen_counters(s, sink, slot, &mut entry, controller, kinds, 1)?;
+            }
+            Rewrite::EntersWithCounterChoice { kinds, count } => {
+                chosen_counters(s, sink, slot, &mut entry, controller, kinds, count)?;
             }
             Rewrite::Also => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);

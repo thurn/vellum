@@ -482,6 +482,31 @@ const NAMED: &[Scenario] = &[
         ]),
 ];
 
+const GRIMDANCER: &str = names::GRIMDANCER;
+
+/// Grimdancer's controller chooses two different kinds of counter as it enters, and it has one
+/// of each and neither a second of one nor any of the third.
+const TWO_COUNTERS: &[Scenario] = &[
+    Scenario::new("Grimdancer enters with two different counters")
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[GRIMDANCER])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(GRIMDANCER),
+            Resolve,
+            ME.chooses_counter(CounterKind::Menace),
+            ME.chooses_counter(CounterKind::Lifelink),
+            ME.counters(GRIMDANCER, CounterKind::Menace, 1),
+            ME.counters(GRIMDANCER, CounterKind::Lifelink, 1),
+            ME.counters(GRIMDANCER, CounterKind::Deathtouch, 0),
+        ]),
+];
+
 /// The scenarios of each card, by its name.
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ALTERATION, COPIES), (LICH, PHYLACTERIES), (MOON, NAMED)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ALTERATION, COPIES),
+    (LICH, PHYLACTERIES),
+    (MOON, NAMED),
+    (GRIMDANCER, TWO_COUNTERS),
+];

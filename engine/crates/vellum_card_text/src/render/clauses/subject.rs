@@ -147,6 +147,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::PreventDamage { .. }
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }
+        | Effect::AddRandomMissingCounter { .. }
         | Effect::DistributeCounters { .. }
         | Effect::DistributeCountersBy { .. }
         | Effect::Earthbend { .. }

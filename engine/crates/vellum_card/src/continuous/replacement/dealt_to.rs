@@ -35,6 +35,19 @@ impl Replacement {
         }
     }
 
+    /// "If noncombat damage would be dealt to [this permanent], prevent that damage. Put a [kind]
+    /// counter on [this permanent] for each 1 damage prevented this way." (Stormwild Capridor)
+    /// Damage that can't be prevented gives no counters ([CR 615.12]): "any additional effects
+    /// they have will take place", and here none was prevented.
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    pub const fn prevents_noncombat_damage_for_counters(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::NoncombatDamageToThis,
+            rewrite: Rewrite::PreventAndAddCounters(kind),
+        }
+    }
+
     /// "If a source would deal damage to [players], prevent that damage and put a [kind] counter on
     /// [this permanent]." ([`Rewrite::PreventAndPutCounter`]), "you" being the permanent's
     /// controller. (Nine Lives)

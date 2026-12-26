@@ -98,8 +98,10 @@ pub fn replaces_own_damage(ability: &Ability) -> bool {
     ability.kind() == AbilityKind::Replacement
         && ability.condition().is_none()
         && ability.replacement().is_some_and(|r| {
-            r.replaces == Replaced::DamageToThis
-                || matches!(r.replaces, Replaced::Damage(matching)
+            matches!(
+                r.replaces,
+                Replaced::DamageToThis | Replaced::NoncombatDamageToThis
+            ) || matches!(r.replaces, Replaced::Damage(matching)
                     if matching.source == Filter::OneOf(&Objects::This)
                         || matching.to == Some(Recipients::Permanents(Objects::This)))
         })

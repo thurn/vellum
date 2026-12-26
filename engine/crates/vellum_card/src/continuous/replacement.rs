@@ -371,6 +371,9 @@ pub enum Replaced {
     /// With [`Rewrite::PreventAndTrigger`], a reflexive ability triggers for it instead
     /// ([`Replacement::prevents_damage_then`]).
     DamageToThis,
+    /// Noncombat damage to the permanent with the ability. Counters are put only for damage
+    /// this ability actually prevents ([`Replacement::prevents_noncombat_damage_for_counters`]).
+    NoncombatDamageToThis,
     /// The removal, because of damage, of all loyalty counters on a planeswalker the filter
     /// accepts ([`Replacement::leave_one_loyalty`]).
     AllLoyaltyFromDamage(&'static Filter),
@@ -848,4 +851,10 @@ pub enum Rewrite {
     AsCounters(CounterKind),
     /// Searches the top N cards of the library instead ([`Replacement::searches_top`]).
     SearchTop(u8),
+    /// This permanent enters with one counter for each of `count` distinct kinds chosen from
+    /// `kinds` by its controller ([`Replacement::enters_with_counter_choice`]).
+    EntersWithCounterChoice {
+        kinds: &'static [CounterKind],
+        count: u8,
+    },
 }

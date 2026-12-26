@@ -446,11 +446,15 @@ pub enum Effect {
         except: Option<ExceptIx>,
         duration: Duration,
     },
-    /// A mutating creature spell merges with [objects], its target (see CR 702.140c): the spell
-    /// ability only a cast for [`crate::CastingOption::Mutate`] has.
+    /// A creature spell cast for [`crate::CastingOption::Mutate`] merges with its target (see CR 702.140c).
     Mutate(Objects),
     /// "Put a [kind] or [kind] counter on [objects]", chosen as it resolves (CR 608.2d).
     AddCounterOfChoice {
+        objects: Objects,
+        kinds: &'static [CounterKind],
+    },
+    /// Puts one uniformly random counter from the listed kinds each permanent lacks, if any.
+    AddRandomMissingCounter {
         objects: Objects,
         kinds: &'static [CounterKind],
     },
@@ -460,16 +464,14 @@ pub enum Effect {
         kind: CounterKind,
         count: Amount,
     },
-    /// "Put [count] [kind] counters on [first] and [count] [kind] counters on [second]" at once
-    /// ([`super::build::add_counters_to_both`]).
+    /// Put `count` counters of `kind` on both permanents at once ([`super::build::add_counters_to_both`]).
     AddCountersToBoth {
         first: Objects,
         second: Objects,
         kind: CounterKind,
         count: u8,
     },
-    /// "Put a +1/+1 counter and a trample counter on [objects]": several kinds, each with its
-    /// number, at once ([`super::build::add_counter_kinds`]).
+    /// Put several kinds of counters at once, each with its own count ([`super::build::add_counter_kinds`]).
     AddCounterKinds {
         objects: Objects,
         kinds: &'static [(CounterKind, u8)],
@@ -480,8 +482,7 @@ pub enum Effect {
         kind: CounterKind,
         most: u8,
     },
-    /// "[Spells] enter with [count] additional [kind] counters"
-    /// ([`super::build::enters_with_additional`]).
+    /// "[Spells] enter with [count] additional [kind] counters" ([`super::build::enters_with_additional`]).
     EntersWithAdditional {
         spells: Objects,
         kind: CounterKind,
@@ -538,8 +539,7 @@ pub enum Effect {
     MoveOneOfEachMissingCounter { from: Objects, to: Objects },
     /// "Move one or more counters from [from] onto [to]" ([`super::build::move_some_counters`]).
     MoveSomeCounters { from: Objects, to: Objects },
-    /// "Put one of each of those kinds of counters on [objects]": one counter of each kind that
-    /// the event put ([`super::build::put_one_of_each_triggered_kind`]).
+    /// Put one counter of each kind the event put ([`super::build::put_one_of_each_triggered_kind`]).
     PutOneOfEachTriggeredCounterKind(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),

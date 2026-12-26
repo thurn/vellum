@@ -129,6 +129,7 @@ impl Effect {
         let is_target = |objects: &Objects| *objects == Objects::Target(target);
         self.any(&|instruction| match instruction {
             Effect::AddCounterOfChoice { objects, .. }
+            | Effect::AddRandomMissingCounter { objects, .. }
             | Effect::AddCounters {
                 objects,
                 kind: CounterKind::PlusOne,

@@ -455,8 +455,18 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::AddCounterOfChoice {
             objects: which,
             kinds,
+        }
+        | Effect::AddRandomMissingCounter {
+            objects: which,
+            kinds,
         } => {
-            let build = |objects, kinds| Effect::AddCounterOfChoice { objects, kinds };
+            let build = |objects, kinds| {
+                if matches!(effect, Effect::AddRandomMissingCounter { .. }) {
+                    Effect::AddRandomMissingCounter { objects, kinds }
+                } else {
+                    Effect::AddCounterOfChoice { objects, kinds }
+                }
+            };
             objects_of(which, |which| build(which, kinds), &mut add);
             // Each offered kind in turn is another one.
             for (at, &kind) in kinds.iter().enumerate() {

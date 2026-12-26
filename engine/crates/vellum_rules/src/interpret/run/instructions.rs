@@ -446,6 +446,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 except,
                 duration,
             } => continuous::become_copy_instruction(self, objects, of, except, duration)?,
+            Effect::AddRandomMissingCounter { objects, kinds } => {
+                counters::random::instruction(self, objects, kinds)?
+            }
             Effect::AddCounterOfChoice { objects, kinds } => {
                 counters::any::add_of_choice_instruction(self, objects, kinds)?
             }
@@ -767,14 +770,10 @@ impl<L: Layout> Run<'_, '_, L> {
 /// action is processed simultaneously. If the action can't be processed simultaneously, it's
 /// instead processed considering each affected player or object individually."
 ///
-/// Not so the instructions of several steps (a search and its shuffle, a look and what is done with
-/// each card), those that take whole other actions (casting a spell), nor draws (see
-/// [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "Cards may only be drawn one at a
-/// time. If a player is instructed to draw multiple cards, that player performs that many
-/// individual card draws." A move of several cards those make is still one event, which the move
-/// itself says (`event::move_batch`).
-///
-/// A recording sink asks, and a game with a "one or more" trigger on tapping or excess damage.
+/// Searches and shuffles take separate steps, as do whole actions like casting a spell.
+/// See [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212): "Cards may only be drawn
+/// one at a time." A move of several cards can still be one event (`event::move_batch`).
+/// A recording sink or a "one or more" trigger on tapping or excess damage reads this.
 #[cold]
 pub(super) fn at_once(effect: &Effect) -> bool {
     if let Effect::Bring(bring) = effect {
@@ -838,6 +837,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
             | Effect::AddCounterKinds { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::MarkAbilityUsed

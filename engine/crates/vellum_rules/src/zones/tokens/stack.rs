@@ -164,7 +164,10 @@ pub(crate) fn is_non_uniform_body(effect: &Effect) -> bool {
 fn has_per_object_mutation(effect: &Effect) -> bool {
     if matches!(
         effect,
-        Effect::Attach { .. } | Effect::EquipPlaneswalker(_) | Effect::ChooseAtRandom(_)
+        Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
+            | Effect::ChooseAtRandom(_)
+            | Effect::AddRandomMissingCounter { .. }
     ) {
         return true;
     }

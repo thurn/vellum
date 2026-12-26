@@ -299,6 +299,16 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersWithChoiceOfCounters(kinds))
     }
 
+    /// "This creature enters with your choice of [count] different counters on it from among
+    /// [kinds]" (Grimdancer). Its controller picks that many different kinds as it enters (see
+    /// CR 614.12a), and it enters with one counter of each.
+    pub const fn enters_with_counter_choice(
+        kinds: &'static [CounterKind],
+        count: u8,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersWithCounterChoice { kinds, count })
+    }
+
     /// "If [players] would create one or more [types] tokens, instead create those tokens plus an
     /// additional [token]." (Worldwalker Helm). One token of one of the types among those created
     /// together is enough, and the replacement adds one token however many there are. The added

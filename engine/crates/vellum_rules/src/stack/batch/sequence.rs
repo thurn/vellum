@@ -277,7 +277,7 @@ pub(super) fn resolve_this_copiable<L: Layout>(
 /// Whether `ability` mutates only `Objects::This`, so triggers from distinct token slots must
 /// keep their own `of.source` instead of coalescing across slots.
 pub(crate) fn ability_mutates_self(ability: &Ability) -> bool {
-    matches!(ability.body(), Behavior::Data(effect) if mutates_self(effect))
+    matches!(ability.body(), Behavior::Data(effect) if mutates_self(effect, true))
 }
 
 /// Whether `effect` mutates only `Objects::This` (the source permanent itself), so a `per_member`
@@ -287,7 +287,7 @@ pub(crate) fn ability_mutates_self(ability: &Ability) -> bool {
     clippy::wildcard_enum_match_arm,
     reason = "conservatively returns false for any other effect"
 )]
-pub(super) fn mutates_self(effect: &Effect) -> bool {
+pub(super) fn mutates_self(effect: &Effect, includes_random: bool) -> bool {
     matches!(
         effect,
         Effect::Modify {
@@ -309,12 +309,21 @@ pub(super) fn mutates_self(effect: &Effect) -> bool {
         // "Put a +1/+1 counter on this creature. It gains haste until end of turn if it exploited
         // that creature": every step is about the source, and the condition is the same for every
         // copy, because the trigger itself carries it.
-        Effect::Sequence(steps) => !steps.is_empty() && steps.iter().all(mutates_self),
+        Effect::Sequence(steps) => {
+            !steps.is_empty() && steps.iter().all(|step| mutates_self(step, includes_random))
+        }
+        Effect::AddRandomMissingCounter {
+            objects: Objects::This,
+            ..
+        } => includes_random,
         Effect::If {
             condition: Condition::ExploitedByThis,
             then,
             otherwise,
-        } => mutates_self(then) && otherwise.is_none_or(mutates_self),
+        } => {
+            mutates_self(then, includes_random)
+                && otherwise.is_none_or(|effect| mutates_self(effect, includes_random))
+        }
         _ => false,
     }
 }

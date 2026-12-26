@@ -171,6 +171,22 @@ impl Ctx {
         vec![clause]
     }
 
+    pub(super) fn add_random_missing_counter(
+        &mut self,
+        objects: Objects,
+        kinds: &[crate::CounterKind],
+    ) -> Vec<String> {
+        let names: Vec<_> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
+        let choices = list(&names, "and");
+        let permanent = self.each_of(objects);
+        vec![
+            format!(
+                "choose a kind of counter at random that {permanent} doesn't have on it from among {choices}"
+            ),
+            format!("put a counter of that kind on {permanent}"),
+        ]
+    }
+
     pub(super) fn add_counter_of_choice(
         &mut self,
         objects: Objects,

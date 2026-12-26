@@ -1,5 +1,4 @@
-//! Damage proposed before it is dealt, and the replacement and prevention effects that
-//! modify it ([CR 616.1]): protection, prevention shields from the Effects store, the
+//! Damage proposals and effects that modify them ([CR 616.1]): protection, stored shields, the
 //! prevention effect of shield counters ([CR 122.1c]), static abilities that prevent all
 //! damage to players, and static abilities that multiply damage, add to it or raise it to a
 //! minimum ([`modifiers`]).
@@ -497,7 +496,7 @@ fn candidates<L: Layout>(
         && s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
-        prevented::candidates(s, t, to, preventable, &mut add)?;
+        prevented::candidates(s, t, to, preventable, p.combat, &mut add)?;
     }
     if preventable {
         let protected = match p.to {
@@ -717,6 +716,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }
+        | Effect::AddRandomMissingCounter { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }

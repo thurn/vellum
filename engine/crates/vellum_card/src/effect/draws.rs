@@ -66,6 +66,7 @@ impl Effect {
             | Effect::RestartGame { .. } => true,
             Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)

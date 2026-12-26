@@ -159,7 +159,8 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::AddCounterOfChoice { objects, kinds } => {
+            Effect::AddCounterOfChoice { objects, kinds }
+            | Effect::AddRandomMissingCounter { objects, kinds } => {
                 if is_target_obj(objects, target) {
                     (kinds.iter()).fold(ToneAcc::None, |acc, &kind| {
                         acc.merge(counter_tone(kind, false))

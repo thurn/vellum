@@ -811,7 +811,8 @@ fn escapes_with(ability: &Ability) -> bool {
             ability.replacement(),
             Some(crate::Replacement {
                 rewrite: crate::Rewrite::EntersWithCounters(..)
-                    | crate::Rewrite::EntersWithChoiceOfCounters(_),
+                    | crate::Rewrite::EntersWithChoiceOfCounters(_)
+                    | crate::Rewrite::EntersWithCounterChoice { .. },
                 ..
             })
         )

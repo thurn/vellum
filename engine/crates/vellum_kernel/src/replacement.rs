@@ -348,6 +348,7 @@ fn kinds(
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersWithChoiceOfCounters([_, _, ..])
+                | Rewrite::EntersWithCounterChoice { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EntersAsForm(_),
@@ -598,6 +599,7 @@ fn kinds(
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_),
             )
+            | (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(_))
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
                 mask = mask | ReplacementKind::Damage;
             }
@@ -706,6 +708,7 @@ fn kinds(
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
+                | Replaced::NoncombatDamageToThis
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::TokensOfSubtype { .. }
@@ -765,6 +768,7 @@ fn kinds(
                 | Rewrite::PlusTokenEach(_)
                 | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::EntersWithChoiceOfCounters(_)
+                | Rewrite::EntersWithCounterChoice { .. }
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)

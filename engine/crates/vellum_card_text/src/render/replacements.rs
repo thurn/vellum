@@ -157,12 +157,24 @@ impl Ctx {
             (_, Rewrite::MayAddCounter { kind, otherwise }) => {
                 super::abilities::may_add_counter_clauses(&this, kind, otherwise)
             }
-            (_, Rewrite::EntersWithChoiceOfCounters(kinds)) => {
+            (
+                _,
+                Rewrite::EntersWithCounterChoice { kinds, count: 1 }
+                | Rewrite::EntersWithChoiceOfCounters(kinds),
+            ) => {
                 let counters: Vec<String> = (kinds.iter())
                     .map(|kind| super::words::with_article(&format!("{} counter", kind.name())))
                     .collect();
                 let choice = super::words::list(&counters, "or");
                 vec![format!("{this} enters with your choice of {choice} on it")]
+            }
+            (_, Rewrite::EntersWithCounterChoice { kinds, count }) => {
+                let names: Vec<_> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
+                let choice = super::words::list(&names, "and");
+                vec![format!(
+                    "{this} enters with your choice of {} different counters on it from among {choice}",
+                    number(count),
+                )]
             }
             (_, Rewrite::EntersTappedUnlessFewLands(n)) => vec![format!(
                 "{this} enters tapped unless you control {} or fewer other lands",
@@ -408,6 +420,13 @@ impl Ctx {
                     &this, &this, kind,
                 )]
             }
+            (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
+                let counter = super::words::with_article(&format!("{} counter", kind.name()));
+                vec![
+                    format!("if noncombat damage would be dealt to {this}, prevent that damage"),
+                    format!("put {counter} on {this} for each 1 damage prevented this way"),
+                ]
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
                 let name = kind.name();
                 vec![format!(
@@ -506,6 +525,7 @@ impl Ctx {
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
+                | Replaced::NoncombatDamageToThis
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::TokensOfSubtype { .. }
@@ -655,7 +675,9 @@ impl Ctx {
                 Some(format!("{first} unless {}", self.condition(inner)))
             }
             (
-                Rewrite::EntersWithCounters(..) | Rewrite::EntersWithChoiceOfCounters(_),
+                Rewrite::EntersWithCounters(..)
+                | Rewrite::EntersWithChoiceOfCounters(_)
+                | Rewrite::EntersWithCounterChoice { .. },
                 crate::Condition::Paid(CastingKind::Escape),
             ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
             (Rewrite::EntersWithCounters(..), crate::Condition::Paid(_)) => {
@@ -736,7 +758,8 @@ impl Ctx {
             | Replaced::Proliferate(_)
             | Replaced::SearchLibrary(_)
             | Replaced::RollDie(_)
-            | Replaced::DamageToThis => String::new(),
+            | Replaced::DamageToThis
+            | Replaced::NoncombatDamageToThis => String::new(),
         }
     }
 

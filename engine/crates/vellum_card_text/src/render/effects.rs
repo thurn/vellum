@@ -560,6 +560,9 @@ impl Ctx {
             } => vec![self.create_tokens(player, token, count, arrival)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
+            Effect::AddRandomMissingCounter { objects, kinds } => {
+                self.add_random_missing_counter(objects, kinds)
+            }
             Effect::AddCounterOfChoice { objects, kinds } => {
                 self.add_counter_of_choice(objects, kinds)
             }

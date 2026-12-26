@@ -171,6 +171,16 @@ impl Scope<'_> {
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
+                Rewrite::EntersWithCounterChoice { kinds, count } => {
+                    if !matches!(replacement.replaces, Replaced::ThisEnters)
+                        || count == 0
+                        || count as usize > kinds.len()
+                    {
+                        Err(Malformed::NoCounters)
+                    } else {
+                        super::counters::listed_kinds(self.face, kinds)
+                    }
+                }
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => self.amount(amount),
                 Rewrite::PreventAndTrigger(then) | Rewrite::PreventAndRemoveCounters(_, then) => {

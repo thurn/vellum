@@ -28,6 +28,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {
             return placed(face, *kind);
         }
+        Effect::AddRandomMissingCounter { kinds, .. } => return listed_kinds(face, kinds),
         Effect::AddCounterKinds { kinds, .. } => {
             let mut i = 0;
             while i < kinds.len() {
@@ -128,6 +129,27 @@ pub(super) const fn kinds_said(kinds: &[(CounterKind, u8)]) -> Checked {
             return Err(Malformed::NoCounters);
         }
         i += 1;
+    }
+    Ok(())
+}
+
+/// A list of distinct counter kinds that this face can put on a permanent.
+pub(super) const fn listed_kinds(face: &Face, kinds: &[CounterKind]) -> Checked {
+    if kinds.is_empty() {
+        return Err(Malformed::NoCounters);
+    }
+    let mut seen = [false; CounterKind::ALL.len()];
+    let mut index = 0;
+    while index < kinds.len() {
+        let kind = kinds[index];
+        if seen[kind as usize] {
+            return Err(Malformed::NoCounters);
+        }
+        seen[kind as usize] = true;
+        if let Err(malformed) = placed(face, kind) {
+            return Err(malformed);
+        }
+        index += 1;
     }
     Ok(())
 }

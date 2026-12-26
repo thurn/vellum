@@ -110,7 +110,8 @@ pub(super) fn try_resolve<L: Layout>(
     };
 
     // 1. Per-member self-mutating triggers (e.g., Prowess on stacked Monk tokens).
-    if !may_ask && !is_spell && entry.batch.per_member() && mutates_self(effect) {
+    // A random result can distinguish the tokens, so resolve those triggers one at a time.
+    if !may_ask && !is_spell && entry.batch.per_member() && mutates_self(effect, false) {
         return resolve_per_member_self(s, t, sink, entry, ability, legal);
     }
 

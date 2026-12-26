@@ -7616,5 +7616,65 @@
     "scenario": "The shared graveyard is the emblem holder's graveyard",
     "failure": "no oracle plays a shared library",
     "gap": "The Forge exporter cannot set up the shared library and graveyard. Vellum checks that the emblem lets its holder cast a spell from that graveyard and exiles it on resolution."
+  },
+  {
+    "oracle": "forge",
+    "card": "Boot Nipper",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ferocious Tigorilla",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Flycatcher Giraffid",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Grimdancer",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kinds. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Helica Glider",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wingfold Pteron",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge finishes resolving the spell as it takes the choice of counter kind. The exported script asks it to resolve again, when its stack is empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crystalline Giant",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "The generated assertions compare the exact counters and granted keywords from Vellum's random draws. The exporter cannot replay those draws in this oracle, which independently chooses different missing kinds."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crystalline Giant",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "The generated assertions compare the exact counters and granted keywords from Vellum's random draws. The exporter cannot replay those draws in this oracle, which independently chooses different missing kinds."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grimdancer",
+    "scenario": "Grimdancer enters with two different counters",
+    "gap": "XMage asks for the pair of counter kinds in one choice. The exporter sends Vellum's two choices separately, so XMage cannot find the first single kind among its pairs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grimdancer",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the pair of counter kinds in one choice. The exporter sends Vellum's two choices separately, so XMage cannot find the first single kind among its pairs."
   }
 ]

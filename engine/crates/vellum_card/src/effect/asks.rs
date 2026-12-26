@@ -267,6 +267,7 @@ impl Effect {
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
@@ -491,6 +492,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

@@ -201,7 +201,7 @@ fn replaced_stacked<L: Layout>(
     together: Option<&mut Prevented<L>>,
 ) -> Result<replacement::Damage<L>, Full> {
     let whole = game.state().has_prevention_shields()
-        || replacement::puts_counters(game.state(), game.table(), to);
+        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable);
     let proposal = replacement::Damage {
         source,
         to,

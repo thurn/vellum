@@ -31,7 +31,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::Sink;
+use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, EntryAction, Filter};
@@ -613,30 +613,42 @@ pub(crate) fn tribute<L: Layout>(
     Ok(m)
 }
 
-/// The kind of counter among `kinds` that the permanent in `slot` enters with, which `player`,
-/// who will control it, chooses before it enters (see CR 614.12a). Tizerus Charger escapes with
-/// it (see CR 702.138c).
+/// Has `player`, who will control the permanent in `slot`, choose `count` different kinds of
+/// counter among `kinds` before it enters (see CR 614.12a), one question each, and adds one of
+/// each to `entry`: keyword counters give it their keywords (see CR 122.1b). A kind already
+/// picked is not offered again. Tizerus Charger escapes with one (see CR 702.138c).
 #[cold]
 #[inline(never)]
-pub(super) fn chosen_counter<L: Layout>(
+pub(super) fn chosen_counters<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,
+    entry: &mut Entry<L>,
     player: Seat,
     kinds: &'static [CounterKind],
-) -> Result<CounterKind, Full> {
-    let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
-    for &kind in kinds {
-        list.push(Opt::Number(L::Count::from(kind as u8)))?;
-    }
+    count: u8,
+) -> Result<(), Full> {
+    let mut picked = [false; CounterKind::ALL.len()];
     let prompt = Prompt::new(Purpose::AddCounterKind);
-    let d =
-        Decision::options(player, DecisionKind::Mode, list, prompt).about(Bitboard::single(slot));
-    let chosen = d.candidates.option(answer(s, sink, &d)?);
-    let Some(Opt::Number(n)) = chosen else {
-        unreachable!("a mode is answered with one of its numbers")
-    };
-    Ok(CounterKind::ALL[usize::from(n.to_u8_saturating())])
+    for _ in 0..count {
+        let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
+        for &kind in kinds {
+            let index = kind as u8;
+            if !picked[usize::from(index)] {
+                list.push(Opt::Number(L::Count::from(index)))?;
+            }
+        }
+        let d = Decision::options(player, DecisionKind::Mode, list, prompt)
+            .about(Bitboard::single(slot));
+        let chosen = d.candidates.option(answer(s, sink, &d)?);
+        let Some(Opt::Number(n)) = chosen else {
+            unreachable!("a mode is answered with one of its numbers")
+        };
+        let index = usize::from(n.to_u8_saturating());
+        picked[index] = true;
+        entry.enters_with(CounterKind::ALL[index], L::Count::ONE)?;
+    }
+    Ok(())
 }
 
 /// The question whether the permanent in `slot` enters with an additional counter of `kind`,

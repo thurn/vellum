@@ -342,6 +342,7 @@ impl Effect {
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
             | Effect::AddCounterOfChoice { objects, .. }
+            | Effect::AddRandomMissingCounter { objects, .. }
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),

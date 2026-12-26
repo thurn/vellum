@@ -259,6 +259,7 @@ impl Rewrite {
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::LookAtHand(_)
                 | Rewrite::EntersWithChoiceOfCounters(_)
+                | Rewrite::EntersWithCounterChoice { .. }
         )
     }
 }

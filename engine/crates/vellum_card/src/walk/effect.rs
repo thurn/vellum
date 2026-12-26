@@ -160,6 +160,7 @@ impl Effect {
                 | Effect::Mutate(_)
                 | Effect::AddCounters { .. }
                 | Effect::AddCounterOfChoice { .. }
+                | Effect::AddRandomMissingCounter { .. }
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
                 | Effect::DistributeCounters { .. }
@@ -458,6 +459,7 @@ impl Effect {
             | Effect::EndTurn
             // Several kinds, each of which `walk` visits.
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddRandomMissingCounter { .. }
             | Effect::AddCounterKinds { .. }
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
@@ -475,7 +477,9 @@ impl Effect {
         for (_, amount) in self.arrival_counters() {
             amount.walk(visit);
         }
-        if let &Effect::AddCounterOfChoice { kinds, .. } = self {
+        if let &Effect::AddCounterOfChoice { kinds, .. }
+        | &Effect::AddRandomMissingCounter { kinds, .. } = self
+        {
             for &kind in kinds {
                 visit(Node::PlacedCounter(kind));
             }
