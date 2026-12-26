@@ -308,6 +308,14 @@
       "owner"
     ]
   },
+  "Tempted by the Oriq": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"for each opponent\" and keeps \"that player controls\": the target is declared once per opponent, up to one of each opponent's creatures or planeswalkers.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
+  },
   "The One Ring": {
     "reason": "wording",
     "note": "\"Life equal to the number of burden counters\" is 1 life for each of them.",
@@ -317,6 +325,16 @@
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
   },
+  "Thunderous Orator": {
+    "reason": "wording",
+    "note": "The renderer spells \"the same is true for\" out as one conditional keyword grant per listed keyword.",
+    "missing": [
+      "same",
+      "true"
+    ],
+    "extra": [],
+    "order": "double -> double, double"
+  },
   "Time Spiral": {
     "reason": "wording",
     "note": "The untap is the caster's (\"you untap up to six lands\"); the renderer leaves out the subject of an instruction its controller carries out.",
@@ -324,6 +342,25 @@
       "you"
     ],
     "extra": []
+  },
+  "Verdant Mastery": {
+    "reason": "wording",
+    "note": "The renderer spells the search out as choosing up to four basic land cards in your library, then moving the chosen ones and returning the others to your hand, which gives the same results as the printed text.",
+    "missing": [
+      "1",
+      "rest",
+      "search",
+      "{3}",
+      "{g}"
+    ],
+    "extra": [
+      "alternative",
+      "among",
+      "chosen",
+      "owner",
+      "player",
+      "revealed"
+    ]
   },
   "Winds of Abandon": {
     "reason": "wording",
