@@ -1,6 +1,7 @@
 //! The sources whose activated abilities a rule change is about.
 
 use super::Named;
+use crate::Zone;
 use crate::filter::Filter;
 
 #[cfg(doc)]
@@ -28,6 +29,10 @@ pub enum AbilitySources {
     /// filter accepts, as "creature cards in your graveyard" says. It reaches no permanent, as
     /// [`AbilitySources::Matching`] reaches no card in a graveyard.
     GraveyardMatching(&'static Filter),
+    /// Every card in a zone, whoever owns it, as "cards in graveyards" says. It reaches no
+    /// permanent: [`AbilitySources::Matching`] stays battlefield-only, since a card type alone
+    /// means a permanent (see CR 109.2).
+    InZone(Zone),
     /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
     /// artifact" says.
     AttachedTo,
@@ -46,6 +51,7 @@ impl AbilitySources {
             AbilitySources::Matching(_) => "some permanents",
             AbilitySources::Others(_) => "some other permanents",
             AbilitySources::GraveyardMatching(_) => "some cards in a graveyard",
+            AbilitySources::InZone(_) => "the cards in a zone",
             AbilitySources::AttachedTo => "the permanent it is attached to",
             AbilitySources::ChosenPermanent => "the chosen permanent",
             AbilitySources::Any => "any source",

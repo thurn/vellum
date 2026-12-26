@@ -536,6 +536,7 @@ pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind,
             AbilitySources::Matching(_)
             | AbilitySources::GraveyardMatching(_)
             | AbilitySources::Others(_)
+            | AbilitySources::InZone(_)
             | AbilitySources::Named(_)
             | AbilitySources::AttachedTo
             | AbilitySources::ChosenPermanent

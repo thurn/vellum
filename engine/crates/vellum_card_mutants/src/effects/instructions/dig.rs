@@ -146,6 +146,16 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             max,
             chooser,
         } => exile_then_share(*filter, max, *chooser, &with_take, add),
+        Taken::RevealMayCastFreeAtMost(&amount) => {
+            let more = Amount::Plus(1, leak(amount));
+            let changed = with_take(Taken::RevealMayCastFreeAtMost(leak(more)));
+            add(Kind::Amount, "casting above the number".to_owned(), changed);
+            add(
+                Kind::Amount,
+                "casting nothing".to_owned(),
+                with_take(Taken::None),
+            );
+        }
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
             let build =

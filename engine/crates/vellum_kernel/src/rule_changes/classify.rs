@@ -476,7 +476,10 @@ impl RuleKind {
             // to: read, as a filter is, of the permanent that makes the change.
             (
                 Governed::ActivateAbilities {
-                    sources: AbilitySources::AttachedTo | AbilitySources::ChosenPermanent,
+                    sources:
+                        AbilitySources::AttachedTo
+                        | AbilitySources::ChosenPermanent
+                        | AbilitySources::InZone(_),
                     mana_abilities,
                 },
                 When::Never,

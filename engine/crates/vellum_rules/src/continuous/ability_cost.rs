@@ -50,7 +50,7 @@ pub(crate) fn reductions<L: Layout>(
     if rules.is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability, None, Begins::Now)
+    reductions_in_force(s, t, player, source, ability, &[], Begins::Now)
 }
 
 /// [`reductions`] of an ability that `player` has begun to activate, which [`artifact_ability_begun`]
@@ -66,7 +66,7 @@ pub(crate) fn reductions_of_begun<L: Layout>(
     if t.rules_of(RuleKind::AbilityCost).is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability, None, Begins::Counted)
+    reductions_in_force(s, t, player, source, ability, &[], Begins::Counted)
 }
 
 /// Counts an activated ability of the object in `source`, a mana ability or not, that `player`
@@ -137,6 +137,21 @@ fn aimed_among(t: &GameTable, rules: Rules) -> bool {
     })
 }
 
+/// Whether a card of the game raises a cost by what an activation targets.
+#[inline]
+pub(crate) fn any_aimed_increase(t: &GameTable) -> bool {
+    any_aimed(t) && raised_among(t, t.rules_of(RuleKind::AbilityCost))
+}
+
+#[cold]
+#[inline(never)]
+fn raised_among(t: &GameTable, rules: Rules) -> bool {
+    rules.iter().any(|id| {
+        (t.rule(id).what.ability_cost())
+            .is_some_and(|(cost, _)| cost.targeting.is_some() && cost.more > 0)
+    })
+}
+
 /// Whether what `ability` targets may lower its cost: by a rule that reads the targets
 /// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
 #[inline]
@@ -166,9 +181,27 @@ pub(crate) fn aimed_reduction<L: Layout>(
     if ability.is_special_action() || !any_aimed(t) {
         return own;
     }
-    let rules =
-        reductions_in_force(s, t, player, source, ability, Some(target), Begins::Counted).less;
+    let rules = reductions_in_force(s, t, player, source, ability, &[target], Begins::Counted).less;
     own.saturating_add(rules)
+}
+
+/// The generic mana that increases read from the targets add to activating `ability` of the
+/// object in `source` once `targets` are chosen for it (see [CR 601.2f]): each permanent whose
+/// ability makes one adds it once, if any of the targets is one it names. 0 for no target.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub(crate) fn aimed_increase<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+    targets: &[L::Slot],
+) -> u32 {
+    if targets.is_empty() || ability.is_special_action() || !any_aimed_increase(t) {
+        return 0;
+    }
+    reductions_in_force(s, t, player, source, ability, targets, Begins::Counted).more
 }
 
 /// What [`reductions`] finds: generic mana added and taken off, and the least mana left by the
@@ -217,7 +250,7 @@ fn reductions_in_force<L: Layout>(
     player: Seat,
     source: L::Slot,
     ability: &Ability,
-    aimed: Option<L::Slot>,
+    aimed: &[L::Slot],
     begins: Begins,
 ) -> Reductions {
     let rules = t.rules_of(RuleKind::AbilityCost);
@@ -240,7 +273,7 @@ fn reductions_in_force<L: Layout>(
             let Some((cost, by_amount)) = rule.what.ability_cost() else {
                 unreachable!("a rule change about what an activation costs");
             };
-            if cost.targeting.is_some() != aimed.is_some()
+            if cost.targeting.is_some() == aimed.is_empty()
                 || !match cost.only {
                     CostedAbilities::Any => !special,
                     CostedAbilities::Equip => ability.is_equip(),
@@ -265,15 +298,11 @@ fn reductions_in_force<L: Layout>(
             {
                 continue;
             }
-            if let (Some(filter), Some(target)) = (cost.targeting, aimed) {
-                let aimed_at = if names_maker(filter) {
-                    target == maker
-                } else {
-                    filter.matches(s, t, target, d.controller, &s.words_of(maker))
-                };
-                if !aimed_at {
-                    continue;
-                }
+            if let Some(filter) = cost.targeting
+                && !(aimed.iter())
+                    .any(|&target| aims_at(s, t, (maker, d.controller), filter, cost.more, target))
+            {
+                continue;
             }
             let reaches = match cost.sources {
                 AbilitySources::ChosenPermanent => s.chosen_as_entered(maker).contains(source),
@@ -289,6 +318,7 @@ fn reductions_in_force<L: Layout>(
                         && sources.matches(s, t, source, d.controller, &s.words_of(maker))
                 }
                 AbilitySources::GraveyardMatching(of) => in_graveyard(s, t, source, maker, of),
+                AbilitySources::InZone(zone) => s.object(source).zone() == zone,
                 AbilitySources::Any => true,
                 // In any zone, as "sources" says (see CR 109.2).
                 AbilitySources::Named(_) => (s.chosen_names(t))
@@ -326,6 +356,24 @@ fn reductions_in_force<L: Layout>(
         }
     }
     out
+}
+
+/// Whether `target` is one that `filter` of the permanent in `maker`, controlled by `you`,
+/// names. "A Merfolk you control" that an increase of `more` names is a permanent (see CR 109.2).
+fn aims_at<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (maker, you): (L::Slot, Seat),
+    filter: &Filter,
+    more: u8,
+    target: L::Slot,
+) -> bool {
+    if names_maker(filter) {
+        target == maker
+    } else {
+        (more == 0 || s.object(target).on_battlefield())
+            && filter.matches(s, t, target, you, &s.words_of(maker))
+    }
 }
 
 /// Whether the object in `source` is a card that `filter` accepts in the graveyard of the player who
@@ -406,7 +454,7 @@ pub(crate) fn is_raised<L: Layout>(
             Begins::Later,
         )
         .is_zero()
-        && reductions_in_force(s, t, player, source, ability, None, Begins::Later).more > 0
+        && reductions_in_force(s, t, player, source, ability, &[], Begins::Later).more > 0
 }
 
 /// The life that the static abilities of the permanent in `slot` add to the cost of each of its mana
@@ -556,7 +604,7 @@ fn changed_mana<L: Layout>(
     {
         return mana;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, None, begins);
+    let rules = reductions_in_force(s, t, player, source, ability, &[], begins);
     let mana = rules.raised(mana);
     let less = reduction_of(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))

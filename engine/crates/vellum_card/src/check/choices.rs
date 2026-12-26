@@ -36,6 +36,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::PutEachKindAmong { .. }
         | ChoiceEffect::AdjustEachCounterKind { .. }
         | ChoiceEffect::SeparatePermanents { .. }
+        | ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseColors

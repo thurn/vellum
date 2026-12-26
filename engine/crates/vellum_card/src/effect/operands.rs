@@ -12,8 +12,10 @@ use crate::effect::{
 use crate::filter::Filter;
 
 mod chosen;
+mod separated;
 
 use chosen::chosen_for;
+use separated::separated;
 
 /// The expressions one instruction holds, without those of any instructions it holds
 /// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
@@ -631,6 +633,9 @@ impl Effect {
                 others: Some(chooser),
                 ..Operands::of_players(whose).filter(Some(among))
             },
+            Effect::Choice(choice @ crate::ChoiceEffect::SeparateObjects { .. }) => {
+                separated(choice)
+            }
             Effect::SacrificeChosen {
                 player,
                 filter,
@@ -706,6 +711,7 @@ impl Effect {
                     | Taken::MayCastFree
                     | Taken::RevealMayCastBelowOrHand(_)
                     | Taken::ExileThenShare { .. }
+                    | Taken::RevealMayCastFreeAtMost(_)
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachLooked(_)
                     | Taken::OneOfEachType
@@ -724,6 +730,7 @@ impl Effect {
                 size: if let Taken::IntoHand(amount)
                 | Taken::MayCastFreeBelow(amount)
                 | Taken::RevealMayCastBelowOrHand(amount)
+                | Taken::RevealMayCastFreeAtMost(amount)
                 | Taken::ChooseAmount(_, amount) = take
                 {
                     Some(*amount)

@@ -11,6 +11,7 @@
 //! restricts card types ("artifact or land").
 
 use super::{Objects, Players};
+use crate::Zone;
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
@@ -124,6 +125,21 @@ pub enum ChoiceEffect {
         whose: Players,
         among: Filter,
         chooser: Players,
+    },
+    /// "An opponent separates those cards into two piles. Put all cards from the pile of your
+    /// choice [somewhere] and the rest [elsewhere]": `separator` puts each of `objects`, cards in
+    /// a zone every player sees, into one of the piles, either of which may be empty (see CR
+    /// 700.3a and CR 700.3d). `chooser` picks one pile to move to `chosen_zone`, under their
+    /// control if `chosen_under_chooser`, and the rest move to `other_zone` under their owners'
+    /// control. With no card nothing is asked. The outcome is the cards of the pile chosen.
+    /// Boneyard Parley.
+    SeparateObjects {
+        objects: Objects,
+        separator: Players,
+        chooser: Players,
+        chosen_zone: Zone,
+        chosen_under_chooser: bool,
+        other_zone: Zone,
     },
     /// "For each kind of counter among [permanents], put a counter of that kind on either of
     /// [permanents]" ([`super::build::put_each_kind_among`]).

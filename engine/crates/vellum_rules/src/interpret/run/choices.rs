@@ -16,6 +16,7 @@ use vellum_kernel::reference::Permanent;
 
 mod colors;
 mod kinds;
+mod piles;
 
 use crate::actions::reveal::reveal;
 use crate::bitboard::Bitboard;
@@ -74,6 +75,19 @@ pub(super) fn instruction<L: Layout>(
             among,
             chooser,
         } => separate_permanents(run, (separator, chooser), whose, among),
+        ChoiceEffect::SeparateObjects {
+            objects,
+            separator,
+            chooser,
+            chosen_zone,
+            chosen_under_chooser,
+            other_zone,
+        } => piles::separate_objects(
+            run,
+            objects,
+            (separator, chooser),
+            (chosen_zone, chosen_under_chooser, other_zone),
+        ),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
         ChoiceEffect::ChooseLandOrNonlandRevealUntil => kinds::land_or_nonland_until(run),
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {

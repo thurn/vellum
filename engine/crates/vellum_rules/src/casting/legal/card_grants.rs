@@ -34,6 +34,9 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
 ) -> Result<(), Full> {
     let given = s.cards_given_abilities(t, zones(s, now.player));
     for slot in collapse(s, given).sorted(|slot| slot) {
+        if super::activation::prohibited(s, t, now.player, slot) {
+            continue;
+        }
         for k in 0u8.. {
             let Some(grant) = s.card_grant(t, slot, k) else {
                 break;
@@ -72,6 +75,7 @@ pub(super) fn activates<L: Layout, const TARGETS: bool>(
     slot: L::Slot,
 ) -> bool {
     zones(s, now.player).contains(slot)
+        && !super::activation::prohibited(s, t, now.player, slot)
         && (0u8..).zip(s.card_grants(t, slot)).any(|(k, grant)| {
             let a = grant.ability(t);
             let ability = ObjectAbility::CardGrant(k);

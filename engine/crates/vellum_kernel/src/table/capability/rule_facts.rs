@@ -195,8 +195,10 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
             ),
         Capability::AbilityCostReduction,
     );
-    // A mana ability whose cost is raised has a price, whatever its card says.
-    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
+    // A mana ability whose cost is raised has a price, whatever its card says. It has no
+    // target, so a raise read from the targets never reaches one.
+    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0 && cost.targeting.is_none())
+    {
         found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
     }
     // So does one that takes more life.

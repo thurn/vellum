@@ -464,6 +464,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::MayCastFreeBelow(_)
         | Taken::MayCastFree
         | Taken::ExileThenShare { .. }
+        | Taken::RevealMayCastFreeAtMost(_)
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseAmount(..)

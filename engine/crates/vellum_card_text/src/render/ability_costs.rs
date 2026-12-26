@@ -5,7 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
-use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects, Players};
+use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects, Players, Zone};
 
 /// "Foretelling cards from your hand can be done on any player's turn"
 /// ([`crate::PlayerRules::FORETELL_ANY_TURN`]).
@@ -156,10 +156,33 @@ impl Ctx {
                 let cards = self.noun(*filter, kind).plural(kind);
                 format!("activated abilities of {cards} in your graveyard")
             }
+            AbilitySources::InZone(zone) => {
+                format!("activated abilities of {}", cards_in(zone))
+            }
+            AbilitySources::Any if who == "each opponent" => {
+                "abilities your opponents activate".to_owned()
+            }
             AbilitySources::Any => format!("abilities {who} activate"),
             AbilitySources::Named(_) => {
                 "activated abilities of sources with the chosen name".to_owned()
             }
         }
     }
+}
+
+/// "Cards in graveyards": every card in a zone that is one for each player.
+pub(super) fn cards_in(zone: Zone) -> String {
+    let zone = match zone {
+        Zone::Graveyard => "graveyards",
+        Zone::Hand => "hands",
+        Zone::Library => "libraries",
+        Zone::Battlefield => "the battlefield",
+        Zone::Stack => "the stack",
+        Zone::Exile => "exile",
+        Zone::Command => "the command zone",
+        Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante => {
+            unreachable!("no card names this zone")
+        }
+    };
+    format!("cards in {zone}")
 }

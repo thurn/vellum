@@ -8095,5 +8095,11 @@
     "scenario": "Bolas exiles the first opponent's card and the second opponent's permanent together",
     "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
     "failure": "(Exile PlayerC) Card counts are not equal (Forest). expected:<1> but was:<0>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boneyard Parley",
+    "scenario": "Boneyard Parley returns the chosen pile and buries the other",
+    "gap": "XMage lets the opponent pick up to every exiled card for the first pile and waits for them to say they are done. The exporter has no answer that ends this pick."
   }
 ]

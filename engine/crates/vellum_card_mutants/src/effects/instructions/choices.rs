@@ -157,6 +157,26 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(separator, changed, chooser));
             }
         }
+        ChoiceEffect::SeparateObjects {
+            objects,
+            separator,
+            chooser,
+            chosen_zone,
+            chosen_under_chooser,
+            other_zone,
+        } => {
+            let swapped = Effect::Choice(ChoiceEffect::SeparateObjects {
+                objects,
+                separator: chooser,
+                chooser: separator,
+                chosen_zone,
+                chosen_under_chooser,
+                other_zone,
+            });
+            if accepted(swapped) {
+                add(Kind::EffectPlayers, "roles swapped".to_owned(), swapped);
+            }
+        }
         // One card name fewer to choose, each in turn.
         ChoiceEffect::ChooseUnchosenCardCopy(names) => {
             for (i, left_out) in names.iter().enumerate() {

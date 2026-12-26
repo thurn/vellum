@@ -14,8 +14,8 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{
-    CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State, TargetPlaces,
-    placed,
+    CastKind, CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State,
+    TargetPlaces, placed,
 };
 use crate::table::{Capability, GameTable};
 
@@ -613,6 +613,13 @@ pub(super) fn decision<L: Layout>(
             done = pays(picks)?;
         }
         (offered, u8::MAX)
+    } else if c.kind == CastKind::Activation
+        && crate::continuous::ability_cost::any_aimed_increase(t)
+    {
+        // Each mode offered has targets whose raise the caster can pay.
+        let pays =
+            |picks| super::targets::aimed::picked_modes_payable(s, t, c, entry, modal, picks);
+        (payable_modes(modal, picks, legal, bounds, pays)?, u8::MAX)
     } else {
         (unpicked(modal, picks, legal), u8::MAX)
     };

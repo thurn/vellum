@@ -53,6 +53,7 @@ impl Ctx {
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
     /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
     /// or a Food token".
+    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
         match choice {
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
@@ -76,6 +77,17 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::SeparateObjects {
+                separator,
+                chooser,
+                chosen_zone,
+                chosen_under_chooser,
+                other_zone,
+                ..
+            } => self.separate_objects(
+                (separator, chooser),
+                (chosen_zone, chosen_under_chooser, other_zone),
+            ),
             &ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. } => {
                 let who = if players == Players::EachOpponent {
                     "opponent"
@@ -363,6 +375,48 @@ impl Ctx {
             self.choice(choice),
             format!("that player sacrifices all {permanents} in the pile of their choice"),
         ])
+    }
+
+    /// "An opponent separates those cards into two piles. Put all cards from the pile of your
+    /// choice onto the battlefield under your control and the rest into their owners'
+    /// graveyards."
+    fn separate_objects(
+        &mut self,
+        (separator, chooser): (Players, Players),
+        (chosen_zone, under, other_zone): (Zone, bool, Zone),
+    ) -> String {
+        let separator = if separator == Players::EachOpponent {
+            "an opponent".to_owned()
+        } else {
+            self.player(separator)
+        };
+        let choice = if chooser == Players::You {
+            "your choice".to_owned()
+        } else {
+            format!("{}'s choice", self.player(chooser))
+        };
+        let destination = |zone| match zone {
+            Zone::Battlefield => "onto the battlefield",
+            Zone::Graveyard => "into their owners' graveyards",
+            Zone::Hand => "into their owners' hands",
+            Zone::Exile => "into exile",
+            Zone::Library => "into their owners' libraries",
+            Zone::Stack
+            | Zone::Command
+            | Zone::Nowhere
+            | Zone::Merged
+            | Zone::Outside
+            | Zone::Ante => {
+                unreachable!("no card puts a pile there")
+            }
+        };
+        let control = if under { " under your control" } else { "" };
+        format!(
+            "{separator} separates those cards into two piles. Put all cards from the pile of \
+             {choice} {}{control} and the rest {}",
+            destination(chosen_zone),
+            destination(other_zone)
+        )
     }
 
     /// "Until end of turn, target nonland permanent loses all abilities and becomes your choice

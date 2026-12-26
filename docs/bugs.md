@@ -10,10 +10,30 @@ was not found and fixed in the same session. Newest first.
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
   casts it with a nonzero X.
+
 - Gruesome Menagerie offered an end to the picks even when a mana value still
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
   that an empty mana value is skipped and each later choice is mandatory.
+
+- An increase in what an activation costs, read from its targets, also reached
+  triggered abilities: the code that offers targets asked only whether the thing
+  on the stack was not a spell. An opponent's enters trigger could then not
+  target a Merfolk under Kopala, Warden of Waves. It now asks only of
+  activations (CR 602.2b). Guard: the scenario "Kopala does not tax an
+  opponent's triggered ability".
+
+- Ashes of the Abhorrent left abilities that effects had given to graveyard
+  cards, such as an embalm from Cursecloth Wrappings, open to activation: those
+  are offered by their own code, which never asked about prohibitions. It asks
+  now (CR 101.2). Guard: the scenario "Ashes stops an ability that an effect
+  gave a card in a graveyard". No type stops a new way of offering an activation
+  from skipping the question.
+
+- A modal activated ability could offer a mode whose every target cost more than
+  its player could pay, since only spells had their modes checked against what
+  targets add to a cost. Guard: the scenario "Kopala leaves out a mode whose
+  every target costs more than is left".
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy
@@ -128,6 +148,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A land card in a graveyard was marked as castable, and the client showed it
   beside the hand, while a permission to cast spells from the graveyard accepted
   something its face has (an artifact land under Noctis, Prince of Lucis, or a
