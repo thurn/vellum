@@ -3767,6 +3767,13 @@ fable-of-the-mirror-breaker/reflection-creates-a-hasty-copy-and-sacrifices-it
 fable-of-the-mirror-breaker/the-saga-creates-an-attacking-goblin-and-transforms
 fable-of-the-mirror-breaker/the-saga-creates-an-attacking-goblin-and-transforms-0
 fabricate-two
+falling-star/a-creature-whose-damage-is-prevented-is-not-tapped
+falling-star/a-sideways-flip-hits-three-neighbors
+falling-star/an-incomplete-flip-has-no-effect
+falling-star/the-flip-hits-two-neighbors-killing-one-and-tapping-the-other-ask-2
+falling-star/the-flip-hits-two-neighbors-killing-one-and-tapping-the-other-ask-3
+falling-star/three-mana-cast-the-sorcery-which-can-be-countered
+falling-star/three-mana-cast-the-sorcery-which-can-be-countered-0
 fallowsage/attacks-and-its-controller-draws-a-card
 fallowsage/attacks-and-its-controller-draws-a-card-ask-2
 fallowsage/attacks-and-its-controller-draws-a-card-no-2

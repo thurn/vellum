@@ -6365,6 +6365,18 @@
       ]
     }
   ],
+  "Falling Star": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "24a8d978f7e7",
+      "covered": "Effect::Throw"
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "b9e97d8c92a5",
+      "untestable": "Every release flips the card end over end. A player cannot spin it flat."
+    }
+  ],
   "Fallowsage": [
     {
       "published_at": "2007-10-01",

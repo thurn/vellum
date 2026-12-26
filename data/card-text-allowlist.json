@@ -9296,5 +9296,12 @@
     "diff": [
       "Goreclaw, Terror of Qal Sisma: whenever ~ attacks , [-each creature-] {+creatures+} you control with power 4 or greater [-gets-] {+get+} +1/+1 and [-gains-] {+gain+} trample until end of turn ."
     ]
+  },
+  "Falling Star": {
+    "reason": "wording",
+    "note": "The renderer says \"battlefield\" for the playing area, states the failed flip as its condition, and words the touched creatures as \"the creature cards among it\". Only a complete turn damages each touched creature and taps those dealt damage.",
+    "diff": [
+      "Falling Star: flip [-~-] {+it+} onto the [-playing area-] {+battlefield+} from a height of at least one foot . [-~ deals 3 damage to each creature it lands on . tap all creatures dealt damage by ~ .-] if ~ [-doesn't turn-] {+turns over+} completely [-over-] at least once during the flip , {+~ deals 3 damage to the creature cards among+} it [-has no effect-] . {+tap it .+}"
+    ]
   }
 }
