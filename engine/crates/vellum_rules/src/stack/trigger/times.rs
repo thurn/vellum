@@ -15,7 +15,7 @@ use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, LastKnown, PendingTrigger, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::{DamageTaker, Dealing, Filter, Governed, TriggerCause, TriggerSources, Types};
+use vellum_card::{DamageTaker, DealtTo, Filter, Governed, TriggerCause, TriggerSources, Types};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -624,25 +624,32 @@ pub(super) fn batch<L: Layout>(
             multiplicity,
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
-        // "Whenever a source you control deals noncombat damage to a creature": each token of a
-        // stack dealt it is a creature of its own, and noncombat damage is one source's however
-        // many tokens its stack holds.
+        // "Whenever a source you control deals damage to a creature": each token of a stack dealt it
+        // is a permanent of its own. Noncombat damage is one source's however many tokens its stack
+        // holds. In combat each is a source too, and stacks that fight each other fight one to
+        // one, so the larger stack holds the pairs.
         MatchedEvent::Damage {
+            source: dmg_source,
             to: Recipient::Permanent(object),
+            combat,
             ..
         } if matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             && matches!(
                 trigger.event,
                 TriggerEvent::DealsDamage {
-                    dealing: Dealing::Noncombat,
-                    ..
-                } | TriggerEvent::DealsDamage {
-                    to: vellum_card::DealtTo::SoleTarget(_),
+                    to: DealtTo::Permanent(_) | DealtTo::SoleTarget(_),
                     ..
                 }
             ) =>
         {
-            ms.saturating_mul(members(object)).saturating_mul(base)
+            let sources = if combat { members(dmg_source) } else { 1 };
+            let pairs = sources.max(members(object));
+            // "Another creature you control" leaves out the token that deals the damage.
+            let itself = matches!(trigger.subject, Subject::Another(_))
+                && source.is_some_and(|source| source.slot == dmg_source.slot);
+            (ms - u64::from(itself))
+                .saturating_mul(pairs)
+                .saturating_mul(base)
         }
         MatchedEvent::Damage {
             source: dmg_source, ..

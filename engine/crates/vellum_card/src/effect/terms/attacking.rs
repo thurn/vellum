@@ -75,6 +75,7 @@ impl Defenders {
             | Players::OwnerOf(_)
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

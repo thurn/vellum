@@ -762,6 +762,7 @@ pub fn basic_land_types_among(has: impl Fn(vellum_card::Subtype) -> bool) -> usi
         .count()
 }
 
+mod buried;
 mod exiled;
 mod filter;
 use filter::depends_on_you;

@@ -14,6 +14,11 @@
     "rule": "CR 700.2b",
     "text": "When this creature enters, choose up to one —\n• Target creature becomes prepared. (Only creatures with prepare spells can become prepared.)\n• Target creature becomes unprepared."
   },
+  "Chromatic Orrery": {
+    "mechanic": "spending mana as though it were mana of any color on every cost a player pays, not only spells and abilities of permanents",
+    "rule": "CR 609.4b",
+    "text": "You may spend mana as though it were mana of any color."
+  },
   "Deceiver Exarch": {
     "mechanic": "modal triggered ability (modes chosen as the trigger goes on the stack)",
     "rule": "CR 700.2b",

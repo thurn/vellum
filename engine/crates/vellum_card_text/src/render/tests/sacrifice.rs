@@ -255,6 +255,24 @@ fn the_players_who_cant_sacrifice_are_among_those_the_sacrifice_names() {
     );
 }
 
+/// Those who can't after "each player" are not always the ones an instruction names.
+#[test]
+fn the_opponents_who_cant_discard_are_named_after_each_player() {
+    static CARD: CardDef = one_face(
+        "Test Whisper",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                discard(Players::EachPlayer, 1),
+                lose_life(Players::OpponentsUnable, 3),
+            ]))])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "Each player discards a card. Each opponent who can't loses 3 life."
+    );
+}
+
 /// Rotisserie Elemental counts the counters it had, and names itself, not "the sacrificed
 /// permanent".
 #[test]

@@ -85,6 +85,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

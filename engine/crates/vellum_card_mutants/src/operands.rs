@@ -70,6 +70,12 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
+        // And whoever could not, the controller too.
+        Players::OpponentsUnable => SIMPLE
+            .into_iter()
+            .chain([Players::Unable])
+            .map(|p| (format!("Players::{p:?}"), p))
+            .collect(),
         // Whoever's permanents it is, whether or not the source damaged them.
         // And every opponent, whether or not they attacked.
         Players::DealtCombatDamageByThisThisTurn
@@ -267,6 +273,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::Target(_)
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::OpponentsUnable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

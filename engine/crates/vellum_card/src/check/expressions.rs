@@ -19,6 +19,7 @@ impl Scope<'_> {
             | Players::Enchanted
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::GiftRecipient
             | Players::Chosen

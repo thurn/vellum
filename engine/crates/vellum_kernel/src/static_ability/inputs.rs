@@ -16,7 +16,8 @@ use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
 };
 use super::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, greatest_graveyard_power,
+    reads_counters, state_condition,
 };
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
@@ -70,11 +71,12 @@ impl Inputs {
     /// ([`vellum_card::Condition::During`]): "during your end step, Warrior tokens you control
     /// have ...".
     pub const STEP: Inputs = Inputs(1024);
-    /// The power of the cards exiled with a permanent: which cards those are, and whatever a
+    /// The power of the cards exiled with a permanent, as [`Inputs::GRAVEYARD_POWER`].
+    const LINKED_POWER: Inputs = Inputs(Inputs::LINKED.0 | Inputs::GRAVEYARD_POWER.0);
+    /// The power of the cards in graveyards: which cards are there, and whatever a
     /// characteristic-defining ability of one of them counts.
-    const LINKED_POWER: Inputs = Inputs(
-        Inputs::LINKED.0
-            | Inputs::GRAVEYARDS.0
+    const GRAVEYARD_POWER: Inputs = Inputs(
+        Inputs::GRAVEYARDS.0
             | Inputs::TAPPED.0
             | Inputs::LIFE.0
             | Inputs::HAND.0
@@ -486,8 +488,8 @@ fn reads_exile(amount: &Amount) -> bool {
     found
 }
 
-/// What the layers read as they read the cards exiled with a permanent in `amount`: which cards
-/// those are, and for their power everything a characteristic-defining ability of one of them
+/// What the layers read as they read the cards exiled with a permanent, or the power of cards in
+/// graveyards, in `amount`: which cards those are, and for their power everything a characteristic-defining ability of one of them
 /// may count, since it works in exile too (see [CR 604.3]): "Characteristic-defining abilities
 /// function in all zones."
 ///
@@ -497,6 +499,10 @@ fn linked_inputs(amount: &Amount) -> Inputs {
     amount.walk(&mut |node| {
         if let vellum_card::Node::Amount(Amount::Power(Objects::ExiledWithThis)) = node {
             inputs = inputs.union(Inputs::LINKED_POWER);
+        } else if let vellum_card::Node::Amount(amount) = node
+            && greatest_graveyard_power(amount).is_some()
+        {
+            inputs = inputs.union(Inputs::GRAVEYARD_POWER);
         } else if let vellum_card::Node::Amount(
             Amount::Distinct(_, Objects::ExiledWithThis) | Amount::Count(Objects::ExiledWithThis),
         ) = node

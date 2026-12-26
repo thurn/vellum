@@ -362,8 +362,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "Whenever a source you control deals noncombat damage to a creature": one event for each
-        // source and creature, matched against the source.
+        // "Whenever a source you control deals noncombat damage to a creature", "whenever a creature
+        // you control with deathtouch deals damage to a planeswalker": one event for each source
+        // and permanent, in combat or not, matched against the source.
         (About::This, Subject::A(_) | Subject::Another(_))
             if to_a_permanent_from_any_source(trigger) =>
         {
@@ -498,6 +499,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::MostLife
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::OpponentsUnable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
@@ -532,17 +534,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
 }
 
-/// Whether `trigger` is on noncombat damage dealt to a permanent, or on the damage a spell deals
-/// to its only target, which is noncombat damage too.
+/// Whether `trigger` is on damage dealt to a permanent the trigger's filter accepts, or on the
+/// damage a spell deals to its only target.
 const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
     matches!(
         trigger.event,
         TriggerEvent::DealsDamage {
-            dealing: vellum_card::Dealing::Noncombat,
-            to: vellum_card::DealtTo::Permanent(_),
-            ..
-        } | TriggerEvent::DealsDamage {
-            to: vellum_card::DealtTo::SoleTarget(_),
+            to: vellum_card::DealtTo::Permanent(_) | vellum_card::DealtTo::SoleTarget(_),
             ..
         }
     )

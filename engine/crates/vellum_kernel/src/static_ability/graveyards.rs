@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Classifies the object sets supported by the layer evaluator.
 
-use vellum_card::{Filter, Objects, Players, Zone};
+use vellum_card::{Amount, Filter, Modification, Objects, Players, Stat, Zone};
 
 /// The graveyards a static ability can count cards or card types in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,6 +133,29 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
         return None;
     };
     reads_printed(filter).then_some((scope, filter))
+}
+
+/// The graveyards and the filter of "the greatest power among [cards] in your graveyard", if
+/// `amount` is that and the layers can find those cards ([`graveyard_cards`]).
+pub fn greatest_graveyard_power(amount: &Amount) -> Option<(GraveyardScope, Filter)> {
+    if let Amount::Greatest(Stat::Power, objects) = amount {
+        graveyard_cards(objects)
+    } else {
+        None
+    }
+}
+
+/// Whether `amount`, which `modification` reads, is reckoned from the greatest power among cards in
+/// graveyards ([`greatest_graveyard_power`]) without only adding to a power: a card there whose own
+/// power were read off the powers there would read itself.
+pub(super) fn reads_own_power(modification: &Modification, amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        if let vellum_card::Node::Amount(amount) = node {
+            found |= greatest_graveyard_power(amount).is_some();
+        }
+    });
+    found && !matches!(modification, Modification::ModifyPtBy { .. })
 }
 
 /// The hands a static ability can count the cards in. How many cards a hand has is public, so

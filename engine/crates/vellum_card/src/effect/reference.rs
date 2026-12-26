@@ -438,6 +438,12 @@ pub enum Players {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Unable,
+    /// "Each opponent who can't" after an instruction to each player ("Each player discards a card.
+    /// Each opponent who can't loses 3 life."): the opponents of the effect's controller among
+    /// [`Players::Unable`], which holds the controller too when they could not. After an
+    /// instruction to each opponent the two are the same, and [`Players::Unable`] says it.
+    /// Liliana, Waker of the Dead.
+    OpponentsUnable,
     /// "Each opponent who didn't sacrifice a permanent or discard a card this way": the players
     /// among those the last [`crate::Effect::EachMayPay`] of the resolution offered its cost who
     /// did not pay it, because they declined or could not. Nobody before one. Osseous
@@ -657,6 +663,7 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
@@ -685,6 +692,7 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou

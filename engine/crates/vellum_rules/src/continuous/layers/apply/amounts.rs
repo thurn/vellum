@@ -49,12 +49,7 @@ pub(super) fn defined<L: Layout>(
             let full = std::cell::Cell::new(None);
             let power =
                 s.exiled_power_by(t, exiling(s, by, member), &|card, amount, you, words| {
-                    let owner = Reader {
-                        you: you.expect("a card in exile has an owner"),
-                        words: *words,
-                        at: None,
-                    };
-                    defined(s, t, amount, owner, Some(card)).unwrap_or_else(|error| {
+                    of_card(s, t, (card, amount), you, words).unwrap_or_else(|error| {
                         full.set(Some(error));
                         0
                     })
@@ -186,6 +181,22 @@ pub(super) fn defined<L: Layout>(
         {
             let (scope, you) = graveyard_scope(s, scope, by);
             s.greatest_graveyard_mana_value(t, scope, you, filter, &by.words)
+        }
+        // "The greatest power among creature cards in your graveyard". A card there whose own
+        // ability defines its power counts what the layers so far have left.
+        Amount::Greatest(Stat::Power, _)
+            if let Some((scope, filter)) = static_ability::greatest_graveyard_power(amount) =>
+        {
+            let (scope, you) = graveyard_scope(s, scope, by);
+            let full = std::cell::Cell::new(None);
+            let read = |card, amount: &Amount, you, words: &vellum_card::Words| {
+                of_card(s, t, (card, amount), you, words).unwrap_or_else(|error| {
+                    full.set(Some(error));
+                    0
+                })
+            };
+            let power = s.greatest_graveyard_power(t, scope, you, filter, &by.words, &read);
+            full.get().map_or(Ok(power), Err)?
         }
         // "The number of unlocked doors among Rooms you control", of the permanents as layers
         // 2 to 6 left them. Unlocking or locking a door marks the results stale
@@ -373,6 +384,50 @@ fn graveyard_scope<L: Layout>(
             (scope, Some(by.you))
         }
     }
+}
+
+/// The `amount` that a characteristic-defining ability of a card off the battlefield reads, as the
+/// layers so far have left the permanents: for `you`, the card's owner. A card in a shared
+/// graveyard has no owner, so each count that depends on "you" is 0 there and the rest is anyone's
+/// to read.
+fn of_card<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    (card, amount): (L::Slot, &Amount),
+    you: Option<Seat>,
+    words: &vellum_card::Words,
+) -> Result<usize, Full> {
+    // A number added to such a count still counts.
+    if you.is_none() {
+        let of = |amount| of_card(s, t, (card, amount), you, words);
+        if let Amount::Plus(n, amount) = *amount {
+            return Ok(of(amount)?.saturating_add(n.into()));
+        } else if let Amount::Sum(a, b) = *amount {
+            return Ok(of(a)?.saturating_add(of(b)?));
+        } else if let Amount::Times(n, amount) = *amount {
+            return Ok(of(amount)?.saturating_mul(n.into()));
+        } else if let Amount::AtMost(most, amount) = *amount {
+            return Ok(of(amount)?.min(most.into()));
+        }
+    }
+    let mut names_you = false;
+    amount.walk(&mut |node| {
+        names_you |= matches!(
+            node,
+            vellum_card::Node::Players(
+                vellum_card::Players::You | vellum_card::Players::EachOpponent
+            )
+        );
+    });
+    if you.is_none() && names_you {
+        return Ok(0);
+    }
+    let owner = Reader {
+        you: you.unwrap_or(Seat::P0),
+        words: *words,
+        at: None,
+    };
+    defined(s, t, amount, owner, Some(card))
 }
 
 /// The object whose exiled cards an amount reads: the permanent whose ability `by` reads, or the

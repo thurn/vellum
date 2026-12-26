@@ -239,6 +239,8 @@ impl<L: Layout> Scene<'_, L> {
             // No card says it of a resolution yet, which would read the same record.
             Players::OpponentsWhoAttackedYou => self.s.attackers_of(self.t, self.you()),
             Players::Unable => self.registers.unable,
+            // Of those after "each player", the controller is no opponent.
+            Players::OpponentsUnable => self.registers.unable.without(self.you()),
             Players::Unpaid => self.registers.unpaid,
             // An instruction under "each player" uses that player. Otherwise a cast
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
