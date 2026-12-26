@@ -42,6 +42,10 @@ pub enum MoveReplacement {
     /// becomes enters tapped (see CR 614.1c). It moves the spell nowhere else, and the rules read
     /// it as the permanent spell resolves.
     EntersTapped,
+    /// An effect has the spell exiled as it resolves, and its card then returns to its owner's
+    /// hand at the next end step (`vellum_card`'s `StackEffect::ExileAndReturnAtEndStep`). The
+    /// rules read it as the spell resolves, as they do [`MoveReplacement::PlotAsResolves`].
+    ExileAndReturnAtEndStep,
 }
 
 impl<L: Layout> State<L> {
@@ -68,12 +72,22 @@ impl<L: Layout> State<L> {
     /// live on any object, one AND.
     #[inline]
     pub fn plots_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        self.marked_by(spell, MoveReplacement::PlotAsResolves)
+    }
+
+    /// The card whose effect has `spell` exiled as it resolves and returned later
+    /// ([`MoveReplacement::ExileAndReturnAtEndStep`]), the first of several, or none.
+    #[inline]
+    pub fn returns_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        self.marked_by(spell, MoveReplacement::ExileAndReturnAtEndStep)
+    }
+
+    /// The source of the first effect that puts `replacement` on `spell`.
+    #[inline]
+    fn marked_by(&self, spell: ObjectRef<L>, replacement: MoveReplacement) -> Option<L::Card> {
         let affected = Affects::object(spell);
         (self.effects.of(Kinds::MOVE).iter())
-            .find(|e| {
-                e.payload == Payload::Move(MoveReplacement::PlotAsResolves)
-                    && e.affected == affected
-            })
+            .find(|e| e.payload == Payload::Move(replacement) && e.affected == affected)
             .map(|e| e.source)
     }
 }

@@ -777,6 +777,10 @@ prompt-may-search =
     .title = Search your library for { $what }?
     .unnamed = Search your library?
 
+# LnC4VDdzG6E 50:06.0 asks about a single card the player has just seen.
+prompt-reveal-first-draw =
+    .title = Reveal that card?
+
 # Composed: no recording shows a card revealed for miracle.
 prompt-miracle =
     .title = Reveal for miracle?

@@ -8,6 +8,7 @@ mod damage;
 mod mana;
 mod objects;
 mod parts;
+mod reveals;
 mod steps_player;
 mod targeted;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
@@ -135,6 +136,7 @@ impl Ctx {
                 cause: crate::Cause::Entering,
             } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
+            TriggerEvent::RevealFirstDraw => self.reveals_first_draw(trigger),
             TriggerEvent::Miracle => "when you reveal this card this way".to_owned(),
             TriggerEvent::Room(_) => "when you move your venture marker into this room".to_owned(),
             TriggerEvent::Chapter { first, last } => {
@@ -592,6 +594,7 @@ impl Ctx {
             | TriggerEvent::LosesExactLife(_)
             | TriggerEvent::PlayerLoses
             | TriggerEvent::GetsCounters(_)
+            | TriggerEvent::RevealFirstDraw
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
             | TriggerEvent::ReturnedByThis
@@ -699,19 +702,7 @@ impl Ctx {
             }
             TriggerEvent::Dies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
-            // An artifact is "put into a graveyard": only creatures and planeswalkers die.
-            TriggerEvent::DiesOrExiled
-                if matches!(
-                    trigger.subject,
-                    Subject::A(filter) | Subject::Another(filter)
-                        if need_not_be_creature(&filter) && !objects::creature_or_planeswalker(&filter)
-                ) =>
-            {
-                "is put into a graveyard from the battlefield or is put into exile from the \
-                 battlefield"
-                    .to_owned()
-            }
-            TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),
+            TriggerEvent::DiesOrExiled => self.dies_or_exiled(trigger),
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),
             TriggerEvent::LeavesWithoutDying if trigger.batched => {
@@ -769,7 +760,9 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::ExploitsMatching(filter) => self.exploits_what(filter),
             TriggerEvent::Trains => "trains".to_owned(),
-            TriggerEvent::Miracle => "is revealed this way".to_owned(),
+            TriggerEvent::RevealFirstDraw | TriggerEvent::Miracle => {
+                "is revealed this way".to_owned()
+            }
             TriggerEvent::Room(_) => "is entered".to_owned(),
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),
             TriggerEvent::IsDealtDamage { dealing, .. } => {

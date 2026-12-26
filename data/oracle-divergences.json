@@ -8635,5 +8635,36 @@
       "(including the newcomers) are checked for any enters-the-battlefield ",
       "triggers that match the event.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, Dragon-God",
+    "scenario": [
+      "Bolas spares an opponent whose legend leaves with the player who loses"
+    ],
+    "reason": [
+      "XMage checks and defeats one opponent at a time. Its lost call makes ",
+      "the first opponent leave the game at once, which removes the legendary ",
+      "creature that the second opponent had taken from them, so the second ",
+      "opponent loses too and the game ends. The ability names every opponent ",
+      "who controls no legendary creature or planeswalker as it applies, and ",
+      "players leave the game only afterwards."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/n/NicolBolasDragonGod.java",
+      "#NicolBolasDragonGodMinus8Effect.apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

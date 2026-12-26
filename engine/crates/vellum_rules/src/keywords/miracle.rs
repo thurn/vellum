@@ -19,12 +19,14 @@ use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
+use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Queue};
 use crate::replacement;
 use crate::state::{AbilityRef, Count, PendingTrigger, State, TriggerInfo, TriggeredAbility};
+use crate::table::Capability;
 use crate::table::GameTable;
 
 /// Offers `player`, who has just drawn the card in `slot`, to reveal it for its miracle cost
@@ -69,24 +71,15 @@ pub(crate) fn as_drawn<L: Layout>(
     {
         return Ok(());
     }
-    let Some(ability) = miracle_ability(s, game.table, slot) else {
+    if game.table.can(Capability::RevealFirstDraw) {
+        reveal_for_permanents(game, player, slot)?;
+    }
+    let Some(ability) = miracle_ability(game.state, game.table, slot) else {
         return Ok(());
     };
-    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    options.push(Opt::Yes)?;
-    options.push(Opt::No)?;
-    let d = Decision::options(
-        player,
-        DecisionKind::YesNo,
-        options,
-        Prompt::new(Purpose::Miracle),
-    )
-    .about(Bitboard::single(slot));
-    let answer = replacement::answer(game.state, game.sink, &d)?;
-    if d.candidates.option(answer) != Some(Opt::Yes) {
+    if !reveal(game, player, slot, Purpose::Miracle)? {
         return Ok(());
     }
-    game.state.reveal(game.sink, player, slot);
     let s = &mut *game.state;
     let (card, face) = s.definition(slot).record(game.table);
     let trigger = PendingTrigger {
@@ -118,9 +111,10 @@ pub(crate) fn may_ask_on_next_draw<L: Layout>(s: &State<L>, t: &GameTable, playe
     s.counted(t, Count::CardsDrawn, vellum_card::Span::ThisTurn, player)
         .to_i64()
         == 0
-        && s.library_cards_from_top(player)
-            .next()
-            .is_some_and(|slot| miracle_ability(s, t, slot).is_some())
+        && (t.can(Capability::RevealFirstDraw)
+            || s.library_cards_from_top(player)
+                .next()
+                .is_some_and(|slot| miracle_ability(s, t, slot).is_some()))
 }
 
 /// The index of the miracle triggered ability of the card in `slot`, if its face has one
@@ -137,4 +131,94 @@ fn miracle_ability<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Opt
             .is_some_and(|trigger| trigger.event == TriggerEvent::Miracle)
     })?;
     Some(AbilityIx::new(u8::try_from(index).ok()?))
+}
+
+/// Each ability offers its own reveal, even if another one already revealed this card.
+/// See CR 121.2: "If a player is instructed to draw multiple cards, that player performs
+/// that many individual card draws."
+fn reveal<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    slot: L::Slot,
+    purpose: Purpose,
+) -> Result<bool, Full> {
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let d = Decision::options(player, DecisionKind::YesNo, options, Prompt::new(purpose))
+        .about(Bitboard::single(slot));
+    let answer = replacement::answer(game.state, game.sink, &d)?;
+    if d.candidates.option(answer) != Some(Opt::Yes) {
+        return Ok(false);
+    }
+    game.state.reveal(game.sink, player, slot);
+    Ok(true)
+}
+
+/// The reveal is optional even for a card that cannot trigger the ability. Check the
+/// filter after the choice, and queue one trigger for every matching reveal (see CR
+/// 603.2: "Whenever a game event or game state matches a triggered ability's trigger
+/// event, that ability automatically triggers."). The trigger names both the permanent
+/// and the drawn card so each can leave independently.
+fn reveal_for_permanents<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let t = game.table;
+    crate::continuous::layers::refresh(game.state, t, game.sink)?;
+    let s = &*game.state;
+    let mut offers: L::Queue<(PendingTrigger<L>, vellum_card::Words), 16> = Default::default();
+    for &source in s.battlefield() {
+        if s.derived(source).controller != player {
+            continue;
+        }
+        for (index, ability) in s.abilities(t, source) {
+            let Some(trigger) = ability.trigger() else {
+                continue;
+            };
+            if trigger.event != TriggerEvent::RevealFirstDraw {
+                continue;
+            }
+            let Some((definition, origin)) = crate::casting::ability_origin(s, t, source, index)
+            else {
+                continue;
+            };
+            // A hidden slot can be dealt a different card after a shuffle. Keep the
+            // revealed card's game index in the trigger's amount (see CR 608.2h).
+            let revealed = s.printed_card(slot).record(t).0;
+            let number = L::Count::saturating_from_usize(revealed.index());
+            let (card, face) = definition.record(t);
+            offers.push((
+                PendingTrigger {
+                    of: AbilityRef {
+                        source: Some(s.object_ref(source)),
+                        card,
+                        face,
+                        ability: origin.into(),
+                        controller: player.into(),
+                    },
+                    info: TriggerInfo::new(Some(s.object_ref(slot)), player, number),
+                    words: None,
+                    batch: Default::default(),
+                },
+                s.ability_words(t, source, index),
+            ))?;
+        }
+    }
+    for &(mut pending, words) in offers.iter() {
+        if !reveal(game, player, slot, Purpose::RevealFirstDraw)? {
+            continue;
+        }
+        let ability = crate::stack::trigger::ability(t, &pending.of);
+        if let Some(vellum_card::Subject::A(filter)) = ability.trigger().map(|tr| tr.subject)
+            && filter.matches(game.state, t, slot, player, &words)
+        {
+            if !words.is_none() {
+                pending.words = Some(game.state.capture_ability_words(words)?);
+            }
+            crate::stack::trigger::enqueue(game.state, t, pending)?;
+        }
+    }
+    Ok(())
 }

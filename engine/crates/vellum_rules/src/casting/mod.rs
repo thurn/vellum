@@ -27,6 +27,7 @@ mod delve;
 mod departed;
 mod disturb;
 mod divide;
+mod exile_return;
 mod exiled;
 mod expend;
 mod for_objects;
@@ -85,6 +86,7 @@ pub use costs::{
 pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;
+pub(crate) use exile_return::exile_and_return_as_resolves;
 pub use exiled::castable_from_exile;
 pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spells_in_exile};
 pub(crate) use graveyard::counter_entering;
@@ -122,5 +124,5 @@ pub(crate) use targets::{
     player_matches, selectable_targets, spells, still_legal, still_legal_for_spec, target_trigger,
 };
 pub use targets::{target_takes, target_tone};
-pub(crate) use timing::{instant_speed, sorcery_timing};
+pub(crate) use timing::{activated as ability_origin, instant_speed, sorcery_timing};
 pub use waterbend::waterbends;

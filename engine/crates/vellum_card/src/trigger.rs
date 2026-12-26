@@ -61,9 +61,8 @@ pub enum TriggerEvent {
     /// played: one an effect puts onto the battlefield was not played
     /// ([CR 305.4](https://yawgatog.com/resources/magic-rules/#R3054)): "Effects may also allow
     /// players to “put” lands onto the battlefield. This isn't the same as “playing a land”".
-    /// The player is the one who played it, who controls it as it enters. City of Traitors'
-    /// "When you play another land", Burgeoning's "Whenever an opponent plays a land" and Horn
-    /// of Greed's "Whenever a player plays a land" say it.
+    /// The player is the one who played it, who controls it as it enters. City of Traitors
+    /// ("When you play another land"), Burgeoning and Horn of Greed say it.
     PlaysLand,
     /// "When [subject] enters untapped": it enters, and is untapped as it does. A permanent
     /// that enters tapped never triggers it, even if it untaps before the ability would
@@ -772,7 +771,6 @@ pub enum TriggerEvent {
     /// `no_greater_mana_value`, the permanent's mana value must be "less than or equal to" the
     /// attachment's, compared as the event happens. The trigger's object is the permanent
     /// ([`crate::Objects::TriggeredOn`]), and [`crate::Objects::Carried`] is the attachment.
-    /// Assimilation Aegis; Eriette, the Beguiler.
     ///
     /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
     BecomesAttached {
@@ -784,12 +782,13 @@ pub enum TriggerEvent {
     /// "Whenever [whose] roll one or more dice" (CR 706.1): fires once per die-rolling event,
     /// carrying the highest non-ignored final result in the trigger's amount.
     RolledDice,
-    /// "When [whose] roll a natural [n]" (CR 706.2): fires when a die-rolling event has a
-    /// non-ignored natural result equal to `n`. Allowed in `Zone::Graveyard` (Critical Hit).
+    /// "When [whose] roll a natural [n]" (CR 706.2): a natural result, not ignored, is `n`.
     RolledNatural(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
     /// "When a spell or ability an opponent controls causes you to discard this card", payments made
     /// as it resolves included ([`Trigger::DISCARDED_BY_OPPONENT`]).
     DiscardedByOpponent,
+    /// "Whenever you reveal [subject] this way", as the first card you draw in a turn.
+    RevealFirstDraw,
 }

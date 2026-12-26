@@ -733,4 +733,6 @@ purposes! {
     ExiledPiles = "exiled-piles" => Mode,
     /// Choose where to throw a card on the selected player's mat.
     Throw = "throw" => Throw,
+    /// Whether to reveal this turn's first draw for a permanent's linked ability.
+    RevealFirstDraw = "reveal-first-draw" => YesNo,
 }

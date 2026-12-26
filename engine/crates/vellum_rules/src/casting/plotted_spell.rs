@@ -72,6 +72,22 @@ pub(super) fn applies<L: Layout>(
     if !another {
         return Ok(true);
     }
+    chosen(s, t, sink, entry, spell, source)
+}
+
+/// Asks the spell's controller which replacement applies: the other one, offered as the spell,
+/// or that of the effect of `source`, offered as that card (see CR 616.1). Whether it is the
+/// latter.
+#[cold]
+#[inline(never)]
+pub(super) fn chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: Spell<L>,
+    source: L::Card,
+) -> Result<bool, Full> {
     // Of several permanents of that card, the one the spell's controller controls is shown. It may
     // have left since: its card is then shown in the public zone it is in. With no card to show,
     // the other answer is `Done`: the spell's own replacement doesn't apply.

@@ -47,7 +47,17 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
 fn gives(which: Lends, ability: &Ability) -> bool {
     match ability.kind() {
         AbilityKind::Activated => {
-            which.activated() && (which != Lends::NonloyaltyAnyColor || !ability.is_loyalty())
+            which.activated()
+                && match which {
+                    Lends::NonloyaltyAnyColor => !ability.is_loyalty(),
+                    Lends::Loyalty => ability.is_loyalty(),
+                    Lends::Activated
+                    | Lends::ActivatedNonMana
+                    | Lends::ActivatedAndTriggered
+                    | Lends::Triggered
+                    | Lends::ActivatedOnceEachTurn
+                    | Lends::ActivatedAnyColor => true,
+                }
         }
         AbilityKind::Mana => which.mana(),
         AbilityKind::Triggered => which.triggered(),
@@ -288,6 +298,10 @@ impl<L: Layout> State<L> {
             return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
         }
         for &donor in self.in_game_order(t, donors)?.as_slice() {
+            // "All other planeswalkers": the lender is none of its own donors.
+            if which == Lends::Loyalty && donor == lender {
+                continue;
+            }
             for (ability, a) in self.unlent_abilities(t, donor) {
                 if gives(which, a)
                     && let Some(lent) = self.printed_identity(t, donor, ability, a)

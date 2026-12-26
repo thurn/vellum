@@ -586,4 +586,6 @@ with_first_capabilities! {
     TwoLandFaces = 270,
     /// A card names creatures blocked earlier this combat, even after the block ends.
     ReadsEarlierBlocks = 271,
+    /// A permanent can offer to reveal its controller's first draw each turn.
+    RevealFirstDraw = 272,
 }

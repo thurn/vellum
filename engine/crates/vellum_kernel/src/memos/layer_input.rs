@@ -1,0 +1,117 @@
+//! Which memos the layers read ([`Memo::layer_input`]).
+//!
+//! Implements: none. Tells the kernel's layer inputs which stored facts change them.
+
+use super::{Layout, Memo, ObjectMarks};
+
+impl<L: Layout> Memo<L> {
+    /// Whether the layers read it: a static ability may apply only while a cost was paid,
+    /// as one with impending does
+    /// (see [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a)), while a
+    /// creature is paired or is a Ring-bearer, or while it is renowned or saddled.
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
+    #[inline]
+    pub(super) fn layer_input(self) -> bool {
+        match self {
+            Memo::Paid(_)
+            | Memo::Cast
+            | Memo::ClassLevel(_)
+            | Memo::Solved
+            | Memo::Monstrous
+            | Memo::AttackedBattle
+            | Memo::Attacks(..)
+            | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
+            | Memo::ChosenAsEntered(_)
+            | Memo::RingBearer(_) => true,
+            Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
+            Memo::X(_)
+            | Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
+            | Memo::ExiledUntil(_)
+            | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
+            | Memo::NotedType(_)
+            | Memo::Really(_)
+            | Memo::PutOntoBattlefieldWith(_)
+            | Memo::PhasedOutUnder(_)
+            | Memo::PhasedOutUntil(_)
+            | Memo::PartOf(_)
+            | Memo::ExileViewers(_)
+            | Memo::FaceDownUnder(_)
+            | Memo::ExiledFromPileOf(_)
+            | Memo::Morphed
+            | Memo::TurnsUpWhenUsed
+            | Memo::CombatBand(_)
+            | Memo::Prepared(_)
+            | Memo::CastFromGraveyard(_)
+            | Memo::ControlledBy(_)
+            | Memo::Convoked(_)
+            | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
+            | Memo::BuriedWith(_)
+            | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
+            | Memo::SoleTarget(_)
+            | Memo::EmblemOf(_)
+            | Memo::ReturnSource(_)
+            | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
+            | Memo::WasBlockedBy(_)
+            | Memo::Modes(_)
+            | Memo::ColorsSpent(_)
+            | Memo::ManaSpent(_)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
+            | Memo::Drawn
+            | Memo::CostAttackedPlayer(_)
+            | Memo::CostAttackedPlaneswalker(_)
+            | Memo::DamageTaken(_)
+            | Memo::Damaged
+            | Memo::NoncombatDamaged
+            | Memo::Resolutions(..)
+            | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
+            | Memo::Protector(_)
+            | Memo::Manifested
+            | Memo::CraftMaterial
+            | Memo::TurnedFaceDown
+            | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
+            | Memo::Spliced(_)
+            | Memo::Kicked(_)
+            | Memo::Devoured(_)
+            | Memo::Mutated(_)
+            | Memo::GiftTo(_)
+            | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
+            | Memo::ReducedWith(_)
+            | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
+            | Memo::Doors(_)
+            | Memo::TributePaid
+            | Memo::CastRank(..)
+            | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
+            | Memo::PutIntoGraveyardThisTurn(_)
+            | Memo::CombatDamaged(_)
+            | Memo::Met(..)
+            | Memo::FirstEntry(..)
+            | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
+            | Memo::SpellTakenFrom(_)
+            | Memo::ExiledBy(_)
+            | Memo::PhyrexianLife(_) => false,
+        }
+    }
+}

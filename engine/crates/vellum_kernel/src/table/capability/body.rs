@@ -344,7 +344,11 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             );
         }
         // The rules read where such a spell goes as it resolves where they read buyback.
-        if let Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(_)) = instruction {
+        if let Effect::OnStack(
+            vellum_card::StackEffect::PlotAsResolves(_)
+            | vellum_card::StackEffect::ExileAndReturnAtEndStep(_),
+        ) = instruction
+        {
             walked.set(walked.get() | Capability::RemembersCast.bit());
         }
         if let Effect::PermitCastFreeFor { .. } = instruction {

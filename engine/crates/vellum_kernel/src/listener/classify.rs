@@ -133,6 +133,7 @@ pub enum BlockedTrigger {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EventlessTrigger {
     Miracle,
+    RevealFirstDraw,
     Reflexive,
     Room,
     ReturnedByThis,
@@ -445,6 +446,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Takes(designation) => Self::DesignationTaken(designation),
             TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch { battles: false },
             TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
+            TriggerEvent::RevealFirstDraw => return Err(EventlessTrigger::RevealFirstDraw),
             TriggerEvent::Miracle => return Err(EventlessTrigger::Miracle),
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
             TriggerEvent::ReturnedByThis => return Err(EventlessTrigger::ReturnedByThis),

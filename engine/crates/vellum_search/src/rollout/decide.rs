@@ -82,6 +82,12 @@ impl RolloutPolicy {
                         let life = obs.player(p.me).life().quantity_i64();
                         life - i64::from(d.prompt.count) > 5
                     }
+                    Purpose::RevealFirstDraw => d.about.sole().is_some_and(|slot| {
+                        use vellum_engine::card::Types;
+                        obs.shown()
+                            .types(t, slot)
+                            .intersects(Types::INSTANT.union(Types::SORCERY))
+                    }),
                     Purpose::Miracle => miracle_castable(t, obs, d),
                     Purpose::Exert => exert_worth(t, obs, d),
                     Purpose::EntryCounter => policy::entry::take_counter(t, obs, d, p.me),

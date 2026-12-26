@@ -94,3 +94,15 @@ pub(super) fn static_destinations<'a, L: Layout>(
         },
     )
 }
+
+/// Whether a permanent would replace a resolving spell's move to the graveyard.
+/// Even two effects that exile it can differ when one returns it later (see CR 616.1e).
+pub(crate) fn replaces_graveyard_from_stack<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    static_destinations(s, t, slot, Zone::Stack, Zone::Graveyard)
+        .next()
+        .is_some()
+}

@@ -828,8 +828,13 @@ fn trigger_neighbours(
     out.extend(duration(trigger));
     out.extend(chosen_value(trigger));
     out.extend(attackers_declared(trigger));
-    // Miracle and room abilities fire directly. They never register a listener to expire.
-    if !trigger.delayed && !matches!(trigger.event, TriggerEvent::Miracle | TriggerEvent::Room(_)) {
+    // Reveal and room abilities fire directly. They never register a listener to expire.
+    if !trigger.delayed
+        && !matches!(
+            trigger.event,
+            TriggerEvent::Miracle | TriggerEvent::RevealFirstDraw | TriggerEvent::Room(_)
+        )
+    {
         out.push((
             "trigger frequency",
             Kind::TriggerFrequency,

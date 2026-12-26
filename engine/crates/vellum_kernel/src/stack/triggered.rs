@@ -11,9 +11,10 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, four abilities that no face
+/// options, by index in the face's casting options, and, at its top, five abilities that no face
 /// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]), and
-/// three delayed ones, a rebound's that an effect gave the spell
+/// four delayed ones, the return of a spell exiled as it resolved
+/// ([`TriggeredAbility::exiled_spell_return`]), a rebound's that an effect gave the spell
 /// ([`TriggeredAbility::given_rebound`]), a warp's that a rule change gave the card
 /// ([`TriggeredAbility::given_warp`]) and the one earthbend creates
 /// ([`TriggeredAbility::earthbend`]).
@@ -23,7 +24,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::GIVEN_MADNESS as usize
+        <= TriggeredAbility::EXILED_SPELL_RETURN as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -43,6 +44,14 @@ impl TriggeredAbility {
     const GIVEN_WARP: u8 = 126;
     const GIVEN_REBOUND: u8 = 125;
     const GIVEN_MADNESS: u8 = 124;
+    const EXILED_SPELL_RETURN: u8 = 123;
+
+    /// The delayed triggered ability that returns the card of a spell an effect exiled as it
+    /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
+    /// card.
+    pub const fn exiled_spell_return() -> TriggeredAbility {
+        TriggeredAbility(Self::EXILED_SPELL_RETURN)
+    }
 
     /// The delayed triggered ability earthbend creates (see CR 701.66a): "When that land dies
     /// or is put into exile, return it to the battlefield tapped under your control." It is
@@ -143,6 +152,9 @@ impl TriggeredAbility {
         }
         if self.is_given_rebound() {
             return const { &vellum_card::Ability::rebound() };
+        }
+        if self.0 == Self::EXILED_SPELL_RETURN {
+            return const { &vellum_card::Ability::exiled_spell_return() };
         }
         match face.casting[usize::from(self.0 - Self::CASTING_START)].trigger() {
             Some((_, ability)) => ability,

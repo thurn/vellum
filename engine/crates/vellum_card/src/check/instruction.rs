@@ -106,7 +106,10 @@ impl Scope<'_> {
                     ))
                 }
             }
-            Effect::OnStack(crate::StackEffect::PlotAsResolves(spells)) => {
+            Effect::OnStack(
+                crate::StackEffect::PlotAsResolves(spells)
+                | crate::StackEffect::ExileAndReturnAtEndStep(spells),
+            ) => {
                 if matches!(
                     spells,
                     Objects::TriggeredOn | Objects::TriggeredOnIn(crate::Zone::Stack)
@@ -114,7 +117,7 @@ impl Scope<'_> {
                     Ok(())
                 } else {
                     Err(Malformed::NotYet(
-                        "a spell plotted as it resolves other than \"that spell\"",
+                        "a spell exiled as it resolves other than \"that spell\"",
                     ))
                 }
             }

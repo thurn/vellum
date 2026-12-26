@@ -135,3 +135,11 @@ pub(super) fn miracle_may_ask<L: Layout>(
 pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
     ability.is_some_and(|a| a.drawers() != Drawers::Nobody)
 }
+
+/// [`super::resolution_may_ask`] for a spell that an effect plots or returns after it resolves:
+/// with another replacement of where the spell goes, its controller chooses one (see CR 616.1).
+pub(super) fn exile_may_ask<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> bool {
+    entry.spell().is_some_and(|spell| {
+        s.plots_as_resolves(spell).is_some() || s.returns_as_resolves(spell).is_some()
+    })
+}

@@ -220,6 +220,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Casts
         | Event::Cycles
         | Event::UntapsInUntapStep
+        | Event::RevealFirstDraw
         // Whoever or whatever caused the discard.
         | Event::DiscardedByOpponent => Event::Discards,
         // Damage to players alone.

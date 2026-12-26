@@ -6,7 +6,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, types as type_words, with_article};
 use crate::characteristics::Types;
-use crate::effect::{Objects, PickLimit, Players};
+use crate::effect::{Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
 
 /// What an effect whose controller makes every player's keep choices says.
@@ -239,4 +239,51 @@ pub(super) fn own_cards(objects: Objects) -> bool {
                 ..
             }
     )
+}
+
+impl Ctx {
+    /// Each player chooses before the single exile instruction moves all chosen objects.
+    pub(in crate::render) fn exile_from_hand_or_battlefield(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            first @ ..,
+            Effect::ForEachPlayer {
+                players: Players::EachOpponent,
+                starting_with_you: false,
+                effect:
+                    Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among: Objects::And(hand, permanents),
+                        optional: false,
+                        hidden: false,
+                        ..
+                    },
+            },
+            Effect::Exile(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        if **hand != crate::effect::build::hand_of(&Players::ThatPlayer)
+            || **permanents
+                != crate::effect::build::permanents_controlled_by(
+                    &Players::ThatPlayer,
+                    crate::Filter::Any,
+                )
+        {
+            return None;
+        }
+        let mut text = self.sequence(first);
+        if let [draw] = text.as_mut_slice()
+            && draw.starts_with("draw ")
+        {
+            draw.insert_str(0, "you ");
+        }
+        text.push(
+            "each opponent exiles a card from their hand or a permanent they control".to_owned(),
+        );
+        Some(text)
+    }
 }

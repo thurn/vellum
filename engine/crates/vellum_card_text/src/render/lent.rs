@@ -39,6 +39,7 @@ impl Ctx {
             | crate::Lends::ActivatedAnyColor => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
             crate::Lends::Triggered => "all triggered abilities",
+            crate::Lends::Loyalty => "all loyalty abilities",
         };
         let kind = Kind::Card(None);
         let from = match lent.from {
@@ -53,7 +54,11 @@ impl Ctx {
             // "Creatures you control that don't have the same name as this creature."
             crate::LentFrom::Battlefield(filter) => {
                 let permanents = self.permanents_but_its_namesakes(filter);
-                format!("{which} of {permanents}")
+                if lent.which == crate::Lends::Loyalty {
+                    format!("{which} of all other {permanents} on the battlefield")
+                } else {
+                    format!("{which} of {permanents}")
+                }
             }
             crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
@@ -74,7 +79,10 @@ impl Ctx {
             format!(
                 "{from}. You may spend mana as though it were mana of any color to activate those abilities"
             )
-        } else if lent.which.mana() || !lent.which.activated() {
+        } else if lent.which.mana()
+            || !lent.which.activated()
+            || lent.which == crate::Lends::Loyalty
+        {
             from
         } else {
             format!("{from} except mana abilities")

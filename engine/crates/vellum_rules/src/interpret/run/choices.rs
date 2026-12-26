@@ -504,3 +504,43 @@ pub(super) fn revealed<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Optio
 pub(crate) fn no_primitive(entry: &dyn std::fmt::Debug) -> ! {
     unimplemented!("the engine cannot do {entry:?} yet")
 }
+
+/// The condition in "each player who ... loses the game".
+pub(super) fn loss_condition(effect: &vellum_card::Effect) -> Option<&vellum_card::Condition> {
+    use vellum_card::Effect;
+    let Effect::If {
+        condition,
+        then: Effect::LoseGame(Players::ThatPlayer),
+        otherwise: None,
+    } = effect
+    else {
+        return None;
+    };
+    Some(condition)
+}
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// See CR 104.3e: "An effect may state that a player loses the game." For
+    /// "each player who ... loses", determine everyone affected before anyone
+    /// leaves and returns control of permanents to other players (see CR 800.4a).
+    pub(super) fn lose_together(
+        &mut self,
+        players: Players,
+        condition: &vellum_card::Condition,
+    ) -> crate::card::Flow {
+        let outer = self.registers.that_player;
+        let mut losers = crate::PlayerSet::NOBODY;
+        for player in self.in_turn_order(players) {
+            self.registers.that_player = Some(player);
+            if self.scene().try_holds(condition)? {
+                losers.insert(player);
+            }
+        }
+        self.registers.that_player = outer;
+        let (game, resolution) = self.resolving();
+        crate::game::ending::lose(game, resolution, losers)?;
+        self.registers.outcome =
+            Outcome::of(Bitboard::EMPTY, u32::from(self.state().outcome().is_some()))?;
+        Ok(())
+    }
+}

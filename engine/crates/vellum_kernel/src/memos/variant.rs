@@ -54,6 +54,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
+            | Memo::ReturnSource(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
@@ -262,6 +263,7 @@ impl<L: Layout> Memo<L> {
             Memo::ChosenAsEntered(link) => Memo::ChosenAsEntered(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
+            Memo::ReturnSource(link) => Memo::ReturnSource(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),

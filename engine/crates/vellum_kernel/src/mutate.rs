@@ -466,8 +466,20 @@ impl<L: Layout> State<L> {
         card: L::Slot,
         owner: Seat,
     ) -> Result<L::Slot, Full> {
-        let zone = self.object(card).zone;
-        let values = self.copiable(card);
+        self.copy_in_zone(t, sink, self.copiable(card), owner, self.object(card).zone)
+    }
+
+    /// A copy of a card as it was when revealed, even if it has since moved. See CR
+    /// 707.12: "the copy is created in the same zone the object is in and then cast".
+    /// The caller supplies the copiable values and zone from that time.
+    pub fn copy_in_zone(
+        &mut self,
+        t: &GameTable,
+        sink: &mut crate::event::Sink<L>,
+        values: Copiable<L>,
+        owner: Seat,
+        zone: Zone,
+    ) -> Result<L::Slot, Full> {
         let copy = L::Slot::pool()
             .find(|&slot| self.object(slot).zone == Zone::Nowhere)
             .ok_or(Full::here())?;

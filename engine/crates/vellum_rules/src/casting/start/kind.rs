@@ -5,6 +5,7 @@
 
 use vellum_card::{Comparison, Filter, Stat, StatValue, Words};
 
+use crate::bitboard::Bitboard;
 use crate::card::{Face, Types};
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
@@ -102,4 +103,23 @@ fn is_kind<L: Layout>(
         } => face.cost.mana_value_with_x(0) == x,
         _ => accepts(kind, face, x),
     }
+}
+
+/// The cards of `cards` "whose mana cost could be paid by some amount of, or all of, the mana
+/// you spent on {X}" ([`crate::casting::spent_pays`]), the mana `spent`. Out of line: only an
+/// offer limited by it comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn within_spent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+    spent: crate::state::ManaAmounts,
+) -> Bitboard<L::Slot> {
+    let spent = spent.map(u32::from);
+    cards.filter(|slot| {
+        // A split card's mana cost is both halves' combined (see CR 709.4b).
+        s.card_def(t, slot).is_some()
+            && crate::casting::spent_pays(s.copiable(slot).mana_cost(t), spent)
+    })
 }

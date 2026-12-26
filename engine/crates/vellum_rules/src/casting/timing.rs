@@ -23,7 +23,7 @@ use crate::table::{Capability, GameTable};
 /// each card and token that represents it."
 ///
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
-pub(super) fn activated<L: Layout>(
+pub(crate) fn activated<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

@@ -46,6 +46,7 @@ mod kind;
 mod offered;
 mod particular;
 mod reduction;
+mod revealed;
 
 use any_number::offer_any_number;
 pub(crate) use increase::increased_by_permission;
@@ -677,6 +678,12 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     any_number: bool,
     instead: Option<CastSubstitute>,
 ) -> Result<Outcome<L>, Stop> {
+    if copy
+        && matches!(card, Objects::TriggeredOn)
+        && let Some(result) = revealed::offer(run, player, terms)?
+    {
+        return Ok(result);
+    }
     let mut cards = run.scene().objects(card);
     let below = free_below
         .map(|amount| run.scene().value(amount))
@@ -687,7 +694,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     if within_x {
-        cards = within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
+        cards = kind::within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
     }
     if any_number {
         let cast = offer_any_number(
@@ -836,22 +843,4 @@ pub(crate) fn permit_cards<L: Layout>(
         grant(game, resolution, card, player, duration, terms, beyond)?;
     }
     Ok(())
-}
-
-/// The cards of `cards` "whose mana cost could be paid by some amount of, or all of, the mana
-/// you spent on {X}" ([`super::spent_pays`]), the mana `spent`. Out of line: only an
-/// offer limited by it comes here.
-#[cold]
-#[inline(never)]
-fn within_spent<L: Layout>(
-    s: &State<L>,
-    t: &crate::table::GameTable,
-    cards: Bitboard<L::Slot>,
-    spent: crate::state::ManaAmounts,
-) -> Bitboard<L::Slot> {
-    let spent = spent.map(u32::from);
-    cards.filter(|slot| {
-        // A split card's mana cost is both halves' combined (see CR 709.4b).
-        s.card_def(t, slot).is_some() && super::spent_pays(s.copiable(slot).mana_cost(t), spent)
-    })
 }
