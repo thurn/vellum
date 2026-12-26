@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from . import oracle_lists
+
 JsonObject = dict[str, object]
 
 
@@ -31,8 +33,7 @@ class Divergence:
 
 def divergences(path: Path, oracle: str) -> dict[str, Divergence]:
     """The allowlist's entries for `oracle`, keyed by "card / scenario"."""
-    entries = cast(list[dict[str, str]], json.loads(path.read_text()))
-    found = [Divergence(**e) for e in entries]
+    found = [Divergence(**e) for e in oracle_lists.entries(path)]
     return {f"{d.card} / {d.scenario}": d for d in found if d.oracle == oracle}
 
 

@@ -434,11 +434,12 @@ fseventsd:
 edit *args:
     @{{ vl_anywhere }} edit "$@"
 
-# Format everything: black, rustfmt, mdformat (80 columns), the justfile
+# Format everything: black, rustfmt, mdformat (80 columns), the oracle lists, the justfile
 [group('checks')]
 fmt:
     uv run --quiet --project tools black --quiet tools efficiency
     cd engine && uv run --quiet --project ../tools python -m vellum_tools.card_files rustfmt
     {{ vl }} client fmt
+    python3 tools/src/vellum_tools/oracle_lists.py data/oracle-divergences.json data/oracle-unconfirmed.json
     just --fmt --unstable
     git ls-files -co --exclude-standard '*.md' | grep -v -e '^.agents/' | xargs uv run --quiet --project tools mdformat

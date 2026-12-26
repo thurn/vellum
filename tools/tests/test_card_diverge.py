@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from vellum_tools import card_diverge
+from vellum_tools import card_diverge, oracle_lists
 
 RULES = {
     "R70123b": "If a player is searching a hidden zone for cards with a stated quality,"
@@ -134,7 +134,7 @@ def test_write_appends_the_entry(tmp_path: Path) -> None:
     path.write_text("[]\n")
     entry = judge(report("fail", "pass"))
     card_diverge.write(path, entry)
-    assert json.loads(path.read_text()) == [entry]
+    assert oracle_lists.entries(path) == [entry]
 
 
 def test_remove_requires_the_named_oracle_to_pass(tmp_path: Path) -> None:

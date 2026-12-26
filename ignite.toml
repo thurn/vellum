@@ -138,6 +138,7 @@ rules = [
   { paths = ["client/**/*.rs"], dir = "client", command = "rustfmt --edition 2024 {files}" },
   { paths = ["**/*.md"], exclude = [".agents/**"], command = "uv run --quiet --project tools mdformat {files}" },
   { paths = ["tools/**/*.py", "efficiency/**/*.py"], command = "uv run --quiet --project tools black --quiet {files}" },
+  { paths = ["data/oracle-divergences.json", "data/oracle-unconfirmed.json"], command = "python3 tools/src/vellum_tools/oracle_lists.py {files}" },
   { paths = ["justfile"], command = "just --fmt --unstable" },
 ]
 

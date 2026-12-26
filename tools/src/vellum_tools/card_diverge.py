@@ -48,7 +48,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
-from . import card, card_check, card_store, citations, paths
+from . import card, card_check, card_store, citations, oracle_lists, paths
 
 Json = card_store.Json
 
@@ -288,8 +288,8 @@ def step(*args: str) -> int:
         print(f"divergences: skipped: {missing}")
         return 0
     found = all_problems(
-        json.loads(DIVERGENCES.read_text(encoding="utf-8")),
-        json.loads(UNCONFIRMED.read_text(encoding="utf-8")),
+        oracle_lists.entries(DIVERGENCES),
+        oracle_lists.entries(UNCONFIRMED),
         rules,
     )
     for line in found:
@@ -321,11 +321,7 @@ def oracle_report(name: str) -> Json | str:
 
 
 def write(path: Path, entry: dict[str, str]) -> None:
-    entries = cast(list[object], json.loads(path.read_text(encoding="utf-8")))
-    entries.append(entry)
-    path.write_text(
-        json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    oracle_lists.write(path, [*oracle_lists.entries(path), entry])
 
 
 def remove_stale(
@@ -341,19 +337,17 @@ def remove_stale(
 
 def lists(path: Path, key: tuple[str, str, str]) -> bool:
     """Whether the file at `path` has an entry for `key`, as `scenario_key` gives it."""
-    entries = cast(list[dict[str, str]], json.loads(path.read_text(encoding="utf-8")))
+    entries = oracle_lists.entries(path)
     return any(scenario_key(e) == key for e in entries)
 
 
 def take(path: Path, key: tuple[str, str, str]) -> bool:
     """Removes the entry for `key` from the file at `path`; whether there was exactly one."""
-    entries = cast(list[dict[str, str]], json.loads(path.read_text(encoding="utf-8")))
+    entries = oracle_lists.entries(path)
     kept = [e for e in entries if scenario_key(e) != key]
     if len(kept) != len(entries) - 1:
         return False
-    path.write_text(
-        json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    oracle_lists.write(path, kept)
     return True
 
 

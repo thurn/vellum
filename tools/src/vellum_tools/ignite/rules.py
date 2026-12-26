@@ -54,6 +54,7 @@ from .. import (
     ignite_safety,
     justfile_format,
     literals,
+    oracle_lists,
     paths,
     plan_references,
     rule_ownership,
@@ -255,10 +256,13 @@ def rule_ownership_check(root: Path) -> list[str]:
 
 
 def divergences(root: Path) -> list[str]:
-    bugs, unconfirmed = (
-        json.loads((root / "data" / name).read_text("utf-8"))
-        for name in ("oracle-divergences.json", "oracle-unconfirmed.json")
-    )
+    try:
+        bugs, unconfirmed = (
+            oracle_lists.entries(root / "data" / name)
+            for name in ("oracle-divergences.json", "oracle-unconfirmed.json")
+        )
+    except ValueError as error:
+        return [str(error)]
     return card_diverge.all_problems(bugs, unconfirmed, pinned_rules(root))
 
 
@@ -607,6 +611,7 @@ CHECKS: tuple[Check, ...] = (
             "data/oracle-unconfirmed.json",
             RULES_VERSION,
             module("card_diverge"),
+            module("oracle_lists"),
             module("citations"),
         ),
     ),

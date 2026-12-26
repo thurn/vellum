@@ -18,7 +18,8 @@ stay sorted. Two different edits are a conflict, which falls back to
 git's text merge with conflict markers, except where the two values can be merged themselves.
 Objects are merged key by key, as `data/pytest-reads.json` holds its entries under one key, and
 sorted lists of strings are merged as sets: what either side added is in, and what either side
-removed is out.
+removed is out. The entries of the two lists that `oracle_lists` wraps at 80 columns are compared
+by what they say, so a side that only wrapped them differently has not edited them.
 
 Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P`
 (`vellum_tools.merge_drivers.install`, which `vl` runs before every command, sets that up
@@ -33,6 +34,12 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+if __package__:
+    from . import oracle_lists
+else:
+    # Git runs this file alone, with its folder as the first place imports are looked for.
+    import oracle_lists  # type: ignore[import-not-found, no-redef]
 
 # The driver's name in .gitattributes and the repository's config.
 NAME = "efficiency-changes"
@@ -121,8 +128,16 @@ def main(argv: list[str]) -> int:
     conflict leaves git's text merge with conflict markers there and returns 1."""
     base, ours, theirs = (Path(a) for a in argv[:3])
     shown = argv[3] if len(argv) > 3 else "efficiency-changes.json"
+    wrapped = Path(shown).name in oracle_lists.NAMES
     try:
-        merged = merge(*(p.read_text(encoding="utf-8") for p in (base, ours, theirs)))
+        if wrapped:
+            versions = [
+                json.dumps(oracle_lists.entries(p)) for p in (base, ours, theirs)
+            ]
+            merged = oracle_lists.text(json.loads(merge(*versions)))
+        else:
+            versions = [p.read_text(encoding="utf-8") for p in (base, ours, theirs)]
+            merged = merge(*versions)
     except Conflict as conflict:
         print(f"{NAME}: both sides changed {conflict} in {shown}", file=sys.stderr)
     except ValueError as error:

@@ -58,6 +58,8 @@ class Repo:
             ".gitattributes",
             capability_merge.SCRIPT,
             efficiency_merge.SCRIPT,
+            # The efficiency driver imports it from its own folder.
+            "tools/src/vellum_tools/oracle_lists.py",
         ):
             (path / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, path / name)

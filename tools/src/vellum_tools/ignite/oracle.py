@@ -74,6 +74,7 @@ from urllib.parse import quote_plus, unquote_plus
 from .. import (
     card_files,
     oracle_exports,
+    oracle_lists,
     oracle_runner,
     oracles,
     paths,
@@ -120,6 +121,7 @@ RUN_MODULES: tuple[str, ...] = (
     "tools/src/vellum_tools/oracle_batch.py",
     "tools/src/vellum_tools/oracle_exports.py",
     "tools/src/vellum_tools/oracle_linux.py",
+    "tools/src/vellum_tools/oracle_lists.py",
     "tools/src/vellum_tools/oracle_pack.py",
     "tools/src/vellum_tools/oracle_runner.py",
     "tools/src/vellum_tools/oracle_summary.py",
@@ -176,10 +178,7 @@ def allowlisted(repo: Path) -> dict[tuple[str, str], list[dict[str, str]]]:
         "oracle-unconfirmed.json",
         "oracle-exporter-gaps.json",
     ):
-        entries = cast(
-            list[dict[str, str]], json.loads((repo / "data" / name).read_text())
-        )
-        for e in entries:
+        for e in oracle_lists.entries(repo / "data" / name):
             key = (e["oracle"], f"{e['card']} / {e['scenario']}")
             found.setdefault(key, []).append({"list": name, **e})
     return found
