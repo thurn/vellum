@@ -43,6 +43,7 @@ impl RuleKind {
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop
+                | RuleKind::PlayOpponentLibraryTop
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast
@@ -65,6 +66,7 @@ impl RuleKind {
             RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop
+                | RuleKind::PlayOpponentLibraryTop
                 | RuleKind::CastFromGraveyard
         )
     }

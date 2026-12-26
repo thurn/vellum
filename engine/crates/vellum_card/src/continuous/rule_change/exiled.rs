@@ -6,6 +6,7 @@ use crate::CounterKind;
 use crate::filter::Filter;
 
 use super::Governed;
+use super::words::library_top_words;
 
 /// What a permanent says of casting the cards exiled with it ([CR 601.3]): "A player can begin to
 /// cast a spell only if a rule or effect allows that player to cast it".
@@ -79,6 +80,19 @@ impl Governed {
                 pay_life,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::PlayExiledWithThis = *self {
+            Some(ExiledCasts {
+                flash: false,
+                any_mana: false,
+                any_color: true,
+                snow_as_any_color: false,
+                lands: true,
+                pay_life: false,
+                owned: None,
+                enters_with: None,
+                free: false,
+                once_on_your_turn: false,
+            })
         } else if let Governed::CastOwnedExiledWithThis {
             spells,
             enters_with,
@@ -99,5 +113,37 @@ impl Governed {
         } else {
             None
         }
+    }
+}
+
+/// A permission to play or cast cards from exile, in words, as
+/// [`RuleChange::words`](super::RuleChange::words) says it of a player.
+pub(super) fn from_exile_words(what: Governed) -> String {
+    if let Governed::PlayExiledFreeOnceOnYourTurn = what {
+        "able to play a card a permanent exiled for free once each turn"
+    } else if let Governed::PlayExiledWithThis = what {
+        "able to play the cards a permanent exiled"
+    } else if let Governed::PlayFromExile { .. } = what {
+        "able to play some exiled cards"
+    } else if let Governed::CastFromExile { .. } = what {
+        "able to cast some exiled cards"
+    } else if let Governed::PlayFromExileOnceEachTurn { .. } = what {
+        "able to play one of some exiled cards each turn"
+    } else {
+        "able to cast the cards a permanent exiled"
+    }
+    .to_owned()
+}
+
+/// A permission to use the top card of a library, in words, other than the plain one to cast it.
+pub(super) fn from_library_words(what: Governed) -> String {
+    if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
+        format!("{} once each turn", library_top_words(spells, false))
+    } else if let Governed::CastFromLibraryTopWithParts { spells, .. } = what {
+        format!("{} for another cost", library_top_words(spells, false))
+    } else if let Governed::PlotFromLibraryTop = what {
+        "able to plot nonland cards from the top of their library".to_owned()
+    } else {
+        "able to play cards from the top of an opponent's library".to_owned()
     }
 }

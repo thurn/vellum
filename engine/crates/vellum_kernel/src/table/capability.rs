@@ -477,4 +477,8 @@ with_first_capabilities! {
     /// An effect links the cards it exiled to the tokens it created for them
     /// ([`vellum_card::KeywordEffect::LinkExiled`]).
     LinksTokens = 238,
+    /// An effect lets a player play a card they own from outside the game
+    /// ([`vellum_card::Bring::PlayFromOutsideThisTurn`]), which then has an object
+    /// ([`crate::State::offer_sideboard`]).
+    OffersSideboard = 240,
 }

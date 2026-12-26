@@ -1,8 +1,9 @@
 //! The instructions of [`vellum_card::Bring`]: a search that reaches outside the game, exiling
-//! from a library until several cards match, and X/X tokens that arrive tapped or attacking, and
-//! an exile until another permanent leaves.
+//! from a library until several cards match, X/X tokens that arrive tapped or attacking, an exile
+//! until another permanent leaves, a hand exchanged for a library, and a card played from outside
+//! the game.
 //!
-//! Implements: none. Each step is a rule another module owns.
+//! Implements: CR 701.12f
 
 use core::cell::Cell;
 
@@ -18,7 +19,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::objects::one_shot;
 use crate::replacement::event::Reason;
-use crate::state::Zone;
+use crate::state::{Zone, ZoneKey};
 use crate::zones::{self, library, outside, tokens};
 
 /// Carries out an [`Effect::Bring`](vellum_card::Effect::Bring). Out of line: a game without a
@@ -37,6 +38,8 @@ pub(crate) fn instruction<L: Layout>(
             matches,
             cast,
         } => exile_until_cast_one(run, player, filter, matches, cast),
+        Bring::PlayFromOutsideThisTurn => outside::play_this_turn(run),
+        Bring::ExchangeHandAndLibrary(player) => exchange_hand_and_library(run, player),
         Bring::SizedTokensArriving(sized, arrival) => {
             tokens::create_sized_instruction(run, sized, *arrival)
         }
@@ -44,6 +47,27 @@ pub(crate) fn instruction<L: Layout>(
             one_shot::exile_until_leaves_instruction(run, objects, anchor)?,
         ),
     }
+}
+
+/// "Exchange your hand and library" ([CR 701.12f]): "If a spell or ability instructs a player to
+/// simply exchange two zones, and one of the zones is empty, the cards in the zones are still
+/// exchanged." The cards of both move together, and none of them is drawn. The cards that were the
+/// hand are in no order that matters, since a shuffle follows.
+///
+/// [CR 701.12f]: https://yawgatog.com/resources/magic-rules/#R70112f
+fn exchange_hand_and_library<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+) -> Result<Outcome<L>, Stop> {
+    let players = run.scene().players(player);
+    for player in players.in_seat_order() {
+        let game = run.game();
+        let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+        let library: Bitboard<L::Slot> = game.state.library_cards_from_top(player).collect();
+        zones::move_all_by(game, player, library, Zone::Hand, Reason::Effect)?;
+        zones::move_all_by(game, player, hand, Zone::Library, Reason::Effect)?;
+    }
+    Ok(Outcome::of(Bitboard::EMPTY, players.count())?)
 }
 
 /// "Search your library, graveyard, and/or outside the game for [a card] you own, reveal it,

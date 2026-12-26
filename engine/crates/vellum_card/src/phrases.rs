@@ -757,3 +757,33 @@ pub const fn returns_as_an_enchantment() -> Ability {
         ))
         .effect(&AS_AN_ENCHANTMENT)
 }
+
+/// "Until end of turn, that player can't cast spells, you may look at the top card of their library
+/// any time, you may play the top card of their library, and you may spend mana as though it were mana
+/// of any color to cast spells this way.", of the first target, an opponent. The card is played at the
+/// time and for the costs it could be from the player's own hand ([CR 601.3]): "A player can begin to
+/// cast a spell only if a rule or effect allows that player to cast it". The next card is seen once a
+/// spell being cast is paid for (see CR 401.5). Xanathar, Guild Kingpin.
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+pub const PLAY_TOP_OF_THEIR_LIBRARY: Effect = Effect::Sequence(&[
+    Effect::ChangeRule {
+        rule: &RuleChange {
+            players: Players::Target(SpecIx::new(0)),
+            what: Governed::CastSpells(Filter::Any),
+            when: When::Never,
+        },
+        duration: Duration::EndOfTurn,
+    },
+    Effect::ChangeRule {
+        rule: &RuleChange {
+            players: Players::You,
+            what: Governed::PlayOpponentLibraryTop {
+                opponent: Players::Target(SpecIx::new(0)),
+                any_color: true,
+            },
+            when: When::AsUsual,
+        },
+        duration: Duration::EndOfTurn,
+    },
+]);

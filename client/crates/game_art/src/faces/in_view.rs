@@ -12,9 +12,10 @@ use super::FaceList;
 /// shows these known cards at the end of the hand row until they are cast or their permission
 /// expires. A card in the command zone lies at the end of its owner's hand row, where MTG
 /// Arena's Brawl shows a commander (`woCWwYZ7hcs` 16:50), and every side's command zone is
-/// shown so because the zone is public.
+/// shown so because the zone is public. So does a card the viewer may play from outside the game,
+/// which is an object of their view only while they may.
 pub fn in_hand_fan(object: &ObjectView) -> bool {
-    object.zone == ZoneName::Command
+    matches!(object.zone, ZoneName::Command | ZoneName::Sideboard)
         || (object.castable_from_graveyard && object.zone == ZoneName::Graveyard)
         || ((object.castable_from_exile
             || object.castable_from_exile_later

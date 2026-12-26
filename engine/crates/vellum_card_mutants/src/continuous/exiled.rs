@@ -149,3 +149,18 @@ pub(super) fn played_once_each_turn(cards: Filter, any_color: bool) -> Neighbour
     ));
     out
 }
+
+/// The neighbours of [`Governed::PlayExiledWithThis`]: its cards cast but not played as lands, and
+/// paid for with the mana their costs name.
+pub(super) fn played_for_any_color() -> Vec<(String, Governed)> {
+    let with = |any_mana, lands| Governed::CastExiledWithThis {
+        flash: false,
+        any_mana,
+        lands,
+        pay_life: false,
+    };
+    vec![
+        ("cast only".to_owned(), with(true, false)),
+        ("for its own colors".to_owned(), with(false, true)),
+    ]
+}

@@ -313,6 +313,7 @@ impl<L: Layout> Runner<L> {
             | Zone::Exile
             | Zone::Command
             | Zone::Merged
+            | Zone::Outside
             | Zone::Nowhere => false,
         }
     }
@@ -325,7 +326,7 @@ impl<L: Layout> Runner<L> {
         card: Option<&'static str>,
         count: u8,
     ) -> Result<(String, String), String> {
-        if matches!(zone, Zone::Stack | Zone::Nowhere) {
+        if matches!(zone, Zone::Stack | Zone::Nowhere | Zone::Outside) {
             return Err(format!("no owned {zone:?} to count"));
         }
         // A cast offer can follow a move inside the enclosing resolution.

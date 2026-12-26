@@ -54,7 +54,7 @@ pub(crate) fn play_land<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(matches!(
         s.object(slot).zone(),
-        Zone::Hand | Zone::Exile | Zone::Graveyard | Zone::Library
+        Zone::Hand | Zone::Exile | Zone::Graveyard | Zone::Library | Zone::Outside
     ));
     if cfg!(debug_assertions)
         && s.object(slot).zone() == Zone::Graveyard
@@ -70,6 +70,10 @@ pub(crate) fn play_land<L: Layout>(
     }
     if s.object(slot).zone() == Zone::Exile {
         limit::use_up(s, t, player, slot);
+    } else if s.object(slot).zone() == Zone::Outside {
+        limit::use_up(s, t, player, slot);
+        s.admit_offered(t, slot);
+        s.withdraw_offered()?;
     }
     s.count_land_played(player);
     if t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile {
@@ -579,13 +583,13 @@ pub(crate) fn permitted_lands<L: Layout>(
     for p in s.cast_permissions() {
         if limit::lets_play(s, t, player, &p)
             && s.is_current(p.card)
-            && s.object(p.card.slot).zone() == Zone::Exile
+            && matches!(s.object(p.card.slot).zone(), Zone::Exile | Zone::Outside)
             && land_face(s, t, p.card.slot).is_some()
             && !crate::continuous::rule_change::prohibits_land_from_zone(
                 s,
                 t,
                 p.card.slot,
-                Zone::Exile,
+                s.object(p.card.slot).zone(),
                 player,
             )
         {

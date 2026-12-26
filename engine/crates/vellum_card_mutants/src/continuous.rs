@@ -679,6 +679,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             another,
         } => triggers_again(sources, cause, spells, another),
         G::CastExiledWithThis { .. } | G::PlayExiledFreeOnceOnYourTurn => exiled::neighbours(what),
+        G::PlayExiledWithThis => exiled::played_for_any_color(),
         G::CastOwnedExiledWithThis {
             spells,
             enters_with,
@@ -757,7 +758,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTopWithParts { spells, parts } => {
             library_top::with_parts(filters(spells), spells, parts)
         }
-        G::PlotFromLibraryTop => library_top::plot_neighbours(),
+        G::PlotFromLibraryTop | G::PlayOpponentLibraryTop { .. } => library_top::others(what),
         G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::CastOnceFromGraveyard {
             spells,

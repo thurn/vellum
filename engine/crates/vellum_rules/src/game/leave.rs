@@ -34,7 +34,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Event, LossCause, MatchedEvent, Reason, Sink};
 use crate::stack::trigger;
 use crate::state::{StackEntry, State, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 mod question;
 
@@ -158,6 +158,9 @@ pub(crate) fn leave<L: Layout>(
         Reason::Effect,
         Entry::default(),
     )?;
+    if t.can(Capability::OffersSideboard) {
+        s.withdraw_offered_of(player)?;
+    }
     // Effects which give that player control of any objects or players end. A spell they took
     // goes back to the player they took it from, if that player is still in the game.
     s.end_effects_of_departed(t, player);

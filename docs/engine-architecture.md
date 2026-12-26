@@ -432,7 +432,10 @@ object in a slot:
   of card indices in the `GameTable`, with no slots. A wish asks its controller
   to pick a matching card, as a search of a hidden set does, and the card takes
   a free slot of the pool as a card, not a token
-  (`vellum_kernel/src/sideboard.rs` records which entered). A companion is
+  (`vellum_kernel/src/sideboard.rs` records which entered). While an effect lets
+  a player play a card from outside the game, each card they own there has an
+  object in `Zone::Outside`, which is no zone of the game and goes once the
+  permission does (`vellum_kernel/src/sideboard/offered.rs`). A companion is
   declared before the opening hands, where its condition holds for the deck
   (`game/companion.rs`, `Pending::Companion`), and put into the hand by a {3}
   special action.

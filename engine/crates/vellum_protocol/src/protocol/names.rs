@@ -91,6 +91,7 @@ impl From<Zone> for ZoneName {
             Zone::Nowhere => Self::Nowhere,
             Zone::Merged => Self::Merged,
             Zone::Command => Self::Command,
+            Zone::Outside => Self::Sideboard,
         }
     }
 }

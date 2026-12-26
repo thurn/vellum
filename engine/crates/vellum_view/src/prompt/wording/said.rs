@@ -136,7 +136,14 @@ pub fn from_zone(zone: Option<Zone>, others: bool) -> Msg {
         Some(Zone::Exile) => Msg::prompt_from_exile(),
         Some(Zone::Stack) if others => Msg::prompt_from_shared_stack(),
         Some(Zone::Stack) => Msg::prompt_from_stack(),
-        Some(Zone::Battlefield | Zone::Library | Zone::Nowhere | Zone::Merged | Zone::Command)
+        Some(
+            Zone::Battlefield
+            | Zone::Library
+            | Zone::Nowhere
+            | Zone::Merged
+            | Zone::Outside
+            | Zone::Command,
+        )
         | None => Msg::default(),
     }
 }

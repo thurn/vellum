@@ -150,6 +150,15 @@ pub(crate) fn until_instruction<L: Layout>(
                 game.state.types(game.table, slot).intersects(types)
             })?
         }
+        ExileMatch::TotalManaValue(least) => {
+            // See CR 202.3a: a card with no mana cost, such as a land, adds 0.
+            let total = core::cell::Cell::new(0u64);
+            from_top_until(run.game(), player, |game, slot| {
+                let value = game.state.mana_value(game.table, slot);
+                total.set(total.get().saturating_add(value));
+                total.get() >= u64::from(least)
+            })?
+        }
     };
     let exiled = (cards.iter()).filter_map(|&card| run.state().current(card));
     let exiled = exiled.map(|card| card.reference().slot).collect();

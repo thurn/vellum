@@ -18,6 +18,15 @@ impl Ctx {
                 matches,
                 ..
             } => self.exile_until_cast_one(player, filter, matches),
+            Bring::PlayFromOutsideThisTurn => {
+                vec!["you may play a card you own from outside the game this turn".to_owned()]
+            }
+            Bring::ExchangeHandAndLibrary(player) => {
+                let whose = self.possessive(player);
+                vec![self.clause(player, ("exchange", "exchanges"), |_| {
+                    format!("{whose} hand and library")
+                })]
+            }
             Bring::SizedTokensArriving(sized, arrival) => {
                 vec![self.sized_tokens_arriving(sized, *arrival)]
             }

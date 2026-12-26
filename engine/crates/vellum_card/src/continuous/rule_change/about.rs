@@ -198,6 +198,7 @@ impl Governed {
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::CastFromAnyGraveyard { .. }
@@ -209,6 +210,7 @@ impl Governed {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayExiledWithThis
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }

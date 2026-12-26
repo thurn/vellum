@@ -72,6 +72,9 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::CastNamed(Named::SpellChosen) = rule.what {
         // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it.
         return Ok(Some(u32::from(run.chosen_name_number()) + 1));
+    } else if let Governed::PlayOpponentLibraryTop { opponent, .. } = rule.what {
+        // The seat of the player whose library it is, which `casting::legal::their_library` reads.
+        return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::CastSpells(filter) = rule.what
         && filter.is_mana_value_of_that_spell()
     {

@@ -240,10 +240,12 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn
+        | Governed::PlayExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
+        | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromAnyGraveyard { .. }
@@ -730,15 +732,13 @@ impl RuleChange {
                 },
                 _,
             ) => library_top_words(filter, pay_life),
-            (Governed::CastFromLibraryTopOnceEachTurn { spells: filter }, _) => {
-                format!("{} once each turn", library_top_words(filter, false))
-            }
-            (Governed::CastFromLibraryTopWithParts { spells: filter, .. }, _) => {
-                format!("{} for another cost", library_top_words(filter, false))
-            }
-            (Governed::PlotFromLibraryTop, _) => {
-                "able to plot nonland cards from the top of their library".to_owned()
-            }
+            (
+                Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::CastFromLibraryTopWithParts { .. }
+                | Governed::PlotFromLibraryTop
+                | Governed::PlayOpponentLibraryTop { .. },
+                _,
+            ) => super::exiled::from_library_words(self.what),
             (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
                 format!("able to cast {} from their graveyard", spells(filter))
             }
@@ -803,17 +803,16 @@ impl RuleChange {
                 "with permanents that can't have {} counters put on them",
                 kind.name()
             ),
-            (Governed::CastExiledWithThis { .. } | Governed::CastOwnedExiledWithThis { .. }, _) => {
-                "able to cast the cards a permanent exiled".to_owned()
-            }
-            (Governed::PlayExiledFreeOnceOnYourTurn, _) => {
-                "able to play a card a permanent exiled for free once each turn".to_owned()
-            }
-            (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),
-            (Governed::CastFromExile { .. }, _) => "able to cast some exiled cards".to_owned(),
-            (Governed::PlayFromExileOnceEachTurn { .. }, _) => {
-                "able to play one of some exiled cards each turn".to_owned()
-            }
+            (
+                Governed::CastExiledWithThis { .. }
+                | Governed::CastOwnedExiledWithThis { .. }
+                | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayExiledWithThis
+                | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
+                | Governed::PlayFromExileOnceEachTurn { .. },
+                _,
+            ) => super::exiled::from_exile_words(self.what),
             (Governed::SpendAnyTypeToCast(filter), _) => {
                 format!("spending mana of any type to cast {}", spells(filter))
             }

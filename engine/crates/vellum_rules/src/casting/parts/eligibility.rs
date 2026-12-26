@@ -77,7 +77,8 @@ pub(crate) fn candidates_through<L: Layout>(
         | Zone::Exile
         | Zone::Stack
         | Zone::Nowhere
-        | Zone::Merged) => {
+        | Zone::Merged
+        | Zone::Outside) => {
             let mut cards = s.zone(ZoneKey::Of(player, zone));
             cards.remove(itself);
             cards.filter(|slot| {

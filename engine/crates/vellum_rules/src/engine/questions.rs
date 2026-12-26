@@ -378,7 +378,8 @@ fn changed_lands<L: Layout>(
         lands_in_hand(s, t, player)
     };
     let exiled = crate::casting::exiled_lands(s, t, player);
-    Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled)
+    let theirs = crate::casting::their_library_lands(s, t, player);
+    Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled | theirs)
 }
 
 /// Whether `d` is a priority decision whose only action is passing, but for activating mana

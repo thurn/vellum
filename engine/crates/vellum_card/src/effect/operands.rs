@@ -608,7 +608,8 @@ impl Effect {
                     amount: below.as_ref(),
                     ..Operands::of_players(player).filter(Some(filter))
                 },
-                super::ExileMatch::SharesTypeWithTriggeringSpell => Operands::of_players(player),
+                super::ExileMatch::SharesTypeWithTriggeringSpell
+                | super::ExileMatch::TotalManaValue(_) => Operands::of_players(player),
             },
             Effect::Dig {
                 player,

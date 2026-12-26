@@ -93,9 +93,13 @@ impl Spends {
     }
 
     /// What a permanent that lets the card in `slot` be cast from exile says
-    /// ([`exiled::permission`]).
+    /// ([`exiled::permission`]), or an effect that lets it be cast from an opponent's library
+    /// ([`super::legal::their_library::permission`]).
     #[inline]
     fn from_exile<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> Spends {
+        if super::legal::their_library::permission(s, t, player, slot) == Some(true) {
+            return Spends::AnyColor;
+        }
         match exiled::permission(s, t, player, slot) {
             Some(permission) if permission.any_mana => Spends::AnyType,
             Some(permission) if permission.any_color => Spends::AnyColor,

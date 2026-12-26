@@ -106,6 +106,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::PlotFromLibraryTop
+                | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
         ) || matches!(rule.what, Governed::Player(changes)

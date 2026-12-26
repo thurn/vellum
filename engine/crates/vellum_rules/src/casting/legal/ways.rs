@@ -732,6 +732,9 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if !t.rules_of(RuleKind::CastFromLibraryTop).is_empty() {
         cards |= library_top::source(s, t, player);
     }
+    if !t.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty() {
+        cards |= super::their_library::spells(s, t, player);
+    }
     cards | super::super::exiled::spells_in_exile(s, t, player)
 }
 

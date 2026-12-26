@@ -93,6 +93,9 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
                 looks |= changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY);
             }
         }
+        if !t.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty() {
+            look_at_theirs(s, t, sink, player);
+        }
         let Some(top) = s.library_cards_from_top(player).next() else {
             continue;
         };
@@ -103,6 +106,20 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
         } else if !s.knows(player, top) && looks {
             s.look(sink, player, Bitboard::single(top));
         }
+    }
+}
+
+/// Has `player` look at the top card of each opponent's library that an effect lets them look at any
+/// time ([`Governed::PlayOpponentLibraryTop`]). Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+fn look_at_theirs<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>, player: Seat) {
+    let unseen: Bitboard<L::Slot> = crate::casting::opponents_whose_library_plays(s, t, player)
+        .filter_map(|(opponent, _)| s.library_cards_from_top(opponent).next())
+        .filter(|&top| !s.knows(player, top))
+        .collect();
+    if !unseen.is_empty() {
+        s.look(sink, player, unseen);
     }
 }
 

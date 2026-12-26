@@ -153,7 +153,8 @@ pub mod prelude {
     pub use crate::mana::Rider;
     pub use crate::phrases::{
         ATTACHED_CANT_BE_TURNED_FACE_UP, ATTACHED_CANT_BECOME_SUSPECTED, ATTACHED_CANT_CREW,
-        CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED, cant_gain_life,
+        CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED,
+        PLAY_TOP_OF_THEIR_LIBRARY, cant_gain_life,
     };
     pub use crate::phrases::{
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,

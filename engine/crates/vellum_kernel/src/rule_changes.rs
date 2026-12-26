@@ -104,11 +104,15 @@ impl Default for RuleChanges {
 fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
     matches!(
         kind,
-        RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom | RuleKind::PlayFromExile
+        RuleKind::ExtraLandPlays
+            | RuleKind::PlayLandsFrom
+            | RuleKind::PlayFromExile
+            | RuleKind::PlayOpponentLibraryTop
     ) || matches!(
         rule.what,
         Governed::CastExiledWithThis { lands: true, .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayExiledWithThis
             | Governed::PlayFromZone { .. }
     )
 }

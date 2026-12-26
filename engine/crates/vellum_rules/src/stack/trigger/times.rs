@@ -459,6 +459,7 @@ fn said_to_trigger_again<L: Layout>(
             | Zone::Exile
             | Zone::Command
             | Zone::Merged
+            | Zone::Outside
             | Zone::Nowhere => return 0,
         },
         None => (None, false),

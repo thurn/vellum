@@ -77,6 +77,7 @@ impl GameTable {
         const TOP: PlayerRules =
             PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED);
         self.rule_changes.changes_players(TOP)
+            || !self.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty()
     }
 
     /// Whether a card of the game can let players look at their opponents' face-down creatures
@@ -99,6 +100,7 @@ impl GameTable {
             .union(PlayerRules::TOP_CARD_REVEALED)
             .union(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN);
         self.rule_changes.changes_players(LOOKS)
+            || !self.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty()
     }
 
     /// The rule changes that govern casting every spell, whatever it is: a check of one of

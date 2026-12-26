@@ -271,6 +271,10 @@ impl Ctx {
                 ExileMatch::SharesTypeWithTriggeringSpell => {
                     format!("it, then exiles cards from the top of {library} library until they exile a card that shares a card type with it")
                 }
+                ExileMatch::TotalManaValue(least) => {
+                    let who = if player == Players::You { "you have" } else { "that player has" };
+                    format!("cards from the top of {library} library until {who} exiled cards with total mana value {least} or greater")
+                }
             }
         });
         self.plural = false;

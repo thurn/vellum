@@ -279,6 +279,7 @@ impl Ctx {
                     | crate::Zone::Stack
                     | crate::Zone::Nowhere
                     | crate::Zone::Merged
+                    | crate::Zone::Outside
                     | crate::Zone::Command => "hand",
                 };
                 format!(" from {whose} {zone}")

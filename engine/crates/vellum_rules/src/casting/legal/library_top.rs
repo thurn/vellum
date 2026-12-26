@@ -75,6 +75,9 @@ pub(super) fn permits<L: Layout>(
     pay_life: bool,
 ) -> bool {
     if pay_life {
+        if !in_own_library(s, player, slot) {
+            return false;
+        }
         // X is 0 when life pays for the spell (see CR 107.3b).
         rules(s, t, player, false)
             .any(|(spells, life)| life && accepts(s, t, slot, spells, face, 0))
@@ -99,6 +102,14 @@ pub(in crate::casting) fn library_least_x<L: Layout>(
     face: &Face,
     begun: bool,
 ) -> Option<u8> {
+    // An effect that lets the player play the top card of an opponent's library, which is their own
+    // in the shared-deck format, asks for no X.
+    if !begun && super::their_library::permission(s, t, player, slot).is_some() {
+        return Some(0);
+    }
+    if !in_own_library(s, player, slot) {
+        return None;
+    }
     rules(s, t, player, begun).next()?;
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     (0..=last).find(|&x| {
@@ -125,6 +136,12 @@ pub(super) fn asked_x<L: Layout>(
     } else {
         0
     }
+}
+
+/// Whether the card in `slot`, in a library or cast from one, is of `player`'s own library, which the
+/// rule changes about "the top of your library" are about.
+fn in_own_library<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
+    s.shares_zones() || s.object(slot).owner() == Some(player)
 }
 
 /// The power of the card in `slot` as `face`: the object's own, which a characteristic-defining
@@ -220,6 +237,10 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> Result<(), Full> {
+    if super::their_library::permission(s, t, player, slot).is_some() {
+        // An effect that lets them play it from there any number of times is used before these.
+        return Ok(());
+    }
     let face = s.copiable(slot).turned(t, face).face(t);
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);

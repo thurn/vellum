@@ -250,6 +250,9 @@ impl Ctx {
                 let play = if lands { "play" } else { "cast" };
                 return format!("{who} may {play} cards exiled with {}{as_flash}", self.this);
             }
+            what @ (Governed::PlayExiledWithThis | Governed::PlayOpponentLibraryTop { .. }) => {
+                return self.plays_for_any_color(&who, what);
+            }
             Governed::CastOwnedExiledWithThis {
                 spells,
                 enters_with,
@@ -445,6 +448,7 @@ impl Ctx {
                     | crate::Zone::Stack
                     | crate::Zone::Nowhere
                     | crate::Zone::Merged
+                    | crate::Zone::Outside
                     | crate::Zone::Command => format!(
                         "{} {}",
                         self.possessive(rule.players),
@@ -711,10 +715,12 @@ impl Ctx {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayExiledWithThis
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::CastFromAnyGraveyard { .. }

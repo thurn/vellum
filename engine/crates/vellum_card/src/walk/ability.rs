@@ -660,6 +660,7 @@ impl crate::RuleChange {
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
             | Governed::CounterAny
@@ -683,6 +684,7 @@ impl crate::RuleChange {
             | Governed::PlayLandsFrom(_)
             | Governed::PlayFromZone { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayOpponentLibraryTop { .. }
             // The check accepts only fixed amounts, which hold nothing to visit.
             | Governed::UnlockCosts(_) => {}
         }

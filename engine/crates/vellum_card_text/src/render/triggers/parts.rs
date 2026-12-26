@@ -447,7 +447,13 @@ impl Ctx {
         };
         let from = match from {
             None => "anywhere".to_owned(),
-            Some(zone @ (Zone::Battlefield | Zone::Stack | Zone::Merged | Zone::Command)) => {
+            Some(
+                zone @ (Zone::Battlefield
+                | Zone::Stack
+                | Zone::Merged
+                | Zone::Outside
+                | Zone::Command),
+            ) => {
                 format!("the {}", zone_name(zone))
             }
             Some(zone @ (Zone::Exile | Zone::Nowhere)) => zone_name(zone).to_owned(),

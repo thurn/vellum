@@ -81,6 +81,7 @@ fn to_zone_name(zone: Zone) -> ZoneName {
     match zone {
         Zone::Battlefield => ZoneName::Battlefield,
         Zone::Command => ZoneName::Command,
+        Zone::Outside => ZoneName::Sideboard,
         Zone::Exile | Zone::Nowhere | Zone::Merged => ZoneName::Exile,
         Zone::Graveyard => ZoneName::Graveyard,
         Zone::Hand => ZoneName::Hand,

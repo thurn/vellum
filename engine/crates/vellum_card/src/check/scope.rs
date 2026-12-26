@@ -531,9 +531,12 @@ impl Scope<'_> {
                 Zone::Battlefield | Zone::Library | Zone::Hand | Zone::Graveyard => {
                     both(self.players(players), self.sourced_filter(filter))
                 }
-                Zone::Exile | Zone::Stack | Zone::Nowhere | Zone::Merged | Zone::Command => {
-                    Err(Malformed::ZoneOf)
-                }
+                Zone::Exile
+                | Zone::Stack
+                | Zone::Nowhere
+                | Zone::Merged
+                | Zone::Outside
+                | Zone::Command => Err(Malformed::ZoneOf),
             },
             Objects::CardsIn { players, .. }
             | Objects::DrawnThisTurn(players)

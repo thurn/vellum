@@ -96,6 +96,12 @@ pub enum Zone {
     ///
     /// [CR 408.1]: https://yawgatog.com/resources/magic-rules/#R4081
     Command,
+    /// No zone ([CR 400.11]): "Outside the game is not a zone." A sideboard card is here, as an object
+    /// of its own, only while an effect lets its owner play it from outside the game
+    /// ([`crate::Bring::PlayFromOutsideThisTurn`]).
+    ///
+    /// [CR 400.11]: https://yawgatog.com/resources/magic-rules/#R40011
+    Outside,
 }
 
 impl Zone {
@@ -109,7 +115,8 @@ impl Zone {
 
     /// [CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002): "Graveyard, battlefield,
     /// stack, exile, ante, and command are public zones. ... Library and hand are hidden
-    /// zones". A card that is part of a merged permanent is on the battlefield.
+    /// zones". A card that is part of a merged permanent is on the battlefield. A sideboard card
+    /// that may be played is known to all as well, since the decks' lists are.
     pub fn is_public(self) -> bool {
         matches!(
             self,
@@ -119,6 +126,7 @@ impl Zone {
                 | Zone::Stack
                 | Zone::Merged
                 | Zone::Command
+                | Zone::Outside
         )
     }
 }
@@ -177,7 +185,7 @@ impl ZoneSet {
     /// zone, so a new one does not compile until it is either put in the list or given no bit.
     const fn bit(zone: Zone) -> u8 {
         let held = match zone {
-            Zone::Nowhere | Zone::Merged => return 0,
+            Zone::Nowhere | Zone::Merged | Zone::Outside => return 0,
             Zone::Library
             | Zone::Hand
             | Zone::Battlefield
@@ -221,7 +229,8 @@ impl ZoneSet {
             .union(ZoneSet::EXILE)
             .union(ZoneSet::of(Zone::Command));
         self.contains(from)
-            || matches!(from, Zone::Nowhere) && ELSEWHERE.without(self).0 == ZoneSet::NONE.0
+            || matches!(from, Zone::Nowhere | Zone::Outside)
+                && ELSEWHERE.without(self).0 == ZoneSet::NONE.0
     }
 
     /// Whether `zone` is in the set.
