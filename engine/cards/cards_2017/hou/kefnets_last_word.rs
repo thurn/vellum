@@ -22,9 +22,9 @@ pub static CARD: CardDef = Printed::KefnetsLastWord
         .effect(&sequence(&[
             modify(target(), &[Modification::Control], Duration::Indefinite),
             Effect::Keyword(&KeywordEffect::NextTime(NextTime::KeepTapped(
-you(),
-Types::LAND,
-))),
+                you(),
+                Types::LAND,
+            ))),
         ]))])
     .card();
 

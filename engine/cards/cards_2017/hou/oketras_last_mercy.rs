@@ -13,9 +13,9 @@ pub static CARD: CardDef = Printed::OketrasLastMercy
     .abilities(&[Ability::spell().effect(&sequence(&[
         set_life(you(), Amount::StartingLife(Players::You)),
         Effect::Keyword(&KeywordEffect::NextTime(NextTime::KeepTapped(
-you(),
-Types::LAND,
-))),
+            you(),
+            Types::LAND,
+        ))),
     ]))])
     .card();
 

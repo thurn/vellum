@@ -15,9 +15,9 @@ pub static CARD: CardDef = Printed::RhonassLastStand
     .abilities(&[Ability::spell().effect(&sequence(&[
         create_tokens(you(), &SNAKE, 1),
         Effect::Keyword(&KeywordEffect::NextTime(NextTime::KeepTapped(
-you(),
-Types::LAND,
-))),
+            you(),
+            Types::LAND,
+        ))),
     ]))])
     .card()
     .creating(&[&SNAKE]);

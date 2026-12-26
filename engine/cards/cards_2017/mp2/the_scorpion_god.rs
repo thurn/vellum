@@ -23,7 +23,8 @@ pub static CARD: CardDef = Printed::TheScorpionGod
         Ability::activated(Cost::mana(mana("{1}{B}{R}")))
             .target(&TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other())
             .effect(&add_counters(target(), CounterKind::MinusOne, 1)),
-        Ability::triggered(&Trigger::DIES).effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&Trigger::DIES)
+            .effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_hand(carried_object())),
     ])

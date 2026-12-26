@@ -12,9 +12,9 @@ pub static CARD: CardDef = Printed::BontusLastReckoning
     .abilities(&[Ability::spell().effect(&sequence(&[
         destroy(permanents(Filter::Types(Types::CREATURE))),
         Effect::Keyword(&KeywordEffect::NextTime(NextTime::KeepTapped(
-you(),
-Types::LAND,
-))),
+            you(),
+            Types::LAND,
+        ))),
     ]))])
     .card();
 
@@ -27,7 +27,10 @@ pub mod scenarios {
     )
     .interaction(&[Card::LlanowarElves])
     .battlefield(P0, &[Card::Swamp; 3])
-    .hand(P0, &[Card::BontusLastReckoning, Card::Forest, Card::LlanowarElves])
+    .hand(
+        P0,
+        &[Card::BontusLastReckoning, Card::Forest, Card::LlanowarElves],
+    )
     .library(P0, &[Card::Swamp; 2])
     .library(P1, &[Card::Swamp; 2])
     .actions(&[

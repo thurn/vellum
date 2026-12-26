@@ -41,7 +41,8 @@ pub static CARD: CardDef = Printed::TheScarabGod
                 exile(target()),
                 create_copy_except(you(), those(), ExceptIx::new(0)),
             ])),
-        Ability::triggered(&Trigger::DIES).effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&Trigger::DIES)
+            .effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_hand(carried_object())),
     ])

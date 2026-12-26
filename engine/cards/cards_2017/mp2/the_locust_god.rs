@@ -25,7 +25,8 @@ pub static CARD: CardDef = Printed::TheLocustGod
         )),
         Ability::activated(Cost::mana(mana("{2}{U}{R}")))
             .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
-        Ability::triggered(&Trigger::DIES).effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&Trigger::DIES)
+            .effect(&delay_with(3, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_hand(carried_object())),
     ])
