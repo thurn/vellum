@@ -1,6 +1,5 @@
 //! Which targets an instruction about a spell or ability on the stack may name.
 
-use super::super::Malformed;
 use crate::effect::Objects;
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
@@ -20,7 +19,7 @@ pub(super) const fn change_targets_ok(
                 Objects::Those,
                 crate::TargetChange::ReselectAtRandomExcluding(_)
             )
-        ) || super::history::changes_cast_spell(ability, of, how);
+        ) || crate::check::history::changes_cast_spell(ability, of, how);
     };
     let targets = ability.targets();
     if n.index() >= targets.len() {
