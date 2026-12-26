@@ -8748,5 +8748,88 @@
       "colored",
       "not"
     ]
+  },
+  "Gideon Blackblade": {
+    "reason": "wording",
+    "note": "The renderer spells out the types, base power and toughness and indestructible he gains during your turn; he keeps the planeswalker type, and the prevention has the same your-turn condition.",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "gideon",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Arlinn, Voice of the Pack": {
+    "reason": "wording",
+    "note": "The renderer says \"each other Wolf or Werewolf\" for any entry replacement of this kind; Arlinn is no creature, so the filter covers the same entering creatures.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Domri, Anarch of Bolas": {
+    "reason": "wording",
+    "note": "One mana in any combination of {R} and/or {G} is a choice of {R} or {G}, and the creature spells you control that can't be countered this turn are the ones you cast.",
+    "missing": [
+      "cast"
+    ],
+    "extra": [
+      "1",
+      "any",
+      "combination",
+      "control",
+      "mana"
+    ]
+  },
+  "Gideon, the Oathsworn": {
+    "reason": "wording",
+    "note": "Adding the creature type keeps him a planeswalker, one counter goes on each attacker carried by the trigger, and \"all creatures\" is \"each creature\".",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": []
+  },
+  "Parhelion II": {
+    "reason": "wording",
+    "note": "The renderer says \"tapped and\" for any token that arrives attacking; the definition's arrival is untapped.",
+    "missing": [],
+    "extra": [
+      "tapped"
+    ]
+  },
+  "Sarkhan the Masterless": {
+    "reason": "wording",
+    "note": "The plural renderings name the same Dragons and planeswalkers, and setting base power and toughness to 4/4 is what becoming a 4/4 creature does.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Vivien, Champion of the Wilds": {
+    "reason": "wording",
+    "note": "The permission's terms allow only a creature spell, and \"until your next turn\" is the same duration wherever the sentence puts it.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Tezzeret, Master of the Bridge": {
+    "reason": "wording",
+    "note": "Putting a card from exile onto the battlefield under its owner's control is under yours, because every exiled card is from your own library.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

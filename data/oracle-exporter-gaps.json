@@ -7778,5 +7778,29 @@
     "card": "Channeled Force",
     "scenario": "generated 45: cast from hand with no targets",
     "gap": "XMage's test player reports \"Can't find ability to activate command: Cast Channeled Force\" before the script can announce X or choose the player."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gideon Blackblade",
+    "scenario": "generated 31: activate ability 2 on the battlefield with filter partners",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gideon Blackblade",
+    "scenario": "generated 32: activate ability 2 on the battlefield with filter partners",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gideon Blackblade",
+    "scenario": "generated 33: activate ability 2 on the battlefield with filter partners",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 5' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivien's Arkbow",
+    "scenario": "generated 44: activate ability 0 on the battlefield with one creature among the top six cards",
+    "gap": "The script's choice of the creature card to put onto the battlefield is not one XMage's choice accepts: it stops with 'Found wrong choice command (invalid target or miss skip command)'."
   }
 ]

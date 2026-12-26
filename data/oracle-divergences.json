@@ -8166,5 +8166,27 @@
       "CR 112.1 (https://yawgatog.com/resources/magic-rules/#R1121): \"A ",
       "spell is a card on the stack.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Gideon, the Oathsworn",
+    "scenario": [
+      "generated 114: become a color after having another on the battlefield"
+    ],
+    "reason": [
+      "The loyalty ability's Animate has no Colors or OverwriteColors, so ",
+      "Gideon keeps a color he had gained instead of becoming only white."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/g/gideon_the_oathsworn.txt#A:AB$ Animate"
+    ],
+    "cr": [
+      "CR 105.3 (https://yawgatog.com/resources/magic-rules/#R1053): ",
+      "\"Effects may change an object's color or give a color to a colorless ",
+      "object. If an effect gives an object a new color, the new color ",
+      "replaces all previous colors the object had (unless the effect said ",
+      "the object became that color 'in addition' to its other colors). ",
+      "Effects may also make a colored object become colorless.\""
+    ]
   }
 ]
