@@ -244,6 +244,13 @@ impl Harness {
 
     /// Cast `card_name` from `seat`'s hand (moving a copy from library to hand if needed) and
     /// resolve the resulting stack completely.
+    /// P0 casts each of `cards`.
+    fn cast_each(&mut self, cards: &[&'static CardDef]) {
+        for card in cards {
+            self.cast_and_resolve(Seat::P0, card.name, None);
+        }
+    }
+
     fn cast_and_resolve(&mut self, seat: Seat, card_name: &str, next_room: Option<u8>) {
         let already_in_hand = self
             .state
@@ -578,7 +585,7 @@ fn every_emblem_ability_resolves() {
         rederive(&mut harness.state, &harness.table).expect("rederive hand");
         harness.cast_and_resolve(Seat::P0, driver.name, None);
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
-        (extra.iter()).for_each(|c| harness.cast_and_resolve(Seat::P0, c.name, None));
+        harness.cast_each(extra);
         // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
         let bearer = harness
             .state
