@@ -18,10 +18,7 @@ pub static CARD: CardDef = Printed::CruelReality
                     Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)),
                     1,
                 ),
-                if_then(
-                    Condition::Not(&Condition::Did),
-                    &lose_life(that_player(), 5),
-                ),
+                lose_life(Players::Unable, 5),
             ],
         )),
     ])

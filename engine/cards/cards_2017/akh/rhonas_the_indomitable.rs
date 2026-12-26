@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::RhonasTheIndomitable
         .only_if(&Condition::Not(&Condition::Compare(
             Amount::Count(&Objects::Other(&permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),
-                stat::power_at_least(4),
+                power_at_least(4),
                 Filter::Whose(&Players::You),
             ])))),
             Comparison::AtLeast,

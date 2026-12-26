@@ -43,5 +43,6 @@ pub static CARD: CardDef = Printed::LilianaDeathsMajesty
             Filter::Not(&Filter::Subtype(Subtype::Zombie)),
         ])))),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card()
     .creating(&[&ZOMBIE]);

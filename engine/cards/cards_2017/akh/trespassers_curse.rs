@@ -25,3 +25,28 @@ pub static CARD: CardDef = Printed::TrespassersCurse
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CURSE: &str = Card::TrespassersCurse;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("A creature of the enchanted player enters")
+        .hand(P0, &[CURSE])
+        .hand(P1, &[Prop::ColorlessCreature])
+        .library(P0, &[Card::Island; 3])
+        .library(P1, &[Card::Island; 3])
+        .actions(&[
+            ME.casts(CURSE),
+            ME.targets(THEM),
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.casts(Prop::ColorlessCreature),
+            Resolve,
+            Resolve,
+            THEM.life(19),
+            ME.life(21),
+        ])];
+}
