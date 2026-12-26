@@ -6411,5 +6411,40 @@
       "unless"
     ],
     "order": "look, reveal -> reveal, reveal, reveal"
+  },
+  "Illuminate History": {
+    "reason": "wording",
+    "note": "Discarding any number of cards includes discarding none, so 'you may' changes nothing.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Mascot Exhibition": {
+    "reason": "wording",
+    "note": "The renderer repeats 'create' before each of the three tokens; the same three tokens are created in the same order.",
+    "missing": [],
+    "extra": [],
+    "order": "create -> create, create, create"
+  },
+  "Rise of Extus": {
+    "reason": "wording",
+    "note": "The renderer says 'exile' once for both targets; the same two targets are exiled before learning.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, exile, learn -> exile, learn"
+  },
+  "Teachings of the Archaics": {
+    "reason": "wording",
+    "note": "The renderer spells out 'an opponent has more cards in hand' as a comparison with the opponent who has the most; both conditions and both draws are the same.",
+    "missing": [],
+    "extra": [
+      "among",
+      "every-opponent",
+      "greatest",
+      "plu",
+      "your"
+    ]
   }
 }
