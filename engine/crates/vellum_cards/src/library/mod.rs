@@ -33,6 +33,7 @@ pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
+mod borrowed_loyalty;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
 pub mod cases_and_combats;
@@ -118,6 +119,7 @@ pub mod excess_and_next_copies;
 pub mod exempted;
 pub mod exhaust;
 mod exile_for_life;
+mod exile_return;
 pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
@@ -125,6 +127,7 @@ pub mod expend;
 mod exploring;
 mod extended_instructions;
 pub mod face_down;
+mod first_draw;
 pub mod first_of_turn;
 pub mod first_time;
 pub mod forage;
@@ -306,6 +309,9 @@ mod zones_colors_and_counters;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
+    borrowed_loyalty::BY_CARD,
+    exile_return::BY_CARD,
+    first_draw::BY_CARD,
     ability_costs::BY_CARD,
     opponent_rules::BY_CARD,
     scoped_exceptions::BY_CARD,

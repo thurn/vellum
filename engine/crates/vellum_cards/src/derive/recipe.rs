@@ -448,7 +448,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Trains
         | TriggerEvent::Sacrifices
         | TriggerEvent::Takes(_)
-        | TriggerEvent::Miracle
+        | TriggerEvent::RevealFirstDraw | TriggerEvent::Miracle
         | TriggerEvent::Room(_)
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)

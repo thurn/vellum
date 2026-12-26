@@ -1,7 +1,21 @@
 //! What a lending effect gives and takes: which abilities, and from which cards
 //! ([`super::Modification::Lend`]).
 
+use crate::Types;
 use crate::filter::Filter;
+
+impl super::Modification {
+    /// "Has all loyalty abilities of all other planeswalkers on the battlefield".
+    /// The layer order of [`LentFrom::Battlefield`] breaks dependency loops
+    /// (see [CR 613.1f], [CR 606.2]).
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+    pub const ALL_OTHER_PLANESWALKER_LOYALTY_ABILITIES: Self = Self::Lend(&Lent {
+        from: LentFrom::Battlefield(Filter::All(&[Filter::Types(Types::PLANESWALKER)])),
+        which: Lends::Loyalty,
+    });
+}
 
 /// Which abilities a lending effect ([`super::Modification::Lend`]) gives to the affected
 /// permanents and which cards they come from.
@@ -107,6 +121,10 @@ pub enum Lends {
     ActivatedAnyColor,
     /// As [`Self::ActivatedAnyColor`], except for loyalty abilities (see CR 606.2).
     NonloyaltyAnyColor,
+    /// Every loyalty ability (see CR 606.2) of each *other* card that lends: the lender is
+    /// never one of its own donors, even if the filter accepts it. It still gets back, from a
+    /// donor that borrowed them, the abilities it lent.
+    Loyalty,
 }
 
 impl Lends {
@@ -122,7 +140,11 @@ impl Lends {
 
     /// Whether activated mana abilities are lent too.
     pub const fn mana(self) -> bool {
-        !matches!(self, Lends::ActivatedNonMana | Lends::Triggered)
+        // A loyalty ability is never a mana ability (see CR 605.1a).
+        !matches!(
+            self,
+            Lends::ActivatedNonMana | Lends::Triggered | Lends::Loyalty
+        )
     }
 
     /// Whether each ability lent can be activated only once each turn.

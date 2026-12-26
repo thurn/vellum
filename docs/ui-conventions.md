@@ -3072,14 +3072,16 @@ recordings do not show them.
   such cards discarded at once fly together. As the turn ends, those that were
   not cast fly from the hand row to the graveyard together. In a shared
   graveyard only the player who discarded the card has it in their hand row.
-- **Miracle.** The first card a player draws in a turn, if it has miracle, is
-  held up in the tray as it is drawn, over the yes-or-no "Reveal for miracle?"
-  answered "Take Action" or "Decline". On yes it is revealed to both seats, as
-  "The Revealed Cards between reveals" shows a revealed card, and its trigger
-  goes on the stack. As the trigger resolves, "Cast that card?" shows the card
-  as the ways chooser does, with "Cast With" over "Miracle" and its cost, and
-  "Decline" in the bar. On no it joins the hand as any drawn card does, and the
-  opponent sees an ordinary draw.
+- **Miracle.** A permanent that lets its controller reveal the first card they
+  draw each turn uses the same tray and buttons as miracle. It asks "Reveal that
+  card?" for each such ability. The first card a player draws in a turn, if it
+  has miracle, is held up in the tray as it is drawn, over the yes-or-no "Reveal
+  for miracle?" answered "Take Action" or "Decline". On yes it is revealed to
+  both seats, as "The Revealed Cards between reveals" shows a revealed card, and
+  its trigger goes on the stack. As the trigger resolves, "Cast that card?"
+  shows the card as the ways chooser does, with "Cast With" over "Miracle" and
+  its cost, and "Decline" in the bar. On no it joins the hand as any drawn card
+  does, and the opponent sees an ordinary draw.
 - **Mutating over or under.** As a mutating creature spell resolves, its
   controller is asked as a top-or-bottom choice is, under the spell's name:
   "Over or Under?" with OVER and UNDER. The recordings show only the opponent

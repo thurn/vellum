@@ -776,3 +776,25 @@ pub(super) fn entering_tapped(terms: CastTerms, several: bool) -> Option<String>
         (false, false, _) => None,
     }
 }
+
+/// "Copy that card and you may cast the copy. That copy costs {2} less to cast", of the card a
+/// trigger is about, where `terms` say nothing else.
+pub(super) fn cheaper_copy(
+    player: Players,
+    card: Objects,
+    terms: CastTerms,
+    free_below: Option<Amount>,
+) -> Option<Vec<String>> {
+    let less = terms.costs_less;
+    let said = player == Players::You
+        && card == Objects::TriggeredOn
+        && free_below.is_none()
+        && less > 0
+        && terms == CastTerms::PLAIN.costing_less(less);
+    said.then(|| {
+        vec![
+            "copy that card and you may cast the copy".to_owned(),
+            format!("that copy costs {{{less}}} less to cast"),
+        ]
+    })
+}

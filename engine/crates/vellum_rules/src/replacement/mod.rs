@@ -38,6 +38,7 @@ mod counters;
 pub(crate) mod damage;
 mod destinations;
 mod destroyed;
+pub(crate) use destinations::replaces_graveyard_from_stack;
 use destinations::static_destinations;
 mod destruction;
 mod exiled_by;
@@ -71,7 +72,8 @@ mod own_move;
 mod paid_entry;
 mod run_asks;
 mod searched;
-use run_asks::{dredge_may_ask, dredge_may_ask_in_step, miracle_may_ask, miracle_may_ask_in_step};
+use run_asks::{dredge_may_ask, dredge_may_ask_in_step, exile_may_ask};
+use run_asks::{miracle_may_ask, miracle_may_ask_in_step};
 pub(crate) mod protection;
 pub(crate) use searched::library_searched;
 pub(crate) mod turns;
@@ -446,6 +448,7 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
         // These apply only as the spell resolves.
         MoveReplacement::Rebound
         | MoveReplacement::PlotAsResolves
+        | MoveReplacement::ExileAndReturnAtEndStep
         | MoveReplacement::EntersTapped => false,
     };
     applies.then_some(Zone::Exile.into())
@@ -719,10 +722,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))
-        || (t.can(Capability::RemembersCast)
-            && entry
-                .spell()
-                .is_some_and(|spell| s.plots_as_resolves(spell).is_some()))
+        || (t.can(Capability::RemembersCast) && exile_may_ask(s, entry))
         || (t.can(Capability::Splice) && crate::casting::splice::text_may_ask(s, t, entry))
         || (t.can_either(
             Capability::ManaAbilityChoices,

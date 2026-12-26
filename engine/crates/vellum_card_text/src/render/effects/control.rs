@@ -33,6 +33,10 @@ impl Ctx {
                  becomes plotted",
                 self.objects(spells)
             ),
+            StackEffect::ExileAndReturnAtEndStep(_) => "exile that card instead of putting it \
+                 into your graveyard as it resolves. If you do, return it to your hand at the \
+                 beginning of the next end step"
+                .to_owned(),
         }
     }
 

@@ -594,6 +594,9 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         starting_with_you: bool,
         effect: &'static Effect,
     ) -> Flow {
+        if let Some(condition) = choices::loss_condition(effect) {
+            return self.lose_together(players, condition);
+        }
         let who = self.scene().players(players);
         self.each_of(self.first_of(starting_with_you), who, effect)
     }

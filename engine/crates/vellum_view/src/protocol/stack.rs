@@ -489,6 +489,11 @@ fn warp_trigger_text<L: Layout>(
                 })
         })
     };
+    if of.ability == vellum_engine::state::TriggeredAbility::exiled_spell_return() {
+        return Some(
+            "Return this card to your hand at the beginning of the next end step.".to_owned(),
+        );
+    }
     if of.ability.is_given_rebound() {
         return Some(
             "At the beginning of your next upkeep, you may cast this card from exile without \

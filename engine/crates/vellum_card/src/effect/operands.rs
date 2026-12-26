@@ -214,6 +214,7 @@ impl Effect {
                 crate::StackEffect::GainControl { of: spells }
                 | crate::StackEffect::GainsRebound(spells)
                 | crate::StackEffect::PlotAsResolves(spells)
+                | crate::StackEffect::ExileAndReturnAtEndStep(spells)
                 | crate::StackEffect::DoubleX(spells),
             ) => Operands::of_objects(spells),
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {

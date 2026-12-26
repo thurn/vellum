@@ -318,6 +318,26 @@ fn a_card_stays_exiled_with_the_object_that_exiled_it_and_not_a_new_one_in_its_s
     assert_eq!(s.check_stores(&t), Ok(()));
 }
 
+#[test]
+fn a_spells_delayed_return_keeps_the_original_source_after_it_leaves_and_returns() {
+    let (_, mut s, slots) = bears(1);
+    let source = s.object_ref(slots[0]);
+    let spell = s.library(Seat::P0)[0];
+    s.move_object(&mut Sink::off(), spell, Zone::Stack, Place::Top)
+        .unwrap();
+    s.remember(spell, Memo::ReturnSource(Link::to(source)))
+        .unwrap();
+    for zone in [Zone::Graveyard, Zone::Battlefield] {
+        s.move_object(&mut Sink::off(), source.slot, zone, Place::Top)
+            .unwrap();
+        assert_ne!(s.object_ref(source.slot), source);
+        assert_eq!(s.return_source(spell), Some(source));
+    }
+    s.move_object(&mut Sink::off(), spell, Zone::Exile, Place::Top)
+        .unwrap();
+    assert_eq!(s.return_source(spell), None);
+}
+
 /// A link holds the low byte of its object's incarnation. The 256th object after it in the
 /// same slot would share that byte, so the link ends as that object arrives rather than
 /// read as a link to it.

@@ -757,6 +757,7 @@ impl Holes<'_> {
                 |what| Msg::prompt_may_search_title(what),
                 Msg::prompt_may_search_unnamed(),
             )),
+            Purpose::RevealFirstDraw => Said::may(Msg::prompt_reveal_first_draw_title()),
             Purpose::Miracle => Said::may(Msg::prompt_miracle_title()),
             // Composed. Arena answers an optional untap with Take Action and Decline
             // (`qF4GF-vfc8Y` 1:06:28.5). This is the same choice before combat damage.

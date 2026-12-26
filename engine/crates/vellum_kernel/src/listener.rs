@@ -137,8 +137,17 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let classified = match ClassifiedTrigger::of(trigger) {
         Ok(classified) => classified,
-        // Miracle's triggered ability waits for no event: the draw that reveals the card from
-        // its owner's hand makes it trigger (see CR 702.94a), so no object listens for it.
+        // The draw itself offers each reveal, including miracle (see CR 702.94a).
+        // Only the player who chose to reveal this draw triggers the linked ability.
+        Err(EventlessTrigger::RevealFirstDraw) => {
+            if zones != ZoneSet::BATTLEFIELD {
+                return Err(Unmatched::Zone);
+            }
+            if !matches!(trigger.subject, Subject::A(_)) {
+                return Err(Unmatched::Subject);
+            }
+            return Ok(None);
+        }
         Err(EventlessTrigger::Miracle) if zones == ZoneSet::of(Zone::Hand) => return Ok(None),
         Err(EventlessTrigger::Miracle) => return Err(Unmatched::Zone),
         // A reflexive ability waits for no event: the instruction that names it makes it

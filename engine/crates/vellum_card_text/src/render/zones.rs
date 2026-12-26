@@ -488,6 +488,21 @@ impl Ctx {
                 " from your graveyard on top of your library",
             )];
         }
+        // A single card can arrive in only one of the two zones of a dies-or-exiled trigger.
+        let objects = if matches!(
+            objects,
+            Objects::And(
+                Objects::TriggeredOnIn(Zone::Graveyard),
+                Objects::TriggeredOnIn(Zone::Exile)
+            )
+        ) && self
+            .trigger
+            .is_some_and(|trigger| trigger.event == TriggerEvent::DiesOrExiled)
+        {
+            Objects::TriggeredOn
+        } else {
+            objects
+        };
         let plural = self.per_lead(objects).is_empty() && self.is_plural(objects);
         // "Put target instant or sorcery card from your graveyard on top of your library": a
         // card in a graveyard is in its owner's (CR 404.1), so its owner is "you".

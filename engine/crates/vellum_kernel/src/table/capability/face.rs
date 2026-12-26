@@ -108,6 +108,15 @@ impl Capability {
     #[allow(clippy::too_many_lines)]
     pub(in crate::table) fn of(face: &Face) -> Capabilities {
         let mut found = casting_capabilities(face) | keyword_capabilities(face.keywords);
+        // These reveals share miracle's pause during a draw and its count of actual draws.
+        if face.abilities.iter().chain(face.grants).any(|a| {
+            a.trigger()
+                .is_some_and(|tr| tr.event == vellum_card::TriggerEvent::RevealFirstDraw)
+        }) {
+            found |= Capability::RevealFirstDraw.bit()
+                | Capability::Miracle.bit()
+                | Capability::CardsDrawn.bit();
+        }
         for change in face.excepts.iter().flat_map(|exception| exception.0) {
             if let vellum_card::CopyChange::AddKeywords(keywords) = *change {
                 found |= keyword_capabilities(keywords);

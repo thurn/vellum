@@ -277,6 +277,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFaceDownWith(link)
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
+            | Memo::ReturnSource(link)
             | Memo::SoleTarget(link)
             | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)
@@ -312,6 +313,21 @@ impl<L: Layout> Memo<L> {
 }
 
 impl<L: Layout> crate::state::State<L> {
+    /// The original source of a spell's delayed return, even after that source
+    /// leaves (see CR 603.7e). A stored link is less than 256 incarnations old:
+    /// [`Self::forget_links_to`] removes it before its generation can repeat.
+    pub fn return_source(&self, spell: L::Slot) -> Option<ObjectRef<L>> {
+        self.memos(spell).iter().find_map(|memo| {
+            let Memo::ReturnSource(link) = memo else {
+                return None;
+            };
+            let mut source = self.object_ref(link.slot);
+            let age = generation(source.incarnation).wrapping_sub(link.generation);
+            source.incarnation -= u16::from(age);
+            Some(source)
+        })
+    }
+
     /// The permanent chosen as `maker` entered, if still present (see CR 607.2d).
     pub fn chosen_as_entered(&self, maker: L::Slot) -> Bitboard<L::Slot> {
         self.linked(LinkKind::ChosenAsEntered, self.object_ref(maker)) & self.permanents().slots()

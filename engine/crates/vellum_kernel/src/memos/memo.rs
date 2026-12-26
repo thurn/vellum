@@ -552,6 +552,9 @@ pub enum Memo<L: Layout = Small> {
     /// first of them (see CR 406.4). Kept while it stays in exile, only in a game with a card that
     /// asks ([`crate::Capability::ProcessesExiled`]).
     ExiledFaceDownWith(Link<L>),
+    /// The permanent whose ability will return this spell's card if the replacement
+    /// exiles it as it resolves (see CR 603.7e). Ends when the spell leaves the stack.
+    ReturnSource(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -628,6 +631,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
+            | Memo::ReturnSource(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
@@ -749,6 +753,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::SoleTarget(_)
+            | Memo::ReturnSource(_)
             | Memo::PhyrexianLife(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand

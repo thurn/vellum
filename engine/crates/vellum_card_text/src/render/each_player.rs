@@ -23,6 +23,29 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        if players == Players::EachOpponent
+            && !starting_with_you
+            && let Effect::If {
+                condition:
+                    Condition::Not(Condition::Compare(
+                        Amount::Count(Objects::InZoneOf {
+                            zone: Zone::Battlefield,
+                            players: Players::ThatPlayer,
+                            filter,
+                        }),
+                        Comparison::AtLeast,
+                        Amount::Fixed(1),
+                    )),
+                then: Effect::LoseGame(Players::ThatPlayer),
+                otherwise: None,
+            } = effect
+        {
+            let kind = Kind::Permanent;
+            let object = words::with_article(&self.noun(*filter, kind).singular(kind));
+            return vec![format!(
+                "each opponent who doesn't control {object} loses the game"
+            )];
+        }
         if let Some(clauses) = self.cast_from_each_graveyard(players, effect) {
             return clauses;
         }

@@ -8036,5 +8036,64 @@
     "card": "Jeweled Bird",
     "scenario": "A controller who does not own the Bird can't ante it",
     "gap": "Forge moves the anted Bird into its controller's ante zone without asking who owns it (ChangeZoneEffect.changeKnownOriginResolve), against CR 407.4, so the controller also returns their cards and draws. XMage lacks Jeweled Bird, so `card diverge` can't record this as a rules bug."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Feather, the Redeemed",
+    "scenario": "Feather cannot return a spell whose only target left",
+    "gap": "The script cannot play through Unsummon targeting Grizzly Bears between the cast trigger and Defiant Strike. XMage's test player finishes with 4 unplayed actions. Forge plays this response.",
+    "failure": "Player PlayerA must have 0 actions but found 4"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Feather, the Redeemed",
+    "scenario": "Feather returns the spell after leaving the battlefield",
+    "gap": "The script cannot play through Unsummon targeting Feather between the cast trigger and Defiant Strike. XMage's test player finishes with 5 unplayed actions. Forge plays this response.",
+    "failure": "Player PlayerA must have 0 actions but found 5"
+  },
+  {
+    "oracle": "forge",
+    "card": "God-Eternal Kefnet",
+    "scenario": "A sorcery drawn on the opponent's turn costs only one blue mana to copy and cast",
+    "gap": "The Forge harness does not consume the reveal-first-draw answer when the first card is drawn. It reports an unanswered choice for the drawing player."
+  },
+  {
+    "oracle": "forge",
+    "card": "God-Eternal Kefnet",
+    "scenario": "Declining the reveal keeps the original sorcery without a trigger",
+    "gap": "The Forge harness does not consume the reveal-first-draw answer when the first card is drawn. It reports an unanswered choice for the drawing player."
+  },
+  {
+    "oracle": "forge",
+    "card": "God-Eternal Kefnet",
+    "scenario": "Revealing a land does not offer the sorcery drawn immediately after it",
+    "gap": "The Forge harness does not consume the reveal-first-draw answer when the first card is drawn. It reports an unanswered choice for the drawing player."
+  },
+  {
+    "oracle": "forge",
+    "card": "God-Eternal Kefnet",
+    "scenario": "The revealed sorcery can be copied after it is discarded",
+    "gap": "The Forge harness does not consume the reveal-first-draw answer when the first card is drawn. It reports an unanswered choice for the drawing player."
+  },
+  {
+    "oracle": "xmage",
+    "card": "God-Eternal Kefnet",
+    "scenario": "The revealed sorcery can be copied after it is discarded",
+    "gap": "XMage asks to cast the copy during the draw in GodEternalKefnetDrawCardReplacementEffect.replaceEvent. The script has to discard the two cards from Faithless Looting before it answers the cast offer, so XMage leaves 54 actions unplayed.",
+    "failure": "Player PlayerA must have 0 actions but found 54"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, Dragon-God",
+    "scenario": "An opponent can exile a card in hand and keep their land",
+    "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
+    "failure": "(Exile PlayerB) Card counts are not equal (Forest). expected:<1> but was:<0>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, Dragon-God",
+    "scenario": "Bolas exiles the first opponent's card and the second opponent's permanent together",
+    "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
+    "failure": "(Exile PlayerC) Card counts are not equal (Forest). expected:<1> but was:<0>"
   }
 ]

@@ -97,6 +97,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
     match effect {
         StackEffect::GainsRebound(spells) => crate::casting::gain_rebound(run, spells)?,
         StackEffect::PlotAsResolves(spells) => crate::casting::plot_as_resolves(run, spells)?,
+        StackEffect::ExileAndReturnAtEndStep(spells) => {
+            crate::casting::exile_and_return_as_resolves(run, spells)?;
+        }
         StackEffect::DoubleX(spells) => return x::double_instruction(run, spells).map(Some),
         StackEffect::CopyTargeting { of, to } => {
             return crate::objects::copy::targeting_instruction(run, of, to).map(Some);

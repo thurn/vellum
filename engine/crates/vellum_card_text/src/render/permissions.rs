@@ -756,6 +756,10 @@ impl Ctx {
         if within_x || face != CastFace::Up {
             return self.cast_face_down(player, card, terms.free, face, within_x);
         }
+        if copy && let Some(said) = super::cast_offer::cheaper_copy(player, card, terms, free_below)
+        {
+            return said;
+        }
         let mut clauses = self.cast_offer(player, card, terms, free_below);
         if copy {
             let named = self.objects(card);

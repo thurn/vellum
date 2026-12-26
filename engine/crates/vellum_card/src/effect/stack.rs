@@ -1,9 +1,13 @@
 //! [`StackEffect`]: the instructions about a spell or ability on the stack that read more than
 //! an [`crate::Objects`] can say, reached through [`crate::Effect::OnStack`].
 
-use crate::effect::Objects;
+use crate::Ability;
+use crate::effect::build::return_to_hand;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
+use crate::ids::TurnStep;
 use crate::mana::ManaCost;
+use crate::trigger::Trigger;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
 /// or ability, gaining control of a spell, giving a spell rebound, having one become plotted as it
@@ -54,6 +58,14 @@ pub enum StackEffect {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     PlotAsResolves(Objects),
+    /// "Exile that card instead of putting it into your graveyard as it resolves. If you do,
+    /// return it to your hand at the beginning of the next end step." ([CR 614.1a]): "Effects that
+    /// use the word “instead” are replacement effects." As [`StackEffect::PlotAsResolves`] does,
+    /// it replaces only where the spell goes as it resolves. A spell its ability's controller
+    /// doesn't own is unaffected.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    ExileAndReturnAtEndStep(Objects),
     /// "Copy that spell. The copy targets [this]", as Ivy, Gleeful Spellthief says
     /// ([CR 707.10c]). The copy's targets become the permanent `to` names. No copy is made if
     /// that permanent can't be targeted by it.
@@ -75,6 +87,15 @@ pub enum StackEffect {
     /// pays [cost]" (see CR 118.12a). Each opponent in turn order decides which of theirs to
     /// pay for, and then those nobody paid for are countered at once. Whirlwind Denial.
     CounterOpponentsUnlessPaid(ManaCost),
+}
+
+impl Ability {
+    /// The delayed ability [`StackEffect::ExileAndReturnAtEndStep`] creates: "return it to your
+    /// hand at the beginning of the next end step" (see CR 603.7). It carries the exiled card.
+    pub const fn exiled_spell_return() -> Ability {
+        Ability::triggered(&const { Trigger::step(TurnStep::End, Players::EachPlayer).next() })
+            .effect(&const { return_to_hand(Objects::Carried) })
+    }
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

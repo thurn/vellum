@@ -236,6 +236,7 @@ fn is_lent(which: Lends, a: &Ability) -> bool {
             AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
         ),
         Lends::Triggered => a.kind() == AbilityKind::Triggered,
+        Lends::Loyalty => a.kind() == AbilityKind::Activated && a.is_loyalty(),
     }
 }
 
@@ -264,6 +265,9 @@ fn lent_by_permanents<L: Layout>(
     };
     for (&donor, lent) in s.battlefield().iter().zip(loans) {
         if spec.from == LentFrom::ChosenPermanent && !s.chosen_as_entered(from).contains(donor) {
+            continue;
+        }
+        if spec.which == Lends::Loyalty && donor == from {
             continue;
         }
         let accepted = parts.iter().all(|part| {

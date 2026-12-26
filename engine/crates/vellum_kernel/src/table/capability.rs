@@ -593,4 +593,6 @@ with_first_capabilities! {
     /// A cost puts cards from exile into their owners' graveyards ([`vellum_card::CostPart::process`]),
     /// so cards exiled face down together remember that they were (see CR 406.4).
     ProcessesExiled = 273,
+    /// A permanent can offer to reveal its controller's first draw each turn.
+    RevealFirstDraw = 274,
 }

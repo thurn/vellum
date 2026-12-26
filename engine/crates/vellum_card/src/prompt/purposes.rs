@@ -738,4 +738,6 @@ purposes! {
     /// that lies face down and that the player may not look at stands for the pile it is in (see
     /// CR 406.4).
     Process = "process" => Pick,
+    /// Whether to reveal this turn's first draw for a permanent's linked ability.
+    RevealFirstDraw = "reveal-first-draw" => YesNo,
 }

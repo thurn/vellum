@@ -195,6 +195,7 @@ impl ChosenKind {
             | Purpose::Fateseal
             | Purpose::TopOrBottom
             | Purpose::Mutate
+            | Purpose::RevealFirstDraw
             | Purpose::Miracle
             | Purpose::Explore
             | Purpose::ChooseLandOrNonland
