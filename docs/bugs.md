@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   splice ability as exercised, not the spell ability whose text the spell gains.
   Both are now marked. Guard: Evermind's own card check, since a card with no
   mana cost can only be exercised by splicing it.
+
 - A stack of tokens with two party types counted as one creature in its
   controller's party, so two Cleric Wizard tokens gave a party of one instead of
   two. The count looked at each permanent once and ignored how many tokens it
@@ -19,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   each creature's types, so no caller can leave it out. Guard:
   `a_stack_of_two_type_tokens_fills_two_places` in
   `engine/crates/vellum_rules_tests/tests/all/party.rs`.
+
 - A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
   though the Signet's mana pays {1} and the snow land {S}. A payment that
   activates mana abilities in sequence chose which mana to spend by color alone,
@@ -201,6 +203,7 @@ was not found and fixed in the same session. Newest first.
   other than the one it was created for. Its attack requirement named every
   opponent. The effect now records the opponent for each copy as it is made.
   Guard: the scenario "Each encore copy attacks the opponent it was made for".
+
 - A Commander game could panic when a defender conceded while choosing what a
   stolen creature would block. The open choice followed the creature back to a
   defender whose declaration had already ended. The engine remembers who chose
