@@ -176,7 +176,7 @@ impl<L: Layout> State<L> {
         source: ObjectRef<L>,
     ) -> Result<(), Full> {
         let mut counts = [0_i64; 3];
-        for &slot in self.battlefield().iter() {
+        for &slot in self.battlefield() {
             if self.object(slot).attached_to() != Some(source.slot) {
                 continue;
             }

@@ -131,19 +131,25 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let works_on_stack =
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| {
-        found |= facts_read_by_node(node, works_on_stack);
-        // See CR 608.2h: "including the source of the ability itself".
-        if let Node::Condition(Condition::Is(objects, filter)) = node
-            && crate::last_known::reads_characteristics(filter)
-        {
-            if *objects == Objects::This {
-                found |= Capability::ReadsSourceStats.bit();
-            } else if *objects == Objects::TriggeredOn {
-                found |= Capability::ReadsTriggeringController.bit();
-            }
-        }
+        found |= facts_read_by_node(node, works_on_stack) | departed_characteristics(node);
     });
     found
+}
+
+/// Keep the object a condition tests, even when another effect removes it before
+/// resolution (see CR 608.2h): "including the source of the ability itself".
+fn departed_characteristics(node: Node<'_>) -> Capabilities {
+    if let Node::Condition(Condition::Is(objects, filter)) = node
+        && crate::last_known::reads_characteristics(filter)
+    {
+        if *objects == Objects::This {
+            return Capability::ReadsSourceStats.bit();
+        }
+        if *objects == Objects::TriggeredOn {
+            return Capability::ReadsTriggeringController.bit();
+        }
+    }
+    Capabilities::NONE
 }
 
 /// Whether the X announced for a spell or an activated ability decides if its targets, or those of a

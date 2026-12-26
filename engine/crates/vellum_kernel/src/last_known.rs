@@ -728,22 +728,24 @@ impl<L: Layout> State<L> {
 /// of those tests. Other filters may require a live object (see CR 608.2h).
 pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
     use vellum_card::Filter;
-    match filter {
-        Filter::Not(inner) => reads_characteristics(inner),
-        Filter::All(parts) | Filter::AnyOf(parts) => parts.iter().all(reads_characteristics),
-        other => matches!(
-            other,
-            Filter::Types(_)
-                | Filter::Supertypes(_)
-                | Filter::SubtypeWord(_)
-                | Filter::Historic
-                | Filter::Keywords(_)
-                | Filter::ColorWords(_)
-                | Filter::Colored
-                | Filter::Colorless
-                | Filter::Multicolored
-                | Filter::ColorCount(_)
-                | Filter::Token
-        ),
+    if let Filter::Not(inner) = filter {
+        return reads_characteristics(inner);
     }
+    if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
+        return parts.iter().all(reads_characteristics);
+    }
+    matches!(
+        filter,
+        Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::Historic
+            | Filter::Keywords(_)
+            | Filter::ColorWords(_)
+            | Filter::Colored
+            | Filter::Colorless
+            | Filter::Multicolored
+            | Filter::ColorCount(_)
+            | Filter::Token
+    )
 }
