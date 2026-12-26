@@ -4079,11 +4079,12 @@ session):
   pushes at once. It asks once more when it has the lease, because another
   landing may have become the protected one while it queued.
 - A landing waits 30 minutes in all for protected ones, however many follow each
-  other, and then pushes. It reads the tip every 10 seconds of the wait, from the
-  remote every 30. Once `staging` has moved, its pass is lost, so it begins the
-  next one at once, even if the protected landing goes on. That pass is never a
-  turn. If it still conflicts, it waits for what is left of the 30 minutes.
-  Passes lost during a wait do not count towards the most a landing may lose.
+  other, and then pushes. It reads the tip every 10 seconds of the wait, from
+  the remote every 30. Once `staging` has moved, its pass is lost, so it begins
+  the next one at once, even if the protected landing goes on. That pass is
+  never a turn. If it still conflicts, it waits for what is left of the 30
+  minutes. Passes lost during a wait do not count towards the most a landing may
+  lose.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was
