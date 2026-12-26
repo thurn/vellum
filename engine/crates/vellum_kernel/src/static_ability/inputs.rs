@@ -521,8 +521,9 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
-        | Amount::Half { of: amount, .. } => reads_life(amount),
-        Amount::Sum(a, b) => reads_life(a) || reads_life(b),
+        | Amount::Half { of: amount, .. }
+        | Amount::Most(_, amount) => reads_life(amount),
+        Amount::Sum(a, b) | Amount::Difference(a, b) => reads_life(a) || reads_life(b),
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
@@ -552,7 +553,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::BasePower(_)
         | Amount::OfEach(_)
         | Amount::PlayerCounters(..)
-        | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
@@ -576,7 +576,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
-        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent

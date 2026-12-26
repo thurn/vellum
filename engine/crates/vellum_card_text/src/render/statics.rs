@@ -185,6 +185,9 @@ impl Ctx {
     #[allow(clippy::too_many_lines)] // One arm per kind of static ability and of condition.
     pub(super) fn static_clauses(&mut self, ability: &Ability) -> Vec<String> {
         let (condition, text) = if let Some(layer) = ability.layer() {
+            if ability.defines_own_subtypes() {
+                return vec![self.also_subtypes(layer)];
+            }
             if layer.is_off_battlefield_self_static() {
                 return vec![self.off_battlefield_static(layer)];
             }
@@ -602,6 +605,31 @@ impl Ctx {
             },
         );
         format!("as long as {name} isn't on the battlefield, {text}")
+    }
+
+    /// "This creature is also a Cleric, Rogue, Warrior, and Wizard", a characteristic-defining
+    /// ability of its own subtypes.
+    fn also_subtypes(&mut self, layer: &LayerSpec) -> String {
+        let names: Vec<_> = (layer.modifications.iter())
+            .filter_map(|modification| match modification {
+                Modification::AddSubtypeWord(word) => Some(word.read(&self.words).name()),
+                _ => None,
+            })
+            .collect();
+        let list = match names.as_slice() {
+            [] => unreachable!("such an ability adds a subtype"),
+            [one] => with_article(one),
+            [first, second] => format!("{} and {second}", with_article(first)),
+            [first, middle @ .., last] => {
+                let middle = middle.iter().map(|name| format!(", {name}"));
+                format!(
+                    "{}{}, and {last}",
+                    with_article(first),
+                    middle.collect::<String>()
+                )
+            }
+        };
+        format!("{} is also {list}", self.this)
     }
 }
 

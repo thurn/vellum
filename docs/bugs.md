@@ -296,6 +296,13 @@ was not found and fixed in the same session. Newest first.
   it targets, and only such an X can then be announced. Guard:
   `engine/crates/vellum_rules_tests/tests/all/modes_by_x.rs` covers modes whose
   targets X counts and modes whose targets are compared with X.
+- "Shares a creature type with it" found nothing once the source had left the
+  battlefield (CR 608.2h): a Tajuru Paragon destroyed with its trigger on the
+  stack took no card. A game keeps a departed source's last known types only if
+  a card asks for them, and `SharesCreatureTypeWithObjects(This)` did not ask.
+  It now does (`table/capability/facts.rs` in `vellum_kernel`). Guard: the test
+  `a_destroyed_tajuru_paragon_still_shares_its_creature_types` in
+  `engine/crates/vellum_cards/src/tests/departed_types.rs`.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in

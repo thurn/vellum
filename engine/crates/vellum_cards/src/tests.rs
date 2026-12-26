@@ -19,6 +19,7 @@ mod chosen_permanents;
 mod companion;
 mod copies;
 mod defined_power;
+mod departed_types;
 mod derive;
 mod entry_choices;
 mod equipment;

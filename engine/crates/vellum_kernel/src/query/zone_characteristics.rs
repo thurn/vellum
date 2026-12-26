@@ -389,9 +389,9 @@ pub(super) fn self_static_parts<L: Layout>(
         .abilities
         .iter()
         .filter_map(|ability| {
-            let spec = ability
-                .layer()
-                .filter(|spec| spec.is_off_battlefield_self_static())?;
+            let spec = ability.layer().filter(|spec| {
+                spec.is_off_battlefield_self_static() || ability.defines_own_subtypes()
+            })?;
             crate::coverage::hit(ability);
             Some(spec)
         })

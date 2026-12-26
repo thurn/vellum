@@ -15,18 +15,17 @@ use vellum_kernel::static_ability;
 use super::{Apply, Applying, GRANTED, Listed, Target, apply, granted, index, merged, text};
 
 /// Whether the effect is of a characteristic-defining ability of the permanent's own type, as
-/// Multiversal Passage's "This land is the chosen type" is (see CR 604.3): an ability printed
+/// Multiversal Passage's "This land is the chosen type" and Stonework Packbeast's "is also a
+/// Cleric" are (see CR 604.3): an ability printed
 /// on the permanent, not one it was granted, that says only what it itself is, with no
 /// condition.
-fn defines_itself<L: Layout>(on: &Listed<L>, spec: &LayerSpec) -> bool {
+fn defines_itself<L: Layout>(on: &Listed<L>, ability: &Ability, spec: &LayerSpec) -> bool {
     on.grant_source.is_none()
         && on.order & GRANTED == 0
         && spec.affected == Objects::This
         && spec.condition.is_none()
-        && spec
-            .modifications
-            .iter()
-            .all(|m| matches!(m, Modification::Chosen { .. }))
+        && (ability.defines_own_subtypes()
+            || (spec.modifications.iter()).all(|m| matches!(m, Modification::Chosen { .. })))
 }
 
 fn static_target<L: Layout>(
@@ -177,7 +176,7 @@ pub(super) fn list_static<L: Layout>(
     let timestamp = granted::timestamp_with(s, o.timestamp(), on.grant_source);
     let mut push = |change: LayerChange<L>, part, first, count| {
         list.get_or_insert_with(Default::default).push(Apply {
-            layer: if change.layer() == Layer::Type && defines_itself(&on, spec) {
+            layer: if change.layer() == Layer::Type && defines_itself(&on, ability, spec) {
                 Layer::TypeDefining
             } else {
                 change.layer()

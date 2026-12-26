@@ -109,7 +109,8 @@ pub enum Amount {
     Times(u8, &'static Amount),
     /// "[amount] plus [n]", as "its toughness is equal to that number plus 1".
     Plus(u8, &'static Amount),
-    /// The first less the second, never below 0: "if you have fewer than eight cards in hand,
+    /// The first less the second, never below 0 (a definition of power or toughness keeps the
+    /// sign of a number less the highest life total): "if you have fewer than eight cards in hand,
     /// draw cards equal to the difference" (Doctor Octopus, Master Planner). See
     /// [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b): "If a calculation that
     /// would determine the result of an effect yields a negative number, zero is used instead".

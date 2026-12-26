@@ -614,6 +614,10 @@ impl Ctx {
                 format!("{n} plus {}", self.amount(*amount))
             }
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
+            Amount::Difference(
+                &Amount::Fixed(n),
+                &Amount::Most(Players::EachPlayer, &Amount::Life(Players::You)),
+            ) => format!("{n} minus the highest life total among players"),
             // The "if" before it has said both numbers.
             // "The number of cards you've drawn this turn minus one".
             Amount::Difference(tally @ Amount::Tally(..), &Amount::Fixed(n)) => {

@@ -103,6 +103,13 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             # (Thassa's Oracle) takes it from the choice queue instead.
             chooses = xmage_classes.uses(card, "player.choose(")
             return (False, "setChoice" if chooses else "addTarget")
+        if any(
+            i["kind"] == "Dig" and i.get("take") == "MayTakeRevealed"
+            for i in instructions
+        ) and xmage_classes.uses(card, "player.choose("):
+            # A class of its own (Tajuru Paragon) takes up to one of the revealed cards
+            # from the choice queue, with no yes or no first.
+            return (False, "setChoice")
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose
