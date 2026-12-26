@@ -20,7 +20,11 @@ pub static CARD: CardDef = Printed::HeraldOfHadar
             20,
             &[
                 row(1, 9, &[lose_life(each_opponent(), 2)]),
-                row(10, 19, &[lose_life(each_opponent(), 2), gain_life(you(), 2)]),
+                row(
+                    10,
+                    19,
+                    &[lose_life(each_opponent(), 2), gain_life(you(), 2)],
+                ),
                 row(
                     20,
                     20,

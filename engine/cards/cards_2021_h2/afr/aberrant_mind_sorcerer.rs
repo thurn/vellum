@@ -16,7 +16,14 @@ pub static CARD: CardDef = Printed::AberrantMindSorcerer
     .abilities(&[when_enters(&Effect::roll_d(
         20,
         &[
-            row(1, 9, &[may(you(), &put_into_library(target(), LibraryPosition::Top))]),
+            row(
+                1,
+                9,
+                &[may(
+                    you(),
+                    &put_into_library(target(), LibraryPosition::Top),
+                )],
+            ),
             row(10, 20, &[return_to_hand(target())]),
         ],
     ))

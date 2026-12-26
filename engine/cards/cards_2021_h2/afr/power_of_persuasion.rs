@@ -24,7 +24,11 @@ pub static CARD: CardDef = Printed::PowerOfPersuasion
             20,
             &[
                 row(1, 9, &[return_to_hand(target())]),
-                row(10, 19, &[put_into_library(target(), LibraryPosition::TopOrBottom)]),
+                row(
+                    10,
+                    19,
+                    &[put_into_library(target(), LibraryPosition::TopOrBottom)],
+                ),
                 row(
                     20,
                     20,
