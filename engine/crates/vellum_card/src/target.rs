@@ -592,6 +592,13 @@ impl TargetSpec {
         }
     }
 
+    /// Whether a printed total of `n` can be divided among these targets: exactly `n` of them at
+    /// most ("one, two, or three targets" for 3), or X of them, where X is then no more than `n`
+    /// (see CR 601.2d).
+    pub(crate) const fn shares_fixed(self, n: u8) -> bool {
+        !self.up_to_x && (self.exactly_x || self.count == n)
+    }
+
     /// Whether the X announced decides if every required target can be chosen: "X target
     /// creatures", or "target creature with mana value X".
     pub fn filled_by_x(&self) -> bool {

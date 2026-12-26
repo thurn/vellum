@@ -748,9 +748,7 @@ impl Scope<'_> {
         }
         let target = targets[spec.index()];
         let total_ok = match total {
-            DividedTotal::Fixed(n) => {
-                n > 0 && !target.up_to_x && (target.exactly_x || target.count == n)
-            }
+            DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
             DividedTotal::X => target.up_to_x,
             DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count == u8::MAX,
         };
