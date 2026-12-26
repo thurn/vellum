@@ -33,15 +33,15 @@ was not found and fixed in the same session. Newest first.
   Trickster sees the shuffle, and both lands stay in the library.
 - Equipment survived the end of combat when its wearer died, and a creature
   killed in response to its trigger counted no Auras or Equipment. The delayed
-  ability looked for a living wearer, and a count of surviving attachments
-  would also miss Auras put into the graveyard. The engine follows the former
-  host's identity for actions and saves counts as it leaves for amounts (CR
-  608.2h). The Corrosive Ooze and Valduk scenarios cover both cases.
+  ability looked for a living wearer, and a count of surviving attachments would
+  also miss Auras put into the graveyard. The engine follows the former host's
+  identity for actions and saves counts as it leaves for amounts (CR 608.2h).
+  The Corrosive Ooze and Valduk scenarios cover both cases.
 
 - Curator's Ward drew no cards when the enchanted artifact left, and a Wizard
   killed in response dealt only one damage with Sorcerer's Wand. Conditions
-  tested the remaining battlefield for the triggering permanent or the source
-  of the ability. They now read its last known characteristics (CR 608.2h).
+  tested the remaining battlefield for the triggering permanent or the source of
+  the ability. They now read its last known characteristics (CR 608.2h).
   Scenarios for those cards and Evolved Sleeper cover triggered, granted and
   printed abilities, including a subtype gained before death.
 
