@@ -6500,5 +6500,243 @@
       "follows the rules for paying alternative costs in rules 601.2b and ",
       "601.2f-h.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cave of the Frost Dragon",
+    "scenario": [
+      "generated 49: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Cave of the Frost Dragon says it is still a land, so a creature type ",
+      "it already had stays. XMage replaces it with the new creature type."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Den of the Bugbear",
+    "scenario": [
+      "generated 46: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Den of the Bugbear says it is still a land, so a creature type it ",
+      "already had stays. XMage replaces it with the new creature type."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hall of Storm Giants",
+    "scenario": [
+      "generated 50: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Hall of Storm Giants says it is still a land, so a creature type it ",
+      "already had stays. XMage replaces it with the new creature type."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hive of the Eye Tyrant",
+    "scenario": [
+      "generated 48: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Hive of the Eye Tyrant says it is still a land, so a creature type it ",
+      "already had stays. XMage replaces it with the new creature type."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lair of the Hydra",
+    "scenario": [
+      "generated 128: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Lair of the Hydra says it is still a land, so a creature type it ",
+      "already had stays. XMage replaces it with the new creature type."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mimic",
+    "scenario": [
+      "generated 11: activate ability 1 on the battlefield with every ",
+      "permanent an enchantment"
+    ],
+    "reason": [
+      "Mimic becomes an artifact creature, so it keeps its prior card types ",
+      "and Treasure. XMage's card drops them."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mimic.java#Mimic.Mimic",
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mimic",
+    "scenario": [
+      "generated 26: spend one mana after ability 1 on the battlefield"
+    ],
+    "reason": [
+      "Mimic becomes an artifact creature, so it keeps its prior card types ",
+      "and Treasure. XMage's card drops them."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mimic.java#Mimic.Mimic",
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mimic",
+    "scenario": [
+      "generated 28: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Mimic becomes an artifact creature, so it keeps its prior card types ",
+      "and Treasure. XMage's card drops them."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mimic.java#Mimic.Mimic",
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]

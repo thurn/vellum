@@ -6261,5 +6261,11 @@
     "card": "Tireless Provisioner",
     "scenario": "generated 2: play a land on the battlefield",
     "gap": "XMage asks whether to create a Food token or a Treasure token as a yes-or-no question, and the exporter has no answer to it, so XMage does not create the Food token."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sphere of Annihilation",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge counts Sphere of Annihilation's counters under its own `VOID` kind, but the exporter asks Forge for the custom counter \"void\" that other cards use, so the assertion reads 0."
   }
 ]

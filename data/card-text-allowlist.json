@@ -5771,5 +5771,49 @@
     "diff": [
       "Warren Pilferers: whenever ~ enters , return target creature card from your graveyard to your hand . if that card is a Goblin [-card-] , ~ gains haste until end of turn ."
     ]
+  },
+  "Instrument of the Bards": {
+    "reason": "wording",
+    "note": "The renderer says the shuffle before making the Treasure; the found card is in hand by then, so shuffling first changes nothing about which card is checked or what is created.",
+    "missing": [],
+    "extra": [],
+    "order": "reveal, create, treasure, shuffle -> reveal, shuffle, create, treasure"
+  },
+  "Lair of the Hydra": {
+    "reason": "wording",
+    "note": "The renderer says the land becomes a creature in addition to its other types, which is what \"it's still a land\" says.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": []
+  },
+  "Mimic": {
+    "reason": "wording",
+    "note": "The renderer writes the set base power and toughness as \"3/3\" before the types.",
+    "missing": [
+      "base",
+      "power",
+      "toughness"
+    ],
+    "extra": []
+  },
+  "Sphere of Annihilation": {
+    "reason": "wording",
+    "note": "The renderer names the graveyard cards as those of each player, which is every graveyard, and says \"each\" for \"all\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "The Blackstaff of Waterdeep": {
+    "reason": "wording",
+    "note": "The renderer says \"an artifact creature with base power and toughness 4/4\" for \"a 4/4 artifact creature\".",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
   }
 }
