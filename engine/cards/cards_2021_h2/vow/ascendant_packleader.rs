@@ -36,25 +36,26 @@ pub static CARD: CardDef = Printed::AscendantPackleader
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "a four mana spell puts one counter on Ascendant Packleader",
-    )
-    .interaction(&[Card::AirElemental])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::AscendantPackleader,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .hand(P0, &[Card::AirElemental])
-    .actions(&[
-        ME.casts(Card::AirElemental),
-        Resolve,
-        ME.pt(Card::AscendantPackleader, 3, 2),
-    ])];
+            Scenario::new("a four mana spell puts one counter on Ascendant Packleader")
+                .interaction(&[Card::AirElemental])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::AscendantPackleader,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::AirElemental])
+                .actions(&[
+                    ME.casts(Card::AirElemental),
+                    Resolve,
+                    ME.pt(Card::AscendantPackleader, 3, 2),
+                ]),
+        ];
 }

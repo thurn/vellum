@@ -20,21 +20,15 @@
 use crate::prelude::*;
 use vellum_card::SpecIx;
 
-const YOUR_PERMANENT_HURT: Trigger = Trigger::is_dealt_damage(
-    vellum_card::Subject::A(Filter::Whose(&Players::You)),
-    false,
-);
+const YOUR_PERMANENT_HURT: Trigger =
+    Trigger::is_dealt_damage(vellum_card::Subject::A(Filter::Whose(&Players::You)), false);
 
 static THAT_MUCH: Effect = Effect::DealDamage {
     to: Recipients::target(SpecIx::new(0)),
     amount: Amount::Carried,
 };
 
-static PUMP: Effect = modify(
-    this(),
-    &[Modification::ModifyPt(2, 0)],
-    Duration::EndOfTurn,
-);
+static PUMP: Effect = modify(this(), &[Modification::ModifyPt(2, 0)], Duration::EndOfTurn);
 
 pub static CARD: CardDef = card_with_shape(
     Card::IllTemperedLoner,
