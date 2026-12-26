@@ -678,7 +678,7 @@ pub enum Taken {
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     OneOfEachLooked(&'static Filter),
-    OneOfEachColorPair, // One of each of [`Filter::COLOR_PAIRS`] to hand.
+    OneOfEachColorPair,
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N
