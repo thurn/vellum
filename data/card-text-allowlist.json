@@ -6434,5 +6434,46 @@
     "missing": [],
     "extra": [],
     "order": "exile, exile, learn -> exile, learn"
+  },
+  "Atemsis, All-Seeing": {
+    "reason": "wording",
+    "note": "\"The number of mana values among it is at least 6\" counts the different mana values among the revealed hand, which is what \"cards with at least six different mana values are revealed\" asks.",
+    "missing": [
+      "card",
+      "different",
+      "revealed"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Cavalier of Thorns": {
+    "reason": "wording",
+    "note": "Putting one land card onto the battlefield and then every other card revealed this way into the graveyard is what \"and the rest into your graveyard\" says.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "revealed",
+      "weren't"
+    ]
+  },
+  "Golos, Tireless Pilgrim": {
+    "reason": "wording",
+    "note": "\"Those cards ... until end of turn\" are the three exiled cards this turn, which \"them this turn\" says.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Kethis, the Hidden Hand": {
+    "reason": "wording",
+    "note": "Permission to play the legendary cards that are in your graveyard as the ability resolves, this turn, is what giving each of them \"You may play this card from your graveyard\" until end of turn does.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
   }
 }

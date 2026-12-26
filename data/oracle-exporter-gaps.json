@@ -6592,5 +6592,24 @@
     "card": "Tizerus Charger",
     "scenario": "generated 10: cast graveyard option 0 from the graveyard",
     "gap": "Vellum asks for the counter while the spell resolves and the generated script resolves once more after the answer, when Forge's stack is already empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cavalier of Gales",
+    "scenario": "generated 58: destroy a creature on the battlefield",
+    "gap": "The dies trigger shuffles Cavalier of Gales into the library and then scries 2. Each engine shuffles in its own order, so the card the script picks at the scry is not among the two cards Forge looks at."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cavalier of Thorns",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which land to put onto the battlefield even when only one of the revealed cards is a land. Vellum takes it without asking, so the exporter has no answer to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Golos, Tireless Pilgrim",
+    "scenario": "generated 15: activate and use a casting permission from exile on the battlefield",
+    "gap": "Forge offers no castable spell for a card exiled by Golos's ability, so the harness cannot cast it without paying its mana cost."
   }
 ]
