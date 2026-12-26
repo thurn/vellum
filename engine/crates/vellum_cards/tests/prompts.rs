@@ -187,19 +187,22 @@ struct CheckPrompt<'a> {
     prev_resolving: bool,
 }
 
-impl DecisionVisitor for CheckPrompt<'_> {
-    fn decision<L: Layout>(&mut self, table: &GameTable, state: &State<L>, d: &Decision<L>) {
+impl CheckPrompt<'_> {
+    fn check_sequence<L: Layout>(
+        &mut self,
+        table: &GameTable,
+        state: &State<L>,
+        d: &Decision<L>,
+        at: &str,
+    ) {
         let Self {
-            card,
-            scenario,
             prev_yes_no,
             prev_yes_no_mana,
             previous_hand,
             previous_card,
             prev_resolving,
+            ..
         } = self;
-        let at = format!("{card} / {scenario}: {d:?}");
-        let (shape, part) = (d.prompt.shape(), d.prompt.part);
         let mut scratch = Scratch::recording();
         let visible = view(state, table, &mut scratch);
         let hand_count = visible.zone(ZoneKey::Of(d.player, Zone::Hand)).count();
@@ -257,7 +260,7 @@ impl DecisionVisitor for CheckPrompt<'_> {
         {
             panic!("yes/no question followed directly by a choice: {at}");
         }
-        *prev_yes_no = d.kind == DecisionKind::YesNo && shape == Shape::YesNo;
+        *prev_yes_no = d.kind == DecisionKind::YesNo && d.prompt.shape() == Shape::YesNo;
         *prev_yes_no_mana = *prev_yes_no && !d.prompt.cost.is_zero();
         *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
@@ -271,6 +274,14 @@ impl DecisionVisitor for CheckPrompt<'_> {
         } else {
             None
         };
+    }
+}
+
+impl DecisionVisitor for CheckPrompt<'_> {
+    fn decision<L: Layout>(&mut self, table: &GameTable, state: &State<L>, d: &Decision<L>) {
+        let at = format!("{} / {}: {d:?}", self.card, self.scenario);
+        self.check_sequence(table, state, d, &at);
+        let (shape, part) = (d.prompt.shape(), d.prompt.part);
         // Each part belongs to the shapes whose runs have it.
         let fits = match part {
             Part::Pick => !matches!(shape, Shape::Split),
