@@ -23,11 +23,7 @@ static KEIMI: CardDef = Token::Keimi
     ]))])
     .card();
 
-const A_KEIMI: Objects = permanents(Filter::All(&[
-    creature(),
-    Filter::Named("Keimi"),
-    yours(),
-]));
+const A_KEIMI: Objects = permanents(Filter::All(&[creature(), Filter::Named("Keimi"), yours()]));
 
 const FLYING_OR_REACH: Filter = Filter::AnyOf(&[
     Filter::Keywords(Keywords::FLYING),

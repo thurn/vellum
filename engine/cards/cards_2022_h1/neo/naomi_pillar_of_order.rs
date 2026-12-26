@@ -23,10 +23,10 @@ const ARTIFACT_AND_ENCHANTMENT: Condition = Condition::All(&[
 ]);
 
 pub static CARD: CardDef = Printed::NaomiPillarOfOrder
-    .abilities(&[
-        Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS))
+    .abilities(
+        &[Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS))
             .only_if(&ARTIFACT_AND_ENCHANTMENT)
-            .effect(&create_tokens(you(), &SAMURAI, 1)),
-    ])
+            .effect(&create_tokens(you(), &SAMURAI, 1))],
+    )
     .card()
     .creating(&[&SAMURAI]);
