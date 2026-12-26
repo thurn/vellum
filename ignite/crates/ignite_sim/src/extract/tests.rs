@@ -618,8 +618,8 @@ fn the_snapshot_holds_no_ticket_text_and_reads_back_as_written() {
     assert_eq!(counts(&s).len(), 26);
 }
 
-/// Adds a queue of the epics Q1, Q2 and Q3, each with a child ticket, and a parked Q4 in Q2's
-/// place. Q1 closes in the window.
+/// Adds a queue of the epics Q1, Q2 and Q3, each with a child ticket, a parked Q4 in Q2's place,
+/// and Q5 kept level with the first place. Q1 closes in the window.
 const QUEUE: &str = r#"
 INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_by, updated_at,
                      closed_at, status, allocation, workers, version) VALUES
@@ -630,7 +630,9 @@ INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_
   ('Q3', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
    '2026-11-20T00:00:00.000Z', NULL, 'open', NULL, NULL, 1),
   ('Q4', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
-   '2026-11-20T00:00:00.000Z', NULL, 'open', 0, 0, 1);
+   '2026-11-20T00:00:00.000Z', NULL, 'open', 0, 0, 1),
+  ('Q5', NULL, 'q', '', 'epic', '[]', '2026-11-20T00:00:00.000Z', 'p',
+   '2026-11-20T00:00:00.000Z', NULL, 'open', NULL, NULL, 1);
 INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_by, updated_at,
                      version) VALUES
   ('C1', 'Q1', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
@@ -640,11 +642,13 @@ INSERT INTO tickets (id, parent, title, body, type, labels, created_at, created_
   ('C3', 'Q3', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
    '2026-12-02T00:00:00.000Z', 1),
   ('C4', 'Q4', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
+   '2026-12-02T00:00:00.000Z', 1),
+  ('C5', 'Q5', 'c', '', 'task', '[]', '2026-12-02T00:00:00.000Z', 'p',
    '2026-12-02T00:00:00.000Z', 1);
 INSERT INTO history (ticket, seq, actor, at, change) VALUES
   ('Q1', 40, 'p', '2026-12-05T00:00:00.000Z', '{"status":["open","closed"]}');
 UPDATE fleet_changes SET settings = json_set(settings, '$.queues', json(
-  '{"sets":{"top":8000,"step":75,"floor":1000,"places":[["Q1"],["Q2","Q4"],["Q3"]]}}'));
+  '{"sets":{"top":8000,"step":75,"floor":1000,"level":["Q5"],"places":[["Q1"],["Q2","Q4"],["Q3"]]}}'));
 "#;
 
 #[test]
@@ -674,4 +678,5 @@ fn a_queued_epic_takes_the_weight_of_its_place_and_moves_up_when_one_before_it_c
         ]
     );
     assert_eq!(rows("Q4"), ["2026-12-01T08:00:00.000Z 0"]);
+    assert_eq!(rows("Q5"), ["2026-12-01T08:00:00.000Z 8000"]);
 }

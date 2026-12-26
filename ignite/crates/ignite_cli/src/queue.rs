@@ -39,11 +39,14 @@ pub enum QueueCommand {
         name: String,
         epic: String,
         /// Directly before this epic.
-        #[arg(long, conflicts_with = "beside")]
+        #[arg(long, conflicts_with_all = ["beside", "level_with_first"])]
         before: Option<String>,
         /// In the same place as this epic, with the same weight.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "level_with_first")]
         beside: Option<String>,
+        /// Keep this epic level with the first active place, without taking a place in the order.
+        #[arg(long)]
+        level_with_first: bool,
     },
     /// Take an epic out of its queue. It keeps the weight it had there as its own allocation.
     Remove { epic: String },
@@ -78,6 +81,7 @@ pub(crate) fn execute(hub: &Hub, command: &QueueCommand) -> Result<Reply> {
                 top: *top,
                 step: *step,
                 floor: *floor,
+                level: None,
                 places: Vec::new(),
             },
         }),
@@ -86,13 +90,15 @@ pub(crate) fn execute(hub: &Hub, command: &QueueCommand) -> Result<Reply> {
             epic: added,
             before,
             beside,
+            level_with_first,
         } => Some(Edit::Add {
             name: name.clone(),
             epic: epic(added)?,
-            position: match (before, beside) {
-                (Some(other), _) => Position::Before(epic(other)?),
-                (None, Some(other)) => Position::Beside(epic(other)?),
-                (None, None) => Position::Last,
+            position: match (before, beside, *level_with_first) {
+                (Some(other), _, _) => Position::Before(epic(other)?),
+                (None, Some(other), _) => Position::Beside(epic(other)?),
+                (None, None, true) => Position::LevelWithFirst,
+                (None, None, false) => Position::Last,
             },
         }),
         QueueCommand::Remove { epic: removed } => Some(Edit::Remove(epic(removed)?)),
@@ -144,11 +150,12 @@ impl Edit {
         let queues = settings.queues.get_or_insert_default();
         match self {
             Self::Set { name, numbers } => {
-                let places = queues
+                let (level, places) = queues
                     .remove(name)
-                    .map(|queue| queue.places)
+                    .map(|queue| (queue.level, queue.places))
                     .unwrap_or_default();
                 let queue = EpicQueue {
+                    level,
                     places,
                     ..numbers.clone()
                 };
@@ -207,7 +214,7 @@ fn render(view: &FleetView) -> String {
             }
             text.push('\n');
         }
-        if queue.places.is_empty() {
+        if queue.places.is_empty() && queue.level.as_deref().unwrap_or_default().is_empty() {
             text.push_str("  no epics\n");
         }
     }
@@ -230,6 +237,7 @@ mod tests {
             top,
             step: 75,
             floor: 500,
+            level: None,
             places: Vec::new(),
         };
         Edit::Set {
@@ -254,12 +262,20 @@ mod tests {
             set("sets", 8000),
             set("other", 900),
             add("sets", "E1"),
+            Edit::Add {
+                name: "sets".to_owned(),
+                epic: id("E2"),
+                position: Position::LevelWithFirst,
+            },
             set("sets", 6000),
         ] {
             edit.apply(&mut settings).unwrap();
         }
         let queue = &settings.queues.as_ref().unwrap()["sets"];
-        assert_eq!((queue.top, queue.places.len()), (6000, 1));
+        assert_eq!(
+            (queue.top, queue.places.len(), queue.level.as_deref()),
+            (6000, 1, Some(&[id("E2")][..]))
+        );
         let refused = add("other", "E1").apply(&mut settings).unwrap_err();
         assert!(refused.contains("queue `sets`"), "{refused}");
         Edit::Remove(id("E1")).apply(&mut settings).unwrap();

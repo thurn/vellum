@@ -434,6 +434,15 @@ fn write(
     actor: &str,
     now: Timestamp,
 ) -> Result<FleetSettings> {
+    // An older client omits `level` when writing a queue back. Copy it before validation so that
+    // an older client placing the same epic in `places` is refused instead of storing it twice.
+    if let (Some(old), Some(new)) = (&before.queues, &mut proposed.queues) {
+        for (name, queue) in new.iter_mut() {
+            if queue.level.is_none() {
+                queue.level = old.get(name).and_then(|stored| stored.level.clone());
+            }
+        }
+    }
     proposed.validate().map_err(StoreError::Rejected)?;
     proposed.normalize_state_ends(before);
     if proposed.allocations.is_none() {

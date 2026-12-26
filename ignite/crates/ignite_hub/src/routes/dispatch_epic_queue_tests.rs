@@ -24,6 +24,7 @@ fn edit(
         top: 8000,
         step: 75,
         floor: 500,
+        level: None,
         places: Vec::new(),
     }));
     let version = settings.version;
@@ -147,6 +148,54 @@ fn a_queued_epic_takes_no_weight_of_its_own_and_keeps_its_weight_when_it_leaves(
     let version = old.version;
     fleet_settings::put(&mut conn, version, old, "test", start()).unwrap();
     assert_eq!(weights(&conn, &epics[..1]), [Some(8000)]);
+}
+
+#[test]
+fn closing_the_first_epic_leaves_a_level_epic_and_the_new_first_both_at_top() {
+    let (mut conn, epics) = queued_hub();
+    edit(&mut conn, |queue| {
+        queue.add(&epics[4], &Position::LevelWithFirst).unwrap();
+    })
+    .unwrap();
+    let version = fleet_settings::settings(&conn).unwrap().version;
+    let settings = fleet_settings::settings(&conn).unwrap();
+    let list = epic_queues::list(&conn, &settings).unwrap();
+    assert_eq!(list[0].epic, epics[4]);
+    assert_eq!(list[0].note.as_deref(), Some("level with the first"));
+    assert_eq!(
+        weights(&conn, &epics),
+        [Some(8000), Some(6000), None, Some(4500), Some(8000)]
+    );
+    update(&mut conn, &epics[0], &json!({"status": "closed"})).unwrap();
+    assert_eq!(
+        weights(&conn, &epics),
+        [None, Some(8000), None, Some(6000), Some(8000)]
+    );
+    assert_eq!(fleet_settings::settings(&conn).unwrap().version, version);
+    // An older client writes the queue back without `level`.
+    let mut old = fleet_settings::settings(&conn).unwrap();
+    old.queues
+        .as_mut()
+        .unwrap()
+        .get_mut("sets")
+        .unwrap()
+        .level = None;
+    let version = old.version;
+    fleet_settings::put(&mut conn, version, old, "test", start()).unwrap();
+    assert_eq!(
+        fleet_settings::settings(&conn).unwrap().queues.unwrap()["sets"].level,
+        Some(vec![epics[4].clone()])
+    );
+    // An older client that also puts the level epic in `places` is refused.
+    let mut duplicate = fleet_settings::settings(&conn).unwrap();
+    let sets = duplicate.queues.as_mut().unwrap().get_mut("sets").unwrap();
+    sets.level = None;
+    sets.places.push(vec![epics[4].clone()]);
+    let version = duplicate.version;
+    let refused = fleet_settings::put(&mut conn, version, duplicate, "test", start())
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("more than one place"), "{refused}");
 }
 
 #[test]

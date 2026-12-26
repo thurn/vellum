@@ -142,6 +142,7 @@ pub fn list(conn: &Connection, settings: &FleetSettings) -> Result<Vec<QueueMemb
             let place = weights.member(epic).and_then(|member| member.place);
             let temporary = state.as_ref().filter(|state| state.temporary);
             let weight = temporary.map_or(place.map(|place| place.weight), |state| state.own);
+            let level = queue.is_level(epic).then_some("level with the first");
             list.push(QueueMember {
                 queue: name.clone(),
                 epic: epic.clone(),
@@ -149,6 +150,7 @@ pub fn list(conn: &Connection, settings: &FleetSettings) -> Result<Vec<QueueMemb
                     Some(state) => state
                         .idle()
                         .or(state.temporary.then_some("temporary weight"))
+                        .or(level)
                         .map(str::to_owned),
                     None => Some("no such ticket".to_owned()),
                 },

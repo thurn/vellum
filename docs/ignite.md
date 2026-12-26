@@ -9738,8 +9738,10 @@ separately weighted automated sources. For two epics, run
     creates a queue or changes its numbers.
   - `ignite queue add <name> <epic>` puts an epic at the end. `--before <epic>`
     puts it directly before another, and `--beside <epic>` puts it in the same
-    place, with the same weight. Adding an epic that is already in the queue
-    moves it.
+    place, with the same weight. `--level-with-first` keeps it at place 1 with
+    the queue's `top` weight whenever it is open, released and not parked,
+    without taking a place in the order, so `--before` and `--beside` refuse to
+    name it. Adding an epic that is already in the queue moves it.
   - `ignite queue remove <epic>` takes an epic out. It keeps the weight it had
     as its own allocation, so that its work goes on.
   - `ignite queue list` prints each epic's place and the weight in force.

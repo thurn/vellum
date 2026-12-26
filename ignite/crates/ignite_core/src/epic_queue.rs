@@ -26,6 +26,9 @@ pub struct EpicQueue {
     pub step: u32,
     /// The least weight any place gets.
     pub floor: u32,
+    /// Epics kept at place 1 with `top` weight without taking a place in `places`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Vec<TicketId>>,
     /// The places in order. Epics in one place have the same weight.
     #[serde(default)]
     pub places: Vec<Vec<TicketId>>,
@@ -39,6 +42,8 @@ pub enum Position {
     Before(TicketId),
     /// In this epic's place.
     Beside(TicketId),
+    /// Level with the first active place, taking no place in the order.
+    LevelWithFirst,
 }
 
 /// An active epic's place, counted from 1 among the places with an active epic, and the weight
@@ -52,11 +57,18 @@ pub struct Place {
 impl EpicQueue {
     /// The place and weight of each epic for which `active` is true, in order.
     pub fn weights(&self, active: impl Fn(&TicketId) -> bool) -> Vec<(&TicketId, Place)> {
-        let mut weights = Vec::new();
-        let mut here = Place {
+        let top = Place {
             place: 1,
             weight: self.top,
         };
+        let mut weights: Vec<(&TicketId, Place)> = self
+            .level
+            .iter()
+            .flatten()
+            .filter(|epic| active(epic))
+            .map(|epic| (epic, top))
+            .collect();
+        let mut here = top;
         for place in &self.places {
             let before = weights.len();
             weights.extend(place.iter().filter(|epic| active(epic)).map(|e| (e, here)));
@@ -71,13 +83,22 @@ impl EpicQueue {
         weights
     }
 
+    pub fn is_level(&self, epic: &TicketId) -> bool {
+        self.level
+            .as_deref()
+            .is_some_and(|level| level.contains(epic))
+    }
+
     pub fn contains(&self, epic: &TicketId) -> bool {
         self.members().any(|member| member == epic)
     }
 
     /// Every epic in the queue, in order, whether or not it takes a place now.
     pub fn members(&self) -> impl Iterator<Item = &TicketId> {
-        self.places.iter().flatten()
+        self.level
+            .iter()
+            .flatten()
+            .chain(self.places.iter().flatten())
     }
 
     /// Puts `epic` at `position`, taking it from its present place if it has one.
@@ -88,6 +109,11 @@ impl EpicQueue {
             }
             if !self.contains(other) {
                 return Err(format!("{other} is not in the queue"));
+            }
+            if self.is_level(other) {
+                return Err(format!(
+                    "{other} is kept level with the first place and has no place in the order"
+                ));
             }
         }
         self.remove(epic);
@@ -104,6 +130,7 @@ impl EpicQueue {
                 let index = at(other);
                 self.places[index].push(epic.clone());
             }
+            Position::LevelWithFirst => self.level.get_or_insert_default().push(epic.clone()),
         }
         Ok(())
     }
@@ -112,6 +139,9 @@ impl EpicQueue {
     /// queue held it.
     pub fn remove(&mut self, epic: &TicketId) -> bool {
         let held = self.contains(epic);
+        if let Some(level) = &mut self.level {
+            level.retain(|member| member != epic);
+        }
         for place in &mut self.places {
             place.retain(|member| member != epic);
         }
@@ -138,14 +168,15 @@ impl EpicQueue {
 
     /// The queue in one line of the fleet's change log.
     pub fn describe(&self) -> String {
-        let places: Vec<String> = self
-            .places
-            .iter()
-            .map(|place| {
-                let epics: Vec<&str> = place.iter().map(TicketId::as_str).collect();
-                epics.join(" + ")
-            })
-            .collect();
+        let mut places: Vec<String> = Vec::new();
+        if let Some(level) = self.level.as_deref().filter(|level| !level.is_empty()) {
+            let epics: Vec<&str> = level.iter().map(TicketId::as_str).collect();
+            places.push(format!("{} (level with the first)", epics.join(" + ")));
+        }
+        places.extend(self.places.iter().map(|place| {
+            let epics: Vec<&str> = place.iter().map(TicketId::as_str).collect();
+            epics.join(" + ")
+        }));
         format!(
             "top {}, step {}%, floor {}, epics: {}",
             self.top,
@@ -189,6 +220,7 @@ mod tests {
             top: 8000,
             step: 75,
             floor: 4000,
+            level: None,
             places: places
                 .iter()
                 .map(|place| place.iter().map(|epic| id(epic)).collect())
@@ -254,9 +286,71 @@ mod tests {
                 top,
                 step,
                 floor,
+                level: None,
                 places: Vec::new(),
             };
             assert!(bad.validate("sets").is_err());
         }
+    }
+
+    #[test]
+    fn level_epics_stay_at_place_one_without_taking_a_place() {
+        let mut queue = queue(&[&["E1"], &["E2"], &["E3"]]);
+        queue.add(&id("L1"), &Position::LevelWithFirst).unwrap();
+        queue.add(&id("L2"), &Position::LevelWithFirst).unwrap();
+        assert_eq!(
+            weights(&queue, &[]),
+            [
+                row("L1", 1, 8000),
+                row("L2", 1, 8000),
+                row("E1", 1, 8000),
+                row("E2", 2, 6000),
+                row("E3", 3, 4500),
+            ]
+        );
+        // Closing the first ordinary epic moves E2 to place 1 beside the level epics.
+        assert_eq!(
+            weights(&queue, &["E1"]),
+            [
+                row("L1", 1, 8000),
+                row("L2", 1, 8000),
+                row("E2", 1, 8000),
+                row("E3", 2, 6000),
+            ]
+        );
+        // With no active ordinary epic, active level epics remain at place 1.
+        assert_eq!(
+            weights(&queue, &["E1", "E2", "E3", "L2"]),
+            [row("L1", 1, 8000)]
+        );
+        // A closed or parked level epic takes no place and does not affect ordinary places.
+        assert_eq!(
+            weights(&queue, &["L1", "L2"]),
+            [row("E1", 1, 8000), row("E2", 2, 6000), row("E3", 3, 4500)]
+        );
+        assert!(
+            queue
+                .add(&id("E4"), &Position::Before(id("L1")))
+                .unwrap_err()
+                .contains("no place in the order")
+        );
+        assert!(
+            queue
+                .add(&id("E4"), &Position::Beside(id("L2")))
+                .unwrap_err()
+                .contains("no place in the order")
+        );
+        // Moving an epic into and out of the level list updates members and describe.
+        queue.add(&id("E2"), &Position::LevelWithFirst).unwrap();
+        assert!(queue.is_level(&id("E2")));
+        queue.add(&id("L1"), &Position::Before(id("E3"))).unwrap();
+        assert!(!queue.is_level(&id("L1")));
+        assert_eq!(
+            queue.describe().rsplit(": ").next(),
+            Some("L2 + E2 (level with the first), E1, L1, E3")
+        );
+        assert!(queue.remove(&id("L2")));
+        assert!(queue.remove(&id("E2")));
+        assert_eq!(queue.level, Some(Vec::new()));
     }
 }
