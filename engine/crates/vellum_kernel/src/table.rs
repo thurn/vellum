@@ -264,7 +264,7 @@ pub struct GameTable {
     /// [`GameTable::batches`].
     batches: bool,
     /// [`GameTable::for_ante`].
-    ante: bool,
+    stakes: ante::Stakes,
     /// Per game index of a card with an effect that lasts while what it affects has a counter,
     /// the kind of counter ([`GameTable::kept_by_counter`]).
     kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
@@ -534,6 +534,7 @@ impl GameTable {
                     .collect()
             })
             .collect();
+        let stakes = ante::of_cards(&defs, &held);
         let kept_by_counter = counter_durations::of(&defs);
         let resolved_names = resolved_names::of(&defs);
         let protections = crate::protection::of(&defs);
@@ -593,7 +594,7 @@ impl GameTable {
             names,
             additional_face_names,
             batches: true,
-            ante: false,
+            stakes,
             kept_by_counter,
             resolved_names,
             protections,
@@ -807,7 +808,7 @@ impl GameTable {
             std::ptr::from_ref(def).hash(h);
         }
         (&self.decks, &self.sideboards, &self.commanders).hash(h);
-        (self.batches, self.ante).hash(h);
+        (self.batches, self.for_ante()).hash(h);
     }
 
     /// How many distinct cards the game has.

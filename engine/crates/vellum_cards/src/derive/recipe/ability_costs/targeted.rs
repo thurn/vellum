@@ -593,7 +593,12 @@ pub(super) fn matching_spell_for_stack(
         .into_iter()
         .filter_map(|name| CARDS.get(name))
         .find(|c| matches_card(c))
-        .or_else(|| CARDS.cards().iter().copied().find(|c| matches_card(c)))?;
+        .or_else(|| {
+            crate::derive::partner_cards()
+                .iter()
+                .copied()
+                .find(|c| matches_card(c))
+        })?;
     let lands = lands_for_mana_spent(card.front().cost, ManaCost::NONE)?;
     Some((card.name, lands))
 }

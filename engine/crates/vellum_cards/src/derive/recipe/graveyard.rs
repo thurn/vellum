@@ -205,7 +205,7 @@ impl Opening {
         };
         let props = props::ALL.iter().filter_map(|prop| CARDS.get(prop.card));
         let card = props
-            .chain(CARDS.cards().iter().copied())
+            .chain(crate::derive::partner_cards().iter().copied())
             .find(|def| castable(def))?
             .name;
         self.admit(def, card);

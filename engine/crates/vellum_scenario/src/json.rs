@@ -9,7 +9,7 @@
 use crate::run::oracle_outcome;
 use crate::{Position, trace};
 use serde::{Serialize, Serializer};
-use vellum_card::PlayerDesignation;
+use vellum_card::{CardDef, PlayerDesignation};
 use vellum_engine::card::{
     Castings, Colors, FaceIx, Keywords, ManaColor, ObjectAbility, Subtype, Subtypes, Types,
 };
@@ -174,6 +174,9 @@ struct SetupDef {
     /// `day` or `night`, left out while it is neither.
     #[serde(skip_serializing_if = "is_neither", serialize_with = "time_of_day")]
     day_night: vellum_card::TimeOfDay,
+    /// Whether the game is played for ante, left out where it isn't.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    ante: bool,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `skip_serializing_if` calls
@@ -212,6 +215,9 @@ struct PlayerSetupDef {
     battlefield: Vec<Permanent>,
     graveyard: &'static [&'static str],
     exile: &'static [&'static str],
+    /// The cards of the player in the ante zone at the start.
+    #[serde(skip_serializing_if = "slice_is_empty")]
+    ante: &'static [&'static str],
     #[serde(skip_serializing_if = "slice_is_empty")]
     sideboard: &'static [&'static str],
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -726,7 +732,10 @@ pub fn entry_json(table: &'static CardTable, card: &str, scenario: &Scenario) ->
 
 fn entry<'a>(table: &'static CardTable, card: &'a str, scenario: &Scenario) -> Entry<'a> {
     let cards = facts::named(table.cards(), card, scenario);
-    let (scenario, snapshot) = with_snapshot(table, scenario);
+    let (mut scenario, snapshot) = with_snapshot(table, scenario);
+    // Says of a game that its cards alone make one for ante that it is.
+    scenario.setup.ante = scenario.setup.plays_for_ante()
+        || (cards.keys()).any(|name| table.get(name).is_some_and(CardDef::is_only_for_ante));
     let (trace, failure) = match trace(table, &scenario) {
         Ok(t) => (Some(t), None),
         Err(e) => (None, Some(e.to_string())),

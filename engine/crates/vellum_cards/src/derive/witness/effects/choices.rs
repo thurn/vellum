@@ -64,8 +64,7 @@ fn card_matches_filter(card: &CardDef, filter: Filter) -> bool {
 }
 
 fn find_card_matching(def: &CardDef, filter: Filter) -> Option<&'static str> {
-    CARDS
-        .cards()
+    crate::derive::partner_cards()
         .iter()
         .copied()
         .find(|c| c.name != def.name && c.faces.len() == 1 && card_matches_filter(c, filter))
@@ -291,7 +290,7 @@ fn search_filter_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         if let Filter::All(parts) = filter {
             let mut near_misses = Vec::new();
             for (skip, _) in parts.iter().enumerate() {
-                if let Some(card) = CARDS.cards().iter().copied().find(|c| {
+                if let Some(card) = crate::derive::partner_cards().iter().copied().find(|c| {
                     c.name != def.name
                         && c.faces.len() == 1
                         && !card_matches_filter(c, parts[skip])

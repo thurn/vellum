@@ -11,7 +11,7 @@ use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 use super::opening::{Opening, lands_for_mana_spent, matches};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
-use crate::{CARDS, names, props};
+use crate::{names, props};
 
 /// Aims the spell `player` is casting at the other player: the first seat of the scenario's
 /// setup, in seat order, that is not `player`.
@@ -652,10 +652,10 @@ fn prepare_spell_targets(
         if target.kind == TargetKind::GraveyardCard {
             out.graveyard_target(def, target.filter);
             if two_graveyard_targets
-                && let Some(card) =
-                    CARDS.cards().iter().copied().find(|c| {
-                        c.name != def.name && matches(target.filter, c, P0, Zone::Graveyard)
-                    })
+                && let Some(card) = crate::derive::partner_cards()
+                    .iter()
+                    .copied()
+                    .find(|c| c.name != def.name && matches(target.filter, c, P0, Zone::Graveyard))
             {
                 let setup = &mut out.start.setup.players[P0.index()];
                 setup.graveyard = Vec::leak([setup.graveyard, &[card.name]].concat());

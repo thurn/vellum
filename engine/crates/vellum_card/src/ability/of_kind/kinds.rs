@@ -117,6 +117,9 @@ pub(in crate::ability) enum OfKind {
     AnyNumberInDeck,
     /// "A deck can have up to [n] cards named [this]" ([`Ability::up_to_in_deck`]).
     UpToInDeck(u8),
+    /// "Remove this card from your deck before playing if you're not playing for ante."
+    /// ([`Ability::ONLY_FOR_ANTE`]).
+    OnlyForAnte,
     /// Activated abilities: one of reconfigure's two abilities ([`Ability::reconfigure_attach`]
     /// and [`Ability::reconfigure_unattach`]), which no rule calls an equip ability.
     Reconfigure,

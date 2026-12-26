@@ -9,7 +9,7 @@ mod created;
 use crate::CardDef;
 use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, NextTime, Objects, Operands, Players};
+use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
@@ -364,6 +364,8 @@ pub enum KeywordEffect {
     /// [`Amount::ThatMany`]. A permanent's own as it enters is
     /// [`crate::Rewrite::ChooseRandomNumber`]. Tibalt's Trickery.
     ChooseRandomNumber { min: u8, max: u8 },
+    /// An instruction about the ante zone ([`AnteEffect`]).
+    Ante(&'static AnteEffect),
 }
 
 impl KeywordEffect {
@@ -417,6 +419,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::ChooseRandomNumber { .. } => false,
         }
@@ -425,6 +428,7 @@ impl KeywordEffect {
     /// The expressions it holds ([`Effect::operands`]).
     pub const fn operands(&self) -> Operands<'_> {
         match self {
+            KeywordEffect::Ante(ante) => ante.operands(),
             KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
@@ -552,6 +556,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
@@ -599,6 +604,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
@@ -687,6 +693,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Ante(_)
             // Its permanents are the subject of the sentence, not the player.
             | KeywordEffect::NextTime(NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..)) => None,
         }
@@ -733,6 +740,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeSaddled(_)
             // The check reads the face it is on too (`check::Scope::turn_with_rule`).
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
@@ -794,6 +802,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }

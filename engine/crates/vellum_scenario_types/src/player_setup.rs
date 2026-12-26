@@ -22,6 +22,8 @@ pub struct PlayerSetup {
     /// Top first.
     pub graveyard: &'static [&'static str],
     pub exile: &'static [&'static str],
+    /// The cards this player owns in the ante zone ([`crate::Scenario::ante`]).
+    pub ante: &'static [&'static str],
     /// The cards available to bring in from outside the game.
     pub sideboard: &'static [&'static str],
     /// The card of `sideboard` this player revealed as their companion before the game
@@ -85,6 +87,7 @@ impl PlayerSetup {
         permanents: &[],
         graveyard: &[],
         exile: &[],
+        ante: &[],
         sideboard: &[],
         companion: None,
         library: FILLER_LIBRARY,

@@ -101,6 +101,18 @@ fn a_card_without_hand_written_scenarios_gets_playable_moments() {
     }
 }
 
+/// A game for ante is dealt only in Large, where every other moment starts in Small.
+#[test]
+fn a_card_only_for_ante_gets_moments_that_play_from_both_seats() {
+    use vellum_card_names::names::DEMONIC_ATTORNEY;
+
+    let spec = spec(&TEST, DEMONIC_ATTORNEY).unwrap();
+    let moment = spec.moments().first().expect("a moment of the card");
+    for view in View::ALL {
+        reach(&TEST, moment, view).unwrap();
+    }
+}
+
 #[test]
 fn review_shares_the_payment_choice_and_its_result() {
     use vellum_card_names::names::MANA_TITHE;

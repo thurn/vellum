@@ -64,8 +64,8 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                 // A keyword that lets a card be one of two commanders works before a Commander
                 // game begins (see CR 702.124a), so in no zone of a game of two.
                 || (ability.commander_keyword_of().is_some() && ability.zones().is_empty())
-                // How many copies a deck may hold matters only before a game (see CR 100.2a).
-                || (ability.is_about_deck_copies() && ability.zones().is_empty())
+                // What a deck may hold matters only before a game (see CR 100.2a and CR 407.3).
+                || (ability.is_about_decks() && ability.zones().is_empty())
                 // Casting reads a splice ability of the cards in the caster's hand (see
                 // CR 702.47a).
                 || (ability.splice().is_some() && ability.zones() == ZoneSet::of(Zone::Hand))

@@ -355,7 +355,7 @@ fn has_whose_you(filter: Filter) -> bool {
 
 fn matching_card(def: &CardDef, filter: Filter, zone: Zone) -> Option<&'static str> {
     plain_cards()
-        .chain(CARDS.cards().iter().map(|card| card.name))
+        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
         .filter(|&name| name != def.name)
         .find(|&name| {
             CARDS

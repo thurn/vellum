@@ -102,7 +102,7 @@ impl SyncSession {
         let (replies, queued) = channel();
         let mut live = Live::showing(None, Inbox::new(replies.clone(), || true), shown)
             .on_calling_thread(BUDGET);
-        live.start_prepared(prepared)?;
+        live.start_prepared(|sessions| prepared.start(sessions))?;
         Ok(Self {
             live,
             progress: OnceCell::new(),

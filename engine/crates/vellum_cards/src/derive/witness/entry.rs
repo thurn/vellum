@@ -154,7 +154,7 @@ pub(super) fn evolve_openings(def: &'static CardDef) -> Vec<Opening> {
         let Some(creature) = CARDS
             .get(names::GRIZZLED_OUTRIDER)
             .filter(fits)
-            .or_else(|| CARDS.cards().iter().copied().find(fits))
+            .or_else(|| crate::derive::partner_cards().iter().copied().find(fits))
         else {
             continue;
         };

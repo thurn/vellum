@@ -45,8 +45,7 @@ impl Wanted {
 fn simplest_permanents() -> &'static [&'static CardDef] {
     static SIMPLEST: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
     SIMPLEST.get_or_init(|| {
-        let mut cards: Vec<_> = CARDS
-            .cards()
+        let mut cards: Vec<_> = crate::derive::partner_cards()
             .iter()
             .chain(CARDS.from_store())
             .copied()

@@ -114,7 +114,7 @@ impl<L: Layout> Runner<L> {
         ]
     }
 
-    /// The number of cards in each player's hand, graveyard, exile and library as `shown`, and
+    /// The number of cards in each player's hand, graveyard, exile, library and ante as `shown`, and
     /// how many of each name where every player knows them, for [`Self::snapshot`].
     fn zone_counts(&self, shown: &State<L>, out: &mut Vec<Assertion>) {
         let discard_candidates = self
@@ -124,8 +124,15 @@ impl<L: Layout> Runner<L> {
             .and_then(Chance::discard_candidates);
         let count = |n: usize| u8::try_from(n).unwrap_or(u8::MAX);
         for player in shown.seated().in_seat_order() {
-            for zone in [Zone::Hand, Zone::Graveyard, Zone::Exile, Zone::Library] {
-                let cards = shown.zone(ZoneKey::Of(player, zone));
+            let ante = self.t.for_ante().then_some(Zone::Ante);
+            let zones = [Zone::Hand, Zone::Graveyard, Zone::Exile, Zone::Library];
+            for zone in zones.into_iter().chain(ante) {
+                let cards = if zone == Zone::Ante {
+                    // The players share one ante zone, where each card is still its owner's.
+                    (shown.ante_zone()).filter(|slot| shown.object(slot).owner() == Some(player))
+                } else {
+                    shown.zone(ZoneKey::Of(player, zone))
+                };
                 let names = cards.sorted(|slot| shown.name(&self.t, slot));
                 out.push(Assertion::Count {
                     player,

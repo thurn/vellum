@@ -14,6 +14,7 @@ pub mod amount_costs;
 pub mod amount_into_hand;
 pub mod amounts;
 pub mod announced_costs;
+mod ante;
 mod attach_and_instruct;
 pub mod attached_bans;
 mod attack_history;
@@ -315,6 +316,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     aggregates::BY_CARD,
     amount_costs::BY_CARD,
     amounts::BY_CARD,
+    ante::BY_CARD,
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
     attack_history::BY_CARD,

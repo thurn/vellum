@@ -636,6 +636,7 @@ public final class VellumForgeHarness {
                 protectBattles();
                 applyCommanderSetup();
                 applyRingSetup();
+                applyAnteSetup();
                 if (scenario.has("day_night")) {
                     // Forge keeps day and night as a Boolean that is true at night.
                     game.setDayTime(scenario.get("day_night").getAsString().equals("night"));
@@ -756,7 +757,34 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * Each player's life, command zone, commander damage and whether they have left the game
+         * Moves the cards that start in the ante zone there. GameState has no line for that zone, so
+         * the exporter lists them last in their owner's exile zone.
+         */
+        private void applyAnteSetup() {
+            if (!scenario.has("ante")) {
+                return;
+            }
+            JsonArray seats = scenario.getAsJsonArray("ante");
+            for (int seat = 0; seat < seats.size(); seat++) {
+                Player owner = game.getRegisteredPlayers().get(seat);
+                for (JsonElement name : seats.get(seat).getAsJsonArray()) {
+                    Card anted = null;
+                    for (Card card : owner.getCardsIn(ZoneType.Exile)) {
+                        if (named(card, name.getAsString())) {
+                            anted = card;
+                        }
+                    }
+                    if (anted == null) {
+                        throw new StepFailed("p" + seat + " has no " + name + " to start in the ante zone");
+                    }
+                    owner.getZone(ZoneType.Exile).remove(anted);
+                    owner.getZone(ZoneType.Ante).add(anted);
+                }
+            }
+        }
+
+        /**
+         * Each player's life, command zone, ante, commander damage and whether they have left the game
          * (CR 800.4a), in seat order. Vellum's dump carries the same shape under `final`.
          */
         JsonObject finalState() {
@@ -773,6 +801,12 @@ public final class VellumForgeHarness {
                 }
                 java.util.Collections.sort(command);
                 out.add("command", strings(command));
+                List<String> ante = new ArrayList<>();
+                for (Card card : p.getCardsIn(ZoneType.Ante)) {
+                    ante.add(card.getName());
+                }
+                java.util.Collections.sort(ante);
+                out.add("ante", strings(ante));
                 JsonArray damage = new JsonArray();
                 for (Player owner : game.getRegisteredPlayers()) {
                     for (Card commander : owner.getCommanders()) {
@@ -804,7 +838,7 @@ public final class VellumForgeHarness {
             for (int seat = 0; seat < expected.size(); seat++) {
                 JsonObject want = expected.get(seat).getAsJsonObject();
                 JsonObject got = actual.get(seat).getAsJsonObject();
-                for (String field : List.of("life", "command", "commander_damage", "left")) {
+                for (String field : List.of("life", "command", "ante", "commander_damage", "left")) {
                     if (want.has(field) && !want.get(field).equals(got.get(field))) {
                         failures.add("final state of p" + seat + " " + field + ": Vellum has " + want.get(field)
                                 + ", Forge has " + got.get(field));
@@ -823,6 +857,7 @@ public final class VellumForgeHarness {
             }
             boolean commander = scenario.has("commander");
             GameRules rules = new GameRules(commander ? GameType.Commander : GameType.Constructed);
+            rules.setPlayForAnte(scenario.has("ante"));
             if (commander) {
                 // CR 903.10a: Forge loses a player to 21 commander damage only with this variant.
                 rules.setAppliedVariants(java.util.EnumSet.of(GameType.Commander));

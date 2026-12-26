@@ -677,13 +677,16 @@ fn sacrifice_created_token(
     if !destroyed || !creates(def) {
         return None;
     }
-    let maker = CARDS.cards().iter().copied().find(|card| {
-        card.name != def.name
-            && card.faces.len() == 1
-            && card.front().abilities.len() == 1
-            && card.front().cost.mana_value() <= 3
-            && creates(card)
-    })?;
+    let maker = crate::derive::partner_cards()
+        .iter()
+        .copied()
+        .find(|card| {
+            card.name != def.name
+                && card.faces.len() == 1
+                && card.front().abilities.len() == 1
+                && card.front().cost.mana_value() <= 3
+                && creates(card)
+        })?;
     let mut opening = bare(def, Place::Hand, label);
     opening.start = opening.start.at(TURN - 1, P1, TurnStep::PrecombatMain);
     for player in [P1, P0] {

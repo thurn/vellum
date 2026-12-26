@@ -349,6 +349,15 @@ pub(super) fn instruction<L: Layout>(
             described = *filter;
             (MAY, Bitboard::EMPTY)
         }
+        // Nor about anting an object that the player doesn't own, or the top card of an empty
+        // library.
+        Effect::Keyword(&KeywordEffect::Ante(&vellum_card::AnteEffect::Ante(objects))) => {
+            let cards = super::keyword::antable(run, objects);
+            if cards.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, cards)
+        }
         // Nor about a creature that can't become suspected, or that isn't: the question is about
         // those whose status would change.
         Effect::Keyword(&(KeywordEffect::Suspect(objects) | KeywordEffect::Unsuspect(objects))) => {

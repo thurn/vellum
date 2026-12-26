@@ -51,7 +51,7 @@ pub use run::{
 #[cfg(not(test))]
 pub use script::{script, setup_source, source};
 #[cfg(not(test))]
-pub use setup::{Slots, position, with_layout};
+pub use setup::{Slots, position, position_in, with_layout};
 pub use vellum_scenario_types::{
     Action, Assertion, Counters, Ending, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick,
     PlayerSetup, Scenario, Setup, SharedSetup, prelude,

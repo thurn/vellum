@@ -23,7 +23,7 @@ use super::targeted::{one_short_lands, prepare_non_stack_targets};
 use crate::derive::play::Stimulus;
 use crate::derive::position::apart::opponents_artifact_apart;
 use crate::derive::position::{Place, TURN, partners};
-use crate::{CARDS, names, props};
+use crate::{names, props};
 
 pub(super) fn append_late_power_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
     for place in Place::of(def) {
@@ -340,8 +340,7 @@ fn discard_fodder(def: &CardDef, filter: Filter) -> Option<(&'static str, Option
         Filter::Types(types) if types == Types::ARTIFACT => Some((props::ARTIFACT.card, None)),
         Filter::Types(types) if types == Types::INSTANT => Some((props::INSTANT.card, None)),
         Filter::Types(types) if types == Types::SORCERY => Some((props::SORCERY.card, None)),
-        Filter::Types(types) if types == Types::ENCHANTMENT => CARDS
-            .cards()
+        Filter::Types(types) if types == Types::ENCHANTMENT => crate::derive::partner_cards()
             .iter()
             .copied()
             .find(|c| c.name != def.name && c.front().types == Types::ENCHANTMENT)
@@ -392,7 +391,7 @@ fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<
         }),
         Filter::SubtypeWord(word) => {
             let subtype = word.read(&Words::NONE);
-            if let Some(card) = CARDS.cards().iter().copied().find(|c| {
+            if let Some(card) = crate::derive::partner_cards().iter().copied().find(|c| {
                 c.name != def.name
                     && c.front().subtypes.read(&Words::NONE).contains(subtype)
                     && c.front()
@@ -412,8 +411,7 @@ fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<
         Filter::Types(types) if types == Types::CREATURE => {
             Some((Permanent::new(props::VANILLA.card), None))
         }
-        Filter::Types(types) if types == Types::ENCHANTMENT => CARDS
-            .cards()
+        Filter::Types(types) if types == Types::ENCHANTMENT => crate::derive::partner_cards()
             .iter()
             .copied()
             .find(|c| {

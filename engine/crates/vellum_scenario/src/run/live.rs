@@ -18,16 +18,22 @@ pub struct Live<L: Layout = Small> {
 impl Live {
     /// The setup of `scenario` in Small, before any action; its own actions are not run.
     pub fn new(cards: &'static CardTable, scenario: &Scenario) -> Result<Live, Failure> {
-        let mut runner = Box::new(Runner::new(cards, scenario, Slots::Dealt)?);
+        Self::deal(cards, scenario)
+    }
+}
+
+impl<L: Layout> Live<L> {
+    /// The setup of `scenario` in layout `L`, before any action, as [`Live::new`] gives it in
+    /// Small: a game for ante is dealt only in Large.
+    pub fn deal(cards: &'static CardTable, scenario: &Scenario) -> Result<Self, Failure> {
+        let mut runner = Box::new(Runner::deal(cards, scenario, Slots::Dealt)?);
         runner.fix_rolls(scenario);
         Ok(Live {
             runner,
             actions: Vec::new(),
         })
     }
-}
 
-impl<L: Layout> Live<L> {
     /// A game played live from `state`, a position its caller built, such as one in a format
     /// a scenario's setup cannot say.
     pub fn from_position(table: GameTable, state: State<L>) -> Self {

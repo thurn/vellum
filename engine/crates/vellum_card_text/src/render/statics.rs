@@ -244,6 +244,12 @@ impl Ctx {
                 None,
                 format!("a deck can have up to {copies} cards named {name}"),
             )
+        } else if ability.is_only_for_ante() {
+            (
+                None,
+                "remove this card from your deck before playing if you're not playing for ante"
+                    .to_owned(),
+            )
         } else if ability.forbids_spending_mana() {
             (None, "you can't spend mana to cast this spell".to_owned())
         } else if ability.self_play_zone() == Some(Zone::Graveyard)

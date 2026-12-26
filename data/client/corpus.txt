@@ -2757,6 +2757,9 @@ delver-of-secrets/a-single-faced-copy-of-insectile-aberration-has-its-back-face-
 delver-of-secrets/a-transformed-delver-that-dies-is-delver-of-secrets-in-the-graveyard
 delver-of-secrets/keeping-an-instant-hidden-leaves-delver-untransformed
 delver-of-secrets/transforming-keeps-the-counter-and-aura
+demonic-attorney/a-player-with-an-empty-library-antes-nothing
+demonic-attorney/cards-join-those-already-in-the-ante-zone
+demonic-attorney/generated-1-cast-from-hand
 demonic-tutor/finds-nothing-from-an-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library-0

@@ -82,8 +82,8 @@ pub fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
             // A keyword that lets a card be one of two commanders works before a Commander
             // game begins and in no zone of a game of two (see CR 702.124a), so no game
             // can exercise it: the render tests cover what it says. So does "A deck can have any
-            // number of cards named [this]" and "up to nine".
-            if a.commander_keyword_of().is_some() || a.is_about_deck_copies() {
+            // number of cards named [this]", "up to nine" and "if you're not playing for ante".
+            if a.commander_keyword_of().is_some() || a.is_about_decks() {
                 continue;
             }
             parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));

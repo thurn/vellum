@@ -29,6 +29,7 @@ use vellum_session::protocol::{
 use vellum_session::script::Subject;
 
 use super::describe::{Reached, play_to_decision_from};
+use super::start::Position;
 use super::{Moment, Unreached, View};
 use crate::Catalog;
 use definition::{activated, from_definition};
@@ -351,10 +352,9 @@ fn record(
         .iter()
         .map(|c| {
             let m: &'static Moment = Box::leak(Box::new(moment(c, c.title.clone(), None)));
-            let starting = match vellum_scenario::position(catalog.cards, &m.board) {
+            let starting = match Position::of(catalog, &m.board) {
                 Ok(pos) => pos,
-                Err(error) => {
-                    let why = error.to_string();
+                Err(why) => {
                     let err: Result<Vec<PlayerView>, Unreached> =
                         Err(Unreached::Failed(why.clone()));
                     let d = digest(&err);
@@ -370,7 +370,7 @@ fn record(
                     return Err(why);
                 }
             };
-            let mut first_pos = Some((starting.0.clone(), starting.1));
+            let mut first_pos = Some(starting.clone());
             let mut second_pos = Some(starting);
             let [yours, theirs] = [0usize, 1].map(|seat_index| {
                 let view = View::ALL[seat_index];

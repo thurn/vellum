@@ -215,7 +215,7 @@ fn unblockable_attacker(
         return Some(def.name);
     }
     plain_cards()
-        .chain(CARDS.cards().iter().map(|card| card.name))
+        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
         .filter(|&name| name != def.name)
         .find(|&name| {
             CARDS.get(name).is_some_and(|card| {
@@ -561,7 +561,7 @@ pub(in crate::derive) fn cost_partner(
     > = crate::derive::searches::Searches::new();
     let sorted = SORTED.get_or_init(|| {
         let mut list: Vec<_> = (props::ALL.iter().filter_map(|prop| CARDS.get(prop.card)))
-            .chain(CARDS.cards().iter().copied())
+            .chain(crate::derive::partner_cards().iter().copied())
             .filter(|card| {
                 let face = card.front();
                 !face.types.contains(Types::LAND)
@@ -662,7 +662,7 @@ fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Op
     match by {
         BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
             let blocker = plain_cards()
-                .chain(CARDS.cards().iter().map(|c| c.name))
+                .chain(crate::derive::partner_cards().iter().map(|c| c.name))
                 .filter(|&name| name != def.name)
                 .find(|&name| {
                     CARDS.get(name).is_some_and(|card| {
@@ -755,7 +755,7 @@ fn condition_openings(
             .count()
     };
     let addition = plain_cards()
-        .chain(CARDS.cards().iter().map(|card| card.name))
+        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
         .filter(|&name| name != def.name)
         .find(|&name| {
             CARDS

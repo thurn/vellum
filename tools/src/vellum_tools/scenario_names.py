@@ -24,7 +24,7 @@ def token_combat_facts(tokens: Iterable[Json]) -> dict[str, tuple[str, str]]:
 
 
 # The fields of a player's setup that list cards by name.
-SETUP_ZONES = ("hand", "graveyard", "exile", "library", "command", "sideboard")
+SETUP_ZONES = ("hand", "graveyard", "exile", "library", "command", "sideboard", "ante")
 
 
 def named_cards(entries: Iterable[Json]) -> list[str]:

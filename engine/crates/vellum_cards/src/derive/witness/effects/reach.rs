@@ -81,7 +81,7 @@ fn pay_parts(def: &'static CardDef, ability: &Ability, opening: &mut Opening) ->
                     opening.admit(def, card);
                 }
                 (CostAction::Exile, Zone::Graveyard) => {
-                    let Some(card) = CARDS.cards().iter().find(|c| {
+                    let Some(card) = crate::derive::partner_cards().iter().find(|c| {
                         c.name != def.name
                             && c.faces.len() == 1
                             && matches(chosen.filter, c, P0, Zone::Graveyard)

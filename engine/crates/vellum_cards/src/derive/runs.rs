@@ -2,9 +2,10 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use vellum_engine::DecisionKind;
+use vellum_engine::{DecisionKind, Large, Layout, Small};
 use vellum_scenario::{Action, Scenario};
 
+use super::plan::is_for_ante;
 use super::play::{Answers, Walk, walk};
 use super::position::Place;
 use super::unreached::Alike;
@@ -93,13 +94,32 @@ impl Generator<'_> {
         stimuli: &[play::Stimulus],
         seen: &mut BTreeSet<String>,
     ) -> bool {
+        if is_for_ante(self.cards, start) {
+            let from = Walk::<Large>::new(self.cards, start, prelude);
+            return self.play_from(from, place, start, prelude, label, stimuli, seen);
+        }
+        let from = match &self.base {
+            Some(walk) => Ok(walk.clone()),
+            None => Walk::<Small>::new(self.cards, start, prelude),
+        };
+        self.play_from(from, place, start, prelude, label, stimuli, seen)
+    }
+
+    /// [`Generator::play_opening`] from the walk `initial`, in its layout.
+    #[allow(clippy::too_many_arguments)]
+    fn play_from<L: Layout>(
+        &mut self,
+        initial: Result<Walk<L>, String>,
+        place: Place,
+        start: &Scenario,
+        prelude: &[Action],
+        label: &str,
+        stimuli: &[play::Stimulus],
+        seen: &mut BTreeSet<String>,
+    ) -> bool {
         // The runs still to play, each a walk to go on with and the answer it is to give
         // the question it stopped at, and the answers some run gave or will give.
-        let mut pending: VecDeque<(Walk, Option<usize>)> = VecDeque::new();
-        let initial = match &self.base {
-            Some(walk) => Ok(walk.clone()),
-            None => Walk::new(self.cards, start, prelude),
-        };
+        let mut pending: VecDeque<(Walk<L>, Option<usize>)> = VecDeque::new();
         match initial {
             Ok(first) => pending.push_back((first, None)),
             // The card's own question leaves the witness unset, which says nothing against the card.

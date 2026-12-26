@@ -357,6 +357,9 @@ impl Malformed {
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"
             }
+            Malformed::Ante => {
+                "a card with a `KeywordEffect::Ante` lists `Ability::ONLY_FOR_ANTE`, so that only a game for ante may have it"
+            }
             Malformed::EquipQuality => {
                 "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") a `Filter::Supertypes` (\"Equip legendary creature\") or `Filter::Token` (\"Equip creature token\"): escalate any other equip quality in `data/card-escalations.json`"
             }

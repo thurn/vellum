@@ -13,7 +13,7 @@ use vellum_scenario::{Action, P0, P1, Permanent};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, players, source_name};
-use crate::{CARDS, names, props};
+use crate::{names, props};
 
 mod acted_on;
 mod another_target;
@@ -646,8 +646,7 @@ fn subtype_search_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         found.get()
     };
     let partner = |subtype: Subtype| -> Option<&'static str> {
-        CARDS
-            .cards()
+        crate::derive::partner_cards()
             .iter()
             .copied()
             .find(|c| c.name != def.name && c.front().subtypes.read(&Words::NONE).contains(subtype))
@@ -744,7 +743,7 @@ fn entering_recipient(def: &'static CardDef, ability: &Ability) -> Option<Openin
             Effect::Search { filter, .. } => Some(*filter),
             _ => None,
         })?;
-        let card = CARDS.cards().iter().copied().find(|c| {
+        let card = crate::derive::partner_cards().iter().copied().find(|c| {
             c.name != def.name
                 && partners::matches(filter, P0, &|part| {
                     partners::printed(part, Permanent::new(c.name), c.front(), Zone::Library)

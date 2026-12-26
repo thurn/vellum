@@ -30,7 +30,7 @@ pub(in crate::derive) fn unaimed_partner(
     }
     let untargeted = SEARCHES.first(
         (filter, player),
-        CARDS.cards(),
+        crate::derive::partner_cards(),
         |card| {
             let face = card.front();
             (!face.types.contains(Types::LAND)
@@ -96,7 +96,7 @@ pub(in crate::derive) fn cast_partner(
             [true, false].into_iter().find_map(|plain| {
                 SEARCHES.first(
                     (filter, player, zone, plain),
-                    CARDS.cards(),
+                    crate::derive::partner_cards(),
                     |card| (fits(&card) && (!plain || simple(&card))).then_some(card.name),
                     |&name| name != def.name,
                 )

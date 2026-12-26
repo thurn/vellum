@@ -67,7 +67,7 @@ fn pool_deck_from(seed: u64, cards: &[&'static CardDef]) -> Vec<(u8, &'static st
     let (basics, mut nonbasics): (Vec<&CardDef>, Vec<&CardDef>) = cards
         .iter()
         .copied()
-        .filter(|c| c.shape != Shape::Melded)
+        .filter(|c| c.shape != Shape::Melded && !c.is_only_for_ante())
         .partition(|c| c.front().supertypes.contains(Supertypes::BASIC));
     nonbasics.sort_unstable_by_key(|c| (rank(seed, c.name), c.name));
     nonbasics.truncate(POOL_NONBASICS);
@@ -153,11 +153,12 @@ pub fn fuzz_deck(seed: u64) -> Vec<(u8, &'static str)> {
 /// exist, so adding or removing a card file changes a seed's deck only when that card ranks
 /// into it, which keeps tests that play fuzz decks stable as cards are written.
 pub fn fuzz_deck_from(seed: u64, cards: &[&CardDef]) -> Vec<(u8, &'static str)> {
-    // The combined back face of a meld pair is never a card in a deck (CR 713.1b).
+    // The combined back face of a meld pair is never a card in a deck (CR 713.1b), and a card
+    // that only a game for ante may have is in no deck of a random game (CR 407.3).
     let (mut basics, mut nonbasics): (Vec<&CardDef>, Vec<&CardDef>) = cards
         .iter()
         .copied()
-        .filter(|c| c.shape != Shape::Melded)
+        .filter(|c| c.shape != Shape::Melded && !c.is_only_for_ante())
         .partition(|c| c.front().supertypes.contains(Supertypes::BASIC));
     basics.sort_unstable_by_key(|c| c.name);
     if nonbasics.len() > FUZZ_NONBASICS {

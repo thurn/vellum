@@ -310,6 +310,7 @@ pub fn named(
         names.extend(player.commanders.into_iter().flatten());
         names.extend(player.graveyard);
         names.extend(player.exile);
+        names.extend(player.ante);
         names.extend(player.library);
         names.extend(player.sideboard);
         for permanent in player.all_permanents() {

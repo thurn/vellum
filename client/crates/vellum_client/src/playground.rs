@@ -79,7 +79,7 @@ pub fn scenario(
     seat: Seat,
 ) -> Result<
     (
-        Prepared,
+        specs::PreparedMoment,
         impl Fn(GameUpdate) -> Option<GameUpdate> + Send + Sync + use<>,
     ),
     String,

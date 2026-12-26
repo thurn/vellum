@@ -9,6 +9,7 @@ use super::super::operands::{
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
+mod ante;
 mod battlefield;
 mod bring;
 mod cards;

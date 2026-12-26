@@ -127,7 +127,7 @@ pub(in crate::derive) fn colorless_ability_spender(
     let fallback = if std::ptr::eq(cards, &raw const CARDS) {
         &[][..]
     } else {
-        CARDS.cards()
+        crate::derive::partner_cards()
     };
     cards.cards().iter().chain(fallback).find_map(|card| {
         if card.name == def.name || card.faces.len() != 1 {

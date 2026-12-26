@@ -90,6 +90,39 @@ def test_setup_is_a_game_state_with_loyalty_spelled_out() -> None:
     assert state["p0hand"] == ""
 
 
+def test_a_game_for_ante_says_which_cards_start_in_the_ante_zone() -> None:
+    entry = dumped()[0]
+    setup = cast(Json, entry["setup"])
+    setup["ante"] = True
+    players = cast(list[Json], setup["players"])
+    players[1]["ante"] = ["Forest"]
+    players[1]["exile"] = ["Island"]
+    entry["actions"] = [
+        *cast(list[Json], entry["actions"]),
+        {
+            "action": "Assert",
+            "assertion": {
+                "assert": "Count",
+                "player": 1,
+                "zone": "Ante",
+                "card": "Forest",
+                "count": 1,
+            },
+        },
+    ]
+    entry.pop("trace", None)
+    [scenario], skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert scenario["ante"] == [[], ["Forest"]]
+    # GameState has no line for the ante zone, so the harness takes the card from exile.
+    assert lines(scenario["state"])["p1exile"] == "Island;Forest"
+    assert cast(Json, steps(scenario)[-1]["assertion"])["zone"] == "Ante"
+
+
+def test_a_game_not_for_ante_says_nothing_of_it() -> None:
+    assert not any("ante" in scenario for scenario in exported().values())
+
+
 @pytest.mark.parametrize(
     ("kind", "oracle_kind"),
     [

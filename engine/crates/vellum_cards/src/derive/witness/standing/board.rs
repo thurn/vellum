@@ -147,7 +147,7 @@ pub(super) fn graveyard_card(def: &CardDef, filter: Filter) -> Option<&'static s
     let pool = || {
         [names::ISLAND, props::VANILLA.card, props::ARTIFACT.card]
             .into_iter()
-            .chain(CARDS.cards().iter().map(|card| card.name))
+            .chain(crate::derive::partner_cards().iter().map(|card| card.name))
             .filter(|&name| name != def.name && accepts(name, filter))
     };
     pool()
