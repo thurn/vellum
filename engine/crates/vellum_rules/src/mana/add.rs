@@ -3,8 +3,8 @@
 //! Implements: CR 106.3
 
 use vellum_card::{
-    Amount, ChosenKind, ColorChooser, Colors, Duration, ManaRestriction, OneColorTerms, Players,
-    Prompt, TwoColorMana,
+    Amount, ChosenKind, ColorChooser, Colors, Duration, Effect, ManaRestriction, OneColorTerms,
+    Players, Prompt, TwoColorMana,
 };
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
@@ -293,25 +293,34 @@ fn keep<L: Layout>(
     super::mark(game.state, game.table, player, source, kind, amount)
 }
 
+/// What becomes of each mana chosen in a combination of colors: it goes into the pool, is kept
+/// there until a duration ends ([`keep`]), or is kept with what it may be spent on
+/// ([`add_restricted`], see CR 106.6).
+#[derive(Clone, Copy)]
+enum Chosen {
+    Pool,
+    Kept(Duration),
+    Only(&'static ManaRestriction),
+}
+
 /// [`Effect::AddManaInAnyCombination`](vellum_card::Effect::AddManaInAnyCombination):
 /// the player chooses the color of each mana, among `colors`, as the effect is applied (see
 /// [CR 608.2d]): "the player announces these while applying the effect."
 ///
 /// If several players add mana, they choose in turn order before any of it is added
 /// (see [CR 101.4]): "Then the actions happen simultaneously." The resolution's answer
-/// record replays the choices when the spell resumes. Mana with a `kept` duration isn't lost as
-/// steps and phases end until then ([`keep`]).
+/// record replays the choices when the spell resumes. `then` says what becomes of each mana.
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]
 #[inline(never)]
-pub(crate) fn add_in_any_combination_instruction<L: Layout>(
+fn add_in_any_combination_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     amount: Amount,
     colors: Colors,
-    kept: Option<Duration>,
+    then: Chosen,
 ) -> Result<Outcome<L>, Stop> {
     let amount = run
         .scene()
@@ -346,12 +355,45 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
     }
     for &(player, kind) in picks.as_slice() {
         let color = ManaColor::ALL[kind];
-        match kept {
-            Some(until) => keep(run.game(), player, source, color, L::Count::ONE, until)?,
-            None => add(run.game(), player, source, color, L::Mana::ONE)?,
+        match then {
+            Chosen::Pool => add(run.game(), player, source, color, L::Mana::ONE)?,
+            Chosen::Kept(until) => {
+                keep(run.game(), player, source, color, L::Count::ONE, until)?;
+            }
+            Chosen::Only(only) => {
+                add_restricted(run, player, color, L::Count::ONE, only, false)?;
+            }
         }
     }
     Ok(outcome)
+}
+
+/// [`add_in_any_combination_instruction`] as `effect` says: unrestricted, or of any color with
+/// the restriction each mana keeps (see [CR 106.6]).
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+pub(crate) fn add_combination_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: Effect,
+) -> Result<Outcome<L>, Stop> {
+    let (players, amount, colors, then) = if let Effect::AddRestrictedManaInAnyCombination {
+        player,
+        amount,
+        restriction,
+    } = effect
+    {
+        (player, amount, Colors::ALL, Chosen::Only(restriction))
+    } else if let Effect::AddManaInAnyCombination {
+        player,
+        amount,
+        colors,
+    } = effect
+    {
+        (player, amount, colors, Chosen::Pool)
+    } else {
+        unreachable!("only mana in any combination of colors")
+    };
+    add_in_any_combination_instruction(run, players, amount, colors, then)
 }
 
 /// [`Effect::AddManaInAnyCombinationOf`](vellum_card::Effect::AddManaInAnyCombinationOf):
@@ -370,7 +412,7 @@ pub(crate) fn add_in_colors_of<L: Layout>(
     if colors == Colors::NONE {
         return Ok(Outcome::NOTHING);
     }
-    add_in_any_combination_instruction(run, mana.player, mana.count, colors, None)
+    add_in_any_combination_instruction(run, mana.player, mana.count, colors, Chosen::Pool)
 }
 
 /// [`Effect::AddManaKeptInColors`](vellum_card::Effect::AddManaKeptInColors):
@@ -383,7 +425,7 @@ pub(crate) fn add_kept_in_colors<L: Layout>(
     run: &mut Run<'_, '_, L>,
     mana: vellum_card::KeptManaInColors,
 ) -> Result<Outcome<L>, Stop> {
-    let until = Some(mana.until);
+    let until = Chosen::Kept(mana.until);
     add_in_any_combination_instruction(run, mana.player, mana.amount, mana.colors, until)
 }
 

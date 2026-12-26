@@ -357,6 +357,20 @@ pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Eff
     }
 }
 
+/// [`Effect::AddRestrictedManaInAnyCombination`]: "[player] adds [amount] mana in any
+/// combination of colors. Spend this mana only to [...]" (Sarkhan, Fireblood).
+pub const fn add_restricted_mana_in_any_combination(
+    player: Players,
+    amount: Amount,
+    restriction: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::AddRestrictedManaInAnyCombination {
+        player,
+        amount,
+        restriction,
+    }
+}
+
 /// [`Effect::AddManaInAnyCombinationOf`]: "[player] adds [count] mana in any combination of
 /// [objects]'s colors".
 pub const fn add_mana_in_any_combination_of(

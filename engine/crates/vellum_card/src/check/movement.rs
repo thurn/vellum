@@ -203,6 +203,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddManaKept { .. }
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddRestrictedManaInAnyCombination { .. }
         | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaKeptInColors(_)
         | Effect::AddManaOfOneColor { .. }

@@ -582,6 +582,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddRestrictedManaInAnyCombination { .. }
         | Effect::AddManaTwoColors(_)
         | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaKeptInColors(_) => mana::neighbours(effect, &mut add),

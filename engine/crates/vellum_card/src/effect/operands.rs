@@ -527,6 +527,9 @@ impl Effect {
                 amount: count,
                 ..
             } => Operands::of_players(player).amount(count),
+            Effect::AddRestrictedManaInAnyCombination { player, amount, .. } => {
+                Operands::of_players(player).amount(amount)
+            }
             Effect::AddManaTwoColors(mana) => Operands::of_players(&mana.player),
             Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
                 .objects(&mana.colors_of)

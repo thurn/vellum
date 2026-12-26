@@ -31,8 +31,7 @@ pub enum Effect {
         player: Players,
         cost: Cost,
     },
-    /// "Each [player] may [pay `cost`]. Then [effect]", for who did not ([`Players::Unpaid`]):
-    /// each decides in turn order, then all pay at once (`build::each_may_pay`).
+    /// "Each [player] may [pay `cost`]" for [`Players::Unpaid`] (`build::each_may_pay`).
     EachMayPay {
         players: Players,
         cost: Cost,
@@ -155,8 +154,7 @@ pub enum Effect {
     Untap(Objects),
     /// "Exile [objects]" (see CR 701.13a, quoted on `build::exile`).
     Exile(Objects),
-    /// "Exile cards from the top of [player]'s library until [they] exile [a matching card]", then
-    /// `when_found`. Its rules are on the docs of [`ExileMatch`].
+    /// "Exile from the top until [a matching card]", then `when_found` ([`ExileMatch`]).
     ExileUntil {
         player: Players,
         matching: ExileMatch,
@@ -252,8 +250,7 @@ pub enum Effect {
         objects: Objects,
         position: LibraryPosition,
     },
-    /// "[Player] puts [count] cards from their hand on top of their library in any order",
-    /// of their choice, or their whole hand if it has fewer (see CR 609.3, CR 401.4).
+    /// "[Player] puts [count] cards from their hand on top of their library" (CR 609.3, 401.4).
     PutBack { player: Players, count: Amount },
     /// The player chooses any number of hand cards and their order on the library bottom (see
     /// [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)). The outcome is the cards.
@@ -521,8 +518,7 @@ pub enum Effect {
         objects: Objects,
         kind: Option<CounterKind>,
     },
-    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]). With no kind,
-    /// "move a counter", of a kind chosen as it resolves ([`super::build::move_any_counter`]).
+    /// [`super::build::move_counter`], or with no kind [`super::build::move_any_counter`].
     MoveCounter {
         kind: Option<CounterKind>,
         from: Objects,
@@ -628,8 +624,7 @@ pub enum Effect {
         duration: Duration,
         terms: CastTerms,
     },
-    /// `PermitCast` with "You may cast [`free_for`] spells this way without paying their mana
-    /// costs", as `build::permit_play_free_for` explains.
+    /// `PermitCast`, casting `free_for` spells for free (`build::permit_play_free_for`).
     PermitCastFreeFor {
         player: Players,
         cards: Objects,
@@ -709,8 +704,7 @@ pub enum Effect {
     /// "You control [player] during [span]" ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)):
     /// "Some cards allow a player to control another player during that player's next turn."
     ControlPlayer(Players, super::ControlSpan),
-    /// "[Player] takes an extra turn after this one" (CR 500.7). Add extra turns in
-    /// APNAP order, newest first. May create an ability that triggers only in that turn.
+    /// "[Player] takes an extra turn after this one" (CR 500.7), and any ability of that turn.
     ExtraTurn(Players, Option<AbilityIx>),
     /// "That player gets an additional [step] after this step": a step added to the active
     /// player's current phase (see [CR 500.9](https://yawgatog.com/resources/magic-rules/#R5009)).
@@ -781,6 +775,12 @@ pub enum Effect {
     AddManaInAnyCombinationOf(super::ManaInColorsOf),
     /// The same, among some colors, of mana that is kept ([`super::KeptManaInColors`]).
     AddManaKeptInColors(super::KeptManaInColors),
+    /// Each mana's color is chosen on resolution; each unit is restricted (see CR 106.6).
+    AddRestrictedManaInAnyCombination {
+        player: Players,
+        amount: Amount,
+        restriction: &'static crate::ManaRestriction,
+    },
     /// Records this ability's use for the turn if the preceding instruction did anything.
     MarkAbilityUsed,
     /// Adds [amount] mana of one color chosen on resolution (CR 608.2d), on [`OneColorTerms`].

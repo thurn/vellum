@@ -736,6 +736,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::AddManaKept { .. }
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddRestrictedManaInAnyCombination { .. }
         | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaKeptInColors(_)
         | Effect::AddManaOfOneColor { .. }

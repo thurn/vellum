@@ -114,8 +114,38 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         }
         Effect::AddManaInAnyCombinationOf(mana) => in_colors_of(mana, add),
         Effect::AddManaKeptInColors(mana) => kept_in_colors(mana, add),
+        Effect::AddRestrictedManaInAnyCombination { .. } => restricted_combination(effect, add),
         _ => unreachable!("only instructions that add an amount of mana"),
     }
+}
+
+/// Neighbours of restricted mana in any combination of colors: another player or number, and
+/// mana spent on anything.
+fn restricted_combination(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let &Effect::AddRestrictedManaInAnyCombination {
+        player,
+        amount,
+        restriction,
+    } = effect
+    else {
+        unreachable!("only restricted mana in any combination of colors");
+    };
+    player_count(
+        player,
+        amount,
+        |player, amount| Effect::AddRestrictedManaInAnyCombination {
+            player,
+            amount,
+            restriction,
+        },
+        add,
+    );
+    let free = Effect::AddManaInAnyCombination {
+        player,
+        amount,
+        colors: Colors(0b1_1111),
+    };
+    add(Kind::ManaProduct, "spent on anything".to_owned(), free);
 }
 
 /// Neighbours of mana in an object's colors: another player or number, and any color.

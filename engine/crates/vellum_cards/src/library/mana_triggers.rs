@@ -2,9 +2,9 @@
 //! (`TriggerEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a), and mana in a combination of
 //! colors that an attack adds and its player keeps (`Effect::AddManaKeptInColors`).
 
-use vellum_engine::TurnStep;
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::state::Zone;
+use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, P2, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
@@ -179,10 +179,74 @@ pub const KEPT_IN_COLORS: &[Scenario] = &[
         ]),
 ];
 
+const SARKHAN: &str = names::SARKHAN_FIREBLOOD;
+const HATCHLING: &str = names::DRAGON_HATCHLING;
+
+/// Sarkhan's "Add two mana in any combination of colors. Spend this mana only to cast Dragon
+/// spells." is a loyalty ability, so it is no mana ability ([CR 605.1a]): it uses the stack, its
+/// colors are chosen as it resolves, and each mana keeps the restriction ([CR 106.6]).
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+/// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+pub const LOYALTY_MANA: &[Scenario] = &[
+    Scenario::new("Sarkhan's red and blue mana pay for a Dragon spell")
+        .interaction(&[HATCHLING])
+        .battlefield(P0, &[SARKHAN])
+        .hand(P0, &[HATCHLING, names::GRIZZLY_BEARS])
+        .actions(&[
+            ME.activates(SARKHAN, 1),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            ME.chooses_color(Colors::BLUE),
+            ME.mana(ManaColor::Red, 1),
+            ME.mana(ManaColor::Blue, 1),
+            ME.can_activate(SARKHAN, false),
+            ME.casts(HATCHLING),
+            Resolve,
+            ME.controls(HATCHLING, 1),
+        ]),
+    Scenario::new("Sarkhan's two green mana pay for no spell that is not a Dragon")
+        .battlefield(P0, &[SARKHAN])
+        .hand(P0, &[names::GRIZZLY_BEARS, names::FOREST])
+        .actions(&[
+            ME.activates(SARKHAN, 1),
+            Resolve,
+            ME.chooses_color(Colors::GREEN),
+            ME.chooses_color(Colors::GREEN),
+            ME.mana(ManaColor::Green, 2),
+            // Passing or the Forest: the Bears are no Dragon, and Sarkhan was used this turn.
+            ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("Sarkhan's mana ability waits on the stack for a response")
+        .interaction(&[names::SHOCK, HATCHLING])
+        .battlefield(P0, &[SARKHAN])
+        .battlefield(P1, &[names::MOUNTAIN])
+        .hand(P0, &[HATCHLING])
+        .hand(P1, &[names::SHOCK])
+        .actions(&[
+            ME.activates(SARKHAN, 1),
+            stack(1),
+            ME.mana(ManaColor::Red, 0),
+            THEM.casts(names::SHOCK),
+            THEM.targets(SARKHAN),
+            // Shock resolves first, and the ability then asks for its colors.
+            ME.has_loyalty(SARKHAN, 2),
+            ME.mana(ManaColor::Red, 0),
+            ME.chooses_color(Colors::RED),
+            ME.chooses_color(Colors::RED),
+            ME.mana(ManaColor::Red, 2),
+            ME.can_activate(SARKHAN, false),
+            ME.casts(HATCHLING),
+            Resolve,
+            ME.controls(HATCHLING, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FERTILE_GROUND, ANY_COLOR),
     (names::BURNING_EARTH, TAPPED_FOR_MANA),
     (RADHA, KEPT_IN_COLORS),
+    (SARKHAN, LOYALTY_MANA),
 ];

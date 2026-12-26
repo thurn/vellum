@@ -279,6 +279,7 @@ impl Effect {
             | Effect::AddManaKept { player, .. }
             | Effect::AddManaKeptRestricted { player, .. }
             | Effect::AddManaInAnyCombination { player, .. }
+            | Effect::AddRestrictedManaInAnyCombination { player, .. }
             | Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf { player, .. })
             | Effect::AddManaKeptInColors(crate::KeptManaInColors { player, .. })
             | Effect::AddManaOfOneColor { player, .. }

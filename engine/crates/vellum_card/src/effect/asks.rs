@@ -114,6 +114,7 @@ impl Effect {
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddRestrictedManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
@@ -531,6 +532,7 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
+            | Effect::AddRestrictedManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
