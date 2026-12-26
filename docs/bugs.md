@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+
 - A creature card in a graveyard that Pithing Needle named could still be
   embalmed after Cursecloth Wrappings gave it embalm. The abilities that effects
   give to cards are listed apart from the printed ones, and that list never
@@ -60,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   compared only the single-object slot, so it never fired. It now fires when the
   first object of the group leaves (CR 603.7b). Guard: the two-Spirit scenario
   of Ugin, the Ineffable, whose delayed ability always carries a group.
+
 - A Bronze Tablet that a creature had mutated onto gave the other player one of
   its cards and let its controller own the other. The effect finds "this card"
   in exile with `Objects::ThisIn`, which named one slot, although an effect that
@@ -318,6 +320,7 @@ was not found and fixed in the same session. Newest first.
   controller still controls it (CR 701.21a). Guard: the Aladdin scenario in
   `library/land_entry_and_sacrifice.rs` also checks that the trigger still makes
   tokens.
+
 - A multiplayer game could stall when a player lost and a permanent returned
   from exile as that player left. The engine treated the returning card's choice
   as a capacity failure. It now passes the question back to the replay that is
@@ -9909,8 +9912,7 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw.
-  color is chosen. checks the draw. checks the draw.
+  draw. color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

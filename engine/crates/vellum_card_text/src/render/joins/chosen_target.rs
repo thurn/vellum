@@ -13,7 +13,10 @@ impl Ctx {
     /// "that creature"; any other instruction names its own target ("Damage can't be prevented
     /// this turn. Stomp deals 2 damage to any target"). `None` when the first instruction names
     /// the ability's first target, or no later fight does.
-    pub(in crate::render) fn choose_unmentioned_target(&mut self, effects: &[Effect]) -> Option<String> {
+    pub(in crate::render) fn choose_unmentioned_target(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<String> {
         let first = SpecIx::new(0);
         let [before, after @ ..] = effects else {
             return None;
