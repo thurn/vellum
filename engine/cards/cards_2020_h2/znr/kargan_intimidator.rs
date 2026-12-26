@@ -32,20 +32,21 @@ static MODES: Modal = Modal::choose(
                 &[Modification::AddKeywords(Keywords::TRAMPLE)],
                 Duration::EndOfTurn,
             ),
-            &[TargetSpec::permanent(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Subtype(Subtype::Warrior),
-            ]))],
+            &[TargetSpec::permanent(Filter::Subtype(Subtype::Warrior))],
         ),
     ],
 );
 
 pub static CARD: CardDef = Printed::KarganIntimidator
     .abilities(&[
-        Ability::rule_change(&blocked_by(
-            permanents(Filter::Subtype(Subtype::Warrior)),
-            BlockedBy::Matching(&Filter::Subtype(Subtype::Coward)),
-        )),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BlocksOnly {
+                blockers: permanents(Filter::Subtype(Subtype::Coward)),
+                attackers: &Filter::Not(&Filter::Subtype(Subtype::Warrior)),
+            },
+            when: When::AsUsual,
+        }),
         Ability::activated_modal(Cost::mana(mana("{1}")), &MODES),
     ])
     .card();

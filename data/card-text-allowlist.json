@@ -7144,5 +7144,101 @@
       "permanent"
     ],
     "order": " -> deal"
+  },
+  "Acquisitions Expert": {
+    "reason": "wording",
+    "note": "The opponent chooses as many cards as the party count and reveals them, then you choose one of those and that player discards it: the renderer words the reveal as a choice followed by revealing it.",
+    "missing": [
+      "player",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "owner"
+    ]
+  },
+  "Akiri, Fearless Voyager": {
+    "reason": "wording",
+    "note": "You may choose an equipped creature you control; an Equipment attached to it is then unattached before it is tapped and gains indestructible. Choosing no creature does none of it, which is the \"if you do\".",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "attached",
+      "card",
+      "equipped"
+    ]
+  },
+  "Linvala, Shield of Sea Gate": {
+    "reason": "wording",
+    "note": "The renderer puts \"until your next turn\" before the target and names the choice of hexproof or indestructible after the creatures that gain it.",
+    "missing": [],
+    "extra": [
+      "choice"
+    ]
+  },
+  "Mind Carver": {
+    "reason": "wording",
+    "note": "The two conditions are each other's opposite, so exactly one bonus applies, as \"instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "8",
+      "not",
+      "true"
+    ]
+  },
+  "Nahiri, Heir of the Ancients": {
+    "reason": "wording",
+    "note": "The renderer words the attachment as for each token made (one, unless doubled), and twice the Equipment count as 2 damage for each Equipment.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "2",
+      "card"
+    ]
+  },
+  "Practiced Tactics": {
+    "reason": "wording",
+    "note": "The renderer names the target where the damage is dealt and keeps the amount as twice the party count.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "2"
+    ]
+  },
+  "Relic Amulet": {
+    "reason": "wording",
+    "note": "\"That much\" is the number of charge counters removed to pay the cost.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "removed"
+    ]
+  },
+  "Relic Axe": {
+    "reason": "wording",
+    "note": "The two conditions are each other's opposite, so a Warrior gets +2/+1 and any other creature +1/+1, as \"instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "card",
+      "long",
+      "not"
+    ]
+  },
+  "Tazri, Beacon of Unity": {
+    "reason": "wording",
+    "note": "\"Reveal up to two\" allows revealing none, which is what \"you may\" says.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": []
   }
 }
