@@ -94,9 +94,14 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 if choose.get("objects") in ("InZoneOf Graveyard", "ExceptThoseOf"):
                     # XMage asks for up to one graveyard card in a single choice.
                     return (False, "setChoice")
-                # XMage asks whether to return a permanent, then takes it from the
-                # target queue without treating it as a target of the ability.
-                return (True, "addTarget")
+                # XMage asks whether to return a permanent. A return it pays as a cost,
+                # as in "sacrifice it unless you return" (CR 118.12), comes from the
+                # choice queue; any other comes from the target queue, without being a
+                # target of the ability.
+                paid = xmage_classes.uses(
+                    card, "ReturnToHandChosenControlledPermanentCost"
+                )
+                return (True, "setChoice" if paid else "addTarget")
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
