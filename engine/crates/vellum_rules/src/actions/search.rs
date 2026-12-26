@@ -449,7 +449,9 @@ pub(crate) fn instruction<L: Layout>(
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
                 }
             }
-            Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
+            Found::OntoBattlefield
+            | Found::ThatCardOntoBattlefield
+            | Found::DifferentNamesOntoBattlefield => {
                 zones::put_onto_battlefield_by(game, player, cards)?;
             }
             Found::OntoBattlefieldAttachedToThis => {

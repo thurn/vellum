@@ -81,6 +81,7 @@ impl TriggerEvent {
                     | Self::CombatDamageBatchOrBattle
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::BecomesTargetOfBackupAbility
+                    | Self::BecomesTargetOfAbilityOf(_)
                     | Self::GainsLife
                     | Self::GetsCounters(_)
                     | Self::LosesLife

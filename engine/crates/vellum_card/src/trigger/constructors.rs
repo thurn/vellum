@@ -39,6 +39,16 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTargetOfSpellOf(filter), subject)
     }
 
+    /// "Whenever [subject] becomes the target of an ability of a [source]"
+    /// ([`TriggerEvent::BecomesTargetOfAbilityOf`]). `source` is asked of the object whose
+    /// ability targeted, while it is still where the ability came from.
+    pub const fn becomes_target_of_ability_from(
+        subject: Subject,
+        source: &'static Filter,
+    ) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesTargetOfAbilityOf(source), subject)
+    }
+
     /// "At the beginning of [whose] main phase."
     pub const fn main_phase(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::MainPhase, Subject::A(Filter::Any)).whose(whose)

@@ -160,6 +160,7 @@ impl Ability {
             if let crate::TriggerEvent::AttacksWithOther(filter)
             | crate::TriggerEvent::ExploitsMatching(filter)
             | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
+            | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
             | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
             {
                 filter.walk(visit);

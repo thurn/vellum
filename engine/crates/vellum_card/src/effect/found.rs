@@ -32,6 +32,10 @@ pub enum Found {
     /// the battlefield tapped, then shuffle." Two cards have different names when they have none
     /// in common (see CR 201.2b). One card may be found, or none (see CR 701.23b).
     DifferentNamesOntoBattlefieldTapped,
+    /// [`Found::DifferentNamesOntoBattlefieldTapped`] for cards that enter untapped:
+    /// "Search your library for up to [count] [filter] cards with different names, put them
+    /// onto the battlefield, then shuffle." Deathbellow War Cry.
+    DifferentNamesOntoBattlefield,
     /// "Search your library for up to [count] [filter] cards that each have different names,
     /// reveal them, put them into your hand, then shuffle", as Tiamat does. Names are compared
     /// as [`Found::DifferentNamesOntoBattlefieldTapped`] compares them (see CR 201.2b), and the
@@ -182,6 +186,7 @@ impl Found {
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentShuffle { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::DifferentNamesOntoBattlefield
                 | Found::Split {
                     first: PutTo::Battlefield { .. },
                     ..

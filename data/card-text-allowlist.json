@@ -8259,5 +8259,27 @@
       "thi"
     ],
     "extra": []
+  },
+  "Agonizing Remorse": {
+    "reason": "wording",
+    "note": "The renderer says the one choice as cards in the player's hand and graveyard, and names the player again. You choose one card from the hand's nonland cards and the whole graveyard, then exile it.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Allure of the Unknown": {
+    "reason": "wording",
+    "note": "The renderer names the chosen opponent as the one who chooses and casts, and says the rest as the revealed cards other than the exiled one. Returning cards to hand is said as returning them to their owner's hand, who is you. The steps and their order are the Oracle text's.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "chosen",
+      "exiled",
+      "other",
+      "owner",
+      "revealed"
+    ]
   }
 }

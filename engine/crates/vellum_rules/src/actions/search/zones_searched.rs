@@ -105,6 +105,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
+        | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis
@@ -159,6 +160,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::DifferentNamesOpponentShuffle { .. } => {}
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
+        | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis

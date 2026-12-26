@@ -24,3 +24,32 @@ pub static CARD: CardDef = Printed::LabyrinthOfSkophos
             .effect(&Effect::Keyword(&KeywordEffect::RemoveFromCombat(target()))),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Labyrinth of Skophos removes an attacker from combat")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::LabyrinthOfSkophos,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.passes(),
+                    THEM.attacks_with(Prop::Vanilla),
+                    ME.activates(Card::LabyrinthOfSkophos, 1),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    ME.life(20),
+                ]),
+        ];
+}

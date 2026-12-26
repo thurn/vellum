@@ -4,11 +4,11 @@
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
 use vellum_kernel::Number as _;
-use vellum_kernel::filter::Evaluate as _;
-use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, TargetedTrigger};
+use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger};
 
 use super::entered::{self, entered_amount};
 use super::subject::MatchSubject;
+use super::targeted::{self, Targeting};
 use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
     tapping,
@@ -21,7 +21,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
 use crate::state::TriggeredAbility;
 use crate::state::{
-    AbilityRef, ObjectRef, RuleKind, StackEntry, StackItem, State, TriggerInfo, Zone,
+    AbilityRef, ObjectRef, RuleKind, State, TriggerInfo, Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -473,69 +473,18 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Targeted(kind) = classified else {
                 return Ok(None);
             };
-            if let Some(slot) = this
-                && crate::continuous::rule_change::ward_never_triggers(s, t, slot)
-                && super::ability(t, of).ward_cost().is_some()
-            {
-                return Ok(None);
-            }
-            // See CR 109.2: "If a spell or ability uses a description of an object that
-            // includes a card type or subtype, but doesn't refer to a specific zone or include
-            // the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that
-            // card type or subtype on the battlefield." A targeted card in another zone, such
-            // as a graveyard, is not a permanent on the battlefield. A spell is only what a
-            // trigger that says "spell" names.
-            let named = match s.object(object.slot).zone() {
-                Zone::Battlefield => true,
-                Zone::Stack => trigger.subject.names_spells(),
-                Zone::Library
-                | Zone::Hand
-                | Zone::Graveyard
-                | Zone::Exile
-                | Zone::Command
-                | Zone::Nowhere
-                | Zone::Merged
-                | Zone::Outside => false,
+            let aimed = Targeting {
+                s,
+                t,
+                trigger,
+                this,
+                you,
+                object,
+                controller,
+                spell,
+                place,
             };
-            if !named || !whose(controller) || !subject.matches(object, words) {
-                return Ok(None);
-            }
-            let zero = L::Count::ZERO;
-            match (kind, spell) {
-                (TargetedTrigger::BecomesTarget, _) => Some(info(Some(object), controller, zero)),
-                (
-                    TargetedTrigger::BecomesTargetOfSpell
-                    | TargetedTrigger::BecomesTargetOfSpellPermanent
-                    | TargetedTrigger::BecomesTargetOfSpellOf(_),
-                    None,
-                )
-                | (TargetedTrigger::BecomesTargetOfBackupAbility, Some(_)) => None,
-                (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
-                    Some(info(Some(object), controller, zero))
-                }
-                (TargetedTrigger::BecomesTargetOfSpellOf(filter), Some(spell))
-                    if !filter.matches(s, t, spell.slot, you, &words()) =>
-                {
-                    None
-                }
-                (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
-                (TargetedTrigger::BecomesTargetOfBackupAbility, None)
-                    if !is_backup(s, t, place) =>
-                {
-                    None
-                }
-                // An ability is no object: the trigger records its place on the stack.
-                (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
-                    Some(info(None, controller, zero).with_stack_entry(place.into()))
-                }
-                // It records the ability's source too, by which one that has been countered is
-                // still copied ([`State::departed_ability`]).
-                (TargetedTrigger::BecomesTargetOfBackupAbility, None) => {
-                    let place: usize = place.into();
-                    let source = (s.stack().get(place)).and_then(StackEntry::source);
-                    Some(info(source, controller, zero).with_stack_entry(place))
-                }
-            }
+            targeted::targeted(&aimed, kind, of, &subject, &whose, &words)
         }
         MatchedEvent::Mutated { object, controller } => {
             let ClassifiedTrigger::Mutated = classified else {
@@ -822,17 +771,6 @@ pub(super) fn fires<L: Layout>(
             (whose(to) && is_for(&losing, from, you) && about)
                 .then(|| info(Some(object), to, L::Count::ZERO))
         }
-    })
-}
-
-/// Whether the stack entry at `place` is a backup ability ([`vellum_card::Ability::as_backup`]).
-#[cold]
-#[inline(never)]
-fn is_backup<L: Layout>(s: &State<L>, t: &GameTable, place: L::Index) -> bool {
-    let place: usize = place.into();
-    (s.stack().get(place)).is_some_and(|entry| {
-        matches!(entry.item, StackItem::Triggered { ref of, .. }
-            if super::ability(t, of).as_backup().is_some())
     })
 }
 

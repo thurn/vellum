@@ -210,7 +210,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         damage @ Event::DealsDamage { .. } => damage_event(damage),
         // Any ability or spell, not only a backup ability.
-        Event::BecomesTargetOfBackupAbility => Event::BecomesTargetOfSpellOrAbility,
+        Event::BecomesTargetOfBackupAbility
+        // Any ability or spell, whatever its source.
+        | Event::BecomesTargetOfAbilityOf(_) => Event::BecomesTargetOfSpellOrAbility,
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility
         // Any spell, whatever its kind.
