@@ -21,6 +21,43 @@ pub(super) fn option_index<L: Layout>(
         .find(|&c| d.candidates.option(c).is_some_and(&mut pick))
 }
 
+/// Order in which [`cast_option`] breaks ties between casts of the same card, face and costs
+/// from different zones, so the choice does not depend on slot numbering. Hand comes first,
+/// since a player who holds a copy casts it before spending a graveyard or exile permission.
+fn cast_zone_rank(zone: Zone) -> u8 {
+    match zone {
+        Zone::Hand => 0,
+        Zone::Exile => 1,
+        Zone::Graveyard => 2,
+        Zone::Library => 3,
+        Zone::Command => 4,
+        Zone::Battlefield => 5,
+        Zone::Stack => 6,
+        Zone::Outside => 7,
+        Zone::Merged => 8,
+        Zone::Nowhere => 9,
+    }
+}
+
+/// The option of `d` that casts a matching card, preferring zones in [`cast_zone_rank`] order
+/// instead of the slot-ordered position in `d.candidates`.
+fn cast_option<L: Layout>(
+    s: &State<L>,
+    d: &Decision<L>,
+    mut accepts: impl FnMut(Opt<L>) -> bool,
+) -> Option<Choice> {
+    (0..d.len() as u16)
+        .map(Choice)
+        .filter_map(|c| {
+            let option @ Opt::Cast { slot, .. } = d.candidates.option(c)? else {
+                return None;
+            };
+            accepts(option).then_some((cast_zone_rank(s.object(slot).zone()), c))
+        })
+        .min_by_key(|&(rank, _)| rank)
+        .map(|(_, c)| c)
+}
+
 /// The choice that answers `d` as `action` would in a scenario, if `d` offers it, for an
 /// action that answers one decision: playing a land, casting, activating, turning face up,
 /// taking the companion action or an answer. Whose decision it is and of what kind is the
@@ -34,6 +71,7 @@ pub fn answer<L: Layout>(
 ) -> Option<Choice> {
     match *action {
         Action::Answer { pick, .. } => pick_in(t, s, d, pick),
+        Action::Cast { .. } => cast_option(s, d, |o| takes(t, s, action, o)),
         _ => option_index(d, |o| takes(t, s, action, o)),
     }
 }
@@ -54,7 +92,7 @@ pub(super) fn cast_from<L: Layout>(
 
 /// Whether `o` is the priority option `action` takes: playing, casting, activating or turning
 /// face up its card.
-pub(super) fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> bool {
+fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> bool {
     let name = |slot| s.name(t, slot);
     match *action {
         Action::PlayLand { card, .. } => matches!(o, Opt::PlayLand(slot) if name(slot) == card),
@@ -214,7 +252,7 @@ fn pick_among<L: Layout>(
         }
         Pick::Door { card, door } => return option_index(d, |o| is_door(t, s, o, card, door)),
         Pick::Cast { card, face, costs } => {
-            return option_index(d, |o| {
+            return cast_option(s, d, |o| {
                 matches!(o, Opt::Cast { slot, face: f, costs: m }
                 if s.name(t, slot) == card && f == face && m == costs)
             });

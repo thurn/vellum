@@ -18,7 +18,7 @@ mod trace_position;
 use crate::setup::{Slots, setup_shared, with_layout};
 use crate::{Action, AutomaticTake, Failure, Forced, Pick, Position, Scenario};
 pub use answer::{answer, describe};
-use answer::{option_index, pick_in, takes, taking};
+use answer::{option_index, pick_in, taking};
 pub use layouts::{LayoutComparison, plays_alike_in_both_layouts, plays_alike_with_batches};
 pub use live::Live;
 pub(crate) use snapshot::oracle_outcome;
@@ -628,7 +628,7 @@ impl<L: Layout> Runner<L> {
             | Action::PlotTop { player, .. }
             | Action::Companion { player }) => {
                 let what = taking(&action);
-                self.priority_option(player, &what, |r, o| takes(&r.t, &r.s, &action, o))?;
+                self.priority_option(player, &what, &action)?;
             }
             Action::Resolve => {
                 // Waiting triggers go on the stack first.
@@ -709,16 +709,11 @@ impl<L: Layout> Runner<L> {
         Ok(())
     }
 
-    /// Answers `player`'s priority decision with the first option `wanted` accepts, or fails
-    /// saying that `what` is not offered.
-    fn priority_option(
-        &mut self,
-        player: Seat,
-        what: &str,
-        wanted: impl Fn(&Self, Opt<L>) -> bool,
-    ) -> Result<(), String> {
+    /// Answers `player`'s priority decision as `action` asks, or fails saying that `what` is not
+    /// offered.
+    fn priority_option(&mut self, player: Seat, what: &str, action: &Action) -> Result<(), String> {
         let d = self.expect(player, DecisionKind::Priority)?;
-        let c = option_index(&d, |o| wanted(self, o))
+        let c = answer(&self.t, &self.s, &d, action)
             .ok_or_else(|| format!("{what} is not offered: {}", self.describe(&d)))?;
         let activates_mana = match d.candidates.option(c) {
             Some(Opt::Mana { .. }) => true,
