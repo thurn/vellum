@@ -15,6 +15,7 @@ was not found and fixed in the same session. Newest first.
   leaves Nahiri's Sacrifice no creature to give it an X" in
   `engine/crates/vellum_cards/src/library/paying_life.rs`. No lint can find the
   class, because a list of permanents doesn't say that it is for a sacrifice.
+
 - The card check accepted a definition that returned a creature to its owner's
   hand and then asked `Condition::Is(those(), Filter::Tapped)`, which is always
   false because a card in a hand is never tapped (CR 400.7). The check knew what
@@ -9210,12 +9211,12 @@ was not found and fixed in the same session. Newest first.
   indestructible-target scenario. A hand-written card can still make the
   mistake, because `those()` is right for "destroyed this way".
 
-- When an effect changed the targets of a spell with several targets, a permanent
-  that one target already was triggered "becomes the target" again if another
-  target was changed to it, so ward asked for its cost twice. CR 603.2e says that
-  such an ability does not trigger if the state already exists. `instruction` in
-  `engine/crates/vellum_rules/src/stack/retarget.rs` now leaves out what the
-  spell or ability targeted before the change. Guard:
+- When an effect changed the targets of a spell with several targets, a
+  permanent that one target already was triggered "becomes the target" again if
+  another target was changed to it, so ward asked for its cost twice. CR 603.2e
+  says that such an ability does not trigger if the state already exists.
+  `instruction` in `engine/crates/vellum_rules/src/stack/retarget.rs` now leaves
+  out what the spell or ability targeted before the change. Guard:
   `a_change_of_targets_does_not_trigger_it_for_a_player_who_was_a_target_already`
   in `engine/crates/vellum_rules_tests/tests/all/you_targeted.rs`. No lint can
   find the class, because the event is raised correctly and only the rule says
