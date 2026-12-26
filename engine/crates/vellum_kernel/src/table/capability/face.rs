@@ -420,8 +420,13 @@ impl Capability {
             found |= body_capabilities(a.body());
             if let Some(modal) = a.modes() {
                 found |= Capability::ModalSpells.bit();
-                if modal.has_mode_costs() {
+                if modal.has_mode_costs() || a.escalation_part().is_some() {
                     found |= Capability::CostedModes.bit();
+                }
+                if a.escalation_part()
+                    .is_some_and(CostPart::requires_permanent)
+                {
+                    found |= Capability::UsesPermanentToCast.bit();
                 }
                 if let Some(shared) = modal.shared {
                     found |= body_capabilities(Behavior::Data(shared));

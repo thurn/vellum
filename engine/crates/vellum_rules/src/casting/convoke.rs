@@ -168,7 +168,7 @@ fn tappers<L: Layout>(
     index: u8,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>) {
     if index == CONVOKE_PART {
-        let kept = super::reduced::tapped(s, t);
+        let kept = super::reduced::tapped(s, t) | super::parts::escalate::reserved(s, t);
         return (objects(s, c.player, index) & !kept, kept);
     }
     let (action, chosen) = super::parts::part_being_paid(t, entry, c);
@@ -268,6 +268,7 @@ pub(super) fn entry_pays<L: Layout>(
     };
     let funds = Funds::of(s, t, c.player)?;
     let paying = mana::Paying::of_cast(s, t, entry, c);
+    let kept = kept | super::parts::escalate::reserved(s, t);
     Ok(convoke_pays(
         s, t, &funds, c.player, index, cost, paying, kept,
     ))
@@ -387,7 +388,8 @@ pub(super) fn options<L: Layout>(
     let kinds = |o: L::Slot| kinds(s, index, o);
     let supply = match &funds {
         // Mana that pays more symbols than creatures do can't be counted with them.
-        Some(_) if left_to_pay.differs() => None,
+        // Nor can mana of a permanent that another part of the cost taps.
+        Some(_) if left_to_pay.differs() || !spent.is_empty() => None,
         Some(funds) => funds.with_free_substitutes(t, &paying, able, kinds),
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
     };

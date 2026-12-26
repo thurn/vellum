@@ -96,15 +96,21 @@ impl<L: Layout> PermanentCost<L> {
         else {
             return None;
         };
-        Self::of(
-            t,
-            entry.controller(),
-            entry.spell()?.slot,
-            t.def(card).face(face),
-            costs,
-            choice,
-        )
-        .map(|other| other.with_x(entry))
+        let face = t.def(card).face(face);
+        let (player, slot) = (entry.controller(), entry.spell()?.slot);
+        Self::of(t, player, slot, face, costs, choice)
+            .or_else(|| {
+                // A spell on the stack may owe objects for its modes too.
+                shares_escalate(t, face, costs).then_some(Self {
+                    player,
+                    slot,
+                    face,
+                    costs,
+                    chosen: None,
+                    discard: 0,
+                })
+            })
+            .map(|other| other.with_x(entry))
     }
 
     /// A probe of a different X reuses the payment's other parts.
@@ -217,7 +223,10 @@ impl<L: Layout> PermanentCost<L> {
     ) -> Result<Plans<L>, Full> {
         // A mana ability may remove counters that this cost takes, so a plan that sacrifices
         // nothing is checked too.
-        if self.takes_counters(t) || takes_from_hand(t, self.face, self.costs) {
+        if self.takes_counters(t)
+            || takes_from_hand(t, self.face, self.costs)
+            || (t.can(Capability::HandMana) && shares_escalate(t, self.face, self.costs))
+        {
             self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
         } else {
             self.plans_checking::<false>(s, t, sink, cost, exclude, greedy, paying)
@@ -275,6 +284,17 @@ impl<L: Layout> PermanentCost<L> {
             && (self.face.cost_parts(self.costs, t.keyed_grants()))
                 .any(CostPart::removes_counters_among)
     }
+}
+
+/// Whether escalate paid with objects ([`parts::escalate`]) may take a permanent or a card that a
+/// mana ability takes too, so that what the mana leaves must be checked.
+#[inline]
+fn shares_escalate(t: &GameTable, face: &Face, costs: Castings) -> bool {
+    parts::escalate::part_of(t, face, costs).is_some_and(|part| {
+        part.requires_permanent()
+            || (t.can_either(Capability::CardOutlet, Capability::HandMana)
+                && part.takes_from(Zone::Hand))
+    })
 }
 
 /// Whether casting `face` with `costs` discards or exiles chosen cards from the hand in a
@@ -354,6 +374,7 @@ fn payable_with<L: Layout>(
     choice: Option<u8>,
     life: u16,
 ) -> Result<bool, Full> {
+    // No mode is chosen yet, so nothing is owed for escalate.
     let Some(other) = PermanentCost::of(t, player, slot, face, costs, choice) else {
         return parts::spell_payable(s, t, player, slot, face, costs);
     };

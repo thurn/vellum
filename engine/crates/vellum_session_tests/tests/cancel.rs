@@ -484,3 +484,72 @@ fn a_freerunning_cast_taken_back_at_its_x_pays_nothing() {
     assert!(restored.stack.is_empty());
     assert!((deciding(&restored).unwrap().candidates.iter()).any(freerunning));
 }
+
+const ESCALATE_SETUP: vellum_scenario::Scenario =
+    vellum_scenario::Scenario::new("escalate paid by discarding")
+        .at(
+            1,
+            vellum_scenario::P0,
+            vellum_engine::TurnStep::PrecombatMain,
+        )
+        .hand(
+            vellum_scenario::P0,
+            &[
+                vellum_cards::names::COLLECTIVE_BRUTALITY,
+                vellum_cards::names::ISLAND,
+                vellum_cards::names::FOREST,
+                vellum_cards::names::PLAINS,
+            ],
+        )
+        .battlefield(
+            vellum_scenario::P0,
+            &[vellum_cards::names::SWAMP, vellum_cards::names::SWAMP],
+        )
+        .battlefield(vellum_scenario::P1, &[vellum_cards::names::GRIZZLY_BEARS])
+        .library(vellum_scenario::P0, &[vellum_cards::names::ISLAND; 6])
+        .library(vellum_scenario::P1, &[vellum_cards::names::ISLAND; 6]);
+
+/// The cards for escalate are asked for after the mana, and taking the spell back there returns
+/// the mana, the modes and the card already picked.
+#[test]
+fn a_spell_taken_back_as_it_discards_for_escalate_discards_nothing() {
+    use vellum_search::Budget;
+    use vellum_session::Prepared;
+
+    let (table, state) = vellum_scenario::position(&CARDS, &ESCALATE_SETUP).unwrap();
+    let random = vellum_search::agent("random").unwrap();
+    let mut game = Game::prepared(
+        Prepared {
+            rolls: Vec::new(),
+            agents: Prepared::across(Seat::P0, (random.new)(&table, 1, Budget::DEFAULT)),
+            stand_in: (random.new)(&table, 2, Budget::DEFAULT),
+            scripted: false,
+            hand_over: None,
+            table,
+            state,
+            human: Seat::P0,
+            stops: StopsSetting::EXACT,
+        },
+        SESSION,
+    );
+    let before = to_human(&mut game);
+    let state = *game.state();
+    let mut view = answer(&mut game, &before, {
+        (deciding(&before).unwrap().candidates.iter())
+            .position(|c| matches!(c.option, Candidate::Cast { .. }))
+            .unwrap()
+    });
+    // The last answer to the mode question is a mode, and the first is to stop once one is chosen.
+    while !deciding(&view).unwrap().prompt.is(Purpose::Discard) {
+        let modes = deciding(&view).unwrap().prompt.is(Purpose::Modes);
+        let last = deciding(&view).unwrap().candidates.len() - 1;
+        view = answer(&mut game, &view, if modes { last } else { 0 });
+    }
+    let picked = answer(&mut game, &view, 0);
+    let asked = deciding(&picked).unwrap();
+    assert!(asked.prompt.is(Purpose::Discard), "a second card is owed");
+    assert!(asked.cancellable);
+    let restored = game.cancel().unwrap();
+    assert_eq!(*game.state(), state);
+    assert_eq!(restored.objects, before.objects);
+}

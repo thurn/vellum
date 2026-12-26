@@ -408,7 +408,8 @@ macro_rules! with_first_capabilities {
                 /// battlefield, so the zones off the battlefield are read for such abilities.
                 OffBattlefieldSelfStatic = 93,
                 /// A spell's modes each have a cost of their own to choose, so casting adds the costs of
-                /// the chosen modes to the total cost.
+                /// the chosen modes to the total cost. Or each mode beyond the first has an
+                /// escalate cost, of mana or of objects.
                 CostedModes = 94,
                 /// A cast restriction compares the spell's mana value with a limit, so the casting
                 /// options check that limit for each proposed X.

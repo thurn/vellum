@@ -407,6 +407,9 @@ impl Ability {
             effect.walk(visit);
         }
         if let Some(modal) = self.modes() {
+            if let Some(part) = self.escalation_part() {
+                part.walk(visit);
+            }
             if let Some(extra) = modal.extra {
                 extra.condition.walk(visit);
             }

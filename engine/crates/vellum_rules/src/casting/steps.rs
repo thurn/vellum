@@ -635,7 +635,7 @@ pub(super) fn after_mana<L: Layout>(
     c: Casting<L>,
 ) -> Result<(), Full> {
     match c.kind {
-        CastKind::Spell(_) => parts::pay(s, t, sink, c, 0),
+        CastKind::Spell(_) => parts::escalate::pay_spell(s, t, sink, c),
         CastKind::Activation if parts::mana_before_parts(s, t) => parts::pay(s, t, sink, c, 0),
         CastKind::Activation => {
             parts::pay_removing_source(s, t, sink)?;

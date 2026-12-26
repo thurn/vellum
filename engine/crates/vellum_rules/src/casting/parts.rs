@@ -54,6 +54,7 @@ use decision::{after_delve, next_substitute, pay_with};
 mod crew;
 mod different_names;
 mod eligibility;
+pub(crate) mod escalate;
 mod exact_total;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
@@ -151,6 +152,9 @@ fn part_listed<L: Layout>(
     }
     if index == waterbend::PART {
         return Some(&waterbend::WATERBEND);
+    }
+    if escalate::is(index) {
+        return escalate::listed(t, entry);
     }
     let index = usize::from(index);
     let StackItem::Spell {
@@ -270,7 +274,24 @@ fn step_count(count: u64) -> Result<u8, Full> {
 
 /// Whether `player` has the objects to pay every part of the cost of casting `face` of the
 /// card in `slot` with the options `costs`.
+#[inline]
 pub(super) fn spell_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> Result<bool, Full> {
+    if t.can(Capability::CostedModes) && !escalate::payable(s, t, player, slot, face, costs)? {
+        return Ok(false);
+    }
+    other_parts_payable(s, t, player, slot, face, costs)
+}
+
+/// [`spell_payable`] for every part but escalate's ([`escalate`]).
+#[inline]
+fn other_parts_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -309,7 +330,7 @@ fn spell_parts_payable<L: Layout>(
         };
         return Ok(
             super::x_from_cost::spell_part_payable(s, t, player, slot, face)
-                && spell_payable(s, t, player, slot, &bare, costs)?,
+                && other_parts_payable(s, t, player, slot, &bare, costs)?,
         );
     }
     if moving::has_moving_parts(t, face, costs) {

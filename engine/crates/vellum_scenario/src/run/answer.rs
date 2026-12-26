@@ -385,7 +385,8 @@ pub fn describe<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>) -> Stri
 
 /// The mode's symbols let an oracle pre-float the right colors before choosing the mode.
 /// Each mode of a spell with escalate costs what escalate says, but for the first one chosen (see
-/// CR 702.120a).
+/// CR 702.120a), and no mana where escalate asks for cards or creatures. An oracle that is told of
+/// costs asks for another mode where this engine has none left that the caster can pay for.
 fn mode_costs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -397,8 +398,11 @@ fn mode_costs<L: Layout>(
         .filter(|&purpose| purpose == Purpose::Modes)
         .and_then(|_| s.stack().last())
         .and_then(|entry| entry.ability_in(t))
-        .and_then(vellum_engine::card::Ability::modes)
-        .filter(|modal| modal.has_mode_costs())
+        .and_then(|ability| {
+            let modal = ability.modes()?;
+            let costed = modal.has_mode_costs() || ability.escalation_part().is_some();
+            costed.then_some(modal)
+        })
         .into_iter()
         .flat_map(move |modal| modal.modes.iter().map(move |mode| (modal, mode)))
         .map(move |(modal, mode)| {

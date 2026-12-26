@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks whether the engine supports a card definition's modes.
 
-use vellum_card::{Ability, AbilityKind};
+use vellum_card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Measure, Zone};
 
 use super::Unpayable;
 
@@ -44,6 +44,36 @@ fn modal_kind_supported(
         | AbilityKind::Replacement
         | AbilityKind::ManaChange => false,
     }
+}
+
+/// Whether the casting steps can pay the part of an escalate cost that is not mana, if `ability`
+/// has one: cards discarded from the hand or permanents tapped, one for each mode beyond the
+/// first, of a spell that announces no X.
+fn escalation_supported(face: &vellum_card::Face, ability: &Ability) -> bool {
+    let Some(part) = ability.escalation_part() else {
+        return true;
+    };
+    ability.kind() == AbilityKind::Spell
+        && face.cost.x == 0
+        && face.casting.iter().all(|option| option.cost().x == 0)
+        && matches!(
+            part,
+            CostPart::Chosen(
+                CostAction::Discard,
+                Chosen {
+                    zone: Zone::Hand,
+                    measure: Measure::Count(1),
+                    ..
+                },
+            ) | CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1),
+                    ..
+                },
+            )
+        )
 }
 
 /// The most targets a choice of `modal`'s modes within its budget of pawprints can have, where
@@ -105,6 +135,7 @@ pub(super) fn check_modes(
             && (modal.spree || modal.has_mode_costs() || face.cost.x != 0))
         || (modal.any_number_if_kicked() && face.cost.x != 0)
         || !modal_kind_supported(face, ability, modal)
+        || !escalation_supported(face, ability)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())
         || (!modal.spree && !(1..=ModePicks::MAX_PICKS).contains(&modal.choose.max))

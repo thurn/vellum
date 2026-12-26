@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With a spell whose escalate cost taps creatures already cast and still on top
+  of the stack, a second spell with convoke could not be cast with the last
+  untapped creature. The creatures kept from convoke for escalate were found
+  from the modes that the top spell of the stack remembers, and a spell
+  remembers them until it leaves the stack. Two alike tokens in one token stack
+  were also kept whole where escalate needed one, and a spell that only convoke
+  could pay for was not offered at all. Only the payment of the spell being cast
+  now keeps creatures, and it counts tokens. Guard: the tests of
+  `vellum_rules_tests`' `escalate` module. No type tells a spell being cast from
+  one that has been cast, so nothing stops the class.
+
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
   trigger's source filter checked card type and controller only, and Oracle's
