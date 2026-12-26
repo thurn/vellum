@@ -4430,5 +4430,10 @@
     "label": "A landing that waited for a landing tree while staging moved no longer checks out its outdated replay there. It takes the tree at the new tip, and its next pass writes only the ticket's own files.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Edits to the client tools that a frame count never loads, such as the phone, packaging and swap tools, no longer make the next frame count run again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
