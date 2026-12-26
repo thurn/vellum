@@ -264,7 +264,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             state.inspected_now(self.frame, (view, self.faces), self.prompt, self.decision)
         });
         if let Some(inspected) = &mut inspected
-            && inspected.permission_tip.is_none()
+            && (inspected.permission_tip).is_none_or(|tip| tip.back_face().is_some())
         {
             inspected.controls = gather_controls(
                 (&mut state.controls, &mut state.buttons),
@@ -279,7 +279,8 @@ impl StateUpdate<Inspector> for Draw<'_> {
             return (false, [None, None]);
         }
         if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip.is_some()) {
-            let back = permission::show(self.layer, self.profile, inspected, self.view, self.words);
+            let at = (inspected, &state.controls[..]);
+            let back = permission::show(self.layer, self.profile, at, self.view, self.words);
             return (true, [back, None]);
         }
         if let Some((inspected, mut inputs)) =

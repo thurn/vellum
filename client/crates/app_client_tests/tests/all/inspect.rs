@@ -37,13 +37,18 @@ pub(super) fn table() -> ViewBuilder {
 
 /// A page that plays `view` from the viewer's seat, with the card records of its cards.
 pub(super) fn page(view: &ViewBuilder) -> Page {
+    page_sized(view, WINDOW)
+}
+
+/// [`page`] in a window of `size`.
+pub(super) fn page_sized(view: &ViewBuilder, size: Size) -> Page {
     let mut messages = vec![FixtureMessage::game_update(&view.update())];
     messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
     let mut page = Page::new(
         crate::test_data::data(),
         Recording(messages).into(),
         Side::YOU,
-        WINDOW,
+        size,
     )
     .expect("the view can be read");
     page.still();
