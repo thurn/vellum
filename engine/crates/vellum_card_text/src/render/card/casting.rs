@@ -504,7 +504,13 @@ fn from_graveyard_line(
     enters_with: Option<CounterKind>,
 ) -> String {
     let mut line = "You may cast this card from your graveyard".to_owned();
-    if !parts.is_empty() {
+    if let [CostPart::ManaForOthersInGraveyard(filter)] = parts {
+        let payment = ctx.graveyard_payment(**filter);
+        line = format!(
+            "You may cast {} from your graveyard if you {payment}",
+            ctx.this
+        );
+    } else if !parts.is_empty() {
         let costs = list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and");
         line = format!("{line} by {costs} in addition to paying its other costs");
     }

@@ -184,6 +184,35 @@ pub(in crate::casting) fn cards<L: Layout>(
     cards.filter(|slot| s.card_behind(slot).is_some())
 }
 
+/// Count the other matching cards as the cost is determined (see [CR 601.2f]). The spell
+/// has already moved to the stack (see [CR 601.2a]): "a player first moves that card (or
+/// that copy of a card) from where it is to the stack." During a preview [`cards`] excludes
+/// the same object and keeps all other copies.
+///
+/// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> u64 {
+    use crate::filter::Evaluate as _;
+    let mut more = 0;
+    for part in face.cost_parts(costs, t.keyed_grants()) {
+        if let CostPart::ManaForOthersInGraveyard(filter) = part {
+            let matching = cards(s, player, spell)
+                .filter(|slot| filter.matches(s, t, slot, player, &s.words_of(spell)));
+            more += u64::from(matching.count());
+        }
+    }
+    more
+}
+
 /// Whether some of `values` can be given to each of `needs` so that they reach it, each value to
 /// one of them, and to the first only where the value says it may be. Keeps what each need still
 /// lacks after each value, every way it could be given: at most the product of the needs, each

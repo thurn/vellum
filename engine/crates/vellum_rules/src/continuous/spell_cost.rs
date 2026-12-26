@@ -188,7 +188,8 @@ impl<L: Layout> SpellCosts<L> {
                     && !change.counts_targets()
                     && !matches!(
                         change,
-                        SpellCost::LessBy(_)
+                        SpellCost::LessForKind(..)
+                            | SpellCost::LessBy(_)
                             | SpellCost::NextLessBy(_)
                             | SpellCost::MoreBy(_)
                             | SpellCost::LessManaForEach(_)
@@ -304,7 +305,7 @@ impl<L: Layout> SpellCosts<L> {
             } else {
                 accepts_spelled(spells, face, spelled, x)
             };
-            if applies {
+            if applies && changes::for_cast(change, t, face, costs) {
                 let by = match change {
                     SpellCost::LessBy(_)
                     | SpellCost::NextLessBy(_)
@@ -320,6 +321,7 @@ impl<L: Layout> SpellCosts<L> {
                     }
                     SpellCost::More(_)
                     | SpellCost::Less(_)
+                    | SpellCost::LessForKind(..)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
                     | SpellCost::LessColoredMana(_)
@@ -338,6 +340,7 @@ impl<L: Layout> SpellCosts<L> {
 const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
     match change {
         SpellCost::Less(_)
+        | SpellCost::LessForKind(..)
         | SpellCost::LessBy(_)
         | SpellCost::NextLessBy(_)
         | SpellCost::LessMana(_)
@@ -574,6 +577,7 @@ fn count_of<L: Layout>(
         }
         SpellCost::More(_)
         | SpellCost::Less(_)
+        | SpellCost::LessForKind(..)
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
@@ -685,13 +689,14 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     }
     let mut matching = Rules::NONE;
     for id in rules.iter() {
-        let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
+        let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if reads_chosen(t, spells)
-            || spells.reads_spell_targets()
-            || accepts_spelled(spells, face, spelled, x)
-                && cast_from_its_zone(s, t, player, spell, spells)
+        if changes::for_cast(change, t, face, costs)
+            && (reads_chosen(t, spells)
+                || spells.reads_spell_targets()
+                || accepts_spelled(spells, face, spelled, x)
+                    && cast_from_its_zone(s, t, player, spell, spells))
         {
             matching = matching.with(id);
         }
@@ -700,7 +705,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         return Ok(changes.apply(cost));
     }
     if t.can(Capability::GrantsRule) {
-        granted::apply(s, t, player, spell, face, spelled, x, &mut changes);
+        granted::apply(s, t, player, spell, face, costs, spelled, x, &mut changes);
     }
     let merges = t.can(Capability::Merges);
     let lost = s.any_abilities_lost();

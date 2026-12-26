@@ -435,9 +435,12 @@ fn payable_on_stack<L: Layout>(
     let mut payability = Payability::of(s, t, entry);
     let x = entry.x.to_u64();
     let base = base_spell_cost(
+        s,
+        t,
+        c.player,
+        object.slot,
         face,
         costs,
-        t.keyed_grants(),
         x,
         s.cost_increase(object),
         c.free(),

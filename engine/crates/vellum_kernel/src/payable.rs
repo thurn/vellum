@@ -233,6 +233,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
         | CostPart::Chosen(CostAction::Process, _)
+        | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps.
         | CostPart::Chosen(
@@ -522,6 +523,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)

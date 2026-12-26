@@ -83,10 +83,13 @@ pub(super) fn announces_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free:
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub(super) fn base_spell_cost(
+pub(super) fn base_spell_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
     face: &Face,
     costs: Castings,
-    grants: &KeyedGrants,
     x: u64,
     increase: u64,
     free: bool,
@@ -94,7 +97,14 @@ pub(super) fn base_spell_cost(
     let cost = if costs.is_empty() {
         mana_cost(face, free).map_generic(u64::from)
     } else {
-        with_options(face, costs, grants, free, x)
+        with_options(face, costs, t.keyed_grants(), free, x)
+    };
+    let increase = if t.can(Capability::PricesByGraveyard) {
+        increase.saturating_add(super::parts::graveyard::mana(
+            s, t, player, spell, face, costs,
+        ))
+    } else {
+        increase
     };
     ManaCost {
         generic: cost
@@ -133,7 +143,7 @@ pub(super) fn spell_cost<L: Layout>(
 ) -> Result<PaymentCost<L>, Full> {
     let increase = increase.saturating_add(u64::try_from(raise).unwrap_or(0));
     let less = if raise < 0 { raise.unsigned_abs() } else { 0 };
-    let mut cost = base_spell_cost(face, costs, t.keyed_grants(), x, increase, free);
+    let mut cost = base_spell_cost(s, t, player, spell, face, costs, x, increase, free);
     if !face.additional_cost.is_empty() {
         cost = super::cost_choice::with_spell_choice(face, c, cost, x);
     }
@@ -478,10 +488,9 @@ fn changed_cost_in_hand<L: Layout>(
     (cost != printed).then_some(cost)
 }
 
-/// The mana that casting the card in `slot` with face `face` and the additional costs `costs`
-/// takes, by the rule changes in force ([CR 601.2f]), where that differs from its mana cost.
-/// Nothing is asked of the costs' own mana, so it is for options that ask for none, such as
-/// collecting evidence.
+/// Preview the mana for the chosen casting options ([CR 601.2f]). Keep X as a symbol
+/// until the player announces it. A graveyard cost counted in cards needs a total even
+/// when no other card matches.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[cold]
@@ -496,13 +505,25 @@ pub fn changed_cost_with<L: Layout>(
     slot: L::Slot,
     (face, costs): (FaceIx, Castings),
 ) -> Option<ManaCost<u64>> {
-    if t.rules_of(RuleKind::SpellCost).is_empty() {
+    if t.rules_of(RuleKind::SpellCost).is_empty() && !t.can(Capability::PricesByGraveyard) {
         return None;
     }
     let face = t.def(s.card_behind(slot)?).face(face);
-    let printed = face.cost.map_generic(u64::from);
-    let cost = rule_change::spell_cost(s, t, player, slot, face, costs, 0, printed).ok()?;
-    (cost != printed).then_some(cost)
+    let mut base = base_spell_cost(s, t, player, slot, face, costs, 0, 0, costs.is_free());
+    let alternative = costs
+        .paid(face, t.keyed_grants())
+        .find(|option| option.is_alternative());
+    let printed = alternative
+        .map_or(face.cost, vellum_card::CastingOption::cost)
+        .map_generic(u64::from);
+    base.x = printed.x;
+    let cost = rule_change::spell_cost(s, t, player, slot, face, costs, 0, base).ok()?;
+    (cost != printed
+        || (t.can(Capability::PricesByGraveyard)
+            && face
+                .cost_parts(costs, t.keyed_grants())
+                .any(|part| matches!(part, vellum_card::CostPart::ManaForOthersInGraveyard(_)))))
+    .then_some(cost)
 }
 
 /// The chosen-object cost the caster is paying and the words it reads through.

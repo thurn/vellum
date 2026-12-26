@@ -110,6 +110,12 @@ pub enum CostPart {
     ///
     /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
     GenericFor(&'static Amount),
+    /// Pay one generic mana for each other matching card in the caster's graveyard. This
+    /// belongs to the chosen spell cost ([CR 601.2f]): "plus all additional costs and cost
+    /// increases, and minus all cost reductions."
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    ManaForOthersInGraveyard(&'static Filter),
     /// One of these costs, as its payer chooses: "reveal an Elemental card from your hand or
     /// pay {3}". Wild Unraveling and Bogslither's Embrace let their caster blight or pay
     /// mana. Forage also uses a choice of costs
@@ -304,6 +310,7 @@ impl Cost {
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
+                | CostPart::ManaForOthersInGraveyard(_)
                 | CostPart::PayCounters(..)
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)
@@ -555,6 +562,7 @@ impl Cost {
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
+                | CostPart::ManaForOthersInGraveyard(_)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::ItsManaCost
                 | CostPart::Granter(_)
@@ -626,6 +634,7 @@ impl Cost {
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
@@ -662,6 +671,7 @@ impl Cost {
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
@@ -694,6 +704,7 @@ impl Cost {
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

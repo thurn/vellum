@@ -2,6 +2,7 @@
 //! or after "as an additional cost to cast this spell".
 
 mod blight;
+mod counted_mana;
 mod counters;
 mod exiles;
 
@@ -23,29 +24,6 @@ use crate::ids::Zone;
 use crate::{AbilityKind, CounterKind, Objects, Words};
 
 impl Ctx {
-    /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
-    /// where X is its power".
-    fn generic_for(&mut self, amount: Amount) -> String {
-        if let Amount::Count(objects) = amount {
-            format!("{{1}} for each {}", self.one_of_counted(*objects))
-        } else if let Amount::Times(n, Amount::Count(objects)) = amount {
-            format!("{{{n}}} for each {}", self.one_of_counted(**objects))
-        } else if let Amount::Plus(n, &Amount::Count(objects)) = amount {
-            let each = self.one_of_counted(*objects);
-            format!("{{{n}}} plus an additional {{1}} for each {each}")
-        } else if let Amount::Plus(n, &Amount::Party(Players::You)) = amount {
-            format!("{{{n}}} plus an additional {{1}} for each creature in your party")
-        } else if let Amount::Greatest(..) = amount
-            && !self.where_x
-        {
-            // Repulsive Mutation's "mana equal to the greatest power among creatures you
-            // control": the spell has an X of its own.
-            format!("mana equal to {}", self.amount(amount))
-        } else {
-            format!("{{X}}, where X is {}", self.amount(amount))
-        }
-    }
-
     /// "Eight cards from your graveyard", as the object of "exile".
     pub(super) fn exiled_cards(&mut self, chosen: Chosen) -> String {
         let kind = Kind::Card(Some(chosen.zone));
@@ -458,6 +436,7 @@ impl Ctx {
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
+            CostPart::ManaForOthersInGraveyard(&filter) => self.graveyard_payment(filter),
             CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
             // "Pay {E}{E}: Put an exalted counter on target creature you control."
             CostPart::PayCounters(kind, n) => format!("pay {}", counter_payment(kind, n)),

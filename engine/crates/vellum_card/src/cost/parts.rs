@@ -118,6 +118,7 @@ impl CostPart {
             | Self::LifeFor(_)
             | Self::LifeX
             | Self::GenericFor(_)
+            | Self::ManaForOthersInGraveyard(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)
@@ -147,6 +148,7 @@ impl CostPart {
             | Self::LifeFor(_)
             | Self::LifeX
             | Self::GenericFor(_)
+            | Self::ManaForOthersInGraveyard(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)
@@ -205,6 +207,7 @@ impl CostPart {
             | Self::LifeFor(_)
             | Self::LifeX
             | Self::GenericFor(_)
+            | Self::ManaForOthersInGraveyard(_)
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
@@ -739,6 +742,7 @@ impl CostPart {
             | Self::LifeFor(_)
             | Self::LifeX
             | Self::GenericFor(_)
+            | Self::ManaForOthersInGraveyard(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)

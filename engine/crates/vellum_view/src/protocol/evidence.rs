@@ -4,7 +4,7 @@
 //! See [CR 701.59a](https://yawgatog.com/resources/magic-rules/#R70159a), which
 //! `vellum_rules::casting::parts::totals` implements.
 
-use vellum_engine::card::{Ability, AbilityKind, Castings, CostPart, FaceIx};
+use vellum_engine::card::{Ability, AbilityKind, CostPart, FaceIx};
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _, Zone};
 use vellum_protocol::protocol::EvidenceView;
@@ -126,18 +126,4 @@ fn of_ability<L: Layout>(
         .face(obs.object(slot).face())
         .abilities;
     activation(abilities.get(usize::from(index))?)
-}
-
-/// What a cast of the card in `slot` that collects evidence costs, where a rule makes that differ
-/// from its mana cost: "This spell costs {2} less to cast if evidence was collected."
-pub(super) fn reduced<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-    (face, costs): (FaceIx, Castings),
-) -> Option<String> {
-    let cost = vellum_engine::changed_cost_with(obs.shown(), t, obs.viewer(), slot, (face, costs))?;
-    Some(vellum_card_text::mana_text(
-        cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
-    ))
 }

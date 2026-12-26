@@ -1987,5 +1987,27 @@
       "one alternative cost can be applied to any one spell as it's being ",
       "cast.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Risen Executioner",
+    "scenario": [
+      "Four mana cannot pay for Risen Executioner beside a creature card"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage lists Risen Executioner as playable from the graveyard with four ",
+      "mana when another creature card raises the cost to five. ",
+      "PlayerImpl.canPlay checks the adjusted cost with ManaCostImpl.canPay, ",
+      "which returns true without checking available mana. Casting the spell ",
+      "still requires all five mana."
+    ],
+    "cr": [
+      "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The ",
+      "player pays the total cost. First, they pay all costs that don't ",
+      "involve random elements or moving objects from the library to a public ",
+      "zone, in any order. Then they pay all remaining costs in any order. ",
+      "Partial payments are not allowed. Unpayable costs can't be paid.\""
+    ]
   }
 ]

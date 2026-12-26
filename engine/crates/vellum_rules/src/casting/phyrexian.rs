@@ -83,8 +83,18 @@ pub(super) fn symbols<L: Layout>(
 ) -> u8 {
     let face = t.def(entry.card()).face(entry.face());
     let (symbols, color) = match (entry.item, entry.ability()) {
-        (StackItem::Spell { costs, .. }, _) => {
-            let cost = base_spell_cost(face, costs, t.keyed_grants(), 0, 0, free);
+        (StackItem::Spell { object, costs, .. }, _) => {
+            let cost = base_spell_cost(
+                s,
+                t,
+                entry.controller(),
+                object.slot,
+                face,
+                costs,
+                0,
+                0,
+                free,
+            );
             (cost.phyrexian(), cost.phyrexian_color())
         }
         (_, Some(ability)) => {

@@ -183,7 +183,7 @@ impl Ctx {
 }
 
 /// The name of the cost of `kind`: "its [name] cost".
-const fn cost_name(kind: CastingKind) -> &'static str {
+pub(super) const fn cost_name(kind: CastingKind) -> &'static str {
     match kind {
         CastingKind::Kicker | CastingKind::SecondKicker => "kicker",
         CastingKind::Offspring => "offspring",

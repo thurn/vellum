@@ -3,8 +3,9 @@
 //!
 //! Implements: CR 118.7b, CR 118.7c, CR 118.7d
 
+use crate::table::GameTable;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{ManaCost, SpellCost};
+use vellum_card::{Castings, Face, ManaCost, SpellCost};
 
 use crate::layout::Layout;
 use crate::state::Target;
@@ -34,6 +35,19 @@ const SYMBOL_BITS: usize = 20;
 /// stops there takes them all.
 const MOST_SYMBOLS: u128 = (1 << SYMBOL_BITS) - 1;
 
+/// The caster chooses the alternative cost before cost reductions apply (see [CR 601.2f]):
+/// "The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus
+/// all additional costs and cost increases, and minus all cost reductions."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub(super) fn for_cast(change: SpellCost, t: &GameTable, face: &Face, costs: Castings) -> bool {
+    if let SpellCost::LessForKind(kind, _) = change {
+        costs.kinds(face, t.keyed_grants()).contains(kind)
+    } else {
+        true
+    }
+}
+
 impl CostChanges {
     /// Whether they leave every cost as it is.
     #[inline]
@@ -50,7 +64,9 @@ impl CostChanges {
         match change {
             SpellCost::More(n) => self.more += u64::from(n),
             SpellCost::MoreBy(_) => self.more += u64::from(by),
-            SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
+            SpellCost::Less(n)
+            | SpellCost::LessForKind(_, n)
+            | SpellCost::LessIfTargetController { amount: n, .. } => {
                 self.less += u64::from(n);
             }
             SpellCost::LessBy(_)

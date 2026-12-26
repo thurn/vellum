@@ -483,7 +483,9 @@ impl CostPart {
             }
             CostPart::Materials(chosen) => chosen.filter.walk(visit),
             CostPart::Choose(objects) => objects.walk(visit),
-            CostPart::Behold(quality) => quality.walk(visit),
+            CostPart::Behold(quality) | CostPart::ManaForOthersInGraveyard(quality) => {
+                quality.walk(visit);
+            }
             CostPart::OneOf(costs) => {
                 for part in costs.iter().flat_map(Cost::parts) {
                     part.walk(visit);

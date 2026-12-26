@@ -181,6 +181,18 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        SpellCost::LessForKind(kind, n) => costs::unsigned(n)
+            .map(|n| {
+                (
+                    n.to_string(),
+                    Governed::SpellCosts {
+                        spells,
+                        change: SpellCost::LessForKind(kind, n),
+                        nth,
+                    },
+                )
+            })
+            .collect(),
         SpellCost::More(n)
         | SpellCost::Less(n)
         | SpellCost::AtLeast(n)
@@ -194,6 +206,7 @@ pub(super) fn spell_cost_neighbours(
                 SpellCost::LessPerTarget(_) => SpellCost::LessPerTarget,
                 SpellCost::MorePerTarget(_) => SpellCost::MorePerTarget,
                 SpellCost::AtLeast(_)
+                | SpellCost::LessForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::LessMana(_)

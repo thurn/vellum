@@ -595,4 +595,6 @@ with_first_capabilities! {
     ProcessesExiled = 273,
     /// A permanent can offer to reveal its controller's first draw each turn.
     RevealFirstDraw = 274,
+    /// A spell cost counts other cards in the caster's graveyard.
+    PricesByGraveyard = 275,
 }

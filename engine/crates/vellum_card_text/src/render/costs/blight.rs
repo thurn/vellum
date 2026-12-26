@@ -15,6 +15,7 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
@@ -55,6 +56,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)

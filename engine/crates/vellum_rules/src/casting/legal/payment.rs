@@ -380,7 +380,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
     let x = x.unwrap_or_else(|| {
         u64::from(x_range_start(face, costs, t.keyed_grants(), free).unwrap_or(0))
     });
-    let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
+    let base = base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
     // A rule about the color of its Phyrexian symbols asks about them with the plain ones
     // ([`pays_with_life`]).
     let ruled = color_for_life::color_to_cast(s, t, player)
@@ -549,7 +549,17 @@ fn least_cast_symbols<L: Layout, const TARGETS: bool>(
     }
     let grants = t.keyed_grants();
     let x = u64::from(x_range_start(face, costs, grants, free).unwrap_or(0));
-    let base = base_spell_cost(face, costs, grants, x, increase.into(), free);
+    let base = base_spell_cost(
+        s,
+        t,
+        now.player,
+        slot,
+        face,
+        costs,
+        x,
+        increase.into(),
+        free,
+    );
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let pays = |cost: PaymentCost<L>, life: u16| {
         if no_mana {

@@ -25,6 +25,8 @@ pub(super) fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext
                     // mana is made is asked only of the cost's own part.
                     [
                         CostPart::OneOf(_)
+                        // A counted mana cost belongs to a spell's total before this choice.
+                        | CostPart::ManaForOthersInGraveyard(_)
                         | CostPart::Choose(_)
                         | CostPart::Granter(_)
                         | CostPart::Chosen(CostAction::RemoveCounter(_) | CostAction::Untap, _)

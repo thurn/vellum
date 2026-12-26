@@ -217,7 +217,10 @@ pub(super) fn facts_read_by_amount(amount: &Amount) -> Capabilities {
 /// The facts the filters of a cost read, as "sacrifice a creature that dealt damage this turn"
 /// does.
 pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
-    let mut found = Capabilities::NONE;
+    let mut found = Capabilities::when(
+        matches!(part, CostPart::ManaForOthersInGraveyard(_)),
+        Capability::PricesByGraveyard,
+    );
     part.walk(&mut |node| {
         if matches!(node, Node::Filter(_)) {
             found |= facts_read_by_node(node, false);

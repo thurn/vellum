@@ -337,7 +337,9 @@ fn spell_parts_payable<L: Layout>(
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
             // (or their team’s) life total is". The X offered later stops at the caster's life
             // ([`super::x_options`]).
-            CostPart::LifeX => true,
+            CostPart::LifeX
+            // The total mana already includes this amount (see CR 601.2f).
+            | CostPart::ManaForOthersInGraveyard(_) => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 face.cost_parts(costs, t.keyed_grants())
             }),
@@ -655,7 +657,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
             // Paid after every other part, its mana too ([`mill::pay_last`]), and paid with the
             // mana of the total cost ([`super::own_mana_cost`]).
-            CostPart::Mill(_) | CostPart::ItsManaCost => {}
+            CostPart::Mill(_) | CostPart::ItsManaCost | CostPart::ManaForOthersInGraveyard(_) => {}
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
             // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,

@@ -48,7 +48,7 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
     };
     let (grants, free) = (t.keyed_grants(), from.free());
     if x_range_start(face, kicked, grants, free).is_some()
-        || base_spell_cost(face, kicked, grants, 0, 0, free).phyrexian() > 0
+        || base_spell_cost(s, t, now.player, slot, face, kicked, 0, 0, free).phyrexian() > 0
     {
         return most;
     }

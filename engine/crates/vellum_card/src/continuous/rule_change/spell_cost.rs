@@ -22,6 +22,11 @@ pub enum SpellCost {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     Less(u8),
+    /// Reduce the generic mana only when the caster announces this cost ([CR 601.2b]):
+    /// "the player announces their intentions to pay any or all of those costs".
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    LessForKind(crate::CastingKind, u8),
     /// "Cost {1} less to cast for each [object]": a cost reduction of as much generic mana as
     /// the amount is as the total cost is determined, with the same limits as [`Less`]
     /// ([CR 601.2f]). Read with the object with the ability as "this" and its controller as
@@ -182,6 +187,7 @@ impl SpellCost {
             SpellCost::More(_)
             | SpellCost::MoreBy(_)
             | SpellCost::Less(_)
+            | SpellCost::LessForKind(..)
             | SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::LessPerSharedCardType(_)
@@ -199,6 +205,9 @@ impl SpellCost {
 pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
     match change {
         SpellCost::More(n) => format!("paying {n} more for {spells}"),
+        SpellCost::LessForKind(kind, n) => {
+            format!("paying {n} less for the {kind:?} cost of {spells}")
+        }
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),

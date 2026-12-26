@@ -51,12 +51,14 @@ pub(super) fn apply<L: Layout>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    costs: vellum_card::Castings,
     spelled: Option<&Spelled>,
     x: u64,
     changes: &mut CostChanges,
 ) {
     for (id, slot) in granted_taxes(s, t, player) {
         if let Governed::SpellCosts { spells, change, .. } = t.rule(id).what
+            && super::changes::for_cast(change, t, face, costs)
             && targeted(
                 s,
                 t,

@@ -713,6 +713,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
@@ -769,6 +770,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)

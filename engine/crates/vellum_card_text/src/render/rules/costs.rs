@@ -2,6 +2,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
+use super::super::paid::cost_name;
 use super::super::words::{list, number};
 use crate::CostPart;
 use crate::continuous::{Governed, RuleChange, SpellCost, When};
@@ -97,6 +98,15 @@ impl Ctx {
         match change {
             SpellCost::More(n) => {
                 format!("{plural} cost {{{n}}} more to cast")
+            }
+            SpellCost::LessForKind(kind, n) if players == Players::You && spells == Filter::Any => {
+                format!("{} costs you pay cost {{{n}}} less", cost_name(kind))
+            }
+            SpellCost::LessForKind(kind, n) => {
+                format!(
+                    "{plural} cost {{{n}}} less to cast if you pay their {} costs",
+                    cost_name(kind)
+                )
             }
             SpellCost::Less(n) => {
                 format!("{plural} cost {{{n}}} less to cast")
@@ -243,6 +253,10 @@ impl Ctx {
         );
         match change {
             SpellCost::More(n) => format!("{one} {{{n}}} more to cast"),
+            SpellCost::LessForKind(kind, n) => format!(
+                "{one} {{{n}}} less to cast if you pay its {} cost",
+                cost_name(kind)
+            ),
             SpellCost::Less(n) => format!("{one} {{{n}}} less to cast"),
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);
@@ -452,6 +466,10 @@ impl Ctx {
     fn own_spell_cost_change(&mut self, change: SpellCost) -> String {
         match change {
             SpellCost::More(n) => format!("this spell costs {{{n}}} more to cast"),
+            SpellCost::LessForKind(kind, n) => format!(
+                "this spell costs {{{n}}} less to cast if you pay its {} cost",
+                cost_name(kind)
+            ),
             SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
                 format!("this spell costs {{{n}}} less to cast")
             }

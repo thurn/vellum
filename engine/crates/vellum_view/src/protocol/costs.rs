@@ -157,16 +157,44 @@ fn lowercase_first(text: &str) -> String {
     })
 }
 
+/// Show the mana of the selected option in both the chooser and its label. These
+/// options can change the total without changing the mana printed on the card.
+pub(super) fn preview<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    (face, costs): (FaceIx, Castings),
+    option: CastingOption,
+) -> Option<String> {
+    if !matches!(
+        option,
+        CastingOption::Dash(_)
+            | CastingOption::FromGraveyard {
+                parts: [CostPart::ManaForOthersInGraveyard(_)],
+                ..
+            }
+    ) && CastingName::from(option) != CastingName::Evidence
+    {
+        return None;
+    }
+    let cost = vellum_engine::changed_cost_with(obs.shown(), t, obs.viewer(), slot, (face, costs))?;
+    Some(vellum_card_text::mana_text(
+        cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
+    ))
+}
+
 /// How a cast paying the options in `options` reads after "Cast <name>", so that the casts of
 /// one card tell apart, or None when it reads as a plain cast
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has
 /// alternative or additional costs that will be paid as it's being cast ... the player
 /// announces their intentions to pay any or all of those costs").
 #[allow(clippy::too_many_lines, reason = "one arm per casting option")]
-pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> Option<Msg> {
+pub(super) fn casting_options(
+    options: impl Iterator<Item = (CastingOption, Option<String>)>,
+) -> Option<Msg> {
     let mana = |cost: ManaCost| mana_text(cost);
     let parts = options
-        .filter_map(|option| {
+        .filter_map(|(option, total)| {
             Some(match option {
                 // "Kicker—Sacrifice a creature": the cost as Oracle text writes it, lowercased
                 // after "with kicker" as evoke's exiled card is.
@@ -176,7 +204,12 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
-                CastingOption::Dash(cost) => Msg::prompt_candidate_with_dash(mana(cost)),
+                CastingOption::Dash(cost) => {
+                    Msg::prompt_candidate_with_dash(total.unwrap_or_else(|| mana(cost)))
+                }
+                CastingOption::FromGraveyard { .. } if let Some(mana) = total => {
+                    Msg::prompt_candidate_for(rules_text(mana))
+                }
                 // "{B}, pay 2 life", as Timeline Culler's.
                 CastingOption::Warp { cost, parts } => {
                     Msg::prompt_candidate_with_warp(whole_cost(cost, parts))

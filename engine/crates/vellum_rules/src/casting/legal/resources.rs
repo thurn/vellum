@@ -50,6 +50,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersX(_)
         | CostPart::PayCountersFor(..)
@@ -148,6 +149,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
         | CostPart::ItsManaCost
+        | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::Granter(_) => true,
     })
 }

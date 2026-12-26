@@ -217,3 +217,28 @@ fn casualty_takes_a_creature_that_another_player_owns() {
     let graveyard = play.named(GRIZZLY_BEARS, ZoneName::Graveyard, Side::OPPONENT);
     assert_eq!(graveyard.len(), 1);
 }
+
+/// A successful cast alone cannot show whether the choice quoted the mana actually due.
+#[test]
+fn cast_options_show_the_reduced_dash_and_the_increased_graveyard_cost() {
+    use vellum_cards::names::{MOUNTAIN, RISEN_EXECUTIONER, SCREAMREACH_BRAWLER, WARBRINGER};
+
+    let scenario = BASE
+        .hand(P0, &[SCREAMREACH_BRAWLER])
+        .graveyard(P0, &[RISEN_EXECUTIONER, GRIZZLY_BEARS])
+        .battlefield(P0, &[WARBRINGER, MOUNTAIN, SWAMP, SWAMP, SWAMP, SWAMP]);
+    let play = Play::scenario(&scenario);
+    let mana = |kind| {
+        play.decision().candidates.iter().find_map(|candidate| {
+            let Candidate::Cast { casting_costs, .. } = &candidate.option else {
+                return None;
+            };
+            casting_costs
+                .iter()
+                .find(|cost| cost.kind == kind)
+                .map(|cost| cost.mana.as_str())
+        })
+    };
+    assert_eq!(mana(CastingName::Dash), Some("{R}"));
+    assert_eq!(mana(CastingName::FromGraveyard), Some("{3}{B}{B}"));
+}

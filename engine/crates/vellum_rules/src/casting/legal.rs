@@ -399,7 +399,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     let cost_refusal = |x, base| lowered_refusal(x, base, 0);
     let base = |x| {
-        let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
+        let base = base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
         super::cost_choice::least_spell_cost(
             s,
             t,

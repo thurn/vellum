@@ -439,7 +439,138 @@ const ADJUDICATION: &[Scenario] = &[
         ]),
 ];
 
+const EXECUTIONER: &str = names::RISEN_EXECUTIONER;
+const WARBRINGER: &str = names::WARBRINGER;
+const BRAWLER: &str = names::SCREAMREACH_BRAWLER;
+const SWAMP: &str = names::SWAMP;
+const MOUNTAIN: &str = names::MOUNTAIN;
+
+/// Choose the card's printed graveyard permission or its dash cost (see CR 601.2b).
+const fn printed_option(card: &'static str) -> Action {
+    Action::Cast {
+        player: P0,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    }
+}
+
+const EXECUTIONERS: &[Scenario] = &[
+    Scenario::new("Risen Executioner is the last card in its graveyard")
+        .graveyard(P0, &[EXECUTIONER])
+        .graveyard(P1, &[BEAR])
+        .battlefield(P0, &[SWAMP; 4])
+        .actions(&[
+            printed_option(EXECUTIONER),
+            ME.tapped(SWAMP, 4),
+            Resolve,
+            ME.controls(EXECUTIONER, 1),
+            ME.pt(EXECUTIONER, 4, 3),
+        ]),
+    Scenario::new(
+        "A second Risen Executioner in the graveyard costs one more and a land costs nothing",
+    )
+    .graveyard(P0, &[EXECUTIONER, SWAMP, EXECUTIONER])
+    .battlefield(P0, &[SWAMP; 5])
+    .actions(&[
+        printed_option(EXECUTIONER),
+        ME.tapped(SWAMP, 5),
+        Resolve,
+        ME.controls(EXECUTIONER, 1),
+        ME.has(Zone::Graveyard, EXECUTIONER, 1),
+    ]),
+    Scenario::new("Four mana cannot pay for Risen Executioner beside a creature card")
+        .hand(P0, &[THOPTER])
+        .graveyard(P0, &[EXECUTIONER, BEAR])
+        .battlefield(P0, &[SWAMP; 4])
+        .actions(&[castable(Zone::Graveyard, EXECUTIONER, false)]),
+    Scenario::new("Jet Medallion removes one mana from the increased graveyard cost")
+        .interaction(&[names::JET_MEDALLION])
+        .graveyard(P0, &[EXECUTIONER, BEAR, ELK])
+        .battlefield(
+            P0,
+            &[names::JET_MEDALLION, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP],
+        )
+        .actions(&[
+            printed_option(EXECUTIONER),
+            ME.tapped(SWAMP, 5),
+            Resolve,
+            ME.controls(EXECUTIONER, 1),
+        ]),
+    Scenario::new(
+        "Risen Executioner from hand ignores the graveyard and helps only other friendly Zombies",
+    )
+    .interaction(&[names::GRAVECRAWLER])
+    .hand(P0, &[EXECUTIONER])
+    .graveyard(P0, &[BEAR])
+    .battlefield(P0, &[names::GRAVECRAWLER, SWAMP, SWAMP, SWAMP, SWAMP])
+    .battlefield(P1, &[names::GRAVECRAWLER])
+    .actions(&[
+        ME.casts(EXECUTIONER),
+        ME.tapped(SWAMP, 4),
+        Resolve,
+        ME.pt(EXECUTIONER, 4, 3),
+        ME.pt(names::GRAVECRAWLER, 3, 2),
+        THEM.pt(names::GRAVECRAWLER, 2, 1),
+    ]),
+];
+
+const DASH_COSTS: &[Scenario] = &[
+    Scenario::new("Warbringer cannot reduce its own dash cost or use the opponent's reduction")
+        .hand(P0, &[WARBRINGER, THOPTER])
+        .battlefield(P0, &[MOUNTAIN; 2])
+        .battlefield(P1, &[WARBRINGER])
+        .actions(&[castable(Zone::Hand, WARBRINGER, false)]),
+    Scenario::new("Warbringer leaves the normal cost of a creature with dash unchanged")
+        .interaction(&[BRAWLER])
+        .hand(P0, &[BRAWLER])
+        .battlefield(P0, &[WARBRINGER, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            ME.casts(BRAWLER),
+            ME.tapped(MOUNTAIN, 3),
+            Resolve,
+            ME.controls(BRAWLER, 1),
+        ]),
+    Scenario::new("A reduced dash still costs red mana")
+        .interaction(&[BRAWLER])
+        .hand(P0, &[BRAWLER, THOPTER])
+        .battlefield(P0, &[WARBRINGER, SWAMP])
+        .actions(&[castable(Zone::Hand, BRAWLER, false)]),
+    Scenario::new("A creature dashed for one red mana attacks and returns to hand")
+        .interaction(&[BRAWLER])
+        .hand(P0, &[BRAWLER])
+        .battlefield(P0, &[WARBRINGER, MOUNTAIN])
+        .library(P1, &[SWAMP; 3])
+        .actions(&[
+            printed_option(BRAWLER),
+            ME.tapped(MOUNTAIN, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BRAWLER),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::End),
+            THEM.life(18),
+            ME.controls(BRAWLER, 1),
+            Resolve,
+            ME.has(Zone::Hand, BRAWLER, 1),
+            ME.controls(WARBRINGER, 1),
+        ]),
+    Scenario::new("Two Warbringers remove all three generic mana from a dash cost")
+        .interaction(&[names::SPRINTING_WARBRUTE])
+        .hand(P0, &[names::SPRINTING_WARBRUTE])
+        .battlefield(P0, &[WARBRINGER, WARBRINGER, MOUNTAIN])
+        .actions(&[
+            printed_option(names::SPRINTING_WARBRUTE),
+            ME.tapped(MOUNTAIN, 1),
+            Resolve,
+            ME.controls(names::SPRINTING_WARBRUTE, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (EXECUTIONER, EXECUTIONERS),
+    (WARBRINGER, DASH_COSTS),
     (ASCENDANCY, ASCENDANCIES),
     (FALCO, PACTWEAVER),
     (EVELYN, EVELYNS),

@@ -690,14 +690,14 @@ fn cast_candidate<L: Layout>(
             });
         }
         let flashback = flashback.is_some();
-        let options = options.inspect(|&option| {
+        let options = options.map(|option| {
             let mut cost = option_cost(option, face);
-            if cost.kind == CastingName::Evidence
-                && let Some(mana) = super::evidence::reduced(t, obs, slot, (cast_face, costs))
-            {
-                cost.mana = mana;
+            let total = super::costs::preview(t, obs, slot, (cast_face, costs), option);
+            if let Some(mana) = &total {
+                cost.mana.clone_from(mana);
             }
             casting_costs.push(cost);
+            (option, total)
         });
         let counters = offered.map(|kind| (kind, face.cost.mana_value()));
         if flashback {

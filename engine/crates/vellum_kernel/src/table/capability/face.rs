@@ -682,7 +682,11 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         found |= Capability::PlayerCounters.bit();
     }
     // What a filter of the cost asks, as "sacrifice a creature that dealt damage this turn" does.
-    for part in face.additional_cost {
+    for part in face
+        .additional_cost
+        .iter()
+        .chain(face.casting.iter().flat_map(|option| option.parts()))
+    {
         found |= facts_read_by_cost_filters(part);
     }
     // What the spell targets decides the evidence it asks for, and so which targets its caster can

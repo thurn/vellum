@@ -84,7 +84,7 @@ pub(super) fn own_changes<L: Layout>(
         // "Spells with the chosen name cost {3} more to cast." has before a name is chosen
         // (see CR 113.6: "Abilities of all other objects usually function only while that
         // object is on the battlefield.").
-        if !ability.is_static_on_the_stack() {
+        if !ability.is_static_on_the_stack() || !super::changes::for_cast(change, t, face, costs) {
             continue;
         }
         // "If it targets a creature with flying" asks for the targets chosen so far, none

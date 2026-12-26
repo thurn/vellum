@@ -140,6 +140,7 @@ impl Cost {
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
