@@ -257,10 +257,10 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
     assert_eq!(
         part["lines"],
         json!([
-            "T2       landed Tue Nov 17 11:00 AM  gate not recorded  building 12.0 min, testing \
+            "T2       claude landed Tue Nov 17 11:00 AM  gate not recorded  building 12.0 min, testing \
              0.0 min, queued for cores 0.0 min  peak disk not recorded, memory not recorded  \
              fresh pack not recorded  failed only in the container: none",
-            "T1       landed Tue Nov 17 11:41 AM  gate 50.0 min  building 20.0 min, testing \
+            "T1       claude landed Tue Nov 17 11:41 AM  gate 50.0 min  building 20.0 min, testing \
              25.0 min, queued for cores 3.5 min  peak disk 80.0 GB, memory 9.0 GB  fresh pack \
              8c1f2ab (3 behind)  failed only in the container: ui:overlap",
             "2 cloud landings, median gate 50.0 min over the 1 with gate time recorded",
@@ -479,7 +479,7 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
     assert_eq!(
         part["lines"],
         json!([
-            "T6       landed Tue Nov 17 11:30 AM  gate 25.0 min  building 10.0 min, testing \
+            "T6       claude landed Tue Nov 17 11:30 AM  gate 25.0 min  building 10.0 min, testing \
              15.0 min, queued for cores 0.0 min  peak disk 40.0 GB, memory 5.0 GB  fresh pack \
              2222222 (2 behind)  failed only in the container: ui:new",
             "1 cloud landings, median gate 25.0 min over the 1 with gate time recorded",
@@ -563,7 +563,7 @@ fn a_reopened_ticket_reclaimed_by_the_same_session_excludes_old_attempts() {
     assert_eq!(
         part["lines"],
         json!([
-            "T7       landed Tue Nov 17 11:50 AM  gate 10.0 min  building 5.0 min, testing \
+            "T7       claude landed Tue Nov 17 11:50 AM  gate 10.0 min  building 5.0 min, testing \
              5.0 min, queued for cores 0.0 min  peak disk 30.0 GB, memory 3.0 GB  fresh pack \
              none  failed only in the container: none",
             "1 cloud landings, median gate 10.0 min over the 1 with gate time recorded",
@@ -646,7 +646,7 @@ fn the_first_completion_records_the_gate_of_the_landing_session_once() {
     assert_eq!(
         part["data"]["landings"],
         json!([{
-            "ticket": "T8", "landed_at": "2026-11-17T18:40:00.000Z", "gate_s": 600.0,
+            "ticket": "T8", "provider": "claude", "landed_at": "2026-11-17T18:40:00.000Z", "gate_s": 600.0,
             "building_s": 300.0, "testing_s": 240.0, "queued_s": 45.0,
             "peak_disk_bytes": 80 * GB, "peak_memory_bytes": 9 * GB, "packs": [pack],
             "container_only": [],
@@ -679,4 +679,48 @@ fn a_gate_without_container_readings_keeps_its_duration_and_unknown_peaks() {
     for key in ["peak_disk_bytes", "peak_memory_bytes", "packs"] {
         assert_eq!(row.get(key), Some(&Value::Null));
     }
+}
+
+/// A native Codex Cloud thread, whose session ID is a UUID.
+const CODEX: (&str, &str) = (
+    "cloud-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+    "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+);
+const CLAUDE: (&str, &str) = (
+    "cloud-cse_0123456789abcdefghijKLMN",
+    "cse_0123456789abcdefghijKLMN",
+);
+
+#[test]
+fn each_landing_names_the_provider_that_landed_it_after_reassignment() {
+    let mut conn = hub::open_in_memory().unwrap();
+    for (id, earlier, landing, landed_at) in [
+        ("T9", CODEX, CLAUDE, "2026-11-17T19:30:00Z"),
+        ("T10", CLAUDE, CODEX, "2026-11-17T19:40:00Z"),
+    ] {
+        ticket(&conn, id, None);
+        claim(&mut conn, id, earlier, "2026-11-17T18:00:00Z");
+        release(&mut conn, id, earlier, "2026-11-17T18:10:00Z");
+        claim(&mut conn, id, landing, "2026-11-17T18:20:00Z");
+        land(&mut conn, id, landing, landed_at);
+        let gate = as_cloud(landing.1, verb_end(id, "land", 60.0, 10.0, old_disk()));
+        records::insert(&mut conn, &[gate]).unwrap();
+    }
+
+    let part = cloud(&conn, 24.0);
+    assert_eq!(part["data"]["landings"][0]["provider"], "claude");
+    assert_eq!(part["data"]["landings"][1]["provider"], "codex");
+    let lines = part["lines"].as_array().unwrap();
+    assert!(
+        lines[0]
+            .as_str()
+            .unwrap()
+            .starts_with("T9       claude landed ")
+    );
+    assert!(
+        lines[1]
+            .as_str()
+            .unwrap()
+            .starts_with("T10      codex  landed ")
+    );
 }
