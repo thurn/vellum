@@ -577,6 +577,7 @@ def effect_objects(code: Node, grant: Node, build: Build) -> str:
         return f"Objects::Other(&{objects})" if other else objects
     if tag(affected) == "SelfRef" and not (
         NAMES_THIS.search(build.description)
+        or names_by_short_name(build)
         or any(names(build.description) for names in SELF_SUBJECTS)
     ):
         # Phase writes "it" in a sub-ability as `SelfRef` too: Kashi-Tribe Warriors's
@@ -586,6 +587,19 @@ def effect_objects(code: Node, grant: Node, build: Build) -> str:
             "generic_static.affected@SelfRef",
         )
     return objects_of(affected, build)
+
+
+def names_by_short_name(build: Build) -> bool:
+    """Whether a sentence's subject is this card's name before any comma, as in "Kogla
+    gains indestructible": a card's name in its own text means that card (CR 201.5)."""
+    short = re.escape(build.card_name.split(",")[0])
+    return bool(short) and bool(
+        re.search(
+            rf"(?:^|[.:,] ){short} (?:(?:gains|gets|has|becomes)\b"
+            r"|and up to one other target creature can't)",
+            build.description,
+        )
+    )
 
 
 def effect_until(code: Node, build: Build, given: object = None) -> str:

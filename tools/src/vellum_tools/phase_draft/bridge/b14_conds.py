@@ -33,8 +33,9 @@ ORDINALS: dict[int, str] = {1: "first", 2: "second", 3: "third", 4: "fourth"}
 DAMAGED_BY_THIS = "VellumDealtDamageBySource"
 ON_BATTLEFIELD = {"type": "InZone", "zone": "Battlefield"}
 ATTACK_TAX: re.Pattern[str] = re.compile(
-    r"^creatures can't attack you unless their controller pays \{(\d+)\} for each "
-    r"creature they control that's attacking you\.$",
+    r"^creatures can't attack you(?P<walkers> or planeswalkers you control)? unless "
+    r"their controller pays \{(?P<amount>\d+)\} for each "
+    r"(?(walkers)of those creatures|creature they control that's attacking you)\.$",
     re.IGNORECASE,
 )
 
@@ -192,9 +193,9 @@ def attack_tax(
     nodes: list[Node], build: Build
 ) -> tuple[set[int], list[Ability]] | None:
     """ "Creatures can't attack you unless their controller pays {2} for each creature they
-    control that's attacking you." `Governed::AttackCost` taxes attacks on a player alone,
-    so a tax that also covers planeswalkers, costs {X} or taxes one creature is left to be
-    refused."""
+    control that's attacking you." `Governed::AttackCost` taxes attacks on a player, and
+    `AttackCostWithPlaneswalkers` on the player's planeswalkers too. A tax that costs {X}
+    or taxes one creature is refused."""
     consumed: set[int] = set()
     drafted: list[Ability] = []
     for index, original in enumerate(nodes):
@@ -206,12 +207,13 @@ def attack_tax(
         found = ATTACK_TAX.match(description)
         if not found:
             continue
-        amount = int(found.group(1))
+        amount = int(found["amount"])
+        walkers = found["walkers"] is not None
         expected_condition = {
             "type": "UnlessPay",
             "cost": {"type": "Cost", "shards": [], "generic": amount},
             "scaling": {"type": "PerAffectedCreature"},
-            "defended": "Player",
+            "defended": "PlayerOrPlaneswalker" if walkers else "Player",
         }
         condition = dict(original.fields["condition"])  # type: ignore[arg-type]
         cost = condition.get("cost")
@@ -236,7 +238,8 @@ def attack_tax(
         build.description = description
         quiet(node, "CantAttack")
         node.finish()
-        governed = f"Governed::AttackCost(ManaCost::generic({amount}))"
+        name = "AttackCostWithPlaneswalkers" if walkers else "AttackCost"
+        governed = f"Governed::{name}(ManaCost::generic({amount}))"
         drafted.append(Ability(f"Ability::rule_change(&{rule(governed, 'AsUsual')})"))
         consumed.add(index)
     return (consumed, drafted) if consumed else None
