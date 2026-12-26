@@ -688,7 +688,18 @@ pub(super) fn with_duration(
     duration: Duration,
     after: &str,
 ) -> String {
-    if duration_leads(modifications, duration) {
+    // "Until end of turn, target creature gains trample and gets +1/+0 for each card ...":
+    // after the count the duration would read as part of it.
+    let counted_after_keywords = duration == Duration::EndOfTurn
+        && matches!(
+            modifications,
+            [
+                Modification::AddKeywords(_),
+                Modification::ModifyPtBy { .. }
+            ]
+        )
+        && text.contains(" for each ");
+    if counted_after_keywords || duration_leads(modifications, duration) {
         let until = if duration == Duration::UntilYourNextTurn {
             "until your next turn"
         } else {

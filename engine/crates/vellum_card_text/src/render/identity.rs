@@ -91,23 +91,27 @@ impl Ctx {
                 return None;
             }
         }
-        let (Some(colors), Some(word), Some((power, toughness))) = (colors, word, base) else {
+        // "Is a Coward creature": with no color set, the card types say what it becomes.
+        let (Some(word), Some((power, toughness))) = (word, base) else {
             return None;
         };
+        if colors.is_none() && set.is_none() {
+            return None;
+        }
         if layer.affected != Objects::AttachedTo || layer.condition.is_some() {
             return None;
         }
         let named = name.map_or_else(String::new, |name| format!(" named {name}"));
-        let colors = match colors.read(&self.words) {
-            Colors::NONE => "colorless".to_owned(),
-            set => list(&colors_in_pair_order(set), "and"),
-        };
+        let colors = colors.map_or_else(String::new, |colors| match colors.read(&self.words) {
+            Colors::NONE => "colorless ".to_owned(),
+            set => format!("{} ", list(&colors_in_pair_order(set), "and")),
+        });
         let subtype = word.read(&self.words);
         let name = subtype.name();
         let form = match set {
-            Some(set) => format!("{colors} {name} {}", types(set).join(" ")),
+            Some(set) => format!("{colors}{name} {}", types(set).join(" ")),
             None if subtype.card_type().contains(crate::Types::CREATURE) => {
-                format!("{colors} {name}")
+                format!("{colors}{name}")
             }
             None => return None,
         };
