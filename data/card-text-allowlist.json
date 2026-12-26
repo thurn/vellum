@@ -9371,5 +9371,21 @@
       "reveal"
     ],
     "order": "shuffle -> shuffle, reveal"
+  },
+  "Harsh Mentor": {
+    "reason": "wording",
+    "note": "Only an ability of a permanent on the battlefield triggers it, which is what \"on the battlefield\" says, so \"that isn't a mana ability\" is the whole remaining condition.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Sacred Excavation": {
+    "reason": "wording",
+    "note": "A card \"with cycling\" and a card \"with a cycling ability\" are the same cards, typecycling included.",
+    "missing": [],
+    "extra": [
+      "ability"
+    ]
   }
 }
