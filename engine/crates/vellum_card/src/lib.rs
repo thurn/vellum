@@ -92,6 +92,7 @@ pub use definition::{
 };
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
+pub use effect::ExchangeZones;
 pub use effect::enters_as_aura;
 pub use effect::{
     Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, CoinFlips, ColorChooser,

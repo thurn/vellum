@@ -69,6 +69,12 @@ pub enum PutTo {
     /// the battlefield under that player's control unless the effect states otherwise." Only the
     /// card found by an [`crate::Effect::RevealUntil`] has it. Sméagol, Helpful Guide.
     BattlefieldUnderYours { tapped: bool },
+    /// "You may cast that card without paying its mana cost. Put all revealed cards not cast
+    /// this way on the bottom of your library in a random order"
+    /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). The card found by an
+    /// [`crate::Effect::RevealUntil`] is offered, and if it isn't cast it goes with the rest.
+    /// Only that instruction has it. Plargg, Dean of Chaos.
+    CastFreeOrBottom,
 }
 
 /// "Put [up to] [count] [filter] cards from among them [to]", of the cards an

@@ -7,7 +7,7 @@ use vellum_card::{Amount, Found, Players, prompt};
 
 use super::found::{exile_face_down_with_source, exile_with_source};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
-use super::{each_fills_a_place, searched};
+use super::{each_fills_a_place, opponent_shuffles_in, searched, with_different_names};
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -104,7 +104,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
-        Found::ToHand
+        Found::DifferentNamesOpponentShuffle { .. }
+        | Found::ToHand
         | Found::ItToHand
         | Found::RevealToHand
         | Found::OntoBattlefield
@@ -120,18 +121,30 @@ pub(crate) fn zones_instruction<L: Layout>(
     let prompt = Prompt::new(Purpose::Search)
         .most(u16::try_from(count).unwrap_or(u16::MAX))
         .places(place, prompt::Place::None);
-    let cards = if let (Found::OneOfEach(_), Filter::AnyOf(kinds)) = (found, filter) {
+    let cards = if let Found::DifferentNamesOpponentShuffle { .. } = found {
+        resolution.described_by(filter, |resolution| {
+            let prompt = Prompt::new(Purpose::SearchDifferentNames);
+            let none = Bitboard::EMPTY;
+            with_different_names(game, resolution, searcher, candidates, none, limit, prompt)
+        })?
+    } else if let (Found::OneOfEach(_), Filter::AnyOf(kinds)) = (found, filter) {
         one_of_each(run, searcher, candidates, kinds)?
     } else {
         resolution.described_by(filter, |resolution| {
             choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
         })?
     };
-    let (game, resolution) = run.resolving();
+    let (game, _) = run.resolving();
     if !cant_search_library && zones.contains(&Zone::Library) {
         searched(game, searcher, owner)?;
     }
+    if let Found::DifferentNamesOpponentShuffle { to_library } = found {
+        opponent_shuffles_in(run, searcher, cards, to_library)?;
+    }
+    let (game, resolution) = run.resolving();
     match found {
+        // Done above, before the library is shuffled below.
+        Found::DifferentNamesOpponentShuffle { .. } => {}
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesRevealToHand

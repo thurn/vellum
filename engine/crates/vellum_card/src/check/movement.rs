@@ -105,6 +105,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::SetPrepared { .. }
         | Effect::PutBack { .. }
         | Effect::PutAnyOnBottom { .. }
+        | Effect::ExchangeZones(_)
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::Fateseal { .. }
@@ -670,6 +671,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::CastFreeOrBottom
         )
     }
     if let Effect::Search {
@@ -703,8 +705,11 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
         ..
     } = effect
     {
-        // The card found may enter under the control of the one who had it revealed.
-        !matches!(found, PutTo::BattlefieldUnderYours { .. }) && only_a_look(*found)
+        // The card found may enter under the control of the one who had it revealed, or be cast.
+        !matches!(
+            found,
+            PutTo::BattlefieldUnderYours { .. } | PutTo::CastFreeOrBottom
+        ) && only_a_look(*found)
     } else {
         false
     }

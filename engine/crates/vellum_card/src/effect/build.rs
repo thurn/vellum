@@ -32,3 +32,4 @@ pub use turn::*;
 pub use zones::*;
 
 pub use crate::effect::during;
+pub use crate::effect::exchange_hand_and_graveyard;

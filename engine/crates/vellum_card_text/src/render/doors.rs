@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
+use crate::continuous::Modification;
 use crate::effect::{DoorChange, Effect, Objects};
 use crate::ids::Zone;
 use crate::words::Words;
@@ -54,4 +55,19 @@ pub fn render_instruction(
     ctx.words = *words;
     ctx.targets = ability.targets();
     super::abilities::sentences(&ctx.effect(effect))
+}
+
+/// The option at `place` of a [`ChoiceEffect::ModifyOneOf`](crate::ChoiceEffect::ModifyOneOf)
+/// of `ability`, as its card says it: "a blue Frog creature with base power and toughness 1/1".
+pub fn render_modify_option(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    option: &[Modification],
+    words: &Words,
+) -> String {
+    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+    ctx.words = *words;
+    ctx.targets = ability.targets();
+    super::abilities::sentences(&[ctx.option_becomes(option)])
 }

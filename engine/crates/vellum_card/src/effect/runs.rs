@@ -1,9 +1,12 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, CastTerms, Condition, Effect, KeywordEffect, Objects, PickLimit};
+use super::{
+    Branches, CastFace, CastTerms, ChoiceEffect, Condition, Effect, KeywordEffect, Objects,
+    PickLimit,
+};
 use crate::ability::{Ability, Behavior};
-use crate::continuous::Duration;
+use crate::continuous::{Duration, Modification};
 use crate::filter::Filter;
 
 impl Effect {
@@ -119,6 +122,28 @@ impl Ability {
         let is_choice = |effect: &Effect| {
             if let Effect::OneOf(effects) = *effect {
                 found.set(Some(effects));
+            }
+            found.get().is_some()
+        };
+        if let Behavior::Data(effect) = self.body() {
+            effect.runs(&is_choice);
+        }
+        if let Some(modal) = self.modes() {
+            let effects = (modal.shared.into_iter()).chain(modal.modes.iter().map(|m| m.effect));
+            effects.for_each(|effect| {
+                effect.runs(&is_choice);
+            });
+        }
+        found.get()
+    }
+
+    /// The options of the [`ChoiceEffect::ModifyOneOf`](super::ChoiceEffect::ModifyOneOf) its
+    /// controller chooses one of as it resolves, if it has such a choice.
+    pub fn modify_one_of(&self) -> Option<&'static [&'static [Modification]]> {
+        let found = std::cell::Cell::new(None);
+        let is_choice = |effect: &Effect| {
+            if let Effect::Choice(ChoiceEffect::ModifyOneOf { options, .. }) = *effect {
+                found.set(Some(options));
             }
             found.get().is_some()
         };

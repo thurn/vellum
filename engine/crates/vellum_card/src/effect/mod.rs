@@ -48,6 +48,8 @@ mod doors;
 mod draws;
 mod enters;
 mod enters_as_aura;
+mod exchange;
+pub use exchange::{ExchangeZones, exchange_hand_and_graveyard};
 mod extra_turn;
 mod face_down;
 mod found;

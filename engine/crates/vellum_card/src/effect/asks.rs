@@ -29,8 +29,25 @@ impl Effect {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
             Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
+            // Whether to cast the card found is asked.
+            Effect::RevealUntil {
+                then:
+                    Some(&crate::Revealed {
+                        found: crate::PutTo::CastFreeOrBottom,
+                        ..
+                    }),
+                ..
+            }
+            | Effect::RevealUntilCounted {
+                then:
+                    &crate::Revealed {
+                        found: crate::PutTo::CastFreeOrBottom,
+                        ..
+                    },
+                ..
+            }
             // Counters of any kind, or "up to" a number, ask which kind of each.
-            Effect::RemoveCounters { kind: None, .. }
+            | Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }
             // A move of any counter asks which kind.
             | Effect::MoveCounter { kind: None, .. }
@@ -104,6 +121,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
+            | Effect::ExchangeZones(_)
             | Effect::Dig { .. }
             // What the melded permanent attacks (see CR 508.4).
             | Effect::MeldAttacking(_)
@@ -427,6 +445,7 @@ impl Effect {
             | Effect::PutIntoLibrary { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
+            | Effect::ExchangeZones(_)
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }

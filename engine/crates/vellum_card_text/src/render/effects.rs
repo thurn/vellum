@@ -313,6 +313,7 @@ impl Ctx {
             }
             Effect::PutBack { player, count } => self.put_from_hand(player, Some(count)),
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
+            Effect::ExchangeZones(exchange) => vec![self.exchange_zones(exchange)],
             Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
             // "Shuffle Green Sun's Zenith into its owner's library": the card is the one the
             // player is the owner of, so the clause names the owner after the card.

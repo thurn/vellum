@@ -62,16 +62,25 @@ fn special_action<L: Layout>(d: &Decision<L>, slot: L::Slot, door: Door) -> bool
     d.candidates.options().any(|option| option == other)
 }
 
-/// The instruction at `place` of the [`vellum_card::Effect::OneOf`] that the resolving spell or ability asks
+/// The instruction at `place` of the [`vellum_card::Effect::OneOf`], or the option at `place` of
+/// the [`vellum_card::ChoiceEffect::ModifyOneOf`], that the resolving spell or ability asks
 /// about, as its card says it.
 fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<String> {
     let entry = obs.resolving_entry()?;
     let ability = entry.ability_in(t)?;
+    let words = obs.shown().entry_words(entry);
+    let (def, face) = (t.def(entry.card()), entry.face());
+    if let Some(options) = ability.modify_one_of() {
+        let option = options.get(usize::from(place))?;
+        return Some(vellum_card_text::render_modify_option(
+            def, face, ability, option, &words,
+        ));
+    }
     Some(vellum_card_text::render_instruction(
-        t.def(entry.card()),
-        entry.face(),
+        def,
+        face,
         ability,
         ability.one_of()?.get(usize::from(place))?,
-        &obs.shown().entry_words(entry),
+        &words,
     ))
 }

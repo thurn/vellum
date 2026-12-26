@@ -3,8 +3,9 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{list, with_article};
+use super::words::{color_words, list, types, with_article};
 use crate::characteristics::Types;
+use crate::continuous::Modification;
 use crate::effect::{
     Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
     StackEffect, TargetChange,
@@ -55,6 +56,9 @@ impl Ctx {
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
                 format!("create your choice of {}", list(&tokens, "or"))
             }
+            &ChoiceEffect::ModifyOneOf {
+                objects, options, ..
+            } => self.modify_one_of(objects, options),
             ChoiceEffect::ChooseUnchosenCardCopy(names) => {
                 let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
                 format!(
@@ -314,6 +318,58 @@ impl Ctx {
             self.choice(choice),
             format!("that player sacrifices all {permanents} in the pile of their choice"),
         ])
+    }
+
+    /// "Until end of turn, target nonland permanent loses all abilities and becomes your choice
+    /// of a blue Frog creature with base power and toughness 1/1 or a blue Octopus creature with
+    /// base power and toughness 4/4." What every option loses is said once, before the choice.
+    fn modify_one_of(&mut self, objects: Objects, options: &[&[Modification]]) -> String {
+        let who = self.objects(objects);
+        let loses =
+            if (options.iter()).all(|option| option.contains(&Modification::LoseAllAbilities)) {
+                "loses all abilities and "
+            } else {
+                ""
+            };
+        let becomes: Vec<String> = (options.iter())
+            .map(|option| self.option_becomes(option))
+            .collect();
+        // The definition check allows only "until end of turn".
+        let choices = list(&becomes, "or");
+        format!("until end of turn, {who} {loses}becomes your choice of {choices}")
+    }
+
+    /// What one option of [`ChoiceEffect::ModifyOneOf`] turns its objects into: "a blue Frog
+    /// creature with base power and toughness 1/1".
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "the definition check refuses every other modification"
+    )]
+    pub(super) fn option_becomes(&mut self, option: &[Modification]) -> String {
+        let mut color = Vec::new();
+        let mut subtype = Vec::new();
+        let mut card_types = Vec::new();
+        let mut base = None;
+        for &modification in option {
+            match modification {
+                Modification::SetColorWords(set) => {
+                    color.push(color_words(set.read(&self.words)));
+                }
+                Modification::SetSubtypeWord(word) => {
+                    subtype.push(word.read(&self.words).name().to_owned());
+                }
+                Modification::SetTypes(set) => card_types.extend(types(set)),
+                Modification::SetBasePt(power, toughness) => base = Some((*power, *toughness)),
+                // Said once before the choice. The definition check refuses the others.
+                _ => {}
+            }
+        }
+        let words = [color, subtype, card_types].concat();
+        let mut text = with_article(&words.join(" "));
+        if let Some((power, toughness)) = base {
+            text = format!("{text} with {}", self.base_pt(power, toughness));
+        }
+        text
     }
 }
 

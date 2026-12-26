@@ -134,6 +134,7 @@ impl Ctx {
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldLandsTapped
             | PutTo::BattlefieldUnderYours { .. }
+            | PutTo::CastFreeOrBottom
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::BattlefieldWithCounter(_)
@@ -183,6 +184,7 @@ impl Ctx {
                 | PutTo::Battlefield { .. }
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::BattlefieldWithCounter(_)
@@ -309,6 +311,10 @@ impl Ctx {
             }
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
+            // A reveal-until words the cast itself (`reveal_until_then`).
+            PutTo::CastFreeOrBottom => {
+                format!("onto the bottom of {} library", self.possessive(player))
+            }
             // A look words both places itself (`dig_battlefield_or_hand`).
             PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => format!(
                 "onto the battlefield or into {} hand",
@@ -327,6 +333,15 @@ impl Ctx {
         amount: Option<Amount>,
     ) -> Vec<String> {
         let reveal = self.reveal_until_counted(player, filter, then.matches, amount);
+        if then.found == PutTo::CastFreeOrBottom {
+            let library = self.possessive(player);
+            let rest = dig_rest_place(then.rest, &library);
+            return vec![
+                reveal,
+                "you may cast that card without paying its mana cost".to_owned(),
+                format!("put all revealed cards not cast this way {rest}"),
+            ];
+        }
         // "Put that card onto the battlefield tapped under your control and the rest into their
         // graveyard": you put it, and the rest stay the revealing player's.
         if let PutTo::BattlefieldUnderYours { .. } = then.found {

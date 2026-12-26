@@ -263,7 +263,10 @@ impl Effect {
             | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
             | Effect::NoteLifeTotal(player)
-            | Effect::ExchangeLife { with: player } => Operands::of_players(player),
+            | Effect::ExchangeLife { with: player }
+            | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {
+                Operands::of_players(player)
+            }
             Effect::RollDie(crate::Roll {
                 player, subtract, ..
             }) => Operands {
@@ -588,7 +591,8 @@ impl Effect {
             }
             Effect::Choice(
                 crate::ChoiceEffect::PutOrRemoveCounter { on, .. }
-                | crate::ChoiceEffect::AdjustEachCounterKind { on },
+                | crate::ChoiceEffect::AdjustEachCounterKind { on }
+                | crate::ChoiceEffect::ModifyOneOf { objects: on, .. },
             ) => {
                 Operands::of_objects(on)
             }

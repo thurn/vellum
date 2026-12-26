@@ -21,7 +21,7 @@ use crate::card::Stop;
 use crate::casting::{payment, start};
 use crate::fixed::Full;
 use crate::game::{designations, ending, life, restart, subgame};
-use crate::interpret::run::Run;
+use crate::interpret::run::{Run, exchanged};
 use crate::interpret::scene::Outcome;
 use crate::interpret::{bring, choose, fight, may, named, repeat};
 use crate::keywords::flashback;
@@ -316,6 +316,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::PutBack { player, count } => {
                 library::put_back_instruction(self, player, count)?
             }
+            Effect::ExchangeZones(exchange) => exchanged::instruction(self, exchange)?,
             Effect::PutAnyOnBottom { player } => {
                 library::put_any_on_bottom_instruction(self, player)?
             }

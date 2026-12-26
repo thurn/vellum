@@ -31,6 +31,7 @@ mod choices;
 mod dealing;
 mod discarded;
 mod each_object;
+mod exchanged;
 mod exiled;
 mod instructions;
 mod paid;

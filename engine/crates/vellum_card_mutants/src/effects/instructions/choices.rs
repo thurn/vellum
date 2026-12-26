@@ -201,6 +201,25 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // One token fewer to choose, each in turn.
+        // Each option alone, with the others left out, is no longer a choice.
+        ChoiceEffect::ModifyOneOf {
+            objects,
+            duration,
+            options,
+        } => {
+            for i in 0..options.len() {
+                let mut left = options.to_vec();
+                left.remove(i);
+                let fewer = Effect::Choice(ChoiceEffect::ModifyOneOf {
+                    objects,
+                    duration,
+                    options: leak_slice(left),
+                });
+                if accepted(fewer) {
+                    add(Kind::SearchFilter, format!("without option {i}"), fewer);
+                }
+            }
+        }
         ChoiceEffect::CreateOneOf { tokens } => {
             for (i, left_out) in tokens.iter().enumerate() {
                 let mut tokens = tokens.to_vec();

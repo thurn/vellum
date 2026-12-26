@@ -65,6 +65,7 @@ impl Ctx {
             Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
+            | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::DifferentNamesRevealToHand
             | Found::DifferentQualityOpponentShuffles { .. }
@@ -157,6 +158,13 @@ impl Ctx {
             } else {
                 cards
             };
+            if let Found::DifferentNamesOpponentShuffle { to_library } = found {
+                let zones = list(&names, "and");
+                return format!(
+                    "{whose} {zones} for {}",
+                    opponent_shuffle(&cards, &whose, to_library)
+                );
+            }
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
@@ -168,6 +176,7 @@ impl Ctx {
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
+                Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),
                 Found::OneOfEach(to) => {
                     let place = c.put_to(searcher, to);
                     format!("{} {it} {place}", c.verb("put", "puts"))
@@ -245,6 +254,7 @@ impl Ctx {
         let mut clauses = vec![search];
         if library
             && !own
+            && !matches!(found, Found::DifferentNamesOpponentShuffle { .. })
             && !matches!(
                 found,
                 Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle
@@ -255,4 +265,21 @@ impl Ctx {
         }
         clauses
     }
+}
+
+/// "Up to four creature cards with different names that each have mana value X or less and
+/// reveal them. An opponent chooses two of those cards. Shuffle the chosen cards into your
+/// library and put the rest onto the battlefield", after the zones searched.
+pub(super) fn opponent_shuffle(cards: &str, whose: &str, to_library: u8) -> String {
+    let cards = match cards.split_once(" with mana value ") {
+        Some((head, value)) => {
+            format!("{head} with different names that each have mana value {value}")
+        }
+        None => format!("{cards} with different names"),
+    };
+    let n = super::super::words::number(to_library);
+    format!(
+        "{cards} and reveal them. An opponent chooses {n} of those cards. Shuffle the chosen \
+         cards into {whose} library and put the rest onto the battlefield"
+    )
 }

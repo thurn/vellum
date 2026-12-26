@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::casting::start;
 use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -11,6 +12,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::table::Capability;
 use crate::zones;
@@ -157,12 +159,29 @@ pub(crate) fn until_instruction<L: Layout>(
         }
     }
     if let Some(&Revealed { found, rest, .. }) = then {
-        if let PutTo::BattlefieldUnderYours { tapped } = found {
-            zones::put_onto_battlefield_under(game, you, matched, tapped)?;
-        } else {
-            library::put_to(game, revealer, matched, found)?;
+        let mut others = shown & !matched;
+        match found {
+            PutTo::BattlefieldUnderYours { tapped } => {
+                zones::put_onto_battlefield_under(game, you, matched, tapped)?;
+            }
+            PutTo::CastFreeOrBottom => {
+                offer_cast(game, resolving, you, matched)?;
+                // Neither the spell cast nor a card drawn to pay for it is still in the
+                // library (see CR 400.7).
+                others = shown & game.state.in_zone(Zone::Library);
+            }
+            PutTo::Hand { .. }
+            | PutTo::Battlefield { .. }
+            | PutTo::BattlefieldWithCounter(_)
+            | PutTo::BattlefieldFaceDown(_)
+            | PutTo::Graveyard
+            | PutTo::Exile
+            | PutTo::BattlefieldOrHand { .. }
+            | PutTo::BattlefieldOrHandIf { .. }
+            | PutTo::BattlefieldLandsTapped => {
+                library::put_to(game, revealer, matched, found)?;
+            }
         }
-        let others = shown & !matched;
         let bottom =
             Prompt::new(Purpose::Arrange).places(prompt::Place::Bottom, prompt::Place::Bottom);
         let top = Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top);
@@ -172,4 +191,23 @@ pub(crate) fn until_instruction<L: Layout>(
         last,
         ..Outcome::acted_on(game.state, shown)
     })
+}
+
+/// "You may cast that card without paying its mana cost" of the card a reveal-until found,
+/// while the ability resolves (see
+/// [CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "they do so by following
+/// the steps in rules 601.2a-i, except no player receives priority after it's cast."
+#[cold]
+#[inline(never)]
+fn offer_cast<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolving: &mut Resolution<'_, L>,
+    player: Seat,
+    matched: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    if !matched.is_empty() {
+        // No limit on the spell's mana value: the filter has already read the card's.
+        start::offer_free_below(game, resolving, matched, player, i64::MAX)?;
+    }
+    Ok(())
 }

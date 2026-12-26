@@ -21,6 +21,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
     match found {
         Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOpponentShuffle { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesRevealToHand
         | Found::DifferentNamesExileWithThis => Purpose::SearchDifferentNames,

@@ -543,8 +543,7 @@ pub enum Effect {
     PutOneOfEachTriggeredCounterKind(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
-    /// "[Player] adds [mana]" (see CR 106.3). Where the set has several kinds, the player
-    /// chooses one of them.
+    /// "[Player] adds [mana]" (see CR 106.3): of a set of several kinds, the player chooses one.
     AddMana { player: Players, mana: ManaSet },
     /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana ability,
     /// as "add an amount of {C} equal to that spell's mana value" (see CR 106.4). No one chooses
@@ -854,6 +853,8 @@ pub enum Effect {
         until: crate::Duration,
         spent_only: &'static crate::ManaRestriction,
     },
+    /// Two zones' cards change places ([`super::ExchangeZones`]).
+    ExchangeZones(super::ExchangeZones),
     /// Exile the objects instead of dying or leaving, for the duration in [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
 }

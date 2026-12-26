@@ -12,7 +12,7 @@
 
 use super::{Objects, Players};
 use crate::characteristics::Subtype;
-use crate::continuous::ChosenKind;
+use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::filter::Filter;
@@ -73,6 +73,19 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     CreateOneOf { tokens: &'static [&'static CardDef] },
+    /// "[Objects] becomes your choice of a [one] or a [other]": the ability's controller
+    /// chooses one of `options` as the instruction is reached ([CR 608.2d]), and it modifies
+    /// `objects` for `duration`. The card's text has no "choose one", so the ability is not
+    /// modal ([CR 700.2]) and nothing is chosen as it is cast. Each option holds all of the
+    /// modifications, those they share too. Mercurial Transformation.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+    ModifyOneOf {
+        objects: Objects,
+        duration: Duration,
+        options: &'static [&'static [Modification]],
+    },
     /// "Note a creature type that hasn't been noted for this Saga": the ability's controller
     /// chooses a creature type ([CR 205.3m]) that no instruction of this kind has noted for the
     /// ability's source, and the source remembers it for as long as it is the same object. Every

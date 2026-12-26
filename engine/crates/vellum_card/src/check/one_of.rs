@@ -4,11 +4,11 @@
 use super::{Checked, Malformed};
 use crate::ability::{Ability, Behavior};
 use crate::definition::CardDef;
-use crate::effect::{Branches, Effect};
+use crate::effect::{Branches, ChoiceEffect, Effect};
 
 /// An ability has at most one [`Effect::OneOf`], of two or more instructions
-/// ([`Malformed::OneOf`]): the prompt finds the instructions it names in the ability
-/// ([`Ability::one_of`]).
+/// ([`Malformed::OneOf`]), or one [`ChoiceEffect::ModifyOneOf`] in its place: the prompt finds
+/// what it names in the ability ([`Ability::one_of`], [`Ability::modify_one_of`]).
 pub(super) const fn card(def: &CardDef) -> Checked {
     let mut f = 0;
     while f < def.faces.len() {
@@ -48,6 +48,9 @@ const fn in_modes(ability: &Ability) -> usize {
 /// How many [`Effect::OneOf`]s `effect` has. One of fewer than two instructions counts as two,
 /// which no ability may have.
 const fn in_effect(effect: &Effect) -> usize {
+    if let Effect::Choice(ChoiceEffect::ModifyOneOf { .. }) = effect {
+        return 1;
+    }
     match effect.branches() {
         Branches::OneOf(effects) => {
             let own = if effects.len() < 2 { 2 } else { 1 };

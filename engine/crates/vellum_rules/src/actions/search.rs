@@ -267,31 +267,7 @@ fn search_one_at_a_time<L: Layout>(
             return Ok(chosen);
         }
         if prompt.purpose == Purpose::SearchDifferentNames {
-            let mut chosen = first;
-            while chosen.count() < n {
-                // See CR 201.2a: "Two or more objects have the same name if they have
-                // at least one name in common". Compare both halves of split cards.
-                let left = (found & !chosen).filter(|candidate| {
-                    let names = game.state.copiable(candidate).names(game.table);
-                    !chosen.any(|old| {
-                        names
-                            .into_iter()
-                            .flatten()
-                            .any(|name| game.state.has_name(game.table, old, name))
-                    })
-                });
-                if left.is_empty() {
-                    break;
-                }
-                let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
-                let Some(next) =
-                    choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
-                else {
-                    break;
-                };
-                chosen.insert(next);
-            }
-            return Ok(chosen);
+            return with_different_names(game, resolution, player, found, first, n, prompt);
         }
         let rest = choices::pick_up_to(
             game,
@@ -305,6 +281,45 @@ fn search_one_at_a_time<L: Layout>(
         )?;
         return Ok(first | rest);
     }
+}
+
+/// Adds cards of `found` to `chosen` until it has `n`, or the searcher stops, each with a name
+/// none of those chosen has. See [CR 201.2b]: "Those objects have different names only if each
+/// of them has at least one name and no two objects in that group have a name in common."
+/// Both halves of a split card are compared.
+///
+/// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+pub(super) fn with_different_names<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    found: Bitboard<L::Slot>,
+    mut chosen: Bitboard<L::Slot>,
+    n: u32,
+    prompt: Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    while chosen.count() < n {
+        let left = (found & !chosen).filter(|candidate| {
+            let names = game.state.copiable(candidate).names(game.table);
+            !chosen.any(|old| {
+                names
+                    .into_iter()
+                    .flatten()
+                    .any(|name| game.state.has_name(game.table, old, name))
+            })
+        });
+        if left.is_empty() {
+            break;
+        }
+        let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+        let Some(next) =
+            choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+        else {
+            break;
+        };
+        chosen.insert(next);
+    }
+    Ok(chosen)
 }
 
 /// Whether each card of `chosen` and `more` can fill a place of its own: a different one of
@@ -396,6 +411,9 @@ pub(crate) fn instruction<L: Layout>(
             }
             Found::DifferentQualityOpponentShuffles { shuffle, .. } => {
                 opponent_shuffles(run, player, cards, shuffle)?;
+            }
+            Found::DifferentNamesOpponentShuffle { to_library } => {
+                opponent_shuffles_in(run, player, cards, to_library)?;
             }
             Found::RevealToHand
             | Found::RevealOneOfEachToHand
@@ -539,6 +557,40 @@ fn opponent_split<L: Layout>(
     };
     zones::move_all_by(run.game(), player, chosen, Zone::Graveyard, Reason::Effect)?;
     zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
+    Ok(())
+}
+
+/// "Reveal them. An opponent chooses [count] of those cards. Shuffle the chosen cards into
+/// your library and put the rest onto the battlefield." With no more than `count` cards found,
+/// all of them are chosen (see CR 609.3). A chosen card found in a graveyard moves to the
+/// library here, and the library is shuffled afterwards.
+#[cold]
+#[inline(never)]
+pub(super) fn opponent_shuffles_in<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<(), Stop> {
+    for &slot in run.in_game_order(cards)?.iter() {
+        reveal::reveal(run.game(), player, slot);
+    }
+    let chosen = if cards.count() <= u32::from(count) {
+        cards
+    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose)
+            .most(u16::from(count))
+            .places(prompt::Place::None, prompt::Place::Battlefield);
+        let count = count.into();
+        choices::pick_up_to(game, resolution, chooser, cards, count, count, prompt)?
+    } else {
+        Bitboard::EMPTY
+    };
+    let rest = cards & !chosen;
+    let buried = chosen.filter(|slot| run.state().object(slot).zone() != Zone::Library);
+    zones::move_all_by(run.game(), player, buried, Zone::Library, Reason::Effect)?;
+    zones::put_onto_battlefield_by(run.game(), player, rest)?;
     Ok(())
 }
 

@@ -657,6 +657,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }
         | Effect::PutAnyOnBottom { .. }
+        | Effect::ExchangeZones(_)
         | Effect::Shuffle { .. }
         | Effect::ChangeSpeed { .. }
         | Effect::ShuffleInto { .. }

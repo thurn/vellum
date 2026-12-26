@@ -6,8 +6,8 @@
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, ModeIx,
-    ModePicks, Objects, Part, Players, Prompt, Purpose, Subtype, Types,
+    Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Duration, Filter,
+    ModeIx, ModePicks, Modification, Objects, Part, Players, Prompt, Purpose, Subtype, Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -19,6 +19,7 @@ mod kinds;
 use crate::actions::reveal::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::continuous;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
@@ -55,6 +56,11 @@ pub(super) fn instruction<L: Layout>(
             prompt,
         } => in_each_graveyard(run, players, among, prompt),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
+        ChoiceEffect::ModifyOneOf {
+            objects,
+            duration,
+            options,
+        } => modify_one_of(run, objects, duration, options),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             counters::each_kind::instruction(run, among, onto)
@@ -287,6 +293,29 @@ fn create_one_of<L: Layout>(
     let chosen = choices::number_among(game, resolution, you, numbers, prompt)?;
     let (_, token) = (t.token_choice::<L::Card>(chosen)).expect("a number that was offered");
     tokens::create_instruction(run, Players::You, token, Amount::Fixed(1), Arrival::NONE)
+}
+
+/// "Target permanent becomes your choice of a blue Frog creature or a blue Octopus creature."
+/// The ability's controller chooses as the instruction is reached (see [CR 608.2d]), and each
+/// option is its place among those written. The chosen modifications then begin as any
+/// resolving continuous effect does. With nothing left to modify, nothing is asked.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn modify_one_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    duration: Duration,
+    options: &'static [&'static [Modification]],
+) -> Result<Outcome<L>, Stop> {
+    if run.permanents(objects).is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let places = (0..).take(options.len());
+    let place = choices::number_among(game, resolution, you, places, Prompt::new(Purpose::OneOf))?;
+    let chosen = options[usize::from(place)];
+    continuous::instruction(run, objects, chosen, duration)
 }
 
 /// "Put a lore counter on target Saga you control or remove one from it." The ability's

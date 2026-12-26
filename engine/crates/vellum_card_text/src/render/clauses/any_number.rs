@@ -350,29 +350,30 @@ impl Ctx {
     /// any number already allows none.
     pub(super) fn any_number_tapped(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         static EACH: Modification = Modification::plus_pt_by(&Amount::ThatMany, &Amount::ThatMany);
-        let [
-            Effect::ChooseCards {
-                player: Players::You,
-                among: among @ Objects::All { filter, .. },
-                count: Amount::Fixed(u8::MAX),
-                limit: PickLimit::UpTo,
-                ..
-            },
-            Effect::Tap(Objects::Those),
-            Effect::Modify {
-                objects: Objects::This,
-                modifications: [by],
-                duration: Duration::EndOfTurn,
-            },
-        ] = effects
-        else {
-            return None;
+        // "Then tap any number of creatures you control", with nothing said of how many, is
+        // chosen among any permanents, untapped or not.
+        let (among, grows) = match effects {
+            [choose, Effect::Tap(Objects::Those)] => (chosen_in_any_number(choose)?, false),
+            [
+                choose,
+                Effect::Tap(Objects::Those),
+                Effect::Modify {
+                    objects: Objects::This,
+                    modifications: [by],
+                    duration: Duration::EndOfTurn,
+                },
+            ] if *by == EACH => (chosen_in_any_number(choose)?, true),
+            _ => return None,
         };
-        if *by != EACH {
-            return None;
+        let tapped = self.several(among, false);
+        if !grows {
+            return Some(vec![format!("tap any number of {tapped}")]);
         }
-        let tapped = self.several(*among, false);
-        let Filter::All(parts) = *filter else {
+        let Objects::All {
+            filter: Filter::All(parts),
+            ..
+        } = among
+        else {
             return None;
         };
         let kind = parts.iter().find_map(|&part| {
@@ -567,4 +568,20 @@ impl Ctx {
 /// side would say all of them at once.
 fn single(mut words: Vec<String>) -> Option<String> {
     words.pop().filter(|_| words.is_empty())
+}
+
+/// What "any number of" is chosen among, where `choose` is that choice by its controller.
+const fn chosen_in_any_number(choose: &Effect) -> Option<Objects> {
+    if let Effect::ChooseCards {
+        player: Players::You,
+        among: among @ Objects::All { .. },
+        count: Amount::Fixed(u8::MAX),
+        limit: PickLimit::UpTo,
+        ..
+    } = *choose
+    {
+        Some(among)
+    } else {
+        None
+    }
 }
