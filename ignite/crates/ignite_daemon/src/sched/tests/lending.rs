@@ -319,3 +319,44 @@ fn only_the_quiet_grant_lends_beside_tip_batch_and_a_busy_reader() {
     assert!(!ledger.holds(second));
     assert_eq!(ledger.status().committed, 10);
 }
+
+#[test]
+fn a_memory_blocked_batch_does_not_keep_lent_cores_from_a_build() {
+    use crate::sched::ledger::Blocker;
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::traits::Clock;
+
+    let clock = FakeClock::new(T0);
+    let mut ledger = Ledger::new(limits());
+    ledger.enqueue(ask(Class::Land, 16), clock.now());
+    let quiet = ledger.enqueue(ask(Class::Land, 8), clock.now());
+    ledger.step(clock.now());
+    ledger.observe(None, Some(4096));
+    let batch = ledger.enqueue(
+        GrantRequest {
+            memory_mb: Some(8192),
+            ..ask(Class::Batch, 8)
+        },
+        clock.now(),
+    );
+    let build = ledger.enqueue(growing(6), clock.now());
+    ledger.observe_use(quiet, clock.now(), 0.0);
+    assert!(ledger.step(clock.now()).granted.is_empty());
+
+    // The quiet command counts as two cores once the sampling window is full.
+    clock.advance(LEND_WINDOW_SECONDS);
+    ledger.observe_use(quiet, clock.now(), 0.1 * LEND_WINDOW_SECONDS);
+    assert_eq!(ledger.status().committed, 18);
+    let lent = ledger.step(clock.now());
+    assert_eq!(
+        lent.granted
+            .iter()
+            .map(|g| (g.id, g.cores))
+            .collect::<Vec<_>>(),
+        [(build, 6)],
+        "{:?}",
+        lent.blocked
+    );
+    assert!(matches!(lent.blocked.as_slice(), [(id, Blocker::Memory { .. })] if *id == batch));
+    assert_eq!(ledger.status().committed, 24);
+}

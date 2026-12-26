@@ -612,7 +612,8 @@ fn matching_waiter_reuses_output_while_incompatible_inputs_build_separately() {
         })
     };
 
-    let owner = check();
+    let owner = steps.begin(Kind::Verb("test".into()), Work::default());
+    owner.attach_handle(&Handle::new("T-1").unwrap());
     let building = ensure(&owner);
     f.launcher.wait_for(|s| s.active == 1);
 
@@ -635,6 +636,15 @@ fn matching_waiter_reuses_output_while_incompatible_inputs_build_separately() {
     assert_eq!(matching_wait.join().unwrap(), BuildResult::Current);
     assert_eq!(matching.waited_for("shared-build"), Some(10.0));
     assert_eq!(matching.waited_for("build-outputs"), None);
+    // Only the test receives the build cost. The landing records whose work it joined.
+    let finished = matching.test_snapshot();
+    let shared = &finished.intervals["shared-build"];
+    assert_eq!(shared.len(), 1);
+    assert_eq!(shared[0].at, Timestamp::EPOCH.plus_seconds(10.0));
+    assert_eq!(
+        shared[0].what,
+        "the build of tests in tree-01 (ignite test T-1)"
+    );
 
     f.launcher.wait_for(|s| s.builds == 2);
     clock.advance(5.0);

@@ -636,7 +636,7 @@ impl Ledger {
     }
 
     /// The cores held back for `class` so higher classes cannot take them: its floor less what
-    /// it already holds, while it has a request waiting or a growing grant that still lacks
+    /// it already holds, while it has a request able to start or a growing grant that lacks
     /// cores. A floor with nothing waiting or growing for it is not held back.
     fn floor_reserve(&self, class: Class) -> u32 {
         let floor = self.class_floor(class);
@@ -647,12 +647,14 @@ impl Ledger {
         if missing == 0 {
             return 0;
         }
-        // Only a waiting request or a short growing grant needs cores kept back for it.
-        // Counting non-growing running commands as well kept cores idle: one `batch` command
-        // on one core kept seven more reserved for `batch` work that never came, while seven
-        // agent requests waited for the six free cores for over half an hour and every landing
-        // stood still.
-        if self.waiting.iter().any(|w| rank(&w.request) == class) {
+        // A batch waiting for a resource or memory cannot use even one of the cores
+        // another job just returned. Check again on every step so the full floor applies
+        // as soon as any request in the class can use it.
+        if self
+            .waiting
+            .iter()
+            .any(|w| rank(&w.request) == class && self.can_use_floor(w))
+        {
             missing
         } else {
             missing.min(self.short_growing(class))

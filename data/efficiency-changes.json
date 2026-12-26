@@ -4365,5 +4365,10 @@
     "label": "A native relative count measures the candidate first when its build is warm, so switching to the base costs one workspace rebuild.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite makes released and lent cores available to builds while every queued request for a class floor is blocked on memory or a resource.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

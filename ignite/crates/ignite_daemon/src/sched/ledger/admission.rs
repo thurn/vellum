@@ -152,6 +152,31 @@ impl Ledger {
             && !self.express_runs.contains(&waiter.id)
     }
 
+    /// A resource kept free for an earlier waiter can still change hands in this step.
+    /// Only a running holder or an unmet memory budget makes the floor unusable.
+    pub(super) fn can_use_floor(&self, waiter: &Waiter) -> bool {
+        waiter
+            .request
+            .resources
+            .iter()
+            .all(|name| self.resource_held(name) < self.limits.capacity(name))
+            && self.memory_blocker(waiter).is_none()
+    }
+
+    fn memory_blocker(&self, waiter: &Waiter) -> Option<Blocker> {
+        let alone = self.held.is_empty();
+        if let (Some(need), Some(free_mb)) = (waiter.request.memory_mb, self.unclaimed_memory_mb())
+            && need > free_mb
+            && !alone
+        {
+            return Some(Blocker::Memory {
+                need,
+                free: free_mb,
+            });
+        }
+        None
+    }
+
     fn non_core_blocker(&self, waiter: &Waiter, trees: &BTreeSet<TreeId>) -> Option<Blocker> {
         if self.draining && waiter.request.class == Class::Idle {
             return Some(Blocker::IdlePolicy);
@@ -172,17 +197,7 @@ impl Ledger {
         }) {
             return Some(resource);
         }
-        let alone = self.held.is_empty();
-        if let (Some(need), Some(free_mb)) = (waiter.request.memory_mb, self.unclaimed_memory_mb())
-            && need > free_mb
-            && !alone
-        {
-            return Some(Blocker::Memory {
-                need,
-                free: free_mb,
-            });
-        }
-        None
+        self.memory_blocker(waiter)
     }
 
     /// Admits `class`'s waiters in [`Ledger::served_order`], giving each what it wants from the

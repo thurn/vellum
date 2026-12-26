@@ -1,15 +1,23 @@
-//! The longest reasons for a wait, kept in the existing record for its cause.
+//! Wait intervals and the longest reasons for each cause.
 
 use std::collections::BTreeMap;
 
 use ignite_core::time::Timestamp;
 use ignite_store::local::rows::VerbWait;
 
-use super::{Activity, Handle, OTHER, Tally, Wait, lock};
+use super::{Activity, Handle, OTHER, Tally, lock};
 
-/// The portion of a hub request or retry that was the innermost wait.
+pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
+
+fn timed(cause: &str) -> Option<&'static str> {
+    ["hub", "cores", "shared-build"]
+        .into_iter()
+        .find(|name| *name == cause)
+}
+
+/// The portion of a wait that was innermost, with its admission reason or build owner.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub(crate) struct HubWait {
+pub(crate) struct WaitInterval {
     pub started: Timestamp,
     pub at: Timestamp,
     pub what: String,
@@ -17,18 +25,26 @@ pub(crate) struct HubWait {
 
 impl Tally {
     /// A status update or a checkpoint can split a wait. Join only touching intervals
-    /// of the same wait, so neither work nor a daemon outage counts as a request.
-    pub(super) fn charge_hub(&mut self, what: &str, started: Timestamp, at: Timestamp) {
+    /// with the same reason, excluding work and daemon downtime.
+    pub(super) fn charge_interval(
+        &mut self,
+        cause: &str,
+        what: &str,
+        started: Timestamp,
+        at: Timestamp,
+    ) {
+        let Some(cause) = timed(cause) else { return };
+        let intervals = self.intervals.entry(cause).or_default();
         if at <= started {
             return;
         }
-        if let Some(last) = self.hub.last_mut()
+        if let Some(last) = intervals.last_mut()
             && last.at == started
             && last.what == what
         {
             last.at = at;
         } else {
-            self.hub.push(HubWait {
+            intervals.push(WaitInterval {
                 started,
                 at,
                 what: what.to_owned(),
@@ -40,10 +56,10 @@ impl Tally {
 impl Activity {
     /// A landing reply can be written before the host finishes the verb. Leave the
     /// intervals in the tally for the host's records.
-    pub(crate) fn hub_waits(&self) -> Vec<HubWait> {
+    pub(crate) fn wait_intervals(&self) -> Intervals {
         let mut state = lock(&self.state);
         state.charge_waits(self.clock.now());
-        state.waited.hub.clone()
+        state.waited.intervals.clone()
     }
 
     /// Save the open wait only up to this checkpoint. On restart the next report
@@ -59,9 +75,11 @@ impl Activity {
                 handle: handle.to_string(),
                 cause: cause.to_string(),
                 seconds: *seconds,
-                intervals: (cause == "hub")
-                    .then(|| serde_json::to_string(&state.waited.hub).ok())
-                    .flatten(),
+                intervals: state
+                    .waited
+                    .intervals
+                    .get(cause.as_ref())
+                    .and_then(|intervals| serde_json::to_string(intervals).ok()),
             })
             .collect()
     }
@@ -69,12 +87,24 @@ impl Activity {
     pub(crate) fn resume_waits(&self, by: Vec<VerbWait>) {
         let mut state = lock(&self.state);
         for row in by {
-            if row.cause == "hub" {
-                if let Some(intervals) = row.intervals.and_then(|s| serde_json::from_str(&s).ok()) {
-                    state.waited.hub = intervals;
+            let mut undated = row.seconds;
+            if let Some(cause) = timed(&row.cause) {
+                let intervals: Vec<WaitInterval> = row
+                    .intervals
+                    .and_then(|s| serde_json::from_str(&s).ok())
+                    .unwrap_or_default();
+                for wait in &intervals {
+                    let seconds = wait.at.seconds_since(wait.started);
+                    state.waited.details.charge(cause, &wait.what, seconds);
+                    undated -= seconds;
                 }
-            } else {
-                state.waited.details.charge_resumed(&row.cause, row.seconds);
+                state.waited.intervals.insert(cause, intervals);
+            }
+            if undated >= 0.0005 {
+                state
+                    .waited
+                    .details
+                    .charge(&row.cause, "before daemon restart", undated);
             }
             *state.waited.by.entry(row.cause.into()).or_default() += row.seconds;
         }
@@ -99,29 +129,16 @@ fn detailed(cause: &str) -> Option<&'static str> {
 }
 
 impl Details {
-    pub(super) fn charge(&mut self, wait: &Wait, seconds: f64) {
-        let Some(cause) = detailed(&wait.cause) else {
+    pub(super) fn charge(&mut self, cause: &str, text: &str, seconds: f64) {
+        let Some(cause) = detailed(cause) else {
             return;
         };
-        let text = wait.detail.as_deref().unwrap_or(&wait.what);
         if seconds > 0.0 {
             *self
                 .0
                 .entry(cause)
                 .or_default()
                 .entry(text.to_owned())
-                .or_default() += seconds;
-        }
-    }
-
-    pub(super) fn charge_resumed(&mut self, cause: &str, seconds: f64) {
-        let Some(key) = detailed(cause) else { return };
-        if seconds > 0.0 {
-            *self
-                .0
-                .entry(key)
-                .or_default()
-                .entry("before daemon restart".to_owned())
                 .or_default() += seconds;
         }
     }
@@ -342,6 +359,75 @@ mod tests {
             [
                 (30_000, 30.0, Some(label.into())),
                 (3_635_000, 5.0, Some(label.into())),
+            ]
+        );
+    }
+
+    #[test]
+    fn core_waits_end_before_work_and_survive_repeated_checkpoints_once() {
+        use crate::steps::waiting_for_cores;
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::{Handle, MachineId};
+        use ignite_store::local::verb_waits;
+
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let db = ignite_store::local::open_in_memory().unwrap();
+        let handle = Handle::new("L-1").unwrap();
+        let begin = || Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+        let first = begin();
+        {
+            let _entered = first.enter();
+            let cores = waiting_for_cores("4 cores");
+            cores.update_with_reason("4 cores", None, None, Some("shared pool full".into()));
+            clock.advance(2.0);
+            verb_waits::set(&db, &first.waits_so_far(&handle)).unwrap();
+            clock.advance(3.0);
+        }
+        clock.advance(60.0);
+        verb_waits::set(&db, &first.waits_so_far(&handle)).unwrap();
+        drop(first);
+        clock.advance(120.0);
+
+        let second = begin();
+        second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
+        {
+            let _entered = second.enter();
+            let cores = waiting_for_cores("4 cores");
+            cores.update_with_reason("4 cores", None, None, Some("shared pool full".into()));
+            clock.advance(4.0);
+            cores.update_with_reason("4 cores", None, None, Some("returning cores".into()));
+            clock.advance(3.0);
+            verb_waits::set(&db, &second.waits_so_far(&handle)).unwrap();
+        }
+        clock.advance(30.0);
+        let finished = second.test_snapshot();
+        assert_eq!(finished.by, [("cores".into(), 12.0)]);
+        assert_eq!(
+            finished.details["cores"],
+            "9 s: shared pool full; 3 s: returning cores"
+        );
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            db,
+            hub.clone(),
+            MachineId::new("cloud-machine").unwrap(),
+            clock,
+        );
+        cache.record_waits_and_disk(&finished, "version");
+        let waits: Vec<_> = hub
+            .stored_records()
+            .into_iter()
+            .map(|r| {
+                assert_eq!(r.family.as_deref(), Some("land:cores"));
+                (r.at.millis(), r.wall_s, r.waiting_for.unwrap())
+            })
+            .collect();
+        assert_eq!(
+            waits,
+            [
+                (5_000, 5.0, "5 s: shared pool full".into()),
+                (189_000, 4.0, "4 s: shared pool full".into()),
+                (192_000, 3.0, "3 s: returning cores".into()),
             ]
         );
     }

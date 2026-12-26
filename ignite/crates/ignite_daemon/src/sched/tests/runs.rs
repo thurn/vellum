@@ -421,3 +421,62 @@ fn a_blocked_command_reconciles_its_core_wait_across_capacity_changes() {
         )
     );
 }
+
+#[test]
+fn a_resource_blocked_batch_does_not_keep_released_cores_from_a_build() {
+    use crate::sched::ledger::Blocker;
+    use ignite_core::traits::Clock;
+
+    let clock = FakeClock::new(T0);
+    let mut ledger = Ledger::new(limits());
+    let owner = ledger.enqueue(super::with_resource(Class::Land, 4, "oracle"), clock.now());
+    let other = ledger.enqueue(ask(Class::Land, 4), clock.now());
+    assert_eq!(ledger.step(clock.now()).granted.len(), 2);
+    let batch = ledger.enqueue(super::with_resource(Class::Batch, 4, "oracle"), clock.now());
+    let build = ledger.enqueue(
+        GrantRequest {
+            shrinks: true,
+            cores_file: Some("cores".into()),
+            ..ask(Class::Land, 4)
+        },
+        clock.now(),
+    );
+    let first = ledger.step(clock.now());
+    assert!(matches!(first.blocked.as_slice(), [
+        (b, Blocker::SharedCores { committed: 8, .. }),
+        (q, Blocker::Resource { .. })
+    ] if *b == build && *q == batch));
+
+    clock.advance(5.0);
+    ledger.release(other);
+    let released = ledger.step(clock.now());
+    assert_eq!(
+        released
+            .granted
+            .iter()
+            .map(|g| (g.id, g.cores))
+            .collect::<Vec<_>>(),
+        [(build, 4)],
+        "{:?}",
+        released.blocked
+    );
+    assert!(
+        matches!(released.blocked.as_slice(), [(id, Blocker::Resource { .. })] if *id == batch)
+    );
+    assert_eq!(ledger.status().committed, 8);
+
+    // As soon as the resource is free, the batch floor applies even with another landing queued.
+    clock.advance(60.0);
+    ledger.release(owner);
+    ledger.enqueue(ask(Class::Land, 4), clock.now());
+    let ready = ledger.step(clock.now());
+    assert_eq!(
+        ready
+            .granted
+            .iter()
+            .map(|g| (g.id, g.cores))
+            .collect::<Vec<_>>(),
+        [(batch, 4)]
+    );
+    assert_eq!(ledger.status().committed, 8);
+}
