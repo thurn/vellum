@@ -256,6 +256,7 @@ impl ChosenKind {
             | Purpose::AttachEach
             | Purpose::RemoveCounterEach
             | Purpose::EntryCounter
+            | Purpose::Riot
             | Purpose::Graft
             | Purpose::Fight
             | Purpose::KeepByType

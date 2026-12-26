@@ -84,7 +84,9 @@ impl RolloutPolicy {
                     }
                     Purpose::Miracle => miracle_castable(t, obs, d),
                     Purpose::Exert => exert_worth(t, obs, d),
-                    Purpose::EntryCounter => policy::entry::take_counter(t, obs, d, p.me),
+                    Purpose::EntryCounter | Purpose::Riot => {
+                        policy::entry::take_counter(t, obs, d, p.me)
+                    }
                     Purpose::Graft => policy::entry::graft(obs, d, p.me),
                     Purpose::Tribute => policy::entry::tribute(t, obs, d, p.me),
                     // Fabricate's counters go on a creature with toughness 2 or more, which

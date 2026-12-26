@@ -8018,6 +8018,7 @@ sparring-regimen/the-counter-and-untap-go-to-the-one-target
 sparring-regimen/the-counter-and-untap-go-to-the-one-target-0
 spatial-contortion/gives-3-3-until-end-of-turn
 spatial-contortion/gives-3-3-until-end-of-turn-0
+spectacle-chooser
 speed-max
 speed-rising
 speed-three-players

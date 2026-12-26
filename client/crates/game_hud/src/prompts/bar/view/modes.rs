@@ -209,6 +209,7 @@ fn lights_legal(purpose: Purpose) -> bool {
             | Purpose::Fabricate
             | Purpose::Endure
             | Purpose::PutOrRemoveCounter
+            | Purpose::Riot
             | Purpose::Anchor
             | Purpose::ReadAhead
             | Purpose::Form

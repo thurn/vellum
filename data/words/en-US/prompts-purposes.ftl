@@ -77,7 +77,7 @@ prompt-mutate =
     .yes = OVER
     .no = UNDER
 
-# Composed: no recording shows riot or unleash. A yes or no worded as the other optional
+# Composed: no recording shows unleash. A yes or no worded as the other optional
 # questions are, over Take Action and Decline. `$kind` is the counter kind's name, as "+1/+1".
 prompt-entry-counter =
     .title = Put a { $kind } counter?
@@ -121,6 +121,13 @@ prompt-endure =
            *[other] Put { $most } +1/+1 counters on { $name }.
         }
     .token = Create a { $most }/{ $most } white Spirit creature token.
+
+# Composed: no recording shows riot. Titled with the keyword over two ability faces, as fabricate's
+# choice is. `$name` is the creature that enters.
+prompt-riot =
+    .title = Riot
+    .counter = Put a +1/+1 counter on { $name }.
+    .haste = { $name } gains haste.
 
 # Composed: no recording shows a counter put or removed as one choice. The two faces of a chooser
 # of one ability face, under "Choose One". `$kind` is the counter kind's name, as "lore".

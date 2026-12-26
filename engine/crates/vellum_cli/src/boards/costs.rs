@@ -9,10 +9,11 @@ use vellum_card_names::names::{
     FABRICATION_FOUNDRY, FATAL_PUSH, FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION,
     FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT,
     HOOKBLADE_VETERAN, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR,
-    LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE,
-    MONASTERY_RAID, MOUNTAIN, NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER,
-    OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
-    SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
+    LIGHTNING_BOLT, LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL,
+    MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN, NIGHT_CLUBBER,
+    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS,
+    RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER, SKEWER_THE_CRITICS, SKY_SKIFF,
+    SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
     THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
     WASTESCAPE_BATTLEMAGE,
 };
@@ -339,6 +340,19 @@ pub(super) const COSTS: &[Scenario] = &[
     freerunning("freerunning-unmet", P0, P1, &[ISLAND, ISLAND, MOUNTAIN]),
     freerunning("freerunning-stack-opponent", P1, P0, &[ISLAND, ISLAND])
         .actions(THEY_CAST_FOR_FREERUNNING),
+    // The opponent lost life to the first spell, so the second can be cast for its spectacle cost
+    // or its mana cost.
+    Scenario::new("spectacle-chooser")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[LIGHTNING_BOLT, SKEWER_THE_CRITICS])
+        .battlefield(P0, &[MOUNTAIN; 4])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, LIGHTNING_BOLT),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::Resolve,
+        ]),
     // The cost is an action: a blue creature goes back to the hand.
     after_the_assassin(
         "freerunning-return",

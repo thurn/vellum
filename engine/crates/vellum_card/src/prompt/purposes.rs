@@ -422,9 +422,9 @@ purposes! {
     /// [CR 701.43d]: https://yawgatog.com/resources/magic-rules/#R70143d
     Exert = "exert" => YesNo,
     /// Whether a permanent enters with an additional counter of the kind [`Prompt::most`]
-    /// indexes into [`CounterKind::ALL`](crate::CounterKind::ALL), as riot and unleash ask
-    /// before it enters (see CR 614.12a). The question is about the entering permanent. A riot
-    /// permanent that enters without it gains haste.
+    /// indexes into [`CounterKind::ALL`](crate::CounterKind::ALL), as unleash asks before it
+    /// enters (see CR 614.12a). The question is about the entering permanent. Riot asks
+    /// [`Purpose::Riot`], since declining its counter gives haste.
     EntryCounter = "entry-counter" => YesNo,
     /// Whether to move a counter of the kind [`Prompt::most`] indexes from one permanent onto
     /// another, as graft's trigger asks ([CR 702.58a]): "you may move a +1/+1 counter from this
@@ -733,4 +733,10 @@ purposes! {
     ExiledPiles = "exiled-piles" => Mode,
     /// Choose where to throw a card on the selected player's mat.
     Throw = "throw" => Throw,
+    /// Riot's choice, asked before the permanent enters ([CR 702.136a]): "You may have this
+    /// permanent enter with an additional +1/+1 counter on it. If you don't, it gains haste."
+    /// Yes takes the counter and no takes haste. The question is about the entering permanent.
+    ///
+    /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
+    Riot = "riot" => YesNo,
 }

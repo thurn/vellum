@@ -3,9 +3,12 @@
 use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
-use crate::widgets::icons::{AIRBEND, ESCAPE, GIFT, LAMP, MAYHEM, OMEN, PLOT, SUSPECTED, WEB};
+use crate::widgets::icons::{
+    AIRBEND, ESCAPE, GIFT, LAMP, MAYHEM, OMEN, PLOT, SPECTACLE, SUSPECTED, WEB,
+};
 
-/// The badges, in ID order, but for [`PLOTTED`], [`SUSPECT`] and [`ESCAPED`].
+/// The badges, in ID order, but for [`PLOTTED`], [`LAMP_LIT`], [`SUSPECT`], [`ESCAPED`] and
+/// [`HALVED_MASK`].
 pub(super) const ALL: [Artwork; 5] = [
     // A spider's web, the corner badge of a spell cast for its web-slinging cost
     // (`table::badges`): four crossed threads under two rings that sag between them.
@@ -125,4 +128,17 @@ pub(super) const ESCAPED: Artwork = mark(
             1.2,
         ),
     ],
+);
+
+/// A horned mask split down the middle, a slanted eye in each half, the corner badge of a spell
+/// cast for its spectacle cost (`table::badges`). It stands for the split mask that MTG Arena puts
+/// there (`AhTcvQ-lQQQ` 11:55.0, `LnC4VDdzG6E` 24:55.8).
+///
+/// Its ID follows the broken chain's, so its artwork does too (`TABLE_MARKS` in
+/// [`super::icons`]).
+pub(super) const HALVED_MASK: Artwork = mark(
+    SPECTACLE,
+    &[pierced(
+        "M7.3 4.9 L5.7 4.3 L4.7 0.7 L3.4 3.5 L1.3 1.5 L2 5.2 L0.6 6.1 L2.4 9.6 L4.7 12.4 L5.3 15.2 L7.3 13.7 Z M3.1 7 L6.4 8.4 L4.5 9.4 Z M8.7 4.9 L10.3 4.3 L11.3 0.7 L12.6 3.5 L14.7 1.5 L14 5.2 L15.4 6.1 L13.6 9.6 L11.3 12.4 L10.7 15.2 L8.7 13.7 Z M12.9 7 L9.6 8.4 L11.5 9.4 Z",
+    )],
 );

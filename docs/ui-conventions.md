@@ -1806,6 +1806,13 @@ restore the old behavior.
   stack is hidden meanwhile, and "View Battlefield" is at the upper right. The
   chosen pile then flies to its owner's hand and the other to the graveyard
   (QPaMM489gGE 1:02:40.0, QPaMM489gGE 1:01:24.0).
+- **Spectacle.** A spell cast for its spectacle cost wears a golden badge of a
+  horned mask in its top-left corner while it is on the stack, for both players.
+  One cast for its mana cost has no badge. When an opponent casts Skewer the
+  Critics for its spectacle cost, the card on the stack has a golden mask, split
+  down the middle, on a dark tile at its top left. Spawn of Mayhem has the same
+  tile, and there the word "Spectacle" in its text is faint grey (AhTcvQ-lQQQ
+  11:55.0, LnC4VDdzG6E 24:55.8).
 - **Speed.** A player with a speed has a tile at the left edge of the table, on
   the side of their lands that faces the middle: a plate with the number on a
   black disc, and right of it four chevrons that point away from the player. As
@@ -3225,8 +3232,13 @@ recordings do not show them.
 - **Revealing a search result put on top.** Personal Tutor uses the filtered
   library browser. The chosen sorcery is revealed to the opponent and becomes
   the known top card after the library is shuffled.
-- **Riot, unleash and tribute choices.** Riot and unleash ask "Put a +1/+1
-  counter?" as the permanent resolves; tribute asks the chosen opponent.
+- **Riot, unleash and tribute choices.** As a creature with riot resolves, its
+  controller chooses in the chooser fabricate uses. The heading is "Riot", and
+  the two ability faces have the art and name of the creature: "Put a +1/+1
+  counter on Zhur-Taa Goblin." at left and "Zhur-Taa Goblin gains haste." at
+  right. One press on a face answers, and a creature with two instances of riot
+  asks twice. Unleash asks "Put a +1/+1 counter?" as the permanent resolves;
+  tribute asks the chosen opponent.
 - **Settings card.** Settings is one scrolling card, the same on the main menu
   and over a game, whose sections are Vellum's own: Gameplay, Graphics,
   Accessibility, Audio, and Language and Privacy. In regular-sized desktop

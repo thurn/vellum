@@ -12,7 +12,7 @@ use vellum_protocol::protocol::{
     PlayerView, reconfigure_choices, reconfigure_words, special_action_words,
 };
 
-use super::{FaceList, ListedFace, Plate, STACK_RULES_SIZE, says_ability};
+use super::{AbilityKind, FaceList, ListedFace, Plate, STACK_RULES_SIZE, says_ability};
 
 impl FaceList {
     /// Lists a plate face for each paragraph of each face's rules text that says a triggered
@@ -45,7 +45,7 @@ impl FaceList {
                     let face = self.faces[at].clone();
                     let plate = |rules: &str| Plate {
                         source,
-                        triggered,
+                        ability: AbilityKind::on_stack(triggered),
                         choice: false,
                         scroll: false,
                         rules_size: STACK_RULES_SIZE,
@@ -141,7 +141,7 @@ impl FaceList {
                 let face = self.faces[usize::from(source.0)].clone();
                 let plate = Plate {
                     source,
-                    triggered: false,
+                    ability: AbilityKind::Activated,
                     choice: false,
                     scroll: false,
                     rules_size: STACK_RULES_SIZE,
@@ -188,7 +188,7 @@ impl FaceList {
         let id = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
         let plate = Plate {
             source,
-            triggered: false,
+            ability: AbilityKind::Activated,
             choice: true,
             scroll: false,
             rules_size: STACK_RULES_SIZE,
@@ -214,7 +214,7 @@ impl FaceList {
         let next = |faces: &Vec<ListedFace>| {
             FaceId(u16::try_from(faces.len()).expect("a match has under 2^16 faces"))
         };
-        let (source, triggered) = (plate.source, plate.triggered);
+        let (source, triggered) = (plate.source, plate.ability == AbilityKind::Triggered);
         // Reconfigure's two abilities say the same words on the stack, so they share a face.
         let same = choice_rules.as_ref().and_then(|_| {
             (self.plates.iter())
@@ -341,7 +341,7 @@ impl FaceList {
             printed: None,
             plate: Some(Plate {
                 source,
-                triggered: true,
+                ability: AbilityKind::Triggered,
                 choice: false,
                 scroll: true,
                 rules_size: STACK_RULES_SIZE,

@@ -1,8 +1,9 @@
-//! Endure and fabricate: a yes or no in the rules, which the session shows as a chooser of two
-//! faces that name the permanent getting the counters.
+//! Endure, fabricate and riot: a yes or no in the rules, which the session shows as a chooser of
+//! two faces that name the permanent getting the counters.
 
 use vellum_cards::names::{
-    FOREST, GRIZZLY_BEARS, PLAINS, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE,
+    FOREST, GRIZZLY_BEARS, MOUNTAIN, PLAINS, RHYTHM_OF_THE_WILD, VISIONARY_AUGMENTER,
+    WARDEN_OF_THE_GROVE, ZHUR_TAA_GOBLIN,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
@@ -122,4 +123,36 @@ fn a_press_on_a_face_puts_the_counters_or_creates_the_tokens() {
         play.press(ButtonId::Option { index: 1 });
         assert_eq!(after(&play, creature, token), (0, tokens));
     }
+}
+
+/// Zhur-Taa Goblin's own riot and the one Rhythm of the Wild grants it each ask (CR 702.136b: "If
+/// a permanent has multiple instances of riot, each works separately.").
+const TWO_RIOTS: Scenario = Scenario::new("a printed and a granted riot")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[ZHUR_TAA_GOBLIN])
+    .battlefield(P0, &[RHYTHM_OF_THE_WILD, MOUNTAIN, FOREST])
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+#[test]
+fn each_riot_offers_the_counter_beside_haste() {
+    let mut play = asked(&TWO_RIOTS, ZHUR_TAA_GOBLIN, Purpose::Riot);
+    for index in [0, 1] {
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Riot));
+        assert_eq!(english(&prompt.title), "Riot");
+        let labels: Vec<_> = (prompt.buttons.iter())
+            .map(|button| (english(&button.label), button.primary))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                "Put a +1/+1 counter on Zhur-Taa Goblin.",
+                "Zhur-Taa Goblin gains haste.",
+            ]
+            .map(|label| (label.to_owned(), false))
+        );
+        play.press(ButtonId::Option { index });
+    }
+    assert_eq!(after(&play, ZHUR_TAA_GOBLIN, "Servo Token"), (1, 0));
 }

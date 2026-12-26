@@ -3813,6 +3813,24 @@
     },
     {
       "kind": "settled",
+      "name": "Spectacle",
+      "rule": "A spell cast for its spectacle cost wears a golden badge of a horned mask in its top-left corner while it is on the stack, for both players. One cast for its mana cost has no badge.",
+      "arena": {
+        "does": "When an opponent casts Skewer the Critics for its spectacle cost, the card on the stack has a golden mask, split down the middle, on a dark tile at its top left. Spawn of Mayhem has the same tile, and there the word \"Spectacle\" in its text is faint grey.",
+        "evidence": [
+          {
+            "recording": "AhTcvQ-lQQQ",
+            "time": "11:55.0"
+          },
+          {
+            "recording": "LnC4VDdzG6E",
+            "time": "24:55.8"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Speed",
       "rule": "A player with a speed has a tile at the left edge of the table, on the side of their lands that faces the middle: a plate with the number on a black disc, and right of it four chevrons that point away from the player. As many are filled as the speed, counted from the tip: blue, green, yellow and red. The others are outlines, and a glow runs through the filled ones toward the tip. A player with no speed has no tile, and the tile comes with nothing on the stack. The rise of a speed is an ability card on the stack titled \"Start Your Engines!\" with the new number on its picture. It leaves the tile and a line joins the two. As it resolves the number changes and the next chevron fills with a flash. When a speed falls the chevron empties with no flash. The rows of cards beside the tiles keep clear of them.",
       "arena": {
@@ -5874,7 +5892,7 @@
     {
       "kind": "not-seen",
       "name": "Riot, unleash and tribute choices",
-      "rule": "Riot and unleash ask \"Put a +1/+1 counter?\" as the permanent resolves; tribute asks the chosen opponent."
+      "rule": "As a creature with riot resolves, its controller chooses in the chooser fabricate uses. The heading is \"Riot\", and the two ability faces have the art and name of the creature: \"Put a +1/+1 counter on Zhur-Taa Goblin.\" at left and \"Zhur-Taa Goblin gains haste.\" at right. One press on a face answers, and a creature with two instances of riot asks twice. Unleash asks \"Put a +1/+1 counter?\" as the permanent resolves; tribute asks the chosen opponent."
     },
     {
       "kind": "not-seen",

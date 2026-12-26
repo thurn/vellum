@@ -191,7 +191,7 @@ impl Purpose {
     pub const fn answers_are_modes(self) -> bool {
         matches!(
             self,
-            Self::Fabricate | Self::Endure | Self::PutOrRemoveCounter
+            Self::Fabricate | Self::Endure | Self::PutOrRemoveCounter | Self::Riot
         )
     }
 

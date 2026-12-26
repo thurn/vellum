@@ -264,7 +264,7 @@ fn blockers_against(g: &mut Game, attacker: Slot) -> Vec<Opt> {
 fn riot_with_the_counter_has_no_haste() {
     let mut g = game();
     let rioter = cast_named(&mut g, RIOTER.name);
-    answer(&mut g, Purpose::EntryCounter, true);
+    answer(&mut g, Purpose::Riot, true);
     assert_eq!(plus_ones(&g, rioter), 1);
     assert!(!hasty(&mut g, rioter));
 }
@@ -273,7 +273,7 @@ fn riot_with_the_counter_has_no_haste() {
 fn riot_without_the_counter_has_haste_that_outlasts_the_turn() {
     let mut g = game();
     let rioter = cast_named(&mut g, RIOTER.name);
-    answer(&mut g, Purpose::EntryCounter, false);
+    answer(&mut g, Purpose::Riot, false);
     assert_eq!(plus_ones(&g, rioter), 0);
     assert!(hasty(&mut g, rioter));
     super::countdowns::next_turn(&mut g);
@@ -291,7 +291,7 @@ fn riot_entering_as_a_copy_of_something_else_asks_nothing() {
     assert_eq!(d.prompt.purpose, Purpose::EnterAsCopy, "{d:?}");
     g.pick(Opt::Object(bear));
     let d = g.current();
-    assert_ne!(d.prompt.purpose, Purpose::EntryCounter, "{d:?}");
+    assert_ne!(d.prompt.purpose, Purpose::Riot, "{d:?}");
 }
 
 /// A creature that will have riot from another permanent's static ability has it as it enters
@@ -302,7 +302,7 @@ fn a_granted_riot_asks_as_the_creature_enters() {
         let mut g = game();
         g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
         let bear = cast_named(&mut g, BEAR.name);
-        answer(&mut g, Purpose::EntryCounter, counter);
+        answer(&mut g, Purpose::Riot, counter);
         assert_eq!(plus_ones(&g, bear), u32::from(counter));
         assert_eq!(hasty(&mut g, bear), !counter);
     }
@@ -315,9 +315,9 @@ fn a_printed_and_a_granted_riot_ask_twice() {
     let mut g = game();
     g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
     let rioter = cast_named(&mut g, RIOTER.name);
-    asked(&mut g, Purpose::EntryCounter);
+    asked(&mut g, Purpose::Riot);
     g.pick(Opt::Yes);
-    answer(&mut g, Purpose::EntryCounter, false);
+    answer(&mut g, Purpose::Riot, false);
     assert_eq!(plus_ones(&g, rioter), 1);
     assert!(hasty(&mut g, rioter));
 }
@@ -329,9 +329,9 @@ fn two_granted_riots_ask_twice() {
     g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
     g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
     let bear = cast_named(&mut g, BEAR.name);
-    asked(&mut g, Purpose::EntryCounter);
+    asked(&mut g, Purpose::Riot);
     g.pick(Opt::Yes);
-    answer(&mut g, Purpose::EntryCounter, true);
+    answer(&mut g, Purpose::Riot, true);
     assert_eq!(plus_ones(&g, bear), 2);
     assert!(!hasty(&mut g, bear));
 }
@@ -355,9 +355,9 @@ fn two_riot_counters_get_one_additional_counter() {
     g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
     g.give(g.me, SCALES.name, Zone::Battlefield);
     let rioter = cast_named(&mut g, RIOTER.name);
-    asked(&mut g, Purpose::EntryCounter);
+    asked(&mut g, Purpose::Riot);
     g.pick(Opt::Yes);
-    answer(&mut g, Purpose::EntryCounter, true);
+    answer(&mut g, Purpose::Riot, true);
     assert_eq!(plus_ones(&g, rioter), 3);
 }
 
@@ -366,7 +366,7 @@ fn its_own_counter_and_riots_get_one_additional_counter() {
     let mut g = game();
     g.give(g.me, SCALES.name, Zone::Battlefield);
     let rioter = cast_named(&mut g, COUNTED_RIOTER.name);
-    answer(&mut g, Purpose::EntryCounter, true);
+    answer(&mut g, Purpose::Riot, true);
     assert_eq!(plus_ones(&g, rioter), 3);
 }
 
@@ -379,7 +379,7 @@ fn a_doubler_and_an_addition_are_ordered_once_for_the_sum() {
         let doubler = g.give(g.me, DOUBLER.name, Zone::Battlefield);
         let scales = g.give(g.me, SCALES.name, Zone::Battlefield);
         let rioter = cast_named(&mut g, COUNTED_RIOTER.name);
-        asked(&mut g, Purpose::EntryCounter);
+        asked(&mut g, Purpose::Riot);
         g.pick(Opt::Yes);
         let d = g.current();
         assert_eq!(d.prompt.purpose, Purpose::Replace, "{d:?}");
