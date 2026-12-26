@@ -138,6 +138,12 @@ was not found and fixed in the same session. Newest first.
   `replicate::decision` offers 0 kicks only where that can be paid. Guard:
   `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
   the numbers of kicks with the mana of several boards.
+- Fortified Beachhead asked its controller to reveal a Soldier card in hand but
+  identified the entering land as the object of that choice. The offered cards
+  now identify the hand. The scenario check
+  `every_decision_says_a_prompt_its_shape_and_part_allow` rejects a pick whose
+  object set excludes its candidates.
+  [Fix](https://github.com/thurn/vellum/commit/908fcaae4cda09aa65cce14f77a1e2deb0c1877d).
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

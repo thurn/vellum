@@ -59,6 +59,10 @@ pub mod scenarios {
             .at(2, P1, TurnStep::PrecombatMain)
             .hand(P0, &[WURM])
             .battlefield(P0, &[DESERT, Card::Forest, Card::Forest, Card::Forest])
-            .actions(&[ME.casts(WURM), Resolve, ME.controls(WURM, 1)]),
+            .actions(&[
+                ME.casts(WURM),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                ME.controls(WURM, 1),
+            ]),
     ];
 }
