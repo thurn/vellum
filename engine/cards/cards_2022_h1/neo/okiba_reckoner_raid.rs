@@ -33,10 +33,7 @@ pub static CARD: CardDef = card_with_shape(
         Printed::NezumiRoadCaptain
             .keywords(Keywords::MENACE)
             .abilities(&[Ability::static_ability(&LayerSpec {
-                affected: permanents(Filter::All(&[
-                    Filter::Subtype(Subtype::Vehicle),
-                    yours(),
-                ])),
+                affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Vehicle), yours()])),
                 condition: None,
                 modifications: &[Modification::AddKeywords(Keywords::MENACE)],
             })]),

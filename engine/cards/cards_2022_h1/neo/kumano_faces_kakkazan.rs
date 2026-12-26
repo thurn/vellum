@@ -18,10 +18,7 @@
 
 use crate::prelude::*;
 
-static BURNED: Filter = Filter::All(&[
-    creature(),
-    Filter::DealtDamageByMatchingThisTurn(&yours()),
-]);
+static BURNED: Filter = Filter::All(&[creature(), Filter::DealtDamageByMatchingThisTurn(&yours())]);
 
 pub static CARD: CardDef = card_with_shape(
     Card::KumanoFacesKakkazan,
@@ -44,7 +41,11 @@ pub static CARD: CardDef = card_with_shape(
                 return_transformed_under(those(), you()),
             ])),
             Ability::triggered(&Trigger::casts(Players::You, creature()).next_this_turn()).effect(
-                &enters_with_additional(Objects::TriggeredOn, CounterKind::PlusOne, Amount::Fixed(1)),
+                &enters_with_additional(
+                    Objects::TriggeredOn,
+                    CounterKind::PlusOne,
+                    Amount::Fixed(1),
+                ),
             ),
         ]),
         Printed::EtchingOfKumano
