@@ -3,12 +3,12 @@
 //!
 //! [CR 702.57a]: https://yawgatog.com/resources/magic-rules/#R70257a
 
+use crate::Ability;
 use crate::ability::Timing;
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::effect::Effect;
 use crate::mana::ManaCost;
 use crate::target::TargetSpec;
-use crate::Ability;
 
 /// Forecast's cost after its mana: "Reveal this card from your hand".
 static REVEAL_THIS: [CostPart; 1] = [CostPart::This(CostAction::Reveal)];

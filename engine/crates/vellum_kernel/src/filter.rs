@@ -27,9 +27,9 @@ use vellum_card::{
     StatValue, Types, Words, Zone,
 };
 
-pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
+pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
 pub(crate) use self::amounts::reads_mana_value_of;
 pub use self::combined::{
     attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,

@@ -12,10 +12,7 @@ use crate::prelude::*;
 
 static UNTAPPED_CREATURE: TargetSpec = TargetSpec::one(
     TargetKind::Permanent,
-    Filter::All(&[
-        Filter::Types(Types::CREATURE),
-        Filter::Not(&Filter::Tapped),
-    ]),
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Tapped)]),
 );
 
 pub static CARD: CardDef = Printed::PiercingRays

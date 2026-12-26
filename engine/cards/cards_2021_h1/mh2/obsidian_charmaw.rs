@@ -13,13 +13,13 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ObsidianCharmaw
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::rule_change(&RuleChange::costs_less_for_each(&Amount::Count(&permanents(
-            Filter::All(&[
+        Ability::rule_change(&RuleChange::costs_less_for_each(&Amount::Count(
+            &permanents(Filter::All(&[
                 Filter::Types(Types::LAND),
                 Filter::Whose(&Players::EachOpponent),
                 Filter::CouldProduceColorless,
-            ]),
-        ))))
+            ])),
+        )))
         .on_the_stack(),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::one(
