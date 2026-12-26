@@ -19,9 +19,11 @@ pub(crate) use outcome::Outcome;
 pub(crate) mod distinct;
 mod players;
 mod registers;
+mod rounding;
 pub(crate) use registers::Registers;
 mod sacrificed;
 mod target_and_creatures;
+mod was_any;
 pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{
@@ -291,10 +293,9 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// The permanent `objects` named, once it has left the battlefield, as a source of damage
-    /// reads it ([CR 608.2h]): "the effect uses the object's last known information." Only
-    /// what the ability triggered on, what granted it and what its source was attached to are
-    /// kept.
+    /// The permanent `objects` named, once it has left the battlefield, as a source of damage reads
+    /// it ([CR 608.2h]): "the effect uses the object's last known information." Only what the
+    /// ability triggered on, what granted it and what its source was attached to are kept.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -404,12 +405,11 @@ impl<L: Layout> Scene<'_, L> {
         OneAtATime(moved)
     }
 
-    /// The abilities on the stack `objects` names, a bit for each place counted from the
-    /// bottom: the targets of an ability target that were legal as the resolution began and
-    /// are still on the stack. Nothing names an ability but a target. A place past the 64
-    /// bits, which only the unbounded stack of `Large` can reach, is left out rather than
-    /// wrapped onto a lower place, so an effect does nothing to it instead of acting on the
-    /// wrong ability.
+    /// The abilities on the stack `objects` names, a bit for each place counted from the bottom:
+    /// the targets of an ability target that were legal as the resolution began and are still on
+    /// the stack. Nothing names an ability but a target. A place past the 64 bits, which only the
+    /// unbounded stack of `Large` can reach, is left out rather than wrapped onto a lower place, so
+    /// an effect does nothing to it instead of acting on the wrong ability.
     pub(crate) fn abilities(&self, objects: Objects) -> u64 {
         let bit = |place: usize| u32::try_from(place).ok().and_then(|p| 1u64.checked_shl(p));
         if objects == Objects::TriggeredOn {

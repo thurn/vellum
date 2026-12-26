@@ -430,7 +430,8 @@ impl Scope<'_> {
             | Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
-            | Amount::Half { of: amount, .. } => self.amount(amount),
+            | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. } => self.amount(amount),
             Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 both(self.amount(from), self.amount(less))
             }

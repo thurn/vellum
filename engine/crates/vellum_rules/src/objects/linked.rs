@@ -120,7 +120,9 @@ pub(crate) fn exile_instruction<L: Layout>(
     let cards = run.elsewhere_than(cards, Zone::Exile);
     run.remember(cards)?;
     let taker = run.taker();
+    let permanents = run.permanents_to_exile(cards)?;
     exile_and_link(run.game(), taker, cards, source)?;
+    run.keep_exiled_permanents(&permanents);
     let exiled = run.now_exiled(cards)?;
     run.keep_exiled(exiled.objects);
     Ok(exiled)

@@ -99,6 +99,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ExchangeLifeAndPower { player, object } => {
             modify::exchange_life_and_power(player, object, &mut add);
         }
+        Effect::ExchangeLifeBetween(players) => {
+            for (name, players) in chooser(players) {
+                add(Kind::EffectPlayers, name, Effect::ExchangeLifeBetween(players));
+            }
+        }
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });

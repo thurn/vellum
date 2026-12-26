@@ -200,7 +200,7 @@ pub(super) fn late_aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         {
             same_power_or_name = true;
         }
-        Node::Amount(Amount::Half { .. }) => halved = true,
+        Node::Amount(Amount::Half { .. } | Amount::Fraction { .. }) => halved = true,
         Node::Amount(Amount::Count(objects)) => match *objects {
             Objects::CardsIn { zones, .. } => {
                 graveyard_count |= zones.contains(&Zone::Graveyard);

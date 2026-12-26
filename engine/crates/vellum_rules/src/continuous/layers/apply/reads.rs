@@ -80,7 +80,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
-            | Amount::Half { of: amount, .. } => of(amount),
+            | Amount::Half { of: amount, .. } | Amount::Fraction { of: amount, .. } => of(amount),
             Amount::Sum(a, b) => of(a).union(of(b)),
             Amount::Count(
                 &(Objects::All { filter, .. }

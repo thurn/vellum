@@ -77,6 +77,7 @@ mod transformed_attached;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
+mod fraction;
 pub use ante::AnteEffect;
 pub use bring::Bring;
 pub use by_choice::ByChoice;
@@ -93,6 +94,7 @@ pub use draws::Drawers;
 pub use enters_as_aura::enters_as_aura;
 pub use face_down::{FaceDownWay, Manifest};
 pub use found::ByType;
+pub use fraction::fraction;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keyword::KeywordEffect;

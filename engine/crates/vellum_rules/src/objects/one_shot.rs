@@ -171,9 +171,11 @@ fn exile_each_until_leaves<L: Layout>(
     }
     run.remember(permanents.slots())?;
     let mut left = permanents;
+    let exiling = run.permanents_to_exile(permanents.slots())?;
     while let Some(object) = run.state().next_permanent(&mut left) {
         exile_until_leaves(run.game(), object, until)?;
     }
+    run.keep_exiled_permanents(&exiling);
     run.now_exiled(permanents.slots())?;
     Ok(run.left_the_battlefield(permanents.slots()))
 }

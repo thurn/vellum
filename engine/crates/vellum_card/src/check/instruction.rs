@@ -665,6 +665,7 @@ impl Scope<'_> {
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
+            | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }

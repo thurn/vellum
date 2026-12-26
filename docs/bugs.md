@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+
 - A creature card in a graveyard that Pithing Needle named could still be
   embalmed after Cursecloth Wrappings gave it embalm. The abilities that effects
   give to cards are listed apart from the printed ones, and that list never
@@ -60,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   compared only the single-object slot, so it never fired. It now fires when the
   first object of the group leaves (CR 603.7b). Guard: the two-Spirit scenario
   of Ugin, the Ineffable, whose delayed ability always carries a group.
+
 - A Bronze Tablet that a creature had mutated onto gave the other player one of
   its cards and let its controller own the other. The effect finds "this card"
   in exile with `Objects::ThisIn`, which named one slot, although an effect that
@@ -67,6 +69,12 @@ was not found and fixed in the same session. Newest first.
   now names every card that went to exile together. Guard: the scenario "Every
   card of a Tablet that something mutated onto is given away". No type tells one
   card from the cards of one permanent.
+
+- While adding "if a Pirate was exiled this way", "exile until this leaves"
+  moved permanents without recording what they were, so the new condition would
+  have read false after it. The engine has several instructions that exile, and
+  each records for itself. Guard: none; a shared door for exiling a permanent
+  would be needed, and review found this one before it landed.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy
@@ -133,6 +141,12 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
+
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
 - A spell could ask its caster to reveal a card that they had to exile for mana,
   or one that lost the required subtype when they sacrificed a permanent for

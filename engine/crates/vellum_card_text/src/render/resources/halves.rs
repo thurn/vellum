@@ -44,3 +44,13 @@ pub(super) fn half_of_their_hand(discarder: Players, count: Amount) -> Option<&'
     };
     (**players == discarder).then_some(if round_up { "up" } else { "down" })
 }
+
+/// "Half", "a third of": how Oracle text names one part of `divisor`.
+pub(in crate::render) fn part_name(divisor: u8) -> String {
+    match divisor {
+        2 => "half".to_owned(),
+        3 => "a third of".to_owned(),
+        4 => "a quarter of".to_owned(),
+        n => format!("1/{n} of"),
+    }
+}

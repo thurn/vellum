@@ -298,6 +298,7 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. }
             | Amount::OfEach(amount)
             | Amount::AsCast(amount)
             | Amount::Divided {
@@ -491,6 +492,7 @@ impl Condition {
                 players.walk(visit);
             }
             Condition::MeldPair(partner) => partner.walk(visit),
+            Condition::ExiledMatching(filter) => filter.walk(visit),
             Condition::Not(condition) | Condition::AsCast(condition) => condition.walk(visit),
             Condition::All(conditions) | Condition::Any(conditions) => {
                 for condition in *conditions {

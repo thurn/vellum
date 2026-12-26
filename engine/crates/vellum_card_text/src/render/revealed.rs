@@ -224,4 +224,10 @@ impl Ctx {
             )
         })
     }
+
+    /// [`Effect::ExchangeLifeBetween`]: "two target players exchange life totals".
+    pub(super) fn life_exchange_between(&mut self, players: Players) -> String {
+        let players = self.player(players);
+        format!("{players} exchange life totals")
+    }
 }

@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 700.5
 
+use super::rounding;
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
 use vellum_kernel::Number;
@@ -386,7 +387,15 @@ impl<L: Layout> Scene<'_, L> {
             // you whether to round up or down."
             Amount::DividedBy { of, by } => self.value(*of)?.max(0) / i64::from(by),
             Amount::AtMost(most, amount) => self.value(*amount)?.min(i64::from(most)),
-            Amount::Half { of, round_up } => round_half(self.value(*of)?, round_up),
+            Amount::Half { of, round_up } => rounding::round_half(self.value(*of)?, round_up),
+            Amount::Fraction {
+                of,
+                divisor,
+                round_up,
+            } => {
+                let whole = self.value(*of)?.max(0).unsigned_abs();
+                i64::try_from(vellum_card::fraction(whole, divisor, round_up)).unwrap_or(i64::MAX)
+            }
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::UnlockedDoors(objects) => {
@@ -798,15 +807,6 @@ impl<L: Layout> Scene<'_, L> {
             usize::try_from(n.max(0)).unwrap_or(usize::MAX)
         })
     }
-}
-
-/// Under [CR 107.1a], "If a spell or ability could generate a fractional number, the spell
-/// or ability will tell you whether to round up or down."
-///
-/// [CR 107.1a]: https://yawgatog.com/resources/magic-rules/#R1071a
-fn round_half(value: i64, round_up: bool) -> i64 {
-    let half = value.div_euclid(2);
-    half + i64::from(round_up && value.rem_euclid(2) != 0)
 }
 
 /// The mana value of the permanent the cost of the spell `entry` returned to its owner's hand,

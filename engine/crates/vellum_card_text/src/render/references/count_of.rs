@@ -314,6 +314,7 @@ impl Ctx {
             other @ (Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Sum(..)
             | Amount::Party(_)

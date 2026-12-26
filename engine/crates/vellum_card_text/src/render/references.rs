@@ -659,6 +659,11 @@ impl Ctx {
             Amount::Sum(a, b) => format!("{} plus {}", self.amount(*a), self.amount(*b)),
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),
+            Amount::Fraction {
+                of,
+                divisor,
+                round_up,
+            } => self.fraction(*of, divisor, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::UnlockedDoors(objects) => format!(

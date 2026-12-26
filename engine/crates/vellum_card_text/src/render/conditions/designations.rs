@@ -2,6 +2,7 @@
 //! city's blessing), for a permanent's designation (monstrous, renowned), and for the game's day
 //! and night.
 
+use super::super::filters::Kind;
 use super::super::words::with_article;
 use super::{Ctx, be};
 use crate::PlayerDesignation;
@@ -97,6 +98,15 @@ impl Ctx {
         } else {
             format!("{who} didn't control {what}")
         }
+    }
+
+    /// [`Condition::ExiledMatching`]: "a Pirate was exiled this way".
+    pub(super) fn exiled_matching(&mut self, filter: Filter, did: bool) -> String {
+        let noun = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let not = if did { "" } else { "not " };
+        format!("{noun} was {not}exiled this way")
     }
 
     /// "A creature you controlled was destroyed this way", of what a destruction of targets

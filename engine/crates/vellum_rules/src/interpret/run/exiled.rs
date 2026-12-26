@@ -4,9 +4,10 @@
 
 use super::Run;
 use crate::bitboard::Bitboard;
+use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
-use crate::state::Zone;
+use crate::layout::{Layout, Queue as _};
+use crate::state::{ObjectRef, Zone};
 use crate::table::Capability;
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -20,6 +21,43 @@ impl<L: Layout> Run<'_, '_, L> {
         for slot in exiled.sorted(|slot| slot) {
             self.registers.exiled.push(s.object_ref(slot));
         }
+    }
+
+    /// Keeps a last-known row of each permanent among `leaving`, which an instruction is about
+    /// to exile, and returns their references (see CR 608.2h). Empty in a game with no card that
+    /// asks what was exiled.
+    pub(crate) fn permanents_to_exile(
+        &mut self,
+        leaving: Bitboard<L::Slot>,
+    ) -> Result<Vec<ObjectRef<L>>, Full> {
+        let mut refs = Vec::new();
+        if !self.game.table.can(Capability::ReadsDestroyed) {
+            return Ok(refs);
+        }
+        let game = &mut *self.game;
+        for slot in game
+            .state
+            .in_game_order(game.table, leaving)?
+            .iter()
+            .copied()
+        {
+            let object = game.state.object_ref(slot);
+            if let Some(permanent) = game.state.permanent(object) {
+                game.state.record_last_known(permanent)?;
+                refs.push(object);
+            }
+        }
+        Ok(refs)
+    }
+
+    /// Keeps those of `refs`, from [`Run::permanents_to_exile`], that were exiled.
+    pub(crate) fn keep_exiled_permanents(&mut self, refs: &[ObjectRef<L>]) {
+        let s = &*self.game.state;
+        self.registers.exiled_permanents.extend(
+            refs.iter()
+                .copied()
+                .filter(|&o| !s.is_current(o) && s.object(o.slot).zone() == Zone::Exile),
+        );
     }
 
     /// [`Run::keep_exiled`] of the cards of `found`, just found by a search, that it exiled.

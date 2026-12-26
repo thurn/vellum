@@ -99,7 +99,9 @@ pub(crate) fn instruction<L: Layout>(
     run.remember(objects)?;
     let found = run.with_piles(objects);
     let taker = run.taker();
+    let permanents = run.permanents_to_exile(objects)?;
     exile(run.game(), taker, objects)?;
+    run.keep_exiled_permanents(&permanents);
     let outcome: Outcome<L> = run.now_exiled(found)?;
     run.keep_exiled(outcome.objects);
     Ok(outcome)

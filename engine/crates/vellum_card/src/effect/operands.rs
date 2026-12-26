@@ -264,6 +264,7 @@ impl Effect {
             | Effect::ExtraTurn(player, _)
             | Effect::NoteLifeTotal(player)
             | Effect::ExchangeLife { with: player }
+            | Effect::ExchangeLifeBetween(player)
             | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {
                 Operands::of_players(player)
             }

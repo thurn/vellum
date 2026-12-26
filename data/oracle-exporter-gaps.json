@@ -8449,5 +8449,11 @@
     "card": "Bronze Tablet",
     "scenario": "Every card of a Tablet that something mutated onto is given away",
     "gap": "Forge gives the other player one card of a merged Tablet and leaves the other with its owner. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange` names one card, where an effect that finds what a merged permanent became finds all of its cards (CR 731.3c). XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Axis of Mortality",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to exchange life totals even when they are equal, where Vellum does not ask. The exporter's later yes answers that earlier question."
   }
 ]

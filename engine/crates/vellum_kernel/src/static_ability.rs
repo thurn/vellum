@@ -353,7 +353,8 @@ fn reads_member(amount: &Amount) -> bool {
     | Amount::Plus(_, amount)
     | Amount::AtMost(_, amount)
     | Amount::DividedBy { of: amount, .. }
-    | Amount::Half { of: amount, .. } = amount
+    | Amount::Half { of: amount, .. }
+    | Amount::Fraction { of: amount, .. } = amount
     {
         reads_member(amount)
     } else if let Amount::Sum(a, b) = amount {
@@ -379,7 +380,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
-        | Amount::Half { of: amount, .. } => read_as_the_layer_applies(amount, settled),
+        | Amount::Half { of: amount, .. } | Amount::Fraction { of: amount, .. } => read_as_the_layer_applies(amount, settled),
         Amount::Sum(a, b) => {
             read_as_the_layer_applies(a, settled)
                 .and_then(|()| read_as_the_layer_applies(b, settled))

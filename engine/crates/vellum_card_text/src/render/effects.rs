@@ -137,6 +137,7 @@ impl Ctx {
             Effect::ExchangeLifeAndPower { player, object } => {
                 vec![self.life_and_power_exchange(player, object)]
             }
+            Effect::ExchangeLifeBetween(players) => vec![self.life_exchange_between(players)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
             Effect::DealDamageFromExcess { from, to, amount } => {
                 let mut clauses = self.effect_clauses(&Effect::DealDamageFrom { from, to, amount });
@@ -518,8 +519,7 @@ impl Ctx {
                 })]
             }
             Effect::Mill { player, count } => {
-                // After the trigger names the player dealt combat damage, the mill says
-                // who puts cards into their graveyard.
+                // Once the trigger named the damaged player, the mill says who puts cards away.
                 self.state_you |= player == Players::You
                     && self.trigger.is_some_and(|trigger| {
                         matches!(

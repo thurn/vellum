@@ -85,6 +85,9 @@ pub(crate) struct Registers<L: Layout> {
     /// What the instructions to exile of this resolution exiled
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
+    /// The pre-move references of the permanents this resolution exiled, for
+    /// [`vellum_card::Condition::ExiledMatching`]. Empty unless `ReadsDestroyed`.
+    pub(crate) exiled_permanents: Vec<ObjectRef<L>>,
     /// What the library-to-graveyard instructions of this resolution put into a graveyard
     /// ([`vellum_card::Objects::PutIntoGraveyardThisWay`]), kept in a game with a card that reads it.
     pub(crate) put_into_graveyard: Vec<ObjectRef<L>>,
@@ -136,6 +139,7 @@ impl<L: Layout> Default for Registers<L> {
             milled: Vec::new(),
             discarded: Vec::new(),
             exiled: Vec::new(),
+            exiled_permanents: Vec::new(),
             put_into_graveyard: Vec::new(),
             counters_paid: L::Count::from(0_u8),
             paid_x: None,

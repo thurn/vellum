@@ -602,6 +602,7 @@ impl Ctx {
             | Amount::Sum(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)

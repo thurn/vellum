@@ -198,15 +198,24 @@ pub(super) fn instruction<L: Layout>(
         }
         Effect::Shuffle { .. } => (Prompt::new(Purpose::MayShuffle), Bitboard::EMPTY),
         // No question when the totals can't be exchanged, or are equal.
-        Effect::ExchangeLife { with } => {
-            let Some((yours, theirs)) = crate::game::life::exchangeable(run, with) else {
+        effect @ (Effect::ExchangeLife { .. } | Effect::ExchangeLifeBetween(_)) => {
+            use crate::game::life;
+            let pair = life::exchange_pair(run, &effect);
+            let you = run.resolution().controller();
+            let totals = pair.and_then(|(a, b)| Some((a, life::exchangeable(run, a, b)?)));
+            let Some((first, (yours, theirs))) = totals else {
                 return run.carry_out_or_nothing(None);
             };
-            let shown = |life: i64| u16::try_from(life.max(0)).unwrap_or(u16::MAX);
-            let prompt = Prompt::new(Purpose::MayExchangeLife)
-                .count(shown(yours))
-                .most(shown(theirs));
-            (prompt, Bitboard::EMPTY)
+            if first == you {
+                let shown = |life: i64| u16::try_from(life.max(0)).unwrap_or(u16::MAX);
+                let prompt = Prompt::new(Purpose::MayExchangeLife)
+                    .count(shown(yours))
+                    .most(shown(theirs));
+                (prompt, Bitboard::EMPTY)
+            } else {
+                // Neither total is the asker's, so the question names none.
+                (MAY, Bitboard::EMPTY)
+            }
         }
         // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): no
         // question about a permanent that can't be turned face up.

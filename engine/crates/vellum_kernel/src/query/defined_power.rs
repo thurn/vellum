@@ -210,6 +210,15 @@ impl<L: Layout> State<L> {
                     whole / 2
                 }
             }
+            Amount::Fraction {
+                of,
+                divisor,
+                round_up,
+            } => {
+                let whole = self.defined(t, slot, of, you, words);
+                usize::try_from(vellum_card::fraction(whole as u64, divisor, round_up))
+                    .unwrap_or(usize::MAX)
+            }
             Amount::AtMost(most, amount) => {
                 (self.defined(t, slot, amount, you, words)).min(usize::from(most))
             }

@@ -27,8 +27,7 @@ use crate::zones::{self, counters, drawing, emblems, library, proliferate, token
 use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
-    /// Carries out one instruction: the table of the entries, each naming its arm. The outcome is
-    /// what the instruction after reads: of one that holds others, that of the last carried out.
+    /// Carries out one instruction, an arm for each entry. A group's outcome is its last one's.
     #[inline]
     #[allow(clippy::too_many_lines)] // A line or five per entry.
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
@@ -592,7 +591,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 continuous::exchange_instruction(self, first, second)?
             }
             Effect::NoteLifeTotal(player) => life::note_instruction(self, player)?,
-            Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
+            Effect::ExchangeLife { .. } | Effect::ExchangeLifeBetween(_) => {
+                life::exchange_instruction(self, effect)?
+            }
             Effect::ExchangeLifeAndPower { player, object } => {
                 life::exchange_power_instruction(self, player, object)?
             }
@@ -767,10 +768,9 @@ impl<L: Layout> Run<'_, '_, L> {
 /// action is processed simultaneously. If the action can't be processed simultaneously, it's
 /// instead processed considering each affected player or object individually."
 ///
-/// Searches and shuffles take separate steps, as do whole actions like casting a spell.
-/// See [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212): "Cards may only be drawn
-/// one at a time." A move of several cards can still be one event (`event::move_batch`).
-/// A recording sink or a "one or more" trigger on tapping or excess damage reads this.
+/// Searches, shuffles and casting a spell take separate steps, but a move of several cards can be
+/// one event (`event::move_batch`). See [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212):
+/// "Cards may only be drawn one at a time." A recording sink or a tap or excess trigger reads this.
 #[cold]
 pub(super) fn at_once(effect: &Effect) -> bool {
     if let Effect::Bring(bring) = effect {

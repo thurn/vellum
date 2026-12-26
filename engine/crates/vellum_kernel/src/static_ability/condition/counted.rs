@@ -216,6 +216,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Times(..)
         | Amount::DividedBy { .. }
         | Amount::Half { .. }
+        | Amount::Fraction { .. }
         | Amount::Sum(..)
         | Amount::Difference(..)
         | Amount::Power(_)
