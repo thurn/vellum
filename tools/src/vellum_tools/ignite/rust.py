@@ -736,6 +736,9 @@ def main(args: list[str]) -> int:
         case [family, "list"] if family in LISTS:
             listed(LISTS[family]())
             return 0
+        case ["card-scenarios", "run", *checks]:
+            results = card_scenarios_run(checks)
+            return int(any(r.outcome == "fail" for r in results))
         case [family, "run", *checks] if family in RUNS:
             results = RUNS[family](checks)
             report(results)

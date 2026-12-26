@@ -449,6 +449,44 @@ def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:
     assert results[1].message == "life 18, not 20\na mutant survives"
 
 
+def test_card_scenarios_streams_results_before_subprocess_exits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A batch whose subprocess dies mid-run (for example, when one card hangs and Ignite kills
+    # the batch) still keeps the verdicts of every card that already printed its line, and leaves
+    # the remaining cards unreported so Ignite retries them instead of failing them.
+    fake_bin = tmp_path / "vellum_scenario"
+    fake_bin.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "sys.stdin.read()\n"
+        'print(json.dumps({"card": "Lightning Bolt", "outcome": "pass", "failures": [], "unproven": []}), flush=True)\n'
+        "sys.exit(137)\n",
+        encoding="utf-8",
+    )
+    fake_bin.chmod(0o755)
+    results_file = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results_file))
+    monkeypatch.setattr(card_scenarios, "binary", lambda: fake_bin)
+    monkeypatch.setattr(
+        card_scenarios,
+        "card_names",
+        lambda: {BOLT: "Lightning Bolt", BEND: "Bolt Bend"},
+    )
+    checks = [
+        "card-scenarios:cards_1993/lea/lightning_bolt",
+        "card-scenarios:cards_2019_h1/war/bolt_bend",
+    ]
+    out = card_scenarios.card_scenarios_run(checks)
+    assert [(r.check, r.outcome) for r in out] == [
+        ("card-scenarios:cards_1993/lea/lightning_bolt", "pass")
+    ]
+    written = [json.loads(line) for line in results_file.read_text().splitlines()]
+    assert written == [
+        {"check": "card-scenarios:cards_1993/lea/lightning_bolt", "outcome": "pass"}
+    ]
+
+
 def test_both_sides_clippy_share_their_units() -> None:
     # Cargo reuses a unit only under the same directory, settings and flags. When the client's
     # Clippy had its own, each landing that ran both checked the engine's crates twice.

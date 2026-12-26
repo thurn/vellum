@@ -33,12 +33,13 @@ import hashlib
 import json
 import subprocess
 import sys
-from collections.abc import Container, Iterable, Mapping
+import threading
+from collections.abc import Callable, Container, Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
 from .. import paths
-from . import Listed, Result
+from . import Listed, Result, report
 
 if TYPE_CHECKING:
     from .. import card_store
@@ -168,6 +169,30 @@ def card_scenarios_names() -> list[Listed]:
     ]
 
 
+def result_for(
+    check: str,
+    name: str | None,
+    entry: Mapping[str, object] | None,
+    provisional: Container[str] = (),
+) -> Result:
+    """One check's result from its card's JSON line, or a failure if missing."""
+    if name is None:
+        return Result(
+            check, "fail", f"{check}: the card store has no card for this file"
+        )
+    if entry is None:
+        return Result(check, "fail", f"vellum_scenario check printed nothing for {name}")
+    failures = entry.get("failures", [])
+    assert isinstance(failures, list)
+    unproven = entry.get("unproven", [])
+    assert isinstance(unproven, list)
+    if check in provisional and not failures:
+        return Result(check, "pass", "")
+    passed = entry.get("outcome") == "pass"
+    said = "\n".join(map(str, [*failures, *unproven]))
+    return Result(check, "pass" if passed else "fail", said)
+
+
 def results(
     wanted: list[str],
     named: Mapping[str, str | None],
@@ -186,35 +211,31 @@ def results(
     out: list[Result] = []
     for check in wanted:
         name = named.get(check)
-        if name is None:
-            out.append(
-                Result(
-                    check, "fail", f"{check}: the card store has no card for this file"
-                )
-            )
-            continue
-        entry = lines.get(name)
-        if entry is None:
-            out.append(
-                Result(
-                    check, "fail", f"vellum_scenario check printed nothing for {name}"
-                )
-            )
-            continue
-        failures = entry.get("failures", [])
-        assert isinstance(failures, list)
-        unproven = entry.get("unproven", [])
-        assert isinstance(unproven, list)
-        if check in provisional and not failures:
-            out.append(Result(check, "pass", ""))
-            continue
-        passed = entry.get("outcome") == "pass"
-        said = "\n".join(map(str, [*failures, *unproven]))
-        out.append(Result(check, "pass" if passed else "fail", said))
+        entry = lines.get(name) if name is not None else None
+        out.append(result_for(check, name, entry, provisional))
     return out
 
 
-def card_scenarios_run(checks: list[str]) -> list[Result]:
+def _write_stdin(stream: IO[str], text: str) -> None:
+    try:
+        stream.write(text)
+    except BrokenPipeError:
+        pass
+    finally:
+        try:
+            stream.close()
+        except BrokenPipeError:
+            pass
+
+
+def card_scenarios_run(
+    checks: list[str],
+    *,
+    emit: Callable[[Result], None] | None = None,
+) -> list[Result]:
+    """Runs `vellum_scenario check` for `checks`, streaming each completed card's result through
+    `emit` (defaulting to `report`) as soon as it prints so a hung or preempted batch keeps the
+    verdicts of every card that already finished."""
     from .. import provisional
 
     wanted = [c for c in checks if c.startswith(f"{FAMILY}:")]
@@ -230,22 +251,61 @@ def card_scenarios_run(checks: list[str]) -> list[Result]:
     }
     named[LIBRARY_CHECK] = LIBRARY
     asked = {c: named.get(c) for c in wanted}
+    sink = emit if emit is not None else lambda res: report([res])
+    out: list[Result] = []
+    seen: set[str] = set()
+    by_card: dict[str, list[str]] = {}
+    for check in wanted:
+        name = asked[check]
+        if name is None:
+            res = result_for(check, None, None, unproven)
+            sink(res)
+            out.append(res)
+            seen.add(check)
+        else:
+            by_card.setdefault(name, []).append(check)
+
     # The names go on standard input: a batch of thousands overflows a command line on Windows.
-    cards = [name for name in dict.fromkeys(asked.values()) if name]
-    output = ""
+    cards = list(by_card)
     if cards:
-        done = subprocess.run(
+        proc = subprocess.Popen(
             [str(binary()), "check"],
-            input="".join(f"{name}\n" for name in cards),
-            capture_output=True,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
         )
-        if done.returncode not in (0, 1):
-            print(
-                f"{FAMILY}: vellum_scenario check failed:\n{done.stderr}",
-                file=sys.stderr,
-            )
-            return []
-        output = done.stdout
-    return results(wanted, asked, output, unproven)
+        stdin, stdout, err_stream = proc.stdin, proc.stdout, proc.stderr
+        assert stdin is not None and stdout is not None and err_stream is not None
+        feeder = threading.Thread(
+            target=_write_stdin,
+            args=(stdin, "".join(f"{name}\n" for name in cards)),
+            daemon=True,
+        )
+        feeder.start()
+        for line in stdout:
+            if not line.startswith("{"):
+                continue
+            entry = json.loads(line)
+            card = str(entry["card"])
+            for check in by_card.get(card, ()):
+                if check in seen:
+                    continue
+                res = result_for(check, card, entry, unproven)
+                sink(res)
+                out.append(res)
+                seen.add(check)
+        stderr = err_stream.read()
+        feeder.join()
+        rc = proc.wait()
+        if rc not in (0, 1):
+            print(f"{FAMILY}: vellum_scenario check failed:\n{stderr}", file=sys.stderr)
+            return out
+        for check in wanted:
+            if check not in seen:
+                res = result_for(check, asked[check], None, unproven)
+                sink(res)
+                out.append(res)
+                seen.add(check)
+    return out

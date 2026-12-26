@@ -35,9 +35,9 @@
 //! `vellum_scenario check [--card NAME]...`: runs each named card's check
 //! ([`vellum_cards::card_check`]), or that of each card named on a line of standard input when
 //! no `--card` names one, the cards and each card's scenarios and mutants shared among as many
-//! threads as `IGNITE_CORES` grants, and prints one JSON object per
-//! card and line, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
-//! [..]}` ([`vellum_cards::card_check::Findings`]), in the order named, for the
+//! threads as `IGNITE_CORES` grants, and prints and flushes one JSON object per
+//! card and line as each card finishes, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
+//! [..]}` ([`vellum_cards::card_check::Findings`]), for the
 //! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
 //! both lists are empty. The name [`vellum_cards::card_check::LIBRARY`] runs the check of the
 //! rules library's scenarios that no card's check plays. A name no built card has, or a check
@@ -446,11 +446,15 @@ fn run_card(name: &str) -> ExitCode {
     }
 }
 
-/// Each named card's check, one JSON line per card. The cards are shared among threads, and so
-/// are the scenarios and mutants of each, so that one slow card is not left on one thread.
+/// Each named card's check, one JSON line per card, printed and flushed as each card finishes so
+/// a hung or preempted batch does not lose the verdicts of cards that already finished. The cards
+/// are shared among threads, and so are the scenarios and mutants of each, so that one slow card
+/// is not left on one thread.
 fn check_cards(names: &[String]) -> ExitCode {
+    use std::io::Write as _;
+
     let crew = crew();
-    let lines = crew.map(names, |name| {
+    let results = crew.map(names, |name| {
         let found = check_card(name, &crew);
         let passed = found.failures.is_empty() && found.unproven.is_empty();
         let line = serde_json::json!({
@@ -459,14 +463,12 @@ fn check_cards(names: &[String]) -> ExitCode {
             "failures": found.failures,
             "unproven": found.unproven,
         });
-        (line, passed)
+        let mut out = std::io::stdout().lock();
+        let _ = writeln!(out, "{line}");
+        let _ = out.flush();
+        passed
     });
-    let mut passed = true;
-    for (line, pass) in lines {
-        println!("{line}");
-        passed &= pass;
-    }
-    if passed {
+    if results.into_iter().all(|pass| pass) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
