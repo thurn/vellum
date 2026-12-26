@@ -6231,5 +6231,11 @@
     "card": "Grafted Identity",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "Forge never takes the scripted pick for the creature Grafted Identity's additional cost sacrifices, so the exporter's sacrifice pick is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Culling Ritual",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "XMage asks how much of the mana is black as one number. The exporter answers Vellum's color choices as picks, so it has no answer for that number."
   }
 ]
