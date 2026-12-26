@@ -262,6 +262,7 @@ impl Scope<'_> {
             Amount::Carried => match self.ability.trigger() {
                 // "That much damage" would be the damage to every recipient, creature or not.
                 Some(trigger) if trigger.event.damages_one_or_more() => Err(Malformed::Carried),
+                Some(_) if self.ability.counts_entrants() => Ok(()),
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {

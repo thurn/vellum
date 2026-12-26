@@ -230,6 +230,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
         let a = ability(t, &of);
         if t.can(Capability::EntersReadingManaSpent) && a.reads_mana_spent_on_entrants() {
             info.amount = mana_spent_on(s, all)?;
+        } else if t.can(Capability::CountsEntrants) && a.counts_entrants() {
+            // "That many" counts the permanents in the event (see CR 603.2c above),
+            // including each member of a token stack, even if they leave before resolution.
+            info.amount = L::Count::try_from_u64(s.count_objects(all)).ok_or(Full::here())?;
         }
         if t.can(Capability::CarriesEntrants) && a.names_entrants() {
             let times = times_now(s, t, of, info, words, Caused::Entering(all))?;

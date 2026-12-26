@@ -573,4 +573,6 @@ with_first_capabilities! {
     /// A face lets its owner cast it from exile, so priority considers cards there even when
     /// no other effect gives permission to cast them.
     CastsSelfFromExile = 267,
+    /// A batched entry trigger puts that many counters on its source.
+    CountsEntrants = 268,
 }
