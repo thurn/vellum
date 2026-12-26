@@ -22,6 +22,8 @@ mod quantity;
 mod triggered;
 mod zones;
 
+pub(super) use zones::mentions_owner;
+
 pub(super) use aggregate::{are_rooms, with_different};
 
 impl Ctx {
@@ -718,26 +720,5 @@ impl Ctx {
             Amount::Devotion { players, colors } => self.devotion(players, colors),
             Amount::If { .. } => self.amount_if(amount),
         }
-    }
-
-    /// Whether the target is one card in a graveyard that the text has named, so that it is
-    /// "that card" next.
-    fn named_graveyard_card(&self, n: crate::SpecIx) -> bool {
-        self.mentioned.get(n.index()) == Some(&true)
-            && self
-                .targets
-                .get(n.index())
-                .is_some_and(|spec| spec.kind == TargetKind::GraveyardCard && !spec.several())
-    }
-}
-
-/// Whether the filter says whose zone a card is in, so the zone is said with it.
-pub(super) fn mentions_owner(filter: Filter) -> bool {
-    if let Filter::Whose(_) = filter {
-        true
-    } else if let Filter::All(filters) = filter {
-        filters.iter().any(|&f| mentions_owner(f))
-    } else {
-        false
     }
 }

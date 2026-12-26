@@ -7,6 +7,7 @@ use super::super::zone_moves::put_there;
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::target::TargetKind;
 
 impl Ctx {
     /// Every object a filter accepts, wherever it is, or "each nonland card in your graveyard"
@@ -48,5 +49,26 @@ impl Ctx {
         let kind = Kind::Card(None);
         let cards = self.noun(filter, kind).plural(kind);
         format!("{cards} in {owner} {zone}")
+    }
+
+    /// Whether the target is one card in a graveyard that the text has named, so that it is
+    /// "that card" next.
+    pub(super) fn named_graveyard_card(&self, n: crate::SpecIx) -> bool {
+        self.mentioned.get(n.index()) == Some(&true)
+            && self
+                .targets
+                .get(n.index())
+                .is_some_and(|spec| spec.kind == TargetKind::GraveyardCard && !spec.several())
+    }
+}
+
+/// Whether the filter says whose zone a card is in, so the zone is said with it.
+pub(in crate::render) fn mentions_owner(filter: Filter) -> bool {
+    if let Filter::Whose(_) = filter {
+        true
+    } else if let Filter::All(filters) = filter {
+        filters.iter().any(|&f| mentions_owner(f))
+    } else {
+        false
     }
 }
