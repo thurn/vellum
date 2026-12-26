@@ -105,3 +105,29 @@ pub(in crate::render) fn removes_its_source(body: Behavior) -> bool {
             }
     )
 }
+
+/// The keyword written before an activated ability's cost, as "Channel — {1}: ...".
+pub(super) fn keyword_prefix(ability: &Ability) -> &'static str {
+    if ability.is_channel() {
+        "Channel — "
+    } else if ability.is_forecast() {
+        "Forecast — "
+    } else {
+        limit_keyword(ability.limit())
+    }
+}
+
+/// The keyword an activation limit is written with before the cost, as "Boast — {1}: ...".
+pub(super) fn limit_keyword(limit: crate::Limit) -> &'static str {
+    match limit {
+        crate::Limit::Boast => "Boast — ",
+        crate::Limit::Exhaust => "Exhaust — ",
+        crate::Limit::PowerUp => "Power-up — ",
+        crate::Limit::None
+        | crate::Limit::Once
+        | crate::Limit::OnceEachTurn
+        | crate::Limit::FirstTimeEachTurn
+        | crate::Limit::TwiceEachTurn
+        | crate::Limit::DoOnceEachTurn => "",
+    }
+}

@@ -48,3 +48,15 @@ impl Ctx {
         }
     }
 }
+
+/// "collect evidence 3" (CR 701.59a), where `part` collects evidence.
+pub(super) fn evidence_words(part: CostPart) -> Option<String> {
+    if part.is_evidence_of_targets() {
+        return Some(
+            "collect evidence X, where X is the total mana value of the permanents this spell \
+             targets"
+                .to_owned(),
+        );
+    }
+    part.evidence().map(|n| format!("collect evidence {n}"))
+}

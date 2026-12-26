@@ -1,7 +1,10 @@
-//! Filters a card file writes as a function.
+//! Filters a card file writes as a function or a constant.
 
 use super::Filter;
+use crate::characteristics::{Colors, Supertypes, Types};
 use crate::counter::CounterKind;
+use crate::subtype::Subtype;
+use crate::words::{ColorWords, SubtypeWord};
 
 /// [`Filter::WithCounter`] of one kind: "with a [kind] counter on it", as Dauthi Voidwalker's
 /// "card with a void counter on it" and Aquastrand Spider's "creature with a +1/+1 counter on
@@ -19,4 +22,50 @@ pub const fn with_any_counter() -> Filter {
 /// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
 pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)
+}
+
+impl Filter {
+    /// "Outlaw" ([CR 700.12]): "The term outlaw refers to an object that has the Assassin,
+    /// Mercenary, Pirate, Rogue, and/or Warlock creature types." On the battlefield it takes
+    /// permanents, creature or not ([CR 700.12a]): "Only outlaw permanents are considered for
+    /// these effects unless otherwise specified."
+    ///
+    /// [CR 700.12]: https://yawgatog.com/resources/magic-rules/#R70012
+    /// [CR 700.12a]: https://yawgatog.com/resources/magic-rules/#R70012a
+    pub const OUTLAW: Filter = Filter::AnyOf(&[
+        Filter::Subtype(Subtype::Assassin),
+        Filter::Subtype(Subtype::Mercenary),
+        Filter::Subtype(Subtype::Pirate),
+        Filter::Subtype(Subtype::Rogue),
+        Filter::Subtype(Subtype::Warlock),
+    ]);
+
+    /// The three qualities that each make an object historic ([`Filter::Historic`]).
+    pub const HISTORIC_PARTS: [Filter; 3] = [
+        Filter::Types(Types::ARTIFACT),
+        Filter::Supertypes(Supertypes::LEGENDARY),
+        Filter::Subtype(Subtype::Saga),
+    ];
+
+    /// Whether an object with these card types and supertypes is historic
+    /// ([`Filter::Historic`]). `saga` says whether it has the Saga subtype, and is asked only of
+    /// an object that is neither an artifact nor legendary.
+    #[inline]
+    pub fn is_historic(types: Types, supertypes: Supertypes, saga: impl FnOnce() -> bool) -> bool {
+        types.intersects(Types::ARTIFACT) || supertypes.intersects(Supertypes::LEGENDARY) || saga()
+    }
+
+    /// Has `subtype`, as the card's text prints it.
+    #[allow(non_snake_case)]
+    #[inline]
+    pub const fn Subtype(subtype: Subtype) -> Filter {
+        Filter::SubtypeWord(SubtypeWord::new(subtype))
+    }
+
+    /// Is at least one of `colors`, as the card's text prints them.
+    #[allow(non_snake_case)]
+    #[inline]
+    pub const fn Colors(colors: Colors) -> Filter {
+        Filter::ColorWords(ColorWords::new(colors))
+    }
 }
