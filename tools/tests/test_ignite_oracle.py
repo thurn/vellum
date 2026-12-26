@@ -175,6 +175,21 @@ def test_run_plays_the_seeds_its_checks_name(
     }
 
 
+def test_a_seed_that_gives_no_scenario_still_gets_a_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake_oracles(monkeypatch)
+    entries, _, results = oracle_seeds.selected(
+        "oracle-generated",
+        ["oracle-generated:42/forge"],
+        functools.partial(adapter.dump, tmp_path),
+    )
+    assert entries == []
+    assert [(r["check"], r["outcome"]) for r in results] == [
+        ("oracle-generated:42/forge", "pass")
+    ]
+
+
 def scenario(name: str, **fields: object) -> dict[str, object]:
     return {"card": "Trinket Mage", "name": name, **fields}
 

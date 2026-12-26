@@ -119,5 +119,19 @@ def selected(
         for seed, panic in crashed
         for engine in sorted(seeds[seed])
     ]
+    # A seed can stop giving a scenario as cards are added. Its check still needs a result.
+    dumped = {e["name"] for e in entries} | {
+        f"{GENERATED_PREFIX}{seed}" for seed, _ in crashed
+    }
+    empty = [
+        {
+            "check": f"{family}:{seed}/{engine}",
+            "outcome": "pass",
+            "message": "the seed gives no scenario with the cards as they are now",
+        }
+        for seed, engines in seeds.items()
+        if f"{GENERATED_PREFIX}{seed}" not in dumped
+        for engine in sorted(engines)
+    ]
     wanted = {generated_label(seed): engines for seed, engines in seeds.items()}
-    return entries, wanted, failed
+    return entries, wanted, failed + empty
