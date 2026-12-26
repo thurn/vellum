@@ -300,8 +300,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Another event about a player alone.
         Event::GainsLife => Event::Draws(vellum_card::Draws::Each),
         // The other way a life total changes.
-        // Of counters gotten: the other number a player gets that "that much" can read.
-        Event::LosesLife | Event::GetsCounters(_) => Event::GainsLife,
+        Event::LosesLife
+        // The other number a player gets that "that much" can read.
+        | Event::GetsCounters(_)
+        // Life gained from anything, not only from such a spell.
+        | Event::GainsLifeFromSpell(_) => Event::GainsLife,
         // Losing any life, instead of the game.
         Event::PlayerLoses => Event::LosesLife,
         // One life more than the ability asks for.

@@ -164,6 +164,7 @@ pub mod library;
 pub mod library_acts;
 mod library_statics;
 pub mod life;
+pub mod life_causes;
 mod life_for_colors;
 pub mod linked;
 pub mod linked_emblems_and_wishes;
@@ -483,6 +484,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     color_refusals::BY_CARD,
     prevented_this_way::BY_CARD,
     life::BY_CARD,
+    life_causes::BY_CARD,
     life_for_colors::BY_CARD,
     paying_life::BY_CARD,
     linked::BY_CARD,

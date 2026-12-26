@@ -81,6 +81,7 @@ pub(super) fn awaited(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<Stim
                 | TriggerEvent::IsDealtDamage { .. }
                 | TriggerEvent::IsDealtDamageAtLeast(_)
                 | TriggerEvent::GainsLife
+                | TriggerEvent::GainsLifeFromSpell(_)
                 | TriggerEvent::LosesLife
                 | TriggerEvent::Dies
                 | TriggerEvent::Leaves

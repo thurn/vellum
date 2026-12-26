@@ -15,7 +15,7 @@ use super::{
     player_targeted, tapping,
 };
 use crate::card::{CastingKinds, Castings, Trigger, Words};
-use crate::filter::is_for;
+use crate::filter::{Evaluate as _, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -615,11 +615,22 @@ pub(super) fn fires<L: Layout>(
             .then(|| info(Some(object), player, L::Count::ZERO))
         }
         // A player who gains 0 life has no life gain event (see CR 119.9).
-        MatchedEvent::LifeGained { player, amount, .. } => {
-            let ClassifiedTrigger::LifeGained = classified else {
-                return Ok(None);
-            };
+        MatchedEvent::LifeGained {
+            player,
+            amount,
+            spell,
+            ..
+        } => {
             if !whose(player) || amount <= L::Life::ZERO {
+                return Ok(None);
+            }
+            // The spell is read as it is now, even one that has left the stack as it resolves.
+            let caused = if let ClassifiedTrigger::LifeGainedFromSpell(filter) = classified {
+                spell.is_some_and(|spell| filter.matches(s, t, spell.slot, you, &words()))
+            } else {
+                matches!(classified, ClassifiedTrigger::LifeGained)
+            };
+            if !caused {
                 return Ok(None);
             }
             // More life than the trigger's amount holds continues the game in `Large`.

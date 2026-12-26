@@ -10,6 +10,13 @@ use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "Whenever a white instant or sorcery spell causes `who` to gain life"
+    /// ([`TriggerEvent::GainsLifeFromSpell`]).
+    pub(super) fn life_from_spell_text(&mut self, filter: &Filter, who: &str) -> String {
+        let spell = self.noun(*filter, Kind::Spell).indefinite(Kind::Spell);
+        format!("whenever {spell} causes {who} to gain life")
+    }
+
     /// "Whenever you tap an untapped creature an opponent controls" ([`TriggerEvent::Taps`]), or
     /// with "one or more untapped creatures your opponents control", where `player_taps` is "you
     /// tap". The filter leaves "untapped" out.

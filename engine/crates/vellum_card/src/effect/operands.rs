@@ -277,6 +277,10 @@ impl Effect {
                 amount: *subtract,
                 ..Operands::of_players(player)
             },
+            Effect::ExchangeLifeAndPower { player, object } => Operands {
+                players: Some(player),
+                ..Operands::of_objects(object)
+            },
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::LoseLifeUnlessEach { players, times, .. } => {

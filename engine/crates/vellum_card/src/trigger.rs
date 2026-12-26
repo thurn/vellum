@@ -589,15 +589,15 @@ pub enum TriggerEvent {
     /// . . . .' Such abilities are treated as though they are written, 'Whenever a source
     /// causes [a player] to gain life, . . . .' If a player gains 0 life, no life gain event
     /// has occurred, and these abilities won't trigger." Each source with lifelink that deals
-    /// damage causes its own event ([CR 702.15e]), and one that deals combat damage to several
-    /// recipients at once causes one. No subject. The player is the one who gained life
-    /// ("that player"), and the amount how much ("that much", [`crate::Amount::Carried`]).
-    /// Ajani's Pridemate's "Whenever you gain life", Heliod, Sun-Crowned's and Archangel of
-    /// Thune's.
+    /// damage causes its own event ([CR 702.15e]), one for all it damages at once. No subject.
+    /// The player is the one who gained life, and the amount how much
+    /// ([`crate::Amount::Carried`]). Ajani's Pridemate's and Archangel of Thune's.
     ///
     /// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
     /// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
     GainsLife,
+    /// The same, caused by a spell the filter accepts ([`Trigger::gains_life_from_spell`]).
+    GainsLifeFromSpell(&'static Filter),
     /// "Whenever [whose] get one or more {E}": a player gets counters of this kind, once for
     /// each time they get any, however many at once ([CR 603.2c]): "An ability triggers only
     /// once each time its trigger event occurs." The number is what they got after replacement

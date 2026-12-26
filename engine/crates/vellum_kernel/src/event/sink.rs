@@ -204,6 +204,13 @@ pub struct Sink<L: Layout = Small> {
     /// `None` for a discard that no spell or ability causes as it resolves: a cost of casting or
     /// activating, and the cleanup step's.
     pub discard_by: Option<Seat>,
+    /// The spell whose instructions are being carried out, for "whenever a [filter] spell causes
+    /// you to gain life" (`vellum_card`'s `TriggerEvent::GainsLifeFromSpell`): it causes all that
+    /// they do, the lifelink of a source it has deal damage and what a replacement effect makes
+    /// of it among them, though the replacement is some permanent's ability. `None` while an
+    /// ability from the stack resolves or a mana ability interrupts the spell, and outside any
+    /// resolution, so life gained as a cost has no spell here.
+    pub resolving_spell: Option<ObjectRef<L>>,
     /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
     /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
     /// run of the entry, as `chosen` is.
@@ -333,6 +340,7 @@ impl<L: Layout> Sink<L> {
             applied: Default::default(),
             taker: None,
             discard_by: None,
+            resolving_spell: None,
             looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,

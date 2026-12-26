@@ -198,8 +198,7 @@ impl Ctx {
                 let step = self.whose_step(trigger, "untap step");
                 format!("whenever {} {what} during {step}", player_verb("untap"))
             }
-            // "Whenever you sacrifice another creature", "whenever a player sacrifices a
-            // permanent".
+            // "Whenever you sacrifice another creature".
             TriggerEvent::Sacrifices => {
                 // "Whenever you sacrifice one or more Foods".
                 let what = if let Some(several) = self.batched_subject(trigger, Kind::Permanent) {
@@ -267,8 +266,7 @@ impl Ctx {
                 self.counters_removed_text(trigger, kind)
             }
             TriggerEvent::PlayerAttacks(declared) => self.player_attacks_text(trigger, declared),
-            // Only a turn's first main phase is precombat, so the first postcombat one is its
-            // second.
+            // A turn's second main phase is its first postcombat one.
             TriggerEvent::FirstStep(TurnStep::PostcombatMain) => {
                 let step = self.whose_step(trigger, "second main phase");
                 format!("at the beginning of {step}")
@@ -393,6 +391,7 @@ impl Ctx {
             TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
+            TriggerEvent::GainsLifeFromSpell(filter) => self.life_from_spell_text(filter, &who),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
             TriggerEvent::LosesExactLife(n) => self.loses_exact_life_text(trigger, n),
             TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),
@@ -588,6 +587,7 @@ impl Ctx {
             | TriggerEvent::MainPhase
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
+            | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::LosesLife
             | TriggerEvent::LosesExactLife(_)
             | TriggerEvent::PlayerLoses
@@ -826,6 +826,7 @@ impl Ctx {
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
+            | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::LosesLife
             | TriggerEvent::LosesExactLife(_)
             | TriggerEvent::PlayerLoses

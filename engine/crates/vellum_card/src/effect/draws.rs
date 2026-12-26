@@ -137,6 +137,7 @@ impl Effect {
             | Effect::EndTurn
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
+            | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..)

@@ -118,7 +118,7 @@ impl Ctx {
         let count = how_many(spec);
         let beside = match prefix {
             "opponent or " => "",
-            _ => beside_the_filter(spec.kind, several),
+            _ => beside_the_filter(spec, several),
         };
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
@@ -505,9 +505,13 @@ fn before_planeswalker(spec: TargetSpec) -> &'static str {
 
 /// What `kind` names after the noun of its filter: "or ability" of "target spell or ability",
 /// whose filter names the spells, and "or opponent" of "another target permanent or opponent",
-/// whose filter names the permanents.
-fn beside_the_filter(kind: TargetKind, several: bool) -> &'static str {
-    match (kind, several) {
+/// whose filter names the permanents. So does "or player" of "target creature or player", which
+/// no planeswalker is (see CR 115.4 for "any target").
+fn beside_the_filter(spec: TargetSpec, several: bool) -> &'static str {
+    let creature = spec.filter == Filter::Types(crate::Types::CREATURE);
+    match (spec.kind, several) {
+        (TargetKind::PermanentOrPlayer, false) if creature => " or player",
+        (TargetKind::PermanentOrPlayer, true) if creature => " or players",
         (TargetKind::SpellOrAbility, false) => " or ability",
         (TargetKind::SpellOrAbility, true) => " or abilities",
         (TargetKind::PermanentOrOpponent, false) => " or opponent",

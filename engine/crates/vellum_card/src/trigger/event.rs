@@ -85,6 +85,7 @@ impl TriggerEvent {
                     | Self::BecomesTargetOfBackupAbility
                     | Self::BecomesTargetOfAbilityOf(_)
                     | Self::GainsLife
+                    | Self::GainsLifeFromSpell(_)
                     | Self::GetsCounters(_)
                     | Self::LosesLife
                     | Self::PlayerLoses
