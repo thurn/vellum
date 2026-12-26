@@ -6993,5 +6993,122 @@
     "extra": [
       "less"
     ]
+  },
+  "Arni Brokenbrow": {
+    "reason": "wording",
+    "note": "The renderer says \"~'s\" for \"Arni's\" and \"the greatest power plus 1\" for \"1 plus the greatest power\".",
+    "missing": [
+      "arni"
+    ],
+    "extra": []
+  },
+  "Avalanche Caller": {
+    "reason": "wording",
+    "note": "The renderer spells out \"becomes a 4/4 Elemental creature with hexproof and haste\" as the base power and toughness, keywords, card type and creature type it gives.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Blizzard Brawl": {
+    "reason": "wording",
+    "note": "The renderer names each target where it is first used, not in a \"choose\" sentence, and says one fights the other rather than \"each other\".",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Frost Bite": {
+    "reason": "wording",
+    "note": "The renderer puts the condition first and gives the 2 damage as the \"otherwise\" case instead of saying \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Glorious Protector": {
+    "reason": "wording",
+    "note": "Exiling any number includes none, so choosing any number and exiling them is what \"you may exile any number\" allows.",
+    "missing": [
+      "may"
+    ],
+    "extra": []
+  },
+  "Haunting Voyage": {
+    "reason": "wording",
+    "note": "The renderer words the foretold case and the up-to-two case as two branches, and says the returned cards enter under their owners' control, which your own graveyard's cards do.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Quakebringer": {
+    "reason": "wording",
+    "note": "The renderer words \"triggers only if it is on the battlefield, or in your graveyard and you control a Giant\" as not being both off the battlefield and without a Giant.",
+    "missing": [
+      "ability",
+      "battlefield",
+      "graveyard",
+      "only",
+      "trigger"
+    ],
+    "extra": [
+      "not",
+      "permanent",
+      "true",
+      "while"
+    ]
+  },
+  "Skull Raid": {
+    "reason": "wording",
+    "note": "\"If that many is less than 2, draw cards equal to the difference\" is the same test and amount as \"if fewer than two cards were discarded this way\".",
+    "missing": [
+      "discarded",
+      "fewer",
+      "were",
+      "you"
+    ],
+    "extra": [
+      "less",
+      "many"
+    ]
+  },
+  "Starnheim Unleashed": {
+    "reason": "wording",
+    "note": "The renderer repeats the token's description where the card says \"of those tokens\".",
+    "missing": [],
+    "extra": [
+      "4/4"
+    ]
+  },
+  "Crush the Weak": {
+    "reason": "wording",
+    "note": "The renderer says \"it\" for each permanent the damage was dealt to, which is the creature dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Svella, Ice Shaper": {
+    "reason": "wording",
+    "note": "No card has a mana value of 255 or more, so this limit lets the player cast any spell from among the four, as the card says.",
+    "missing": [],
+    "extra": [
+      "255",
+      "less",
+      "value"
+    ]
   }
 }

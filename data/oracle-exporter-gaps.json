@@ -6833,5 +6833,35 @@
     "card": "The Three Seasons",
     "scenario": "generated 7: reach chapter 3 on the battlefield",
     "gap": "XMage asks for the cards to choose in a graveyard even when there is nothing to decide. Vellum does not ask, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arni Brokenbrow",
+    "scenario": "generated 19: attack, then boast with ability 0 on the battlefield",
+    "gap": "XMage names the activated ability by its ability word, Boast, so the exporter's activate command does not find it. Forge is left to play this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glorious Protector",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage asks whether to use the enters ability before it asks which creatures to exile. Vellum asks only for the creatures, so the exporter gives XMage no yes and nothing is exiled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quakebringer",
+    "scenario": "generated 96: gain life beside the source on the battlefield",
+    "gap": "Both players control a Wetland Sambar, and the exporter names Oust's target only by card name. XMage takes the Sambar of Oust's own caster, an opponent of Quakebringer's controller, where Vellum's scenario targets the controller's, so the life is not gained."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arni Brokenbrow",
+    "scenario": "generated 21: attack, then boast with ability 0 and on to the next upkeep on the battlefield",
+    "gap": "XMage names the activated ability by its ability word, Boast, so the exporter's activate command does not find it. Forge is left to play this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arni Brokenbrow",
+    "scenario": "generated 23: attack, then boast with ability 0 on the battlefield with a 2/1 of mana value 1",
+    "gap": "XMage names the activated ability by its ability word, Boast, so the exporter's activate command does not find it. Forge is left to play this scenario."
   }
 ]
