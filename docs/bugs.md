@@ -8434,3 +8434,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/next_enter.rs`. No type stops the
   class: a new list in `Sink` for one batch must be set aside in `apart`
   (`replacement/entry_choice.rs`) and `pay` (`replacement/paid_entry.rs`).
+
+- The `card-scenarios` check of Greenhouse // Rickety Gazebo ("Lands you control
+  have '{T}: Add one mana of any color.'") never finished, and the 80 cards
+  checked beside it got no result either. To decide whether a cost could be
+  paid, `search_pays` in `engine/crates/vellum_rules/src/mana/rich/mod.rs` built
+  every combination of colors that all the lands together could make, and that
+  number multiplied with each land. Commit `9e1eecfd4c` counts one mana of any
+  color as one outcome that pays any of its colors, and stops at the first
+  combination that pays. Guard: that card's own check, which did not finish in
+  40 seconds before the fix and takes 2 seconds after it.

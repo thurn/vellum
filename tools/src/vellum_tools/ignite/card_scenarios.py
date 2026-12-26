@@ -33,6 +33,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 import threading
 from collections.abc import Callable, Container, Iterable, Mapping
 from pathlib import Path
@@ -270,37 +271,43 @@ def card_scenarios_run(
     # The names go on standard input: a batch of thousands overflows a command line on Windows.
     cards = list(by_card)
     if cards:
-        proc = subprocess.Popen(
-            [str(binary()), "check"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-        )
-        stdin, stdout, err_stream = proc.stdin, proc.stdout, proc.stderr
-        assert stdin is not None and stdout is not None and err_stream is not None
-        feeder = threading.Thread(
-            target=_write_stdin,
-            args=(stdin, "".join(f"{name}\n" for name in cards)),
-            daemon=True,
-        )
-        feeder.start()
-        for line in stdout:
-            if not line.startswith("{"):
-                continue
-            entry = json.loads(line)
-            card = str(entry["card"])
-            for check in by_card.get(card, ()):
-                if check in seen:
+        # The standard error goes to a file. In a pipe that nothing reads until the results end, a
+        # batch whose scenarios panic fills the pipe, and then both programs wait forever.
+        with (
+            tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as errors,
+            subprocess.Popen(
+                [str(binary()), "check"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+                text=True,
+                encoding="utf-8",
+            ) as proc,
+        ):
+            stdin, stdout = proc.stdin, proc.stdout
+            assert stdin is not None and stdout is not None
+            feeder = threading.Thread(
+                target=_write_stdin,
+                args=(stdin, "".join(f"{name}\n" for name in cards)),
+                daemon=True,
+            )
+            feeder.start()
+            for line in stdout:
+                if not line.startswith("{"):
                     continue
-                res = result_for(check, card, entry, unproven)
-                sink(res)
-                out.append(res)
-                seen.add(check)
-        stderr = err_stream.read()
-        feeder.join()
-        rc = proc.wait()
+                entry = json.loads(line)
+                card = str(entry["card"])
+                for check in by_card.get(card, ()):
+                    if check in seen:
+                        continue
+                    res = result_for(check, card, entry, unproven)
+                    sink(res)
+                    out.append(res)
+                    seen.add(check)
+            feeder.join()
+            rc = proc.wait()
+            errors.seek(0)
+            stderr = errors.read()
         if rc not in (0, 1):
             print(f"{FAMILY}: vellum_scenario check failed:\n{stderr}", file=sys.stderr)
             return out

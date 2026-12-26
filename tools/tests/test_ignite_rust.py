@@ -487,6 +487,31 @@ def test_card_scenarios_streams_results_before_subprocess_exits(
     ]
 
 
+def test_card_scenarios_reads_results_that_follow_many_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # A scenario that panics prints on the standard error. More of that than a pipe holds must
+    # not stop the program before its next result, and is printed when the program fails.
+    fake_bin = tmp_path / "vellum_scenario"
+    fake_bin.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "sys.stdin.read()\n"
+        'print("thread panicked\\n" * 100_000, file=sys.stderr, flush=True)\n'
+        'print(json.dumps({"card": "Lightning Bolt", "outcome": "pass"}), flush=True)\n'
+        "sys.exit(101)\n",
+        encoding="utf-8",
+    )
+    fake_bin.chmod(0o755)
+    monkeypatch.setenv("IGNITE_RESULTS", str(tmp_path / "results.jsonl"))
+    monkeypatch.setattr(card_scenarios, "binary", lambda: fake_bin)
+    monkeypatch.setattr(card_scenarios, "card_names", lambda: {BOLT: "Lightning Bolt"})
+    check = "card-scenarios:cards_1993/lea/lightning_bolt"
+    out = card_scenarios.card_scenarios_run([check])
+    assert [(r.check, r.outcome) for r in out] == [(check, "pass")]
+    assert "thread panicked" in capfd.readouterr().err
+
+
 def test_both_sides_clippy_share_their_units() -> None:
     # Cargo reuses a unit only under the same directory, settings and flags. When the client's
     # Clippy had its own, each landing that ran both checked the engine's crates twice.
