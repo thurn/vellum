@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart, Filter, Node,
-    Objects, Players, Seat, Stat, StatValue, TargetKind, TargetSpec,
+    Objects, Players, Seat, Span, Stat, StatValue, Tally, TargetKind, TargetSpec,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
