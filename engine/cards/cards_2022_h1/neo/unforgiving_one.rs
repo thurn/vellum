@@ -45,17 +45,18 @@ pub mod scenarios {
     )
     .permanents(
         P0,
-        &[Permanent::new(Card::UnforgivingOne).counters(CounterKind::PlusOne, 1)],
+        &[
+            Permanent::new(Card::UnforgivingOne).counters(CounterKind::PlusOne, 1),
+            Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1),
+        ],
     )
-    .graveyard(P0, &[Card::LlanowarElves, Card::GrizzlyBears])
+    .graveyard(P0, &[Prop::Vanilla, Prop::Flier])
     .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
         ME.attacks_with(Card::UnforgivingOne),
         ME.done_attacking(),
-        ME.targets(Card::LlanowarElves),
+        ME.targets(Prop::Vanilla),
         Resolve,
-        ME.controls(Card::LlanowarElves, 1),
-        ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+        ME.controls(Prop::Vanilla, 2),
+        ME.has(Zone::Graveyard, Prop::Flier, 1),
     ])];
 }
