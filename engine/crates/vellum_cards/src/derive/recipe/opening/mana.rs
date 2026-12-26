@@ -282,7 +282,8 @@ fn append_modal_back_land_openings(
     }
 }
 
-/// A card in `cards`, other than `def`, costing `generic` plus one symbol of `color`. A
+/// A card in `cards`, other than `def`, costing `generic` plus one symbol of `color`, with no
+/// additional cost, which the opening might not be able to pay. A
 /// creature with the fewest abilities, else any card with the fewest, the first in the table
 /// among equals. When `cards` overrides [`CARDS`], the overriding cards are checked ahead of
 /// [`CARDS`] so a test can supply an alternate witness without losing the rest of the pool.
@@ -326,7 +327,7 @@ fn spell_for_restriction(
             let mut single: Vec<_> = crate::derive::partner_cards()
                 .iter()
                 .copied()
-                .filter(|card| card.faces.len() == 1)
+                .filter(|card| card.faces.len() == 1 && card.front().additional_cost.is_empty())
                 .collect();
             single.sort_by_key(|card| {
                 let front = card.front();
@@ -357,6 +358,7 @@ fn spell_for_restriction(
             card.name != def.name
                 && card.faces.len() == 1
                 && card.front().cost == cost
+                && card.front().additional_cost.is_empty()
                 && restriction.is_none_or(|r| matches(r.cast, card, P0, Zone::Hand))
         })
         .min_by_key(|card| {
@@ -684,7 +686,8 @@ pub(in crate::derive) fn mana_payment(ability: &Ability) -> Option<ManaColor> {
     payment(ability, &[]).map(|(color, _)| color)
 }
 
-/// A noncreature card that costs exactly `price`, which mana with `restriction` can pay for. A
+/// A noncreature card that costs exactly `price` with no additional cost, which mana with
+/// `restriction` can pay for. A
 /// restriction changed to creature spells can't.
 pub(in crate::derive) fn restricted_card(
     cards: &CardTable,
@@ -698,6 +701,7 @@ pub(in crate::derive) fn restricted_card(
                 && !card.is_only_for_ante()
                 && card.faces.len() == 1
                 && card.front().cost == price
+                && card.front().additional_cost.is_empty()
                 && !card.front().types.contains(Types::CREATURE)
                 && matches(restriction.cast, card, P0, Zone::Hand)
         })

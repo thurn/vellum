@@ -1,6 +1,7 @@
 //! The recipes the scenario generator derives from a card's abilities.
 
 use super::*;
+use vellum_card::ManaColor;
 
 #[test]
 fn every_event_has_a_recipe() {
@@ -69,4 +70,19 @@ fn every_event_has_a_recipe() {
         assert!(!replacement(event).is_empty(), "{event:?}");
     }
     assert!(replacement(Replaced::None).is_empty());
+}
+
+/// The scenario funds only the spell's mana cost, so an additional cost would leave it uncast.
+#[test]
+fn a_spell_chosen_for_a_color_has_no_additional_cost() {
+    let wastes = crate::CARDS.get(crate::names::WASTES).expect("Wastes");
+    let spells: Vec<_> = ManaColor::ALL
+        .into_iter()
+        .filter_map(|color| opening::one_colored_spell(wastes, color))
+        .collect();
+    assert!(spells.len() >= 5, "{spells:?}");
+    for name in spells {
+        let card = crate::CARDS.get(name).expect("a card of the pool");
+        assert!(card.front().additional_cost.is_empty(), "{name}");
+    }
 }
