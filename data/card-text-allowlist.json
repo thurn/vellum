@@ -9281,5 +9281,13 @@
       "owner"
     ],
     "order": "exile, look, create, destroy -> exile, create, destroy"
+  },
+  "Inferno Hellion": {
+    "reason": "wording",
+    "note": "The renderer says \"if this is a permanent that attacked or blocked this turn\" for the printed \"if this creature attacked or blocked this turn\"; the condition asks the same of the same object.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }
