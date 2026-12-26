@@ -215,13 +215,20 @@ pub(super) fn stack_item_cast<L: Layout>(
         (of.ability.number(), false, (true, 0), ability)
     };
     let (chapter, chapters) = chapter_numbers(e, face, ability).unzip();
+    // A reflexive trigger shares the paragraph of the effect that creates it. The phone
+    // would show only the source's battlefield face without the trigger's own words.
+    // [CR 603.12](https://yawgatog.com/resources/magic-rules/#R60312): "These reflexive
+    // triggered abilities follow the rules for delayed triggered abilities".
+    let reflexive = ability
+        .trigger()
+        .is_some_and(|t| t.event == TriggerEvent::Reflexive);
     // Both Mobilize triggers use the keyword and count
     // (G-0349Izc0U 3:24.0 and 3:32.5).
     let text = if let Some(FaceAbility::Own(index)) = id
         && let Some(label) = vellum_card_text::mobilize_trigger_label(face, index)
     {
         Some(label)
-    } else if chapter.is_some() || ability.room_of().is_some() {
+    } else if chapter.is_some() || ability.room_of().is_some() || reflexive {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
         let mut text = vellum_card_text::render_ability_of_read(def, up, ability, &words);
         let symbols = chapter
