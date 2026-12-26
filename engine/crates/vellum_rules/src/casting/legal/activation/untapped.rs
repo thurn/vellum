@@ -16,7 +16,8 @@ use super::super::granter_spent;
 use super::spent_by_cost;
 
 /// Whether the permanent that granted `a` is there for a cost of `player`'s that exiles,
-/// taps or sacrifices it ([`CostPart::Granter`]), and untapped for a tap (see [CR 118.3]): "a
+/// taps, sacrifices or unattaches it ([`CostPart::Granter`]), attached to something for an
+/// unattach, and untapped for a tap (see [CR 118.3]): "a
 /// permanent that's already tapped can't be tapped to pay a cost." To sacrifice it, `player` must
 /// control it (see CR 701.21a), and it must be one that can be sacrificed. An object that has the ability from anything else has
 /// no such permanent. `true` where the cost has no such part.
@@ -36,7 +37,9 @@ pub(super) fn granter_payable<L: Layout>(
         || granter(s, t, slot, ability, a).is_some_and(|granter| {
             let does = |action| a.cost().parts().contains(&CostPart::Granter(action));
             let slot = granter.slot;
-            if does(CostAction::Tap) && s.object(slot).is_tapped() {
+            if (does(CostAction::Tap) && s.object(slot).is_tapped())
+                || (does(CostAction::Unattach) && s.object(slot).attachment().is_none())
+            {
                 return false;
             }
             !does(CostAction::Sacrifice)

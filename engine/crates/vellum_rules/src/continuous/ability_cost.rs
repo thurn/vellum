@@ -241,6 +241,7 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Any => !plots,
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
+                    CostedAbilities::Boast => ability.limit() == Limit::Boast,
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
                     CostedAbilities::FirstEachTurn => {

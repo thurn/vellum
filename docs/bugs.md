@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An ability that costs "Unattach [this Equipment]" was offered when its mana
+  could come only from sacrificing that Equipment or the creature it was on. The
+  mana was paid first, nothing was left to unattach, and the ability resolved
+  anyway. `spent.rs` in `engine/crates/vellum_rules/src/casting/legal/` kept
+  mana abilities from taking a permanent that the cost exiles or sacrifices, and
+  did not name the new cost. It now keeps both the Equipment and the creature.
+  Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
   controllers for the remaining permanents. The engine now refreshes the

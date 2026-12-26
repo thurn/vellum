@@ -21,4 +21,10 @@ impl CostPart {
     pub const fn sacrifice_granter() -> CostPart {
         CostPart::Granter(CostAction::Sacrifice)
     }
+
+    /// "Unattach [the Equipment that granted this ability]" ([`CostPart::Granter`],
+    /// [`CostAction::Unattach`]): Toralf's Hammer's.
+    pub const fn unattach_granter() -> CostPart {
+        CostPart::Granter(CostAction::Unattach)
+    }
 }

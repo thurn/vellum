@@ -337,7 +337,8 @@ impl Trigger {
     }
 
     /// "Whenever [a creature] is dealt excess noncombat damage"
-    /// ([`TriggerEvent::DealtExcessNoncombatDamage`]), as on Fall of Cair Andros.
+    /// ([`TriggerEvent::DealtExcessNoncombatDamage`]), as on Fall of Cair Andros. The filter may
+    /// accept planeswalkers too, as Toralf, God of Fury's "a creature or planeswalker" does.
     /// Carries the excess damage as [`crate::Amount::Carried`].
     pub const fn a_creature_dealt_excess_noncombat_damage(creature: Filter) -> Trigger {
         Trigger::of(

@@ -59,8 +59,8 @@ fn moves_permanent(a: &Ability) -> bool {
 }
 
 /// `paying`, a payment for activating `a` on the permanent in `slot`, in which no mana ability
-/// takes what the cost still has to sacrifice or exile: that permanent, or the one that
-/// `granted` the ability ([`CostPart::Granter`]). Each must be there when the cost is paid
+/// takes what the cost still has to sacrifice, exile or unattach: that permanent, or the one that
+/// `granted` the ability ([`CostPart::Granter`]), or both for an unattach. Each must be there when the cost is paid
 /// (see CR 601.2h). Only an outlet takes another permanent, so a game without one reads nothing.
 #[inline]
 pub(crate) fn spare_moved<L: Layout>(
@@ -84,14 +84,18 @@ fn spare<L: Layout>(
     a: &Ability,
     granted: Option<L::Slot>,
 ) -> Paying<L> {
-    let source = moves_permanent(a).then_some(slot);
+    let parts = a.cost().parts();
+    // An Equipment is unattached from the permanent it is on, so both must still be there.
+    let unattaches = parts.contains(&CostPart::unattach_granter());
+    let source = (moves_permanent(a) || unattaches).then_some(slot);
     let moved = granted.filter(|_| {
-        a.cost().parts().iter().any(|part| {
-            matches!(
-                part,
-                CostPart::Granter(CostAction::Sacrifice | CostAction::Exile)
-            )
-        })
+        unattaches
+            || parts.iter().any(|part| {
+                matches!(
+                    part,
+                    CostPart::Granter(CostAction::Sacrifice | CostAction::Exile)
+                )
+            })
     });
     match source.or(moved) {
         Some(first) => paying.sparing(first, moved.unwrap_or(first)),

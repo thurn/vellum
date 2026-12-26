@@ -109,4 +109,12 @@ pub enum CostAction {
     /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
     /// [CR 701.43b]: https://yawgatog.com/resources/magic-rules/#R70143b
     Exert,
+    /// "Unattach [this Equipment]" ([CR 701.3d]): "To “unattach” an Equipment from a creature means
+    /// to move it away from that creature so the Equipment is on the battlefield but is not
+    /// equipping anything." Only of the Equipment that granted the ability
+    /// ([`CostPart::unattach_granter`]), whoever controls it. It stays unattached if the ability is
+    /// countered or doesn't resolve. Toralf's Hammer.
+    ///
+    /// [CR 701.3d]: https://yawgatog.com/resources/magic-rules/#R7013d
+    Unattach,
 }

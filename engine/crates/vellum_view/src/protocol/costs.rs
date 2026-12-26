@@ -438,6 +438,7 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> M
             CostPart::Granter(action) => parts.push(match action {
                 CostAction::Tap => Msg::prompt_candidate_tap_granter(granter),
                 CostAction::Sacrifice => Msg::prompt_candidate_sacrifice_granter(granter),
+                CostAction::Unattach => Msg::prompt_candidate_unattach_granter(granter),
                 _ => Msg::prompt_candidate_exile_granter(granter),
             }),
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),

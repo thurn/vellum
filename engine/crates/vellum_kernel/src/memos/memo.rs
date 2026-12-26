@@ -203,7 +203,8 @@ pub enum Memo<L: Layout = Small> {
     /// planeswalker. It names the planeswalker by a [`Link`], so a planeswalker that has left
     /// the battlefield since is attacked by nothing (see CR 508.4a).
     CostAttackedPlaneswalker(Link<L>),
-    /// The permanent used this ability in the current turn.
+    /// The permanent used this ability in the current turn. A boast ability activated twice, as an
+    /// effect may allow ([`vellum_card::PermanentRule::BoastTwice`]), has two of them.
     AbilityUsedThisTurn(super::AbilityKey<L>),
     /// Statuses of the permanent that no copy effect copies and that end with it, a bit each
     /// ([`ObjectMarks`]), such as "doesn't untap during its controller's next untap step".

@@ -183,14 +183,15 @@ impl<L: Layout> Memo<L> {
             | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
             | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
-            (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
-            | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
+            (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
+            // A boast ability used twice in a turn has a memo for each use.
             // Several cards may be spliced onto one spell, two copies of one card among them
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than
             // once", which says nothing of another card with the same name).
             // An ability has one memo for each time it triggered this turn.
             // A spell may be taken several times, and each taking is remembered in turn.
             (Memo::Spliced(_), Memo::Spliced(_))
+            | (Memo::AbilityUsedThisTurn(_), Memo::AbilityUsedThisTurn(_))
             | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. })
             | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_)) => false,
             // A source may hold several effects, one memo for each timestamp.

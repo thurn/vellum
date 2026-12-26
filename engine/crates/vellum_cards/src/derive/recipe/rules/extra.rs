@@ -1,17 +1,18 @@
 //! Late rule openings for player rules (`CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, `HEXPROOF`),
 //! extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
-//! unlock cost changes,
+//! unlock cost changes, creatures that can boast twice,
 //! and untargeted/non-self unblockable grants. Appended at the end of [`super::rule_openings`] so
 //! earlier scenario numbers stay unchanged.
 
 use vellum_card::{
     Ability, AbilityKind, CardDef, CostAction, CostedAbilities, Filter, Governed, Objects,
-    PlayerRules, Seat, TriggerEvent, Types, When,
+    PermanentRule, PlayerRules, Seat, TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
+use super::super::acts::boast;
 use super::super::opening::ninjutsu_opening;
 use super::super::{Opening, Recipe, open_recipe, source_name};
 use super::{
@@ -48,6 +49,10 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. } => {
                         ability_cost_openings(def, place, cost.only, out);
                     }
+                    Governed::OfPermanents {
+                        rule: PermanentRule::BoastTwice,
+                        ..
+                    } => out.extend([P0, P1].map(|player| boast(def, place, player, 2))),
                     Governed::UnlockCosts(_) => unlock_cost_openings(def, place, out),
                     _ => {}
                 }
@@ -303,6 +308,10 @@ fn ability_cost_openings(
             let label = format!("activate a ninjutsu ability as {player}");
             out.push(ninjutsu_opening(def, place, player, &label));
         }
+        return;
+    }
+    if only == CostedAbilities::Boast {
+        out.extend([P0, P1].map(|player| boast(def, place, player, 1)));
         return;
     }
     if only == CostedAbilities::FirstEachTurn {

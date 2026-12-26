@@ -429,6 +429,7 @@ impl Ctx {
             }
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
+            CostPart::This(CostAction::Unattach) => format!("unattach {}", self.this),
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 format!(
                     "remove {} counter from {}",
@@ -472,6 +473,7 @@ impl Ctx {
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),
             CostPart::Granter(CostAction::Sacrifice) => format!("sacrifice {}", self.name),
+            CostPart::Granter(CostAction::Unattach) => format!("unattach {}", self.name),
             CostPart::Granter(_) => format!("exile {}", self.name),
             CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
@@ -524,6 +526,7 @@ impl Ctx {
             CostAction::Reveal | CostAction::RevealChoice => "reveal",
             CostAction::Choose => "choose",
             CostAction::Exert => "exert",
+            CostAction::Unattach => "unattach",
             CostAction::RemoveCounters(..) => "remove counters from",
             CostAction::RemoveCounter(_) | CostAction::PutCounters(..) => {
                 unreachable!("said by `counters_among` or `put_counters`")

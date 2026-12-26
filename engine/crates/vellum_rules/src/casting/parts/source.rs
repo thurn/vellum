@@ -52,7 +52,8 @@ pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
         | CostAction::Choose
-        | CostAction::Exert => false,
+        | CostAction::Exert
+        | CostAction::Unattach => false,
     }
 }
 
@@ -240,15 +241,16 @@ pub(super) fn pay_with_source<L: Layout>(
             let by = counters::Putter::other(top(s).controller());
             counters::add(&mut Game::new(s, t, sink), permanent, kind, n.into(), by)
         }
-        CostAction::Choose => {
+        // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]).
+        CostAction::Choose | CostAction::Unattach => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
 }
 
 /// Does `action` to the permanent that granted the ability on top of the stack
-/// ([`CostPart::Granter`]): exiles or taps it, whoever controls it, or sacrifices it, which
-/// is offered only to its controller (`granter_payable`). The mana payment leaves it
+/// ([`CostPart::Granter`]): exiles, taps or unattaches it (see CR 701.3d), whoever controls it,
+/// or sacrifices it, which is offered only to its controller (`granter_payable`). The mana payment leaves it
 /// alone (`keep_granter`), so it is still there, and still untapped for a tap.
 #[cold]
 #[inline(never)]
@@ -276,6 +278,14 @@ pub(super) fn pay_with_granter<L: Layout>(
             Some(permanent) => sacrifice(&mut Game::new(s, t, sink), permanent),
             None => Ok(()),
         };
+    }
+    if action == CostAction::Unattach {
+        if let Some(permanent) = s.permanent(granter) {
+            crate::actions::attach::unattach(s, permanent);
+            // What it was attached to has lost what the Equipment gave it, this ability included.
+            crate::continuous::layers::refresh(s, t, sink)?;
+        }
+        return Ok(());
     }
     let player = top(s).controller();
     let mut game = Game::new(s, t, sink);

@@ -51,6 +51,7 @@ mod blitz;
 mod block_keywords;
 mod block_triggers;
 mod blocked_by;
+mod boasts;
 mod bolster;
 mod borrowed_protection;
 mod cant_be_sacrificed;

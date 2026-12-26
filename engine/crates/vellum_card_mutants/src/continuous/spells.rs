@@ -287,8 +287,12 @@ pub(super) fn alternative_cost_neighbours(
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
-    // Ninjutsu is no mana ability, so whether mana abilities cost less too changes nothing.
-    let never_of_mana = cost.only == CostedAbilities::Ninjutsu;
+    // Ninjutsu and boast abilities are no mana abilities, so whether mana abilities cost less too
+    // changes nothing.
+    let never_of_mana = matches!(
+        cost.only,
+        CostedAbilities::Ninjutsu | CostedAbilities::Boast
+    );
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
         .map(|less| (format!("{less} less"), AbilityCost { less, ..cost }))

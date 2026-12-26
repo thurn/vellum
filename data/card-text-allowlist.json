@@ -5867,5 +5867,13 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Toralf, God of Fury // Toralf's Hammer": {
+    "reason": "wording",
+    "note": "\"That much damage\" is the excess damage that the trigger carries, which the Oracle text calls \"damage equal to the excess\".",
+    "missing": [],
+    "extra": [
+      "much"
+    ]
   }
 }

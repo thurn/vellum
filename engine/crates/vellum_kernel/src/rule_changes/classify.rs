@@ -814,10 +814,24 @@ fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, U
             }
         }
         (
+            PermanentRule::BoastTwice,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::BoastsTwice)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        (
             PermanentRule::ActivateAsThoughHasty
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
+            | PermanentRule::BoastTwice
             | PermanentRule::CantGetCounters(_),
             _,
         ) => Err(Unchecked::Rule),

@@ -182,7 +182,8 @@ pub enum CostPart {
     /// a tap, is tapped already ([CR 118.3]). A sacrifice also needs the payer to control that
     /// permanent ([CR 701.21a]): "A player can’t sacrifice something that isn’t a permanent, or
     /// something that’s a permanent they don’t control." Only [`CostAction::Exile`],
-    /// [`CostAction::Tap`] and [`CostAction::Sacrifice`] are paid.
+    /// [`CostAction::Tap`], [`CostAction::Sacrifice`] and [`CostAction::Unattach`] ("Unattach
+    /// Toralf's Hammer", of an Equipment that is attached) are paid.
     ///
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
@@ -402,6 +403,7 @@ impl Cost {
             | CostAction::PutCounters(..)
             | CostAction::Choose
             | CostAction::Exert
+            | CostAction::Unattach
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -530,7 +532,8 @@ impl Cost {
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
                     | CostAction::Choose
-                    | CostAction::Exert => false,
+                    | CostAction::Exert
+                    | CostAction::Unattach => false,
                 },
                 CostPart::Materials(_) => true,
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),

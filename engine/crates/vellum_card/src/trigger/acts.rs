@@ -177,8 +177,8 @@ crate::bit_kinds! {
         /// ([`crate::Objects::TriggeredOn`]). Equip, crew and loyalty abilities count, and a copy
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
         /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
-        /// ninjutsu ability as [`Act::ActivatesNinjutsu`] and a loyalty ability as
-        /// [`Act::ActivatesLoyalty`], which a trigger on this act hears too. Ertha Jo, Frontier
+        /// ninjutsu ability as [`Act::ActivatesNinjutsu`], a boast ability as
+        /// [`Act::ActivatesBoast`] and a loyalty ability as [`Act::ActivatesLoyalty`], which a trigger on this act hears too. Ertha Jo, Frontier
         /// Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
@@ -267,6 +267,13 @@ crate::bit_kinds! {
         ///
         /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
         PaysLife,
+        /// A player activates a boast ability ([CR 702.142b]): "Effects may refer to boast
+        /// abilities. If an effect refers to a creature boasting, it means its boast ability being
+        /// activated." It happens once the costs are paid, as [`Act::ActivatesAbility`] says, and
+        /// is raised alone: a trigger on that act hears it too. Frenzied Raider's.
+        ///
+        /// [CR 702.142b]: https://yawgatog.com/resources/magic-rules/#R702142b
+        ActivatesBoast,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -309,7 +316,8 @@ impl Act {
             | Act::ActivatesNinjutsu
             | Act::ActivatesLoyalty
             | Act::CompletesDungeon
-            | Act::PaysLife => None,
+            | Act::PaysLife
+            | Act::ActivatesBoast => None,
         }
     }
 
@@ -342,6 +350,7 @@ impl Acts {
         .or(Acts::of(Act::ShuffleLibrary))
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
+        .or(Acts::of(Act::ActivatesBoast))
         .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::of(Act::PaysLife))
         .or(Acts::BENDS);
@@ -371,7 +380,8 @@ impl Acts {
     pub const ACTIVATIONS: Acts = Acts::of(Act::ActivatesAbility)
         .or(Acts::of(Act::ActivatesExhaust))
         .or(Acts::of(Act::ActivatesNinjutsu))
-        .or(Acts::of(Act::ActivatesLoyalty));
+        .or(Acts::of(Act::ActivatesLoyalty))
+        .or(Acts::of(Act::ActivatesBoast));
 
     /// The set of one act.
     pub const fn of(act: Act) -> Acts {
@@ -514,6 +524,11 @@ impl Trigger {
     /// Umezawa's.
     pub const fn activates_ninjutsu(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesNinjutsu))
+    }
+
+    /// "Whenever [whose] activate a boast ability" ([`Act::ActivatesBoast`]): Frenzied Raider's.
+    pub const fn activates_boast(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ActivatesBoast))
     }
 
     /// "Whenever [whose] activate a loyalty ability of [a permanent `of` accepts]"
