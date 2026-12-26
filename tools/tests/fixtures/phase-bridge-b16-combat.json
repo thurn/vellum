@@ -1,0 +1,608 @@
+{
+ "arcades, the strategist": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elder",
+    "Dragon"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "name": "Arcades, the Strategist",
+  "oracle_text": "Flying, vigilance\nWhenever a creature you control with defender enters, draw a card.\nEach creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "WithKeyword",
+       "value": "Defender"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "basis": "Toughness",
+      "type": "AssignDamageFrom"
+     }
+    ]
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "WithKeyword",
+       "value": "Defender"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.",
+    "effect_zone": null,
+    "mode": "CanAttackWithDefender",
+    "modifications": []
+   }
+  ]
+ },
+ "baird, steward of argive": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "name": "Baird, Steward of Argive",
+  "oracle_text": "Vigilance\nCreatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "defended": "PlayerOrPlaneswalker",
+     "scaling": {
+      "type": "PerAffectedCreature"
+     },
+     "type": "UnlessPay"
+    },
+    "description": "Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.",
+    "effect_zone": null,
+    "mode": "CantAttack",
+    "modifications": []
+   }
+  ]
+ },
+ "bonded horncrest": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ],
+   "supertypes": []
+  },
+  "name": "Bonded Horncrest",
+  "oracle_text": "This creature can't attack or block alone.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ can't attack or block alone.",
+    "effect_zone": null,
+    "mode": {
+     "CombatAlone": {
+      "action": "Attack",
+      "requirement": "NeedsCompanion"
+     }
+    },
+    "modifications": []
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ can't attack or block alone.",
+    "effect_zone": null,
+    "mode": {
+     "CombatAlone": {
+      "action": "Block",
+      "requirement": "NeedsCompanion"
+     }
+    },
+    "modifications": []
+   }
+  ]
+ },
+ "kick in the door": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Put a +1/+1 counter on target creature. That creature gains haste until end of turn and can't be blocked by Walls this turn. Venture into the dungeon.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "gain haste until end of turn and can't be blocked by Walls",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "keyword": "Haste",
+          "type": "AddKeyword"
+         },
+         {
+          "mode": {
+           "CantBeBlockedBy": {
+            "filter": {
+             "controller": null,
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              {
+               "Subtype": "Wall"
+              }
+             ]
+            }
+           }
+          },
+          "type": "AddStaticMode"
+         }
+        ]
+       }
+      ],
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "type": "VentureIntoDungeon"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "name": "Kick in the Door",
+  "oracle_text": "Put a +1/+1 counter on target creature. That creature gains haste until end of turn and can't be blocked by Walls this turn. Venture into the dungeon. (Enter the first room or advance to the next room.)",
+  "static_abilities": []
+ },
+ "plagon, lord of the beach": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "WhiteBlue"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{W/U}: Target creature you control assigns combat damage equal to its toughness rather than its power this turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "assign combat damage equal to its toughness rather than its power",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "basis": "Toughness",
+         "type": "AssignDamageFrom"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Starfish",
+    "Wizard"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "name": "Plagon, Lord of the Beach",
+  "oracle_text": "When Plagon enters, draw a card for each creature you control with toughness greater than its power.\n{W/U}: Target creature you control assigns combat damage equal to its toughness rather than its power this turn.",
+  "static_abilities": []
+ },
+ "pym particles": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature gains vigilance until end of turn and can't be blocked this turn.\nDraw a card.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "gain vigilance until end of turn and can't be blocked",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "keyword": "Vigilance",
+         "type": "AddKeyword"
+        },
+        {
+         "mode": "CantBeBlocked",
+         "type": "AddStaticMode"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "name": "Pym Particles",
+  "oracle_text": "Target creature gains vigilance until end of turn and can't be blocked this turn.\nDraw a card.",
+  "static_abilities": []
+ },
+ "sandwurm convergence": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "name": "Sandwurm Convergence",
+  "oracle_text": "Creatures with flying can't attack you or planeswalkers you control.\nAt the beginning of your end step, create a 5/5 green Wurm creature token.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "WithKeyword",
+       "value": "Flying"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "attack_defended": "PlayerOrPlaneswalker",
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Creatures with flying can't attack you or planeswalkers you control.",
+    "effect_zone": null,
+    "mode": "CantAttack",
+    "modifications": []
+   }
+  ]
+ },
+ "solid footing": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "name": "Solid Footing",
+  "oracle_text": "Flash\nEnchant creature\nEnchanted creature gets +1/+1.\nAs long as enchanted creature has vigilance, it assigns combat damage equal to its toughness rather than its power.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +1/+1.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ]
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      },
+      {
+       "type": "WithKeyword",
+       "value": "Vigilance"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "As long as enchanted creature has vigilance, it assigns combat damage equal to its toughness rather than its power.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "basis": "Toughness",
+      "type": "AssignDamageFrom"
+     }
+    ]
+   }
+  ]
+ },
+ "treefolk umbra": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "name": "Treefolk Umbra",
+  "oracle_text": "Enchant creature\nEnchanted creature gets +0/+2 and assigns combat damage equal to its toughness rather than its power.\nUmbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.)",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +0/+2 and assigns combat damage equal to its toughness rather than its power.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 0
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     },
+     {
+      "basis": "Toughness",
+      "type": "AssignDamageFrom"
+     }
+    ]
+   }
+  ]
+ }
+}

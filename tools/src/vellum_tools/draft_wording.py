@@ -217,6 +217,9 @@ def reference_marks(lines: Sequence[str], context: render_diff.Context) -> str:
         render_diff.neuter_pronouns,
     ):
         text = step(text, context)
+    # The renderer writes these pronouns itself, and a mark for one stops the sentences
+    # of two abilities joining ("gets +0/+2 and assigns ...").
+    text = text.replace("its toughness rather than its power", "toughness")
     listed: list[str] = []
     named = False
     before = ""
