@@ -441,6 +441,20 @@ def test_clippy_uses_target_rustflags_on_targets_with_config_rustflags() -> None
     assert expected in rust.CLIPPY
 
 
+def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
+    """The `cfg` that the `clippy` family says its build sets is the one the command passes, and
+    `vellum_cards` keeps its whole list of set crates under it."""
+    checks = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    cfg = checks["family"]["clippy"]["build_cfg"]
+    assert any(f'"--cfg={cfg}"' in setting for setting in rust.CLIPPY)
+    manifest = tomllib.loads(
+        (paths.ENGINE / "crates/vellum_cards/Cargo.toml").read_text()
+    )
+    left_out = manifest["target"][f"cfg(not({cfg}))"]["dependencies"]
+    listed = {p.parent.name for p in paths.ENGINE.glob("cards/*/Cargo.toml")}
+    assert set(left_out) == listed
+
+
 def test_clippy_build_and_run_scope_to_requested_packages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

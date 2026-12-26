@@ -2762,8 +2762,12 @@ The fields:
   compile it, so the family's checks do not hash it either. A dependency that
   the package also has without the condition is still hashed. Declare it only
   when no build script of the family's packages reads the files of a dependency
-  left out this way. An edit to a dependency that no such build reads then runs
-  none of those checks again.
+  left out this way. Vellum's `clippy` family uses it: `vellum_cards` lists
+  every card package in its registry, and 77 of the 244 changes that landed from
+  3:10 PM Pacific on December 25, 2026 to 1:15 AM the next day edited it. Each
+  pass of such a landing compiled all 44 card packages again whenever a landed
+  commit had edited the card vocabulary. Clippy's builds now leave them out, and
+  each card package keeps a Clippy check of its own.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile
