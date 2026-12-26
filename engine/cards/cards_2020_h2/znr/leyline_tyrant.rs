@@ -53,11 +53,7 @@ pub mod scenarios {
             .interaction(&[Card::Murder])
             .battlefield(P0, LANDS)
             .hand(P0, &[Card::Murder])
-            .actions(&[
-                ME.casts(Card::Murder),
-                ME.no(),
-                THEM.life(20),
-            ]),
+            .actions(&[ME.casts(Card::Murder), ME.no(), THEM.life(20)]),
         Scenario::new("a dying Leyline Tyrant deals damage equal to the red mana paid")
             .interaction(&[Card::Murder])
             .battlefield(P0, LANDS)
