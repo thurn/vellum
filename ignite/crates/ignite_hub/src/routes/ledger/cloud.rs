@@ -2,6 +2,7 @@
 //! rounds, which must say how long cloud gates take and what holds them up. Each line describes
 //! the claim that landed the ticket on a `cloud-*` machine:
 //!
+//! - the provider of the landing session, `codex` or `claude`;
 //! - the gate's wall time, from the `disk-sample` record the session sends as its `land` verb
 //!   ends, whose `wall_s` is the verb's wall time; landings from before it carried that time
 //!   print `not recorded`;
@@ -23,6 +24,7 @@
 use rusqlite::{Connection, params};
 use serde_json::json;
 
+use ignite_core::ids::CloudSessionId;
 use ignite_core::protocol::hub::{DiskObservation, PackTaken};
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 use ignite_store::hub::container_failures;
@@ -93,6 +95,8 @@ impl Row {
 /// One cloud landing's measurements.
 struct Landing {
     ticket: String,
+    /// The session that landed the ticket, not one that claimed it earlier.
+    session: String,
     landed: Timestamp,
     gate_s: Option<f64>,
     building_s: f64,
@@ -170,7 +174,13 @@ pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String
         )
         .map_err(|e| e.to_string())?;
         let landed = Timestamp::parse(&ticket.landed_at).unwrap_or(Timestamp::EPOCH);
-        landings.push(measure(ticket.id, landed, &rows, container_only));
+        landings.push(measure(
+            ticket.id,
+            ticket.session,
+            landed,
+            &rows,
+            container_only,
+        ));
     }
     Ok(lines(&landings))
 }
@@ -178,6 +188,7 @@ pub(super) fn report(conn: &Connection, period: &Period) -> Result<Lines, String
 /// The landing's gate: the last `land` verb's records.
 fn measure(
     ticket: String,
+    session: String,
     landed: Timestamp,
     rows: &[Row],
     container_only: Vec<container_failures::ContainerFailure>,
@@ -227,6 +238,7 @@ fn measure(
         .map(|mb| u64::try_from(mb).unwrap_or(0) * 1024 * 1024);
     Landing {
         ticket,
+        session,
         landed,
         gate_s,
         building_s,
@@ -237,6 +249,15 @@ fn measure(
         packs,
         container_only,
     }
+}
+
+/// The provider a cloud session ran on. A Codex thread is a UUID, and every other cloud session
+/// is a Claude one.
+fn provider(session: &str) -> &'static str {
+    let codex = session
+        .parse::<CloudSessionId>()
+        .is_ok_and(|id| id.is_codex_thread());
+    if codex { "codex" } else { "claude" }
 }
 
 fn lines(landings: &[Landing]) -> Lines {
@@ -271,8 +292,9 @@ fn lines(landings: &[Landing]) -> Lines {
             landing.landed,
             pacific_offset_minutes(landing.landed),
         );
+        let provider = provider(&landing.session);
         lines.push(format!(
-            "{:8} landed {landed}  gate {}  building {}, testing {}, queued for cores {}  \
+            "{:8} {provider:6} landed {landed}  gate {}  building {}, testing {}, queued for cores {}  \
              peak disk {}, memory {}  fresh pack {pack}  failed only in the container: {}",
             landing.ticket,
             landing
@@ -291,6 +313,7 @@ fn lines(landings: &[Landing]) -> Lines {
         ));
         data.push(json!({
             "ticket": landing.ticket,
+            "provider": provider,
             "landed_at": landing.landed.to_string(),
             "gate_s": landing.gate_s,
             "building_s": landing.building_s,
