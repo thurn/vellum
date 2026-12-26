@@ -601,6 +601,13 @@ def test_codex_installs_the_locked_tools_only_when_missing(
 def test_each_finished_benchmark_is_an_advance(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    if sys.platform == "win32":
+        pytest.skip("the benchmark script needs a local Unix shell")
+    shell = "set -euo pipefail\n"
+    if sys.platform == "darwin":
+        # The Linux guest has nproc and wait -n. With one job, the last child
+        # is the only one to wait for on macOS's Bash 3.2.
+        shell += 'nproc() { echo 1; }\nwait() { builtin wait "$!"; }\n'
     fake = tmp_path / "bench"
     fake.write_text("#!/bin/sh\nexit 0\n")
     fake.chmod(0o755)
@@ -624,9 +631,7 @@ def test_each_finished_benchmark_is_an_advance(
     monkeypatch.setenv(progress.ENV, str(said))
     monkeypatch.setenv("GUNGRAUN_HOME", str(tmp_path / "gungraun"))
     body = count_gate.parallel_gate_body(GATE, 1)
-    done = progress.run(
-        ["bash", "-c", f"set -euo pipefail\n{body}"], cwd=None, stdout=None
-    )
+    done = progress.run(["bash", "-c", shell + body], cwd=None, stdout=None)
     assert done.returncode == 0
     total = len(count_gate.TRACKED) + 2
     assert said.read_text().splitlines() == [
