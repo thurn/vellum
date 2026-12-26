@@ -17,11 +17,8 @@ pub static CARD: CardDef = Printed::GlintHornBuccaneer
             to: Recipients::Players(each_opponent()),
             amount: Amount::Fixed(1),
         }),
-        Ability::activated(Cost::of(
-            mana("{1}{R}"),
-            &[CostPart::discard(Filter::Any)],
-        ))
-        .only_if(&Condition::Is(this(), Filter::Attacking))
-        .effect(&draw(you(), 1)),
+        Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::discard(Filter::Any)]))
+            .only_if(&Condition::Is(this(), Filter::Attacking))
+            .effect(&draw(you(), 1)),
     ])
     .card();

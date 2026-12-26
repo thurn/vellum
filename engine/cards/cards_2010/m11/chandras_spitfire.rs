@@ -10,12 +10,9 @@
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
 
-const NONCOMBAT: Trigger = Trigger::deals_damage(
-    Subject::A(Filter::Any),
-    Dealing::Noncombat,
-    DealtTo::Player,
-)
-.whose(Players::EachOpponent);
+const NONCOMBAT: Trigger =
+    Trigger::deals_damage(Subject::A(Filter::Any), Dealing::Noncombat, DealtTo::Player)
+        .whose(Players::EachOpponent);
 
 pub static CARD: CardDef = Printed::ChandrasSpitfire
     .keywords(Keywords::FLYING)
