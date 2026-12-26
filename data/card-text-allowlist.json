@@ -5547,5 +5547,84 @@
       "source"
     ],
     "order": "deal, deal, deal -> deal, deal"
+  },
+  "Barrowin of Clan Undurr": {
+    "reason": "wording",
+    "note": "The renderer says the condition first and words the choice made on resolution as \"choose ... from among\", then returns the chosen card under its owner's control, which is you.",
+    "missing": [],
+    "extra": [
+      "among",
+      "control",
+      "owner"
+    ]
+  },
+  "Grand Master of Flowers": {
+    "reason": "wording",
+    "note": "The renderer spells out each change that \"he's a 7/7 Dragon God creature\" makes, and repeats \"without\" for each keyword a legal target lacks.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "card",
+      "lose",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ],
+    "order": "double -> lose, double"
+  },
+  "Lolth, Spider Queen": {
+    "reason": "wording",
+    "note": "\"One or more creatures you control deal combat damage to an opponent\" is the same event as that opponent being dealt it.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "deal"
+    ],
+    "order": "create, lose -> create, deal, lose"
+  },
+  "Monk Class": {
+    "reason": "wording",
+    "note": "The card being cast is not yet counted when the permission is read, so \"a spell this turn\" is another spell.",
+    "missing": [
+      "another"
+    ],
+    "extra": [],
+    "order": "exile, exile -> exile"
+  },
+  "Paladin Class": {
+    "reason": "wording",
+    "note": "The target is one of the attacking creatures, so the other attacking creatures are those beyond the first, and \"as long as it's your turn\" is \"during your turn\".",
+    "missing": [
+      "during",
+      "other"
+    ],
+    "extra": [
+      "beyond",
+      "first",
+      "long"
+    ]
+  },
+  "Wandering Troubadour": {
+    "reason": "wording",
+    "note": "A land entered under your control this turn exactly when you had one enter.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Warlock Class": {
+    "reason": "wording",
+    "note": "\"The amount of life each opponent lost this turn\" is the life they lost this turn, for each opponent in turn.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }
