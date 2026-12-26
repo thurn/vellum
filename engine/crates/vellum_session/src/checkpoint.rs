@@ -364,8 +364,8 @@ impl Checkpoint {
         if self.players.len() != s.seated().in_seat_order().count() {
             return Err(format!("a board of {} players", self.players.len()));
         }
-        let mut owned: Vec<Owned> = self.players.iter().map(Owned::new).collect();
-        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
+        let mut gains: Vec<Owned> = self.players.iter().map(Owned::new).collect();
+        for ((p, side), gain) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut gains) {
             let life = L::Life::try_from_i64(i64::from(side.life)).ok_or("life out of range")?;
             s.board().set_life(p, life);
             for counter in &side.counters {
@@ -380,7 +380,7 @@ impl Checkpoint {
             }
             let mut shown = side.shown.clone();
             for name in &side.hand {
-                let slot = owned.take(t, s, p, ZoneName::Hand, name)?;
+                let slot = gain.take(t, s, p, ZoneName::Hand, name)?;
                 s.board().place(slot, Zone::Hand).map_err(full)?;
                 if let Some(i) = shown.iter().position(|n| n == name) {
                     shown.swap_remove(i);
@@ -519,15 +519,15 @@ impl Checkpoint {
         // In the shared-deck format both sides list the one shared library and graveyard, so
         // they are arranged once, from the first side.
         let shared = t.format().zones() == ZoneRule::SharedLibraryAndGraveyard;
-        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
+        for ((p, side), gain) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut gains) {
             let own_piles = !shared || p == Seat::P0;
             // Top first: the last placed is on top.
             for name in side.graveyard.iter().rev().filter(|_| own_piles) {
-                let slot = owned.take(t, s, p, ZoneName::Graveyard, name)?;
+                let slot = gain.take(t, s, p, ZoneName::Graveyard, name)?;
                 s.board().place(slot, Zone::Graveyard).map_err(full)?;
             }
             for x in &side.exile {
-                let slot = owned.take(t, s, p, ZoneName::Exile, &x.card)?;
+                let slot = gain.take(t, s, p, ZoneName::Exile, &x.card)?;
                 s.board().place(slot, Zone::Exile).map_err(full)?;
                 if let Some(i) = x.with {
                     let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(permanent(i)?));
@@ -554,16 +554,16 @@ impl Checkpoint {
                 }
             }
         }
-        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
+        for ((p, side), gain) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut gains) {
             for name in &side.ante {
-                let slot = owned.take(t, s, p, ZoneName::Ante, name)?;
+                let slot = gain.take(t, s, p, ZoneName::Ante, name)?;
                 s.board().place(slot, Zone::Ante).map_err(full)?;
             }
         }
         // A card another player first owned goes into its owner's library before any is put
         // in order.
-        for (p, owned) in s.seated().in_seat_order().zip(owned) {
-            owned.finish(t, s, p)?;
+        for (p, gain) in s.seated().in_seat_order().zip(gains) {
+            gain.finish(t, s, p)?;
         }
         // The libraries go last: in the shared-deck format the other side's exile comes out of
         // the one library too.
