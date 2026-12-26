@@ -1,26 +1,26 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ACHILLES_DAVENPORT, ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, AETHER_SPELLBOMB,
-    BITE_DOWN_ON_CRIME, BRAINSTORM, BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER, CAPSIZE,
-    CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON,
-    DISRUPTOR_FLUTE, EAGLE_VISION, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, ESCAPE_DETECTION,
-    EXTRACT_A_CONFESSION, EZIO_AUDITORE_DA_FIRENZE, FABRICATION_FOUNDRY, FATAL_PUSH,
-    FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST,
-    GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, HOOKBLADE_VETERAN, ISLAND,
+    A_LITTLE_CHAT, ACHILLES_DAVENPORT, ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION,
+    AETHER_SPELLBOMB, BITE_DOWN_ON_CRIME, BRAINSTORM, BUSHY_BODYGUARD, CAMELLIA_THE_SEEDMISER,
+    CAPSIZE, CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON,
+    DISRUPTOR_FLUTE, DOOMED_TRAVELER, EAGLE_VISION, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER,
+    ESCAPE_DETECTION, EXTRACT_A_CONFESSION, EZIO_AUDITORE_DA_FIRENZE, FABRICATION_FOUNDRY,
+    FATAL_PUSH, FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER,
+    FOREST, GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT, HOOKBLADE_VETERAN, ISLAND,
     JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LONGHORN_SHARPSHOOTER,
     MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN,
-    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS, RELIQUARY_TOWER,
-    ROD_OF_RUIN, ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER,
-    STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
-    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
+    NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PLAINS,
+    RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
+    SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH,
+    UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::prelude::advance_to;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
-use super::shorthand::{FOOD_TOKEN, LANDS, OCTOPUS_TOKEN, cast_with_option, choose};
+use super::shorthand::{FOOD_TOKEN, LANDS, OCTOPUS_TOKEN, SPIRIT_TOKEN, cast_with_option, choose};
 
 /// Both seats can cast an instant. Force of Negation can exile a card only on the other turn.
 const fn force(name: &'static str, active: Seat) -> Scenario {
@@ -34,6 +34,41 @@ const fn force(name: &'static str, active: Seat) -> Scenario {
         .library(P0, LANDS)
         .library(P1, LANDS)
         .actions(CAST)
+}
+
+/// An instant with casualty 1, and a creature that triggers as it dies, a token and a creature
+/// too weak to sacrifice for it. The opponent can answer the spell.
+const fn casualty(name: &'static str, actions: &'static [Action]) -> Scenario {
+    const CREATURES: &[Permanent] = &[
+        Permanent::new(DOOMED_TRAVELER),
+        Permanent::token(SPIRIT_TOKEN),
+        Permanent::new(ORNITHOPTER),
+        Permanent::new(ISLAND),
+        Permanent::new(ISLAND),
+    ];
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[A_LITTLE_CHAT])
+        .permanents(P0, CREATURES)
+        .hand(P1, &[COUNTERSPELL])
+        .battlefield(P1, &[GRIZZLY_BEARS, ISLAND, ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(actions)
+}
+
+/// A creature with blitz, its mana cost and its blitz cost both payable. The opponent can answer
+/// the spell.
+const fn blitz(name: &'static str, actions: &'static [Action]) -> Scenario {
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[NIGHT_CLUBBER])
+        .battlefield(P0, &[SWAMP; 3])
+        .hand(P1, &[COUNTERSPELL])
+        .battlefield(P1, &[HILL_GIANT, ISLAND, ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(actions)
 }
 
 /// Two spells in hand that may collect evidence 6, a permanent whose ability collects evidence 3,
@@ -434,6 +469,26 @@ pub(super) const COSTS: &[Scenario] = &[
         .battlefield(P1, &[ELITE_SPELLBINDER])
         .library(P0, LANDS)
         .library(P1, LANDS),
+    casualty("casualty-chooser", &[]),
+    casualty("casualty-sacrifice", &[cast_with_option(P0, A_LITTLE_CHAT)]),
+    casualty(
+        "casualty-trigger-order",
+        &[
+            cast_with_option(P0, A_LITTLE_CHAT),
+            choose(P0, DecisionKind::ChooseObject, DOOMED_TRAVELER),
+        ],
+    ),
+    casualty(
+        "casualty-on-stack",
+        &[
+            cast_with_option(P0, A_LITTLE_CHAT),
+            choose(P0, DecisionKind::ChooseObject, SPIRIT_TOKEN),
+        ],
+    ),
+    casualty("casualty-declined", &[Action::cast(P0, A_LITTLE_CHAT)]),
+    blitz("blitz-chooser", &[]),
+    blitz("blitz-cast", &[cast_with_option(P0, NIGHT_CLUBBER)]),
+    blitz("blitz-declined", &[Action::cast(P0, NIGHT_CLUBBER)]),
     Scenario::new("casting-buyback")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[CAPSIZE])

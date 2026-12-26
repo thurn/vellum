@@ -388,7 +388,7 @@ pub(super) fn object_rules<L: Layout>(
     {
         text = Some(modes);
     }
-    if let Some(rules) = super::gift::declined(t, obs, slot, text.as_deref()) {
+    if let Some(rules) = super::keyword_line::declined(t, obs, slot, text.as_deref()) {
         text = Some(rules);
     }
     if matches!(object.zone(), Zone::Hand | Zone::Stack)

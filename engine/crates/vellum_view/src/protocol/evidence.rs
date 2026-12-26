@@ -1,16 +1,15 @@
 //! What the client shows of a cost that collects evidence: the total mana value the viewer could
-//! collect beside the N it needs, and the text of a spell cast without collecting any.
+//! collect beside the N it needs.
 //!
 //! See [CR 701.59a](https://yawgatog.com/resources/magic-rules/#R70159a), which
 //! `vellum_rules::casting::parts::totals` implements.
 
-use vellum_engine::card::{Ability, AbilityKind, CastingOption, Castings, CostPart, FaceIx};
+use vellum_engine::card::{Ability, AbilityKind, Castings, CostPart, FaceIx};
 use vellum_engine::table::Capability;
-use vellum_engine::{GameTable, Layout, Observation, Opt, SlotId as _, Zone};
+use vellum_engine::{GameTable, Layout, Observation, SlotId as _, Zone};
 use vellum_protocol::protocol::EvidenceView;
 
-use super::rules_text::printed_text;
-use super::{Candidate, CandidateView, CastingCost, CastingName, ObjectId};
+use super::Candidate;
 
 /// The N of the first of `parts` that collects evidence N.
 fn needed<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> Option<u8> {
@@ -141,53 +140,4 @@ pub(super) fn reduced<L: Layout>(
     Some(vellum_card_text::mana_text(
         cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
     ))
-}
-
-/// Where the viewer may cast a spell with evidence collected or without, the copy of the spell
-/// that collects none leaves that line out (`vYdcbVfqAvQ 29:46`).
-pub(super) fn omit_from_choices<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    options: &[Opt<L>],
-    candidates: &mut [CandidateView],
-) {
-    if !t.can(Capability::CollectsEvidence) {
-        return;
-    }
-    let collects =
-        |costs: &[CastingCost]| costs.iter().any(|cost| cost.kind == CastingName::Evidence);
-    let collected: Vec<(ObjectId, u8)> = (candidates.iter())
-        .filter_map(|candidate| match &candidate.option {
-            Candidate::Cast {
-                slot,
-                face,
-                casting_costs,
-                ..
-            } if collects(casting_costs) => Some((*slot, *face)),
-            _ => None,
-        })
-        .collect();
-    for (candidate, option) in candidates.iter_mut().zip(options) {
-        if let Opt::Cast { slot, face, .. } = *option
-            && collected.contains(&(ObjectId::of(slot), face.get()))
-            && let Candidate::Cast { casting_costs, .. } = &candidate.option
-            && !collects(casting_costs)
-            && let Some(card) = obs.card(slot)
-        {
-            let def = t.def(card);
-            let offered = (def.face(face).casting.iter()).find_map(|option| match option {
-                CastingOption::Evidence(n) => Some(*n),
-                _ => None,
-            });
-            let printed = (candidate.text.is_none())
-                .then(|| printed_text(def.face_name(face)))
-                .flatten();
-            let rules = candidate.text.as_deref().or(printed.as_deref());
-            if let (Some(n), Some(rules)) = (offered, rules) {
-                let line = format!("you may collect evidence {n}.");
-                let kept: Vec<_> = (rules.lines()).filter(|l| !l.contains(&line)).collect();
-                candidate.text = Some(kept.join("\n"));
-            }
-        }
-    }
 }

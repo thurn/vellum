@@ -448,15 +448,23 @@ fn replicate_text(
         })
 }
 
-/// The words an entry shows in place of its whole ability's: warp's, or those of the modes
-/// chosen for a modal ability.
+/// The words an entry shows in place of its whole ability's: warp's, those of a keyword that
+/// triggers on its cast, or those of the modes chosen for a modal ability.
 fn plate_text<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     face: &vellum_engine::card::Face,
 ) -> Option<String> {
-    warp_trigger_text(e, face).or_else(|| super::rules_text::entry_modes_text(t, obs, e))
+    let on_cast = || {
+        let vellum_engine::state::StackItem::Triggered { of, .. } = e.item else {
+            return None;
+        };
+        super::keyword_line::cast_trigger(t.def(e.card()), e.face(), of.ability)
+    };
+    warp_trigger_text(e, face)
+        .or_else(on_cast)
+        .or_else(|| super::rules_text::entry_modes_text(t, obs, e))
 }
 
 /// Arena uses warp's reminder words for its delayed trigger (`EyXrltZ1IBE` 5:48).

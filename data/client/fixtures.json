@@ -19,6 +19,8 @@
     "ways-force-of-will": "card \"Force of Will\"",
     "casting-aftermath": "card \"Cut\"",
     "casting-buyback": "card \"Capsize\"",
+    "casualty-chooser": "card \"A Little Chat\"",
+    "blitz-chooser": "card \"Night Clubber\"",
     "casting-plot": "card \"Slickshot Show-Off\"",
     "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
@@ -2104,6 +2106,55 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Cut"],
       "clicks": ["Cut"]
+    },
+    {
+      "name": "casualty-chooser",
+      "board": "casualty-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play A Little Chat"],
+      "clicks": ["A Little Chat"]
+    },
+    {
+      "name": "casualty-sacrifice",
+      "board": "casualty-sacrifice",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["casting A Little Chat"]
+    },
+    {
+      "name": "casualty-trigger-order",
+      "board": "casualty-trigger-order",
+      "stops": { "fullControl": true },
+      "until": "first triggerOrder decision for seat 0"
+    },
+    {
+      "name": "casualty-on-stack",
+      "board": "casualty-on-stack",
+      "until": "first priority decision for seat 1"
+    },
+    {
+      "name": "casualty-declined",
+      "board": "casualty-declined",
+      "until": "first priority decision for seat 1",
+      "where": ["opponent's spell on the stack"]
+    },
+    {
+      "name": "blitz-chooser",
+      "board": "blitz-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Night Clubber"],
+      "clicks": ["Night Clubber"]
+    },
+    {
+      "name": "blitz-cast",
+      "board": "blitz-cast",
+      "until": "first priority decision for seat 1",
+      "where": ["opponent's spell on the stack"]
+    },
+    {
+      "name": "blitz-declined",
+      "board": "blitz-declined",
+      "until": "first priority decision for seat 1",
+      "where": ["opponent's spell on the stack"]
     },
     {
       "name": "casting-buyback",

@@ -8,7 +8,7 @@
 //! length and prepares.
 
 use kit_ui::input::FaceId;
-use vellum_protocol::card_records::CardRecords;
+use vellum_protocol::card_records::{CardRecords, PrintingIx};
 use vellum_protocol::prompt::{ModeOption, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{
     Candidate, CandidateView, CastingName, DesignationView, ObjectId, ObjectView, PlayerView,
@@ -198,6 +198,17 @@ fn leaves_out_lines(printed: &str, rules: &str) -> bool {
     left_out && said.peek().is_none()
 }
 
+/// Whether the face of a spell on the stack, with the text `printed`, already shows its current
+/// `rules` by dimming the lines they leave out. A modal spell's face shows its modes instead.
+#[must_use]
+pub fn dims_unused_lines(printed: &str, rules: &str) -> bool {
+    !has_modes(printed) && leaves_out_lines(printed, rules)
+}
+
+fn has_modes(printed: &str) -> bool {
+    (printed.lines()).any(|line| line.starts_with("• ") || line.starts_with("+ "))
+}
+
 /// The stack items the table can draw, including an ability that emerges and
 /// resolves within one script. The feed needs its source record even when the
 /// ability never appears on a resting stack. An item may occur twice.
@@ -284,6 +295,20 @@ impl FaceList {
                                 rules,
                                 (None, STACK_RULES_SIZE, None),
                             );
+                        }
+                    }
+                    Candidate::Trigger { source, .. } => {
+                        let object =
+                            source.and_then(|slot| view.objects.iter().find(|o| o.slot == slot));
+                        let printing = object.and_then(|object| object.printing);
+                        let label = words.format(&candidate.label);
+                        let name = object.and_then(|object| object.name.as_deref());
+                        if let Some(rules) = candidate.text.as_deref()
+                            && let Some(source) =
+                                self.ability_source(name.unwrap_or(&label), printing)
+                        {
+                            let look = (None, STACK_RULES_SIZE, None);
+                            added |= self.add_custom_plate(source, true, false, rules, look);
                         }
                     }
                     _ => {}
@@ -560,6 +585,8 @@ impl FaceList {
             cost.kind == CastingName::Alternative
                     // Collecting evidence can change what the whole spell costs.
                     || cost.kind == CastingName::Evidence && !cost.mana.is_empty()
+                    // A cost with a part that is not mana has words, which only a caption can say.
+                    || cost.kind.replaces_printed_cost() && !cost.mana.contains(' ')
         });
         let cost = cost.map(|cost| {
             if cost.mana.is_empty() {
@@ -587,6 +614,19 @@ impl FaceList {
     pub fn activation_choice_face(&self, object: &ObjectView, rules: &str) -> Option<FaceId> {
         let source = self.activation_choice_source(object)?;
         self.custom_plate(source, (false, true), rules, None)
+    }
+
+    /// The plate of a waiting triggered ability whose words its card does not print, over the
+    /// picture of its card `name` as `printing` shows it.
+    #[must_use]
+    pub fn trigger_choice_face(
+        &self,
+        name: &str,
+        printing: Option<PrintingIx>,
+        rules: &str,
+    ) -> Option<FaceId> {
+        let source = self.ability_source(name, printing)?;
+        self.custom_plate(source, (true, false), rules, None)
     }
 
     fn activation_choice_source(&self, object: &ObjectView) -> Option<FaceId> {
@@ -639,13 +679,10 @@ impl FaceList {
         if let Some(rules) = rules {
             // The view supplies the announced instructions. Keep the whole printed list
             // alongside them for the stack. Spree prints a plus sign instead of a bullet.
-            // A spell whose gift was not promised says its printed lines but one.
+            // A spell not cast with a keyword of its own says its printed lines but that one's.
             let stack_modes = mode == Some(ModeDisplay::Announced)
-                && printed.text.rules.as_deref().is_some_and(|text| {
-                    text.lines()
-                        .any(|line| line.starts_with("• ") || line.starts_with("+ "))
-                        || leaves_out_lines(text, rules)
-                });
+                && (printed.text.rules.as_deref())
+                    .is_some_and(|text| has_modes(text) || leaves_out_lines(text, rules));
             if !stack_modes {
                 printed.text.rules = Some(rules.to_owned());
             }

@@ -73,7 +73,8 @@ prompt-pass-to-opponents-turn = To Opponent's Turn
 # Composed: from "To Opponent's Turn".
 prompt-pass-to-my-turn = To My Turn
 
-# Arena: FHDdnadkX70 10:59.0 (the line over the kicker chooser).
+# Arena: FHDdnadkX70 10:59.0 (the line over the kicker chooser), pKgGyMU878o 33:19.5 (over
+# casualty's).
 prompt-way-options = Choose options.
 # Arena: 4_5h98ZoL50 27:57.5, SsXhLYvN2gk 43:19.2 (the choice between a card and its Omen).
 prompt-way-omen =
@@ -111,7 +112,7 @@ prompt-way-disturb = Disturb
 # Composed: no recording shows the way chooser for a retrace cast; the keyword, as the other
 # captions name theirs.
 prompt-way-retrace = Retrace
-# Composed: no recording shows a blitz cast; the keyword, as the other captions name theirs.
+# Arena: pKgGyMU878o 26:36.0, 27:08.5, 37:50.5 (the caption).
 prompt-way-blitz = Blitz
 # Composed: no recording shows a foretold card cast; the keyword, as the other captions name
 # theirs.
@@ -126,7 +127,7 @@ prompt-way-multikicker = Multikicker
 prompt-way-buyback = Buyback
 # Composed: no recording shows an entwine cast; the keyword, as the other captions name theirs.
 prompt-way-entwine = Entwine
-# Composed: no recording shows a casualty cast; the keyword, as the other captions name theirs.
+# Arena: pKgGyMU878o 33:19.5 (the caption).
 prompt-way-casualty = Casualty
 
 # Arena: RwKoGGUmw2k 36:22.5, xc8o0M3H124 32:44.5 (the label over Boseiju's ability).
