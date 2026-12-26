@@ -549,14 +549,10 @@ fn push_search_trigger(
     }
 }
 
-/// The most distinct cards a generated library holds beside the rest of its position: a game
-/// numbers 255.
-const MOST_MATCHES: usize = 200;
-
-/// Build library positions with at least `requested + 1` distinct legal matches (so searching up
-/// to the permitted maximum separates `requested` from `requested - 1` and `requested + 1` and
-/// rejects type-swapped filter mutants) plus a near-miss library containing only cards that fail
-/// the printed filter while matching mutated filter leaves.
+/// For a fixed search limit, offer one more match so the scenario distinguishes both
+/// neighboring limits. For "any number", three matches exercise a multiple selection
+/// without making the deck grow with the number of cards that pass the filter.
+/// A separate library of near misses distinguishes changes to the filter.
 fn search_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     for place in Place::of(def) {
         let faces: Vec<FaceIx> = match place {
@@ -578,15 +574,12 @@ fn search_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 if requested < 2 && filter == Filter::Any {
                     continue;
                 }
-                let need = requested + 1;
-                let mut matches = partners::library_matches(def, filter, need);
-                // "Any number of" cards, where more match than a game holds: a few show it.
-                let need = if matches.len() > MOST_MATCHES {
-                    matches.truncate(3);
+                let need = if requested == usize::from(u8::MAX) {
                     3
                 } else {
-                    need
+                    requested + 1
                 };
+                let matches = partners::library_matches(def, filter, need);
                 if !matches.is_empty() {
                     let mut hit = Opening::new(
                         def,

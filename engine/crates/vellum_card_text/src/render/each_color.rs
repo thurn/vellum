@@ -109,17 +109,17 @@ mod tests {
 
     #[test]
     fn several_kinds_of_arrival_counter_are_a_list() {
-        let list = super::super::arrival::arrival_counters;
+        let mut ctx = Ctx::bare(crate::AbilityKind::Spell);
         let (hexproof, plus) = (
             (CounterKind::Hexproof, Amount::Fixed(1)),
             (CounterKind::PlusOne, Amount::Fixed(2)),
         );
         assert_eq!(
-            list(&[hexproof, plus]),
+            ctx.arrival_counters(&[hexproof, plus]),
             "a hexproof counter and two +1/+1 counters"
         );
         assert_eq!(
-            list(&[
+            ctx.arrival_counters(&[
                 hexproof,
                 plus,
                 (CounterKind::Indestructible, Amount::Fixed(1))

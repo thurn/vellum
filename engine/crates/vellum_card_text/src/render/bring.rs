@@ -3,7 +3,6 @@
 //! attacking.
 
 use super::Ctx;
-use super::arrival::arrival_counters;
 use super::filters::Kind;
 use super::words::{list, number, with_article};
 use crate::characteristics::Types;
@@ -64,7 +63,7 @@ impl Ctx {
         amount: Amount,
         only: &[(CounterKind, Types)],
     ) -> String {
-        let counters = arrival_counters(&[(kind, amount)]);
+        let counters = self.arrival_counters(&[(kind, amount)]);
         let (number, counters) = counters.split_once(' ').unwrap_or(("", &counters));
         let number = if matches!(number, "a" | "an") {
             "an"

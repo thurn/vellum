@@ -2,7 +2,6 @@
 //! battlefield: "put a creature card from among them onto the battlefield".
 
 use super::Ctx;
-use super::arrival::arrival_counters;
 use super::filters::Kind;
 use super::words::with_article;
 use crate::Zone;
@@ -86,7 +85,7 @@ impl Ctx {
         let counters = if counters.is_empty() {
             String::new()
         } else {
-            format!(" with {} on it", arrival_counters(counters))
+            format!(" with {} on it", self.arrival_counters(counters))
         };
         let kind = Kind::of_matching(*set);
         let clause = self.clause(player, ("put", "puts"), |c| {
@@ -220,7 +219,7 @@ impl Ctx {
         let counters = if counters.is_empty() {
             String::new()
         } else {
-            format!(" with {} on it", arrival_counters(counters))
+            format!(" with {} on it", self.arrival_counters(counters))
         };
         Some(self.clause(Players::You, ("put", "puts"), |c| {
             let kind = Kind::Card(None);

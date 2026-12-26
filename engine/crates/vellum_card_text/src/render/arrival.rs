@@ -3,7 +3,7 @@
 //! tapped and attacking".
 
 use super::Ctx;
-use super::words::counted;
+use super::words::{counted, list};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
@@ -33,56 +33,49 @@ pub fn render_counters(kind: CounterKind, count: u8) -> String {
     )
 }
 
-/// "Two +1/+1 counters", "X +1/+1 counters", or "one fewer revival counter" than the number an
-/// ability carried (Nine-Lives Familiar).
-fn counters_of(kind: CounterKind, count: Amount) -> String {
-    if let Amount::Fixed(n) = count {
-        render_counters(kind, n)
-    } else if count == Amount::X {
-        format!("X {} counters", kind.name())
-    } else if count == Amount::Difference(&Amount::Carried, &Amount::Fixed(1)) {
-        format!("one fewer {} counter", kind.name())
-    } else {
-        format!("[{count:?}] {} counters", kind.name())
-    }
-}
-
-/// The counters of [`crate::PutOnto::counters`]: "a +1/+1 counter", "a hexproof counter and an
-/// indestructible counter", "a flying counter, a first strike counter, and a lifelink counter".
-pub(super) fn arrival_counters(counters: &[(CounterKind, Amount)]) -> String {
-    let each: Vec<_> = (counters.iter())
-        .map(|&(kind, n)| counters_of(kind, n))
-        .collect();
-    match each.as_slice() {
-        [] => String::new(),
-        [one] => one.clone(),
-        [one, other] => format!("{one} and {other}"),
-        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
-    }
-}
-
-/// A delayed copy can enter with counters based on the number the trigger remembered.
-pub(super) fn token_enters_with(counters: &[(CounterKind, Amount)]) -> String {
-    if let [
-        (
-            kind,
-            Amount::Half {
-                of: Amount::Carried,
-                round_up,
-            },
-        ),
-    ] = counters
-    {
-        let direction = if *round_up { "up" } else { "down" };
-        return format!(
-            "the token enters with half that many {} counters on it, rounded {direction}",
-            kind.name()
-        );
-    }
-    format!("the token enters with {} on it", arrival_counters(counters))
-}
-
 impl Ctx {
+    /// An ability can use the same X for counters on entry and a later instruction.
+    /// Render both counts in the same context so the ability explains X once.
+    pub(super) fn arrival_counters(&mut self, counters: &[(CounterKind, Amount)]) -> String {
+        let each: Vec<_> = counters
+            .iter()
+            .map(|&(kind, count)| {
+                let name = kind.name();
+                if count == Amount::Difference(&Amount::Carried, &Amount::Fixed(1)) {
+                    format!("one fewer {name} counter")
+                } else {
+                    let counter = format!("{name} counter");
+                    self.count_of(count, &counter, &format!("{counter}s"))
+                }
+            })
+            .collect();
+        list(&each, "and")
+    }
+
+    /// A delayed copy can enter with counters based on the number the trigger remembered.
+    pub(super) fn token_enters_with(&mut self, counters: &[(CounterKind, Amount)]) -> String {
+        if let [
+            (
+                kind,
+                Amount::Half {
+                    of: Amount::Carried,
+                    round_up,
+                },
+            ),
+        ] = counters
+        {
+            let direction = if *round_up { "up" } else { "down" };
+            return format!(
+                "the token enters with half that many {} counters on it, rounded {direction}",
+                kind.name()
+            );
+        }
+        format!(
+            "the token enters with {} on it",
+            self.arrival_counters(counters)
+        )
+    }
+
     /// "Create a tapped Treasure token", "create a 1/1 white Soldier creature token that's
     /// tapped and attacking that player or a planeswalker they control".
     pub(super) fn create_tokens(
@@ -157,7 +150,7 @@ impl Ctx {
             });
         }
         if !arrival.counters.is_empty() {
-            let counters = arrival_counters(arrival.counters);
+            let counters = self.arrival_counters(arrival.counters);
             let on = if one { "it" } else { "them" };
             words.push(format!("with {counters} on {on}"));
         }
