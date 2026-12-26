@@ -63,9 +63,9 @@ was not found and fixed in the same session. Newest first.
   separately from knowledge of the card. A test in `gained_in_exile.rs` checks
   the offer with two known cards and permission to look at only one.
 - A search could choose a guaranteed draw over a three-in-four chance to win
-  because every visit to a fixed world repeated the same coin flips. The
-  kernel now lets search replace the stream for flips, rolls and random picks
-  without changing the shuffle stream. The tests in
+  because every visit to a fixed world repeated the same coin flips. The kernel
+  now lets search replace the stream for flips, rolls and random picks without
+  changing the shuffle stream. The tests in
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
