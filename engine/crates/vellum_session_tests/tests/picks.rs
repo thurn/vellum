@@ -193,24 +193,26 @@ fn one_of_many_exiled_cards_is_chosen_from_a_tray_and_confirmed() {
     assert_eq!(play.named(PLAINS, ZoneName::Graveyard, Side::YOU).len(), 1);
 }
 
-/// Two permanents and two cards in hand to pick among.
+/// Two permanents, two cards in hand, and two creatures with different powers in the library.
 const CARDS_TO_PICK: Scenario = Scenario::new("any pick")
     .at(3, P0, TurnStep::PrecombatMain)
     .permanents(P0, &[Permanent::new(ISLAND), Permanent::new(MANA_CRYPT)])
     .hand(P0, &[OUST, COUNTERSPELL])
-    .library(P0, &[PLAINS; 6])
+    .library(P0, &[ORNITHOPTER, SNAPCASTER_MAGE])
     .library(P1, &[PLAINS; 6]);
 
 /// The session holds a pick of cards for any purpose, from the decision alone: where the cards
 /// lie says how they are picked, so a purpose added to the list needs no entry in the session
 /// to be answered by clicks. Each pick here takes two cards, of two permanents and
-/// then of two cards in hand, and is confirmed by its button.
+/// then of two cards in hand, and is confirmed by its button. A search that requires
+/// different powers takes two creature cards from the library instead.
 #[test]
 fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
     let (table, state) = position(&CARDS_TO_PICK);
     let permanents = (state.battlefield().iter())
         .fold(Bitboard::EMPTY, |all, &slot| all | Bitboard::single(slot));
     let hand = state.zone(ZoneKey::Of(Seat::P0, Zone::Hand));
+    let library = state.zone(ZoneKey::Of(Seat::P0, Zone::Library));
     let confirm = Click::Button {
         button: ButtonId::Confirm,
     };
@@ -218,7 +220,8 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
         // A priority, targets, a division of combat damage and a chosen player are answered in
         // forms of their own, from candidates of their own (a player is picked on the avatar,
         // not among cards). The cost of foraging takes three cards or one Food, never two of
-        // whatever is offered; `foraging.rs` answers it by clicks.
+        // whatever is offered; `foraging.rs` answers it by clicks. The pick by cast type needs
+        // a turn with spells of the right types already cast, which its dedicated test supplies.
         let own_form = matches!(
             purpose,
             Purpose::Priority
@@ -228,11 +231,17 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
                 | Purpose::CombatDamage
                 | Purpose::ChoosePlayer
                 | Purpose::ForageCost
+                | Purpose::TakeByCastType
         );
         if purpose.shape() != Shape::Pick || own_form {
             continue;
         }
-        for among in [permanents, hand] {
+        let candidates = if purpose == Purpose::SearchDifferentPowers {
+            &[library][..]
+        } else {
+            &[permanents, hand]
+        };
+        for &among in candidates {
             let d = Decision::objects(
                 Seat::P0,
                 DecisionKind::ChooseObject,
