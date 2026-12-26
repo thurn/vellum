@@ -23,19 +23,20 @@ pub static CARD: CardDef = Printed::BarbedSextant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The Sextant pays for a white spell and draws at the next upkeep",
-    )
-    .battlefield(P0, &[Card::BarbedSextant, Card::Island])
-    .hand(P0, &[Prop::Artifact])
-    .library(P0, &[Card::Plains, Card::Forest])
-    .library(P1, &[Card::Swamp, Card::Mountain])
-    .actions(&[
-        ME.casts(Prop::Artifact),
-        ME.has(Zone::Graveyard, Card::BarbedSextant, 1),
-        Resolve,
-        ME.controls(Prop::Artifact, 1),
-        advance_to(2, TurnStep::Draw),
-        ME.has(Zone::Hand, Card::Plains, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Sextant pays for a white spell and draws at the next upkeep")
+                .battlefield(P0, &[Card::BarbedSextant, Card::Island])
+                .hand(P0, &[Prop::Artifact])
+                .library(P0, &[Card::Plains, Card::Forest])
+                .library(P1, &[Card::Swamp, Card::Mountain])
+                .actions(&[
+                    ME.casts(Prop::Artifact),
+                    ME.has(Zone::Graveyard, Card::BarbedSextant, 1),
+                    Resolve,
+                    ME.controls(Prop::Artifact, 1),
+                    advance_to(2, TurnStep::Draw),
+                    ME.has(Zone::Hand, Card::Plains, 1),
+                ]),
+        ];
 }
