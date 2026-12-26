@@ -2680,6 +2680,10 @@ recordings do not show them.
   rising path as a per-player mill. The cards a player looks at lie beside the
   shared library, toward the middle of the table and half a card toward that
   player.
+- **Cards that changed owner, at the end of a game for ante.** Under the reason
+  on the game over screen stands a line "You win" with the cards the viewer now
+  owns, and under it a line "You lose" with the cards they no longer own, in the
+  reason's style. A long line wraps. A line that would name no card is left out.
 - **Cards under a merged permanent.** The other cards of a merged permanent
   (mutate) peek out from under it, as cards a permanent holds in exile do.
   Clicking one opens them all to read. On the phone they and the permanent are

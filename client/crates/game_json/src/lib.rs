@@ -14,7 +14,9 @@ use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomView};
 use vellum_protocol::prompt::ClickReply;
-use vellum_protocol::protocol::{CardHandling, DecisionView, ObjectView, StackItem, Status};
+use vellum_protocol::protocol::{
+    CardHandling, DecisionView, ObjectView, StackItem, Status, TransferView,
+};
 use vellum_protocol::script::Script;
 use vellum_protocol::{AgentView, GameUpdate, PlayerView};
 
@@ -78,6 +80,8 @@ from_text! {
     handling_text -> CardHandling;
     /// Reads what the game is doing.
     status_text -> Status;
+    /// Reads the cards whose owner a finished game changed.
+    settlement_text -> Vec<TransferView>;
     /// Reads one item on the stack.
     stack_item_text -> StackItem;
     /// Reads the script that animates one view into the next.

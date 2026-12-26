@@ -14,7 +14,7 @@ use kit_scene::{Context, Feature};
 use kit_ui::element::Element;
 use kit_ui::input::{FaceId, Rect};
 use kit_ui::widgets::screen::ScreenColumn;
-use vellum_protocol::protocol::{AbilityClass, OutcomeView, PlayerView, Status};
+use vellum_protocol::protocol::{AbilityClass, OutcomeView, PlayerView, Status, TransferView};
 
 pub struct GameOver;
 
@@ -61,6 +61,8 @@ pub struct Inputs {
     layout: ResultLayout,
     card: Card,
     outcome: Option<OutcomeView>,
+    /// The cards whose owner the game changed, empty while it goes on.
+    settlement: Vec<TransferView>,
     /// The viewer has left a game of more than two that goes on, and has not yet chosen to keep
     /// watching it (no result is shown yet).
     left: bool,
@@ -124,6 +126,7 @@ impl Inputs {
             layout: profile.data().hud.result,
             card: profile.card(),
             outcome: outcome.cloned(),
+            settlement: view.settlement.clone(),
             left,
             culprit,
             words: Speech(words.clone()),

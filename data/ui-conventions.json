@@ -5226,6 +5226,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Cards that changed owner, at the end of a game for ante",
+      "rule": "Under the reason on the game over screen stands a line \"You win\" with the cards the viewer now owns, and under it a line \"You lose\" with the cards they no longer own, in the reason's style. A long line wraps. A line that would name no card is left out."
+    },
+    {
+      "kind": "not-seen",
       "name": "Cards under a merged permanent",
       "rule": "The other cards of a merged permanent (mutate) peek out from under it, as cards a permanent holds in exile do. Clicking one opens them all to read. On the phone they and the permanent are one touch target, as a permanent and its attachments are, so only a strip of each shows and the merged permanent alone shows power and toughness."
     },
