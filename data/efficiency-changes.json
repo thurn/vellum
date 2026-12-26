@@ -4460,5 +4460,10 @@
     "label": "Ignite checks merged source for file length and rule ownership before starting independent builds. A new source failure can refuse the landing as soon as it is compared with staging.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An edit to a Fluent message or to data/ui-conventions.json no longer makes the landing gate build and lint every engine package. Clippy's checks of only the packages that compile the file in read it. About 5% of the commits of the three days to December 26, 2026 edited one of the two.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
