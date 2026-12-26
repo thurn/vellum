@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The engine panicked with "derived read while dirty" when a player committed a
+  crime while a permanent with "whenever you commit a crime" (Rattleback
+  Apothecary) was on the battlefield, in a game with a static ability that reads
+  a count of the turn (Gallant Pie-Wielder). Counting the crime marked the layer
+  results stale, and the crime's triggers were matched before they were computed
+  again. A release build would have matched them against the old results.
+  `top_crime` now refreshes them in between. Guard: the kernel's debug assertion
+  finds the class, and every test in
+  `engine/crates/vellum_rules_tests/tests/all/crimes.rs` now plays with such a
+  static ability in the game. No type stops the class.
+
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
   controllers for the remaining permanents. The engine now refreshes the

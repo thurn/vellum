@@ -507,7 +507,7 @@ pub(super) fn finish_announcing<L: Layout>(
         top_targeted(s, t)?;
     }
     if asks_crime(t) {
-        top_crime(s, t)?;
+        top_crime(s, t, sink)?;
     }
     Ok(())
 }
@@ -765,7 +765,7 @@ pub(super) fn finish<L: Layout>(
         top_targeted(s, t)?;
     }
     if asks_crime(t) {
-        top_crime(s, t)?;
+        top_crime(s, t, sink)?;
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
         parts::waterbent(s, t, &c)?;

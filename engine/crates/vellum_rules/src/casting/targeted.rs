@@ -4,10 +4,11 @@
 //! Implements: CR 700.13
 
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::{Event, EventKind};
+use crate::replacement::event::{Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::{AbilityTarget, Count, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -73,13 +74,21 @@ pub(crate) fn targeted<L: Layout>(
 /// Asked only in a game whose cards listen to crimes or count them ([`asks_crime`]), so others
 /// pay one AND and one load. A copy is neither cast nor activated
 /// nor put on the stack as a triggered ability, so the copy path never asks.
+///
+/// The count can leave the layer results stale, in a game with a static ability that reads a
+/// count of the turn, so they are refreshed before the triggers are matched against them.
 #[cold]
 #[inline(never)]
-pub(crate) fn top_crime<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+pub(crate) fn top_crime<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     let Some(player) = crime(s, top(s)) else {
         return Ok(());
     };
     s.count(t, Count::Crimes, player)?;
+    layers::refresh(s, t, sink)?;
     if t.listens_anywhere().hears(EventKind::Crime) {
         trigger::match_event(s, t, &Event::Crime { player })?;
     }

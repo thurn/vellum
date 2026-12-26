@@ -11,8 +11,9 @@ use vellum_card::effect::build::{
     counter, exile, gain_life, lose_life, sequence, target, target_player, you,
 };
 use vellum_card::{
-    Ability, AbilityIx, Amount, CardDef, Cost, Effect, Face, Filter, ObjectAbility, Objects,
-    Recipients, SpecIx, TargetKind, TargetSpec, Trigger, TurnStep, Types,
+    Ability, AbilityIx, Amount, CardDef, Comparison, Condition, Cost, Effect, Face, Filter,
+    Keywords, LayerSpec, Modification, ObjectAbility, Objects, Players, Recipients, Span, SpecIx,
+    Tally, TargetKind, TargetSpec, Trigger, TurnStep, Types,
 };
 
 use super::LAND;
@@ -164,9 +165,28 @@ static BEAR: CardDef = card(
         .power_toughness(2, 2),
 );
 
+/// Omenport Vigilante's shape: "This creature has double strike as long as you've committed a
+/// crime this turn."
+static VIGILANTE: CardDef = card(
+    "Test Vigilante",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: Some(Condition::Compare(
+                Amount::Tally(Players::You, Tally::Crimes, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            )),
+            modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+        })]),
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &WITNESS, &HUSTLER, &PING, &RAID, &BURY, &NEGATE, &SOOTHE, &COPY, &SNIPER, &HERALD,
-    &BEAR,
+    &BEAR, &VIGILANTE,
 ]);
 
 const DECK: &Decklist = &[
@@ -182,6 +202,7 @@ const DECK: &Decklist = &[
     (1, "Test Sniper"),
     (1, "Test Herald"),
     (2, "Test Crime Bear"),
+    (1, "Test Vigilante"),
 ];
 
 fn game() -> Game {
@@ -414,4 +435,37 @@ fn two_permanents_with_the_ability_each_trigger_once_each_turn() {
     assert_eq!(life(&g, me), 22);
     resolve(&mut g, me, PING.name, &[Opt::Player(them)]);
     assert_eq!(life(&g, me), 22);
+}
+
+/// A crime begins the static ability that counts it, and the abilities that trigger on the same
+/// crime are matched with that ability already applied. A spell, an activated ability and a
+/// triggered ability each commit one here.
+#[test]
+fn a_crime_a_static_ability_counts_also_triggers_the_abilities_that_hear_it() {
+    for criminal in [PING.name, SNIPER.name, HERALD.name] {
+        let (mut g, me, them) = witnessed();
+        let vigilante = g.give(me, VIGILANTE.name, Zone::Battlefield);
+        let double_strike =
+            |g: &Game| (g.s.derived(vigilante).keywords).contains(Keywords::DOUBLE_STRIKE);
+        if criminal == SNIPER.name {
+            let sniper = g.give(me, criminal, Zone::Battlefield);
+            g.pick(Opt::Activate {
+                slot: sniper,
+                ability: ObjectAbility::Own(AbilityIx::new(0)),
+            });
+        } else {
+            let spell = g.give(me, criminal, Zone::Hand);
+            g.pick(cast(spell));
+        }
+        if criminal == HERALD.name {
+            g.pass_both();
+        }
+        assert!(!double_strike(&g), "no crime yet");
+        g.pick(Opt::Player(them));
+        assert!(double_strike(&g), "{criminal} committed a crime");
+        settle(&mut g);
+        assert_eq!(life(&g, them), 19, "{criminal}");
+        assert_eq!(life(&g, me), 30, "{criminal}: the witness saw the crime");
+        assert_eq!(g.s.check_invariants(&g.t), Ok(()));
+    }
 }
