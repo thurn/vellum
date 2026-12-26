@@ -312,6 +312,8 @@ impl Effect {
                     _ => operands,
                 }
             }
+            Effect::ChooseRandomUpTo { among, count } => Operands::of_objects(among).amount(count),
+            Effect::WithSavedCount(count, _) => Operands::NONE.amount(count),
             Effect::ChooseAtRandom(objects)
             | Effect::ChooseFor(objects)
             | Effect::ForEachObject { objects, .. }

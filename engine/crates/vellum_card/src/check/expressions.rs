@@ -278,6 +278,8 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            // What `Effect::WithSavedCount` found, which its body reads.
+            Amount::Carried if self.in_saved_count => Ok(()),
             Amount::Carried => match self.ability.trigger() {
                 // "That much damage" would be the damage to every recipient, creature or not.
                 Some(trigger) if trigger.event.damages_one_or_more() => Err(Malformed::Carried),

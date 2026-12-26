@@ -188,6 +188,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
@@ -198,6 +199,7 @@ impl Effect {
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             // A player takes the cards they dig for into their hand (`Taken`).

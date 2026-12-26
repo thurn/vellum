@@ -38,6 +38,7 @@ impl Ctx {
             .or_else(|| self.exile_two_targets(effect, next))
             .or_else(|| self.chosen_return_to_hand(effect, next))
             .or_else(|| self.chosen_at_random(effect, next))
+            .or_else(|| self.several_at_random_returned(effect, next))
             .or_else(|| self.chosen_put_on_top(effect, next))
             .or_else(|| self.chosen_and_graveyard_exiled(effect, next))
             .or_else(|| self.discard_up_to_then_draw(effect, next))

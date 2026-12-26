@@ -151,6 +151,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.for_each_object(objects, effect)?;
                 self.registers.outcome
             }
+            Effect::WithSavedCount(count, body) => self.with_saved_count(count, body)?,
             Effect::ForEachColor(body) => crate::interpret::each_color::instruction(self, body)?,
             Effect::OneOf(effects) => {
                 crate::interpret::one_of::instruction(self, effects)?;
@@ -184,6 +185,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 prompt,
             } => choose_cards::cards_instruction(self, player, among, count, (limit, prompt))?,
             Effect::ChooseAtRandom(among) => choose::at_random_instruction(self, among)?,
+            Effect::ChooseRandomUpTo { among, count } => choose::several_at_random(self, among, count)?,
             Effect::ChooseFor(card) => choose::remember_instruction(self, card)?,
             Effect::LookAt { player, cards } => zones::look_at_instruction(self, player, cards),
             Effect::ChooseValue {

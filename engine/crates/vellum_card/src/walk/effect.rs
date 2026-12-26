@@ -69,6 +69,7 @@ impl Effect {
                 | Effect::ForEachPlayer { .. }
                 | Effect::ForEachObject { .. }
                 | Effect::ForEachColor(_)
+                | Effect::WithSavedCount(..)
                 | Effect::OneOf(_)
                 | Effect::Repeat { .. }
                 | Effect::Choose { .. }
@@ -77,6 +78,7 @@ impl Effect {
                 | Effect::KeepByTypeSacrificeRest { .. }
                 | Effect::SacrificeChosen { .. }
                 | Effect::ChooseAtRandom(_)
+                | Effect::ChooseRandomUpTo { .. }
                 | Effect::ChooseFor(_)
                 | Effect::LookAt { .. }
                 | Effect::ChooseValue { .. }
@@ -324,6 +326,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
@@ -332,6 +335,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

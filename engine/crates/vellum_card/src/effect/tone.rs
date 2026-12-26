@@ -369,6 +369,7 @@ impl Effect {
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect)
+            | Effect::WithSavedCount(_, effect)
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.tone_acc(target, kind),
@@ -439,6 +440,7 @@ impl Effect {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

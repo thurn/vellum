@@ -9164,5 +9164,17 @@
     "extra": [
       "another"
     ]
+  },
+  "Nantuko Cultivator": {
+    "reason": "wording",
+    "note": "The renderer words the choice of any number of land cards as choosing a land card and its owner discarding it; the scenarios discard two lands and none.",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
   }
 }

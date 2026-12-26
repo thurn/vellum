@@ -79,6 +79,7 @@ impl Effect {
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect)
+            | Effect::WithSavedCount(_, effect)
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.takes(target, how),
@@ -199,6 +200,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

@@ -204,6 +204,7 @@ const fn check_abilities(
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
+            in_saved_count: false,
             part: Part::Whole,
             granted,
             source: if abilities[i].room_of().is_none() {
@@ -389,6 +390,8 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
+    /// Within the body of an [`Effect::WithSavedCount`], which reads its number.
+    in_saved_count: bool,
     part: Part,
     /// Whether it is one of the abilities the face grants ([`Face::grants`]).
     granted: bool,

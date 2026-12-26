@@ -89,6 +89,8 @@ impl Ctx {
             } => vec![self.choose_value_noting_type(player, kind, among)],
             Effect::Choice(choice) => vec![self.choice(&choice)],
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
+            Effect::ChooseRandomUpTo { among, count } => self.choose_several_at_random(among, count),
+            Effect::WithSavedCount(count, body) => self.with_saved_count(*count, body),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
             Effect::CounterInto { spells, zone } => self.counter_into(spells, zone),

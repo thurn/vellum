@@ -435,6 +435,9 @@ fn rewrite(
             inner(instead).map(|instead| Effect::ReplaceNextDraw { player, instead })
         }
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
+        Effect::WithSavedCount(count, body) => {
+            inner(body).map(|body| Effect::WithSavedCount(count, body))
+        }
         Effect::OneOf(effects) => effects.iter().enumerate().find_map(|(i, effect)| {
             let changed = inner(effect)?;
             let mut effects = effects.to_vec();

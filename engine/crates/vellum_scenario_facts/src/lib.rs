@@ -653,6 +653,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             });
             walk(effect, shape, out);
         }
+        // The number is kept, then the body reads it.
+        Effect::WithSavedCount(_, body) => {
+            out.push(instruction("WithSavedCount", shape));
+            walk(body, shape, out);
+        }
         // "For each color", then the choice and the counters.
         Effect::ForEachColor(body) => {
             out.push(instruction("ForEachColor", shape));

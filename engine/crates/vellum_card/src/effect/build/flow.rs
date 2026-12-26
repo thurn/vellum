@@ -395,6 +395,24 @@ pub const fn choose_at_random(among: Objects) -> Effect {
     Effect::ChooseAtRandom(among)
 }
 
+/// [`Effect::ChooseRandomUpTo`]: "[count] cards at random from [a zone]": as many different
+/// objects of `among` as `count` says, all of them if there are fewer
+/// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect attempts to do
+/// something impossible, it does only as much as possible." The next instruction acts on them
+/// as [`Objects::Those`].
+pub const fn choose_random_up_to(among: Objects, count: Amount) -> Effect {
+    Effect::ChooseRandomUpTo { among, count }
+}
+
+/// [`Effect::WithSavedCount`]: `count` is found now, and every [`Amount::Carried`] in `body`
+/// reads it, whatever the instructions in `body` do before that
+/// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the answer is determined
+/// only once, when the effect is applied." Seasoned Pyromancer counts the cards it discarded
+/// before it draws.
+pub const fn with_saved_count(count: &'static Amount, body: &'static Effect) -> Effect {
+    Effect::WithSavedCount(count, body)
+}
+
 /// [`Effect::LookAt`]: "[player] looks at [cards]", cards of a hidden zone
 /// ([CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Hidden zones are
 /// zones in which not all players can be expected to see the cards' faces." The player

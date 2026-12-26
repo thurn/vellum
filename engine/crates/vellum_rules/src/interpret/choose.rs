@@ -1,10 +1,11 @@
-//! Object selection by [`vellum_card::Effect::Choose`] and [`vellum_card::Effect::ChooseAtRandom`].
+//! Object selection by [`vellum_card::Effect::Choose`], [`vellum_card::Effect::ChooseAtRandom`]
+//! and [`vellum_card::Effect::ChooseRandomUpTo`].
 //! These instructions find the candidates and pass the selected object to the next instruction
 //! in an [`Outcome`], and [`vellum_card::Effect::ChooseFor`] has the source remember it. Player choices are asked through [`super::choices`].
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Objects, Players, Prompt, Purpose};
+use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -195,6 +196,41 @@ pub(super) fn at_random_instruction<L: Layout>(
     let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
     let chosen = crate::zones::tokens::stack::split_one(game.state, game.sink, chosen)?;
     Ok(Outcome::acted_on(run.state(), Bitboard::single(chosen)))
+}
+
+/// [`vellum_card::Effect::ChooseRandomUpTo`] picks `count` different objects of `among`
+/// uniformly at random, one after another without replacement, or all of them if there are
+/// fewer (see [CR 609.3]): "it does only as much as possible." The count is found once (see
+/// [CR 608.2h]). A stack of tokens stays a candidate until its last token is chosen, though,
+/// as for [`vellum_card::Effect::ChooseAtRandom`], a whole stack weighs as much as one object.
+/// The outcome is the objects chosen, for the next instruction to act on together.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[cold]
+#[inline(never)]
+pub(super) fn several_at_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+    count: Amount,
+) -> Result<Outcome<L>, Full> {
+    let count = run.scene().count_amount(count)?;
+    let mut candidates = run.scene().objects(among);
+    let mut chosen = Bitboard::EMPTY;
+    while chosen.count() < count && !candidates.is_empty() {
+        let game = run.game();
+        let picked = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
+        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
+        chosen.insert(one);
+        // A stack keeps its other members, which are still to be chosen from.
+        if one == picked {
+            candidates.remove(picked);
+        }
+    }
+    if chosen.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
 }
 
 /// [`vellum_card::Effect::ChooseFor`] makes the card `card` names the last one chosen for the

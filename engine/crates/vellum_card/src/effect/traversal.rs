@@ -80,7 +80,7 @@ impl Effect {
             },
             Effect::ExileUntil { when_found, .. } => Branches::Within(when_found),
             Effect::Bring(super::Bring::ExileUntilCastOne { cast, .. }) => Branches::Within(cast),
-            Effect::ForEachColor(body) => Branches::Within(body),
+            Effect::ForEachColor(body) | Effect::WithSavedCount(_, body) => Branches::Within(body),
             Effect::Discover {
                 then: Some(then), ..
             } => Branches::Within(then),
@@ -98,6 +98,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
@@ -344,6 +345,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
@@ -352,6 +354,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
@@ -667,6 +670,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
@@ -675,6 +679,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

@@ -88,6 +88,7 @@ from .xmage_take import (
     hidden_picks_as_one_choice,
     queue_hidden_pick,
     looks_else,
+    picks_hand_targets,
     taking_card,
 )
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
@@ -321,6 +322,8 @@ def queue_answer(
     if kind == "ChooseUpTo" and purpose_of(action, p) == "splice":
         splice_pick(exporter, who, source, card, p)
         return
+    if kind == "ChooseUpTo" and picks_hand_targets(exporter, who, p, card, source):
+        return
     if kind == "ChooseUpTo" and puts_hand_card_without_asking(exporter, source):
         # XMage's `PutCardIntoPlayWithHasteAndSacrificeEffect` takes one card or none from the
         # hand by choice, with no yes or no before it.
@@ -333,7 +336,7 @@ def queue_answer(
         return
     if (
         kind == "ChooseUpTo"
-        and action.get("purpose", p.purpose) not in SEARCH_PURPOSES
+        and action.get("purpose", p.purpose) not in {*SEARCH_PURPOSES, "replace"}
         and hidden_picks_as_one_choice(exporter, source)
     ):
         # Vellum asks for the cards one pick after another, and asks again after a Done;
