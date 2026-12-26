@@ -46,6 +46,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/tests/playable_forms.rs`, and the assertion in
   `vellum_rules`' `engine.rs` that every decision has a candidate, which each
   generated scenario of a card with such a cost runs under.
+
 - With Sorcerer Class at level 3, casting Shock dealt no extra damage. "That
   spell deals damage to each opponent" found nothing to deal it while the spell
   was still on the stack, though it did once the spell had been countered.
@@ -186,6 +187,7 @@ was not found and fixed in the same session. Newest first.
   other than the one it was created for. Its attack requirement named every
   opponent. The effect now records the opponent for each copy as it is made.
   Guard: the scenario "Each encore copy attacks the opponent it was made for".
+
 - A Commander game could panic when a defender conceded while choosing what a
   stolen creature would block. The open choice followed the creature back to a
   defender whose declaration had already ended. The engine remembers who chose
