@@ -645,6 +645,7 @@ impl crate::RuleChange {
                     filter.walk(visit);
                 }
             }
+            Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::Any,
                 ..
@@ -652,6 +653,7 @@ impl crate::RuleChange {
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
+            | Governed::LoyaltyCosts(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::BeAttackedWithPlaneswalkers

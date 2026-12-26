@@ -191,6 +191,7 @@ impl<L: Layout> State<L> {
             self.zones.members[owner][Zone::Battlefield.index()].insert(slot);
         }
         self.forget_phased_out_under(slots);
+        self.forget_phased_out_until(slots);
         self.forget_phased_in_sources(slots);
         self.flags.derived_dirty = true;
         Ok(())
@@ -222,6 +223,30 @@ impl<L: Layout> State<L> {
                 && self.phased_out_under(slot).unwrap_or(o.base_controller) == player
         });
         PhasedOut(self.with_attached(direct, out))
+    }
+
+    /// The phased-out permanents of `slots`, with what phased out indirectly with them: those that
+    /// phase in as the permanent they waited for leaves the battlefield
+    /// ([`Memo::PhasedOutUntil`]).
+    pub fn phasing_in_among(&self, slots: Bitboard<L::Slot>) -> PhasedOut<L> {
+        let out = self.phased_out;
+        PhasedOut(self.with_attached(slots & out, out))
+    }
+
+    /// Has the phased-out permanents of `active`, whose turn begins, count as under their control
+    /// since then, as [`State::reset_permanents_for_turn`] does for the others. One that phases
+    /// in later in the turn can then attack (see [CR 702.26d]): "Effects that check a phased-in
+    /// permanent's history won't treat the phasing event as having caused the permanent to leave
+    /// or enter the battlefield or its controller's control."
+    ///
+    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
+    pub fn reset_phased_out_for_turn(&mut self, active: Seat) {
+        for slot in self.phased_out.iter() {
+            let base = self.object(slot).base_controller;
+            if self.phased_out_under(slot).unwrap_or(base) == active {
+                self.object_mut(slot).flags.set(Flag::SummoningSick, false);
+            }
+        }
     }
 
     /// `slots` and every object among `among` attached to one of them, or to one attached to

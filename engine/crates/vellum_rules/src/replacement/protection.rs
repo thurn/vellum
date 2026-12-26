@@ -17,6 +17,11 @@
 //! While no effect gives protection, the layers leave [`Replaces::PROTECTION`] clear and each
 //! test here is one AND ([`State::may_protect`]).
 //!
+//! A player has protection by a rule change instead. Protection from everything and from each
+//! opponent are read with the other changes to players
+//! ([`crate::continuous::rule_change`]), and protection from a quality of the source, such as a
+//! card type, is read here ([`player_protection_giver`]).
+//!
 //! Implements: CR 702.16a, CR 702.16b, CR 702.16f, CR 702.16n
 //!
 //! [CR 702.16]: https://yawgatog.com/resources/magic-rules/#R70216
@@ -34,6 +39,7 @@ use std::cell::OnceCell;
 use vellum_card::{AbilityIx, Colors, FaceIx, Modification, Protection, SparedAuras, Types, Zone};
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
@@ -100,6 +106,24 @@ pub(crate) fn protected_from_damage<L: Layout>(
     s.may_protect() && protected_cold(s, t, slot, Source::known(source))
 }
 
+/// What a player's protection is asked about. Each part of the ability names its source in its
+/// own way, and [`Source`] is read from it only once a protection that asks is found.
+#[derive(Clone, Copy)]
+pub(crate) enum Threat<L: Layout> {
+    /// The source of damage, which may have left since.
+    Damage(ObjectRef<L>),
+    /// An Aura that is attached to the player, or would be.
+    Aura(L::Slot),
+    /// A spell or ability of `you` that targets the player, described as for
+    /// [`targetable_by`].
+    Choosing {
+        source: Option<ObjectRef<L>>,
+        spell: Option<L::Slot>,
+        cast_face: Option<FaceIx>,
+        you: Seat,
+    },
+}
+
 /// The source protection is asked about: an object as it is, or a spell whose targets are being
 /// chosen. Such a spell may not be on the stack yet (`casting`), and then `face` is the face it
 /// will have there: a card in a hidden or face-down state, such as a foretold card face down in
@@ -132,6 +156,29 @@ impl<L: Layout> Source<L> {
             face: None,
             player: None,
             stays: false,
+        }
+    }
+
+    /// The source of the ability that is choosing targets, or else the spell that is. `None`
+    /// where there is no object to read, as for an emblem's ability.
+    fn choosing(
+        source: Option<ObjectRef<L>>,
+        spell: Option<L::Slot>,
+        cast_face: Option<FaceIx>,
+        you: Seat,
+    ) -> Option<Self> {
+        match (source, spell) {
+            (Some(object), _) => Some(Source {
+                player: Some(you),
+                ..Source::known(object)
+            }),
+            (None, Some(slot)) => Some(Source {
+                casting: true,
+                face: cast_face,
+                player: Some(you),
+                ..Source::object(slot)
+            }),
+            (None, None) => None,
         }
     }
 
@@ -330,20 +377,10 @@ pub(crate) fn targetable_by<L: Layout>(
     if !s.may_protect() {
         return objects;
     }
-    let from = match (source, spell) {
-        (Some(object), _) => Source {
-            player: Some(you),
-            ..Source::known(object)
-        },
-        (None, Some(slot)) => Source {
-            casting: true,
-            face: cast_face,
-            player: Some(you),
-            ..Source::object(slot)
-        },
-        (None, None) => return unprotected_from_player(s, t, objects, you),
-    };
-    unprotected(s, t, objects, from)
+    match Source::choosing(source, spell, cast_face, you) {
+        Some(from) => unprotected(s, t, objects, from),
+        None => unprotected_from_player(s, t, objects, you),
+    }
 }
 
 /// [`targetable_by`] while an effect gives protection, out of line.
@@ -377,5 +414,57 @@ fn unprotected_from_player<L: Layout>(
                 quality::is_from_player(given.from, you, &given.reader)
             })
         })
+    })
+}
+
+/// The permanent whose static ability gives `player` protection from a quality of `threat`
+/// (see [CR 702.16a]): "If the quality is a card type, subtype, or supertype, the ability
+/// applies to sources that are permanents with that card type, subtype, or supertype and to any
+/// sources not on the battlefield that are of that card type, subtype, or supertype." Such a
+/// player can't be targeted by those sources ([CR 702.16b]) or enchanted by those Auras (see
+/// [CR 702.16c]), and their damage to the player is prevented (see [CR 702.16e]). The words of
+/// the protection are read by the permanent that gives it, so "the chosen card type" is the one
+/// it chose.
+///
+/// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+/// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
+/// [CR 702.16c]: https://yawgatog.com/resources/magic-rules/#R70216c
+/// [CR 702.16e]: https://yawgatog.com/resources/magic-rules/#R70216e
+#[cold]
+#[inline(never)]
+pub(crate) fn player_protection_giver<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    threat: Threat<L>,
+) -> Option<L::Slot> {
+    // Who controls a spell or ability that has no object to read a quality from.
+    let mut chooser = None;
+    let source = match threat {
+        Threat::Damage(object) => Some(Source::known(object)),
+        Threat::Aura(slot) => Some(Source::object(slot)),
+        Threat::Choosing {
+            source,
+            spell,
+            cast_face,
+            you,
+        } => {
+            chooser = Some(you);
+            Source::choosing(source, spell, cast_face, you)
+        }
+    };
+    let qualities = OnceCell::new();
+    rule_change::player_protection_maker(s, t, player, |giver, you, from| {
+        let reader = Reader {
+            you,
+            words: s.words_of(giver),
+            chosen: s.chosen(giver),
+        };
+        match source {
+            Some(source) => qualities
+                .get_or_init(|| Qualities::of(s, t, source))
+                .are_in(s, t, from, &reader),
+            None => chooser.is_some_and(|by| quality::is_from_player(from, by, &reader)),
+        }
     })
 }

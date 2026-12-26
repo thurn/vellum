@@ -144,6 +144,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReplaceNextDraw { player: who, instead } => for (name, player) in players(who) { add(Kind::EffectPlayers, name, Effect::ReplaceNextDraw { player, instead }); },
         Effect::ReplaceUntil { replacement, duration } => exiled_instead::replaced_until(replacement, duration, &mut add),
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
+        Effect::PhaseOutUntilThisLeaves(o) => { objects_of(o, Effect::PhaseOutUntilThisLeaves, &mut add); add(Kind::EffectObjects, "for one turn".to_owned(), Effect::PhaseOut(o)); }
         Effect::Goad(o) => objects_of(o, Effect::Goad, &mut add),
         Effect::SetPrepared { objects, prepared } => preparation(objects, prepared, &mut add),
         Effect::Exile(o) => sacrifice::removal(o, Effect::Exile, &mut add),
@@ -299,8 +300,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             // Manifest and cloak differ by ward {2} on the face-down permanent.
             let other = vellum_card::Manifest { way: m.way.other(), ..m };
             add(Kind::Keyword, format!("{:?}", other.way), Effect::Manifest(other));
-            // Each owner manifests their own top card if included. Adding
-            // other manifesters cannot change who manifests your top card.
+            // Each owner manifests their own top card, so other manifesters can't change yours.
             let alternatives = match m.cards {
                 Objects::LibraryTop { players: owner, .. } if *owner == m.player => chooser(m.player),
                 _ => players(m.player),

@@ -564,6 +564,36 @@ impl<L: Layout> State<L> {
         self.memos.remembering(Kinds::EXILED_UNTIL, until)
     }
 
+    /// What waits for the permanent in `source` to leave the battlefield: the cards exiled until
+    /// it does ([`State::exiled_until`]) and the permanents phased out until it does
+    /// ([`Memo::PhasedOutUntil`]). With nothing in the game that waits so, one AND.
+    #[inline]
+    pub fn waiting_for(&self, source: L::Slot) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        let link = Link::to(self.object_ref(source));
+        let until =
+            |memo| matches!(memo, Memo::ExiledUntil(by) | Memo::PhasedOutUntil(by) if by == link);
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| until(e.memo))
+            .map(|e| e.slot)
+            .collect()
+    }
+
+    /// The permanents phased out until another leaves the battlefield ([`Memo::PhasedOutUntil`]),
+    /// which no untap step phases in. With nothing in the game that waits so, one AND.
+    #[inline]
+    pub fn phased_out_until_any(&self) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| matches!(e.memo, Memo::PhasedOutUntil(_)))
+            .map(|e| e.slot)
+            .collect()
+    }
+
     /// Every card exiled until some permanent leaves the battlefield ([`State::exiled_until`]).
     /// With no card in the game exiled this way, one AND.
     #[inline]
@@ -612,6 +642,16 @@ impl<L: Layout> State<L> {
             }
         };
         self.memos.find(Kinds::PHASED_OUT_UNDER, slot, under)
+    }
+
+    /// Ends the [`Memo::PhasedOutUntil`] of the permanents in `slots` as they phase in.
+    pub(crate) fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL != 0 {
+            let done = self
+                .memos
+                .end(|e| !(matches!(e.memo, Memo::PhasedOutUntil(_)) && slots.contains(e.slot)));
+            self.settle_ended(done);
+        }
     }
 
     /// Ends the [`Memo::PhasedOutUnder`] of the permanents in `slots` as they phase in.

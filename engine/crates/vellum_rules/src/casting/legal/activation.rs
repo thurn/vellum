@@ -7,7 +7,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, CostAction, FaceAbility, Limit, ObjectAbility, TargetSpec, Timing, Types,
 };
-use crate::continuous::rule_change;
+use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -113,6 +113,26 @@ fn nothing_to_reveal<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, a: &A
     a.cost().does(CostAction::RevealChoice) && s.secret_choice(player, slot).is_none()
 }
 
+/// Whether the object in `slot` has the counters that its loyalty ability `a` takes from it as
+/// `player` activates it. CR 606.6: "A loyalty ability with a negative loyalty cost, taking
+/// into account any additional costs, can't be activated unless the permanent has at least that
+/// many loyalty counters on it." "−X" can be activated with an X of 0, and the X offered stops at
+/// the counters there.
+#[inline]
+fn loyalty_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    // An addition to loyalty costs is part of the total (see CR 606.5).
+    let change = i64::from(a.cost().loyalty_change().unwrap_or(0))
+        .saturating_add(ability_cost::loyalty_added(s, t, player, slot));
+    let counters = vellum_kernel::Number::to_i64(s.object(slot).counters().loyalty);
+    counters.saturating_add(change) >= 0
+}
+
 pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -192,18 +212,13 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Cost);
     }
     let timely = if a.is_loyalty() {
-        // "−X" can be activated with an X of 0, and the X offered stops at the counters there.
-        let loyalty = a.cost().loyalty_change().unwrap_or(0);
-        // CR 606.6: "A loyalty ability with a negative loyalty cost ... can't be activated
-        // unless the permanent has at least that many loyalty counters on it."
-        let payable = vellum_kernel::Number::to_i64(o.counters().loyalty) + i64::from(loyalty) >= 0;
         // CR 606.3: "A player may activate a loyalty ability of a permanent they control any
         // time they have priority and the stack is empty during a main phase of their turn,
         // but only if no player has previously activated a loyalty ability of that permanent
         // that turn." The timing first, so that most decisions read no tracker. A rule
         // change may put "any time they could cast an instant" where the rule has the main
         // phase.
-        if !payable {
+        if !loyalty_payable(s, t, player, slot, a) {
             return Some(Failure::Cost);
         }
         if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {

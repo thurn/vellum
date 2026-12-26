@@ -1,8 +1,20 @@
 //! Neighbours of what a permanent has protection from ([`Protection`]).
 
-use vellum_card::{Comparison, Filter, Protection, Stat, StatValue};
+use vellum_card::{Comparison, Filter, Governed, Protection, Stat, StatValue};
 
-use super::super::leak;
+use super::super::{Neighbours, leak};
+
+/// The same neighbours of the protection that a rule change gives a player.
+pub(super) fn of_player(from: Protection) -> Neighbours<Governed> {
+    (other_qualities(from).into_iter())
+        .map(|from| {
+            (
+                format!("protection {from:?}"),
+                Governed::PlayerProtection(from),
+            )
+        })
+        .collect()
+}
 
 /// The other qualities a card could have named in the place of `from`. The quality "creatures" or
 /// "Goblins" has none: that no protection at all is told apart from it is what shows it.

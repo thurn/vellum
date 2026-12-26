@@ -26,7 +26,7 @@ use crate::interpret::scene::Outcome;
 use crate::interpret::{bring, choose, fight, may, named, repeat};
 use crate::keywords::flashback;
 use crate::layout::Layout;
-use crate::objects::{copy, linked, one_shot};
+use crate::objects::{copy, linked, one_shot, phasing};
 use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
 use crate::{combat::damage, continuous, mana, replacement};
@@ -221,7 +221,8 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExiledInstead { objects, of } => {
                 crate::interpret::instead::instruction(self, objects, of)?
             }
-            Effect::PhaseOut(objects) => crate::objects::phasing::instruction(self, objects)?,
+            Effect::PhaseOut(objects) => phasing::instruction(self, objects)?,
+            Effect::PhaseOutUntilThisLeaves(o) => phasing::until_this_leaves_instruction(self, o)?,
             Effect::Goad(objects) => crate::actions::goad::instruction(self, objects)?,
             Effect::SetPrepared { objects, prepared } => {
                 crate::objects::preparation::instruction(self, objects, prepared)?
@@ -780,6 +781,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Exile(_)
             | Effect::Airbend(_)
             | Effect::ExileUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)
             | Effect::KeepByPowerSacrificeRest { .. }

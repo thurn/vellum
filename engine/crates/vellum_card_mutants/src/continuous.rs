@@ -721,10 +721,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.
         // Another object than the one that says it is a rule no card has.
-        // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
-        // own neighbours change what it goads. Counters a player can't get: a mutant of the
-        // replacement that starts it changes what they get. Umbra armor: the rules read it only
-        // of the Aura itself, and its condition has its own neighbours.
+        // Goaded: only `Effect::Goad` starts it, and its own neighbours change what it goads.
+        // Counters a player can't get: a mutant of the replacement that starts it changes what
+        // they get. Umbra armor: read only of the Aura itself, whose condition has its own.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
         | G::Goaded
@@ -775,6 +774,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             exiled_instead,
         } => graveyard::any_graveyard(spells, exiled_instead),
         G::Player(changes) => player_rule_neighbours(changes),
+        G::PlayerProtection(from) => protections::of_player(from),
+        G::LoyaltyCosts(added) => small::loyalty_costs(added),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {
                 (

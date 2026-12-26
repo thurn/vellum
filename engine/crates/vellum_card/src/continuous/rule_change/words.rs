@@ -238,6 +238,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
+        | Governed::PlayerProtection(_)
+        | Governed::LoyaltyCosts(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
@@ -662,6 +664,9 @@ impl RuleChange {
             (Governed::ManaAbilitiesCostLife { life, .. }, _) => {
                 format!("with mana abilities that cost {life} more life")
             }
+            (Governed::LoyaltyCosts(added), _) => {
+                format!("with loyalty abilities that cost {added:+} more loyalty")
+            }
             (Governed::GrantEmerge { spells: filter }, _) => {
                 format!("casting {} with emerge", spells(filter))
             }
@@ -685,6 +690,7 @@ impl RuleChange {
                 format!("casting {} by collecting evidence", spells(filter))
             }
             (Governed::Player(changes), _) => player_words(changes),
+            (Governed::PlayerProtection(_), _) => "protection from a quality".to_owned(),
             (Governed::MaximumHandSize(HandSize::Set(n)), _) => {
                 format!("with a maximum hand size of {n}")
             }

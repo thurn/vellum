@@ -504,6 +504,9 @@ impl Ctx {
             Modification::AddSupertypes(set) => {
                 format!("{is} {}", super::words::supertypes(set).join(" "))
             }
+            Modification::RemoveSupertypes(set) => {
+                format!("{is}n't {}", super::words::supertypes(set).join(" "))
+            }
             Modification::SetTypes(set) => {
                 format!("{is} {} and loses all other card types", a_types(set))
             }

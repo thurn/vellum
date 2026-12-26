@@ -15,6 +15,17 @@ use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
 use crate::words::Words;
 
+/// An addition to what a player's loyalty abilities cost ([`Governed::LoyaltyCosts`]), with the
+/// loyalty symbol's minus sign as printed.
+pub(super) fn loyalty_rule(added: i8, who: &str) -> String {
+    let sign = if added < 0 { '\u{2212}' } else { '+' };
+    let added = added.unsigned_abs();
+    format!(
+        "planeswalkers' loyalty abilities {who} activate cost an additional [{sign}{added}] to \
+         activate"
+    )
+}
+
 /// The words of a condition on a spell's own cost where they are not those it has once the spell
 /// is cast: "This spell costs {2} less to cast if it's bargained." is said while its caster still
 /// chooses, and "if it was bargained" after.

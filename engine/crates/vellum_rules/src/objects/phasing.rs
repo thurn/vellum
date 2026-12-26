@@ -6,6 +6,9 @@
 //!
 //! [CR 702.26]: https://yawgatog.com/resources/magic-rules/#R70226
 //!
+//! "Until this leaves the battlefield" is the pair of effects that [`super::one_shot`] implements
+//! for exile, with phasing in place of the zone change ([`until_this_leaves_instruction`]).
+//!
 //! Implements: CR 502.1, CR 702.26
 
 use vellum_card::{Objects, RuleChange};
@@ -17,8 +20,9 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
-use crate::state::{Continuous, Duration, RuleKind, State, Subject, Zone};
+use crate::state::{Continuous, Duration, Link, Memo, RuleKind, State, Subject, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::phasing::PhasedOut;
 
 /// [`Effect::PhaseOut`](vellum_card::Effect::PhaseOut): "[Permanents] phase out"
 /// ([CR 702.26b]): "If a permanent phases out, its status changes to “phased out.” Except for
@@ -45,6 +49,50 @@ pub(crate) fn instruction<L: Layout>(
         crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
+}
+
+/// [`Effect::PhaseOutUntilThisLeaves`](vellum_card::Effect::PhaseOutUntilThisLeaves):
+/// "[Permanents] phase out until this leaves the battlefield". No untap step phases them in while
+/// they remember the source ([`Memo::PhasedOutUntil`]), and the move that takes the source off the
+/// battlefield does ([`phase_in_released`]). If the source has left already, nothing phases out, as
+/// nothing is exiled until then either (see CR 610.3b). A source that is itself phased out has
+/// not left (see CR 702.26d). The outcome is the permanents named, all phased out now.
+#[cold]
+#[inline(never)]
+pub(crate) fn until_this_leaves_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let s = run.state();
+    if s.current(source).is_none() || s.object(source.slot).zone() != Zone::Battlefield {
+        return Ok(Outcome::NOTHING);
+    }
+    let outcome = instruction(run, objects)?;
+    for slot in outcome.objects.sorted(|slot| slot) {
+        let until = Memo::PhasedOutUntil(Link::to(source));
+        run.game().state.remember(slot, until)?;
+    }
+    Ok(outcome)
+}
+
+/// Phases in the permanents of `waiting`, which were phased out until a permanent that has just
+/// left the battlefield did. The active player's creatures among them may attack this turn (see
+/// CR 702.26d).
+pub(crate) fn phase_in_released<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    waiting: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let phasing_in = s.phasing_in_among(waiting);
+    if phasing_in.is_empty() {
+        return Ok(());
+    }
+    bring_in(s, t, sink, phasing_in)?;
+    tell_phased_in(s, t, phasing_in)
 }
 
 /// "[Permanents] can't phase in [duration]" ([`vellum_card::Governed::CantPhaseIn`]), as an effect
@@ -122,10 +170,24 @@ fn phase_in_for_active<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let active = s.turn().active();
-    let phasing_in = s.phasing_in_but(active, held_out(s, t));
+    let held = held_out(s, t) | s.phased_out_until_any();
+    let phasing_in = s.phasing_in_but(active, held);
     if phasing_in.is_empty() {
         return Ok(());
     }
+    bring_in(s, t, sink, phasing_in)?;
+    s.reset_permanents_for_turn(active);
+    // The abilities wait until a player would receive priority, in the upkeep (see CR 502.4).
+    tell_phased_in(s, t, phasing_in)
+}
+
+/// Phases in `phasing_in` and brings what depends on them up to date.
+fn bring_in<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    phasing_in: PhasedOut<L>,
+) -> Result<(), Full> {
     s.phase_in(phasing_in)?;
     layers::refresh(s, t, sink)?;
     crate::game::designations::check_permanents(s, t, sink)?;
@@ -138,11 +200,18 @@ fn phase_in_for_active<L: Layout>(
             }
         }
     }
-    s.reset_permanents_for_turn(active);
+    Ok(())
+}
+
+/// Triggers the abilities that hear a permanent phase in, for each of `phased_in`.
+fn tell_phased_in<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    phased_in: PhasedOut<L>,
+) -> Result<(), Full> {
     if t.listens_anywhere().hears(EventKind::PhasesIn) {
-        // All of them phased in at once, so each hears the others and itself. The abilities wait
-        // until a player would receive priority, in the upkeep (see CR 502.4).
-        for slot in s.in_game_order(t, phasing_in.slots())?.iter().copied() {
+        // All of them phased in at once, so each hears the others and itself.
+        for slot in s.in_game_order(t, phased_in.slots())?.iter().copied() {
             let object = s.object_ref(slot);
             trigger::match_built(s, t, &MatchedEvent::PhasesIn { object })?;
         }

@@ -153,14 +153,17 @@ fn turn_up_before_damage<L: Layout>(game: &mut Game<'_, L>, p: &Damage<L>) -> Re
 /// Whether the damage would be dealt to a player with protection from its source, which
 /// prevents it: from everything ([CR 702.16j]), "All damage that would be dealt to such a
 /// permanent or player is prevented.", or from each of their opponents, one of whom controls the
-/// source (see [CR 702.16k]). One AND while no card in the game gives a player protection.
+/// source (see [CR 702.16k]), or from a quality the source has (see CR 702.16e). One AND while
+/// no card in the game gives a player protection.
 ///
 /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
 /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
 #[inline]
 fn player_protected<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
     let controller = || source_controller(s, p);
-    matches!(p.to, Recipient::Player(player) if rule_change::protected_from(s, t, player, controller))
+    let threat = protection::Threat::Damage(p.source);
+    matches!(p.to, Recipient::Player(player)
+        if rule_change::protected_from(s, t, player, threat, controller))
 }
 
 /// The controller of the source of `p`, as it is or as it last existed (see CR 608.2h), or
@@ -640,6 +643,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Unattach(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
+        | Effect::PhaseOutUntilThisLeaves(_)
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::Exile(_)
@@ -816,7 +820,8 @@ fn protection_shown<L: Layout>(
     let Recipient::Player(player) = p.to else {
         return Ok(None);
     };
-    match rule_change::protection_giver(s, t, player, source_controller(s, p)) {
+    let threat = protection::Threat::Damage(p.source);
+    match rule_change::protection_giver(s, t, player, threat, source_controller(s, p)) {
         Some(Ok(permanent)) => Ok(Some(permanent)),
         Some(Err(card)) => shown(s, t, card),
         None => Ok(None),

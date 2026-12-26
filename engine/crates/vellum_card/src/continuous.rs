@@ -428,6 +428,9 @@ pub enum Modification {
     ///
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     AddSupertypes(crate::Supertypes),
+    /// Layer 4: "isn't [supertypes]", as Aeve, Progenitor Ooze's "Aeve isn't legendary if it's a
+    /// token." says (see CR 613.1d). An effect that adds the supertype later has it again.
+    RemoveSupertypes(crate::Supertypes),
     /// Layer 6: "gains this card's other abilities": every ability of the face the resolving
     /// ability is printed on but that ability itself, and the face's keywords, as Symbiote
     /// Spider-Man's "Put a +1/+1 counter on target creature you control. It gains this card's
@@ -543,6 +546,7 @@ impl Modification {
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::Grant(_)
@@ -600,6 +604,7 @@ impl Modification {
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)
@@ -654,6 +659,7 @@ impl Modification {
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)

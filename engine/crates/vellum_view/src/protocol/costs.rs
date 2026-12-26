@@ -15,6 +15,30 @@ use vellum_messages::{Arg, Msg};
 use super::candidates::mana_text;
 use super::{CastingCost, CastingName};
 
+/// `cost` with what static abilities add to a loyalty cost of the object in `slot`, so that the
+/// loyalty symbol says the total (see [CR 606.5]). A "−X" stays as it is.
+///
+/// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
+pub(super) fn total_loyalty<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    cost: Cost,
+) -> Cost {
+    let Some(printed) = cost.loyalty_change() else {
+        return cost;
+    };
+    let added = obs.controller_or_owner(slot).map_or(0, |player| {
+        vellum_engine::loyalty_added(obs.shown(), t, player, slot)
+    });
+    if added == 0 {
+        return cost;
+    }
+    let total = i64::from(printed).saturating_add(added);
+    let total = total.clamp(i8::MIN.into(), i8::MAX.into());
+    Cost::loyalty(i8::try_from(total).unwrap_or(printed))
+}
+
 /// The cost of casting the card in `slot` face down, named by its keyword ([CR 702.37a]): "You
 /// may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no
 /// mana cost by paying {3} rather than paying its mana cost." Megamorph and disguise say the same.

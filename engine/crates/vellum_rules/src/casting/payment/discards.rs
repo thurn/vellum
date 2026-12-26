@@ -55,6 +55,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Unattach(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
+        | Effect::PhaseOutUntilThisLeaves(_)
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::Exile(_)

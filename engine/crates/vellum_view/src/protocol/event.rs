@@ -41,10 +41,14 @@ fn ability_event<L: Layout>(
         loyalty: entry.ability_in(t).and_then(|a| {
             let cost = a.cost();
             // The X of "−X" is announced before the ability's event.
-            cost.loyalty_change().or_else(|| {
-                let removed = i8::try_from(entry.x.to_i64()).unwrap_or(i8::MAX);
-                cost.is_loyalty().then_some(-removed)
-            })
+            let printed = (cost.loyalty_change().map(i64::from))
+                .or_else(|| cost.is_loyalty().then(|| -entry.x.to_i64()))?;
+            // The player is told the total paid, with what is added to it (see CR 606.5).
+            let added = entry.object().map_or(0, |source| {
+                vellum_engine::loyalty_added(obs.shown(), t, entry.controller(), source.slot)
+            });
+            let total = printed.saturating_add(added);
+            i8::try_from(total.clamp(i8::MIN.into(), i8::MAX.into())).ok()
         }),
     }
 }

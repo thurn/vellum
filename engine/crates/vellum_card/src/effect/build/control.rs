@@ -112,6 +112,13 @@ pub const fn phase_out(objects: Objects) -> Effect {
     Effect::PhaseOut(objects)
 }
 
+/// [`Effect::PhaseOutUntilThisLeaves`]: "[permanents] phase out until this leaves the
+/// battlefield". What the instruction acted on, as `those()` and "that many", is the permanents
+/// it phased out.
+pub const fn phase_out_until_this_leaves(objects: Objects) -> Effect {
+    Effect::PhaseOutUntilThisLeaves(objects)
+}
+
 /// [`Effect::Regenerate`]: "regenerate [permanents]".
 pub const fn regenerate(objects: Objects) -> Effect {
     Effect::Regenerate(objects)

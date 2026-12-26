@@ -1,4 +1,5 @@
-//! The return of the objects exiled until a permanent leaves the battlefield, as it leaves.
+//! The return of the objects exiled, and the permanents phased out, until a permanent leaves the
+//! battlefield, as it leaves.
 //!
 //! Implements: none. The second effect of a pair that `objects::one_shot` starts (see CR 610.3).
 
@@ -11,8 +12,9 @@ use crate::stack::delayed_triggers::returned;
 use crate::state::{ObjectMarks, State, Zone};
 use crate::table::{Capability, GameTable};
 
-/// Returns `returning`, the objects exiled until a permanent that just left the battlefield left
-/// it ([`return_exiled`]). When one of them chooses something as it enters and this run can't stop
+/// Brings back `waiting`, what waited for a permanent that just left the battlefield: the
+/// permanents phased out until it left phase in, and the objects exiled until then return
+/// ([`return_exiled`]). When one of them chooses something as it enters and this run can't stop
 /// for the question, as when a state-based action or a cost took the permanent, they wait instead
 /// with [`ObjectMarks::RETURNING`]. The engine's loop returns them where it can ask, before it
 /// checks state-based actions again and before any player gets priority ([`return_waiting`]).
@@ -22,8 +24,17 @@ pub(super) fn exiler_left<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    returning: Bitboard<L::Slot>,
+    waiting: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    let phased = waiting & s.phased_out();
+    if !phased.is_empty() {
+        crate::objects::phasing::phase_in_released(s, t, sink, phased)?;
+    }
+    // What left the game with the permanent, as its owner did, returns nowhere.
+    let returning = waiting.filter(|slot| s.object(slot).zone() == Zone::Exile);
+    if returning.is_empty() {
+        return Ok(());
+    }
     let waits = t.can(Capability::ChoosesAsEnters)
         && !sink.asking.is_open()
         && return_may_ask(s, t, returning);

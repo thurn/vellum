@@ -182,6 +182,8 @@ impl Governed {
             | Governed::PayLifeToCastOrActivate
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
+            | Governed::PlayerProtection(_)
+            | Governed::LoyaltyCosts(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)

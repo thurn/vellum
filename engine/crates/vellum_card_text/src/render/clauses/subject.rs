@@ -112,6 +112,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Unattach(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
+        | Effect::PhaseOutUntilThisLeaves(_)
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::Exile(_)

@@ -65,6 +65,7 @@ impl Effect {
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::Bring(super::Bring::ExileUntilLeaves { objects, .. })
+            | Effect::PhaseOutUntilThisLeaves(objects)
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoGraveyard(objects)
@@ -627,7 +628,8 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
-            | Modification::AddSupertypes(_) => ToneAcc::None,
+            | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_) => ToneAcc::None,
         };
         acc = acc.merge(tone);
     }
@@ -728,6 +730,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
+        | Governed::PlayerProtection(_)
+        | Governed::LoyaltyCosts(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
