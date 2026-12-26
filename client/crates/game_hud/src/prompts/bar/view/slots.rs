@@ -28,6 +28,9 @@ pub(super) const LOWERED_STRIP: usize = STACKED_MIDDLES + 1;
 /// The place where the strip is lowered further, until it stands just above the viewer's hand.
 pub(super) const LOWEST_STRIP: usize = LOWERED_STRIP + 1;
 
+/// The place left of a button already in the dock.
+pub(super) const BESIDE_DOCK: usize = LOWEST_STRIP + 1;
+
 /// Resolves the slots used by a prompt whose controls can move around the cards.
 pub(super) struct PromptSlots<'a> {
     pub(super) bar: Rect,
@@ -358,6 +361,8 @@ impl<'a> PromptSlots<'a> {
         let boxes = candidates.iter().map(|&(index, bounds)| {
             let slot = if index == 0 {
                 strip_slot
+            } else if index == BESIDE_DOCK {
+                "prompt.stacked (beside dock)"
             } else if index == LOWEST_STRIP {
                 "prompt.stacked (lowered onto the hand's edge)"
             } else if index >= LOWERED_STRIP {
@@ -392,7 +397,7 @@ fn least_covering(scene: &PlacementScene, candidates: &[(usize, Rect)]) -> (usiz
     let mut least = covered(best.1);
     for &(index, place) in candidates
         .iter()
-        .filter(|(index, _)| *index >= LOWERED_STRIP)
+        .filter(|(index, _)| (LOWERED_STRIP..=LOWEST_STRIP).contains(index))
     {
         let area = covered(place);
         if area < least {

@@ -328,6 +328,55 @@ pub(super) fn strip_beside_rows(slots: &PromptSlots, strip: Rect) -> Rect {
     }
 }
 
+/// Places a secondary button left of a primary button in the dock. On a narrow phone,
+/// the buttons can share the room right of the zone piles by wrapping their labels.
+pub(super) fn beside_dock(
+    slots: &PromptSlots,
+    (dock_left, dock_bottom): (f32, f32),
+    width: f32,
+) -> Option<Rect> {
+    let scene = slots.scene?;
+    let gap = slots.metrics.gap;
+    let right = slots.dock.right();
+    let height = slots.dock.height;
+    let room = rect(
+        slots.bar.x,
+        dock_bottom - height,
+        right - slots.bar.x,
+        height,
+    );
+    let obstacles = scene
+        .group(Group::Piles)
+        .into_iter()
+        .chain(scene.viewer_controls_bounds());
+    let strip = right_of(room, obstacles, gap);
+    let combined = strip.width - gap;
+    let primary = (right - dock_left).min(combined / 2.0);
+    let secondary = width.min(combined - primary);
+    (primary.min(secondary) >= slots.target_points).then(|| {
+        rect(
+            right - primary - gap - secondary,
+            strip.y,
+            secondary,
+            height,
+        )
+    })
+}
+
+/// Sets both button widths to the room reserved for them by `beside_dock`.
+pub(super) fn fit_dock_pair(
+    slots: &PromptSlots,
+    primary: f32,
+    secondary: f32,
+    dock: &mut Element,
+    more: &mut Element,
+) {
+    let button = &mut dock.children[0];
+    button.style.min_width = Some(primary);
+    *button = fit_label(slots, std::mem::replace(button, holder()), primary);
+    more.children[0].style.min_width = Some(secondary);
+}
+
 /// Like `middle_shifted` at the room's right end, but narrower than `width`: as wide as the
 /// room right of every card whose box crosses it, if that room is at least a button's least
 /// width and less than `width`.

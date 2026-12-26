@@ -23,7 +23,7 @@ mod pill;
 mod sizes;
 mod slots;
 mod waiting;
-use slots::{LOWERED_STRIP, LOWEST_STRIP, PromptSlots, STACKED_MIDDLES, table_rows};
+use slots::{BESIDE_DOCK, LOWERED_STRIP, LOWEST_STRIP, PromptSlots, STACKED_MIDDLES, table_rows};
 pub use waiting::OPPONENTS_TURN;
 pub(super) use waiting::waiting;
 
@@ -272,7 +272,8 @@ pub fn turn_action(
 ///   The pill is narrowed to the room between them. Where the middle band has no such room and no
 ///   button stands in the dock, the stacked buttons move down instead, as far as the top of the
 ///   viewer's hand if they must. Where no place is clear, they stand in the one of these that
-///   covers the least of the cards. On a table whose players share their
+///   covers the least of the cards. A secondary button can also fit beside the dock when it
+///   would cover cards above it. On a table whose players share their
 ///   piles, the band starts right of the shared piles' column.
 /// - What it asks, `asks`, is a pill on the middle band's line, as Arena writes it across the
 ///   middle of its table, or at the nearest height clear of every card where one lies on that
@@ -323,7 +324,7 @@ fn floating_bar(
         .zip(controls.as_ref())
         .and_then(|(cancel, controls)| narrow::number_in_dock(slots, cancel, controls))
         .unzip();
-    let dock = cancel.or_else(|| {
+    let mut dock = cancel.or_else(|| {
         place_floating_dock(
             prompt,
             forward,
@@ -372,7 +373,8 @@ fn floating_bar(
             prompt,
             more,
             size,
-            (over, dock.is_none().then_some(dock_bottom)),
+            over,
+            (dock.as_mut(), &mut dock_left, dock_bottom),
             controls_size.is_none(),
             slots,
             &mut beside_left,
@@ -412,7 +414,8 @@ fn place_floating_more(
     prompt: &PromptView,
     mut more: Element,
     (width, tall): (f32, f32),
-    (over, empty_dock): (f32, Option<f32>),
+    over: f32,
+    (dock, dock_left, dock_bottom): (Option<&mut Element>, &mut f32, f32),
     buttons_only: bool,
     slots: &PromptSlots,
     beside_left: &mut f32,
@@ -440,16 +443,25 @@ fn place_floating_more(
             // Last, when no button stands in the dock, the strip lowered into the dock's row, and
             // then as far as the hand. The strip starts above that row, where a shared deck's
             // stack or a card in the viewer's back row can reach into it.
-            let mut candidates = [None; LOWEST_STRIP];
+            let mut candidates = [None; BESIDE_DOCK];
             candidates[..STACKED_MIDDLES].copy_from_slice(&slots.stacked_middles(
                 right - beside - width,
                 width,
                 tall,
                 least,
             ));
-            let lowered = empty_dock.filter(|foot| *foot > over);
+            let lowered = (dock.is_none() && dock_bottom > over).then_some(dock_bottom);
             candidates[LOWERED_STRIP - 1] = lowered.map(strip);
             candidates[LOWEST_STRIP - 1] = lowered.map(|foot| strip(slots.lowest_foot(foot)));
+            if !slots.held
+                && buttons_only
+                && more.children.len() == 1
+                && beside == 0.0
+                && dock.as_ref().is_some_and(|dock| dock.children.len() == 1)
+            {
+                candidates[BESIDE_DOCK - 1] =
+                    narrow::beside_dock(slots, (*dock_left, dock_bottom), width);
+            }
             let over_dock = if buttons_only {
                 narrow::strip_beside_rows(slots, strip(over))
             } else {
@@ -462,7 +474,14 @@ fn place_floating_more(
                 candidates,
             );
             // The lowered strip is fitted as the strip is, not as a place on the middle band.
-            (if index >= LOWERED_STRIP { 0 } else { index }, bounds)
+            (
+                if (LOWERED_STRIP..=LOWEST_STRIP).contains(&index) {
+                    0
+                } else {
+                    index
+                },
+                bounds,
+            )
         },
         |bounds| (0, bounds),
     );
@@ -470,6 +489,12 @@ fn place_floating_more(
         1 | 3 | 4 | 7 | 8 => *beside_right = right - placed.x,
         2 | 5 | 6 | 9 | 10 => *beside_left = placed.right() - left,
         _ => {}
+    }
+    if slot == BESIDE_DOCK
+        && let Some(dock) = dock
+    {
+        *dock_left = placed.right() + gap;
+        narrow::fit_dock_pair(slots, right - *dock_left, placed.width, dock, &mut more);
     }
     placed = narrow::fit(slots, slot, placed, &mut more, (buttons_only, width));
     more.anchor = Some(Anchor::Point(

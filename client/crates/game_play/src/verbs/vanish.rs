@@ -64,8 +64,9 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
         };
         out.segment(subject, Segment::between(from, from, wait, Curve::LINEAR));
         out.segment(subject, super::slide(from, owed, over));
-        // Where the act gives the card no new place, it fades out where the move leaves it.
-        if to.position == from.position {
+        // A card that leaves the table fades out where the earlier move leaves it. A card
+        // with a destination keeps it, even if it coincides with the start of that move.
+        if step.places.rest(subject).is_none() {
             to = Pose {
                 opacity: to.opacity,
                 ..owed
