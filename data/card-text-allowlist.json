@@ -8478,5 +8478,19 @@
     "extra": [
       "control"
     ]
+  },
+  "Leyline Tyrant": {
+    "reason": "wording",
+    "note": "\"Pay any amount of {R}\" and \"pay {R} any number of times\" offer the same payments, and \"when you do\" is when one or more {R} was paid.",
+    "missing": [
+      "amount",
+      "when-done"
+    ],
+    "extra": [
+      "1",
+      "cost",
+      "least",
+      "time"
+    ]
   }
 }

@@ -7475,5 +7475,35 @@
     "card": "Wicked Guardian",
     "scenario": "generated 2: cast from hand with creatures to fight",
     "gap": "XMage asks yes or no for the enters trigger and then which creature, while Vellum asks only for an optional creature, so the script does not answer the first and XMage draws no card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leyline Tyrant",
+    "scenario": "a dying Leyline Tyrant deals damage equal to the red mana paid",
+    "gap": "XMage asks once which amount of {R} to pay. Vellum asks yes or no before each payment, so the exporter has no answer to XMage's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leyline Tyrant",
+    "scenario": "a dying Leyline Tyrant deals no damage when you decline to pay",
+    "gap": "XMage asks once which amount of {R} to pay. Vellum asks yes or no before each payment, so the exporter has no answer to XMage's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leyline Tyrant",
+    "scenario": "generated 10: attack on the battlefield with a shield counter",
+    "gap": "XMage asks once which amount of {R} to pay. Vellum asks yes or no before each payment, so the exporter has no answer to XMage's choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leyline Tyrant",
+    "scenario": "a dying Leyline Tyrant deals damage equal to the red mana paid",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leyline Tyrant",
+    "scenario": "generated 10: attack on the battlefield with a shield counter",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
   }
 ]
