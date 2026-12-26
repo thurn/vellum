@@ -20,6 +20,17 @@ impl TriggerEvent {
         )
     }
 
+    /// Whether the object it records is the spell or ability that targeted, and its player that
+    /// spell's or ability's controller.
+    pub const fn records_what_targeted(self) -> bool {
+        matches!(
+            self,
+            Self::BecomesTargetOfSpell
+                | Self::BecomesTargetOfSpellOf(_)
+                | Self::BecomesTargetOfSpellOrAbility
+        )
+    }
+
     /// Whether the effect may refer to the player named by this event as "that player".
     pub const fn names_a_player(self) -> bool {
         self.is_cast()

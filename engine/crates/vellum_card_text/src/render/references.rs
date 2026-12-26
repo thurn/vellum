@@ -608,6 +608,7 @@ impl Ctx {
                 "the number of unlocked doors among {}",
                 self.counted_objects(*objects)
             ),
+            Amount::AbilitiesAmong(listed, objects) => self.abilities_among(listed, *objects),
             Amount::GreatestSharingCreatureType(objects) => {
                 self.greatest_sharing_creature_type(*objects)
             }

@@ -3,7 +3,8 @@
 use super::super::Ctx;
 use super::super::conditions::kind_of;
 use super::super::filters::Kind;
-use crate::characteristics::Subtype;
+use super::super::words::{keywords as keyword_names, list};
+use crate::characteristics::{Keywords, Subtype};
 use crate::effect::{Objects, Players, Quality};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
@@ -54,6 +55,14 @@ impl Ctx {
         self.objects(objects)
     }
 
+    /// "The number of abilities from among flying, first strike, and haste found among creatures
+    /// you control" ([`crate::Amount::AbilitiesAmong`]).
+    pub(super) fn abilities_among(&mut self, listed: Keywords, objects: Objects) -> String {
+        let listed = list(&listed_abilities(listed), "and");
+        let objects = self.counted_objects(objects);
+        format!("the number of abilities from among {listed} found among {objects}")
+    }
+
     /// "The number of basic land types among lands you control" ([`crate::Amount::Distinct`]).
     pub(super) fn distinct(&mut self, quality: Quality, objects: Objects) -> String {
         // "The number of differently named lands you control": names are counted as an
@@ -94,6 +103,18 @@ impl Ctx {
             self.counted_objects(objects)
         )
     }
+}
+
+/// The names of `keywords` in the order that a long list of abilities to look for prints them:
+/// flying and the two kinds of strike, and then the rest by name.
+fn listed_abilities(keywords: Keywords) -> Vec<String> {
+    let mut names = keyword_names(keywords);
+    names.sort_by_key(|name| {
+        let first = ["flying", "first strike", "double strike"];
+        let rank = first.iter().position(|first| first == name);
+        (rank.unwrap_or(first.len()), name.clone())
+    });
+    names
 }
 
 /// Whether `objects` are the permanents a filter of Rooms accepts, such as the Rooms you

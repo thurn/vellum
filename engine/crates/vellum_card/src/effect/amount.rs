@@ -3,7 +3,7 @@
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players, Span, Tally};
 use crate::index::SpecIx;
-use crate::{Colors, Stat, Types};
+use crate::{Colors, Keywords, Stat, Types};
 
 mod aggregate;
 
@@ -133,6 +133,13 @@ pub enum Amount {
     ///
     /// [CR 207.2c]: https://yawgatog.com/resources/magic-rules/#R2072c
     Distinct(Quality, &'static Objects),
+    /// "The number of abilities from among [keywords] found among [objects]": each of the listed
+    /// keywords once, however many of the objects have it. A "hexproof from [quality]" is found
+    /// as hexproof, once for all of them ([CR 702.11e]): "Any effect that looks for a card with
+    /// hexproof will find a card with a “hexproof from [quality]” ability." Odric, Blood-Cursed.
+    ///
+    /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
+    AbilitiesAmong(Keywords, &'static Objects),
     /// "Its power", or of several objects, their total power. A power below zero counts as it
     /// is until the result is used (CR 107.1b).
     Power(Objects),
@@ -637,6 +644,7 @@ impl Amount {
             | Amount::PlayersAttacked => true,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
+            | Amount::AbilitiesAmong(_, objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
@@ -726,6 +734,7 @@ impl Amount {
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
+            | Amount::AbilitiesAmong(_, objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)

@@ -87,54 +87,72 @@ impl<'a> Operands<'a> {
 
     /// Whether any of them reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
-        let players = match self.players {
+        // Every field by name, so that a new one is read here too.
+        let Operands {
+            players,
+            others,
+            objects,
+            to,
+            amount,
+            size,
+            filter,
+            also,
+            condition,
+            parts,
+        } = *self;
+        let players = match players {
             Some(players) => players.names_paid(),
             None => false,
         };
-        let others = match self.others {
+        let others = match others {
             Some(players) => players.names_paid(),
             None => false,
         };
-        let objects = match self.objects {
+        let objects = match objects {
             Some(objects) => objects.names_paid(),
             None => false,
-        } || match self.to {
+        } || match to {
             Some(objects) => objects.names_paid(),
             None => false,
         };
-        let amount = match self.amount {
+        let amount = match amount {
             Some(amount) => amount.names_paid(),
             None => false,
-        } || match self.size {
+        } || match size {
+            // "An X/X token, where X is the sacrificed creature's toughness".
             Some(size) => size.names_paid(),
             None => false,
         };
         // "Mana value equal to 1 plus the sacrificed artifact's mana value", and "shares a card
         // type with the sacrificed permanent".
-        let amount = amount
-            || match self.filter {
-                Some(filter) => {
-                    filter.shares_a_paid_type()
-                        || match filter.reads_amount() {
-                            Some(amount) => amount.names_paid(),
-                            None => false,
-                        }
-                }
-                None => false,
-            };
-        let condition = match self.condition {
+        let filter = filter_names_paid(filter) || filter_names_paid(also);
+        let condition = match condition {
             Some(condition) => condition.names_paid(),
             None => false,
         };
-        let mut parts = false;
+        let mut dealt = false;
         let mut i = 0;
-        while i < self.parts.len() {
-            let (to, amount) = &self.parts[i];
+        while i < parts.len() {
+            let (to, amount) = &parts[i];
             let recipients = to.operands();
-            parts = parts || amount.names_paid() || recipients.names_paid();
+            dealt = dealt || amount.names_paid() || recipients.names_paid();
             i += 1;
         }
-        players || others || objects || amount || condition || parts
+        players || others || objects || amount || filter || condition || dealt
+    }
+}
+
+/// Whether `filter`, if there is one, reads what a cost took.
+const fn filter_names_paid(filter: Option<&Filter>) -> bool {
+    match filter {
+        Some(filter) => {
+            filter.shares_a_paid_type()
+                || match filter.reads_amount() {
+                    Some(amount) => amount.names_paid(),
+                    None => false,
+                }
+        }
+        None => false,
     }
 }
 

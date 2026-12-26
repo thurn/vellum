@@ -609,6 +609,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::AbilitiesAmong(..)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)

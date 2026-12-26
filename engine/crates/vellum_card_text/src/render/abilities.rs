@@ -274,6 +274,7 @@ impl Ctx {
         } else if let Some(both) = self
             .gains_or_loses_life(trigger)
             .or_else(|| self.transforms_or_enters_transformed(trigger))
+            .or_else(|| self.enters_or_becomes_target(trigger))
         {
             lead = both;
         } else {
@@ -790,6 +791,7 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
                     trigger.event,
                     TriggerEvent::BecomesTarget
                         | TriggerEvent::BecomesTargetOfSpell
+                        | TriggerEvent::BecomesTargetOfSpellOf(_)
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::BecomesTargetOfBackupAbility
                 ))

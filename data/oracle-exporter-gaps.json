@@ -6447,5 +6447,17 @@
     "card": "Unbounded Potential",
     "scenario": "Entwined Unbounded Potential proliferates the counter it just put",
     "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the first mode of the entwined spell, so the game ends before the first step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Dressed to Kill",
+    "scenario": "generated 11: activate ability 0 on the battlefield with a shield counter",
+    "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Dressed to Kill",
+    "scenario": "generated 27: activate ability 0 on the battlefield with filter partners",
+    "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
   }
 ]

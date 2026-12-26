@@ -18,7 +18,7 @@ use crate::state::{
     CastLimit, Continuous, Duration, FacesPermitted, Free, Instead, ObjectRef, Permission, Plays,
     SpendAs, State, Zone,
 };
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// What a permission has beyond its [`CastTerms`].
 #[derive(Clone, Copy, Default)]
@@ -48,7 +48,12 @@ pub(super) fn grant<L: Layout>(
     beyond: Beyond,
 ) -> Result<(), Full> {
     let plotted = terms.status == PermitStatus::Plotted;
+    let color = terms.of_one_color();
     let mut terms = permission_on(game, object, player, terms);
+    if let Some(color) = color {
+        let words = game.state.entry_words(&resolution.entry);
+        terms.faces = FacesPermitted::of_color(color.read(&words));
+    }
     if beyond.free_matching {
         terms.free = Free::Some;
     }
@@ -201,7 +206,8 @@ pub(super) fn allows_face<L: Layout>(
         FacesPermitted::InstantsAndSorceries
         | FacesPermitted::AdventureOnly
         | FacesPermitted::Creatures
-        | FacesPermitted::ThreeColors => allows_that_face(s, t, terms, slot, face),
+        | FacesPermitted::ThreeColors
+        | FacesPermitted::OfColor(_) => allows_that_face(s, t, terms, slot, face),
         FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, &Face::EMPTY),
     }
 }
@@ -219,5 +225,16 @@ fn allows_that_face<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
-    terms.allows_face(face, s.copiable(slot).turned(t, face).face(t))
+    let printed = s.copiable(slot).turned(t, face).face(t);
+    let by_color = matches!(
+        terms.faces,
+        FacesPermitted::OfColor(_) | FacesPermitted::ThreeColors
+    );
+    if by_color && t.can(Capability::ReachesElsewhere) {
+        // An effect such as "spells are red in addition to their other colors" gives the spell
+        // colors that its face does not print.
+        let colors = s.spell_characteristics(t, slot, face).colors;
+        return terms.allows_face(face, &Face { colors, ..*printed });
+    }
+    terms.allows_face(face, printed)
 }

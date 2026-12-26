@@ -28,6 +28,7 @@ impl Ctx {
                     matches!(
                         trigger.event,
                         TriggerEvent::BecomesTargetOfSpell
+                            | TriggerEvent::BecomesTargetOfSpellOf(_)
                             | TriggerEvent::Casts
                             | TriggerEvent::CastsFrom(_)
                             | TriggerEvent::PlaysFrom { lands: false, .. }

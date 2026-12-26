@@ -296,8 +296,7 @@ impl<L: Layout> State<L> {
                     .max();
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
-            // An object off the battlefield has exiled no cards, since it is a new object there (see
-            // CR 400.7).
+            // Off the battlefield it is a new object, which has exiled no cards (see CR 400.7).
             Amount::Count(Objects::ExiledWithThis) => {
                 usize::try_from(self.exiled_with_count(t, self.object_ref(slot)))
                     .unwrap_or(usize::MAX)
@@ -338,8 +337,7 @@ impl<L: Layout> State<L> {
                     usize::try_from(self.player(you).life().to_i64()).unwrap_or(0)
                 })
             }
-            // "The life you've lost this turn": a card off the battlefield reads its owner's,
-            // and 0 with none.
+            // "The life you've lost this turn": a card off the battlefield reads its owner's, if any.
             Amount::Tally(players, tally, span) => you.map_or(0, |you| {
                 usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
             }),
@@ -377,6 +375,7 @@ impl<L: Layout> State<L> {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
@@ -460,8 +459,7 @@ impl<L: Layout> State<L> {
             .filter(move |&slot| you.is_some_and(|you| filter.matches(self, t, slot, you, words)))
     }
 
-    /// The counters of `kind` on the permanent in `slot`, those of each token of a stack
-    /// counted.
+    /// The counters of `kind` on the permanent in `slot`, counting those of each stacked token.
     pub fn counters_on_each(&self, slot: L::Slot, kind: vellum_card::CounterKind) -> usize {
         use crate::layout::Number as _;
         let counters = usize::try_from(self.counters_of(slot, kind).to_i64()).unwrap_or(0);

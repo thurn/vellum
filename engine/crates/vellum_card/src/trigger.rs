@@ -189,11 +189,9 @@ pub enum TriggerEvent {
     /// ([CR 505.1](https://yawgatog.com/resources/magic-rules/#R5051)): "There are two main
     /// phases in a turn." The first alone is [`TurnStep::PrecombatMain`]. No subject.
     MainPhase,
-    /// "Whenever [whose] create one or more [subject] tokens": once per event, however many
-    /// tokens it creates.
+    /// "Whenever [whose] create one or more [subject] tokens": once for all of one event's.
     CreatesTokens,
-    /// "Whenever [whose] create a [subject] token": once for each matching token created
-    /// (CR 603.2c).
+    /// "Whenever [whose] create a [subject] token": once for each such token (CR 603.2c).
     CreatesTokenEach,
     /// "Whenever [whose] cast [subject]", a spell.
     Casts,
@@ -294,6 +292,8 @@ pub enum TriggerEvent {
     BecomesTargetOfSpell,
     /// [`TriggerEvent::BecomesTargetOfSpell`] whose object is the permanent targeted ("it").
     BecomesTargetOfSpellPermanent,
+    /// [`TriggerEvent::BecomesTargetOfSpell`] of a spell the filter accepts: "an Aura spell".
+    BecomesTargetOfSpellOf(&'static Filter),
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

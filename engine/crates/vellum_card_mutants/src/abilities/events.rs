@@ -210,7 +210,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Any ability or spell, not only a backup ability.
         Event::BecomesTargetOfBackupAbility => Event::BecomesTargetOfSpellOrAbility,
         // A spell only, or a spell or an ability.
-        Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
+        Event::BecomesTargetOfSpellOrAbility
+        // Any spell, whatever its kind.
+        | Event::BecomesTargetOfSpellOf(_) => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell
         | Event::BecomesTargetOfSpellPermanent
         | Event::Mutates

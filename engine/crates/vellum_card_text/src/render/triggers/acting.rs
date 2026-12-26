@@ -224,6 +224,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility

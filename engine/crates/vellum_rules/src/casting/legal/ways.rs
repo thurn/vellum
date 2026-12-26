@@ -213,7 +213,7 @@ impl Ways {
 
     /// Whether a permission for some kinds of spell alone lets the card be cast face down as
     /// `down`, which is the spell the player would cast: it has no colors, so none for spells
-    /// with three colors allows it (see CR 708.4).
+    /// of one color or with three allows it (see CR 708.4).
     pub(super) fn allows_face_down<L: Layout>(
         self,
         s: &State<L>,

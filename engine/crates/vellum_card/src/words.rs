@@ -378,6 +378,12 @@ impl ColorWords {
         ColorWords(colors)
     }
 
+    /// Whether they are the word for one color. A text change gives each word one color, so they
+    /// then name one color on any object.
+    pub const fn is_one(self) -> bool {
+        self.0.0.is_power_of_two()
+    }
+
     /// The colors these words name on an object with `words`.
     #[inline]
     pub fn read(self, words: &Words) -> Colors {

@@ -94,3 +94,35 @@ fn any_opponent_may_tap_a_creature() {
         "{text}"
     );
 }
+
+/// "Any opponent may sacrifice a creature of their choice. If no one does, draw a card."
+#[test]
+fn no_opponent_sacrifices() {
+    const SOMEONE_DID: Condition = Condition::Compare(
+        Amount::ThoseOf(Players::EachOpponent),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    );
+    static TOLL: CardDef = one_face(
+        "Test Toll",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                for_each_player(
+                    Players::EachOpponent,
+                    &may(
+                        that_player(),
+                        &sacrifice_chosen(that_player(), creature(), 1),
+                    ),
+                ),
+                if_then(Condition::Not(&SOMEONE_DID), &draw(you(), 1)),
+            ]))])],
+    );
+    let text = render(&TOLL);
+    assert!(
+        text.contains(
+            "Any opponent may sacrifice a creature of their choice. If no one does, draw a card."
+        ),
+        "{text}"
+    );
+}

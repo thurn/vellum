@@ -446,6 +446,16 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        // How many objects there are, or each way of counting others.
+        Amount::AbilitiesAmong(listed, which) => {
+            let mut out = vec![("count, not abilities".to_owned(), Amount::Count(which))];
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::AbilitiesAmong(listed, leak(which)))),
+            );
+            out
+        }
         // Each Room counted once, against each of its unlocked doors.
         Amount::UnlockedDoors(which) => {
             let mut out = vec![("count, not doors".to_owned(), Amount::Count(which))];

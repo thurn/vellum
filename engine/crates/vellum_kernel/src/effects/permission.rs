@@ -4,7 +4,9 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, Face, FaceIx, PermitStatus, Subtype, Types, Words};
+use vellum_card::{
+    CastTerms, Colors, Face, FaceIx, ManaColor, PermitStatus, Subtype, Types, Words,
+};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -47,7 +49,6 @@ impl Instead {
 
 /// Which faces of its card a [`Permission`] lets its player cast. No permission says both that
 /// it is from an Adventure and which spells it is for, so one byte holds either.
-#[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FacesPermitted {
     #[default]
@@ -72,11 +73,20 @@ pub enum FacesPermitted {
     /// "You may cast a creature spell from among cards exiled with this artifact": a face that is a
     /// creature ([`CastTerms::spell`]), so a creature card's Adventure is not cast under it.
     Creatures,
+    /// "You may cast red spells from among them" ([`CastTerms::of_one_color`]): a face of this
+    /// color. The face is read and not the card, because only the spell must be of the
+    /// color (see [CR 601.3e]): "These alternative characteristics replace the object’s
+    /// characteristics for this determination." So one face of a modal double-faced card may be
+    /// allowed and the other not.
+    ///
+    /// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
+    OfColor(ManaColor),
 }
 
 impl FacesPermitted {
     /// The faces that a permission on `terms` allows. The definition check keeps the kind of
-    /// spell to these.
+    /// spell to these and [`FacesPermitted::OfColor`], whose words the rules read as they start
+    /// the permission.
     #[must_use]
     pub const fn of(terms: &CastTerms) -> FacesPermitted {
         if terms.of_instants_and_sorceries() {
@@ -89,6 +99,17 @@ impl FacesPermitted {
             FacesPermitted::AdventureOnly
         } else {
             FacesPermitted::Any
+        }
+    }
+
+    /// The faces of the one color in `color` ([`CastTerms::of_one_color`]).
+    #[must_use]
+    pub fn of_color(color: Colors) -> FacesPermitted {
+        let named = (ManaColor::ALL.into_iter().zip(Colors::EACH))
+            .find_map(|(one, each)| color.contains(each).then_some(one));
+        match named {
+            Some(one) => FacesPermitted::OfColor(one),
+            None => unreachable!("the definition check asks for the word of one color"),
         }
     }
 }
@@ -295,6 +316,9 @@ impl std::hash::Hash for Permission {
         if self.faces == FacesPermitted::Creatures {
             "creatures".hash(h);
         }
+        if let FacesPermitted::OfColor(color) = self.faces {
+            ("of color", color).hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -434,6 +458,7 @@ impl Permission {
             FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
             FacesPermitted::Creatures => face.types.contains(Types::CREATURE),
             FacesPermitted::ThreeColors => face.colors.0.count_ones() == 3,
+            FacesPermitted::OfColor(color) => face.colors.contains(Colors::EACH[color.index()]),
             // An Adventure is known by its subtype, which no other back face has.
             FacesPermitted::AdventureOnly => {
                 ix == FaceIx::BACK

@@ -4,6 +4,7 @@
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, TargetedTrigger};
 
 use super::entered::{self, entered_amount};
@@ -501,12 +502,18 @@ pub(super) fn fires<L: Layout>(
                 (TargetedTrigger::BecomesTarget, _) => Some(info(Some(object), controller, zero)),
                 (
                     TargetedTrigger::BecomesTargetOfSpell
-                    | TargetedTrigger::BecomesTargetOfSpellPermanent,
+                    | TargetedTrigger::BecomesTargetOfSpellPermanent
+                    | TargetedTrigger::BecomesTargetOfSpellOf(_),
                     None,
                 )
                 | (TargetedTrigger::BecomesTargetOfBackupAbility, Some(_)) => None,
                 (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
                     Some(info(Some(object), controller, zero))
+                }
+                (TargetedTrigger::BecomesTargetOfSpellOf(filter), Some(spell))
+                    if !filter.matches(s, t, spell.slot, you, &words()) =>
+                {
+                    None
                 }
                 (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
                 (TargetedTrigger::BecomesTargetOfBackupAbility, None)
