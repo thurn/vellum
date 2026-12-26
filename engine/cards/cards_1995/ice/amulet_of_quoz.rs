@@ -53,7 +53,6 @@ pub mod scenarios {
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 1),
-                ME.targets_player(THEM),
                 Resolve,
                 THEM.yes(),
                 THEM.has(Zone::Ante, Card::Plains, 1),
@@ -66,18 +65,16 @@ pub mod scenarios {
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 1),
-                ME.targets_player(THEM),
                 Resolve,
                 THEM.no(),
                 wins(ME),
             ]),
         UPKEEP
             .titled("A lost flip makes you lose")
-            .seed(1)
+            .seed(2)
             .library(P1, &[])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 1),
-                ME.targets_player(THEM),
                 Resolve,
                 wins(THEM),
             ]),
