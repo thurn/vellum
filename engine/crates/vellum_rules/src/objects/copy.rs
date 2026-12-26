@@ -117,16 +117,13 @@ pub(crate) fn instruction<L: Layout>(
         new_targets,
     };
     let mut made = Bitboard::EMPTY;
-    let divides = run
-        .game()
-        .table
-        .can(crate::table::Capability::DividesDamage);
+    let divides = table.can(Capability::DividesDamage);
     // The copies go on above the entries there now, whose places stay as they are.
     for place in 0..run.state().stack().len() {
         let original = run.state().stack()[place].clone();
         if place < 64 && abilities & (1 << place) != 0 {
             // "This ability can't be copied": it was a legal target all the same.
-            if !refuses_copies(run.game().table, &original) {
+            if !refuses_copies(table, &original) {
                 let modes = run.state().entry_modes(&original);
                 let shares = run.state().stack_shares(place);
                 copies.make_ability(run, &original, modes, &shares)?;
@@ -140,11 +137,11 @@ pub(crate) fn instruction<L: Layout>(
             continue;
         };
         // "This spell can't be copied", which is said of it on the stack alone.
-        if refuses_copies(run.game().table, &original) {
+        if refuses_copies(table, &original) {
             continue;
         }
         let what = run.state().copiable(slot);
-        let modes = if run.game().table.can(crate::table::Capability::ModalSpells) {
+        let modes = if table.can(Capability::ModalSpells) {
             run.state().spell_modes(slot)
         } else {
             ModePicks::default()
@@ -156,8 +153,22 @@ pub(crate) fn instruction<L: Layout>(
         };
         copies.make(run, &original, what, modes, &shares, &mut made)?;
     }
+    // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
+    // or ability and all decisions made for it". The resolving spell is still in the stack
+    // zone, but resolution holds its entry and damage division until its instructions finish.
+    let resolution = run.resolution();
+    if let Some(spell) = resolution.entry.spell()
+        && chosen.contains(spell.slot)
+        && !refuses_copies(table, &resolution.entry)
+    {
+        let original = resolution.entry.clone();
+        let shares = resolution.damage_shares.clone();
+        let what = run.state().copiable(spell.slot);
+        let modes = run.state().entry_modes(&original);
+        copies.make(run, &original, what, modes, &shares, &mut made)?;
+    }
     if let Some(row) = departed
-        && !refuses_copies(run.game().table, &row.entry)
+        && !refuses_copies(table, &row.entry)
     {
         if row.entry.spell().is_none() {
             copies.make_ability(run, &row.entry, row.modes, &row.damage_shares)?;

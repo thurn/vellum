@@ -8185,5 +8185,18 @@
     "card": "Domri, Chaos Bringer",
     "scenario": "generated 44: take the last of 4 cards looked at on the battlefield",
     "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "String of Disappearances",
+    "scenario": "The returned creature's controller pays to copy String of Disappearances and changes its target",
+    "failure": "(Choices of PlayerB) Count are not equal (found [Yes]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage asks once whether to pay to copy the spell. The exporter queues separate yes answers for payment and copying, so PlayerB has one unused yes."
+  },
+  {
+    "oracle": "forge",
+    "card": "String of Disappearances",
+    "scenario": "The returned creature's controller pays to copy String of Disappearances and changes its target",
+    "gap": "The harness skips the opponent's separate choice to copy and leaves the new target queued when the original caster is asked to pay. The AI answers that payment and the script never advances past the target."
   }
 ]

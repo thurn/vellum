@@ -15,6 +15,12 @@ was not found and fixed in the same session. Newest first.
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
   that an empty mana value is skipped and each later choice is mandatory.
+- A resolving spell that said “copy this spell” made no copy. The engine had
+  already taken the spell's entry off the stack to run its instructions.
+  The copy effect now also checks the entry held by the resolution. Two card
+  scenarios guard this path. Sevinne's Reclamation returns a second land
+  after flashback, and the opponent copies String of Disappearances to
+  return a different creature.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy

@@ -8,7 +8,7 @@
 //! Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile
 //! it.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -40,3 +40,34 @@ pub static CARD: CardDef = Printed::SevinnesReclamation
         parts: &[],
     }])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SPELL: &str = Card::SevinnesReclamation;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Sevinne's Reclamation cast with flashback copies itself to return a second land",
+    )
+    .battlefield(P0, &[Card::Plains; 5])
+    .graveyard(P0, &[SPELL, Card::Forest, Card::Island])
+    .actions(&[
+        Action::Cast {
+            player: P0,
+            card: SPELL,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
+        ME.targets(Card::Forest),
+        Resolve,
+        ME.yes(),
+        ME.targets(Card::Island),
+        ME.controls(Card::Forest, 1),
+        ME.has(Zone::Exile, SPELL, 1),
+        stack(1),
+        Resolve,
+        ME.controls(Card::Island, 1),
+        stack(0),
+    ])];
+}
