@@ -279,12 +279,12 @@ The sources use data that other tools already record.
   Each record becomes an `ignite_records` row, a `leases` row, `cpu` and
   `cpu_minutes` rows, and for a check family `checks` and `lane_runs` rows. The
   family of an `ignite run` record labels its command rather than a check, so it
-  adds CPU and no check or lane run. A
-  record's compile units (each compiler process, and whether the tree held the
-  unit's output before) are summed into an `ignite_build_units` row. The hub's
-  regressions (each failing check's repair ticket and the commits between which
-  it broke) become `ignite_regressions` rows, which `failures` uses to find the
-  failing tip run and the time behind.
+  adds CPU and no check or lane run. A record's compile units (each compiler
+  process, and whether the tree held the unit's output before) are summed into
+  an `ignite_build_units` row. The hub's regressions (each failing check's
+  repair ticket and the commits between which it broke) become
+  `ignite_regressions` rows, which `failures` uses to find the failing tip run
+  and the time behind.
 - **Cloud sessions' reported tokens**, the hub's `cloud_usage` rows, one per
   model request, which the hub deletes about a week after a session ends. They
   become `ignite_cloud_usage` rows, priced as the ledger prices them (cache
