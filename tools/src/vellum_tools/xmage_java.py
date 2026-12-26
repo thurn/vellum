@@ -318,29 +318,6 @@ def snapshot_ref(ref: Json, player: Callable[[object], str]) -> str:
     return f"snapshotObject({player(ref['player'])}, Zone.{zone}, {quoted}, {ref['index']})"
 
 
-def permanent_assertion(a: Json, player: Callable[[object], str]) -> str:
-    obj = snapshot_ref(cast(Json, a["object"]), player)
-    state = cast(Json, a["state"])
-    attachment = state["attached_to"]
-    enchanted_player = state.get("enchanted_player")
-    host = "null"
-    if attachment:
-        host = f"{snapshot_ref(cast(Json, attachment), player)}.getId()"
-    elif enchanted_player is not None:
-        host = f"{player(enchanted_player)}.getId()"
-    arrays = [
-        java_string("|".join(cast(list[str], state[field])))
-        for field in ("colors", "types", "subtypes", "keywords")
-    ]
-    all_creature_types = str(state["all_creature_types"]).lower()
-    pt = state["pt"]
-    power_toughness = ", ".join(map(str, cast(list[int], pt))) if pt else "null, null"
-    return (
-        f"assertPermanentState((mage.game.permanent.Permanent) {obj}, {', '.join(arrays)}, {all_creature_types}, "
-        f"{state['damage']}, {host}, {power_toughness})"
-    )
-
-
 def assertion_code(a: Json, player: Callable[[object], str], cards: Cards) -> str:
     """A Vellum assertion as the XMage assertion of the same fact, about the player `who`."""
     what = cast(str, a["assert"])
@@ -441,8 +418,6 @@ def assertion_code(a: Json, player: Callable[[object], str], cards: Cards) -> st
     if what == "PtIn":
         zone = xmage_zone(cast(str, a["zone"]))
         return f"assertPtIn({who}, Zone.{zone}, {name}, {a['power']}, {a['toughness']})"
-    if what == "PermanentState":
-        return permanent_assertion(a, player)
     if what == "ManaValue":
         ref = cast(Json, a["object"])
         if ref["zone"] != "Battlefield":

@@ -33,6 +33,7 @@ from . import oracle_pack, paths, xmage_java
 _FORGE_HARNESS_SRC: Path = paths.TOOLS / "oracles" / "VellumForgeHarness.java"
 
 XMAGE_RUNNER_SRC: Path = paths.TOOLS / "oracles" / "VellumXmageRunner.java"
+SNAPSHOT_MATCHER_SRC: Path = paths.TOOLS / "oracles" / "SnapshotMatcher.java"
 XMAGE_RUNNER_CLASS = f"{xmage_java.PACKAGE}.VellumXmageRunner"
 
 
@@ -85,6 +86,7 @@ JVM_FLAGS = (
 # Each engine's own pin-independent Java files: an edit to one changes only that engine's side hash.
 ENGINE_SIDES: dict[str, tuple[str, ...]] = {
     "xmage": (
+        "tools/oracles/SnapshotMatcher.java",
         "tools/oracles/VellumXmageRunner.java",
         "tools/src/vellum_tools/VellumScenarioTest.java",
     ),
@@ -499,6 +501,7 @@ def _xmage_base_stamp(xmage_stamp: str, java_home: Path) -> str:
             str(java_home),
             hashlib.sha256(xmage_java.BASE.read_bytes()).hexdigest(),
             hashlib.sha256(XMAGE_RUNNER_SRC.read_bytes()).hexdigest(),
+            hashlib.sha256(SNAPSHOT_MATCHER_SRC.read_bytes()).hexdigest(),
         )
     )
     return hashlib.sha256(payload.encode()).hexdigest()
@@ -507,7 +510,8 @@ def _xmage_base_stamp(xmage_stamp: str, java_home: Path) -> str:
 def compile_xmage_base(
     java_home: Path, classpath: str, xmage_stamp: str, out: Path, log: Path
 ) -> None:
-    """Compiles `VellumScenarioTest.java` and `VellumXmageRunner.java` into `out` when changed."""
+    """Compiles `VellumScenarioTest.java`, `VellumXmageRunner.java` and `SnapshotMatcher.java`
+    into `out` when changed."""
     out.mkdir(parents=True, exist_ok=True)
     stamp_file = out / ".stamp"
     base_cls = out / "org" / "mage" / "test" / "vellum" / "VellumScenarioTest.class"
@@ -539,6 +543,7 @@ def compile_xmage_base(
                 str(out),
                 str(xmage_java.BASE),
                 str(XMAGE_RUNNER_SRC),
+                str(SNAPSHOT_MATCHER_SRC),
             ],
         )
         cmd = [str(java_home / "bin" / "javac"), f"@{argfile}"]
