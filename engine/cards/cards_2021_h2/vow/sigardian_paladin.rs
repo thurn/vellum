@@ -29,21 +29,21 @@ pub static CARD: CardDef = Printed::SigardianPaladin
             )],
         }),
         Ability::activated(Cost::mana(mana("{1}{G}{W}")))
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-                with_counter(CounterKind::PlusOne),
-            ]),
-        ))
-        .effect(&modify(
-            target(),
-            &[Modification::AddKeywords(
-                Keywords::TRAMPLE.union(Keywords::LIFELINK),
-            )],
-            Duration::EndOfTurn,
-        )),
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    with_counter(CounterKind::PlusOne),
+                ]),
+            ))
+            .effect(&modify(
+                target(),
+                &[Modification::AddKeywords(
+                    Keywords::TRAMPLE.union(Keywords::LIFELINK),
+                )],
+                Duration::EndOfTurn,
+            )),
     ])
     .card();
 
