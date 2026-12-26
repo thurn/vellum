@@ -672,9 +672,7 @@ def run_count(
     # `cargo clean` when the last count was of another worktree: a rebuild of the whole
     # workspace on one job, on nearly every count. So the gate's sources are always sent.
     mounted = vm_host.NATIVE or (
-        name != GATE_NAME
-        and not system.WINDOWS
-        and vm_host.vm_sees(paths.ENGINE, VM)
+        name != GATE_NAME and not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM)
     )
     # Streamed runs sync into a single `$HOME/bench-source` with `rsync --checksum`, which
     # preserves unchanged mtimes and updates changed ones even across different host worktrees.

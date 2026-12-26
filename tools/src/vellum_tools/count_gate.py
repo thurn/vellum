@@ -378,8 +378,7 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         "failed=0",
         "advanced() {",
         "  counted=$((counted + 1))",
-        "  "
-        + progress(f"count: $counted of {len(TRACKED) + 2} benchmarks finished"),
+        "  " + progress(f"count: $counted of {len(TRACKED) + 2} benchmarks finished"),
         "}",
         "launch() {",
         '  local tag="$1"; shift',

@@ -330,19 +330,21 @@ The VM:
   tar archive and builds from its ext4 filesystem. Lima uses the same transfer
   when it cannot see the worktree, and the count gate always does, so that its
   shared build of any worktree reuses the last one's. The transfer keeps
-  unchanged source mtimes so Cargo can reuse artifacts. `vl bench-count` installs Valgrind, the Rust pinned
-  in `rust-toolchain.toml` and the `gungraun-runner` matching `Cargo.lock`.
+  unchanged source mtimes so Cargo can reuse artifacts. `vl bench-count`
+  installs Valgrind, the Rust pinned in `rust-toolchain.toml` and the
+  `gungraun-runner` matching `Cargo.lock`.
 - Each worktree builds into a target directory of its own in the VM, so it
   counts its own code: Cargo names the engine's artifacts the same in every
   worktree and trusts file times. A new one starts as a copy of the count gate's
   warm directory, rebuilding only the workspace; those of removed worktrees are
   deleted.
-- Runs take turns: a run waits on a lock in the VM ("VM queue: next in line") while another provisions, builds or counts. Waiting runs are
-  served in the order they arrived, and a low-priority run goes after every run
-  that someone waits for. The build stays under the lock because one compiler
-  process of the count gate's build takes about 3.5 GiB, so two builds at once
-  do not fit in the VM's 6 GiB. Each worktree keeps its own Gungraun results, so
-  "No change" compares with that worktree's previous run, not another's.
+- Runs take turns: a run waits on a lock in the VM ("VM queue: next in line")
+  while another provisions, builds or counts. Waiting runs are served in the
+  order they arrived, and a low-priority run goes after every run that someone
+  waits for. The build stays under the lock because one compiler process of the
+  count gate's build takes about 3.5 GiB, so two builds at once do not fit in
+  the VM's 6 GiB. Each worktree keeps its own Gungraun results, so "No change"
+  compares with that worktree's previous run, not another's.
 - The VM keeps what `just count-gate` counted for each commit, in
   `$HOME/bench-counts`, for 30 days. A second run on the same commit, with the
   same tools and the same calibration, prints the stored count without waiting

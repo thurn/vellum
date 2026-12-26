@@ -577,9 +577,7 @@ def test_a_commands_advances_reach_the_progress_file(
         "    print(line, file=sys.stderr)\n"
         "sys.exit(3)\n"
     )
-    done = progress.run(
-        [sys.executable, "-c", fake], cwd=None, stdout=subprocess.PIPE
-    )
+    done = progress.run([sys.executable, "-c", fake], cwd=None, stdout=subprocess.PIPE)
     assert (done.returncode, done.stdout) == (3, "counted\n")
     assert said.read_text().splitlines() == [
         "queued",
