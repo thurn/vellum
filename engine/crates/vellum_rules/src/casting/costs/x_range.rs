@@ -99,6 +99,7 @@ fn x_range_with_costs(
                 | CastingOption::Reduced { .. }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
+                | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }

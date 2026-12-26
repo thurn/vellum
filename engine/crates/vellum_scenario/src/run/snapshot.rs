@@ -92,6 +92,18 @@ pub(super) fn snapshot_from<L: Layout>(
 }
 
 impl<L: Layout> Runner<L> {
+    /// The player has both the mana in the ordinary pool and each restricted unit. A marker
+    /// that merely keeps mana past a step is already counted in the pool (see CR 106.6).
+    pub(super) fn unspent_by_color(&self, player: Seat) -> [u64; 6] {
+        let player = self.s.player(player);
+        let mut amounts = player.mana().amounts().map(UnsignedNumber::to_u64);
+        for unit in player.remembered_mana() {
+            let amount = &mut amounts[unit.color.index()];
+            *amount = amount.saturating_add(1);
+        }
+        amounts
+    }
+
     /// The Ring's level and Ring-bearer of `player`, in a game with a card that makes the Ring
     /// tempt (CR 701.54).
     fn ring(&self, player: Seat) -> Vec<Assertion> {
@@ -221,7 +233,9 @@ impl<L: Layout> Runner<L> {
             }
             out.push(Assertion::ManaPool {
                 player,
-                amounts: s.player(player).mana().amounts_u8(),
+                amounts: self
+                    .unspent_by_color(player)
+                    .map(|n| u8::try_from(n).unwrap_or(u8::MAX)),
             });
         }
         if !s.stack().is_empty() {

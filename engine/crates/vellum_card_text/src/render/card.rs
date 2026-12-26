@@ -443,7 +443,28 @@ fn append_closing_paragraphs(
     } else {
         face.casting
     };
+    let plain_graveyard = |option: &CastingOption| {
+        matches!(
+            option,
+            CastingOption::FromGraveyard {
+                only_if: None,
+                parts: [],
+                enters_with: None
+            }
+        )
+    };
+    let both = printed.iter().any(plain_graveyard)
+        && printed
+            .iter()
+            .any(|option| matches!(option, CastingOption::FromExile));
     for &option in printed {
+        if both && plain_graveyard(&option) {
+            lines.push("You may cast this card from your graveyard or from exile.".to_owned());
+            continue;
+        }
+        if both && matches!(option, CastingOption::FromExile) {
+            continue;
+        }
         if let Some(line) = casting_line(ctx, face.types, option, false) {
             lines.push(line);
         }

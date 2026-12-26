@@ -713,6 +713,8 @@ def cast_answers(
             "Retrace",
             # XMage casts it with the card's regular spell ability and adds the discard.
             "FromGraveyard",
+            # A printed permission to cast from exile adds no optional cost.
+            "FromExile",
             # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
             "Harmonize",
             # A cost that buys flash is a second spell ability in XMage

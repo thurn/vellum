@@ -368,6 +368,9 @@ pub enum CastingOption {
         parts: &'static [CostPart],
         enters_with: Option<CounterKind>,
     },
+    /// The owner may cast this face from face-up exile for its normal cost. This permission
+    /// adds no cost for the player to choose.
+    FromExile,
     /// "You may cast this card from your graveyard by paying [cost] and [parts] rather than paying
     /// its mana cost.": an alternative cost ([CR 118.9]) that no keyword names, paid only to cast
     /// the card from its caster's graveyard. The card is cast at its normal timing, and nothing
@@ -531,6 +534,7 @@ impl CastingOption {
             | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
+            | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
@@ -601,6 +605,7 @@ impl CastingOption {
             | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
+            | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
@@ -672,6 +677,7 @@ impl CastingOption {
             | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
+            | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
@@ -733,6 +739,7 @@ impl CastingOption {
             | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
+            | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }

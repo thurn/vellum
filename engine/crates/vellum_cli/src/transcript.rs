@@ -423,6 +423,7 @@ fn option_words(option: CastingOption) -> &'static str {
         },
         CastingOption::Bestow { .. } => " bestowed",
         CastingOption::Disturb(_) => " for disturb",
+        CastingOption::FromExile => " from exile",
         CastingOption::Retrace => " with retrace",
         CastingOption::FromGraveyard { .. } | CastingOption::FromGraveyardAlt { .. } => {
             " from the graveyard"

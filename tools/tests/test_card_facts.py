@@ -69,6 +69,14 @@ def test_a_loyalty_abilitys_text_is_its_loyalty_change_and_first_words() -> None
     assert Cards(described, {}).ability_text("Gadget", "Own", 0) is None
 
 
+def test_adding_mana_and_drawing_have_the_same_loyalty_cost() -> None:
+    oracle = "+1: Add {R}{R}{R}. Spend this mana only to cast spells.\n+1: Draw a card.\n-3: Scry two."
+    described: Json = {"Gadget": card(loyalty(0, 1), loyalty(1, 1), loyalty(2, -3))}
+    cards = Cards(described, {"Gadget": oracle})
+    assert cards.ability_text("Gadget", "Own", 0) == "+1: Add {R}{R}{R}"
+    assert cards.ability_text("Gadget", "Own", 1) == "+1: Draw a card."
+
+
 def test_an_activated_abilitys_text_is_its_cost_in_xmages_order() -> None:
     sacrifice = {"mana": "{1}", "parts": [TAP, SACRIFICE]}
     counter = {"action": "RemoveCounter", "counter": "Story", "of": "This"}
@@ -316,6 +324,17 @@ def test_casting_options_are_asked_by_their_kind_and_cost() -> None:
     assert cards.casting_bit("Gadget", "Overload") is None
     overload = {"bit": 0, "alternative": True, "keyword": "Overload", "cost": {}}
     assert gadget(casting=[overload]).casting_bit("Gadget", "Overload") == 0
+
+
+def test_zone_permissions_leave_the_following_cost_at_its_printed_bit() -> None:
+    cards = gadget(
+        casting=[
+            {"bit": 0, "alternative": False, "keyword": "FromGraveyard"},
+            {"bit": 1, "alternative": False, "keyword": "FromExile"},
+            {"bit": 2, "alternative": False, "keyword": "Kicker"},
+        ]
+    )
+    assert cast_answers(cards, "Gadget") == [("", None), ("", None), ("Yes", "No")]
 
 
 def test_what_resolving_a_card_does_picks_the_questions_xmage_asks() -> None:

@@ -234,6 +234,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromOwnGraveyardExiling(_)
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)

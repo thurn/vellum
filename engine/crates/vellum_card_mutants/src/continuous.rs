@@ -764,6 +764,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             enters_with,
             changed,
         } => graveyard::once(spells, enters_with, changed),
+        G::CastFromOwnGraveyardExiling(spells) => graveyard::own_exiling(spells),
         G::CastFromAnyGraveyard {
             spells,
             exiled_instead,

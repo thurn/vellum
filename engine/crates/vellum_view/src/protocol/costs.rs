@@ -260,6 +260,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
+                | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { parts: [], .. }
                 | CastingOption::Bargain

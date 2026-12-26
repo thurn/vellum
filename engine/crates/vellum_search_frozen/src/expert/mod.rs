@@ -1355,6 +1355,7 @@ impl Expert<'_> {
                 | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. }
+                | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::Bargain

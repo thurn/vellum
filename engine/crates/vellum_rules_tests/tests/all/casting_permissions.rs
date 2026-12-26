@@ -22,7 +22,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Decklist, Opt, PlayerSet, Profile};
 
 /// "You may cast spells from the top of your library. If you cast a spell this way, pay life
 /// equal to its mana value rather than pay its mana cost."
@@ -199,7 +199,26 @@ static X_ARTIFACT: CardDef = card(
     &[Face::EMPTY.cost(mana("{X}{1}")).types(Types::ARTIFACT)],
 );
 
+/// Only the front of this modal card grants permission from exile. Both faces cost {0}.
+static EXILED: CardDef = card_with_shape(
+    "Test Exiled Front",
+    Shape::Modal,
+    &[
+        Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::ARTIFACT)
+            .casting(&[CastingOption::FromExile])
+            .for_shape(Shape::Modal, FaceIx::FRONT),
+        Face::EMPTY
+            .named("Test Exiled Back")
+            .cost(mana("{0}"))
+            .types(Types::ARTIFACT)
+            .for_shape(Shape::Modal, FaceIx::BACK),
+    ],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &EXILED,
     &ARMORER,
     &X_ARTIFACT,
     &LAND,
@@ -217,7 +236,8 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (4, ARMORER.name),
     (4, X_ARTIFACT.name),
-    (30, "Test Land"),
+    (2, EXILED.name),
+    (28, "Test Land"),
     (2, "Test Life Rule"),
     (2, "Test Mana Rule"),
     (4, "Test Dear Creature"),
@@ -492,4 +512,19 @@ fn only_the_permitted_player_casts_the_permitted_card_free() {
     assert!(offered(&mut g, cast_with(exiled, Castings::FREE)));
     assert!(!offered(&mut g, cast_with(in_hand, Castings::FREE)));
     assert!(!offered(&mut g, cast_with(theirs, Castings::FREE)));
+}
+
+#[test]
+fn only_the_face_with_the_permission_can_be_cast_from_face_up_exile() {
+    let mut g = game();
+    let slot = g.give(g.me, EXILED.name, Zone::Exile);
+    let hidden = g.give(g.me, EXILED.name, Zone::Exile);
+    g.s.turn_face_down_in_exile(hidden, PlayerSet::NOBODY, false);
+    assert!(!g.offers_cast(hidden));
+    assert!(!offered(&mut g, cast_back(slot, Castings::NONE)));
+    assert!(!offered(&mut g, cast_with(slot, Castings::only(0))));
+    assert!(!offered(&mut g, cast_with(slot, Castings::FREE)));
+    g.pick(cast_with(slot, Castings::NONE));
+    g.pass_both();
+    assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
 }

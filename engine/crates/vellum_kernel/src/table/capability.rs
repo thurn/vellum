@@ -541,4 +541,7 @@ with_first_capabilities! {
     /// A card reads the colors of mana spent on any spell, not only its own, as Void Mirror
     /// does, so each cast records them.
     ColorsSpentOnAnySpell = 258,
+    /// A face lets its owner cast it from exile, so priority considers cards there even when
+    /// no other effect gives permission to cast them.
+    CastsSelfFromExile = 259,
 }

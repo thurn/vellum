@@ -646,6 +646,7 @@ impl RuleKind {
             // For the card's own costs, and one cast, which a resolved effect's entry counts.
             (
                 Governed::CastOnceFromGraveyard { spells, .. }
+                | Governed::CastFromOwnGraveyardExiling(spells)
                 | Governed::CastFromAnyGraveyard { spells, .. },
                 When::AsUsual,
             ) => {
@@ -724,6 +725,7 @@ impl RuleKind {
                 | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
+                | Governed::CastFromOwnGraveyardExiling(_)
                 | Governed::CastFromAnyGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)

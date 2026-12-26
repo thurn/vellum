@@ -134,7 +134,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Flashback => "flashback",
         OptionKind::Replicate => "replicate",
         OptionKind::ReducingSacrifice | OptionKind::OptionalSacrificeMany => "sacrifice",
-        OptionKind::ReducingExileFromHand => "exile",
+        OptionKind::ReducingExileFromHand | OptionKind::FromExile => "exile",
         OptionKind::ReducingTap => "tap",
         OptionKind::Madness => "madness",
         OptionKind::Foretell => "foretell",

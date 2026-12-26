@@ -65,6 +65,16 @@ impl Governed {
                 any_graveyard: false,
                 exiled_instead: false,
             })
+        } else if let Governed::CastFromOwnGraveyardExiling(spells) = *self {
+            Some(GraveyardCasts {
+                spells,
+                parts: &[],
+                enters_with: None,
+                changed: &[],
+                once: false,
+                any_graveyard: false,
+                exiled_instead: true,
+            })
         } else if let Governed::CastFromAnyGraveyard {
             spells,
             exiled_instead,

@@ -165,6 +165,11 @@ impl Place {
             .iter()
             .flat_map(|face| face.abilities)
             .any(|a| !a.zones().contains(Zone::Battlefield) && a.zones().contains(Zone::Exile))
+            || def
+                .faces
+                .iter()
+                .flat_map(|face| face.casting)
+                .any(|option| matches!(option, vellum_card::CastingOption::FromExile))
         {
             places.push(Place::Exile);
         }

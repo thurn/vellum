@@ -2318,8 +2318,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         ManaType[] colors = {ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED,
                 ManaType.GREEN, ManaType.COLORLESS};
         for (int i = 0; i < colors.length; i++) {
-            Assert.assertEquals(player.getName() + " mana pool: " + colors[i], amounts[i],
-                    player.getManaPool().get(colors[i]));
+            // The snapshot includes mana with spending restrictions, as a single-color assertion does.
+            assertManaPool(player, colors[i], amounts[i]);
         }
     }
 

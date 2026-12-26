@@ -176,6 +176,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromOwnGraveyardExiling(_)
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
@@ -677,6 +678,12 @@ impl RuleChange {
             (Governed::CastOnceFromGraveyard { spells: filter, .. }, _) => {
                 format!(
                     "able to cast one of {} from their graveyard",
+                    spells(filter)
+                )
+            }
+            (Governed::CastFromOwnGraveyardExiling(filter), _) => {
+                format!(
+                    "able to cast {} from your graveyard and exile them instead",
                     spells(filter)
                 )
             }

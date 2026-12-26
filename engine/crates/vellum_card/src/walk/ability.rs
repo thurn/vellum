@@ -545,7 +545,8 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
-            Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
+            Governed::CastFromOwnGraveyardExiling(spells)
+            | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
             Governed::MaximumHandSize(crate::HandSize::SevenMinus(amount)) => amount.walk(visit),
             Governed::TriggersAgain { sources, cause, .. } => {
                 if let Some(filter) = sources.filter() {
