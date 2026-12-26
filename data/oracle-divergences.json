@@ -7592,7 +7592,7 @@
       "both doors. The locked half has no mana cost, so it adds no color. ",
       "Forge matches Vellum."
     ],
-    "code": "Mage/src/main/java/mage/cards/RoomCard.java",
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java#RoomCard",
     "cr": [
       "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
       "long as this permanent doesn't have the 'right half unlocked' ",
@@ -7609,7 +7609,7 @@
       "doors. The locked half has no mana cost, so it adds no color. Forge ",
       "matches Vellum."
     ],
-    "code": "Mage/src/main/java/mage/cards/RoomCard.java",
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java#RoomCard",
     "cr": [
       "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
       "long as this permanent doesn't have the 'right half unlocked' ",
