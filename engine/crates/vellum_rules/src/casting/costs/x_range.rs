@@ -102,6 +102,7 @@ fn x_range_with_costs(
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

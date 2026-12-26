@@ -671,15 +671,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         if option.mana_from().is_some() || option.cost().snow() > 0 {
             found |= Capability::MarksMana.bit();
         }
-        if let CastingOption::Alternative {
-            condition: Some(condition),
-            ..
-        }
-        | CastingOption::FromGraveyard {
-            only_if: Some(condition),
-            ..
-        } = option
-        {
+        if let Some(condition) = option.stated_condition() {
             found |= facts_read_by_condition(condition);
         }
         // Spectacle's and surge's conditions read the life lost and the spells cast this turn,
@@ -716,6 +708,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
+                CastingOption::FromGraveyardAltExiled { .. } => {
+                    Capability::GraveyardCasts.bit() | Capability::ConditionalGraveyardCasts.bit()
+                }
                 CastingOption::FromGraveyard {
                     enters_with,
                     only_if,

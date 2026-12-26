@@ -201,7 +201,8 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::FromGraveyardAlt { cost, parts } => {
                     Msg::prompt_candidate_for(whole_cost(cost, parts))
                 }
-                CastingOption::AlternativeFrom { cost, .. } => {
+                CastingOption::AlternativeFrom { cost, .. }
+                | CastingOption::FromGraveyardAltExiled { cost, .. } => {
                     Msg::prompt_candidate_for(whole_cost(cost, &[]))
                 }
                 // "For sacrifice a Food": the cost as Oracle text writes it. A card that may be cast

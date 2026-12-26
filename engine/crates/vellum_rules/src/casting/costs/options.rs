@@ -268,6 +268,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath
                     if !GRAVEYARD =>
@@ -278,6 +279,9 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 CastingOption::FromGraveyard {
                     only_if: Some(condition),
                     ..
+                }
+                | CastingOption::FromGraveyardAltExiled {
+                    only_if: condition, ..
                 } if !meets_condition(condition) => return false,
                 CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
                     if !face.is_instant_or_sorcery() =>
@@ -293,6 +297,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Aftermath => {
                     from_graveyard = true;

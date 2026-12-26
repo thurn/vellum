@@ -379,6 +379,15 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// "As long as [condition], you may cast this card from your graveyard by paying [cost] rather
+    /// than paying its mana cost. If you cast this card this way and it would be put into your
+    /// graveyard, exile it instead.": [`CastingOption::FromGraveyardAlt`] that is there only
+    /// while `only_if` holds, read as the cast begins, and that exiles its spell instead of
+    /// letting it go to the graveyard. Returned to a hand it is not exiled. Glimpse the Cosmos.
+    FromGraveyardAltExiled {
+        only_if: &'static crate::Condition,
+        cost: ManaCost,
+    },
     /// "As an additional cost to cast this spell, you may sacrifice any number of [filter].
     /// This spell costs {less} less to cast for each permanent sacrificed this way." The
     /// permanents are chosen as the intention to pay is announced
@@ -534,6 +543,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Buyback(_)
@@ -604,6 +614,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
@@ -675,6 +686,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
@@ -736,6 +748,7 @@ impl CastingOption {
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
@@ -782,6 +795,7 @@ impl CastingOption {
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
         ) || self.cost_keyword().is_some_and(CostKeyword::alternative)
     }
 
@@ -790,8 +804,8 @@ impl CastingOption {
     /// CR 702.81a), aftermath (see CR 702.127a) or a keyed way whose zone is the graveyard,
     /// jump-start (see CR 702.133a) or mayhem (see CR 702.187b), harmonize (see CR 702.180a),
     /// or a way no keyword names ([`CastingOption::FromGraveyard`],
-    /// [`CastingOption::FromGraveyardAlt`]). Only a card in its caster's
-    /// graveyard may be cast for one, and only for one.
+    /// [`CastingOption::FromGraveyardAlt`], [`CastingOption::FromGraveyardAltExiled`]). Only a
+    /// card in its caster's graveyard may be cast for one, and only for one.
     pub const fn from_graveyard(self) -> bool {
         matches!(
             self,
@@ -802,6 +816,7 @@ impl CastingOption {
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Aftermath
         ) || matches!(self, CastingOption::Keyed { keyword, .. }
             | CastingOption::KeyedParts { keyword, .. }

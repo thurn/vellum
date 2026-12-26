@@ -65,6 +65,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
+                | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }

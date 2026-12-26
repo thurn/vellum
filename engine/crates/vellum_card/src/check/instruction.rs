@@ -377,8 +377,8 @@ impl Scope<'_> {
             }
             Effect::MayCast {
                 terms, free_below, ..
-            } => super::costs::offered_terms(terms, free_below.is_some()),
-            Effect::MayCastUpTo { terms, .. } => super::costs::offered_terms(terms, false),
+            } => self.offered(terms, free_below.is_some()),
+            Effect::MayCastUpTo { terms, .. } => super::costs::offered_up_to_terms(terms),
             Effect::PermitCast { terms, .. } => self.permitted(terms),
             Effect::PermitCastFreeFor { terms, .. } => self.permitted_free_for(terms),
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.

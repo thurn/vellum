@@ -6737,5 +6737,17 @@
     "card": "Vivien, Monsters' Advocate",
     "scenario": "generated 12: activate ability 2 on the battlefield with a land on top of the library",
     "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glimpse the Cosmos",
+    "scenario": "cast from the graveyard for one blue mana it is exiled as it resolves",
+    "gap": "Forge offers the graveyard cast as a permission with an alternative mana cost, which the harness reads as an unnamed alternative cost, and it takes such a spell only for a step that names \"Alternative\" or \"Cleave\", not \"FromGraveyard\". XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glimpse the Cosmos",
+    "scenario": "cast from the graveyard and countered it is exiled",
+    "gap": "Forge offers the graveyard cast as a permission with an alternative mana cost, which the harness reads as an unnamed alternative cost, and it takes such a spell only for a step that names \"Alternative\" or \"Cleave\", not \"FromGraveyard\". XMage plays the scenario."
   }
 ]

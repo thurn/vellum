@@ -345,7 +345,8 @@ with_first_capabilities! {
     /// so the beginning of every end step ends such effects.
     UntilNextEndStep = 186,
     /// A card prints a permission to cast it from a graveyard that holds only under a
-    /// condition ([`vellum_card::CastingOption::FromGraveyard`] with `only_if`), so the cards
+    /// condition ([`vellum_card::CastingOption::FromGraveyard`] with `only_if`, or
+    /// [`vellum_card::CastingOption::FromGraveyardAltExiled`]), so the cards
     /// in a graveyard are asked whether theirs holds.
     ConditionalGraveyardCasts = 187,
     /// The effect of a "one or more permanents enter" ability names those that entered

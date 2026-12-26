@@ -69,10 +69,8 @@ fn option_meets_condition<L: Layout>(
                     cost.from_graveyard()
                         && if let Some(keyword) = cost.cost_keyword() {
                             keyword.condition().is_none_or(holds)
-                        } else if let CastingOption::FromGraveyard { only_if, .. } = cost {
-                            only_if.is_none_or(holds)
                         } else {
-                            true
+                            cost.stated_condition().is_none_or(holds)
                         }
                 }) || face.abilities.iter().any(|a| {
                     a.self_cast_using()

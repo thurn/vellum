@@ -166,6 +166,23 @@ impl super::CastingOption {
 }
 
 impl CastingOption {
+    /// The condition the card states for the option, which must hold as the cast begins: an
+    /// alternative cost's, or that of a permission to cast the card from its owner's graveyard.
+    /// A keyword's own condition is [`crate::CostKeyword::condition`].
+    pub const fn stated_condition(&self) -> Option<&'static crate::Condition> {
+        if let CastingOption::Alternative { condition, .. }
+        | CastingOption::FromGraveyard {
+            only_if: condition, ..
+        } = *self
+        {
+            condition
+        } else if let CastingOption::FromGraveyardAltExiled { only_if, .. } = *self {
+            Some(only_if)
+        } else {
+            None
+        }
+    }
+
     /// Its mana cost: all of it, or the mana part of an evoke or alternative cost.
     pub fn cost(self) -> ManaCost {
         match self {
@@ -191,6 +208,7 @@ impl CastingOption {
             | CastingOption::Bestow { cost, .. }
             | CastingOption::Disturb(cost)
             | CastingOption::FromGraveyardAlt { cost, .. }
+            | CastingOption::FromGraveyardAltExiled { cost, .. }
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
             | CastingOption::Additional { cost, .. }
@@ -285,6 +303,7 @@ impl CastingOption {
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Aftermath => &[],
         }
     }

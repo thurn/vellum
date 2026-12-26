@@ -106,9 +106,9 @@ impl CastingOption {
             CastingOption::Evidence(_) => OptionKind::Evidence,
             CastingOption::Additional { .. } => OptionKind::Additional,
             CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
-            CastingOption::FromGraveyard { .. } | CastingOption::FromGraveyardAlt { .. } => {
-                OptionKind::FromGraveyard
-            }
+            CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. } => OptionKind::FromGraveyard,
             CastingOption::ReducingSacrifice { .. } => OptionKind::ReducingSacrifice,
             CastingOption::OptionalSacrificeMany { .. } => OptionKind::OptionalSacrificeMany,
             CastingOption::ReducingExileFromHand { .. } => OptionKind::ReducingExileFromHand,

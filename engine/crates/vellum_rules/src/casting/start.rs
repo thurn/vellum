@@ -9,7 +9,7 @@
 //! Implements: CR 608.2g
 
 use vellum_card::{
-    Amount, CastFace, CastSubstitute, CastTerms, Filter, Objects, OptionKind, PermitStatus, Players,
+    Amount, CastFace, CastSubstitute, CastTerms, Objects, OptionKind, PermitStatus, Players,
 };
 use vellum_kernel::reference::Spell;
 
@@ -673,11 +673,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     let below = free_below
         .map(|amount| run.scene().value(amount))
         .transpose()?;
-    // "That shares a card type with it" is asked of the objects as they are, or last were, as the
-    // offer is made.
-    let shared = (terms.spell)
-        .and_then(Filter::shares_card_type_with)
-        .map_or(0, |objects| run.scene().types_among(objects).0.into());
+    let shared = (terms.spell).map_or(Ok(0), |kind| kind::compared_with(run, kind))?;
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };

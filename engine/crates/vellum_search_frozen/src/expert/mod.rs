@@ -1368,6 +1368,7 @@ impl Expert<'_> {
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }
                 | CastingOption::FromGraveyardAlt { cost: c, .. }
+                | CastingOption::FromGraveyardAltExiled { cost: c, .. }
                 | CastingOption::Rewritten { cost: c, .. }
                 | CastingOption::Evoke { cost: c, .. }
                 | CastingOption::Dash(c)

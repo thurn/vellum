@@ -143,9 +143,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Bestow { .. } => CastingName::Bestow,
             CastingOption::Disturb(_) => CastingName::Disturb,
             CastingOption::Retrace => CastingName::Retrace,
-            CastingOption::FromGraveyard { .. } | CastingOption::FromGraveyardAlt { .. } => {
-                CastingName::FromGraveyard
-            }
+            CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. } => CastingName::FromGraveyard,
             CastingOption::Bargain => CastingName::Bargain,
             CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => CastingName::Casualty,
             CastingOption::Buyback(_) => CastingName::Buyback,

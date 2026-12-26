@@ -353,11 +353,20 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || max_casts.is_some()
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
-        || matches!(spell, Some(kind) if !of_a_face(kind))
+        || matches!(spell, Some(kind) if !of_a_face(kind) || kind.stat_values() > 1)
     {
         return Err(Malformed::OfferTerms);
     }
     Ok(())
+}
+
+/// [`offered_terms`] for [`crate::Effect::MayCastUpTo`], whose reader evaluates no amount for the
+/// kind of spell.
+pub(super) const fn offered_up_to_terms(terms: &CastTerms) -> Checked {
+    if matches!(terms.spell, Some(kind) if kind.reads_amount().is_some()) {
+        return Err(Malformed::OfferTerms);
+    }
+    offered_terms(terms, false)
 }
 
 /// Whether `kind` reads only what a face says of the spell it would be, so that it can be read
@@ -378,7 +387,13 @@ const fn of_a_face(kind: &Filter) -> bool {
         | Filter::ColorCount(_)
         // Its reader passes the card types of the objects the resolution names.
         | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_) => true,
+        | Filter::SharesCreatureTypeWithObjects(_)
+        // Its reader evaluates the amount as the offer is made.
+        | Filter::Stat {
+            stat: crate::Stat::ManaValue,
+            cmp: crate::Comparison::Equal,
+            value: crate::StatValue::Amount(_),
+        } => true,
         Filter::Not(inner) => of_a_face(inner),
         Filter::All(kinds) | Filter::AnyOf(kinds) => {
             let mut i = 0;

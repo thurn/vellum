@@ -225,6 +225,16 @@ pub(super) fn casting_line(
             );
             (false, line)
         }
+        CastingOption::FromGraveyardAltExiled { only_if, cost } => {
+            let condition = ctx.condition(*only_if);
+            let line = format!(
+                "As long as {condition}, you may cast this card from your graveyard by paying {} \
+                 rather than paying its mana cost. If you cast this card this way and it would be \
+                 put into your graveyard, exile it instead.",
+                mana_text(cost)
+            );
+            (false, line)
+        }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         CastingOption::CasualtyX { except } => (true, ctx.casualty_x_line(except)),

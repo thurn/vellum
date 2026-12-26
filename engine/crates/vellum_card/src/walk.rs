@@ -56,15 +56,7 @@ impl CardDef {
                 condition.walk(visit);
             }
             for option in face.casting {
-                if let crate::CastingOption::Alternative {
-                    condition: Some(condition),
-                    ..
-                }
-                | crate::CastingOption::FromGraveyard {
-                    only_if: Some(condition),
-                    ..
-                } = option
-                {
+                if let Some(condition) = option.stated_condition() {
                     condition.walk(visit);
                 }
             }

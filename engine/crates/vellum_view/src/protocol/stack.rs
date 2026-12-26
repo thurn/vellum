@@ -99,6 +99,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }

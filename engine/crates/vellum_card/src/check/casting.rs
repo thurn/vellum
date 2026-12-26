@@ -2,7 +2,8 @@
 
 use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{
-    Ability, Amount, CastFace, CastingOption, Comparison, Condition, Cost, CostPart, Effect, Face,
+    Ability, Amount, CastFace, CastTerms, CastingOption, Comparison, Condition, Cost, CostPart,
+    Effect, Face,
 };
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
@@ -46,14 +47,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     }
     let mut option = 0;
     while option < face.casting.len() {
-        if let CastingOption::Alternative {
-            condition: Some(condition),
-            ..
-        }
-        | CastingOption::FromGraveyard {
-            only_if: Some(condition),
-            ..
-        } = face.casting[option]
+        if let Some(condition) = face.casting[option].stated_condition()
             && let Err(malformed) = scope.condition(condition)
         {
             return Err(malformed);
@@ -67,6 +61,27 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         option += 1;
     }
     Ok(())
+}
+
+impl Scope<'_> {
+    /// Checks the terms of a cast offered as this ability resolves
+    /// ([`super::costs::offered_terms`]), and the amount that the mana value of the spell is
+    /// compared with, "a permanent spell with mana value equal to [amount]". The offer passes one
+    /// number to the kind of spell, so it cannot also ask for a shared card type.
+    pub(super) const fn offered(self, terms: &CastTerms, limited: bool) -> Checked {
+        if let Err(malformed) = super::costs::offered_terms(terms, limited) {
+            return Err(malformed);
+        }
+        if let Some(kind) = terms.spell
+            && let Some(amount) = kind.reads_amount()
+        {
+            if kind.compares_names() {
+                return Err(Malformed::OfferTerms);
+            }
+            return self.amount(amount);
+        }
+        Ok(())
+    }
 }
 
 /// Whether `condition` says only that X is at most a number, of a face whose mana cost has an X.

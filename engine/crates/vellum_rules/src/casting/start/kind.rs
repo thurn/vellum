@@ -3,17 +3,31 @@
 //!
 //! Implements: none. The start module declares the rules of offers to cast (CR 608.2g).
 
-use vellum_card::{Filter, Words};
+use vellum_card::{Comparison, Filter, Stat, StatValue, Words};
 
 use crate::card::{Face, Types};
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// Keeps the options of `options` that cast a spell of `kind`, and passing. `x` is the card types
-/// that a kind which "shares a card type with it" reads ([`Filter::SharesCardTypeWith`]). As
+/// What `kind` compares a spell with, read as the offer is made and passed to [`retain_kind`]: the
+/// card types of the objects a spell that "shares a card type with it" shares one with, as they
+/// are or last were, or the number that a "mana value equal to" names. No mana value equals a
+/// number below 0, which becomes a number no spell has.
+pub(super) fn compared_with<L: Layout>(run: &Run<'_, '_, L>, kind: &Filter) -> Result<u64, Full> {
+    if let Some(amount) = kind.reads_amount() {
+        return Ok(u64::try_from(run.scene().value(*amount)?).unwrap_or(u64::MAX));
+    }
+    Ok((kind.shares_card_type_with())
+        .map_or(0, |objects| run.scene().types_among(objects).0.into()))
+}
+
+/// Keeps the options of `options` that cast a spell of `kind`, and passing. `x` is what the kind
+/// compares the spell with ([`compared_with`]). As
 /// [CR 601.3e](https://yawgatog.com/resources/magic-rules/#R6013e) says, "If a rule or effect
 /// states that only an alternative set of characteristics or a subset of characteristics are
 /// considered to determine if a card or copy of a card is legal to cast, those alternative
@@ -68,6 +82,13 @@ fn is_kind<L: Layout>(
                 || face.types.intersects(Types::CREATURE.union(Types::KINDRED))
                     && s.has_subtype(t, slot, word.read(&Words::NONE))
         }
+        // "Mana value equal to 1 plus ...", of the spell the face would be. X is 0 in a spell cast
+        // without paying its mana cost (see CR 107.3b), and in one not yet cast.
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::Equal,
+            value: StatValue::Amount(_),
+        } => face.cost.mana_value_with_x(0) == x,
         _ => accepts(kind, face, x),
     }
 }

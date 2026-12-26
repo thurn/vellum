@@ -3,9 +3,9 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostKeyword, CostPart,
-    CostedAbilities, EquipRule, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue,
-    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
+    EquipRule, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject, Tally,
+    Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod tallies;
@@ -548,19 +548,8 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             condition.walk(&mut tally_reader(&mut reads, &mut seen));
         }
         for option in face.casting {
-            let condition = if let CastingOption::Alternative {
-                condition: Some(condition),
-                ..
-            }
-            | CastingOption::FromGraveyard {
-                only_if: Some(condition),
-                ..
-            } = option
-            {
-                Some(*condition)
-            } else {
-                option.cost_keyword().and_then(CostKeyword::condition)
-            };
+            let condition = (option.stated_condition())
+                .or_else(|| option.cost_keyword().and_then(CostKeyword::condition));
             if let Some(condition) = condition {
                 let mut seen = false;
                 condition.walk(&mut tally_reader(&mut reads, &mut seen));

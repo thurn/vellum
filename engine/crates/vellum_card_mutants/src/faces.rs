@@ -164,21 +164,17 @@ fn permission_conditions(
     valid: &dyn Fn(Face) -> bool,
     out: &mut Vec<(String, Kind, String, Face)>,
 ) {
-    let CastingOption::FromGraveyard {
-        only_if: Some(condition),
-        parts,
-        enters_with,
-    } = face.casting[index]
-    else {
+    let option = face.casting[index];
+    let (true, Some(condition)) = (option.from_graveyard(), option.stated_condition()) else {
         return;
     };
     let build = |c| {
         let mut casting = face.casting.to_vec();
-        casting[index] = CastingOption::FromGraveyard {
-            only_if: Some(leak(c)),
-            parts,
-            enters_with,
-        };
+        match &mut casting[index] {
+            CastingOption::FromGraveyard { only_if, .. } => *only_if = Some(leak(c)),
+            CastingOption::FromGraveyardAltExiled { only_if, .. } => *only_if = leak(c),
+            _ => {}
+        }
         Face {
             casting: leak_slice(casting),
             ..with(face, face.abilities, face.grants)
@@ -436,15 +432,7 @@ pub(super) fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
         condition.walk(visit);
     }
     for option in face.casting {
-        if let vellum_card::CastingOption::Alternative {
-            condition: Some(condition),
-            ..
-        }
-        | vellum_card::CastingOption::FromGraveyard {
-            only_if: Some(condition),
-            ..
-        } = option
-        {
+        if let Some(condition) = option.stated_condition() {
             condition.walk(visit);
         }
     }
