@@ -51,6 +51,13 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # Discarding your hand discards every card in it.
+    (r"\bdiscard all the cards in your hand\b", "discard your hand"),
+    # One life per card in hand is life equal to the size of that hand.
+    (
+        r"\bgain 1 life for each card in your hand\b",
+        "gain life equal to the number of cards in your hand",
+    ),
     # A count over two zones is rendered as two counts added: the cards in exile and the
     # cards in the graveyard are disjoint, so the sum is the total the card names.
     (

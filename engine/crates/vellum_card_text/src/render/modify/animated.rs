@@ -3,11 +3,11 @@
 
 use super::super::Ctx;
 use super::super::words::{color_words, keywords, list, types, with_article};
-use crate::Subtype;
 use crate::characteristics::Types;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Effect, Objects};
 use crate::filter::Filter;
+use crate::{Subtype, TargetKind};
 
 impl Ctx {
     /// "Becomes a 3/2 Human Faerie Rogue": the creature type that replaces the old ones
@@ -276,7 +276,8 @@ impl Ctx {
         let Some(&spec) = self.targets.get(spec.index()) else {
             return false;
         };
-        self.target_phrase(spec).starts_with("target land")
+        spec.kind == TargetKind::Permanent && requires_land(spec.filter)
+            || self.target_phrase(spec).starts_with("target land")
     }
 
     /// Whether an ability of the face has its controller choose a Cave, the land that is then
@@ -296,5 +297,15 @@ impl Ctx {
             .filter_map(crate::Ability::modes)
             .flat_map(|modal| modal.modes)
             .any(|mode| mode.effect.any(&cave))
+    }
+}
+
+/// Whether this filter requires every object it matches to be a land.
+fn requires_land(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => types == Types::LAND,
+        Filter::All(parts) => parts.iter().copied().any(requires_land),
+        Filter::AnyOf(parts) => !parts.is_empty() && parts.iter().copied().all(requires_land),
+        _ => false,
     }
 }

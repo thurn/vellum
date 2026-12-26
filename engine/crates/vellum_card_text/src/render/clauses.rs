@@ -107,6 +107,23 @@ impl Ctx {
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
         let state_you = state_you || another_declined(condition, previous);
+        // An X threshold adds a second batch of tokens to the first.
+        let additional_tokens = otherwise.is_none()
+            && matches!(condition, Condition::Compare(crate::Amount::X, ..))
+            && matches!(
+                previous,
+                Some(Effect::CreateTokens {
+                    count: crate::Amount::X,
+                    ..
+                })
+            )
+            && matches!(
+                then,
+                Effect::CreateTokens {
+                    count: crate::Amount::X,
+                    ..
+                }
+            );
         // After another player's guess, "Otherwise, you draw a card".
         let state_you = state_you
             || matches!(
@@ -175,7 +192,8 @@ impl Ctx {
             payment.push_str(&condition);
         } else {
             let then = if say_then { "then " } else { "" };
-            prefix(&mut clauses, &format!("{then}if {condition}, "));
+            let also = if additional_tokens { "also " } else { "" };
+            prefix(&mut clauses, &format!("{then}if {condition}, {also}"));
         }
         if let Some(otherwise) = otherwise {
             self.state_you = state_you;
@@ -191,9 +209,12 @@ impl Ctx {
     /// text puts them in one sentence.
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
-        // "Proliferate twice": the instruction, given twice.
         if let [Effect::Proliferate, Effect::Proliferate] = effects {
-            return vec!["proliferate twice".to_owned()];
+            let instruction = match self.next_join() {
+                Some(Join::Then) => "proliferate, then proliferate again",
+                _ => "proliferate twice",
+            };
+            return vec![instruction.to_owned()];
         }
         if let Some(clauses) = self
             .whole_shape(effects)
@@ -232,6 +253,7 @@ impl Ctx {
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
             .or_else(|| self.any_number_returned_attached(effects))
+            .or_else(|| self.copy_then_return_spell(effects))
             .or_else(|| self.copy_one_of_the_targets(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))

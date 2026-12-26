@@ -9,6 +9,33 @@ use crate::ids::Zone;
 use crate::trigger::{Subject, Trigger};
 
 impl Ctx {
+    /// "Copy target spell, then return it to its owner's hand. You may choose new targets for
+    /// the copy." The permission belongs to the copy even though the sentence names it last.
+    pub(super) fn copy_then_return_spell(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::CopySpell {
+                spells: spell @ Objects::Target(_),
+                count: Amount::Fixed(1),
+                except: None,
+                new_targets: true,
+                controller: Players::You,
+            },
+            Effect::ReturnToHand(returned),
+        ] = effects
+        else {
+            return None;
+        };
+        if spell != returned {
+            return None;
+        }
+        let copy = self.acts(("copy", "copies"), spell, "");
+        let [returned]: [String; 1] = self.return_to_hand(spell).try_into().ok()?;
+        Some(vec![
+            format!("{copy}, then {returned}"),
+            "you may choose new targets for the copy".to_owned(),
+        ])
+    }
+
     /// "Whenever you cast an instant or sorcery spell, if it targets one or more other permanents you
     /// control": a cast trigger whose spells target any number of permanents beside this one. `None`
     /// for any other.

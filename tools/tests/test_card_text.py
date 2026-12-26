@@ -105,6 +105,14 @@ def compared(oracle: str, rendered: str) -> Diff:
         ),
         ("They lose 3 life.", "That player loses 3 life."),
         (
+            "Discard all the cards in your hand, then draw that many cards plus one.",
+            "Discard your hand, then draw that many cards plus one.",
+        ),
+        (
+            "You gain life equal to the number of cards in your hand.",
+            "You gain 1 life for each card in your hand.",
+        ),
+        (
             "Citizens you control get an additional +1/+1 until end of turn.",
             "Citizens you control get +1/+1 until end of turn.",
         ),
@@ -145,6 +153,10 @@ def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
     ("oracle", "rendered"),
     [
         ("Draw a card. You gain 2 life.", "Draw a card."),
+        (
+            "You gain life equal to the number of cards in your hand.",
+            "You gain 2 life for each card in your hand.",
+        ),
         ("You may draw a card.", "Draw a card."),
         (
             "You may pay {1}. If you do, draw a card.",

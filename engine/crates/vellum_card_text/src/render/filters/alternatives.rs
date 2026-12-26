@@ -136,10 +136,24 @@ impl Ctx {
         if self.add_differing_subtypes(noun, filters, kind) {
             return true;
         }
-        let whose = |f: &Filter| matches!(f, Filter::Whose(_) | Filter::Not(Filter::Whose(_)));
-        if let Some(shared) = parts(first).into_iter().find(|p| whose(p) && in_all(p)) {
-            let rest: Vec<Vec<Filter>> = (filters.iter())
-                .map(|&f| parts(f).into_iter().filter(|&p| p != shared).collect())
+        let qualifiers: Vec<_> = parts(first)
+            .into_iter()
+            .filter(|part| {
+                matches!(
+                    part,
+                    Filter::Whose(_) | Filter::Not(Filter::Whose(_)) | Filter::Supertypes(_)
+                ) && in_all(part)
+            })
+            .collect();
+        if !qualifiers.is_empty() {
+            let rest: Vec<Vec<Filter>> = filters
+                .iter()
+                .map(|&f| {
+                    parts(f)
+                        .into_iter()
+                        .filter(|p| !qualifiers.contains(p))
+                        .collect()
+                })
                 .collect();
             if !rest
                 .iter()
@@ -162,7 +176,9 @@ impl Ctx {
             }
             noun.kind_or_adjective(kinds);
             noun.one_article = true;
-            self.add(noun, shared, kind);
+            for qualifier in qualifiers {
+                self.add(noun, qualifier, kind);
+            }
             return true;
         }
         let shared = parts(first)

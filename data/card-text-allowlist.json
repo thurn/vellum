@@ -3387,14 +3387,6 @@
       "owner"
     ]
   },
-  "Union of the Third Path": {
-    "reason": "wording",
-    "note": "Gaining 1 life for each card in your hand is the same amount as gaining life equal to the number of cards in your hand.",
-    "missing": [],
-    "extra": [
-      "1"
-    ]
-  },
   "See Double": {
     "reason": "wording",
     "note": "The renderer adds \"as you cast this spell\", when modes are always chosen.",

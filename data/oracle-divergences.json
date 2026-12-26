@@ -8479,5 +8479,38 @@
       "itself a spell, even though it has no spell card associated with it. A ",
       "copy of an ability is itself an ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mobilized District",
+    "scenario": [
+      "generated 51: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Mobilized District says it is still a land, so its animation retains ",
+      "Coward and adds Citizen. XMage defaults to clearing creature subtypes ",
+      "when the retained card type is land, so the Citizen subtype replaces ",
+      "Coward."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]
