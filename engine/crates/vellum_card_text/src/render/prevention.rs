@@ -532,7 +532,7 @@ impl Ctx {
         })
     }
 
-    /// "This creature" or "enchanted creature", of a prevention about one object.
+    /// "This creature", "enchanted creature" or "equipped creature", of damage to or by one.
     fn one_damaged(&mut self, one: Objects) -> String {
         if one == Objects::This {
             self.this_word()
@@ -636,9 +636,12 @@ impl Ctx {
         if (matching.to.is_none() || matching.players_and_kind().is_some())
             && duration == Duration::EndOfTurn
         {
-            return clause
-                .replacen(", it deals", " this turn, it deals", 1)
-                .replacen(" to that permanent or player instead", " instead", 1);
+            let clause = clause.replacen(", it deals", " this turn, it deals", 1);
+            // "That much damage plus 2 to that permanent or player instead" names them again.
+            if matches!(rewrite, Rewrite::Plus(_)) {
+                return clause;
+            }
+            return clause.replacen(" to that permanent or player instead", " instead", 1);
         }
         let prefix = self.duration_prefix(duration);
         format!("{prefix}{clause}")
@@ -810,8 +813,8 @@ impl Ctx {
                 }
                 self.noun(filter, Kind::Permanent)
                     .indefinite(Kind::Permanent)
-            } else if objects == Objects::This {
-                self.this_word()
+            } else if matches!(objects, Objects::This | Objects::AttachedTo) {
+                self.one_damaged(objects)
             } else if let Objects::Other(&Objects::All { filter, .. }) = objects {
                 // "Other creatures you control", all of them.
                 format!(

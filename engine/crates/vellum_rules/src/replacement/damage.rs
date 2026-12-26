@@ -214,7 +214,8 @@ enum Change {
     PreventEach(u8),
     /// Multiplies it by N.
     Multiply(u8),
-    /// Adds N to it: "it deals that much damage plus N instead".
+    /// Adds N to it, or to what each token of a stack deals of it: "it deals that much damage plus
+    /// N instead".
     Plus(u32),
     /// Raises it to N, which it was below as the effects that apply were found: "that source
     /// deals damage equal to [this]'s power instead".
@@ -352,8 +353,11 @@ fn replaced<L: Layout>(
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
             Change::Plus(n) => {
-                let n = <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))
-                    .ok_or_else(Full::here)?;
+                // Each token of a stack that still deals damage deals N more.
+                let dealing = counters.sources().min(p.amount.to_u64());
+                let n = u64::from(n).checked_mul(dealing).ok_or_else(Full::here)?;
+                let n =
+                    <L::Count as vellum_kernel::Number>::try_from_u64(n).ok_or_else(Full::here)?;
                 vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
             }
             Change::AtLeast(n) => <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))

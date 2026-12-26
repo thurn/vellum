@@ -294,6 +294,7 @@ static TABLE: CardTable = CardTable::new(&[
     &PRISON,
     &RAID_CHECKER,
     &sources::SOURCE_COUNTER,
+    &sources::TORCH,
     &MILLER,
     &one_counter::HALO,
     &gains::BONUS,
@@ -311,6 +312,7 @@ const DECK: &Decklist = &[
     (4, "Mill Field"),
     (4, "Single Halo"),
     (4, "Source Counter"),
+    (4, "Test Torch"),
     (4, "Gain Bonus"),
 ];
 

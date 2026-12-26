@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
+  damage instead of 15 while any prevention shield waited in the game. A shield
+  makes combat replace the damage of a whole token stack as one amount, and the
+  addition was made once for it and not for each token. Guard: the rules test
+  `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
+
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but
