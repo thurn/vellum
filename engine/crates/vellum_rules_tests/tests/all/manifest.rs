@@ -3,9 +3,12 @@
 //! turned face up for their mana cost if they are creature cards. Tested through decisions
 //! with test-only cards.
 
-use vellum_card::effect::build::{destroy, target};
+use vellum_card::effect::build::{
+    cards_in, destroy, may_choose_hidden, sequence, target, those, you,
+};
 use vellum_card::{
-    Ability, CardDef, Effect, Face, Filter, ManaCost, Players, TargetKind, TargetSpec, Types,
+    Ability, CardDef, Effect, Face, Filter, ManaCost, Place, Players, Prompt, Purpose, TargetKind,
+    TargetSpec, Types,
 };
 
 use super::LAND;
@@ -37,6 +40,27 @@ static CLOAK_ONE: CardDef = vellum_card::definition::card(
     &[Face {
         types: Types::SORCERY,
         abilities: &[Ability::spell().effect(&CLOAK_ONE_EFFECT)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A free sorcery: "Put any number of cards from your hand onto the battlefield face down. They're
+/// 5/5 artifact creatures."
+static PUT_DOWN: CardDef = vellum_card::definition::card(
+    "Test Put Down",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            may_choose_hidden(
+                you(),
+                cards_in(vellum_card::Zone::Hand, &you(), Filter::Any),
+                Prompt::new(Purpose::Look)
+                    .any_number()
+                    .places(Place::Battlefield, Place::None),
+            ),
+            Effect::put_face_down_as_artifacts(those()),
+        ]))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -106,6 +130,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &MANIFEST_TWO,
     &CLOAK_ONE,
+    &PUT_DOWN,
     &BEAR,
     &TRICK,
     &KILL,
@@ -119,6 +144,7 @@ fn game() -> Game {
             (10, LAND.name),
             (1, MANIFEST_TWO.name),
             (1, CLOAK_ONE.name),
+            (1, PUT_DOWN.name),
             (3, BEAR.name),
             (2, TRICK.name),
             (2, KILL.name),
@@ -267,4 +293,50 @@ fn a_manifested_double_faced_card_turns_up_front_face_up() {
     g.pick(Opt::TurnFaceUp(werewolf));
     assert_eq!(g.s.object(werewolf).face(), FaceIx::FRONT, "CR 712.12a");
     assert_eq!(g.s.power(&g.t, werewolf), 1);
+}
+
+/// The cards enter at the same time as 5/5 artifact creatures, hidden from the opponent even where
+/// they had seen the hand, and a creature card among them can't be turned up for its mana cost.
+#[test]
+fn cards_put_down_as_artifacts_are_hidden_and_not_manifested() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    g.give(me, LAND.name, Zone::Battlefield);
+    let bear = g.give(me, BEAR.name, Zone::Hand);
+    let trick = g.give(me, TRICK.name, Zone::Hand);
+    let kept = g.give(me, KILL.name, Zone::Hand);
+    for slot in [bear, trick, kept] {
+        g.s.board().set_known(them, slot, true);
+    }
+    resolve_sorcery(&mut g, PUT_DOWN.name);
+    g.pick(Opt::Object(bear));
+    g.pick(Opt::Object(trick));
+    g.pick(Opt::Done);
+    for slot in [bear, trick] {
+        let o = g.s.object(slot);
+        assert_eq!(
+            (o.zone(), o.face()),
+            (Zone::Battlefield, FaceIx::DOWN_ARTIFACT_5_5)
+        );
+        assert_eq!((g.s.power(&g.t, slot), g.s.toughness(&g.t, slot)), (5, 5));
+        assert_eq!(
+            g.s.types(&g.t, slot),
+            Types::ARTIFACT.union(Types::CREATURE)
+        );
+        assert!(g.s.knows(me, slot) && !g.s.manifested(slot));
+        let (card, face) = g.s.definition(slot).record(&g.t);
+        assert!(std::ptr::eq(
+            g.t.def(card),
+            &raw const vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD
+        ));
+        assert_eq!(face, FaceIx::FRONT);
+    }
+    for slot in [bear, trick, kept] {
+        assert!(
+            !g.s.knows(them, slot),
+            "which cards left the hand is hidden"
+        );
+    }
+    assert!(!offers_turning_up(&mut g, bear), "it was not manifested");
 }

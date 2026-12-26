@@ -51,7 +51,7 @@ pub(crate) fn instruction<L: Layout>(
         object.zone() == Zone::Exile && !object.is_token()
     });
     shuffle(game.state, game.table, cards)?;
-    let cards = manifest::allowed(game, cards, player)?;
+    let cards = manifest::allowed(game, cards, player, FaceDownWay::Cloak.face())?;
     manifest::manifest_together(game, cards, player, FaceDownWay::Cloak, tapped)?;
     Ok(run.now_in(cards, Zone::Battlefield))
 }

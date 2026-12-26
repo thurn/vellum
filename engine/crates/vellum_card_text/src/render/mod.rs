@@ -67,6 +67,7 @@ mod each_color;
 mod each_player;
 mod effects;
 mod equip_choice;
+mod face_down;
 mod fights;
 mod filters;
 mod graveyard_cast;

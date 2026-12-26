@@ -5,9 +5,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use crate::cost::CostAction;
-use crate::effect::{
-    Amount, Comparison, Condition, Effect, FaceDownWay, Objects, PickLimit, Players, Taken,
-};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PickLimit, Players, Taken};
 use crate::filter::Filter;
 use crate::{CardDef, CastingKind, CounterKind, Stat, TargetSpec, Zone};
 
@@ -64,10 +62,10 @@ impl Ctx {
         if (manifest.player, manifest.cards) != (Players::ThatPlayer, Objects::Those) {
             return None;
         }
-        let verb = match manifest.way {
-            FaceDownWay::Manifest => "manifest",
-            FaceDownWay::Cloak => "cloak",
-        };
+        if manifest.way.enter_together() {
+            return None;
+        }
+        let (verb, _) = manifest.way.verbs();
         let who = self.player(*players);
         let cards = if *n == 1 {
             "a card from their hand".to_owned()

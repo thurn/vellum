@@ -7,7 +7,8 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, Effect, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
+    CardDef, Colors, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD,
+    FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -357,6 +358,9 @@ pub(super) fn gather_extra(
     if defs.iter().any(|def| has_face_down_ward(def)) {
         defs.push(&FACE_DOWN_WARD_CARD);
     }
+    if (defs.iter()).any(|def| turns_face_down(def, FaceDownWay::ArtifactCreature5_5)) {
+        defs.push(&FACE_DOWN_ARTIFACT_5_5_CARD);
+    }
     defs.push(&FACE_DOWN_COPY);
 }
 
@@ -364,14 +368,20 @@ pub(super) fn gather_extra(
 /// [`FaceIx::DOWN_WARD`]: it has disguise, or an ability of it cloaks. Only a game with such a
 /// card holds [`FACE_DOWN_WARD_CARD`], whose ward ability no other game indexes.
 fn has_face_down_ward(def: &CardDef) -> bool {
-    let cloaks = |e: &Effect| e.turns_face_down(|way| way == FaceDownWay::Cloak);
     def.faces.iter().any(|face| {
         face.casting
             .iter()
             .any(|o| matches!(o.face_down_cast(), Some((_, FaceIx::DOWN_WARD))))
-            || (face.abilities.iter().chain(face.grants))
-                .flat_map(vellum_card::Ability::data_effects)
-                .any(|effect| effect.any(&cloaks))
+    }) || turns_face_down(def, FaceDownWay::Cloak)
+}
+
+/// Whether an ability of `def` puts cards onto the battlefield face down in the way `asked`.
+fn turns_face_down(def: &CardDef, asked: FaceDownWay) -> bool {
+    let turns = |e: &Effect| e.turns_face_down(|way| way == asked);
+    def.faces.iter().any(|face| {
+        (face.abilities.iter().chain(face.grants))
+            .flat_map(vellum_card::Ability::data_effects)
+            .any(|effect| effect.any(&turns))
     })
 }
 

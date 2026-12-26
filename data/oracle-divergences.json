@@ -7990,5 +7990,95 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tezzeret, Cruel Machinist",
+    "scenario": "A creature card that Tezzeret put face down is colorless",
+    "reason": [
+      "TezzeretCruelMachinistCardTypeEffect replaces the face-down card's ",
+      "types, supertypes, subtypes, power and toughness but not its color, so ",
+      "a green creature card put face down is a green 5/5."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TezzeretCruelMachinist.java#apply",
+    "cr": [
+      "CR 708.2 (https://yawgatog.com/resources/magic-rules/#R7082): ",
+      "\"Face-down spells and face-down permanents have no characteristics ",
+      "other than those listed by the ability or rules that allowed the spell ",
+      "or permanent to be face down. Any listed characteristics are the ",
+      "copiable values of that object's characteristics. (See rule 613, ",
+      "'Interaction of Continuous Effects,' and rule 707, 'Copying ",
+      "Objects.')\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tezzeret, Cruel Machinist",
+    "scenario": [
+      "A copy of a card that Tezzeret put face down is another creature"
+    ],
+    "reason": [
+      "TezzeretCruelMachinistCardTypeEffect replaces the face-down card's ",
+      "types, supertypes, subtypes, power and toughness, but not its name, ",
+      "color or abilities. The green creature card is therefore still a green ",
+      "Grizzly Bears, and no nameless creature is there to target."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TezzeretCruelMachinist.java#apply",
+    "cr": [
+      "CR 708.2 (https://yawgatog.com/resources/magic-rules/#R7082): ",
+      "\"Face-down spells and face-down permanents have no characteristics ",
+      "other than those listed by the ability or rules that allowed the spell ",
+      "or permanent to be face down. Any listed characteristics are the ",
+      "copiable values of that object's characteristics. (See rule 613, ",
+      "'Interaction of Continuous Effects,' and rule 707, 'Copying ",
+      "Objects.')\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tezzeret, Cruel Machinist",
+    "scenario": [
+      "An opponent takes control of a card that Tezzeret put face down"
+    ],
+    "reason": [
+      "TezzeretCruelMachinistCardTypeEffect replaces the face-down card's ",
+      "types, supertypes, subtypes, power and toughness, but not its name, ",
+      "color or abilities. The green creature card is therefore still a green ",
+      "Grizzly Bears, and no nameless creature is there to target."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TezzeretCruelMachinist.java#apply",
+    "cr": [
+      "CR 708.2 (https://yawgatog.com/resources/magic-rules/#R7082): ",
+      "\"Face-down spells and face-down permanents have no characteristics ",
+      "other than those listed by the ability or rules that allowed the spell ",
+      "or permanent to be face down. Any listed characteristics are the ",
+      "copiable values of that object's characteristics. (See rule 613, ",
+      "'Interaction of Continuous Effects,' and rule 707, 'Copying ",
+      "Objects.')\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tezzeret, Cruel Machinist",
+    "scenario": [
+      "Tezzeret puts a land, an instant and a creature face down as 5/5 ",
+      "creatures"
+    ],
+    "reason": [
+      "TezzeretCruelMachinistCardTypeEffect replaces the face-down card's ",
+      "types, supertypes, subtypes, power and toughness, but not its name, ",
+      "color or abilities. The instant card is therefore still blue and the ",
+      "creature card still green."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TezzeretCruelMachinist.java#apply",
+    "cr": [
+      "CR 708.2 (https://yawgatog.com/resources/magic-rules/#R7082): ",
+      "\"Face-down spells and face-down permanents have no characteristics ",
+      "other than those listed by the ability or rules that allowed the spell ",
+      "or permanent to be face down. Any listed characteristics are the ",
+      "copiable values of that object's characteristics. (See rule 613, ",
+      "'Interaction of Continuous Effects,' and rule 707, 'Copying ",
+      "Objects.')\""
+    ]
   }
 ]

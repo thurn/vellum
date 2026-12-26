@@ -29,7 +29,9 @@ const SOLDIER: &str = "Soldier Token";
 const SWAMP: &str = names::SWAMP;
 const VANILLA: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
+const TEZZERET: &str = names::TEZZERET_CRUEL_MACHINIST;
 const INSTANT: &str = props::INSTANT.card;
+const ARTIFACT: &str = props::ARTIFACT.card;
 const ISLAND: &str = names::ISLAND;
 const FOREST: &str = names::FOREST;
 
@@ -570,6 +572,121 @@ pub const FACE_UP_IN_EXILE: &[Scenario] = &[
         ]),
 ];
 
+const SEVEN_LOYALTY: &[Permanent] = &[Permanent::new(TEZZERET).counters(CounterKind::Loyalty, 7)];
+
+/// "Put any number of cards from your hand onto the battlefield face down. They're 5/5 artifact
+/// creatures."
+pub const PUT_DOWN_AS_ARTIFACTS: &[Scenario] = &[
+    Scenario::new("Tezzeret puts a land, an instant and a creature face down as 5/5 creatures")
+        .permanents(P0, SEVEN_LOYALTY)
+        .hand(P0, &[FOREST, INSTANT, BEARS, ISLAND])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.picks_up_to(FOREST),
+            ME.picks_up_to(INSTANT),
+            ME.picks_up_to(BEARS),
+            ME.done_picking(),
+            ME.face_down(FOREST, 1),
+            ME.face_down(INSTANT, 1),
+            ME.face_down(BEARS, 1),
+            ME.pt(FOREST, 5, 5),
+            ME.pt(INSTANT, 5, 5),
+            ME.pt(BEARS, 5, 5),
+            ME.has(Zone::Hand, ISLAND, 1),
+        ]),
+    // CR 708.2: the effect lists no color, so the card has none.
+    Scenario::new("A creature card that Tezzeret put face down is colorless")
+        .permanents(P0, SEVEN_LOYALTY)
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.colored(Zone::Battlefield, BEARS, Colors::NONE),
+        ]),
+    Scenario::new("Tezzeret puts no card onto the battlefield")
+        .permanents(P0, SEVEN_LOYALTY)
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.done_picking(),
+            ME.has(Zone::Hand, BEARS, 1),
+            ME.has(Zone::Graveyard, TEZZERET, 1),
+        ]),
+    // It is an artifact as well as a creature, and the card is revealed as it leaves.
+    Scenario::new("Shatter destroys a creature card that Tezzeret put face down")
+        .interaction(&[names::SHATTER])
+        .permanents(P0, SEVEN_LOYALTY)
+        .hand(P0, &[BEARS])
+        .battlefield(P1, &[names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P1, &[names::SHATTER])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            THEM.casts(names::SHATTER),
+            // No player has an answer to it, so it resolves.
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    // The ruling: the token "has the same characteristics as the face-down creature ... even
+    // though the copy is face up."
+    Scenario::new("A copy of a card that Tezzeret put face down is another creature")
+        .interaction(&[names::QUASIDUPLICATE])
+        .permanents(P0, SEVEN_LOYALTY)
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, VANILLA])
+        .hand(P0, &[BEARS, names::QUASIDUPLICATE])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.done_picking(),
+            ME.casts(names::QUASIDUPLICATE),
+            ME.targets(BEARS),
+            Resolve,
+            ME.face_down(BEARS, 1),
+            ME.pt(BEARS, 5, 5),
+            // Three lands, the other creature, the face-down card and the token.
+            ME.has_cards(Zone::Battlefield, 6),
+        ]),
+    Scenario::new("An opponent takes control of a card that Tezzeret put face down")
+        .interaction(&[names::CONTROL_MAGIC])
+        .permanents(P0, SEVEN_LOYALTY)
+        .hand(P0, &[BEARS])
+        .battlefield(P1, &[ISLAND, ISLAND, ISLAND, ISLAND, VANILLA])
+        .hand(P1, &[names::CONTROL_MAGIC])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(names::CONTROL_MAGIC),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.face_down(BEARS, 1),
+            THEM.pt(BEARS, 5, 5),
+        ]),
+    // The ruling: "It will be a noncreature artifact during your untap step."
+    Scenario::new("Tezzeret's artifact is a creature until his controller's next turn")
+        .battlefield(P0, &[TEZZERET, ARTIFACT])
+        .library(P0, &[ISLAND])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.activates(TEZZERET, 1),
+            Resolve,
+            ME.pt(ARTIFACT, 5, 5),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.pt(ARTIFACT, 5, 5),
+            advance_to(3, TurnStep::Upkeep),
+            ME.creature(ARTIFACT, false),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -581,4 +698,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ONSLAUGHT, TIMES),
     (FOOTAGE, LOOKED_AT),
     (NEGOTIATION, FACE_UP_IN_EXILE),
+    (TEZZERET, PUT_DOWN_AS_ARTIFACTS),
 ];

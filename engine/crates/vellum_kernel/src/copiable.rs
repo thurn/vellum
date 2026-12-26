@@ -717,7 +717,8 @@ impl<L: Layout> Copiable<L> {
     /// permanent's are the one face of [`vellum_card::FACE_DOWN_COPY`], never its hidden card: being
     /// face down is a status, which a copy does not have (see [CR 110.5], CR 707.2), and the blank
     /// values are what it copies (see CR 708.2). A cloaked or disguised one's are the one face of
-    /// [`vellum_card::FACE_DOWN_WARD_CARD`], a 2/2 with ward {2}, whose ward is found there.
+    /// [`vellum_card::FACE_DOWN_WARD_CARD`], a 2/2 with ward {2}, whose ward is found there, and those of
+    /// one with [`FaceIx::DOWN_ARTIFACT_5_5`] are [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`]'s.
     ///
     /// [CR 110.5]: https://yawgatog.com/resources/magic-rules/#R1105
     #[inline]
@@ -735,6 +736,8 @@ impl<L: Layout> Copiable<L> {
     fn face_down_record(t: &GameTable, face: FaceIx) -> L::Card {
         if face == FaceIx::DOWN_WARD {
             t.face_down_ward::<L>()
+        } else if face == FaceIx::DOWN_ARTIFACT_5_5 {
+            t.face_down_artifact::<L>()
         } else {
             t.face_down_copy::<L>()
         }

@@ -56,6 +56,9 @@ hud-inspector-mayhem-reminder = You may cast this card from your graveyard for {
 hud-inspector-face-down-card = Face Down Card
 # Arena: as `hud-inspector-face-down-card`.
 hud-inspector-face-down-type = Creature
+# Composed: as `hud-inspector-face-down-type`, for a card that an effect puts onto the
+# battlefield face down as an artifact creature.
+hud-inspector-face-down-artifact-type = Artifact Creature
 # Arena: as `hud-inspector-face-down-card` (its text in the chooser, for a card with disguise).
 hud-inspector-face-down-ward = Ward {"{2}"}
 # Arena: VBLoMG5n7uQ 18:24.0 (the note beside the card behind the viewer's face-down card).

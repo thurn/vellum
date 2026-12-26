@@ -87,9 +87,10 @@ pub use cost::{
 pub use counter::CounterKind;
 pub use decision::DecisionKind;
 pub use definition::{
-    BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD,
-    Face, FaceAbility, FaceIx, FlavorWord, Join, ObjectAbility, Reference, ReferenceNoun,
-    WordPlace, Wording, card, card_with_shape, is_face_down_face,
+    BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_ARTIFACT_5_5_CARD,
+    FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD, Face, FaceAbility, FaceIx, FlavorWord,
+    Join, ObjectAbility, Reference, ReferenceNoun, WordPlace, Wording, card, card_with_shape,
+    is_face_down_face,
 };
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;

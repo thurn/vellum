@@ -8,10 +8,11 @@
 use crate::common::fixtures::{
     COPY_FACE_DOWN_PERMANENT, FOOTAGE_SEES_A_MANIFEST, OCULUS_MANIFESTS_DREAD,
 };
-use vellum_cards::{CARDS, props};
+use vellum_cards::{CARDS, names, props};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{Observation, Seat, SlotId, Zone, ZoneKey};
 use vellum_scenario::Scenario;
+use vellum_scenario::prelude::{ME, Resolve};
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{
     CardType, Facing, Moment, ObjectId, ObjectView, PowerToughness, Side, player_view,
@@ -62,6 +63,41 @@ fn a_face_down_permanent_is_a_nameless_two_two_to_its_opponent() {
     for o in [&mine, &theirs] {
         assert_eq!(o.pt, two_two);
         assert_eq!(o.types, [CardType::Creature]);
+    }
+}
+
+const TEZZERET_PUTS_A_CARD_DOWN: &Scenario = &Scenario::new("Tezzeret puts a card face down")
+    .permanents(
+        vellum_scenario::P0,
+        &[
+            vellum_scenario::Permanent::new(names::TEZZERET_CRUEL_MACHINIST)
+                .counters(vellum_card::CounterKind::Loyalty, 7),
+        ],
+    )
+    .hand(vellum_scenario::P0, &[props::VANILLA.card, names::ISLAND])
+    .actions(&[
+        ME.activates(names::TEZZERET_CRUEL_MACHINIST, 2),
+        Resolve,
+        ME.picks_up_to(props::VANILLA.card),
+        ME.done_picking(),
+        ME.face_down(props::VANILLA.card, 1),
+        // A decision at which each player's view is read.
+        ME.plays(names::ISLAND),
+    ]);
+
+/// The numbers a face-down permanent has instead of 2/2 are what its plaque is compared with, so
+/// both players see an ordinary 5/5, and only its controller the card.
+#[test]
+fn a_card_tezzeret_put_face_down_is_a_nameless_five_five_artifact_to_the_opponent() {
+    let [mine, theirs] = seen_in(TEZZERET_PUTS_A_CARD_DOWN);
+    assert_eq!(mine.name.as_deref(), Some(props::VANILLA.card));
+    assert_eq!(theirs.name, None);
+    for o in [&mine, &theirs] {
+        let (power, toughness) = (5, 5);
+        assert_eq!(o.pt, Some(PowerToughness { power, toughness }));
+        assert_eq!(o.copy_pt, Some([5, 5]));
+        assert!(o.types.contains(&CardType::Artifact) && o.types.contains(&CardType::Creature));
+        assert_eq!(o.types.len(), 2);
     }
 }
 

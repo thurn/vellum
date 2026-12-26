@@ -18,6 +18,7 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| self.hidden_put_face_down(effect, next))
             .or_else(|| self.return_one_onto_battlefield(effect, next))
             .or_else(|| self.put_up_to_from_hand_or_graveyard(effect, next))
             .or_else(|| self.explored_twice(previous, effect, next))

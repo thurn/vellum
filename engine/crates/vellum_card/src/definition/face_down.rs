@@ -33,12 +33,27 @@ pub static FACE_DOWN_WARD: Face = Face {
     ..Face::EMPTY
 };
 
-/// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`] or
-/// [`FACE_DOWN_WARD`]: the face a spell cast face down has, which "face-down spells" asks of it
+/// What a card is that Tezzeret, Cruel Machinist put onto the battlefield face down, the face
+/// [`FaceIx::DOWN_ARTIFACT_5_5`]: "They're 5/5 artifact creatures." The effect specifies those
+/// characteristics, and the rest are [`FACE_DOWN`]'s
+/// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)): "A permanent that enters
+/// the battlefield face down also has these characteristics unless otherwise specified by the
+/// effect that put it onto the battlefield face down".
+pub static FACE_DOWN_ARTIFACT_5_5: Face = Face {
+    types: Types::ARTIFACT.union(Types::CREATURE),
+    power: Some(5),
+    toughness: Some(5),
+    ..Face::EMPTY
+};
+
+/// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`],
+/// [`FACE_DOWN_WARD`] or [`FACE_DOWN_ARTIFACT_5_5`]: the face a spell cast face down has, which "face-down spells" asks of it
 /// ([CR 708.4]): "effects that care about the characteristics of a spell will see only the
 /// face-down spell’s characteristics".
 ///
 /// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
 pub fn is_face_down_face(face: &Face) -> bool {
-    std::ptr::eq(face, &raw const FACE_DOWN) || std::ptr::eq(face, &raw const FACE_DOWN_WARD)
+    std::ptr::eq(face, &raw const FACE_DOWN)
+        || std::ptr::eq(face, &raw const FACE_DOWN_WARD)
+        || std::ptr::eq(face, &raw const FACE_DOWN_ARTIFACT_5_5)
 }

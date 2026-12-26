@@ -3,12 +3,15 @@
 //! Implements: CR 201.4
 
 use vellum_card::definition::Shape;
-use vellum_card::{CardDef, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, Face, FaceIx};
+use vellum_card::{
+    CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, Face, FaceIx,
+};
 
 use super::GameTable;
 
 /// The catalog numbers and additional face names for the cards in `defs` ([`GameTable::names`]).
-/// The catalog skips tokens, emblems, [`FACE_DOWN_COPY`] and [`FACE_DOWN_WARD_CARD`]. A split card contributes each
+/// The catalog skips tokens, emblems, [`FACE_DOWN_COPY`], [`FACE_DOWN_WARD_CARD`] and
+/// [`FACE_DOWN_ARTIFACT_5_5_CARD`]. A split card contributes each
 /// half's name (see [CR 709.4a], "Each split card has two names.").
 ///
 /// [CR 201.4c] says "If a player wants to choose a flip card’s alternative name, the player
@@ -26,6 +29,7 @@ pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static
     let is_card = |def: &CardDef| {
         !std::ptr::eq(def, &raw const FACE_DOWN_COPY)
             && !std::ptr::eq(def, &raw const FACE_DOWN_WARD_CARD)
+            && !std::ptr::eq(def, &raw const FACE_DOWN_ARTIFACT_5_5_CARD)
             && !defs
                 .iter()
                 .any(|d| d.tokens.iter().any(|&token| std::ptr::eq(token, def)))

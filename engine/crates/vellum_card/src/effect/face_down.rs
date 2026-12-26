@@ -1,15 +1,17 @@
-//! Putting cards onto the battlefield face down by an effect: manifest and cloak.
+//! Putting cards onto the battlefield face down by an effect: manifest, cloak, and "Put [cards]
+//! onto the battlefield face down. They're 5/5 artifact creatures."
 
 use super::{Choose, Effect, Objects, Players, Taken};
 
 /// "[Player] manifests [cards]" or "[player] cloaks [cards]" ([`Effect::Manifest`]): each card
 /// becomes a 2/2 face-down creature and is put onto the battlefield under that player's
-/// control, one at a time (CR 701.40e). Manifest: Mastery of the Unseen, Soul Summons,
+/// control, one at a time (CR 701.40e), or all together for a way that is no keyword action
+/// ([`FaceDownWay::enter_together`]). Manifest: Mastery of the Unseen, Soul Summons,
 /// Cloudform, Jeskai Infiltrator. Cloak: Ransom Note, Expose the Culprit, Hide in Plain Sight,
-/// Cryptic Coat.
+/// Cryptic Coat. Neither: Tezzeret, Cruel Machinist.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Manifest {
-    /// Who manifests or cloaks, and controls the face-down permanents.
+    /// Who manifests, cloaks or puts the cards, and controls the face-down permanents.
     pub player: Players,
     /// The cards turned face down: the top of a library ([`Objects::LibraryTop`]) or cards in
     /// another zone.
@@ -20,7 +22,7 @@ pub struct Manifest {
 
 /// The way an effect puts a card onto the battlefield face down, which decides its
 /// characteristics there: Soul Summons manifests, and Ransom Note and Hide in Plain Sight
-/// cloak.
+/// cloak. Tezzeret, Cruel Machinist does neither.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum FaceDownWay {
@@ -30,6 +32,11 @@ pub enum FaceDownWay {
     /// Cloak (see CR 701.58a): a 2/2 with ward {2}, [`crate::FaceIx::DOWN_WARD`], as on
     /// Ransom Note and Cryptic Coat.
     Cloak,
+    /// These cards enter together face down as colorless 5/5 artifact creatures with no name,
+    /// text, subtypes or mana cost, [`crate::FaceIx::DOWN_ARTIFACT_5_5`], as on Tezzeret, Cruel
+    /// Machinist (see CR 708.2). They are not manifested, so none can be turned face up for its
+    /// mana cost.
+    ArtifactCreature5_5,
 }
 
 impl FaceDownWay {
@@ -38,31 +45,39 @@ impl FaceDownWay {
         match self {
             FaceDownWay::Manifest => crate::FaceIx::DOWN,
             FaceDownWay::Cloak => crate::FaceIx::DOWN_WARD,
+            FaceDownWay::ArtifactCreature5_5 => crate::FaceIx::DOWN_ARTIFACT_5_5,
         }
     }
 
-    /// The other way: manifest for cloak, and cloak for manifest.
+    /// Whether the cards enter at the same time and are only face down, where those that are
+    /// manifested or cloaked enter one at a time and may be turned face up for their mana costs.
+    pub const fn enter_together(self) -> bool {
+        matches!(self, FaceDownWay::ArtifactCreature5_5)
+    }
+
+    /// Another way: manifest for cloak, and cloak for manifest.
     #[must_use]
     pub const fn other(self) -> FaceDownWay {
         match self {
             FaceDownWay::Manifest => FaceDownWay::Cloak,
-            FaceDownWay::Cloak => FaceDownWay::Manifest,
+            FaceDownWay::Cloak | FaceDownWay::ArtifactCreature5_5 => FaceDownWay::Manifest,
         }
     }
 
     /// The verb as rules text says it, and its third-person form: ("manifest", "manifests")
-    /// or ("cloak", "cloaks").
+    /// or ("cloak", "cloaks"), or for a way that is no keyword action ("put", "puts").
     pub const fn verbs(self) -> (&'static str, &'static str) {
         match self {
             FaceDownWay::Manifest => ("manifest", "manifests"),
             FaceDownWay::Cloak => ("cloak", "cloaks"),
+            FaceDownWay::ArtifactCreature5_5 => ("put", "puts"),
         }
     }
 }
 
 impl Effect {
-    /// Whether this instruction, not one inside it, manifests or cloaks cards in a way `asked`
-    /// accepts: [`Effect::Manifest`], a pile cloaked
+    /// Whether this instruction, not one inside it, puts cards onto the battlefield face down in
+    /// a way `asked` accepts: [`Effect::Manifest`], a pile cloaked
     /// ([`super::KeywordEffect::CloakShuffled`],
     /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
     /// face down ([`crate::PutTo::BattlefieldFaceDown`]).
@@ -124,6 +139,16 @@ impl Effect {
             player: Players::You,
             cards,
             way: FaceDownWay::Cloak,
+        })
+    }
+
+    /// "Put [cards] onto the battlefield face down. They're 5/5 artifact creatures", cards in a
+    /// zone other than the library, by the ability's controller, as on Tezzeret, Cruel Machinist.
+    pub const fn put_face_down_as_artifacts(cards: Objects) -> Effect {
+        Effect::Manifest(Manifest {
+            player: Players::You,
+            cards,
+            way: FaceDownWay::ArtifactCreature5_5,
         })
     }
 

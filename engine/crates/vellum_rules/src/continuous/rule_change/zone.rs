@@ -145,7 +145,7 @@ fn entry_move<L: Layout>(
 ) -> bool {
     let prohibited = |state: &State<L>| enter_from_zone(state, t, kind, slot, from, controller);
     if face.is_face_down() {
-        s.read_as_face_down(slot, prohibited)
+        s.read_as_face_down(slot, face, prohibited)
     } else {
         prohibited(s)
     }

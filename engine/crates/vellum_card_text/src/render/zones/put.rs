@@ -180,10 +180,12 @@ impl Ctx {
                         c.possessive(player)
                     )
                 }
-                PutTo::Exile | PutTo::BattlefieldFaceDown(_) => cards,
+                PutTo::BattlefieldFaceDown(way) if !way.enter_together() => cards,
+                PutTo::Exile => cards,
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
                 | PutTo::BattlefieldLandsTapped
+                | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }

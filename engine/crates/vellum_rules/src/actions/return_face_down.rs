@@ -34,7 +34,7 @@ pub(crate) fn instruction<L: Layout>(
         let s = &*game.state;
         // A card in a shared graveyard has no owner until someone takes it.
         let theirs = cards.filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        let theirs = manifest::allowed(game, theirs, owner)?;
+        let theirs = manifest::allowed(game, theirs, owner, FaceIx::DOWN)?;
         if theirs.is_empty() {
             continue;
         }
