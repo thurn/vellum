@@ -15,6 +15,7 @@ fn generated_trigger_subjects_players_and_repetition() {
         ("Soulknife Spy", Kind::TriggerSubject),
         ("Whispering Wizard", Kind::TriggerFrequency),
         ("Student of Ojutai", Kind::TriggerSubject),
+        ("Elder Land Wurm", Kind::TriggerSubject),
     ]);
 }
 
@@ -51,6 +52,11 @@ fn generated_trigger_contrasts_are_visible_to_oracles() {
             "Student of Ojutai",
             Kind::TriggerSubject,
             "cast a noncreature artifact",
+        ),
+        (
+            "Elder Land Wurm",
+            Kind::TriggerSubject,
+            "block another attacker while the source stays back",
         ),
     ] {
         let plays = generated_for(card).filter(|s| s.name.contains(label));
