@@ -4,6 +4,7 @@
 use super::*;
 use crate::counter::CounterKind;
 use crate::effect::build::{modify, onto_battlefield, put_onto_attached, replace_until};
+use crate::prelude::{cards_in, choose_any_number};
 use crate::{Modification, Replaced, Replacement, Rewrite, Subject};
 
 const TRIGGER: Trigger = Trigger::becomes_attached(Subject::This, &Filter::Any);
