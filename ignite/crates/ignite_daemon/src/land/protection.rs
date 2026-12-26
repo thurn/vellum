@@ -27,10 +27,16 @@
 //!
 //! It reads the tip at every poll and does not wait for the protected landing to end first. Until
 //! December 26, 2026 it did, and three landings spent 52 minutes between them, from 10:42 PM to
-//! 12:33 AM Pacific, waiting with passes that were already lost. Now the next pass rechecks on the
-//! new tip during that time. If it still conflicts, it waits for what is left of
-//! [`PROTECTED_S`]. That pass is never a turn, because the lease is of no use to a landing that may
-//! not push yet ([`Turns::lost_to_protected`]).
+//! 12:33 AM Pacific, waiting with passes that were already lost. Now the next pass begins at once.
+//! That pass is never a turn, because the lease is of no use to a landing that may not push yet
+//! ([`Turns::lost_to_protected`]).
+//!
+//! Every pass after the first also asks for the protected commits before its checks run, and waits
+//! there while one still conflicts ([`Landing::past_protected`]). When `staging` moves during that
+//! wait, only the rebase and the comparison are done again. Before that, each new tip cost a whole
+//! recheck: from 4:01 to 4:06 AM Pacific on December 26, 2026, one landing ran three of them, 326
+//! seconds in all, against a protected landing that had not ended. The first pass still runs its
+//! checks beside the protected landing, because their results are often still good when it ends.
 //!
 //! Protection is a help and never a requirement. When the hub or the remote does not answer, a
 //! landing goes on as if nothing was protected.
@@ -51,8 +57,8 @@ use ignite_core::traits::{Error, Hub, Rebase, Result};
 
 use super::env::LandTrees;
 use super::turn::Turns;
-use super::{Landing, replies, short};
-use crate::server::Context;
+use super::{Landing, Rebased, Stop, replies, short};
+use crate::server::{Context, error_reply};
 use crate::steps;
 
 /// How often a protected landing renews its request. The hub forgets it after
@@ -207,6 +213,14 @@ impl Drop for Protection {
 #[derive(Default)]
 pub(super) struct Seen(Vec<(ProtectedLanding, bool)>);
 
+/// Why a wait for a protected landing ended with a lost pass.
+struct Lost {
+    why: String,
+    /// Whether the pass had `waited` first, when the protected landing still conflicts with it.
+    /// `None` when that landing has ended.
+    held_up: Option<bool>,
+}
+
 impl Landing {
     /// The protection of the landing of `ticket` that begins now.
     pub(super) fn protection(&self, ctx: &Context, ticket: &TicketId) -> Protection {
@@ -313,20 +327,77 @@ impl Landing {
         matches!(replay, Ok(Rebase::Conflict { .. }))
     }
 
+    /// Rebases a pass that is about to run its checks until no protected landing conflicts with
+    /// it, and returns the tip it is then on. `rebased` is the change on `tip`, in the repository
+    /// at `repo`, and `rebase` puts it on another tip. The pass is not lost when `staging` moves
+    /// meanwhile, because it has run nothing yet. The change is compared again after each rebase,
+    /// so an answer about one commit is never used for another. The time counts towards
+    /// [`PROTECTED_S`], after which the pass goes on.
+    pub(super) fn past_protected(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        repo: &Path,
+        (mut tip, mut rebased): (Commit, Rebased),
+        turns: &mut Turns,
+        mut rebase: impl FnMut(&Commit) -> std::result::Result<Rebased, Stop>,
+    ) -> std::result::Result<(Commit, Rebased), Stop> {
+        let io = |error: Error| Box::new(error_reply(&error));
+        let had_turn = turns.has_turn();
+        let before_s = turns.waited_protected_s;
+        while rebased.head != rebased.onto {
+            let commit = (repo, &rebased.head, &tip);
+            let lost = self.wait_unless_moved(ctx, ticket, commit, turns, &mut Seen::default());
+            if lost.map_err(io)?.is_none() {
+                break;
+            }
+            tip = ctx.git.tip(&ctx.config.repository.staging).map_err(io)?;
+            Self::refuse_if_policy_changed(ctx)?;
+            rebased = rebase(&tip)?;
+        }
+        if had_turn && !turns.has_turn() {
+            turns.turn_unused();
+        }
+        if turns.waited_protected_s > before_s {
+            turns.checks_begin(ctx.clock.now());
+        }
+        Ok((tip, rebased))
+    }
+
+    /// Waits until no protected landing conflicts with the commit that the landing of `ticket` is
+    /// about to push (see [`Landing::wait_unless_moved`]). Returns why the pass is lost when
+    /// `staging` has moved.
+    pub(super) fn wait_for_protected(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        commit: (&Path, &Commit, &Commit),
+        turns: &mut Turns,
+        seen: &mut Seen,
+    ) -> Result<Option<String>> {
+        let lost = self.wait_unless_moved(ctx, ticket, commit, turns, seen)?;
+        Ok(lost.map(|lost| {
+            if let Some(waited) = lost.held_up {
+                turns.lost_to_protected(waited);
+            }
+            lost.why
+        }))
+    }
+
     /// Waits until no protected landing conflicts with `head`, the commit in the repository at
     /// `repo` that the landing of `ticket` is about to push onto `tip`. The landing gives back the
     /// lease of its turn first, and its landing tree as soon as another landing wants one: the
     /// protected landing may be that one. It waits no longer than [`PROTECTED_S`] in all, over
     /// every pass. Returns why the pass is lost when `staging` has moved from `tip`, which ends
     /// the wait at once.
-    pub(super) fn wait_for_protected(
+    fn wait_unless_moved(
         &self,
         ctx: &Context,
         ticket: &TicketId,
         (repo, head, tip): (&Path, &Commit, &Commit),
         turns: &mut Turns,
         seen: &mut Seen,
-    ) -> Result<Option<String>> {
+    ) -> Result<Option<Lost>> {
         if turns.waited_protected_s >= PROTECTED_S {
             return Ok(None);
         }
@@ -345,9 +416,9 @@ impl Landing {
             ))
         };
         // The pass may have been lost before the wait.
-        if let Some(lost) = moved(ctx.git.tip(staging), "before", &other) {
-            turns.lost_to_protected(false);
-            return Ok(Some(lost));
+        if let Some(why) = moved(ctx.git.tip(staging), "before", &other) {
+            let held_up = Some(false);
+            return Ok(Some(Lost { why, held_up }));
         }
         let began = ctx.clock.now();
         let before_s = turns.waited_protected_s;
@@ -387,11 +458,12 @@ impl Landing {
             } else {
                 ctx.git.known_tip(staging)
             };
-            if let Some(lost) = moved(now, "during", &other) {
-                turns.lost_to_protected(true);
-                return Ok(Some(lost));
+            if let Some(why) = moved(now, "during", &other) {
+                let held_up = Some(true);
+                return Ok(Some(Lost { why, held_up }));
             }
         }
-        Ok(moved(ctx.git.tip(staging), "during", &other))
+        let lost = moved(ctx.git.tip(staging), "during", &other);
+        Ok(lost.map(|why| Lost { why, held_up: None }))
     }
 }

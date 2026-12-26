@@ -4215,5 +4215,10 @@
     "label": "Reuse fetched check-history scoring records and product fixes across all planning and recheck passes of one landing, keyed by `(family, normalized areas)` with raw replies stored before applying product catches. Also skip scoring-stats reads for exploration families that `GateView::new` ignores. Previously each pass created a fresh `GateHistory` and re-fetched every family record from the hub with a new 120 s budget.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing that lost a pass asks for the protected landings before its next checks, and waits there while one still conflicts with it. When `staging` moves during that wait it only rebases and compares again. Before, each new tip cost a whole recheck: from 4:01 to 4:06 AM Pacific on December 26, 2026, one landing ran three of them, 326 seconds in all, beside a protected landing that had not ended. In the two hours before the change was planned, 29.5 landings an hour landed, in 21.7 minutes at the median and 119 at the 90th percentile. Judge it 24 hours after it lands by the passes per landing whose reason names a wait for a protected landing.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

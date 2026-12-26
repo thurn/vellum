@@ -551,6 +551,13 @@ impl Landing {
                 }
                 _ => replay_candidate(ctx, held, &at.head, &tip)?,
             };
+            let (tip, candidate) = if passes > 1 {
+                let replay = |tip: &Commit| replay_candidate(ctx, held, &at.head, tip);
+                let on_tip = (tip, candidate);
+                self.past_protected(ctx, &ticket, &held.path, on_tip, &mut turns, replay)?
+            } else {
+                (tip, candidate)
+            };
             let Rebased {
                 onto,
                 head: replayed,

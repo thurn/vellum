@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::client::Exit;
@@ -246,6 +246,108 @@ fn a_landing_waits_30_minutes_in_all_for_protected_ones_and_then_lands() {
     assert_eq!(world.git.pushes().len(), 1);
 }
 
+/// A world in either mode where `t.2` conflicts with the protected `t.1` and whose checks read
+/// `b.txt`, which another landing has just changed. A landing by verdict therefore runs its
+/// checks again on each new tip, as one on the exact tip does.
+fn blocked(by_verdict: bool) -> World {
+    let mut world = protecting();
+    if by_verdict {
+        world = in_verdict_mode(world);
+        world.ctx.config.land.recheck_builds = true;
+        world.gate.builds.lock().unwrap().push("unit");
+    }
+    world.add_landing_tree("landing-2");
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    world.git.land_other(&[("b.txt", "other")]);
+    world
+}
+
+/// How often the landing's checks ran on a tip.
+fn runs_on_a_tip(world: &World, by_verdict: bool) -> usize {
+    if by_verdict {
+        world.gate.checks_runs.lock().unwrap().len()
+    } else {
+        world.gate.passes.lock().unwrap().len()
+    }
+}
+
+/// `staging` moves in every third pause, 4 times, while `t.1` goes on. The checks run before the
+/// first wait and once more on the last tip, after `t.1` has ended or no longer conflicts.
+#[test]
+fn a_landing_does_not_run_its_checks_on_each_tip_while_the_same_conflict_lasts() {
+    for (by_verdict, ends) in [(false, true), (true, true), (false, false), (true, false)] {
+        let mut world = blocked(by_verdict);
+        world.hold("tree-03", "t.1", "local_c", &[("c.txt", "c by t.1")]);
+        let elsewhere = head(&world, "tree-03");
+        let (hub, git) = (world.hub.clone(), world.git.clone());
+        let paused = Arc::new(AtomicU32::new(0));
+        let count = paused.clone();
+        in_each_pause(&mut world, move |n| {
+            assert_eq!(hub.holder("staging"), None);
+            count.store(n + 1, Ordering::SeqCst);
+            if n % 3 == 2 && n < 12 {
+                git.land_other(&[("b.txt", &format!("other {n}"))]);
+            }
+            if n == 15 {
+                let landing = Timestamp::EPOCH;
+                let step = if ends {
+                    ProtectionStep::End { landing }
+                } else {
+                    let commit = elsewhere.clone();
+                    ProtectionStep::Protect { landing, commit }
+                };
+                ask(&hub, "t.1", step);
+            }
+        });
+
+        let reply = world.land_as("tree-02", "local_b");
+
+        let case = format!("by verdict: {by_verdict}, ends: {ends}: {}", reply.text);
+        assert_eq!(reply.exit, Exit::Success, "{case}");
+        assert!(reply.text.contains("in pass 2 ("), "{case}");
+        assert_eq!(runs_on_a_tip(&world, by_verdict), 2, "{case}");
+        // The wait ended in the pause in which the conflict did.
+        assert_eq!(paused.load(Ordering::SeqCst), 16, "{case}");
+        assert_eq!(world.git.pushes().len(), 1, "{case}");
+    }
+}
+
+/// `t.3` begins and lands while `t.2` waits before the checks of its second pass.
+#[test]
+fn an_unrelated_landing_lands_while_another_waits_before_its_checks() {
+    for by_verdict in [false, true] {
+        let mut world = blocked(by_verdict);
+        world.hold("tree-03", "t.3", "local_c", &[("c.txt", "c by t.3")]);
+        let (hub, git) = (world.hub.clone(), world.git.clone());
+        let this = Arc::new(OnceLock::<Weak<World>>::new());
+        let shared = this.clone();
+        in_each_pause(&mut world, move |n| match n {
+            0 => git.land_other(&[("b.txt", "another")]),
+            3 => {
+                let world = shared.get().unwrap().upgrade().unwrap();
+                let reply = world.land_as("tree-03", "local_c");
+                assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            }
+            6 => {
+                let landing = Timestamp::EPOCH;
+                ask(&hub, "t.1", ProtectionStep::End { landing });
+            }
+            _ => {}
+        });
+        let world = Arc::new(world);
+        this.set(Arc::downgrade(&world)).unwrap();
+
+        let reply = world.land_as("tree-02", "local_b");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+        let landed = world.landings();
+        let tickets: Vec<_> = landed.iter().map(|landed| landed.ticket.as_str()).collect();
+        assert_eq!(tickets, ["t.3", "t.2"]);
+    }
+}
+
 /// The protected landing ends, and `staging` has moved meanwhile. The landing that waited does not
 /// queue for the lease with a pass that is lost.
 #[test]
@@ -273,8 +375,7 @@ fn a_landing_whose_tip_moved_while_it_waited_begins_its_next_pass_without_the_le
 }
 
 /// `staging` moves in the third pause and the protected landing ends in the tenth. The pass that
-/// the move ended polls no more: the next one begins there, rechecks, and does the rest of the
-/// waiting.
+/// the move ended polls no more: the next one begins there and does the rest of the waiting.
 #[test]
 fn a_landing_whose_tip_moves_begins_its_next_pass_while_the_protected_one_goes_on() {
     for by_verdict in [false, true] {
@@ -316,7 +417,8 @@ fn a_landing_whose_tip_moves_begins_its_next_pass_while_the_protected_one_goes_o
 }
 
 /// `staging` moves in every third pause and the protected landing never ends. All the passes share
-/// the 30 minutes, none takes the lease before they are over, and the landing does not give up.
+/// the 30 minutes and none takes the lease before they are over. The second one goes on with the
+/// tip as it moves, and lands then.
 #[test]
 fn a_landing_shares_its_wait_for_protected_ones_between_its_passes() {
     let mut world = protecting();
@@ -344,16 +446,17 @@ fn a_landing_shares_its_wait_for_protected_ones_between_its_passes() {
     let reply = world.land_as("tree-02", "local_b");
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert!(reply.text.contains("in pass 60 ("), "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
     let waited = world.clock.now().seconds_since(began);
     assert!((waited - PROTECTED_S).abs() < 1e-6, "{waited}");
     assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
     assert_eq!(world.git.pushes().len(), 1);
 }
 
-/// `staging` moved during the gate, so the pass is lost before it would wait.
+/// `staging` moved during the gate, so the pass is lost before it would wait. The next one waits
+/// before its checks.
 #[test]
-fn a_landing_whose_pass_is_already_lost_rechecks_before_it_waits() {
+fn a_landing_whose_pass_is_already_lost_waits_in_the_next_one_before_its_checks() {
     let mut world = protecting();
     protect_t1(&world);
     world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
@@ -371,7 +474,7 @@ fn a_landing_whose_pass_is_already_lost_rechecks_before_it_waits() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let lost = "before the wait for the protected t.1";
     assert!(reply.text.contains(lost), "{}", reply.text);
-    assert_eq!(seen.load(Ordering::SeqCst), 0);
+    assert_eq!(seen.load(Ordering::SeqCst), 3);
     assert_eq!(pauses.load(Ordering::SeqCst), 3);
 }
 

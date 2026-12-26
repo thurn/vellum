@@ -256,7 +256,6 @@ impl Landing {
     }
 
     /// The whole landing. `Err` is any reply but a landing.
-    #[allow(clippy::too_many_lines)]
     fn land_checked(&self, ctx: &Context, req: &Request, args: &LandArgs) -> Result<Reply, Stop> {
         self.land_at(ctx, req, args, &self.held_tree(ctx, true)?)
     }
@@ -371,7 +370,19 @@ impl Landing {
             };
             Self::refuse_if_policy_changed(ctx)?;
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
-            let mut rebased = Self::rebase(ctx, held, &tip)?;
+            let rebased = Self::rebase(ctx, held, &tip)?;
+            let (tip, mut rebased) = if passes > 0 {
+                let on_tip = (tip, rebased);
+                self.past_protected(ctx, &ticket, &held.path, on_tip, &mut turns, |tip| {
+                    let rebased = Self::rebase(ctx, held, tip)?;
+                    if rebased.head != rebased.onto {
+                        protection.cover(&held.path, &rebased.head);
+                    }
+                    Ok(rebased)
+                })?
+            } else {
+                (tip, rebased)
+            };
             first_landed_since.get_or_insert(rebased.landed_since);
             if rebased.head == rebased.onto {
                 return self.settle_without_commits(ctx, args, held, off);

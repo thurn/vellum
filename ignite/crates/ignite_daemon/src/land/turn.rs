@@ -248,6 +248,18 @@ impl Turns {
         self.held_up.waited += u32::from(waited);
     }
 
+    /// Notes that this pass gave its turn back before its checks began, to wait for a protected
+    /// landing. The next pass that may be a turn is one.
+    pub(super) fn turn_unused(&mut self) {
+        self.since_turn = LOST_PASSES;
+    }
+
+    /// Notes that this pass waited for a protected landing and begins its checks `now`, so that
+    /// the wait is not measured as part of them.
+    pub(super) fn checks_begin(&mut self, now: Timestamp) {
+        self.began = Some(now);
+    }
+
     /// How many of the `passes` begun count towards the most a landing may lose.
     pub(super) fn counted(&self, passes: u32) -> u32 {
         passes.saturating_sub(self.held_up.waited)

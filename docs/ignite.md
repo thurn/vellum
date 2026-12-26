@@ -4102,9 +4102,16 @@ session):
   other, and then pushes. It reads the tip every 10 seconds of the wait, from
   the remote every 30. Once `staging` has moved, its pass is lost, so it begins
   the next one at once, even if the protected landing goes on. That pass is
-  never a turn. If it still conflicts, it waits for what is left of the 30
-  minutes. Passes lost during a wait do not count towards the most a landing may
-  lose.
+  never a turn. Passes lost during a wait do not count towards the most a
+  landing may lose.
+- Every pass after the first asks for the protected commits before its checks
+  run too. If one still conflicts, the landing waits there, without the lease,
+  for what is left of the 30 minutes. When `staging` moves meanwhile, it only
+  rebases and compares the new commit again. Its checks run once the conflict is
+  gone, on the latest tip. They once ran on each new tip during the conflict:
+  from 4:01 to 4:06 AM Pacific on December 26, 2026, one landing lost three
+  rechecks so, 326 seconds in all. The first pass still runs its checks beside
+  the protected landing.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was
