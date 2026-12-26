@@ -287,6 +287,7 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }

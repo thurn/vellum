@@ -425,8 +425,8 @@ with_first_capabilities! {
     ExploresAfterLeaving = 216,
     /// A card asks what kind of source damaged a permanent this turn ([`crate::Memo::Met`]).
     ReadsDamagedByKinds = 217,
-    /// An ability notes a creature type for its source ([`crate::State::has_noted_type`]).
-    NotesCreatureTypes = 218,
+    /// An ability notes life or a creature type for its source ([`crate::State::has_noted_type`]).
+    NotesForSource = 218,
     /// [`vellum_card::Filter::ActivatedThisTurn`]: each permanent activated is marked.
     ReadsActivated = 219,
     /// A face, token or ability can give a Saga read ahead (see CR 702.155a).
@@ -453,4 +453,6 @@ with_first_capabilities! {
     /// A spell can't target some permanents as it is cast
     /// ([`vellum_card::Governed::CantTargetWhenCasting`]).
     LimitsCastTargets = 231,
+    /// Damage from all sources must be gathered before its results are applied.
+    GatherDamage = 232,
 }

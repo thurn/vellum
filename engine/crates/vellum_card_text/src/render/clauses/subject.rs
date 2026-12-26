@@ -162,6 +162,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)

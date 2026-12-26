@@ -1,0 +1,110 @@
+//! The mechanics a replacement effect needs in the game that contains it.
+//! Implements: none. Selects the capabilities from the card definition.
+
+use vellum_card::{Draws, Node, Objects, Replaced, Replacement, Rewrite};
+
+use super::{Capabilities, Capability};
+
+/// The capabilities a replacement effect gives a game. Each test reads a different field of the
+/// replacement, so they are separate tests: as arms of one match, the first to accept a
+/// replacement would hide the others.
+pub(super) fn replacement_capabilities(
+    replacement: &Replacement,
+    condition: Option<&vellum_card::Condition>,
+) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    if matches!(replacement.rewrite, Rewrite::TransformAndSetLifeOrLose(_)) {
+        found |= Capability::GatherDamage.bit();
+    }
+    if matches!(replacement.rewrite, Rewrite::Dredge(_)) {
+        found |= Capability::Dredge.bit();
+    }
+    // Sunburst counts the colors of mana spent to cast its spell (see CR 702.44a).
+    if matches!(replacement.rewrite, Rewrite::Sunburst) {
+        found |= Capability::ColorsSpent.bit();
+    }
+    // Compleated counts the life paid for its spell's Phyrexian symbols (see CR 702.150a).
+    if matches!(replacement.rewrite, Rewrite::Compleated) {
+        found |= Capability::Compleated.bit();
+    }
+    // Whether one of those permanents is there is asked as damage is dealt to a permanent.
+    if matches!(replacement.rewrite, Rewrite::LeaveOneLoyalty) {
+        found |= Capability::LeavesOneLoyalty.bit();
+    }
+    // A permanent that enters as a copy counts the mana spent on the card that became it, which
+    // does not read it itself, so every spell records what it spent. That card's mana decides
+    // how many counters the copy enters with, or whether a conditional replacement applies, as
+    // "if it wasn't cast or no mana was spent to cast it" does.
+    let mut conditional = false;
+    if let Some(condition) = condition {
+        condition.walk(&mut |node| {
+            conditional |= matches!(
+                node,
+                Node::Amount(vellum_card::Amount::ManaSpent(Objects::This))
+            );
+        });
+    }
+    if conditional
+        || matches!(
+            replacement.rewrite,
+            Rewrite::EntersWithCounters(_, vellum_card::Amount::ManaSpent(_))
+        )
+    {
+        found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();
+    }
+    // "If a red source you control would deal damage" asks what a source that has left was and who
+    // controlled it, so that source keeps its last-known information (see CR 608.2h).
+    if matches!(replacement.replaces, Replaced::Damage(matching)
+        if matching.source != vellum_card::Filter::Any)
+    {
+        found |= Capability::ReadsSourceStats.bit();
+    }
+    // Making it day as a permanent enters starts day and night, which then change as each
+    // turn begins by the spells its previous active player cast (see CR 502.2); the
+    // designation is kept among the player marks.
+    if matches!(replacement.rewrite, Rewrite::BecomesDay) {
+        found |= Capability::DayNight.bit()
+            | Capability::SpellsCast.bit()
+            | Capability::PlayerMarks.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::Draw(_, Draws::ExceptFirstInDrawStep)
+    ) {
+        found |= Capability::DrewInDrawStep.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::Draw(_, Draws::Nth(_) | Draws::FirstTo(_))
+    ) {
+        found |= Capability::CardsDrawn.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::Tokens {
+            first_each_turn: true,
+            ..
+        }
+    ) {
+        found |= Capability::FirstTokensEachTurn.bit();
+    }
+    if matches!(
+        replacement.replaces,
+        Replaced::CoinFlips {
+            first_each_turn: true,
+            ..
+        }
+    ) {
+        found |= Capability::FirstFlipsEachTurn.bit();
+    }
+    if matches!(replacement.replaces, Replaced::ThisTransforms) {
+        found |= Capability::ActsAsTransforms.bit();
+    } else if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) {
+        found |= Capability::ActsAsTurnedUp.bit();
+    } else if matches!(replacement.replaces, Replaced::Destroyed(_)) {
+        found |= Capability::ReplacesDestruction.bit();
+    } else if replacement.asks_as_enters() {
+        found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
+    }
+    found
+}

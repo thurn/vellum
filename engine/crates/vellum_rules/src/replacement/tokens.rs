@@ -169,6 +169,9 @@ pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 pub(super) enum Change {
     /// Multiplies the count by N.
     Multiply(u8),
+    /// Transform the source and set its controller's life total. Which source matters
+    /// even if two replacements give the same number.
+    TransformAndSetLife(u8),
     /// Multiplies by N the counts of the tokens with one of these types
     /// ([`Replacement::multiplies_tokens_of`]).
     MultiplyOf(u8, Types),
@@ -197,7 +200,7 @@ impl Change {
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::Minus(m) => Ok(n.saturating_sub(m.into())),
             Change::One => Ok(N::ONE),
-            Change::PlusToken(_) | Change::Instead(_) => Ok(n),
+            Change::TransformAndSetLife(_) | Change::PlusToken(_) | Change::Instead(_) => Ok(n),
         }
     }
 
@@ -222,6 +225,8 @@ impl Change {
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -394,7 +399,7 @@ fn replaced<L: Layout>(
                 }
             }
             // No effect creates fewer tokens, or one in place of several.
-            Change::Minus(_) | Change::One => {}
+            Change::Minus(_) | Change::One | Change::TransformAndSetLife(_) => {}
         }
     }
     Ok(instead)
@@ -539,7 +544,9 @@ pub(super) fn choose<L: Layout>(
         )
     });
     let ones = found().filter(|c| c.change == Change::One).count();
-    if !ordered && (!has_mul || !has_plus) && (ones == 0 || ones == found().count()) {
+    let transforms = found().any(|c| matches!(c.change, Change::TransformAndSetLife(_)));
+    if !ordered && !transforms && (!has_mul || !has_plus) && (ones == 0 || ones == found().count())
+    {
         return Ok(found().next());
     }
     let mut reps = <L::Queue<Option<(L::Slot, CandidateIn<L>)>, MOST>>::default();
@@ -556,11 +563,10 @@ pub(super) fn choose<L: Layout>(
                 slot
             }
         };
-        let same = reps
-            .as_slice()
-            .iter()
-            .flatten()
-            .any(|(slot, r)| r.change == c.change || *slot == shown);
+        let same = reps.as_slice().iter().flatten().any(|(slot, r)| {
+            *slot == shown
+                || (r.change == c.change && !matches!(c.change, Change::TransformAndSetLife(_)))
+        });
         if !same {
             reps.push(Some((shown, c)))?;
             options.push(Opt::Object(shown))?;

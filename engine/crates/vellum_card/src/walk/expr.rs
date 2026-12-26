@@ -313,6 +313,7 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)

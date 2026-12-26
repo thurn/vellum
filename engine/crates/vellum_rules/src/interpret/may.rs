@@ -392,6 +392,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)

@@ -273,6 +273,7 @@ fn kinds(
             | (
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
+                | Rewrite::NoteLifeTotal
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -425,6 +426,9 @@ fn kinds(
                 if let Rewrite::Plus(_) = rewrite {
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
+            }
+            (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
+                mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
                 reads_players(players)?;
@@ -612,6 +616,7 @@ fn kinds(
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::RollDie(_)
@@ -624,6 +629,8 @@ fn kinds(
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
+                | Rewrite::NoteLifeTotal
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

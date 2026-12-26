@@ -111,7 +111,7 @@ impl<L: Layout> OneGain<L> {
     /// gained, before all of it is replaced ([`Gathered::deal_of_several`]).
     #[inline]
     pub(crate) fn take_gathered(&mut self, t: &GameTable) -> Option<Box<Gathered<L>>> {
-        if t.can(Capability::GrantsDamageReplacement) {
+        if t.can(Capability::GatherDamage) {
             return self.gathered.take();
         }
         None

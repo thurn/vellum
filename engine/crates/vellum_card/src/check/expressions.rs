@@ -438,6 +438,7 @@ impl Scope<'_> {
             }
             Amount::Power(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
             | Amount::ExcessDamage(objects)

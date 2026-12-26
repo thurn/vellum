@@ -10,6 +10,16 @@ use crate::trigger::TriggerEvent;
 use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Zone};
 
 impl Ctx {
+    /// A life total set to twice its current value reads as "double your life total".
+    pub(super) fn set_life(&mut self, player: Players, to: Amount) -> String {
+        let whose = self.possessive(player);
+        if matches!(to, Amount::Times(2, &Amount::Life(who)) if player == who) {
+            format!("double {whose} life total")
+        } else {
+            format!("{whose} life total becomes {}", self.amount(to))
+        }
+    }
+
     /// Life gained, after what the instruction before did where the amount counts that.
     pub(super) fn gain_life(&mut self, player: Players, amount: Amount) -> String {
         if amount == Amount::ThatMany {

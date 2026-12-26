@@ -3,10 +3,9 @@
 //! "Modules"). The instructions that hold others ([`Effect::Sequence`], [`Effect::If`] and
 //! the like) carry those out through [`Run::carry_out`].
 //!
-//! An instruction acts on every object it names at once where the engine has a primitive
-//! that does, and otherwise on each permanent in the order they entered the battlefield, an
-//! order the game can see (slots are none: the deal puts cards in them at random). Either
-//! way the events of such an instruction are kept as one group ([`at_once`]).
+//! An instruction acts on all named objects together when its primitive supports that.
+//! Otherwise it visits permanents in battlefield entry order, independent of the random
+//! slot assignment. [`at_once`] keeps the resulting events in one group.
 //!
 //! Implements: CR 608.2f
 
@@ -589,6 +588,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
+            Effect::NoteLifeTotal(player) => life::note_instruction(self, player)?,
             Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
             Effect::DealDamageSplit { from, parts } => {
                 let lost = self.sum_life_lost();

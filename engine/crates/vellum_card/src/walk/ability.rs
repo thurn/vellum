@@ -217,6 +217,7 @@ impl Ability {
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
                 | Replaced::BeginTurn
@@ -293,6 +294,8 @@ impl Ability {
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
+                | Rewrite::NoteLifeTotal
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Compleated

@@ -189,3 +189,68 @@ fn a_planeswalker_is_activated_by_any_ability_until_the_turn_ends() {
         assert!(!is(&g, Filter::ActivatedThisTurn, walker), "a turn later");
     }
 }
+
+/// A double-faced source whose front replaces lethal life loss. The other player
+/// controls the original, so only the copy can save its controller.
+fn copy_replacement(double_faced: bool) -> (Game, Slot) {
+    use vellum_card::{Replaced, Replacement, Rewrite};
+    static SAVER: CardDef = card_with_shape(
+        "Test Saver",
+        Shape::Transforming,
+        &[
+            bear("Test Saver")
+                .for_shape(Shape::Transforming, FaceIx::FRONT)
+                .abilities(&[Ability::replacing(&Replacement {
+                    replaces: Replaced::LifeReducedToZeroOrLess,
+                    rewrite: Rewrite::TransformAndSetLifeOrLose(3),
+                })]),
+            bear("Test Saved").for_shape(Shape::Transforming, FaceIx::BACK),
+        ],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &WEREWOLF, &SAVER]);
+    let deck: &Decklist = &[(34, "Test Land"), (3, "Test Werewolf"), (3, "Test Saver")];
+    let mut g = Game::with(&TABLE, deck, Profile::EXACT);
+    let source = g.give(g.them, SAVER.name, Zone::Battlefield);
+    let name = if double_faced {
+        WEREWOLF.name
+    } else {
+        LAND.name
+    };
+    let copy = g.give(g.me, name, Zone::Battlefield);
+    let values = g.s.copiable(source);
+    let permanent = g.s.permanent_at(copy).unwrap();
+    let card = g.s.card_really_is(copy);
+    g.s.become_copy(
+        &g.t,
+        card,
+        permanent,
+        values,
+        crate::facade::state::Duration::EndOfTurn,
+    )
+    .unwrap();
+    g.current();
+    (g, copy)
+}
+
+fn lethal_loss(g: &mut Game) {
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::game::life::lose(&mut game, g.me, 20).unwrap();
+    assert_eq!(g.s.player(g.me).life(), 3);
+}
+
+#[test]
+fn a_double_faced_copy_turns_over_but_keeps_the_replacement() {
+    let (mut g, copy) = copy_replacement(true);
+    for _ in 0..2 {
+        lethal_loss(&mut g);
+        assert_eq!(g.s.object(copy).face(), FaceIx::FRONT);
+        assert!(g.s.outcome().is_none());
+    }
+}
+
+#[test]
+fn a_single_faced_copy_fails_to_transform_and_loses_after_setting_life() {
+    let (mut g, _) = copy_replacement(false);
+    lethal_loss(&mut g);
+    assert!(g.s.outcome().is_some());
+}

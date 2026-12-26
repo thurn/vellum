@@ -27,6 +27,7 @@ use key::{Apply, Target};
 use text::reader;
 
 pub(crate) use entering::{entered, lost_entering};
+pub(crate) use forbidden::lost_grant;
 pub(super) use forbidden::start_allowed;
 pub(crate) use player_rules::{listening, rule_applies};
 pub(crate) use together::order_may_matter;

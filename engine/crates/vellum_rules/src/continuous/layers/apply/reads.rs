@@ -160,6 +160,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

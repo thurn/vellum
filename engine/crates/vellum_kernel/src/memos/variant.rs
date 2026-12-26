@@ -60,6 +60,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
@@ -288,6 +290,8 @@ impl<L: Layout> Memo<L> {
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
+            Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
+            Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),

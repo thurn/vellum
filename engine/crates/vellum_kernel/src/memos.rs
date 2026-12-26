@@ -65,6 +65,7 @@ pub use link::{Link, LinkKind};
 pub use marks::ObjectMarks;
 pub use memo::Memo;
 pub use met::Met;
+pub use noted::PackedLife;
 
 /// The memos a [`Small`] game holds at once. One past it stalls the game into
 /// [`crate::Large`], whose store grows.
@@ -232,6 +233,9 @@ impl<L: Layout> Store<L> for Memos<L> {
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         self.combat_fits::<M>()?;
         for e in self.entries.iter() {
+            if let Memo::NotedLife(PackedLife(life)) = e.memo {
+                crate::fit::fits_number::<M::Life>("the noted life total", life.to_i64())?;
+            }
             if let Memo::X(x) = e.memo {
                 crate::fit::fits_number::<M::Count>("remembered X", x.to_i64())?;
             }

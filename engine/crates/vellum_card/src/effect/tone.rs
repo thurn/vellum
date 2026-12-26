@@ -391,6 +391,7 @@ impl Effect {
             | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)

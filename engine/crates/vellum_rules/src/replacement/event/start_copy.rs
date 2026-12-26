@@ -32,6 +32,11 @@ pub(super) fn start_copy<L: Layout>(
         return Ok(());
     };
     let copy = sink.copies.remove(i);
+    // See CR 701.27c: "Any effects that applied to that permanent will continue to
+    // apply to it." A double-faced card turns over underneath its copy effect.
+    if t.def(s.card_really_is(slot)).shape.is_double_faced() {
+        s.remember(slot, crate::state::Memo::FaceUnderCopy(copy.original_face))?;
+    }
     s.enter_as_copy(permanent, copy.values, copy.duration)?;
     match sink.linked.iter().position(|linked| linked.copier == slot) {
         Some(i) => when_you_do(s, t, sink.linked.swap_remove(i)),

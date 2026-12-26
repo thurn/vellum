@@ -6191,5 +6191,24 @@
       "any type produced by a snow source spent to pay a cost. Snow is ",
       "neither a color nor a type of mana.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enduring Angel",
+    "scenario": "Two attackers cause one lethal loss of life",
+    "reason": [
+      "XMage applies life loss separately for each attacker. The first 2 ",
+      "damage transforms the Angel and sets the defending player to 3 life, ",
+      "then the second 2 damage leaves them at 1. Both attackers deal damage ",
+      "simultaneously, so the replacement applies once to the combined loss ",
+      "of 4 life and leaves the player at 3."
+    ],
+    "cr": [
+      "CR 510.2 (https://yawgatog.com/resources/magic-rules/#R5102): ",
+      "\"Second, all combat damage that's been assigned is dealt ",
+      "simultaneously. This turn-based action doesn't use the stack. No ",
+      "player has the chance to cast spells or activate abilities between the ",
+      "time combat damage is assigned and the time it's dealt.\""
+    ]
   }
 ]

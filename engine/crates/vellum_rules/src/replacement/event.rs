@@ -97,6 +97,8 @@ pub struct Entry<L: Layout = Small> {
     /// The day or night designation it gives the game as it enters, if the game has neither
     /// ([`vellum_card::Rewrite::BecomesDay`]).
     pub time_of_day: Option<vellum_card::TimeOfDay>,
+    /// Life as the permanent enters, before triggered abilities can change it.
+    pub noted_life: Option<L::Life>,
     /// Its controller paid, before the move, the cost a replacement that lets it enter only
     /// if paid asks: a land being played pays before it moves ([`replacement::cost_to_enter`]).
     pub cost_paid: bool,
@@ -190,6 +192,12 @@ pub(crate) fn arrive<L: Layout>(
     }
     if entry.additional[0].is_some() {
         entry_counters::additional(s, permanent, entry.additional)?;
+    }
+    if let Some(life) = entry.noted_life {
+        s.remember(
+            slot,
+            Memo::NotedLife(vellum_kernel::memos::PackedLife(life)),
+        )?;
     }
     if let Some(time) = entry.time_of_day {
         crate::turn::day_night::entered_making(s, t, time);

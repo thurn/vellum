@@ -556,10 +556,10 @@ impl Ctx {
             }
             Effect::GainLife { player, amount } => vec![self.gain_life(player, amount)],
             Effect::LoseLife { player, amount } => vec![self.lose_life(player, amount)],
-            Effect::SetLife { player, to } => {
-                let whose = self.possessive(player);
-                vec![format!("{whose} life total becomes {}", self.amount(to))]
+            Effect::NoteLifeTotal(player) => {
+                vec![format!("note {} life total", self.possessive(player))]
             }
+            Effect::SetLife { player, to } => vec![self.set_life(player, to)],
             // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature
             // tokens", "... that are tapped and attacking".
             Effect::CreateTokens {

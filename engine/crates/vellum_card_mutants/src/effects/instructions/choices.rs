@@ -2,13 +2,13 @@
 //! secret, for which players a permanent is chosen and which permanents, which tokens may be
 //! created, and which half of putting or removing a counter is done.
 
-use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Players, Prompt};
+use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Modification, Objects, Players, Prompt};
 
 use super::super::super::leak_slice;
 use super::super::super::operands::objects;
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
-use super::Kind;
+use super::{Kind, objects_in};
 
 #[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -180,4 +180,84 @@ fn in_each_graveyard(
         prompt,
     });
     add(Kind::EffectPlayers, name.to_owned(), changed);
+}
+
+/// Whether the first of `steps` chooses a value that the next one would ask the same player for
+/// without it: "Choose a basic land type. Each land you control becomes that type" does what "each
+/// land you control becomes the basic land type of your choice" does
+/// ([`Modification::Chosen`]), so dropping the choice changes nothing.
+pub(super) fn asks_again(steps: &[Effect]) -> bool {
+    let [
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: chosen,
+            among: None,
+        },
+        Effect::Modify { modifications, .. },
+        ..,
+    ] = steps
+    else {
+        return false;
+    };
+    (modifications.iter())
+        .any(|part| matches!(part, Modification::Chosen { kind, .. } if kind == chosen))
+}
+
+pub(super) fn choose(
+    player: Players,
+    among: Objects,
+    prompt: Prompt,
+    optional: bool,
+    hidden: bool,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    // A hidden pick is optional (`Malformed::Chosen`), so it is not made required.
+    if !hidden {
+        let name = if optional { "required" } else { "optional" };
+        add(
+            Kind::ChoiceOptional,
+            name.to_owned(),
+            Effect::Choose {
+                player,
+                among,
+                prompt,
+                optional: !optional,
+                hidden,
+            },
+        );
+    }
+    if optional {
+        let name = if hidden { "revealed" } else { "hidden" };
+        add(
+            Kind::ChoiceVisibility,
+            name.to_owned(),
+            Effect::Choose {
+                player,
+                among,
+                prompt,
+                optional,
+                hidden: !hidden,
+            },
+        );
+    }
+    let choose = |among| Effect::Choose {
+        player,
+        among,
+        prompt,
+        optional,
+        hidden,
+    };
+    for (name, among) in objects_in(among, &choose) {
+        add(
+            Kind::EffectObjects,
+            name,
+            Effect::Choose {
+                player,
+                among,
+                prompt,
+                optional,
+                hidden,
+            },
+        );
+    }
 }

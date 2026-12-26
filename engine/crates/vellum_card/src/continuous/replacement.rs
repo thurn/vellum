@@ -328,79 +328,6 @@ impl Replacement {
             rewrite,
         }
     }
-
-    /// "If one or more [kind] counters would be put on [a permanent the filter accepts], [rewrite]
-    /// instead", with `kind` `None` for counters of any kind. With `only_effects`, only counters
-    /// an effect puts: "If an effect would put one or more counters on a permanent you
-    /// control" (Doubling Season), and not those of a cost such as a loyalty ability's.
-    /// Hardened Scales has `only_effects` false. When two replacements of the same counters
-    /// rewrite the number differently, the controller of the permanent chooses which applies
-    /// first, whoever controls their sources (see CR 616.1).
-    pub const fn counters_put(
-        objects: &'static Filter,
-        kind: Option<CounterKind>,
-        only_effects: bool,
-        rewrite: Rewrite,
-    ) -> Replacement {
-        Replacement {
-            replaces: Replaced::Counters {
-                objects,
-                kind,
-                only_effects,
-                by: None,
-                players: None,
-            },
-            rewrite,
-        }
-    }
-
-    /// "If [players] would get one or more [kind] counters, they get [rewrite] instead": Izzet
-    /// Generatorium's "If you would get one or more {E} (energy counters), you get that many plus
-    /// one {E} instead" ([CR 614.1a]): "Effects that use the word “instead” are replacement
-    /// effects." It replaces counters a player gets, whoever gives them, and never those put on a
-    /// permanent.
-    ///
-    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
-    pub const fn counters_got(
-        players: Players,
-        kind: CounterKind,
-        rewrite: Rewrite,
-    ) -> Replacement {
-        Replacement {
-            replaces: Replaced::Counters {
-                objects: &Filter::Not(&Filter::Any),
-                kind: Some(kind),
-                only_effects: false,
-                by: None,
-                players: Some(players),
-            },
-            rewrite,
-        }
-    }
-
-    /// "If you would put one or more counters on a permanent or player, [rewrite] instead":
-    /// counters of every kind, put by an effect, a cost or a rule, each kind rewritten on
-    /// its own. The player affected, or the controller of the permanent affected, orders
-    /// this with other replacements
-    /// ([CR 616.1](https://yawgatog.com/resources/magic-rules/#R6161)): "the affected
-    /// object's controller (or its owner if it has no controller) or the affected player
-    /// chooses one to apply".
-    pub const fn counters_you_put(
-        objects: &'static Filter,
-        players: Players,
-        rewrite: Rewrite,
-    ) -> Replacement {
-        Replacement {
-            replaces: Replaced::Counters {
-                objects,
-                kind: None,
-                only_effects: false,
-                by: Some(Players::You),
-                players: Some(players),
-            },
-            rewrite,
-        }
-    }
 }
 
 /// The event a replacement effect replaces.
@@ -512,6 +439,8 @@ pub enum Replaced {
     /// One of these players losing life, to an effect, to damage or by paying it
     /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.
     LoseLife(Players),
+    /// "If your life total would be reduced to 0 or less" (see CR 119.3).
+    LifeReducedToZeroOrLess,
     /// One of these players flipping one or more coins at the bidding of one instruction
     /// ([`Replacement::wins_flips`]), "you" being the permanent's controller.
     CoinFlips {
@@ -701,6 +630,10 @@ pub enum Rewrite {
     EntersAsForm(&'static [ExceptIx]),
     /// Gives an entering permanent its prepared designation (see CR 723.3a).
     EntersPrepared,
+    /// "As this permanent enters, note your life total."
+    NoteLifeTotal,
+    /// Transform and set your life total, then lose if this permanent failed to transform.
+    TransformAndSetLifeOrLose(u8),
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be
     /// dealt to you." Damage that can't be prevented is still dealt (see CR 615.12).
     PreventAll,

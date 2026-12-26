@@ -188,12 +188,13 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
     );
-    let notes_type = matches!(
+    let notes_for_source = matches!(
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
+            | Effect::NoteLifeTotal(_)
     );
     Capabilities::when(prevents_by, Capability::ShieldsReadSource)
-        | Capabilities::when(notes_type, Capability::NotesCreatureTypes)
+        | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
 }

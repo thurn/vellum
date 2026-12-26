@@ -236,6 +236,8 @@ fn numbers() {
         (Memo::ExiledBy(Seat::P0), 83),
         (Memo::ChosenAsEntered(link), 84),
         (Memo::ConvokedBy(1), 85),
+        (Memo::NotedLife(crate::memos::PackedLife(-1)), 86),
+        (Memo::FaceUnderCopy(vellum_card::FaceIx::BACK), 87),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

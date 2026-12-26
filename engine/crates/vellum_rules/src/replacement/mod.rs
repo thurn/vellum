@@ -271,6 +271,14 @@ fn moving_with_replacements<L: Layout>(
 ) -> Result<Move<L>, Full> {
     let slot = proposal.slot;
     let object = s.object_ref(slot);
+    // A replacement the permanent gained can itself be removed (see CR 613.1f):
+    // "Layer 6: Ability-adding effects, keyword counters, ability-removing effects,
+    // and effects that say an object can't have an ability are applied."
+    let lost_grant = proposal.from == Zone::Battlefield
+        && match s.dying_grant(object) {
+            Some(since) => crate::continuous::layers::lost_grant(s, t, sink, slot, since)?,
+            None => false,
+        };
     let own = own_move::may_replace(s, t, &proposal);
     let mut applied: Fixed<Option<Source<L::Slot>>, MOST> = Fixed::new();
     let mut checked_copy = false;
@@ -294,6 +302,9 @@ fn moving_with_replacements<L: Layout>(
             }
         };
         for r in s.move_replacements(object) {
+            if lost_grant && r == MoveReplacement::ExileInsteadOfGraveyard {
+                continue;
+            }
             if let Some(instead) = effect_destination(r, to) {
                 add(Source::Effect(r), instead)?;
             }
@@ -552,7 +563,7 @@ pub(crate) fn may_replace_damage<L: Layout>(s: &State<L>) -> bool {
 /// before the rest is dealt.
 #[inline]
 pub(crate) fn may_replace_damage_at_once<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    may_replace_damage(s) || t.can(Capability::GrantsDamageReplacement)
+    may_replace_damage(s) || t.can(Capability::GatherDamage)
 }
 
 /// Whether a replacement effect's choice can come up ([CR 616.1]): an optional replacement
@@ -610,6 +621,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::Tokens,
         ReplacementKind::Counters,
         ReplacementKind::LifeGainPlus,
+        ReplacementKind::LethalLifeLoss,
         ReplacementKind::MoveChoice,
     ])
 }

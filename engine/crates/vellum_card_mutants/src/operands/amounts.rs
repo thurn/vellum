@@ -489,6 +489,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, who)| (name, Amount::Speed(who)))
             .collect(),
+        Amount::NotedLifeTotal(_) => {
+            vec![("current life total".to_owned(), Amount::Life(Players::You))]
+        }
         Amount::StartingLife(who) => vec![(
             "life total, not starting life total".to_owned(),
             Amount::Life(who),

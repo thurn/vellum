@@ -161,6 +161,8 @@ pub enum Amount {
     ///
     /// [CR 119.1]: https://yawgatog.com/resources/magic-rules/#R1191
     Life(Players),
+    /// The last life total noted for each of these permanents (see CR 607.2).
+    NotedLifeTotal(Objects),
     /// The most any of the players has of an amount, as "an opponent controls more lands
     /// than you" holds the most lands any opponent controls against yours. The amount is
     /// read for each of them in your place: its "you" is that player. Zero with no such
@@ -635,6 +637,7 @@ impl Amount {
             Amount::Power(objects)
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
@@ -716,6 +719,7 @@ impl Amount {
             Amount::Power(objects)
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)

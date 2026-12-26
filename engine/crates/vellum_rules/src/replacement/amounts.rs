@@ -108,9 +108,11 @@ fn gained<L: Layout>(
             }
             Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
                 .and_then(|more| life.checked_add(more)),
-            Change::Minus(_) | Change::One | Change::PlusToken(_) | Change::Instead(_) => {
-                Some(life)
-            }
+            Change::Minus(_)
+            | Change::One
+            | Change::PlusToken(_)
+            | Change::Instead(_)
+            | Change::TransformAndSetLife(_) => Some(life),
         }
         .ok_or_else(Full::here)?;
     }
@@ -165,9 +167,9 @@ fn gain_changes<L: Layout>(
 /// The life `player` loses where something would have them lose `amount`
 /// ([`Replacement::multiplies_life_lost`]): an effect, damage dealt to them, or a payment. Each
 /// effect applies once to each loss (see [CR 614.5]): "A replacement effect doesn't invoke itself
-/// repeatedly; it gets only one opportunity to affect an event". All of them multiply, so their
-/// order changes nothing, and losing no life is no event for one to replace (see CR 614.7). The
-/// caller has asked whether the player can lose life at all (see CR 119.8). One AND in a game
+/// repeatedly; it gets only one opportunity to affect an event". Losing no life is no event
+/// for one to replace (see CR 614.7). The caller has asked whether the player can lose
+/// life at all (see CR 119.8). One AND in a game
 /// with no such card.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
@@ -180,21 +182,102 @@ pub(crate) fn life_lost<L: Layout, N: Number>(
     if !(game.table.replaces_any()).replaces(ReplacementKind::LifeLoss) || amount.is_zero() {
         return Ok(amount);
     }
-    let pick = |r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::LoseLife(players),
-            rewrite: Rewrite::Multiply(times),
-        } => Some((players, times)),
-        _ => None,
-    };
-    changed(
-        game,
-        player,
-        ReplacementKind::LifeLoss,
-        pick,
-        amount,
-        |life, times| N::try_from_i64(life.to_i64().checked_mul(times.into())?),
-    )
+    let lost = replaced_loss(game, player, amount.to_i64())?;
+    N::try_from_i64(lost).ok_or_else(Full::here)
+}
+
+/// The affected player chooses among applicable effects ([CR 616.1](https://yawgatog.com/resources/magic-rules/#R6161)): "the affected
+/// player chooses one to apply". Recheck after each multiplier, since it may make
+/// the loss lethal. A replacement that sets life to a specific number changes the
+/// loss to the difference, or gives life instead (see [CR 119.5](https://yawgatog.com/resources/magic-rules/#R1195)): "the player gains
+/// or loses the necessary amount of life to end up with the new total."
+#[cold]
+#[inline(never)]
+fn replaced_loss<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    mut loss: i64,
+) -> Result<i64, Full> {
+    use crate::game::{ending, life};
+    use crate::replacement::event::LossCause;
+
+    layers::refresh(game.state, game.table, game.sink)?;
+    let mut applied = tokens::Applied::<L>::default();
+    let mut failed = None;
+    while loss > 0 {
+        let s = game.state();
+        let now = s.player(player).life().to_i64();
+        let pick = |slot, _: &Ability, r: &Replacement| match (r.replaces, r.rewrite) {
+            (Replaced::LoseLife(players), Rewrite::Multiply(n))
+                if is_for(&players, player, s.controller(slot)) =>
+            {
+                Some(Change::Multiply(n))
+            }
+            (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n))
+                if loss >= now && s.controller(slot) == player =>
+            {
+                Some(Change::TransformAndSetLife(n))
+            }
+            _ => None,
+        };
+        let mut found = Candidates::<L>::default();
+        for (slot, index, ability, change) in
+            super::replacements(s, game.table, ReplacementKind::LifeLoss, pick)
+        {
+            let from = Origin::Ability(slot, index);
+            if !applied.as_slice().contains(&Some(from)) {
+                crate::coverage::hit(ability);
+                found.push(Some(Candidate { from, change }))?;
+            }
+        }
+        let Some(next) =
+            tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
+        else {
+            break;
+        };
+        applied.push(Some(next.from))?;
+        match (next.from, next.change) {
+            (_, Change::Multiply(n)) => loss = loss.checked_mul(n.into()).ok_or_else(Full::here)?,
+            (Origin::Ability(slot, index), Change::TransformAndSetLife(n)) => {
+                let permanent = game
+                    .state
+                    .permanent_at(slot)
+                    .expect("a replacement on the battlefield");
+                let (card, face, ability) =
+                    super::draws::ability_card(game.state, game.table, slot, index);
+                if !crate::actions::transform::during_replacement(game, permanent)? {
+                    failed = Some(LossCause::Effect {
+                        source: Some(permanent.into()),
+                        card,
+                        face,
+                        ability: Some(vellum_card::FaceAbility::Own(ability)),
+                    });
+                }
+                loss = now.checked_sub(n.into()).ok_or_else(Full::here)?;
+                if loss < 0 {
+                    life::gain(
+                        game,
+                        player,
+                        L::Life::try_from_i64(-loss).ok_or_else(Full::here)?,
+                    )?;
+                    loss = 0;
+                }
+            }
+            _ => unreachable!("only life-loss replacements were offered"),
+        }
+    }
+    // See CR 104.3e: "An effect may state that a player loses the game." Finish
+    // setting life before the loss of the game, even if another effect forbids it.
+    if let Some(cause) = failed {
+        life::lose_replaced(
+            game,
+            player,
+            L::Life::try_from_i64(loss).ok_or_else(Full::here)?,
+        )?;
+        ending::lose_for(game, crate::PlayerSet::only(player), cause)?;
+        return Ok(0);
+    }
+    Ok(loss)
 }
 
 /// `n` as each replacement effect of `kind` that `pick` accepts changes it for `player`, by

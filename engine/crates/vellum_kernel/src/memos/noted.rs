@@ -1,4 +1,4 @@
-//! The creature types noted for a permanent
+//! The life total and creature types noted for a permanent
 //! ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]).
 //!
 //! While the permanent exists, each type is a memo of it ([`Memo::NotedType`]). An ability of it
@@ -20,17 +20,75 @@ use crate::stack::{AbilityRef, StackItem, TriggerInfo, TriggeredAbility};
 use crate::state::ObjectRef;
 use crate::table::GameTable;
 
+/// Keep the layout's full signed life total at byte alignment. In a small game
+/// the slot and memo tag leave exactly two bytes for the value.
+#[repr(Rust, packed)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PackedLife<N: crate::LifeNumber>(pub N);
+
+/// The notes a waiting ability will need after its source leaves (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)):
+/// "the effect uses the object's last known information."
+#[derive(Clone, Copy)]
+enum Notes<'a, L: Layout> {
+    Types(&'a [u8]),
+    Life(L::Life),
+}
+
 /// Whether the triggered ability `of` is one of `source`'s that notes a creature type for it.
 fn notes<L: Layout>(
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
     source: ObjectRef<L>,
+    notes: Notes<'_, L>,
 ) -> bool {
-    of.source == Some(source)
-        && (of.ability.of_face(t.def(of.card).face(of.face))).notes_creature_type()
+    if of.source != Some(source) {
+        return false;
+    }
+    let ability = of.ability.of_face(t.def(of.card).face(of.face));
+    match notes {
+        Notes::Types(_) => ability.notes_creature_type(),
+        Notes::Life(_) => ability.notes_life(),
+    }
 }
 
 impl<L: Layout> State<L> {
+    /// Read the most recent life total noted for this permanent, including zero or a
+    /// negative total (see CR 119.1). Other permanents with the same name have their own.
+    pub fn noted_life(&self, slot: L::Slot) -> Option<L::Life> {
+        self.memos.find(Kinds::CHOSEN, slot, |memo| {
+            if let Memo::NotedLife(PackedLife(life)) = memo {
+                Some(life)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Replace this permanent's note. If it left, only its waiting triggers can read
+    /// the new value (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)): "An object that moves from one zone to another
+    /// becomes a new object with no memory of, or relation to, its previous existence."
+    ///
+    /// # Errors
+    ///
+    /// If there is no room for the note.
+    pub fn note_life(
+        &mut self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        life: L::Life,
+    ) -> Result<(), Full> {
+        if self.permanent(source).is_none() {
+            return self.carry_notes(t, source, Notes::Life(life));
+        }
+        for row in self.memos.entries.as_mut_slice() {
+            if row.slot == source.slot && matches!(row.memo, Memo::NotedLife(_)) {
+                row.memo = Memo::NotedLife(PackedLife(life));
+                return Ok(());
+            }
+        }
+        self.remember(source.slot, Memo::NotedLife(PackedLife(life)))
+    }
+
     /// Whether the creature type with this number ([`crate::SubtypeNumbers`]) has been noted for
     /// `source`, as its triggered ability with `info` asks when it resolves. [`ANOTHER`] stands
     /// for every type that no card of the game names. There are more of those than a permanent
@@ -70,30 +128,37 @@ impl<L: Layout> State<L> {
         if self.is_current(source) {
             return self.remember(source.slot, Memo::NotedType(number));
         }
-        self.carry_noted_types(t, source, &[number])
+        self.carry_notes(t, source, Notes::Types(&[number]))
     }
 
     /// Has the waiting abilities of the permanent in `slot`, which is about to leave, carry the
-    /// creature types noted for it.
+    /// life total and creature types noted for it.
     #[cold]
     #[inline(never)]
-    pub(crate) fn keep_noted_types(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    pub(crate) fn keep_notes(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         let mut noted: Vec<u8> = Vec::new();
         for memo in self.memos(slot).iter() {
             if let Memo::NotedType(number) = memo {
                 noted.push(number);
             }
         }
-        self.carry_noted_types(t, self.object_ref(slot), &noted)
+        let source = self.object_ref(slot);
+        if let Some(life) = self.noted_life(slot) {
+            self.carry_notes(t, source, Notes::Life(life))?;
+        }
+        if !noted.is_empty() {
+            self.carry_notes(t, source, Notes::Types(&noted))?;
+        }
+        Ok(())
     }
 
-    /// Adds the types `numbers` to the group that every waiting ability of `source` that notes a
-    /// type carries. With no such ability nothing is kept, since nothing will ask.
-    fn carry_noted_types(
+    /// Give every waiting ability that needs these notes the same group. With no such
+    /// ability, nothing is kept.
+    fn carry_notes(
         &mut self,
         t: &GameTable,
         source: ObjectRef<L>,
-        numbers: &[u8],
+        values: Notes<'_, L>,
     ) -> Result<(), Full> {
         let mut asks = false;
         let mut group = None;
@@ -104,29 +169,34 @@ impl<L: Layout> State<L> {
             }),
         );
         for (of, info) in waiting {
-            if notes(t, of, source) {
+            if notes(t, of, source, values) {
                 asks = true;
                 group = group.or(info.carries_group().then_some(info.subject));
             }
         }
-        if !asks || numbers.is_empty() {
+        if !asks {
             return Ok(());
         }
         let group = match group {
             Some(group) => group,
             None => self.free_group()?,
         };
-        for &number in numbers {
-            self.carry_creature_type(group, number)?;
+        match values {
+            Notes::Life(life) => self.carry_life(group, life)?,
+            Notes::Types(numbers) => {
+                for &number in numbers {
+                    self.carry_creature_type(group, number)?;
+                }
+            }
         }
         for tr in self.triggers.as_mut_slice() {
-            if notes(t, &tr.of, source) {
+            if notes(t, &tr.of, source, values) {
                 tr.info.subject = group;
             }
         }
         for entry in self.stack.as_mut_slice() {
             if let StackItem::Triggered { of, info } = &mut entry.item
-                && notes(t, of, source)
+                && notes(t, of, source, values)
             {
                 info.subject = group;
             }

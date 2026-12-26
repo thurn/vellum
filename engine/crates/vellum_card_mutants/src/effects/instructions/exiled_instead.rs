@@ -81,7 +81,9 @@ pub(super) fn exiled_instead(
     objects_of(which, |objects| Effect::ExiledInstead { objects, of }, add);
     let (name, other) = match of {
         Departure::Dying => ("if it would leave", Departure::Leaving),
-        Departure::Leaving => ("if it would die this turn", Departure::Dying),
+        Departure::DyingIndefinitely | Departure::Leaving => {
+            ("if it would die this turn", Departure::Dying)
+        }
     };
     let changed = Effect::ExiledInstead {
         objects: which,

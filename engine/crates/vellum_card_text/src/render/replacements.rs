@@ -105,6 +105,13 @@ impl Ctx {
             | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
+            (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
+            (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n)) => vec![
+                format!(
+                    "if your life total would be reduced to 0 or less, instead transform {this} and your life total becomes {n}"
+                ),
+                format!("then if {this} didn't transform this way, you lose the game"),
+            ],
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
             (_, Rewrite::BecomesDay) => vec![format!(
                 "if it's neither day nor night, it becomes day as {this} enters"
@@ -411,6 +418,7 @@ impl Ctx {
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
@@ -425,6 +433,7 @@ impl Ctx {
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
@@ -600,6 +609,7 @@ impl Ctx {
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
             | Replaced::GainLife(_)
+            | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
@@ -682,6 +692,8 @@ impl Count {
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

@@ -185,6 +185,7 @@ impl Effect {
                 | Effect::AddManaInAnyCombinationOf(_)
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
+                | Effect::NoteLifeTotal(_)
                 | Effect::ExchangeLife { .. }
                 | Effect::ExchangeControl(..)
                 | Effect::DealDamageSplit { .. }
@@ -392,6 +393,7 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }

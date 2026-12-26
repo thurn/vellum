@@ -142,6 +142,11 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
     }
 
+    /// Whether this ability updates the last noted life total of its source.
+    pub fn notes_life(&self) -> bool {
+        self.runs_effect(&|effect| matches!(effect, Effect::NoteLifeTotal(_)))
+    }
+
     /// Whether its effect notes a creature type for its source
     /// ([`super::ChoiceEffect::NoteUnnotedCreatureType`]), so that it must know which were noted
     /// even once that source has left.

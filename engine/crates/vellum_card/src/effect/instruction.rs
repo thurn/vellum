@@ -12,8 +12,7 @@ use crate::{
 /// [`Objects::Target`] names nothing when the target becomes illegal (CR 608.2b).
 #[derive(Clone, Copy, Debug)]
 pub enum Effect {
-    /// Each instruction in order ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)):
-    /// "The controller of the spell or ability follows its instructions in the order written."
+    /// CR 608.2c: "The controller of the spell or ability follows its instructions in the order written."
     Sequence(&'static [Effect]),
     /// "If [condition], [then]. Otherwise, [otherwise]." Read the condition when applied (see CR 608.2h).
     If {
@@ -374,19 +373,16 @@ pub enum Effect {
     /// controller instead" (see CR 120.4a): the permanent is dealt what is lethal and its
     /// controller the rest, at the same time. Gandalf's Sanction.
     DealDamageExcess { to: Recipients, amount: Amount },
-    /// Each permanent in `from` deals damage to `to` simultaneously: a permanent, or players
-    /// and permanents. When `amount` reads the power of `from`, it reads each source's own.
-    /// See [CR 120.2b]: "Damage may be dealt as an effect of a spell or ability."
-    ///
-    /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+    /// Each permanent in `from` deals damage simultaneously, using its own power for
+    /// [`Amount::Power`] of `from` (see [`super::build::damage_from`] and CR 120.2b).
     DealDamageFrom {
         from: Objects,
         to: &'static Recipients,
         amount: Amount,
     },
-    /// "[From] deals [amount] damage to [recipients] and [amount] to [recipients]" at once (see CR
-    /// 120.2b, CR 608.2h), and their sum to what two parts name. `from` is [`Objects::This`] or one
-    /// permanent. [`Players::ThatPlayer`] in an amount is each player it is dealt to.
+    /// The source is [`Objects::This`] or one permanent. Deal all parts simultaneously,
+    /// adding amounts for shared recipients (see CR 120.2b,
+    /// CR 608.2h). [`Players::ThatPlayer`] is the player receiving that part.
     DealDamageSplit {
         from: Objects,
         parts: &'static [(Recipients, Amount)],
@@ -408,6 +404,8 @@ pub enum Effect {
     },
     /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
     GainLife { player: Players, amount: Amount },
+    /// Note the player's life total for the source (see CR 607.2).
+    NoteLifeTotal(Players),
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
     /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]",
@@ -421,16 +419,14 @@ pub enum Effect {
     },
     /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
     SetLife { player: Players, to: Amount },
-    /// "[Player] creates [count] [token] tokens[ that are tapped and attacking]"
-    /// ([`super::build::create_tokens_arriving`]).
+    /// Create tokens as [`super::build::create_tokens_arriving`] specifies.
     CreateTokens {
         player: Players,
         token: &'static CardDef,
         count: Amount,
         arrival: super::Arrival,
     },
-    /// "[Player] creates [count] tokens that are copies of [object][, tapped and attacking]"
-    /// ([`super::build::create_copies_arriving`]).
+    /// Create token copies as [`super::build::create_copies_arriving`] specifies.
     CreateCopies {
         player: Players,
         of: Objects,
@@ -854,7 +850,6 @@ pub enum Effect {
         until: crate::Duration,
         spent_only: &'static crate::ManaRestriction,
     },
-    /// "If [objects] would die this turn, exile [them] instead", or "would leave the battlefield":
-    /// its rules are on the docs of [`Departure`].
+    /// Exile the objects instead of dying or leaving, for the duration in [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
 }

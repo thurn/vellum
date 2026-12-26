@@ -418,6 +418,8 @@ vellum_card::bit_kinds! {
         Untap,
         /// Rolling one or more dice (`vellum_card`'s `Replaced::RollDie`).
         RollDie,
+        /// A choice of which permanent transforms to replace a lethal loss of life.
+        LethalLifeLoss,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

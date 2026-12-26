@@ -171,6 +171,8 @@ impl<L: Layout> Memo<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
@@ -537,6 +539,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)

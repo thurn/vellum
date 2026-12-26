@@ -1,9 +1,7 @@
 //! The operands of an instruction: the expressions it holds, whichever entry it is.
 //!
-//! What is asked of every expression of a definition (does it name a target the ability
-//! lacks, which filters does it hold, does it read what a cost took) is asked the same way
-//! of every entry. [`Effect::operands`] is the one place that says which expressions an
-//! entry holds, so a new entry is listed once and each such walk reads it.
+//! Every check of an expression, such as whether it names a missing target, reads
+//! the operands listed here once for each instruction.
 
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
@@ -227,6 +225,7 @@ impl Effect {
             | Effect::LoseGame(player)
             | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
+            | Effect::NoteLifeTotal(player)
             | Effect::ExchangeLife { with: player } => Operands::of_players(player),
             Effect::RollDie(crate::Roll {
                 player, subtract, ..

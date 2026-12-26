@@ -127,6 +127,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 _,
             )
             | Amount::Life(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Fewest(..)
             | Amount::Most(..)

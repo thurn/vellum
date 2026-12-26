@@ -1,0 +1,94 @@
+//! Recovering amounts from the last known information of sources and objects that
+//! triggered abilities (see the rules on the individual queries).
+//! Implements: none. Reads the snapshots kept for resolving abilities.
+
+use vellum_kernel::Number as _;
+
+use super::{Layout, Scene, color_count, known_mana_value};
+
+impl<L: Layout> Scene<'_, L> {
+    /// Reads the source as it last existed on the battlefield, or zero without a snapshot.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_this(
+        &self,
+        read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64,
+    ) -> i64 {
+        (self.subject.of.source)
+            .and_then(|object| self.s.last_known(object))
+            .map_or(0, read)
+    }
+
+    /// The last known information of the object the ability triggered on, once it has left its
+    /// zone and is a new object (see CR 400.7).
+    pub(crate) fn departed_triggered_on_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {
+        let object = self.subject.info.object?;
+        (!self.s.is_current(object))
+            .then(|| self.s.last_known(object))
+            .flatten()
+    }
+
+    pub(super) fn departed_triggered_on(
+        &self,
+        read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64,
+    ) -> i64 {
+        (self.subject.info.object)
+            .and_then(|object| self.s.last_known(object))
+            .map_or(0, read)
+    }
+
+    /// The number of colors of the object the ability triggered on, which has left its zone,
+    /// as it last existed: a spell from the row kept as it left the stack, a permanent from
+    /// its last-known row, and zero with neither.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_triggered_on_colors(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        if let Some(spell) = self.s.departed_spell(object) {
+            return color_count(spell.colors_and_gift.colors());
+        }
+        self.s
+            .last_known(object)
+            .map_or(0, |row| color_count(row.derived.colors))
+    }
+
+    /// Whether the one object the ability carries is a spell that has left the stack.
+    pub(super) fn carries_departed_spell(&self) -> bool {
+        let info = self.subject.info;
+        !info.carries_group()
+            && self.triggered_on().is_none()
+            && (info.object).is_some_and(|spell| self.s.departed_spell(spell).is_some())
+    }
+
+    /// The mana value of the object the ability triggered on, which has left its zone, as it last
+    /// existed: a spell from the row kept as it left the stack, with the X it was cast for, a
+    /// permanent from its last-known row, and zero with neither ([CR 608.2h]): "if it's no longer
+    /// in that zone ... the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_triggered_on_mana_value(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        if let Some(spell) = self.s.departed_spell(object) {
+            return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
+                .unwrap_or(i64::MAX);
+        }
+        self.departed_triggered_on_row()
+            .map_or(0, |row| known_mana_value(self.t, row))
+    }
+
+    /// The mana spent to cast the spell the ability triggered on, which has left the stack,
+    /// from the row kept as it left; zero with no such row.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_triggered_on_mana_spent(&self) -> i64 {
+        (self.subject.info.object)
+            .and_then(|object| self.s.departed_spell(object))
+            .map_or(0, |spell| spell.mana_spent.to_i64())
+    }
+}

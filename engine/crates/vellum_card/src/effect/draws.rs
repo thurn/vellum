@@ -132,6 +132,7 @@ impl Effect {
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::EndTurn
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }

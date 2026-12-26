@@ -176,9 +176,7 @@ pub(super) fn entering<L: Layout>(
         if lost.contains(AbilityIx::new(n)) {
             continue;
         }
-        // A replacement applies only while its ability's condition holds, read as the
-        // permanent would enter: bloodthirst's "If an opponent was dealt damage this turn"
-        // (see CR 702.54a).
+        // Check bloodthirst's "If an opponent was dealt damage this turn" as it enters (see CR 702.54a).
         if ability.condition().is_some()
             && !condition_holds(s, t, slot, controller, &entry, ability)
         {
@@ -186,6 +184,7 @@ pub(super) fn entering<L: Layout>(
         }
         match replacement.rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
+            Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,
@@ -359,6 +358,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
@@ -398,6 +398,7 @@ pub(super) fn entering<L: Layout>(
     if let Some((values, duration)) = taken {
         sink.copies.push(EnteringCopy {
             copier: slot,
+            original_face: entry.face,
             values,
             duration,
         })?;
@@ -675,6 +676,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

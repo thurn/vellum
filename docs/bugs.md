@@ -229,6 +229,17 @@ was not found and fixed in the same session. Newest first.
   check that moves nothing. Guard:
   `a_completion_is_heard_from_where_cards_are_after_the_same_state_based_actions`
   in `engine/crates/vellum_rules_tests/tests/all/dungeon_completion.rs`.
+- Two unblocked attackers could deal lethal damage together and leave the
+  defending player below 3 life after a replacement set their life to 3. Each
+  source applied the replacement separately. The damage step now combines the
+  life loss before applying it. The two-attacker scenario in `enduring_angel.rs`
+  guards this case.
+
+- A double-faced permanent that transformed while copying another card showed
+  the back of the copied card and lost the ability that made it transform. A
+  copy effect now keeps the physical face separately from the copied values. The
+  test `a_double_faced_copy_turns_over_but_keeps_the_replacement` checks that
+  the ability works a second time.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
