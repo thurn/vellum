@@ -7224,10 +7224,11 @@ work.
   already pending, a new family joins the ticket with the fewest recorded
   findings. Each ticket carries a `found-by:<family>` label for every family it
   covers. The description and comments record the individual findings and replay
-  steps. A ticket takes 50 findings. After that, further findings of its families
-  file nothing until a worker claims it, the hub records each in `dropped_finds`,
-  and the ticket no longer counts toward the three. Approving a ticket makes room for another pending ticket and fixes the
-  set of findings for its worker.
+  steps. A ticket takes 50 findings. After that, further findings of its
+  families file nothing until a worker claims it, the hub records each in
+  `dropped_finds`, and the ticket no longer counts toward the three. Approving a
+  ticket makes room for another pending ticket and fixes the set of findings for
+  its worker.
 - When `master` has moved past a nightly exploration batch's commit, the batch
   plays each of its failures again at the remote `master` before it reports
   them, in the same checkout after building the family there. A finding that
@@ -7658,8 +7659,9 @@ in `mirror.db` beside its own database.
   stored version, and a stored version is never changed or removed (the
   database's triggers refuse it). Each version is the whole ticket with its
   comments and history, compressed with zstd. Versions stored before the mirror
-  compressed them stay as plain JSON, and a restore reads both. A bad edit made through the hub's API reaches
-  every mirror at once, and the earlier versions are what a rollback restores.
+  compressed them stay as plain JSON, and a restore reads both. A bad edit made
+  through the hub's API reaches every mirror at once, and the earlier versions
+  are what a rollback restores.
 - When the hub's feed position drops below the mirror's, as when the hub is
   restored from an older snapshot, the mirror keeps everything it has and copies
   the hub again, adding versions only where they differ.
@@ -8166,19 +8168,19 @@ What follows a turn's end:
 5. The failure is not the session's: not logged in, a refused model, a program
    that disappeared since the daemon started or fails before its first line, a
    probe turn the operating system refused to start (`start_failed`, which names
-   the error, such as a full disk), or an API error. The slot is parked with its ticket held and the app goes on a
-   CLI hold. During a hold no turn starts for that app on this machine, and the
-   daemon runs the probe turn every 5 minutes; the first success resumes every
-   parked slot. A hold posts one notification when it starts. It files one
-   justiciar report only after a probe that ran after the hold started has also
-   failed, so a backend that recovers within 5 minutes files no ticket. It files
-   none while the hub has a usage hold on the same app, because a provider whose
-   quota has run out can fail in ways that look like an API error. A hold
-   because the CLI is not logged in files a P0 `needs:person` ticket instead,
-   with no machine pin, which says how to sign that machine's CLI in again: no
-   worker can do that, and a ticket pinned to the machine would wait at the head
-   of its queue. Either ticket closes when a probe passes. A single API error
-   first retries after 30 seconds.
+   the error, such as a full disk), or an API error. The slot is parked with its
+   ticket held and the app goes on a CLI hold. During a hold no turn starts for
+   that app on this machine, and the daemon runs the probe turn every 5 minutes;
+   the first success resumes every parked slot. A hold posts one notification
+   when it starts. It files one justiciar report only after a probe that ran
+   after the hold started has also failed, so a backend that recovers within 5
+   minutes files no ticket. It files none while the hub has a usage hold on the
+   same app, because a provider whose quota has run out can fail in ways that
+   look like an API error. A hold because the CLI is not logged in files a P0
+   `needs:person` ticket instead, with no machine pin, which says how to sign
+   that machine's CLI in again: no worker can do that, and a ticket pinned to
+   the machine would wait at the head of its queue. Either ticket closes when a
+   probe passes. A single API error first retries after 30 seconds.
 6. Anything else parks the slot and is reported. An end the daemon cannot place
    never releases a ticket and never starts a turn.
 
