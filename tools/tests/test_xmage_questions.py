@@ -30,6 +30,24 @@ def test_a_payment_says_how_a_combination_of_mana_is_divided() -> None:
     assert combination_amounts("playerA", "Island", "{T}: Add {U}", mana) == []
 
 
+def test_declining_kicker_queues_a_required_or_optional_answer() -> None:
+    def decline(card: str, parts: list[Json]) -> list[str]:
+        option: Json = {
+            "bit": 0,
+            "keyword": "Kicker",
+            "alternative": False,
+            "cost": {"parts": parts},
+        }
+        cards = Cards({card: {"faces": [{"name": card, "casting": [option]}]}})
+        return cast_choices(cards, "playerA", card, 0, 0, at="1", asks_replicate=False)
+
+    assert decline("Jace, Mirror Mage", []) == ['setChoice(playerA, "No");']
+    # XMage skips the question when there is no creature to sacrifice.
+    assert decline("Vicious Offering", [{"action": "Sacrifice"}]) == [
+        'setOptionalChoice(playerA, 1, "No");'
+    ]
+
+
 def test_a_dragon_card_to_reveal_is_a_pick_with_no_yes_or_no(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
