@@ -255,6 +255,9 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
     let Some(ability) = entry.ability_in(t) else {
         return Ok(());
     };
+    if !ability_cost::may_be_aimed(t, ability) {
+        return Ok(());
+    }
     let Some(source) = entry.source().filter(|&o| s.is_current(o)) else {
         return Ok(());
     };
