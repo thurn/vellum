@@ -27,6 +27,10 @@ impl ResultCache {
             )
         };
         for (cause, seconds) in &waited.by {
+            if cause == "hub" {
+                self.record_hub_waits(waited, &record, *seconds);
+                continue;
+            }
             let disk = (*cause == "disk-space" && !waited.disk_admissions.is_empty()).then(|| {
                 DiskObservation::Wait {
                     admissions: waited.disk_admissions.clone(),
@@ -62,6 +66,48 @@ impl ResultCache {
                     packs: container.measured.then(|| container.packs.clone()),
                 },
             ));
+        }
+    }
+
+    /// Stamp each interval at its own end. The threshold applies to the verb's total,
+    /// but sending that total as well would count every request twice.
+    fn record_hub_waits(
+        &self,
+        waited: &crate::steps::waited::FinishedVerb,
+        record: &Record,
+        total: f64,
+    ) {
+        let mut remaining = total;
+        let mut records = Vec::new();
+        for wait in &waited.hub {
+            let wall_s = wait.at.seconds_since(wait.started);
+            remaining -= wall_s;
+            records.push(Record {
+                family: Some(format!("{}:hub", waited.verb)),
+                at: wait.at,
+                wall_s,
+                waiting_for: Some(wait.what.clone()),
+                ..record.clone()
+            });
+        }
+        // An older daemon saved only the total before restarting. Keep that cost
+        // separate and identify it as undated.
+        if remaining >= 0.0005 {
+            records.push(Record {
+                family: Some(format!("{}:hub", waited.verb)),
+                wall_s: remaining,
+                waiting_for: Some("before daemon restart (interval unknown)".to_owned()),
+                ..record.clone()
+            });
+        }
+        // As in the outbox, respect the cloud listener's 200-record limit.
+        for batch in records.chunks(200) {
+            if self.hub.records(batch).is_err() {
+                let conn = self.conn();
+                for row in batch {
+                    let _ = crate::outbox::push_record(&conn, row, self.clock.now());
+                }
+            }
         }
     }
 }

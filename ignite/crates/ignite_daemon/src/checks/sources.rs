@@ -115,8 +115,14 @@ pub trait CheckHistory: Send + Sync {
         Ok(reply)
     }
 
+    /// After a failed scoring read has used a full request timeout, later passes of the
+    /// same landing score without it. A quick failure can still be retried.
+    fn scoring_timeout(&self) -> Duration {
+        REQUEST_TIMEOUT
+    }
+
     /// [`CheckHistory::stats_in`] for a gate, which scores without a record it could not read
-    /// by `deadline`. A history that bounds its own reads, as a cloud session's does, ignores it.
+    /// by `deadline`. A cloud session also limits each family's pages.
     fn stats_by(
         &self,
         family: &str,

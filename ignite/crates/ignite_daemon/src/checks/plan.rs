@@ -127,21 +127,23 @@ fn product_catches(
     tree: &OpenTree,
     history: &GateHistory,
 ) -> Vec<ProductCatch> {
-    let mut catches = history.product_fixes(checks.history.as_ref()).map_or_else(
-        |error| {
-            eprintln!("ignite: no product catch history from the hub: {error}");
-            Vec::new()
-        },
-        |fixes| {
-            score::product_catches(
-                fixes,
-                &ctx.config.rules,
-                &tree.graph,
-                ctx.git.as_ref(),
-                ctx.clock.now(),
-            )
-        },
-    );
+    let mut catches = history
+        .product_fixes(checks.history.as_ref(), ctx.clock.as_ref())
+        .map_or_else(
+            |error| {
+                eprintln!("ignite: no product catch history from the hub: {error}");
+                Vec::new()
+            },
+            |fixes| {
+                score::product_catches(
+                    fixes,
+                    &ctx.config.rules,
+                    &tree.graph,
+                    ctx.git.as_ref(),
+                    ctx.clock.now(),
+                )
+            },
+        );
     if ctx.config.audits.enabled()
         && let Ok(reply) = ctx
             .hub

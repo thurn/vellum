@@ -80,6 +80,10 @@ impl crate::checks::sources::CheckHistory for CloudHistory {
         })
     }
 
+    fn scoring_timeout(&self) -> std::time::Duration {
+        super::HISTORY_TIMEOUT.min(self.0.history_budget)
+    }
+
     fn stats_by(
         &self,
         family: &str,

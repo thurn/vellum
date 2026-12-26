@@ -324,9 +324,9 @@ impl Host {
     }
 
     pub(super) fn save_waits(&self, handle: &Handle, activity: &Activity) {
-        let waits = activity.waits_so_far();
+        let waits = activity.waits_so_far(handle);
         if !waits.is_empty() && !activity.is_finished() {
-            let _ = verb_waits::set(&lock(&self.db), handle.as_str(), &waits);
+            let _ = verb_waits::set(&lock(&self.db), &waits);
         }
     }
 

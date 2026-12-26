@@ -381,6 +381,8 @@ impl CloudHub {
             if attempt >= tries || !again(&sent) {
                 return sent;
             }
+            let endpoint = path.split('?').next().unwrap_or(path);
+            let _retry = crate::steps::waiting(format!("the hub retry for {method} {endpoint}"));
             std::thread::sleep(self.retry_pause * attempt);
             attempt += 1;
         }

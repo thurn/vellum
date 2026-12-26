@@ -72,24 +72,31 @@ struct Spent {
     time: Duration,
     /// Raw records before `score::use_product_catches`, keyed by `(family, normalized areas)`.
     records: BTreeMap<StatsKey, Arc<CheckStatsReply>>,
-    /// Product fixes read for this landing; only successful reads are stored.
-    product_fixes: Option<Vec<CheckFix>>,
+    /// A timed out family is still missing. A different set of areas gets its own attempt.
+    timed_out: BTreeSet<StatsKey>,
+    product_fixes: Option<Result<Vec<CheckFix>>>,
 }
 
 impl GateHistory {
-    /// Returns the hub's product fixes, reusing the first successful read across passes of one
-    /// landing.
-    pub(super) fn product_fixes(&self, history: &dyn CheckHistory) -> Result<Vec<CheckFix>> {
-        {
-            let spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            if let Some(fixes) = &spent.product_fixes {
-                return Ok(fixes.clone());
-            }
-        }
-        let fixes = history.product_fixes()?;
+    /// Keep either the fixes or the failure that spent the timeout. Callers still see
+    /// that failure and fall back to scoring without the fixes.
+    pub(super) fn product_fixes(
+        &self,
+        history: &dyn CheckHistory,
+        clock: &dyn Clock,
+    ) -> Result<Vec<CheckFix>> {
         let mut spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        spent.product_fixes = Some(fixes.clone());
-        Ok(fixes)
+        if let Some(fixes) = &spent.product_fixes {
+            return fixes.clone();
+        }
+        let start = clock.now();
+        let fixes = history.product_fixes();
+        if fixes.is_ok()
+            || clock.now().seconds_since(start) >= history.scoring_timeout().as_secs_f64()
+        {
+            spent.product_fixes = Some(fixes.clone());
+        }
+        fixes
     }
 
     /// Each family's record with only `catches` in its failure counts. Raw records are cached
@@ -112,17 +119,31 @@ impl GateHistory {
             .iter()
             .copied()
             .filter(|family| {
-                !spent
-                    .records
-                    .contains_key(&StatsKey::new(family, &key_areas))
+                let key = StatsKey::new(family, &key_areas);
+                !spent.records.contains_key(&key) && !spent.timed_out.contains(&key)
             })
             .collect();
-        if !missing.is_empty() {
+        if !missing.is_empty() && spent.time < BUDGET {
             let started = clock.now();
             let deadline = Deadline::after(clock, BUDGET.saturating_sub(spent.time));
+            let timed_out = Mutex::new(Vec::new());
+            let timeout = history.scoring_timeout().as_secs_f64();
             let read = read_in_parallel(missing.into_iter(), |family| {
-                history.stats_by(family, &key_areas, deadline)
+                let start = clock.now();
+                let reply = history.stats_by(family, &key_areas, deadline);
+                if reply.is_err() && clock.now().seconds_since(start) >= timeout {
+                    timed_out
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .push(StatsKey::new(family, &key_areas));
+                }
+                reply
             });
+            spent.timed_out.extend(
+                timed_out
+                    .into_inner()
+                    .unwrap_or_else(PoisonError::into_inner),
+            );
             spent.time += Duration::from_secs_f64(clock.now().seconds_since(started).max(0.0));
             for (family, reply) in read {
                 spent

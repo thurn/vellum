@@ -251,6 +251,7 @@ impl Timeline {
         json!({
             "took_s": now.seconds_since(self.began).max(0.0),
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),
+            "hub_waits": steps::current().map(|activity| activity.hub_waits()).unwrap_or_default(),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,
@@ -332,6 +333,45 @@ mod tests {
         assert_eq!(landing["took_s"], 804.0);
         assert_eq!(landing["cut_off_s"], 706.0);
         assert_eq!(landing["passes"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_refusal_keeps_the_request_and_retry_separate_from_time_between_passes() {
+        use crate::steps::{Kind, Steps, Work, waiting};
+        use ignite_core::fakes::FakeClock;
+        use std::sync::Arc;
+
+        let clock = Arc::new(FakeClock::new(at(0.0)));
+        let land = Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+        let _entered = land.enter();
+        {
+            let _wait = waiting("the hub for check history");
+            clock.advance(20.0);
+        }
+        clock.advance(600.0);
+        let timeline = Timeline {
+            began: at(0.0),
+            cut_off_s: None,
+            saved: None,
+            resumed: false,
+            pass_began: Some(at(620.0)),
+            ended: vec![(620.0, "the tip moved".into())],
+            ticket: None,
+            mode: Mode::ExactTip,
+            turn: String::new(),
+        };
+        let _retry = waiting("the hub retry for POST /results/lookup");
+        clock.advance(2.0);
+        let mut refused = Reply::text(Exit::CheckFailed, "failed".to_owned());
+        refused.json = Some(json!({}));
+        let reply = timeline.onto(at(622.0), refused, 2.0);
+        let waits = &reply.json.unwrap()["landing"]["hub_waits"];
+        assert_eq!(waits.as_array().unwrap().len(), 2);
+        assert_eq!(waits[0]["started"], json!(at(0.0)));
+        assert_eq!(waits[0]["at"], json!(at(20.0)));
+        assert_eq!(waits[1]["started"], json!(at(620.0)));
+        assert_eq!(waits[1]["at"], json!(at(622.0)));
+        assert_eq!(land.test_snapshot().by, [("hub".into(), 22.0)]);
     }
 
     /// A landing that lands on its first pass, in its only run, has one line.

@@ -5,7 +5,8 @@
 //! before it could clean the tree's build outputs recorded those minutes as listing a family,
 //! and the hub's records showed only a gap. Now each verb charges the time it spends waiting to
 //! the innermost wait at each moment, sorted into a few causes ([`cause`]), and when the verb
-//! finishes, the daemon sends one record per cause: verb `wait`, the cause as its family, and
+//! finishes, the daemon sends one record per cause (per interval for the hub): verb `wait`,
+//! the cause as its family, and
 //! the seconds as its wall time, under the verb's ticket, session and tree.
 
 use std::borrow::Cow;
@@ -31,6 +32,7 @@ pub(super) struct Tally {
     since: Option<Timestamp>,
     by: BTreeMap<Cow<'static, str>, f64>,
     details: details::Details,
+    hub: Vec<HubWait>,
     min_free_bytes: Option<u64>,
     container: ContainerUse,
     disk_admissions: Vec<DiskAdmission>,
@@ -101,7 +103,11 @@ impl Tally {
         ) {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause.clone()).or_default() += seconds;
-            self.details.charge(innermost, seconds);
+            if innermost.cause == "hub" {
+                self.charge_hub(&innermost.what, since, now);
+            } else {
+                self.details.charge(innermost, seconds);
+            }
         }
         self.since = Some(now);
     }
@@ -111,6 +117,7 @@ impl Tally {
 pub(crate) const OTHER: &str = "other";
 
 mod details;
+pub(crate) use details::HubWait;
 
 /// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
 /// holds one example of each.
@@ -197,6 +204,7 @@ pub struct FinishedVerb {
     pub by: Vec<(Cow<'static, str>, f64)>,
     /// The longest blockers within each cause, with their durations.
     pub details: BTreeMap<&'static str, String>,
+    pub(crate) hub: Vec<HubWait>,
     /// Outer None means disk sampling was disabled, inner None means every probe failed.
     pub disk_minimum: Option<Option<u64>>,
     pub disk_admissions: Vec<DiskAdmission>,
@@ -239,6 +247,7 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
         .collect();
     FinishedVerb {
         details: std::mem::take(&mut state.waited.details).summaries(),
+        hub: std::mem::take(&mut state.waited.hub),
         verb: verb.to_owned(),
         work: state.work.clone(),
         handle: state.handle.clone(),
@@ -415,24 +424,6 @@ impl Activity {
             if let Some(container) = CONTAINER.get() {
                 state.waited.container.observe(container());
             }
-        }
-    }
-
-    /// The seconds waited so far by cause, the wait still open included, for the host to keep
-    /// in case the daemon restarts before the verb ends.
-    pub(crate) fn waits_so_far(&self) -> Vec<(String, f64)> {
-        let mut state = lock(&self.state);
-        state.charge_waits(self.clock.now());
-        let by = &state.waited.by;
-        by.iter().map(|(c, s)| (c.to_string(), *s)).collect()
-    }
-
-    /// Adds the waits an earlier daemon recorded for this verb.
-    pub(crate) fn resume_waits(&self, by: Vec<(String, f64)>) {
-        let mut state = lock(&self.state);
-        for (cause, seconds) in by {
-            state.waited.details.charge_resumed(&cause, seconds);
-            *state.waited.by.entry(Cow::Owned(cause)).or_default() += seconds;
         }
     }
 
@@ -704,7 +695,12 @@ mod tests {
         let _entered = test.enter();
 
         // Resumed core wait from before a daemon restart.
-        test.resume_waits(vec![("cores".to_owned(), 30.0)]);
+        test.resume_waits(vec![ignite_store::local::rows::VerbWait {
+            handle: "T-1".into(),
+            cause: "cores".into(),
+            seconds: 30.0,
+            intervals: None,
+        }]);
         // A mirrored build status while a retry test waits for cores must not mask the wait.
         test.report(None, &["building client in tree-01".to_owned()], None, None);
         let cores = super::super::waiting_for_cores("2 cores for agent work (target)");

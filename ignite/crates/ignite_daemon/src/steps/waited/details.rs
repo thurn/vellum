@@ -2,7 +2,84 @@
 
 use std::collections::BTreeMap;
 
-use super::{OTHER, Wait};
+use ignite_core::time::Timestamp;
+use ignite_store::local::rows::VerbWait;
+
+use super::{Activity, Handle, OTHER, Tally, Wait, lock};
+
+/// The portion of a hub request or retry that was the innermost wait.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub(crate) struct HubWait {
+    pub started: Timestamp,
+    pub at: Timestamp,
+    pub what: String,
+}
+
+impl Tally {
+    /// A status update or a checkpoint can split a wait. Join only touching intervals
+    /// of the same wait, so neither work nor a daemon outage counts as a request.
+    pub(super) fn charge_hub(&mut self, what: &str, started: Timestamp, at: Timestamp) {
+        if at <= started {
+            return;
+        }
+        if let Some(last) = self.hub.last_mut()
+            && last.at == started
+            && last.what == what
+        {
+            last.at = at;
+        } else {
+            self.hub.push(HubWait {
+                started,
+                at,
+                what: what.to_owned(),
+            });
+        }
+    }
+}
+
+impl Activity {
+    /// A landing reply can be written before the host finishes the verb. Leave the
+    /// intervals in the tally for the host's records.
+    pub(crate) fn hub_waits(&self) -> Vec<HubWait> {
+        let mut state = lock(&self.state);
+        state.charge_waits(self.clock.now());
+        state.waited.hub.clone()
+    }
+
+    /// Save the open wait only up to this checkpoint. On restart the next report
+    /// starts a fresh interval even when the verb still waits for the same thing.
+    pub(crate) fn waits_so_far(&self, handle: &Handle) -> Vec<VerbWait> {
+        let mut state = lock(&self.state);
+        state.charge_waits(self.clock.now());
+        state
+            .waited
+            .by
+            .iter()
+            .map(|(cause, seconds)| VerbWait {
+                handle: handle.to_string(),
+                cause: cause.to_string(),
+                seconds: *seconds,
+                intervals: (cause == "hub")
+                    .then(|| serde_json::to_string(&state.waited.hub).ok())
+                    .flatten(),
+            })
+            .collect()
+    }
+
+    pub(crate) fn resume_waits(&self, by: Vec<VerbWait>) {
+        let mut state = lock(&self.state);
+        for row in by {
+            if row.cause == "hub" {
+                if let Some(intervals) = row.intervals.and_then(|s| serde_json::from_str(&s).ok()) {
+                    state.waited.hub = intervals;
+                }
+            } else {
+                state.waited.details.charge_resumed(&row.cause, row.seconds);
+            }
+            *state.waited.by.entry(row.cause.into()).or_default() += row.seconds;
+        }
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Details(BTreeMap<&'static str, BTreeMap<String, f64>>);
@@ -11,7 +88,6 @@ fn detailed(cause: &str) -> Option<&'static str> {
     const CAUSES: &[&str] = &[
         OTHER,
         "disk-space",
-        "hub",
         "cores",
         "outputs-in-use",
         "build-outputs",
@@ -187,21 +263,75 @@ mod tests {
             .stored_records()
             .into_iter()
             .filter(|r| r.verb == "wait")
-            .map(|r| (r.family.unwrap(), r.wall_s, r.waiting_for))
+            .map(|r| (r.family.unwrap(), r.at.millis(), r.wall_s, r.waiting_for))
             .collect();
         assert_eq!(
             waits,
             [
                 (
                     "land:hub".to_owned(),
-                    20.0,
-                    Some(
-                        "10 s: the hub for POST /results/lookup; \
-                         10 s: the hub for check history (unit)"
-                            .to_owned()
-                    )
+                    69_000,
+                    10.0,
+                    Some("the hub for POST /results/lookup".to_owned()),
                 ),
-                ("land:listing".to_owned(), 75.0, None)
+                (
+                    "land:hub".to_owned(),
+                    154_000,
+                    10.0,
+                    Some("the hub for check history (unit)".to_owned()),
+                ),
+                ("land:listing".to_owned(), 154_000, 75.0, None)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_interrupted_request_keeps_only_the_intervals_seen_by_each_daemon() {
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::{Handle, MachineId};
+        use ignite_store::local::verb_waits;
+
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let db = ignite_store::local::open_in_memory().unwrap();
+        let handle = Handle::new("L-1").unwrap();
+        let begin = || Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+        let label = "the hub for GET /checks/stats";
+        {
+            let first = begin();
+            let _entered = first.enter();
+            let _waiting = waiting(label);
+            for _ in 0..2 {
+                clock.advance(15.0);
+                verb_waits::set(&db, &first.waits_so_far(&handle)).unwrap();
+            }
+        }
+        clock.advance(3600.0);
+        let second = begin();
+        second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
+        {
+            let _entered = second.enter();
+            let _waiting = waiting(label);
+            clock.advance(5.0);
+        }
+        clock.advance(60.0);
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            db,
+            hub.clone(),
+            MachineId::new("cloud-machine").unwrap(),
+            clock,
+        );
+        cache.record_waits_and_disk(&second.test_snapshot(), "version");
+        let waits: Vec<_> = hub
+            .stored_records()
+            .into_iter()
+            .map(|r| (r.at.millis(), r.wall_s, r.waiting_for))
+            .collect();
+        assert_eq!(
+            waits,
+            [
+                (30_000, 30.0, Some(label.into())),
+                (3_635_000, 5.0, Some(label.into())),
             ]
         );
     }

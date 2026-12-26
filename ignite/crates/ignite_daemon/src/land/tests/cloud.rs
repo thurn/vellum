@@ -253,6 +253,47 @@ fn a_failing_check_is_compared_with_the_tip_in_the_lent_checkout() {
     container.assert_back_on_branch(&pushed);
 }
 
+/// Waiting for optional history must not turn a failing required check into a pass.
+#[test]
+fn a_refused_cloud_gate_keeps_its_hub_wait_and_does_not_push() {
+    use crate::steps::{Kind, Steps, Work, waiting};
+
+    let container = Container::new(Fixture::checkout_only(1), vec![("unit:a", vec!["a.txt"])]);
+    let head = Fixture::edit(&container.lease.path, &[("a.txt", "broken\n")], "break a");
+    let tip = container.ctx.git.tip("main").unwrap();
+    container
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:a", "a.txt", "broken\n"));
+    let clock = container.hub.clock.clone();
+    let land = Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+    let _entered = land.enter();
+    container
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            {
+                let _wait = waiting("the hub for check history (unit)");
+                clock.advance(20.0);
+            }
+            clock.advance(50.0);
+        }));
+
+    let reply = container.land();
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(container.ctx.git.tip("main").unwrap(), tip);
+    assert!(container.hub.hub.landings().is_empty());
+    container.assert_back_on_branch(&head);
+    let snapshot = land.test_snapshot();
+    assert_eq!(snapshot.hub.len(), 1);
+    assert_eq!(snapshot.hub[0].at, Timestamp::EPOCH.plus_seconds(20.0));
+    assert_eq!(snapshot.hub[0].started, Timestamp::EPOCH);
+}
+
 /// The cloud parent owns the readings while its child pushes. A second delivery must still
 /// describe the original gate even after both activities are gone.
 #[test]

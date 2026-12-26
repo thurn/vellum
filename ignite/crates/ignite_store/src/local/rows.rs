@@ -212,6 +212,8 @@ crate::tables! {
         handle: String,
         cause: String,
         seconds: f64,
+        /// JSON intervals when the daemon has them for this cause.
+        intervals: Option<String>,
     }
 
     /// An express run that passed, by the tree it checked and the `[express]` section it ran.

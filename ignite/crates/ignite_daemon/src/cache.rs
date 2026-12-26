@@ -575,6 +575,7 @@ mod tests {
                 stop_requested: true,
                 by: Vec::new(),
                 details: std::collections::BTreeMap::new(),
+                hub: Vec::new(),
                 disk_minimum: None,
                 disk_admissions: Vec::new(),
                 disk_refusals: Vec::new(),

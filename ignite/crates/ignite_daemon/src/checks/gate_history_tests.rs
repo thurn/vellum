@@ -89,7 +89,8 @@ impl CheckHistory for Paged {
     }
 
     fn product_fixes(&self) -> Result<Vec<CheckFix>> {
-        unreachable!()
+        self.clock.advance(30.0);
+        Err(Error::Unreachable("timed out".into()))
     }
 }
 
@@ -118,6 +119,40 @@ fn slow_pages_stop_when_the_gates_time_is_spent_and_give_no_partial_record() {
     assert!(first.is_empty() && second.is_empty());
     assert_eq!(*history.asked.lock().unwrap(), [30, 30, 30, 30, 20]);
     assert_eq!(waited, Some(120.0));
+}
+
+#[test]
+fn a_product_fix_timeout_remains_an_error_without_a_second_wait() {
+    let history = Paged::new(1.0);
+    let gate = GateHistory::default();
+    for _ in 0..2 {
+        assert!(
+            gate.product_fixes(&history, history.clock.as_ref())
+                .is_err()
+        );
+    }
+    assert_eq!(history.clock.now(), Timestamp::EPOCH.plus_seconds(30.0));
+}
+
+#[test]
+fn a_failed_page_spends_its_timeout_once_per_family_and_area_set() {
+    let history = Paged::new(31.0);
+    let gate = GateHistory::default();
+    for areas in [vec!["a", "b"], vec!["b", "a"], vec!["c"]] {
+        let areas = areas.into_iter().map(String::from).collect::<Vec<_>>();
+        let scored = gate.scoring_stats(
+            &history,
+            history.clock.as_ref(),
+            ["unit"].into_iter(),
+            &areas,
+            &[],
+        );
+        assert!(scored.is_empty());
+    }
+    assert_eq!(*history.asked.lock().unwrap(), [30, 30]);
+    let ([first, second], waited) = two_passes(&history);
+    assert!(first.is_empty() && second.is_empty());
+    assert_eq!(waited, Some(30.0));
 }
 
 #[test]
@@ -246,7 +281,9 @@ fn two_passes_with_same_areas_in_different_order_reuse_record_and_fixes() {
     let history = CountingHistory::new(4);
     let gate = GateHistory::default();
 
-    let fixes1 = gate.product_fixes(&history).unwrap();
+    let fixes1 = gate
+        .product_fixes(&history, history.clock.as_ref())
+        .unwrap();
     let pass1 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
@@ -257,7 +294,9 @@ fn two_passes_with_same_areas_in_different_order_reuse_record_and_fixes() {
     assert_eq!(history.fix_call_count(), 1);
     assert_eq!(history.stats_call_count(), 4);
 
-    let fixes2 = gate.product_fixes(&history).unwrap();
+    let fixes2 = gate
+        .product_fixes(&history, history.clock.as_ref())
+        .unwrap();
     let pass2 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),

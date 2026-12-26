@@ -2,24 +2,33 @@
 
 use rusqlite::{Connection, params};
 
+use super::rows::VerbWait;
 use crate::Result;
 
-pub fn get(conn: &Connection, handle: &str) -> Result<Vec<(String, f64)>> {
-    let mut statement =
-        conn.prepare("SELECT cause, seconds FROM verb_waits WHERE handle = ?1 ORDER BY cause")?;
+pub fn get(conn: &Connection, handle: &str) -> Result<Vec<VerbWait>> {
+    let mut statement = conn.prepare(
+        "SELECT cause, seconds, intervals FROM verb_waits WHERE handle = ?1 ORDER BY cause",
+    )?;
     let waits = statement
-        .query_map([handle], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .query_map([handle], |row| {
+            Ok(VerbWait {
+                handle: handle.to_owned(),
+                cause: row.get(0)?,
+                seconds: row.get(1)?,
+                intervals: row.get(2)?,
+            })
+        })?
         .collect::<rusqlite::Result<_>>()?;
     Ok(waits)
 }
 
 /// Records the verb's waits, each total replacing the one recorded for its cause.
-pub fn set(conn: &Connection, handle: &str, waits: &[(String, f64)]) -> Result<()> {
+pub fn set(conn: &Connection, waits: &[VerbWait]) -> Result<()> {
     let transaction = conn.unchecked_transaction()?;
-    for (cause, seconds) in waits {
+    for wait in waits {
         transaction.execute(
-            "INSERT OR REPLACE INTO verb_waits (handle, cause, seconds) VALUES (?1, ?2, ?3)",
-            params![handle, cause, seconds],
+            "INSERT OR REPLACE INTO verb_waits (handle, cause, seconds, intervals) VALUES (?1, ?2, ?3, ?4)",
+            params![wait.handle, wait.cause, wait.seconds, wait.intervals],
         )?;
     }
     transaction.commit()?;
