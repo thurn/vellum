@@ -177,10 +177,7 @@ pub(crate) fn keep_named_interactions(def: &'static CardDef, scenario: &mut Scen
 /// Every hand-written scenario, those of the card files and those of the rules library, under the
 /// name of the card it is listed for.
 pub(crate) fn hand_written() -> impl Iterator<Item = (&'static str, &'static [Scenario])> {
-    crate::scenarios()
-        .iter()
-        .copied()
-        .chain(library::by_card())
+    crate::scenarios().iter().copied().chain(library::by_card())
 }
 
 /// [`problems`] of every hand-written scenario, whichever card's change caused them. It plays,
