@@ -1900,7 +1900,8 @@
     "card": "Mindlink Mech",
     "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
     "cr": "CR 707.9 (https://yawgatog.com/resources/magic-rules/#R7079): \"Copy effects may include modifications or exceptions to the copying process.\"",
-    "reason": "XMage's copy applier adds the Vehicle subtype as a game-state change on the copy blueprint, so the copy loses the subtype that the copy exception gives it."
+    "code": "Mage.Sets/src/mage/cards/m/MindlinkMech.java#MindlinkMechApplier.apply",
+    "reason": "XMage's copy applier adds the Vehicle subtype as a game-state change on the copy blueprint, and the next reset of XMage's game state clears it, so the copy loses the subtype that the copy exception gives it."
   },
   {
     "oracle": "xmage",
