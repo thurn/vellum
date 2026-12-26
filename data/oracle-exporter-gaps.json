@@ -7802,5 +7802,23 @@
     "card": "Vivien's Arkbow",
     "scenario": "generated 44: activate ability 0 on the battlefield with one creature among the top six cards",
     "gap": "The script's choice of the creature card to put onto the battlefield is not one XMage's choice accepts: it stops with 'Found wrong choice command (invalid target or miss skip command)'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fact or Fiction",
+    "scenario": "generated 17: take the last of 5 cards looked at from hand",
+    "gap": "XMage asks the opponent to make the two piles through a choice the exporter never answers (\"Missing CHOICE def\" for that player)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Planebound Accomplice",
+    "scenario": "generated 18: put a permanent from hand with only P0 holding a match on the battlefield",
+    "gap": "XMage picks the planeswalker card with an untargeted choice, and the exporter answers it with a target command, which is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winding Way",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks \"Creature or Land?\" as a yes-or-no question, which the exporter does not answer with the type Vellum chose, so XMage takes the other one."
   }
 ]

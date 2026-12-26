@@ -8864,5 +8864,58 @@
       "you"
     ],
     "extra": []
+  },
+  "Nether Spirit": {
+    "reason": "wording",
+    "note": "Saying there is exactly one creature card in your graveyard, with Nether Spirit still there, is saying it is the only one.",
+    "missing": [
+      "only"
+    ],
+    "extra": [
+      "1",
+      "exactly"
+    ]
+  },
+  "Astral Drift": {
+    "reason": "wording",
+    "note": "The card's one ability is written as two, one for cycling Astral Drift and one for cycling another card while it is on the battlefield; one cycled card fires at most one of them.",
+    "missing": [
+      "battlefield",
+      "while"
+    ],
+    "extra": [],
+    "order": "exile -> exile, exile"
+  },
+  "Collected Conjuring": {
+    "reason": "wording",
+    "note": "A card cast this way has left exile, so the cards exiled this way that are still there are the ones not cast, and they go to their owner's library, which is yours.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Smoke Shroud": {
+    "reason": "wording",
+    "note": "The only permanent it may be attached to is the one among the objects that triggered the ability, which is that Ninja.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Winding Way": {
+    "reason": "wording",
+    "note": "The rest of the revealed cards are exactly those that are not of the chosen type, and they all go to their owner's zones, which are yours.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "not",
+      "owner",
+      "you"
+    ]
   }
 }
