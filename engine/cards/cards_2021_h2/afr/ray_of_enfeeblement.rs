@@ -13,10 +13,7 @@ pub static CARD: CardDef = Printed::RayOfEnfeeblement
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&if_else(
-            Condition::Is(
-                target(),
-                Filter::Colors(Colors::WHITE),
-            ),
+            Condition::Is(target(), Filter::Colors(Colors::WHITE)),
             &modify(
                 target(),
                 &[Modification::ModifyPt(-4, -4)],
