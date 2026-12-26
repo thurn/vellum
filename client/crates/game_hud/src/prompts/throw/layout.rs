@@ -63,12 +63,8 @@ impl Layout {
         );
         let origin = Vec2::new(heading.x, top + rows * pitch * scale.x / 2.0);
         let buttons = if tall {
-            [1.5, 0.5].map(|rows| {
-                (
-                    Vec2::new(heading.x, edge - rows * target - (rows - 0.5) * space::S),
-                    0.5,
-                )
-            })
+            let lower = Vec2::new(heading.x, edge - target / 2.0);
+            [(lower - Vec2::Y * row, 0.5), (lower, 0.5)]
         } else {
             [
                 (Vec2::new(area.x + space::M, home.y), 0.0),

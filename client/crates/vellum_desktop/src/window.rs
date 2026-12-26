@@ -664,11 +664,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             // winit releases held keys before it reports the focus lost; `focus_changed`
             // releases them after.
-            WindowEvent::KeyboardInput {
-                event: key,
-                is_synthetic: true,
-                ..
-            } if key.state == ElementState::Released => Vec::new(),
+            WindowEvent::KeyboardInput { .. } if synthetic_release(&event) => Vec::new(),
             WindowEvent::KeyboardInput { event: key, .. } => {
                 let KeyEvent {
                     physical_key,
@@ -768,4 +764,9 @@ impl ApplicationHandler<UserEvent> for App {
             });
         event_loop.set_control_flow(flow);
     }
+}
+
+fn synthetic_release(event: &WindowEvent) -> bool {
+    matches!(event, WindowEvent::KeyboardInput { event, is_synthetic: true, .. }
+        if event.state == ElementState::Released)
 }
