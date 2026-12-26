@@ -21,6 +21,7 @@ mod early_lints;
 mod express;
 mod fail_fast;
 mod flaky;
+mod forced_program;
 mod gate_inputs;
 mod hardening;
 mod held;
