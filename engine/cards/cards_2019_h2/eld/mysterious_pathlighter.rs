@@ -10,8 +10,7 @@
 
 use crate::prelude::*;
 
-static ADVENTURE_CREATURES: Filter =
-    Filter::All(&[creature(), Filter::HasAdventure, yours()]);
+static ADVENTURE_CREATURES: Filter = Filter::All(&[creature(), Filter::HasAdventure, yours()]);
 
 pub static CARD: CardDef = Printed::MysteriousPathlighter
     .keywords(Keywords::FLYING)

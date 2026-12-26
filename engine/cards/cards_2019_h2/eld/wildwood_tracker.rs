@@ -17,11 +17,7 @@ static OTHER_NON_HUMAN: Objects = Objects::Other(&Objects::All {
         yours(),
     ]),
 });
-static PUMP: Effect = modify(
-    this(),
-    &[Modification::ModifyPt(1, 1)],
-    Duration::EndOfTurn,
-);
+static PUMP: Effect = modify(this(), &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn);
 
 pub static CARD: CardDef = Printed::WildwoodTracker
     .abilities(&[

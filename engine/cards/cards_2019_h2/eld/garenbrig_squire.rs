@@ -9,8 +9,7 @@
 
 use crate::prelude::*;
 
-static ADVENTURE_CREATURE_SPELL: Filter =
-    Filter::All(&[creature(), Filter::HasAdventure]);
+static ADVENTURE_CREATURE_SPELL: Filter = Filter::All(&[creature(), Filter::HasAdventure]);
 
 pub static CARD: CardDef = Printed::GarenbrigSquire
     .abilities(&[Ability::triggered(

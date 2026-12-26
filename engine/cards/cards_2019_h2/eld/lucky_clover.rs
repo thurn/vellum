@@ -10,18 +10,15 @@
 use crate::prelude::*;
 
 static ADVENTURE_SPELL: Filter = Filter::All(&[
-    Filter::AnyOf(&[
-        Filter::Types(Types::INSTANT),
-        Filter::Types(Types::SORCERY),
-    ]),
+    Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
     Filter::Subtype(Subtype::Adventure),
 ]);
 
 pub static CARD: CardDef = Printed::LuckyClover
-    .abilities(&[Ability::triggered(
-        &const { Trigger::casts(Players::You, ADVENTURE_SPELL) },
-    )
-    .effect(&copy_spell(Objects::TriggeredOn))])
+    .abilities(&[
+        Ability::triggered(&const { Trigger::casts(Players::You, ADVENTURE_SPELL) })
+            .effect(&copy_spell(Objects::TriggeredOn)),
+    ])
     .wordings(&[Wording::of(0)
         .joined(&[Join::Stop])
         .refers(&[(0, Reference::It)])])
