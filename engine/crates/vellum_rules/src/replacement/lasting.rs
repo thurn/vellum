@@ -6,7 +6,9 @@
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
 //! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens. Another kind
 //! is about the next objects to enter, and the event that has them ends it ([`enters_with`],
-//! [`super::entering::named_copies`]).
+//! [`super::entering::named_copies`]). [`next_resolve`] is about the next spell a player casts.
+
+pub(crate) mod next_resolve;
 
 use vellum_card::{Ability, Amount, Duration, Filter, Replaced, Replacement, Rewrite, Words};
 use vellum_kernel::query::Copiable;

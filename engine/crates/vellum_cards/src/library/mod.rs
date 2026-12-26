@@ -217,6 +217,7 @@ pub mod multiplayer;
 pub mod mutations_and_cycles;
 mod named_groups;
 pub mod names_and_origins;
+mod next_resolves;
 mod no_abilities;
 mod nonmana_abilities;
 mod observed_transforms;
@@ -355,6 +356,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
     borrowed_loyalty::BY_CARD,
     exile_return::BY_CARD,
+    next_resolves::BY_CARD,
     first_draw::BY_CARD,
     ability_costs::BY_CARD,
     ability_shield::BY_CARD,

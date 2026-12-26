@@ -17,7 +17,8 @@ use crate::state::State;
 
 use super::{Affects, Kinds, Payload};
 
-/// A resolved [`vellum_card::Effect::ReplaceUntil`]: the instruction, by the face, ability (none
+/// A resolved [`vellum_card::Effect::ReplaceUntil`] or
+/// [`vellum_card::KeywordEffect::NextResolveToHand`]: the instruction, by the face, ability (none
 /// for the face's spell) and place among such instructions
 /// ([`vellum_card::Ability::lasting_replacement_part`]) on its source card, and the color words of its
 /// text.
@@ -53,7 +54,8 @@ impl<L: Layout> State<L> {
     }
 
     /// The replacements of zone changes, counters and token creation in force that resolved
-    /// spells and abilities started, in the order they began. With none, one AND.
+    /// spells and abilities started, in the order they began, and the effects that wait for a
+    /// player's next spell ([`vellum_card::KeywordEffect::NextResolveToHand`]). With none, one AND.
     #[inline]
     pub fn lasting_replacements(&self) -> impl Iterator<Item = LastingReplacementAt<L>> + '_ {
         (self.effects.of(Kinds::REPLACING).iter()).filter_map(|e| {

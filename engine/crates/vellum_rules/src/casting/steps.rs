@@ -723,7 +723,7 @@ pub(super) fn finish<L: Layout>(
     if t.can(Capability::ProtectsNextSpell)
         && let Some(spell) = top(s).spell().and_then(|spell| s.spell(spell))
     {
-        crate::interpret::protect_next_spell(s, t, c.player, spell)?;
+        crate::interpret::protect_next_spell(s, t, c.player, spell, c.from)?;
     }
     // A token that becomes cast is a copy of a card (see CR 707.12), not a copy of a spell,
     // which "isn't cast" (see CR 707.10) and never comes through here. Being a token does not

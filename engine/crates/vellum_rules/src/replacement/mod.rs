@@ -37,8 +37,8 @@ mod counters;
 pub(crate) mod damage;
 mod destinations;
 mod destroyed;
-pub(crate) use destinations::replaces_graveyard_from_stack;
 use destinations::static_destinations;
+pub(crate) use destinations::{redirects_resolved_spell, replaces_graveyard_from_stack};
 mod destruction;
 mod exiled_by;
 mod finality;
@@ -451,6 +451,7 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
         MoveReplacement::Rebound
         | MoveReplacement::PlotAsResolves
         | MoveReplacement::ExileAndReturnAtEndStep
+        | MoveReplacement::HandAsResolves
         | MoveReplacement::EntersTapped => false,
     };
     applies.then_some(Zone::Exile.into())

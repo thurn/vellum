@@ -18,7 +18,7 @@ use crate::state::{
 };
 use crate::table::{Capabilities, Capability, GameTable};
 
-use super::{adventure::finish_adventure, exile_return, omen::finish_omen, plotted_spell};
+use super::{adventure::finish_adventure, exile_return, omen::finish_omen, plotted_spell, to_hand};
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
 /// resolving: where the card goes ([`crate::replacement::exiled_instead`]), or nothing if the
@@ -56,8 +56,8 @@ pub(crate) fn leave_stack<L: Layout>(
 /// Puts an instant or sorcery spell that has resolved, whose entry is off the stack, where it
 /// goes as the final part of its resolution (see [CR 608.2n]): "As the final part of an
 /// instant or sorcery spell's resolution, the spell is put into its owner's graveyard." Only
-/// a game with a card that has buyback or rebound, each of which changes that, reads more
-/// ([`resolved_elsewhere`]). A spell that doesn't resolve because its targets are illegal
+/// a game with a card that has buyback or rebound, or whose effect says where a spell goes as it
+/// resolves, reads more ([`resolved_elsewhere`]). A spell that doesn't resolve because its targets are illegal
 /// (see CR 608.2b) goes to the graveyard through [`leave_stack`] instead, as one that is
 /// countered does.
 ///
@@ -77,8 +77,8 @@ pub(crate) fn finish_resolving<L: Layout>(
 
 /// [`finish_resolving`] for a resolved spell of the inset face of a card of `shape`: an
 /// Adventure is exiled ([`finish_adventure`]) and an Omen is shuffled into a library
-/// ([`finish_omen`]), unless an effect has it become plotted ([`plotted_spell`]) and its
-/// controller chooses that.
+/// ([`finish_omen`]), unless an effect has it become plotted ([`plotted_spell`]) or puts it into
+/// a hand ([`to_hand`]) and its controller chooses that.
 #[cold]
 #[inline(never)]
 pub(crate) fn finish_inset<L: Layout>(
@@ -95,6 +95,9 @@ pub(crate) fn finish_inset<L: Layout>(
     if t.can(Capability::RemembersCast) && plotted_spell::applies(s, t, sink, entry, spell, true)? {
         return plotted_spell::finish(s, t, sink, entry, spell);
     }
+    if t.can(Capability::RemembersCast) && to_hand::applies(s, t, sink, entry, spell, true)? {
+        return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+    }
     if shape == Shape::Omen {
         finish_omen(s, t, sink, entry, spell)
     } else {
@@ -103,7 +106,7 @@ pub(crate) fn finish_inset<L: Layout>(
 }
 
 /// [`finish_resolving`] in a game with a card that has buyback or rebound, or that has spells
-/// become plotted as they resolve ([`plotted_spell`]).
+/// become plotted ([`plotted_spell`]) or go to a hand ([`to_hand`]) as they resolve.
 ///
 /// Buyback ([CR 702.27a]): "If the buyback cost was paid, put this spell into its owner's hand
 /// instead of into that player's graveyard as it resolves."
@@ -153,7 +156,7 @@ fn resolved_elsewhere<L: Layout>(
         // A spell taken from the player who cast it was not cast from its controller's hand.
         s.cast_from(spell.slot) == Some(Zone::Hand) && s.spell_taken_from(spell.slot).is_none()
     });
-    let another = buyback || rebound.is_some();
+    let another = buyback || rebound.is_some() || s.to_hand_as_resolves(spell).is_some();
     if let Some(spell) = s.spell(spell)
         && exile_return::applies(s, t, sink, entry, spell, another)?
     {
@@ -164,7 +167,13 @@ fn resolved_elsewhere<L: Layout>(
     {
         return plotted_spell::finish(s, t, sink, entry, spell);
     }
+    // Buyback's own replacement puts the spell into the same hand.
     if buyback {
+        return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
+    }
+    if let Some(spell) = s.spell(spell)
+        && to_hand::applies(s, t, sink, entry, spell, rebound.is_some())?
+    {
         return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
     }
     let Some(ability) = rebound else {

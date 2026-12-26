@@ -5,12 +5,14 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 mod created;
+mod next_resolve;
 mod placed;
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
@@ -326,6 +328,15 @@ pub enum KeywordEffect {
     /// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", and
     /// what else is said of that spell ([`super::NextSpellFlash`]). Quicken, Savage Summoning.
     NextSpellMayFlash(super::NextSpellFlash),
+    /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
+    /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
+    /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends
+    /// with its cast. A copy of a spell is not cast. Soulfire Grand Master.
+    NextResolveToHand {
+        player: Players,
+        spells: Filter,
+        from: Zone,
+    },
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -430,6 +441,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -535,6 +547,11 @@ impl KeywordEffect {
                 filter: next.spells(),
                 ..Operands::NONE
             },
+            KeywordEffect::NextResolveToHand { player, spells, .. } => Operands {
+                players: Some(player),
+                filter: Some(spells),
+                ..Operands::NONE
+            },
             KeywordEffect::Behold { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
@@ -586,6 +603,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -637,6 +655,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -738,6 +757,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.
@@ -799,6 +819,9 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::NextResolveToHand { spells, from, .. } => {
+                next_resolve::check(spells, *from)
+            }
             KeywordEffect::ChooseRandomNumber { min, max } => {
                 if *min <= *max {
                     Ok(())

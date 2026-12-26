@@ -231,6 +231,17 @@ was not found and fixed in the same session. Newest first.
   for one creature. It now counts tokens where a single attacker limits its
   blockers. Guard: `every_token_of_a_stack_blocks_together`. The search for
   several such attackers still counts stacks.
+- While Soulfire Grand Master was being written, a spell its ability would have
+  put into a hand was exiled under Rest in Peace, and the spell's controller was
+  never asked which replacement to apply (CR 616.1). A resolution pauses for a
+  question only if `resolution_may_ask` says beforehand that it may, and
+  `exile_may_ask` in `engine/crates/vellum_rules/src/replacement/run_asks.rs`
+  did not list the new mark on the spell. Without a pause the first option is
+  taken. Guard: the scenario "a spell returns to hand under Rest in Peace if its
+  controller chooses that" and the rules test
+  `the_controller_chooses_between_the_hand_and_another_replacement`. No type
+  stops the class, because the question is asked far from where the pause is
+  allowed.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -10230,6 +10241,8 @@ was not found and fixed in the same session. Newest first.
   color is chosen. checks the draw. color is chosen. checks the draw. draw.
   draw. chosen. checks the draw. color is chosen. draw. color is chosen. checks
   the draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen.
   draw.
