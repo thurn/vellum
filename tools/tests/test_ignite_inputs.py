@@ -403,7 +403,8 @@ def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
 
 def test_engine_clippy_tracks_embedded_data_and_skips_runtime_decks() -> None:
     """Clippy builds test targets that embed data. Both the product and family can
-    reuse their results when only runtime data changes."""
+    reuse their results when only runtime data changes. Data that only some packages
+    compile in is an input of their checks instead (`rust.EMBEDDED`)."""
     manifest = tomllib.loads((REPO / "ignite" / "checks" / "rust.toml").read_text())
     product = manifest["product"]["clippy"]
     family = manifest["family"]["clippy"]
@@ -413,9 +414,7 @@ def test_engine_clippy_tracks_embedded_data_and_skips_runtime_decks() -> None:
         "data/card-store.tsv",
         "data/catalogs.json",
         "data/deck-printings.csv",
-        "data/save-breaks.json",
         "data/set-groups.json",
-        "data/ui-conventions.json",
     ]
     assert [
         path for path in embedded if not any(p.match(path) for p in compile_inputs)

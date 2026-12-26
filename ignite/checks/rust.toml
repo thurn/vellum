@@ -501,11 +501,8 @@ inputs = [
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/deck-printings.csv",
-  # Clippy checks all targets. The table command test embeds its registry.
-  "data/save-breaks.json",
-  "data/ui-conventions.json",
-  # The message generator reads the English Fluent files. Rust tests read sample decks at runtime.
-  "data/words/en-US/*.ftl",
+  # Data that only some packages compile in (`EMBEDDED` in rust.py) is an input of those
+  # packages' checks alone, not of the product. Rust tests read sample decks at runtime.
   "data/set-groups.json",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",

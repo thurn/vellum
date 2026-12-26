@@ -746,3 +746,49 @@ def test_both_sides_clippy_share_their_units() -> None:
     engine = rust.clippy_command(["-p", "vellum_rules"])
     client = rust.clippy_command(["-p", "vellum_rules"], client=True)
     assert engine == client
+
+
+def test_clippy_rechecks_for_embedded_data_only_the_packages_that_compile_it_in() -> (
+    None
+):
+    def package(name: str, *dependencies: str) -> rust.Package:
+        directory = f"engine/crates/{name}"
+        return rust.Package(name, directory, [], dependencies=dependencies)
+
+    chosen = [
+        package("vellum_kernel"),
+        package("vellum_words"),
+        package("vellum_messages"),
+        package("vellum_protocol", "vellum_kernel"),
+        package("vellum_session", "vellum_protocol", "vellum_messages"),
+    ]
+    readers = {
+        pattern: [c.package for c in rust.clippy_list(chosen) if pattern in c.inputs]
+        for pattern in (e.pattern for e in rust.EMBEDDED)
+    }
+    # Messages become Rust code, which the packages above them compile; the rest is text that
+    # only its own package reads.
+    assert readers == {
+        "data/words/en-US/*.ftl": [
+            "vellum_words",
+            "vellum_messages",
+            "vellum_session",
+        ],
+        "data/ui-conventions.json": ["vellum_protocol"],
+        "data/save-breaks.json": ["vellum_session"],
+    }
+    # An input of the product is one of every package's, which rebuilds them all.
+    manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    assert not set(readers) & set(manifest["product"]["clippy"]["inputs"])
+    # Each package named compiles the data in.
+    crates = paths.ENGINE / "crates"
+    for file, text in (
+        ("vellum_words/src/bundle.rs", "data/words/en-US/"),
+        ("vellum_messages/build.rs", "data/words/en-US"),
+        (
+            "vellum_protocol/src/script/timing/conventions.rs",
+            "data/ui-conventions.json",
+        ),
+        ("vellum_session/src/migrate.rs", "data/save-breaks.json"),
+    ):
+        assert text in (crates / file).read_text()

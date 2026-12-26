@@ -194,6 +194,7 @@ class Package:
     dir: str
     targets: list[dict[str, object]]
     source_packages: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
 
 
 def packages() -> list[Package]:
@@ -239,6 +240,15 @@ def parse_packages(
                 manifest.relative_to(checkout).as_posix(),
                 targets,
                 tuple(sorted(owners - {name})),
+                tuple(
+                    sorted(
+                        str(d["name"])
+                        for d in cast(
+                            list[dict[str, object]], package.get("dependencies") or []
+                        )
+                        if d.get("path")
+                    )
+                ),
             )
         )
     return sorted(found, key=lambda p: p.name)
@@ -266,6 +276,55 @@ def asked(family: str, checks: Iterable[str]) -> list[str]:
 
 
 # Clippy.
+
+
+@dataclass(frozen=True)
+class Embedded:
+    """Data that engine packages compile in, as a pattern of `inputs`."""
+
+    pattern: str
+    packages: tuple[str, ...]
+    # Whether a build script turns the data into Rust, so that an edit can change what the
+    # packages that depend on these compile. `include_str!` text cannot.
+    generates_code: bool = False
+
+
+# Data that only these packages compile in. The `clippy` product's `inputs` leave it out: as an
+# input there it was one of every package's, so an edit to one message or UI convention rebuilt
+# and rechecked the whole engine at the landing gate.
+EMBEDDED: tuple[Embedded, ...] = (
+    Embedded("data/words/en-US/*.ftl", ("vellum_words",)),
+    Embedded("data/words/en-US/*.ftl", ("vellum_messages",), generates_code=True),
+    Embedded("data/ui-conventions.json", ("vellum_protocol",)),
+    Embedded("data/save-breaks.json", ("vellum_session",)),
+)
+
+
+def clippy_list(chosen: Sequence[Package]) -> list[Listed]:
+    """One check per package, which also reads the `EMBEDDED` data that its build depends on."""
+    by_name = {p.name: p for p in chosen}
+
+    def closure(name: str) -> set[str]:
+        found: set[str] = set()
+        pending = [name]
+        while pending:
+            package = by_name.get(pending.pop())
+            if package and package.name not in found:
+                found.add(package.name)
+                pending += [*package.dependencies, *package.source_packages]
+        return found
+
+    results: list[Listed] = []
+    for package, line in zip(chosen, per_package("clippy", chosen, named=True)):
+        own = {package.name, *package.source_packages}
+        data = [
+            e.pattern
+            for e in EMBEDDED
+            if set(e.packages) & (closure(package.name) if e.generates_code else own)
+        ]
+        inputs = [*line.inputs, *dict.fromkeys(data)]
+        results.append(Listed(line.check, inputs, line.package))
+    return results
 
 
 def package_name(message: dict[str, object]) -> str:
@@ -650,7 +709,7 @@ def card_scenarios_run(checks: list[str]) -> list[Result]:
 
 
 LISTS: dict[str, Callable[[], list[Listed]]] = {
-    "clippy": lambda: per_package("clippy", packages(), named=True),
+    "clippy": lambda: clippy_list(packages()),
     "rust-format": lambda: [
         Listed(f"rust-format:{p.name}", [p.dir]) for p in packages()
     ],
