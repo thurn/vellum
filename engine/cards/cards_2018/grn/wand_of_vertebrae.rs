@@ -12,15 +12,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WandOfVertebrae
     .abilities(&[
         Ability::activated(Cost::TAP).effect(&mill(you(), 1)),
-        Ability::activated(Cost::of(
-            mana("{2}"),
-            &[CostPart::TAP, CostPart::EXILE],
-        ))
-        .target(&TargetSpec::up_to(
-            5,
-            TargetKind::GraveyardCard,
-            Filter::Whose(&Players::You),
-        ))
-        .effect(&shuffle_into(you(), target())),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::EXILE]))
+            .target(&TargetSpec::up_to(
+                5,
+                TargetKind::GraveyardCard,
+                Filter::Whose(&Players::You),
+            ))
+            .effect(&shuffle_into(you(), target())),
     ])
     .card();

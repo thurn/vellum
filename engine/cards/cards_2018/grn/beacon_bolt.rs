@@ -15,7 +15,11 @@ const INSTANT_OR_SORCERY_CARDS: Amount = Amount::Sum(
         zone: Zone::Exile,
         filter: Filter::All(&[Filter::Owned(&Players::You), instant_or_sorcery()]),
     }),
-    &Amount::Count(&cards_in(Zone::Graveyard, &Players::You, instant_or_sorcery())),
+    &Amount::Count(&cards_in(
+        Zone::Graveyard,
+        &Players::You,
+        instant_or_sorcery(),
+    )),
 );
 pub static CARD: CardDef = Printed::BeaconBolt
     .abilities(&[Ability::spell()

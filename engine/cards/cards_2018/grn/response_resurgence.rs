@@ -20,7 +20,10 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::Response,
     &[
         Printed::Response.abilities(&[Ability::spell()
-            .target(&TargetSpec::one(TargetKind::Permanent, attacking_or_blocking()))
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                attacking_or_blocking(),
+            ))
             .effect(&Effect::DealDamage {
                 to: Recipients::Permanents(target()),
                 amount: Amount::Fixed(5),
