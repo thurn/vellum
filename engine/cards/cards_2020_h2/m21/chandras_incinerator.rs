@@ -22,26 +22,29 @@ const DEALT_TO_OPPONENTS: Amount = Amount::Tally(
 
 pub static CARD: CardDef = Printed::ChandrasIncinerator
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::rule_change(&RuleChange::costs_less_for_each(&DEALT_TO_OPPONENTS)).on_the_stack(), Ability::triggered(
-        &Trigger::deals_damage(
-            Subject::A(Filter::Whose(&Players::You)),
-            Dealing::Noncombat,
-            DealtTo::Player,
+    .abilities(&[
+        Ability::rule_change(&RuleChange::costs_less_for_each(&DEALT_TO_OPPONENTS)).on_the_stack(),
+        Ability::triggered(
+            &Trigger::deals_damage(
+                Subject::A(Filter::Whose(&Players::You)),
+                Dealing::Noncombat,
+                DealtTo::Player,
+            )
+            .whose(Players::EachOpponent),
         )
-        .whose(Players::EachOpponent),
-    )
-    .target(
-        &TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Types(Types::PLANESWALKER),
-            ]),
+        .target(
+            &TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::AnyOf(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Types(Types::PLANESWALKER),
+                ]),
+            )
+            .that_player_controls(),
         )
-        .that_player_controls(),
-    )
-    .effect(&Effect::DealDamage {
-        to: Recipients::Permanents(target()),
-        amount: Amount::Carried,
-    })])
+        .effect(&Effect::DealDamage {
+            to: Recipients::Permanents(target()),
+            amount: Amount::Carried,
+        }),
+    ])
     .card();

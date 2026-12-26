@@ -14,11 +14,13 @@ was not found and fixed in the same session. Newest first.
   Guard: the same function tells `LentFrom::LibraryTop` that a spell is being
   cast, so both agree. No test reaches the case, because it needs a mana ability
   that asks a question during a cast from a library.
+
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded
   it. The rules now record it in both cases. Guard: the rules library's two Hold
   for Ransom scenarios.
+
 - A spell whose filter compares a permanent with the one its cost sacrificed
   ("shares a card type with the sacrificed permanent") made no opponent
   sacrifice anything. The spell records what its cost took only when its effect
