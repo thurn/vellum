@@ -608,7 +608,7 @@ impl Term {
     }
 
     /// `amount` mana of one type, chosen from those a permanent matching `filter` could produce
-    /// ([CR 106.7]): "add three mana of that type".
+    /// (see [CR 106.7]), as where a card adds three mana of that type instead.
     ///
     /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
     pub const fn could_produce_uniform(filter: &'static Filter, amount: Amount) -> Term {
