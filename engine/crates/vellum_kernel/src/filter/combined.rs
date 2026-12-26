@@ -219,6 +219,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
+        Filter::HasAwaken => has_casting_ability(s, t, slot, Face::has_awaken),
         Filter::HasAdventure => s.has_adventure(t, slot),
         Filter::DoubleFaced => s.is_double_faced(t, slot),
         Filter::Transformed => s.is_transformed(t, slot),
@@ -612,6 +613,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasEmbalm
@@ -795,8 +797,8 @@ pub(super) fn prints_unearth(face: &Face) -> bool {
 }
 
 /// Whether the object in `slot` has the casting ability that `prints` finds on a face, disguise
-/// ([`Filter::HasDisguise`]), disturb ([`Filter::HasDisturb`]), kicker ([`Filter::HasKicker`]) or
-/// mutate ([`Filter::HasMutate`]): the face that is up, or one
+/// ([`Filter::HasDisguise`]), disturb ([`Filter::HasDisturb`]), kicker ([`Filter::HasKicker`]),
+/// mutate ([`Filter::HasMutate`]) or awaken ([`Filter::HasAwaken`]): the face that is up, or one
 /// merged under it, prints it, and no effect took all the permanent's abilities away. A face-down
 /// object has none (see [CR 708.2a]): it is a creature "with no text". Out of line: only a game
 /// with a card that asks comes here.

@@ -125,6 +125,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasEmbalm

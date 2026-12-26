@@ -91,6 +91,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasEmbalm

@@ -75,6 +75,7 @@ pub(super) fn accepts_composed(
         Filter::HasForetell => crate::filter::prints_foretell(face),
         // "Creature spell you cast ... if it has mutate": what the face prints, whatever is paid.
         Filter::HasMutate => face.has_mutate(),
+        Filter::HasAwaken => face.has_awaken(),
         // "Spells that have a cycling ability": what the face prints, though it is activated only
         // from a hand (see CR 702.29a).
         Filter::HasCycling => crate::filter::prints_cycling(face),

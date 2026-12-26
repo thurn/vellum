@@ -453,6 +453,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasEmbalm
@@ -515,8 +516,7 @@ pub(crate) fn accepts_spelled(
 
 /// Whether the loyalty abilities of the permanent in `slot` may be activated any time its
 /// controller could cast an instant, through a static ability of its own whose condition
-/// holds ([`own_rule_holds`]). The usual timing is "during a main phase of their turn"
-/// (see [CR 606.3]).
+/// holds ([`own_rule_holds`]). Usually it is "during a main phase of their turn" (see [CR 606.3]).
 ///
 /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
 #[inline]

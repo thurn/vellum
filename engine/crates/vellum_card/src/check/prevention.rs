@@ -108,6 +108,24 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
                 )),
             }
         }
+        // The shield is on the player named, so its filter can't also read "you" as the
+        // controller of the spell.
+        Effect::PreventDamage {
+            to:
+                Recipients::Permanents(Objects::InZoneOf { filter, .. })
+                | Recipients::Both(_, Objects::InZoneOf { filter, .. }),
+            prevention: Prevention::All,
+            then: None,
+            ..
+        } => {
+            if matches!(filter, crate::Filter::Types(_)) {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "preventing all damage to or by a named player's permanents of more than a card type",
+                ))
+            }
+        }
         Effect::PreventDamage {
             to,
             prevention,

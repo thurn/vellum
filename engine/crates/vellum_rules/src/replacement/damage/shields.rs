@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
-use vellum_card::{Filter, Objects, Prevention, Recipients, Words};
+use vellum_card::{Filter, Objects, Players, Prevention, Recipients, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use super::{Damage, Recipient, accepts_source, affected, body_of, prevention_filter};
@@ -12,6 +12,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{FilterAt, ObjectRef, ShieldAt, ShieldFilter, State};
 use crate::table::GameTable;
+
+/// What the player a shield is on controls.
+const YOURS: Filter = Filter::Whose(&Players::You);
 
 /// Whether `shield` applies to `p`: a shield against any source does, and one for a chosen
 /// source does to damage from that object while it still passes the filter it was chosen
@@ -59,13 +62,19 @@ pub(super) fn applies<L: Layout>(
                 return false;
             };
             let words = Words::of_color_changes(at.colors);
+            // "Creatures target opponent controls": the shield is on that player, who must control
+            // the permanent now. Otherwise the filter alone says whose permanents it covers.
+            let anyones = filter_at::<L>(t, shield.source, at, named_players_filter).is_none();
             let accepts = |r: ObjectRef<L>| {
-                s.permanent(r).is_some() && filter.matches(s, t, r.slot, you, &words)
+                s.permanent(r).is_some()
+                    && filter.matches(s, t, r.slot, you, &words)
+                    && (anyones || s.controller(r.slot) == you)
             };
             let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
             (shield.shield.scope).matches(
                 to,
-                dealt_by(s, t, p.source, filter, you, &words),
+                dealt_by(s, t, p.source, filter, you, &words)
+                    && (anyones || dealt_by(s, t, p.source, &YOURS, you, &words)),
                 p.combat,
             ) && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
                 covers_source(s, t, p.source, (shield.source, at), from, you, &words)
@@ -168,6 +177,22 @@ fn permanent_filter(
 ) -> Option<&'static Filter> {
     if let Recipients::Permanents(Objects::All { filter, .. })
     | Recipients::Both(_, Objects::All { filter, .. }) = to
+    {
+        Some(filter)
+    } else {
+        named_players_filter(to, None, Prevention::All)
+    }
+}
+
+/// The filter of the permanents a prevention instruction covers, if it names the players who
+/// control them apart from the filter: "creatures target opponent controls".
+fn named_players_filter(
+    to: &'static Recipients,
+    _: Option<&'static Filter>,
+    _: Prevention,
+) -> Option<&'static Filter> {
+    if let Recipients::Permanents(Objects::InZoneOf { filter, .. })
+    | Recipients::Both(_, Objects::InZoneOf { filter, .. }) = to
     {
         Some(filter)
     } else {

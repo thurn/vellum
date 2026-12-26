@@ -33,7 +33,9 @@ use super::parts;
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
-/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. "By creatures"
+/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. All damage to or by
+/// "creatures target opponent controls" is prevented by one shield on each player named, whose
+/// permanents it covers. "By creatures"
 /// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
 /// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
@@ -138,6 +140,32 @@ pub(crate) fn prevent_instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
         continuous::start(game, resolution, effect, players_duration)?;
+        return Ok(Outcome::acted_on(
+            run.state(),
+            run.permanents(objects).slots(),
+        ));
+    }
+    // "By creatures target opponent controls": the shield is on the player named, because the
+    // target can't be read once the spell has left. It covers the creatures that player controls
+    // as damage would be dealt (see CR 611.2c).
+    if limit == ShieldLimit::All
+        && chosen.is_none()
+        && let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players,
+            ..
+        } = objects
+    {
+        let shield = Shield {
+            filter: ShieldFilter::Permanents(written),
+            ..shield
+        };
+        let named = run.scene().players(*players);
+        for player in run.state().players_in_turn_order(named) {
+            let (game, resolution) = run.resolving();
+            let effect = Continuous::Prevent(Subject::Player(player), shield);
+            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        }
         return Ok(Outcome::acted_on(
             run.state(),
             run.permanents(objects).slots(),

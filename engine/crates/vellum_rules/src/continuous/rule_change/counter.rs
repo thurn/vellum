@@ -168,6 +168,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasAdventure
         | Filter::HasFreerunning
         | Filter::HasForetell
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::Stat {

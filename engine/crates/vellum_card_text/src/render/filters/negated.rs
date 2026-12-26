@@ -222,6 +222,7 @@ impl Ctx {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb
             | Filter::HasEmbalm

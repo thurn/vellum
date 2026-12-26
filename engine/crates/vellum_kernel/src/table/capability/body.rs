@@ -183,12 +183,20 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     ) || matches!(
         instruction,
         Effect::PreventDamage {
-            to: Recipients::Permanents(Objects::All {
-                zone: vellum_card::Zone::Battlefield,
-                ..
-            }) | Recipients::Both(
+            to: Recipients::Permanents(
+                Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    ..
+                } | Objects::InZoneOf {
+                    zone: vellum_card::Zone::Battlefield,
+                    ..
+                }
+            ) | Recipients::Both(
                 _,
                 Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    ..
+                } | Objects::InZoneOf {
                     zone: vellum_card::Zone::Battlefield,
                     ..
                 }
