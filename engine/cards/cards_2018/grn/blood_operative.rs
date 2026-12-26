@@ -32,23 +32,24 @@ pub static CARD: CardDef = Printed::BloodOperative
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Blood Operative exiled from the graveyard asks for no life",
-    )
-    .interaction(&[Card::Consider, Card::TormodsCrypt])
-    .battlefield(P0, &[Card::Island])
-    .battlefield(P1, &[Card::TormodsCrypt])
-    .hand(P0, &[Card::Consider])
-    .graveyard(P0, &[Card::BloodOperative])
-    .library(P0, &[Card::Plains, Card::Swamp])
-    .actions(&[
-        ME.casts(Card::Consider),
-        Resolve,
-        ME.done_picking(),
-        THEM.activates(Card::TormodsCrypt, 0),
-        THEM.targets_player(ME),
-        Resolve,
-        ME.life(20),
-        ME.has(Zone::Exile, Card::BloodOperative, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Blood Operative exiled from the graveyard asks for no life")
+                .interaction(&[Card::Consider, Card::TormodsCrypt])
+                .battlefield(P0, &[Card::Island])
+                .battlefield(P1, &[Card::TormodsCrypt])
+                .hand(P0, &[Card::Consider])
+                .graveyard(P0, &[Card::BloodOperative])
+                .library(P0, &[Card::Plains, Card::Swamp])
+                .actions(&[
+                    ME.casts(Card::Consider),
+                    Resolve,
+                    ME.done_picking(),
+                    THEM.activates(Card::TormodsCrypt, 0),
+                    THEM.targets_player(ME),
+                    Resolve,
+                    ME.life(20),
+                    ME.has(Zone::Exile, Card::BloodOperative, 1),
+                ]),
+        ];
 }

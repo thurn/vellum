@@ -32,4 +32,3 @@ pub static CARD: CardDef = Printed::GoblinCratermaker
     )])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::Name)])])
     .card();
-

@@ -43,4 +43,3 @@ pub static CARD: CardDef = Printed::CreepingChill
             .refers(&[(1, Reference::It), (2, Reference::Name)]),
     ])
     .card();
-

@@ -44,4 +44,3 @@ pub static CARD: CardDef = card_with_shape(
             .wordings(&[Wording::of(0).joined(&[Join::Then])]),
     ],
 );
-

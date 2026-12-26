@@ -30,4 +30,3 @@ pub static CARD: CardDef = Printed::ArclightPhoenix
             .effect(&return_to_battlefield(this())),
     ])
     .card();
-

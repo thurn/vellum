@@ -32,4 +32,3 @@ pub static CARD: CardDef = Printed::BountyAgent
         ))
         .effect(&destroy(target()))])
     .card();
-

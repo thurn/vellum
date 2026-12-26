@@ -41,4 +41,3 @@ pub static CARD: CardDef = card_with_shape(
         ))]),
     ],
 );
-
