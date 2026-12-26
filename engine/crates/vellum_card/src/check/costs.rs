@@ -29,7 +29,12 @@ pub(super) const fn restricted_mana(scope: Scope<'_>, effect: &crate::Effect) ->
             modifications,
             ..
         }) => (spells, modifications),
-        Some(Rider::Rule(_) | Rider::Triggers { .. } | Rider::WheneverCast { .. }) => {
+        Some(
+            Rider::Rule(_)
+            | Rider::Triggers { .. }
+            | Rider::WheneverCast { .. }
+            | Rider::EntersWithCounters { .. },
+        ) => {
             return Err(Malformed::NotYet(
                 "a rider other than what a spell gains, on mana an instruction adds",
             ));
