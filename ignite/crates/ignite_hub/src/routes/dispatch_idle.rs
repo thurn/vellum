@@ -121,6 +121,26 @@ pub fn idle_machines(
     Ok(idle)
 }
 
+/// The ready tickets the queue offers now, in its order: those of an epic that already has all the
+/// workers it may have are left out.
+pub(in crate::routes::dispatch) fn offered(
+    conn: &Connection,
+    now: Timestamp,
+) -> Result<Vec<ReadyTicket>> {
+    let snapshot = Snapshot::load(conn, now)?;
+    let landed = landed_files(conn)?;
+    let (waiting, _) = super::waiting(conn, &snapshot, &landed, now, (&mut [], &[]), None);
+    let mut ready: BTreeMap<TicketId, ReadyTicket> = snapshot
+        .ready_tickets(conn, &[], &landed, now, None)
+        .into_iter()
+        .map(|ticket| (ticket.id.clone(), ticket))
+        .collect();
+    Ok(waiting
+        .iter()
+        .filter_map(|ticket| ready.remove(&ticket.id))
+        .collect())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_seat<'a>(
     conn: &Connection,
@@ -430,7 +450,10 @@ fn can_take_more(seat: &Seat<'_>, probe: &ReadyTicket) -> bool {
 }
 
 /// Whether at least one offered provider can run an unpinned ticket on at least one tier.
-fn has_usable_provider(loads: &[ProviderLoad], room: &Room) -> bool {
+pub(in crate::routes::dispatch) fn has_usable_provider(
+    loads: &[ProviderLoad],
+    room: &Room,
+) -> bool {
     if room.providers.is_empty() {
         return false;
     }

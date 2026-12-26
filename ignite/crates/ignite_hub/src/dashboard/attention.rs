@@ -22,7 +22,7 @@ pub const STUCK_SECONDS: f64 = 600.0;
 /// How long a machine may go without a heartbeat before it counts as gone.
 pub const MACHINE_SILENT_SECONDS: f64 = 600.0;
 
-/// How long the home page reuses its list of idle machines. Finding them reruns the dispatcher
+/// How long the home page reuses its lists of idle machines and idle cloud providers. Finding them reruns the dispatcher
 /// for every machine, which takes about a second on a large hub, and the home page renders again
 /// whenever a ticket changes. The warning about idle machines may appear or clear up to half a
 /// minute late, and after a page shows a list older than that it is read again in the
@@ -455,6 +455,42 @@ fn idle_machine_items(
     Ok(vec![(Tone::Amber, text)])
 }
 
+/// Cloud providers that can start more sessions while no eligible ticket is available for them.
+fn idle_cloud_items(
+    conn: &Connection,
+    root: &str,
+    now: Timestamp,
+) -> Result<Vec<(Tone, String)>, ReadError> {
+    let idle = super::memo::background(
+        conn,
+        "idle cloud sessions",
+        now,
+        IDLE_MACHINES_KEPT,
+        |conn, now| crate::routes::dispatch::idle_cloud(conn, now, MACHINE_SILENT_SECONDS),
+    )?;
+    if idle.is_empty() {
+        return Ok(Vec::new());
+    }
+    let link = c::link(&format!("{root}available"), "Available", None, "");
+    let names: Vec<String> = idle
+        .iter()
+        .map(|cloud| {
+            format!(
+                "{} ({} of {} sessions open)",
+                cloud.provider, cloud.open, cloud.limit
+            )
+        })
+        .collect();
+    let names = format_machine_list(&names);
+    Ok(vec![(
+        Tone::Amber,
+        format!(
+            "Cloud capacity is idle: {names} can take more tickets, but no eligible tickets are \
+             available ({link})"
+        ),
+    )])
+}
+
 fn format_machine_list(names: &[String]) -> String {
     let escaped: Vec<String> = names.iter().map(|name| esc(name)).collect();
     match escaped.as_slice() {
@@ -485,6 +521,7 @@ fn warning_items(
     found.extend(stranded_items(conn, root)?);
     found.extend(long_held_items(conn, root, now)?);
     found.extend(idle_machine_items(conn, root, now)?);
+    found.extend(idle_cloud_items(conn, root, now)?);
     Ok(found)
 }
 

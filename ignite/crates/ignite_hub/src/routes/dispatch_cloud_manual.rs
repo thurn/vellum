@@ -202,17 +202,24 @@ fn refusal(
     };
     let platforms = super::families::platforms(conn)?;
     let families = cloud.families(platforms.iter().map(|(name, p)| (name.as_str(), p)));
-    Ok(ready_refusal(&ready, routing, cloud, &families, provider))
+    Ok(ready_refusal(
+        &ready,
+        routing,
+        cloud,
+        &families,
+        provider.as_str(),
+    ))
 }
 
-/// Why a ready ticket cannot run in the cloud on `provider`, or `None` when it can. Shared
-/// between manual cloud launches and automatic Codex Cloud dispatch.
+/// Why a ready ticket cannot run in the cloud on `provider` (`codex`, `claude` or a further Claude
+/// account's name), or `None` when it can. Shared between manual cloud launches, automatic Codex
+/// Cloud dispatch and the dashboard's warning about idle cloud sessions.
 pub(super) fn ready_refusal(
     ready: &ReadyTicket,
     routing: &Routing,
     cloud: &CloudPool,
     families: &[String],
-    provider: CloudProvider,
+    provider: &str,
 ) -> Option<String> {
     let ticket = &ready.id;
     if let Some(pin) = &ready.pins.machine
@@ -220,14 +227,11 @@ pub(super) fn ready_refusal(
     {
         return Some(format!("{ticket} is pinned to machine {pin}"));
     }
-    if ready.pins.refused_by(provider.as_str()) {
-        return Some(format!(
-            "{} refused the content of {ticket}",
-            provider.as_str()
-        ));
+    if ready.pins.refused_by(provider) {
+        return Some(format!("{provider} refused the content of {ticket}"));
     }
     if let Some(pin) = &ready.pins.provider
-        && !ready.pins.admits_provider(provider.as_str())
+        && !ready.pins.admits_provider(provider)
     {
         return Some(format!("{ticket} is pinned to provider {pin}"));
     }

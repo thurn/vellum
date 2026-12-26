@@ -53,6 +53,7 @@ pub use families::{
 pub(crate) use families::{finding_routes, platforms as family_platforms, warm_products};
 pub use machines::cloud::CLOUD_MACHINE_PREFIX;
 pub use machines::cloud::status as cloud_status;
+pub use machines::cloud::{IdleCloud, idle_cloud};
 
 #[path = "dispatch_usage.rs"]
 mod usage;

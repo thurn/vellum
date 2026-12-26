@@ -191,6 +191,9 @@ pub(in crate::routes::dispatch) fn ask(
 #[path = "dispatch_cloud_limits.rs"]
 mod limits;
 pub use limits::count_account;
+#[path = "dispatch_cloud_idle.rs"]
+mod idle;
+pub use idle::{IdleCloud, idle_cloud};
 use limits::{Places, claude_room};
 
 /// What automatic Codex dispatch decides when its counts and the cloud's own settings allow it.
@@ -351,11 +354,7 @@ impl CodexPreclaimReleases {
     }
 }
 
-/// Picks the next ready ticket in queue order that the cloud can run on Codex: tickets in
-/// pre-claim release backoff are skipped, tickets the `codex` provider's switch and share do not
-/// take are skipped (at share 0 only `provider:codex` pins stay), tickets pinned `provider:codex` come before unpinned
-/// ones, and tickets released by a Codex session in the last 24 hours go to the back so one
-/// failing ticket cannot hold the slot.
+/// The first ticket of [`codex_eligible`], which automatic Codex dispatch starts next.
 fn pick_codex(
     conn: &Connection,
     settings: &FleetSettings,
@@ -364,6 +363,23 @@ fn pick_codex(
     families: &[String],
     now: Timestamp,
 ) -> Result<Option<TicketId>> {
+    let eligible = codex_eligible(conn, settings, routing, cloud, families, now)?;
+    Ok(eligible.into_iter().next())
+}
+
+/// The ready tickets in queue order that the cloud can run on Codex: tickets in
+/// pre-claim release backoff are skipped, tickets the `codex` provider's switch and share do not
+/// take are skipped (at share 0 only `provider:codex` pins stay), tickets pinned `provider:codex` come before unpinned
+/// ones, and tickets released by a Codex session in the last 24 hours go to the back so one
+/// failing ticket cannot hold the slot.
+fn codex_eligible(
+    conn: &Connection,
+    settings: &FleetSettings,
+    routing: &Routing,
+    cloud: &CloudPool,
+    families: &[String],
+    now: Timestamp,
+) -> Result<Vec<TicketId>> {
     let ready = super::super::queue::ready_for_cloud(conn, CLOUD_MACHINE, now)?;
     let adaptive = super::super::adaptive::load(conn, now)?;
     let preclaim = codex_preclaim_releases(conn, now)?;
@@ -387,7 +403,7 @@ fn pick_codex(
                     routing,
                     cloud,
                     families,
-                    CloudProvider::Codex,
+                    CloudProvider::Codex.as_str(),
                 )
                 .is_none()
         })
@@ -401,7 +417,7 @@ fn pick_codex(
             .is_some_and(|pin| pin.eq_ignore_ascii_case(CloudProvider::Codex.as_str()));
         (released_recently, !pinned_codex, adaptive.priority(ticket))
     });
-    Ok(eligible.into_iter().next().map(|ticket| ticket.id))
+    Ok(eligible.into_iter().map(|ticket| ticket.id).collect())
 }
 
 /// Pre-claim Codex Cloud releases per ticket in the last 24 hours: minted exchange codes bound to
