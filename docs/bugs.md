@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+
 - Circle of Protection: Red let Mogg Fanatic's damage through when its player
   had chosen the Fanatic as the source and it was then sacrificed to deal the
   damage. A shield with a chosen source applied only while that source was still
@@ -150,6 +151,12 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
+
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
 - A spell could ask its caster to reveal a card that they had to exile for mana,
   or one that lost the required subtype when they sacrificed a permanent for
