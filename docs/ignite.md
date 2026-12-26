@@ -9394,32 +9394,33 @@ verbs a session may give and each verb's options, the folder its files live in
 (`root_variable`, else `root_default` in the home folder), and the kinds of file
 sent back (`extensions`). A delegate whose data only one machine has also names
 it (`machine`): no other machine asks for it, and the hub gives it to no other.
-`efficiency` names the hub's machine. In a container, `ignite delegate <name> <verb> ...`
-sends the request to `POST /cloud/v1/delegations` with the work token. A fleet
-machine that offers the capability takes it from the private route
-`POST /delegations/next`, which its daemon asks every 3 seconds. It checks the
-arguments against its own `ignite.toml`: a verb or option not listed is refused,
-and so is any argument that looks like a path outside the checkout. Then it runs
-the program without a shell in its main checkout, for at most 4 minutes. It
-sends back what the command printed and each file the command printed the path
-of, if that file is inside the folder and of a listed kind, up to 32 files and
-24 MiB. `ignite delegate` saves those files at the same place under the folder
-in the container, prints the output with each path replaced by where it saved
-the file, and exits with the command's exit code. The hub keeps requests and
-results in memory: a session may have 2 that it has not read, a request no
-machine takes within 90 seconds fails with that reason, and a result is read
-once. A machine that offers no delegate's capability starts no loop for them.
-The hub notes which delegates each machine last asked for. When no machine has
-asked for the requested delegate in the last 5.5 minutes, and the hub has been
-up for 15 seconds, it refuses the request at once with status 409, instead of
-queueing it for 90 seconds. The message says that no fleet machine's Ignite has
-the delegate yet, lists the Ignite commit each recently heard daemon runs, and
-says to keep working on the parts that need no delegate or to release the ticket
-without `needs:fleet`. This happens when `ignite.toml` gains a delegate on the
-release branch before the daemons update to it. A request that a serving machine
-does not take within 90 seconds still fails with the timeout message. A
-delegate's `first_words` table names, for a verb, the words its first argument
-must start with, compared without case.
+`efficiency` names the hub's machine. In a container,
+`ignite delegate <name> <verb> ...` sends the request to
+`POST /cloud/v1/delegations` with the work token. A fleet machine that offers
+the capability takes it from the private route `POST /delegations/next`, which
+its daemon asks every 3 seconds. It checks the arguments against its own
+`ignite.toml`: a verb or option not listed is refused, and so is any argument
+that looks like a path outside the checkout. Then it runs the program without a
+shell in its main checkout, for at most 4 minutes. It sends back what the
+command printed and each file the command printed the path of, if that file is
+inside the folder and of a listed kind, up to 32 files and 24 MiB.
+`ignite delegate` saves those files at the same place under the folder in the
+container, prints the output with each path replaced by where it saved the file,
+and exits with the command's exit code. The hub keeps requests and results in
+memory: a session may have 2 that it has not read, a request no machine takes
+within 90 seconds fails with that reason, and a result is read once. A machine
+that offers no delegate's capability starts no loop for them. The hub notes
+which delegates each machine last asked for. When no machine has asked for the
+requested delegate in the last 5.5 minutes, and the hub has been up for 15
+seconds, it refuses the request at once with status 409, instead of queueing it
+for 90 seconds. The message says that no fleet machine's Ignite has the delegate
+yet, lists the Ignite commit each recently heard daemon runs, and says to keep
+working on the parts that need no delegate or to release the ticket without
+`needs:fleet`. This happens when `ignite.toml` gains a delegate on the release
+branch before the daemons update to it. A request that a serving machine does
+not take within 90 seconds still fails with the timeout message. A delegate's
+`first_words` table names, for a verb, the words its first argument must start
+with, compared without case.
 
 Two delegates are declared. `video` runs `just video` (the `arena-video` skill)
 on a machine that offers `arena`. `efficiency` runs `just efficiency` on a
