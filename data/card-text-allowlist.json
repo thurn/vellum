@@ -6644,5 +6644,42 @@
     "extra": [
       "long"
     ]
+  },
+  "Kitesail Freebooter": {
+    "reason": "wording",
+    "note": "A card chosen \"from it\", the revealed hand, is a card in that player's hand, and \"it\" after the choice is that card.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Liliana's Standard Bearer": {
+    "reason": "wording",
+    "note": "A creature that died under your control is a creature you controlled that died.",
+    "missing": [
+      "control",
+      "your"
+    ],
+    "extra": [
+      "controlled",
+      "you"
+    ]
+  },
+  "Subira, Tulzidi Caravanner": {
+    "reason": "wording",
+    "note": "\"Until end of turn, whenever ...\" and \"whenever ... this turn\" give the triggered ability the same duration.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Rin and Seri, Inseparable": {
+    "reason": "wording",
+    "note": "Gaining 1 life for each Cat you control is the same amount as gaining life equal to the number of Cats you control.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }
