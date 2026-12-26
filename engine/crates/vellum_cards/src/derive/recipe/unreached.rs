@@ -23,6 +23,7 @@ use crate::{CARDS, names, props};
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
     out.extend(resolved_this_turn(def));
+    out.extend(after_a_death(def));
     out.extend(two_blockers(def));
     out.extend(blocked_this_turn(def));
     out.extend(damaged_this_turn(def));
@@ -326,6 +327,30 @@ fn blocked_this_turn(def: &'static CardDef) -> Option<Opening> {
         Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers),
         Stimulus::Try(Action::cast(P0, def.name)),
     ]);
+    Some(opening)
+}
+
+/// For a spell that may be cast only once a creature has died this turn, which no starting
+/// position has seen: player 0 destroys their own creature with Get Lost, then casts this spell.
+fn after_a_death(def: &'static CardDef) -> Option<Opening> {
+    let needs_death = def.front().cast_condition?.any(&|condition| {
+        matches!(
+            *condition,
+            Condition::Compare(
+                Amount::Tally(_, Tally::CreaturesDied, Span::ThisTurn),
+                ..
+            )
+        )
+    });
+    if !needs_death {
+        return None;
+    }
+    let mut opening = Opening::new(def, Place::Hand, "cast after a creature died this turn");
+    opening.cast(def, P0, names::GET_LOST);
+    opening.aim(P0, props::FLIER.card);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
     Some(opening)
 }
 
