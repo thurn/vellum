@@ -29,7 +29,7 @@ use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
 use super::opponents;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
-use super::resources::{ability_payable, player_resources_payable};
+use super::resources::{ability_payable, least_paid_x, player_resources_payable};
 use super::{Failure, Situation, card_grants, split_second};
 use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
@@ -198,12 +198,10 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     {
         return Some(Failure::Cost);
     }
-    // See CR 118.3: "A player can't pay a cost without having the necessary resources to pay
-    // it fully." A cost that removes counters from the permanent needs that many on it, of
-    // its kind or, for counters of any kind, in all.
-    if let Some((kind, n)) = a.cost().removes()
-        && crate::zones::counters::any::on(s, slot, kind) < u64::from(n)
-    {
+    let Some(x) = least_paid_x(s, t, now, slot, a, pays_nothing) else {
+        return Some(Failure::Cost);
+    };
+    if lacks_counters(s, slot, a) {
         return Some(Failure::Cost);
     }
     let timely = if a.is_loyalty() {
@@ -257,8 +255,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return exact_total::failure::<L, TARGETS>(s, t, now, slot, ability, a);
     }
     // Check the mana before finding targets.
-    let paid = activation_payable(s, t, now, slot, ability, a, a.least_x().into());
-    if !paid {
+    if !activation_payable(s, t, now, slot, ability, a, x) {
         return Some(Failure::Mana);
     }
     (TARGETS
@@ -269,6 +266,15 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             !a.takes_x_from_cost() && !has_targets(s, t, now, slot, ability, a)
         })
     .then_some(Failure::Target)
+}
+
+/// Whether the cost of `a` removes more counters from the permanent in `slot` than are on it, of
+/// their kind or, for counters of any kind, in all (see CR 118.3): "A player can't pay a cost
+/// without having the necessary resources to pay it fully."
+#[inline]
+fn lacks_counters<L: Layout>(s: &State<L>, slot: L::Slot, a: &Ability) -> bool {
+    (a.cost().removes())
+        .is_some_and(|(kind, n)| crate::zones::counters::any::on(s, slot, kind) < u64::from(n))
 }
 
 /// Whether each target of `a`, an ability of the object in `slot`, has something legal to choose.

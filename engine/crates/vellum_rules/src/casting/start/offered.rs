@@ -1,0 +1,42 @@
+//! The terms of a spell cast while an effect resolves, started on the spell.
+//!
+//! Implements: none. The parent module declares casting during a resolution.
+
+use vellum_card::CastTerms;
+use vellum_kernel::reference::Spell;
+
+use crate::fixed::Full;
+use crate::layout::Layout;
+use crate::state::{Continuous, CostChange, Duration, SpendAs, State};
+
+use super::begin_stated;
+
+/// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
+/// The definition check holds them to those an offer can say: without paying the mana cost,
+/// paying generic mana or counters for its mana value instead, mana of any type, and exile or the
+/// bottom of a library instead of a graveyard.
+#[derive(Clone, Copy)]
+pub(crate) struct Offered<L: Layout> {
+    pub(in crate::casting) terms: CastTerms,
+    pub(super) source: L::Card,
+}
+
+impl<L: Layout> Offered<L> {
+    /// Starts the terms on `spell`, just put on the stack. "If that spell would be put into your
+    /// graveyard, exile it instead", or put it on the bottom of a library, is about the spell
+    /// wherever it leaves the stack from, so it covers one that is countered too (see CR 614.1a).
+    pub(in crate::casting) fn begin_on_spell(
+        &self,
+        s: &mut State<L>,
+        spell: Spell<L>,
+    ) -> Result<(), Full> {
+        // "By paying {1} rather than paying its mana cost", which adds to the total as an increase
+        // does (see CR 601.2f), as a permission's does ([`super::begin_on_spell`]).
+        if let Some(cost) = self.terms.instead {
+            let cost = Continuous::Cost(spell, CostChange::Increase(cost.generic));
+            s.start_effect(self.source, cost, Duration::Indefinite)?;
+        }
+        let replacement = crate::casting::terms::replacement(&self.terms);
+        begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
+    }
+}

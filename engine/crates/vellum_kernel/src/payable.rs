@@ -466,6 +466,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     };
     if let Some(part) = cost.parts().iter().find(|part| {
         !supports(part, CostContext::Activation)
+            && !activation::is_life_for_amount(a)
             && !exiles_itself(part)
             && !acts_on_its_permanent(part)
             && !paid_by_ward(part)

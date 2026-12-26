@@ -8,18 +8,23 @@
 //!
 //! [CR 309.7]: https://yawgatog.com/resources/magic-rules/#R3097
 
+use vellum_card::TurnStep;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 const ACERERAK: &str = names::ACERERAK_THE_ARCHLICH;
 const CRAWLER: &str = names::DUNGEON_CRAWLER;
+const DROP: &str = names::PRECIPITOUS_DROP;
 const ELLYWICK: &str = names::ELLYWICK_TUMBLESTRUM;
+const GARGOYLE: &str = names::CLOISTER_GARGOYLE;
 const HAMA: &str = names::HAMA_PASHAR_RUIN_SEEKER;
+const NADAAR: &str = names::NADAAR_SELFLESS_PALADIN;
 const SENTRY: &str = names::KEEN_EARED_SENTRY;
+const STALKER: &str = names::GLOOM_STALKER;
 const VARIS: &str = names::VARIS_SILVERYMOON_RANGER;
 
 const ISAMARU: &str = names::ISAMARU_HOUND_OF_KONDA;
@@ -258,11 +263,132 @@ const TALES: &[Scenario] = &[
         ]),
 ];
 
+/// Four casts of Acererak, which complete Lost Mine of Phandelver.
+const COMPLETES: [Action; 22] = [
+    CAST,
+    Resolve,
+    Resolve,
+    choose(MINE),
+    Resolve,
+    ME.done_picking(),
+    CAST,
+    Resolve,
+    Resolve,
+    choose("Mine Tunnels"),
+    Resolve,
+    CAST,
+    Resolve,
+    Resolve,
+    choose("Dark Pool"),
+    Resolve,
+    THEM.life(19),
+    CAST,
+    Resolve,
+    Resolve,
+    Resolve,
+    stack(0),
+];
+
+/// [`COMPLETES`], between what the three creatures are before and after.
+const GROWS: [Action; 36] = {
+    const BEFORE: [Action; 3] = [
+        ME.pt(GARGOYLE, 0, 4),
+        ME.pt(STALKER, 2, 3),
+        ME.pt(NADAAR, 3, 3),
+    ];
+    const AFTER: [Action; 11] = [
+        ME.pt(GARGOYLE, 4, 5),
+        THEM.pt(GARGOYLE, 0, 4),
+        ME.pt(STALKER, 3, 4),
+        ME.pt(NADAAR, 3, 3),
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(STALKER),
+        ME.done_attacking(),
+        THEM.answers(DecisionKind::Blocker, Pick::Done),
+        advance_to(1, TurnStep::PostcombatMain),
+        // Double strike: 3 damage twice.
+        THEM.life(13),
+    ];
+    let mut all = [Resolve; 36];
+    let mut i = 0;
+    while i < 36 {
+        all[i] = if i < 3 {
+            BEFORE[i]
+        } else if i < 25 {
+            COMPLETES[i - 3]
+        } else {
+            AFTER[i - 25]
+        };
+        i += 1;
+    }
+    all
+};
+
+/// "As long as you've completed a dungeon, this creature gets +3/+0 and has flying.", with the same
+/// words of Gloom Stalker's double strike and Nadaar's +1/+1. Each works although the dungeon was
+/// completed by another card, and none of them for a player who completed no dungeon.
+const STANDING: &[Scenario] = &[Scenario::new(
+    "Cloister Gargoyle, Gloom Stalker and Nadaar grow as their controller completes a dungeon",
+)
+.interaction(&[ACERERAK, STALKER, NADAAR])
+.battlefield(P0, &[SWAMP; 12])
+.permanents(
+    P0,
+    &[
+        Permanent::new(GARGOYLE),
+        Permanent::new(STALKER),
+        Permanent::new(NADAAR),
+    ],
+)
+.permanents(P1, &[Permanent::new(GARGOYLE)])
+.hand(P0, &[ACERERAK])
+.library(P0, &[ISLAND; 5])
+.actions(&GROWS)];
+
+/// "Enchanted creature gets -2/-2. It gets -5/-5 instead as long as you've completed a dungeon.":
+/// "you" is the Aura's controller, whoever controls the creature.
+const DROPS: &[Scenario] = &[Scenario::new(
+    "Precipitous Drop gives -5/-5 instead once its controller completes a dungeon",
+)
+.interaction(&[ACERERAK, GARGOYLE])
+.battlefield(P0, &[SWAMP; 12])
+.permanents(P1, &[Permanent::new(GARGOYLE)])
+.hand(P0, &[DROP, ACERERAK])
+.library(P0, &[ISLAND; 5])
+.actions(&[
+    ME.casts(DROP),
+    Resolve,
+    Resolve,
+    choose(MINE),
+    Resolve,
+    ME.done_picking(),
+    THEM.pt(GARGOYLE, -2, 2),
+    CAST,
+    Resolve,
+    Resolve,
+    choose("Mine Tunnels"),
+    Resolve,
+    CAST,
+    Resolve,
+    Resolve,
+    choose("Dark Pool"),
+    Resolve,
+    THEM.pt(GARGOYLE, -2, 2),
+    CAST,
+    Resolve,
+    Resolve,
+    Resolve,
+    THEM.has(Zone::Graveyard, GARGOYLE, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CRAWLER, CRAWLING),
+    (DROP, DROPS),
     (ELLYWICK, TALES),
+    (GARGOYLE, STANDING),
     (HAMA, AGAIN),
     (SENTRY, ONCE),
     (VARIS, WOLVES),

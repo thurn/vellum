@@ -370,10 +370,10 @@ pub(super) fn choose_else<L: Layout>(
 /// [`PutTo::BattlefieldOrHand`]: `player` may put the card onto the battlefield, if `may`
 /// accepts it. A card they don't, and one that can't enter, goes to its owner's hand (see
 /// CR 609.3): "If an effect attempts to do something impossible, it does only as much as
-/// possible." `may` is none where the condition did not hold, and then nothing is asked.
+/// possible." A search asks alike ([`vellum_card::Found::MayEnterElseHand`]). `may` is none where the condition did not hold, and then nothing is asked.
 #[cold]
 #[inline(never)]
-fn battlefield_or_hand<L: Layout>(
+pub(crate) fn battlefield_or_hand<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,

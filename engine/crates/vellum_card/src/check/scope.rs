@@ -442,11 +442,11 @@ impl Scope<'_> {
                 Err(Malformed::CastCondition)
             }
             // An activated ability keeps one object as it is activated: what gave it, or what
-            // its cost took. A granted attack trigger keeps what gave it (see CR 201.5a).
+            // its cost took. A granted attack or damage trigger keeps what gave it (see CR 201.5a).
             Objects::Granter => {
                 if (matches!(self.ability.kind(), crate::AbilityKind::Activated)
                     && !self.ability.names_paid())
-                    || self.granted_attack()
+                    || self.keeps_granter()
                 {
                     Ok(())
                 } else {
@@ -475,14 +475,14 @@ impl Scope<'_> {
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),
-            // The attacking creature is "this creature" there, and the object the trigger
+            // The creature that attacks or deals damage is "this creature" there, and the object the trigger
             // keeps is its granter.
             // Only a spell cast "that targets only" one permanent has one to name.
             Objects::TriggeringSpellTarget => match self.ability.trigger() {
                 Some(trigger) if trigger.names_one_target() => Ok(()),
                 _ => Err(Malformed::TriggeredOn),
             },
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.granted_attack() => {
+            Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.keeps_granter() => {
                 Err(Malformed::TriggeredOn)
             }
             // "Whenever you discard one or more cards, ... one of them": every card discarded. A

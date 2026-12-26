@@ -77,6 +77,32 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     changed,
                 );
             }
+            // A card that enters without asking, and one offered whatever its card type.
+            if let Found::MayEnterElseHand(types) = found {
+                let with = |found| Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found,
+                };
+                let always = Found::ByType(ByType {
+                    types,
+                    matching: PutTo::Battlefield { tapped: false },
+                    otherwise: PutTo::Hand { reveal: false },
+                });
+                add(
+                    Kind::SearchFilter,
+                    "enters unasked".to_owned(),
+                    with(always),
+                );
+                let other = if types == types.union(Types::CREATURE) {
+                    Types::LAND
+                } else {
+                    types.union(Types::CREATURE)
+                };
+                let other = with(Found::MayEnterElseHand(other));
+                add(Kind::SearchFilter, "other card types".to_owned(), other);
+            }
             if let Found::ByType(places) = found {
                 by_type(
                     places,

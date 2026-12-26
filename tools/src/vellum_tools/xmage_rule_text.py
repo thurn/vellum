@@ -130,7 +130,8 @@ def attach_text(ability: Json, cost: Json, paragraphs: list[str]) -> str | None:
     word "Equip" don't say it: "{B}{B}: Attach this Equipment to target creature you control"
     is no equip ability (CR 702.6a: "Equip [cost]" means "[Cost]: Attach this permanent to
     target creature you control"), and equip with a cost that isn't mana is written
-    "Equip\u2014Sacrifice a creature.", which XMage writes as "Equip&mdash;Sacrifice".
+    "Equip\u2014Sacrifice a creature.", which XMage writes as "Equip&mdash;Sacrifice", or
+    "Equip\u2014Pay 1 life for each card in your hand.", as "Equip&mdash;Pay".
     """
     instructions = cast(list[Json], ability.get("instructions", []))
     if [i["kind"] for i in instructions] != ["Attach"]:
@@ -142,7 +143,9 @@ def attach_text(ability: Json, cost: Json, paragraphs: list[str]) -> str | None:
     parts = cast(list[Json], cost.get("parts", []))
     if parts:
         worded = [p for p in equips if p.startswith("Equip\u2014")]
-        return f"Equip&mdash;{parts[0]['action']}" if len(worded) == 1 else None
+        action = cast(str, parts[0]["action"])
+        verb = "Pay" if action.startswith("Life") else action
+        return f"Equip&mdash;{verb}" if len(worded) == 1 else None
     written = [p for p in paragraphs if p.startswith(f"{mana}: Attach ")]
     if written and not any(p.split(" (")[0].endswith(f" {mana}") for p in equips):
         return f"{mana}: Attach"

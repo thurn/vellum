@@ -344,6 +344,21 @@ fn paying_mana(effect: &Effect) -> Effect {
     paying
 }
 
+/// `terms` of a cast paid with generic mana rather than the mana cost, for one mana more and for
+/// the mana cost itself.
+fn other_prices(terms: CastTerms) -> impl Iterator<Item = (String, CastTerms)> {
+    let cost = terms.instead;
+    cost.into_iter().flat_map(move |cost| {
+        let generic = cost.generic.saturating_add(1);
+        let more = Some(ManaCost { generic, ..cost });
+        [
+            (format!("for {{{generic}}} instead"), more),
+            ("for its mana cost".to_owned(), None),
+        ]
+        .map(|(name, instead)| (name, CastTerms { instead, ..terms }))
+    })
+}
+
 /// `terms` that lower a cost, with nothing taken off, and one mana less and one more than they say.
 fn other_reductions(terms: CastTerms) -> impl Iterator<Item = (u8, CastTerms)> {
     let less = terms.costs_less;
@@ -410,6 +425,7 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     let paid = CastTerms {
         free: !terms.free,
         counters_for_mana_value: None,
+        instead: None,
         ..terms
     };
     add(
@@ -417,10 +433,11 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         format!("free: {}", !terms.free),
         offer(card, paid, None, face, within_x),
     );
-    for (name, terms) in other_terms(terms) {
+    let others = (other_terms(terms).into_iter()).map(|(name, terms)| (name.to_owned(), terms));
+    for (name, terms) in others.chain(other_prices(terms)) {
         add(
             Kind::FreeCast,
-            name.to_owned(),
+            name,
             offer(card, terms, free_below, face, within_x),
         );
     }

@@ -83,7 +83,9 @@ pub enum CostPart {
     /// "Pay life equal to [amount]" ([CR 119.4]), worked out as the cost is asked for: the ward
     /// of Raubahn, Bull of Ala Mhigo, "Ward—Pay life equal to Raubahn's power." An amount
     /// below 0 is 0 ([CR 107.1b]): "If a calculation that would determine the result of an
-    /// effect yields a negative number, zero is used instead". It is a cost of ward alone.
+    /// effect yields a negative number, zero is used instead". It is a cost of ward, or the whole cost
+    /// of an activated ability, as Hand of Vecna's "Equip—Pay 1 life for each card in your hand":
+    /// the amount is then worked out as the ability is activated (see CR 601.2f).
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194

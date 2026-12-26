@@ -63,3 +63,11 @@ fn one_untap(a: &Ability) -> Result<(), Unpayable> {
         None => Ok(()),
     }
 }
+
+/// "Equip—Pay 1 life for each card in your hand": life for an amount and nothing more, which the
+/// steps of an activation keep as they do an X.
+pub(super) fn is_life_for_amount(a: &Ability) -> bool {
+    a.kind() == vellum_card::AbilityKind::Activated
+        && a.cost().life_for().is_some()
+        && a.cost().mana.is_zero()
+}

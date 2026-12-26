@@ -350,6 +350,16 @@ impl Scope<'_> {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
             } => Err(Malformed::CastPlayer),
+            // Only the options of a cast face up are priced with it.
+            Effect::MayCast {
+                terms: crate::CastTerms {
+                    instead: Some(_), ..
+                },
+                face,
+                ..
+            } if !matches!(face, crate::CastFace::Up) => Err(Malformed::NotYet(
+                "CastTerms::instead of a cast that is not face up",
+            )),
             _ if super::casting::substitute_conflicts(effect) => Err(Malformed::NotYet(
                 "MayCast::instead beside free, a limit or another face",
             )),

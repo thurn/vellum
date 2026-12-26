@@ -91,6 +91,10 @@ pub(super) enum Counted {
     /// The number of unlocked doors among the permanents the filter accepts, read for the
     /// controller of the permanent with the ability ([`Amount::UnlockedDoors`]).
     UnlockedDoors(Filter),
+    /// The number of differently named dungeons that the controller of the permanent with the
+    /// ability has completed ([`Amount::CompletedDungeonsDistinct`]). Completing one marks the
+    /// layer results stale (`State::complete_dungeon`).
+    CompletedDungeons,
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -187,6 +191,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             colors,
         } => Some(Counted::Devotion(*colors)),
+        Amount::CompletedDungeonsDistinct(Players::You) => Some(Counted::CompletedDungeons),
         Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
             tally_players(*players).map(|players| Counted::Tally(players, *tally))
         }

@@ -96,13 +96,23 @@ impl Ways {
     /// when priority has no permission or extra way to cast from a graveyard.
     pub(super) fn shared<L: Layout>(s: &State<L>, t: &GameTable, from: From) -> Option<Self> {
         match from {
-            From::Resolution { free, only, .. } => Some(Self::plain(free, only)),
+            From::Resolution {
+                free,
+                only,
+                instead,
+                ..
+            } => Some(Self::plain(free, only).costing(instead)),
             From::Priority | From::PriorityFree => (!s.reaches_elsewhere()
                 && !t.can_any(ELSEWHERE)
                 && !s.has_command_zone_cards()
                 && s.cast_permissions().next().is_none())
             .then(|| Self::plain(false, None)),
         }
+    }
+
+    /// These ways, with this much generic mana paid beside or rather than the mana cost.
+    const fn costing(self, increase: u8) -> Self {
+        Self { increase, ..self }
     }
 
     const fn plain(alternative: bool, only: Option<Only>) -> Self {
@@ -132,7 +142,12 @@ impl Ways {
         from: From,
     ) -> Ways {
         match from {
-            From::Resolution { free, only, .. } => Self::plain(free, only),
+            From::Resolution {
+                free,
+                only,
+                instead,
+                ..
+            } => Self::plain(free, only).costing(instead),
             From::Priority | From::PriorityFree => {
                 let permission = start::permission(s, t, player, slot, FaceIx::FRONT);
                 // CR 702.138a: escape "functions while the card with escape is in a player's

@@ -569,6 +569,11 @@ fn a_condition_that_counts_mana_values_or_counters_among_permanents_is_watched()
             Inputs::GRAVEYARDS,
         ),
         (Amount::AllCounters(&CREATURES), Inputs::ANY_COUNTERS),
+        // Completing a dungeon marks the results stale whatever a permanent reads.
+        (
+            Amount::CompletedDungeonsDistinct(Players::You),
+            Inputs::NONE,
+        ),
     ] {
         let condition = at_least(amount, 2);
         assert!(super::condition::supported(&condition), "{condition:?}");

@@ -43,6 +43,14 @@ was not found and fixed in the same session. Newest first.
   scenario "the last ability leaves your own creature able to attack" in
   `engine/cards/cards_2021_h1/mh2/geyadrone_dihada.rs`. No type stops the class,
   because an effect that repeats what is already so is legal.
+- A later instruction that read "cards exiled this way" found nothing when the
+  card had been exiled by an instruction that links it to its source ("exiled
+  with this artifact"), so a roll of 1 to 19 with Wizard's Spellbook offered no
+  copy to cast. `linked::exile_instruction` never told the resolution what it
+  had exiled, as `actions::exile` does. The guard is the scenario "Wizard's
+  Spellbook has a copy cast for {1} rather than its mana cost" in
+  `engine/cards/cards_2021_h2/afr/wizards_spellbook.rs`. No lint can find the
+  class, because an exile that later instructions don't read is correct too.
 
 - A free cast offered by a reveal-until (Plargg, Dean of Chaos) put the other
   revealed cards on the bottom of the library even if the cast had moved one of

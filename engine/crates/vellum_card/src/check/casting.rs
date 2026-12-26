@@ -230,6 +230,7 @@ pub(super) const fn substitute_conflicts(effect: &Effect) -> bool {
         return false;
     };
     terms.free
+        || terms.instead.is_some()
         || terms.spell.is_some()
         || terms.counters_for_mana_value.is_some()
         || free_below.is_some()

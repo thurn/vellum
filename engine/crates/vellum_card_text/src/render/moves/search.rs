@@ -41,6 +41,28 @@ impl Ctx {
         format!("{put} {it} {first} if it's {card}. Otherwise, {put} {it} {second}")
     }
 
+    /// "If it's an artifact card, you may put it onto the battlefield. Otherwise, put that card into
+    /// your hand", of a card found ([`Found::MayEnterElseHand`]).
+    pub(super) fn may_enter_else_hand(
+        &mut self,
+        player: Players,
+        put: &str,
+        types: crate::characteristics::Types,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let card = with_article(&self.noun(Filter::Types(types), kind).singular(kind));
+        let they = if player == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        let whose = self.possessive(player);
+        format!(
+            "If it's {card}, {they} may put it onto the battlefield. Otherwise, {put} that card \
+             into {whose} hand"
+        )
+    }
+
     /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of each
     /// of `kinds`, of a search of several zones.
     pub(super) fn one_of_each_of(&mut self, kinds: &[Filter]) -> String {
@@ -87,6 +109,7 @@ impl Ctx {
             | Found::SplitMany { .. }
             | Found::Sorted { .. }
             | Found::ByType(_)
+            | Found::MayEnterElseHand(_)
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. } => return None,
@@ -175,6 +198,7 @@ impl Ctx {
                 | Found::DifferentNamesExileWithThis
                 | Found::Sorted { .. }
                 | Found::ByType(_)
+                | Found::MayEnterElseHand(_)
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
                 Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),
                 Found::OneOfEach(to) => {

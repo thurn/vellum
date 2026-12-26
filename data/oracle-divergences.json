@@ -7378,5 +7378,40 @@
       "can't be changed except by another spell or ability that explicitly ",
       "says it can do so.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Precipitous Drop",
+    "scenario": [
+      "Precipitous Drop gives -5/-5 instead once its controller completes a ",
+      "dungeon"
+    ],
+    "reason": [
+      "Forge completes the dungeon among its state-based actions but doesn't ",
+      "say that one was performed, so it neither applies static abilities ",
+      "again nor repeats the check, and the creature with -5/-5 stays on the ",
+      "battlefield."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/GameAction.java",
+      "#stateBasedAction_Dungeon"
+    ],
+    "cr": [
+      "CR 704.3 (https://yawgatog.com/resources/magic-rules/#R7043): ",
+      "\"Whenever a player would get priority (see rule 117, 'Timing and ",
+      "Priority'), the game checks for any of the listed conditions for ",
+      "state-based actions, then performs all applicable state-based actions ",
+      "simultaneously as a single event. If any state-based actions are ",
+      "performed as a result of a check, the check is repeated; otherwise all ",
+      "triggered abilities that are waiting to be put on the stack are put on ",
+      "the stack, then the check is repeated. Once no more state-based ",
+      "actions have been performed as the result of a check and no triggered ",
+      "abilities are waiting to be put on the stack, the appropriate player ",
+      "gets priority. This process also occurs during the cleanup step (see ",
+      "rule 514), except that if no state-based actions are performed as the ",
+      "result of the step's first check and no triggered abilities are ",
+      "waiting to be put on the stack, then no player gets priority and the ",
+      "step ends.\""
+    ]
   }
 ]

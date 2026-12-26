@@ -43,6 +43,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::SplitMany { .. }
         | Found::Sorted { .. }
         | Found::ByType(_)
+        | Found::MayEnterElseHand(_)
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown
         | Found::TappedWithCounters { .. } => Purpose::Search,

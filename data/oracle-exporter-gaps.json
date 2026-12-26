@@ -6803,5 +6803,11 @@
     "card": "Plargg, Dean of Chaos",
     "scenario": "Augusta: untaps every creature, then taps the chosen ones",
     "gap": "XMage takes the creatures to tap as targets chosen on resolution. The exporter answers with object choices, which XMage does not read there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wizard's Spellbook",
+    "scenario": "Wizard's Spellbook has a copy cast for {1} rather than its mana cost",
+    "gap": "XMage picks the copy's spell ability before it marks the copy as playable from exile, so a sorcery has none that can be cast then. For a person it falls back on the card's own spell ability, and its test player stops there instead (\"Missing CHOICE def\"), whatever the script answers."
   }
 ]

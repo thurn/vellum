@@ -42,11 +42,13 @@ use super::steps;
 mod any_number;
 mod increase;
 mod kind;
+mod offered;
 mod particular;
 mod reduction;
 
 use any_number::offer_any_number;
 pub(crate) use increase::increased_by_permission;
+pub(crate) use offered::Offered;
 
 /// Offers `player` one cast from `cards` during the resolution, with the option to decline.
 /// Returns the slot of the spell cast, if any.
@@ -201,7 +203,10 @@ fn offer_spell<L: Layout>(
     // A substitute for the mana cost, such as counters for its mana value, is an alternative cost
     // (see CR 118.9a), so the cast pays no mana cost and X is 0 (see CR 107.3b).
     let terms = CastTerms {
-        free: terms.free || instead.is_some() || terms.counters_for_mana_value.is_some(),
+        free: terms.free
+            || instead.is_some()
+            || terms.instead.is_some()
+            || terms.counters_for_mana_value.is_some(),
         ..terms
     };
     let mut options = match face {
@@ -631,26 +636,6 @@ fn begin_stated<L: Layout>(
         s.start_effect(source, goes, Duration::Indefinite)?;
     }
     Ok(())
-}
-
-/// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
-/// The definition check holds them to those an offer can say: without paying the mana cost,
-/// paying counters for its mana value, mana of any type, and exile or the bottom of a library instead
-/// of a graveyard.
-#[derive(Clone, Copy)]
-pub(crate) struct Offered<L: Layout> {
-    pub(super) terms: CastTerms,
-    source: L::Card,
-}
-
-impl<L: Layout> Offered<L> {
-    /// Starts the terms on `spell`, just put on the stack. "If that spell would be put into your
-    /// graveyard, exile it instead", or put it on the bottom of a library, is about the spell
-    /// wherever it leaves the stack from, so it covers one that is countered too (see CR 614.1a).
-    pub(super) fn begin_on_spell(&self, s: &mut State<L>, spell: Spell<L>) -> Result<(), Full> {
-        let replacement = super::terms::replacement(&self.terms);
-        begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
-    }
 }
 
 /// [`Effect::MayCast`](vellum_card::Effect::MayCast) offers one cast. Its outcome is the
