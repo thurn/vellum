@@ -357,7 +357,11 @@ def test_a_product_of_one_program_compiles_nothing_only_the_other_needs() -> Non
     for name in ("engine-scenario", "engine-cli"):
         units = unit_graph(cli_commands()[name], paths.ENGINE)
         graphs[name] = {
-            (package(u["pkg_id"])[0], u["target"]["name"], tuple(u["target"]["kind"])): u
+            (
+                package(u["pkg_id"])[0],
+                u["target"]["name"],
+                tuple(u["target"]["kind"]),
+            ): u
             for u in units
             if u["mode"] == "build"
         }
