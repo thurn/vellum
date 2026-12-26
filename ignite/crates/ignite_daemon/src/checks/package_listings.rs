@@ -21,13 +21,21 @@
 //! `list` says `{packages}` is listed for the changed packages alone, and their tests replace
 //! theirs in the newest listing. A family that cannot be listed for some packages is listed
 //! whole, as before.
+//!
+//! The listing that `ignite test` makes for a name lacks the other packages' tests, so it never
+//! replaces the newest listing. What it found of each package is remembered for its tree, with
+//! the package's hash (see [`recent`]), so the next name lists only what that does not answer.
+
+mod recent;
+
+pub(super) use recent::RecentPackages;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ignite_core::ids::{InputHash, Oid};
 use ignite_core::inputs::{self, CrateGraph, Package};
 use ignite_core::manifest::{Adapter, Family, InputPattern};
-use ignite_core::protocol::hub::ListingKey;
+use ignite_core::protocol::hub::{ListingKey, RunStage};
 
 use super::listings::{Declared, Kept, Listing, Origin};
 use super::observed;
@@ -158,8 +166,13 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
         key: Option<ListingKey>,
-        (base, changed): (Kept, Vec<String>),
+        (mut base, mut changed): (Kept, Vec<String>),
     ) -> std::result::Result<Listing, ListError> {
+        let agent = options.stage == RunStage::Agent && options.verb == "test";
+        let remembers = agent && !family.machine_relative;
+        if remembers {
+            self.take_recent(ctx, tree, (name, family), &mut base, &mut changed);
+        }
         if changed.is_empty() {
             run.listings_kept += 1;
             return Ok(Listing {
@@ -170,8 +183,15 @@ impl Checks {
             });
         }
         let scope = Some(changed.as_slice());
+        // Hashed before the listing too: an edit during it must not be filed with its names.
+        let before = remembers
+            .then(|| self.recent_hashes(ctx, tree, (name, family), &BTreeMap::new()))
+            .flatten();
         let fresh = self.list(ctx, tree, name, family, options, run, key, None, scope)?;
         let scoped = matches!(fresh.origin, Origin::Scoped);
+        if let Some(before) = before.filter(|_| scoped) {
+            self.remember_recent(ctx, tree, (name, family), &changed, &fresh, &before);
+        }
         let mut listing = Self::merged(base, &changed, fresh, None);
         if scoped {
             listing.origin = Origin::Scoped;

@@ -311,3 +311,63 @@ fn a_whole_family_is_still_listed_whole() {
         assert!(built.contains(&Vec::new()), "{word}: {built:?}");
     }
 }
+
+/// What one name's listing found of a package answers the next name, though that listing is
+/// not kept: the second request builds nothing of `cards` to list it again. An edit to `core`,
+/// which `cards` depends on, still builds both packages' tests to run them.
+#[test]
+fn a_second_name_lists_only_the_packages_the_first_did_not() {
+    let (world, checks) = tested_world();
+    gate_listing(&world, &checks);
+    change_both(&world, "#[test]\nfn exiles_it_more() {}\n");
+    built_for(&world, &checks, "rs:cards::exiles_it");
+    // A listing that holds no test of `cards`: its test can only come from the first one.
+    *world.launcher.listing.lock().unwrap() = listing_of("core", "exiles_it_more");
+    let passes = |tests: &[(&str, &str)]| {
+        let lines = tests.iter().map(|(p, t)| {
+            format!("{{\"type\":\"test\",\"event\":\"ok\",\"name\":\"{p}::{p}${t}\"}}\n")
+        });
+        *world.launcher.nextest_run.lock().unwrap() = lines.collect();
+    };
+    passes(&[("cards", "exiles_it"), ("core", "exiles_it_more")]);
+    let listed = list_commands(&world).len();
+    built_for(&world, &checks, "rs:*exiles_it*");
+    assert_eq!(listed_packages(&world, listed), [["core"]]);
+
+    fs::write(world.dir.join(CORE), "#[test]\nfn exiles_it_too() {}\n").unwrap();
+    for path in [CORE, "game/core"] {
+        let changed = Oid::new("f".repeat(40)).unwrap();
+        world.git.set_object(path, changed);
+    }
+    *world.launcher.listing.lock().unwrap() = listing_of("core", "exiles_it_too");
+    passes(&[("cards", "exiles_it"), ("core", "exiles_it_too")]);
+    let listed = list_commands(&world).len();
+    let built = built_for(&world, &checks, "rs:*exiles_it*");
+    assert_eq!(listed_packages(&world, listed), [["core"]]);
+    assert!(
+        built.contains(&vec!["cards".to_owned(), "core".to_owned()]),
+        "{built:?}"
+    );
+}
+
+/// A nextest listing of one test of `package`.
+fn listing_of(package: &str, test: &str) -> String {
+    CARDS_TEST
+        .replace("cards", package)
+        .replace("exiles_it", test)
+        + "\n"
+}
+
+/// The packages named by each listing command after the first `skip` commands.
+fn listed_packages(world: &World, skip: usize) -> Vec<Vec<String>> {
+    list_commands(world)[skip..]
+        .iter()
+        .filter(|args| args[0] == "cargo")
+        .map(|args| {
+            args.windows(2)
+                .filter(|pair| pair[0] == "-p")
+                .map(|pair| pair[1].clone())
+                .collect()
+        })
+        .collect()
+}

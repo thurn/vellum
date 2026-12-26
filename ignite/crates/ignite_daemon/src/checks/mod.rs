@@ -511,6 +511,8 @@ pub struct Shared {
     before_family: OnceLock<BeforeFamily>,
     command_room: OnceLock<Arc<command_room::CommandRoom>>,
     builds_underway: builds_first::Underway,
+    /// What named tests listed of single packages (see `package_listings`).
+    recent_packages: package_listings::RecentPackages,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
     cloud_config: OnceLock<Option<ignite_core::config::Config>>,
 }
@@ -557,6 +559,7 @@ impl Checks {
                 before_family: OnceLock::new(),
                 command_room: OnceLock::new(),
                 builds_underway: builds_first::Underway::default(),
+                recent_packages: package_listings::RecentPackages::default(),
                 cloud_config: OnceLock::new(),
             }),
             fresh_reads: Mutex::default(),
