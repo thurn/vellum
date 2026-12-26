@@ -9322,12 +9322,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/payment_references.rs`. The fuzzers
   check the solver against a brute-force reference, which is what found it.
 
-- The fuzz reported false payment disagreements beside Grand Abolisher and Myrel,
-  Shield of Argive. Their "during your turn" is a condition on a static ability,
-  and `mana_locked` in `engine/crates/vellum_rules/src/reference/payment.rs`
-  read the ban without it, so the reference said that an opponent's artifacts
-  and creatures make no mana on that opponent's own turn. The engine was right.
-  It now reads the condition. Guard:
-  `an_animated_land_taps_for_mana_on_its_controllers_own_turn` and
+- The fuzz reported false payment disagreements beside Grand Abolisher and
+  Myrel, Shield of Argive. Their "during your turn" is a condition on a static
+  ability, and `mana_locked` in
+  `engine/crates/vellum_rules/src/reference/payment.rs` read the ban without it,
+  so the reference said that an opponent's artifacts and creatures make no mana
+  on that opponent's own turn. The engine was right. It now reads the condition.
+  Guard: `an_animated_land_taps_for_mana_on_its_controllers_own_turn` and
   `a_talisman_makes_mana_on_its_controllers_own_turn` in the same test file, one
   for each of the two references that call it.
