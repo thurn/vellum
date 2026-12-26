@@ -55,10 +55,20 @@ impl CastProbe {
     }
 }
 
-/// The lands `player` controls, which a limit or a permission on their spells' mana values
-/// counts.
-pub(crate) fn casters_lands<L: Layout>(s: &State<L>, player: Seat) -> u64 {
-    CastProbe::new().lands(s, player)
+/// Whether a free cost that a rule gives the spells `spells` accepts is one for `face`, cast by
+/// `player`. A limit by the lands they control counts them as the cast is offered, and reads the
+/// mana value with X as 0, as it is for a spell cast without paying its mana cost.
+pub(crate) fn accepts_free<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    spells: Filter,
+    face: &Face,
+) -> bool {
+    if spells.is_mana_value_at_most_casters_lands() {
+        face.cost.mana_value_with_x(0) <= CastProbe::new().lands(s, player)
+    } else {
+        accepts(spells, face, 0)
+    }
 }
 
 /// The prohibition for a particular proposed X (see [CR 202.3e]): "X is treated as the
