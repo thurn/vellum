@@ -15,13 +15,13 @@ was not found and fixed in the same session. Newest first.
   so a choice can only add to the sum. Rules tests in `entry_choices_counters`
   enter creatures with two sources of counters under an addition and a doubler.
 - A cost that depends on what a spell targets was added to or taken from the
-  total after a minimum such as Trinisphere's, instead of before it (CR
-  601.2f). Lightning Bolt aimed at Boreal Elemental under Trinisphere was
-  priced at {4}{R} instead of {2}{R}, so with three lands the Elemental was not
-  offered as a target. Guard: the checks of unchosen targets no longer adjust a
-  finished total. They pass the amount to `total_cost_raised`, which counts it
-  with the other increases and reductions, and rules-library scenarios play
-  both directions under Trinisphere.
+  total after a minimum such as Trinisphere's, instead of before it (CR 601.2f).
+  Lightning Bolt aimed at Boreal Elemental under Trinisphere was priced at
+  {4}{R} instead of {2}{R}, so with three lands the Elemental was not offered as
+  a target. Guard: the checks of unchosen targets no longer adjust a finished
+  total. They pass the amount to `total_cost_raised`, which counts it with the
+  other increases and reductions, and rules-library scenarios play both
+  directions under Trinisphere.
 
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them
