@@ -286,9 +286,7 @@ fn reviewed_policy(ctx: &crate::server::Context) -> Option<Config> {
 }
 
 fn candidate_policy(ctx: &crate::server::Context) -> Option<Config> {
-    let mut config = reviewed_policy(ctx)?;
-    effective_gate(ctx, &mut config);
-    Some(config)
+    reviewed_policy(ctx)
 }
 
 fn policy_changed(current: &Config, fresh: &Config) -> bool {
@@ -332,12 +330,13 @@ fn confirmed(
         .is_some_and(|health| health.healthy && health.enabled && !health.overdue)
 }
 
-/// Derive the gate before computing a verdict key. The committed ceiling stays intact
-/// and is reinstated on repayment or removal of the audit policy.
-fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
+/// Warn when the audit service is overdue or unverified without demoting the
+/// configured gate into legacy mode. Only an explicit rollback in `ignite.toml`
+/// (`zero_extra_builds = false`) restores the legacy gate.
+fn effective_gate(ctx: &crate::server::Context, config: &Config) {
     if config.gate.zero_extra_builds && config.audits.enabled() && !audits_healthy(ctx) {
-        config.restore_legacy_gate();
-        let warning = "Audit service is overdue or unverified. The gate requires full coverage until a fresh balance confirms repayment.";
+        let warning =
+            "Audit service is overdue or unverified; keeping the configured landing gate.";
         eprintln!("ignite: {warning}");
         crate::steps::step(warning);
     }
@@ -347,6 +346,7 @@ fn effective_gate(ctx: &crate::server::Context, config: &mut Config) {
 /// continuous policy while the daemon and its startup context stay alive.
 pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
     if let Some(config) = candidate_policy(ctx) {
+        effective_gate(ctx, &config);
         apply_policy(ctx, config);
     }
 }
@@ -355,6 +355,7 @@ pub fn refresh_tip_policy(ctx: &mut crate::server::Context) {
 /// Landings and scheduled workers keep reading the reviewed configuration.
 pub fn refresh_verifier_policy(ctx: &mut crate::server::Context) {
     if let Some(mut config) = candidate_policy(ctx) {
+        effective_gate(ctx, &config);
         restore_draining_train(ctx, &mut config);
         apply_policy(ctx, config);
     }
@@ -436,7 +437,6 @@ pub struct DispatchManifest {
     pub repo: PathBuf,
     pub repository: Repository,
     pub published: Option<Commit>,
-    pub audit_ready: Option<bool>,
 }
 
 impl DispatchManifest {
@@ -454,21 +454,16 @@ impl DispatchManifest {
     ) -> Result<(), String> {
         let config = &self.repository;
         let commit = dispatch_commit(&self.repo, config)?;
-        let ready =
-            || ignite_store::hub::audits::health(conn, now).is_ok_and(|(healthy, _)| healthy);
-        if self.published.as_ref() == Some(&commit)
-            && self.audit_ready.is_none_or(|prior| prior == ready())
-        {
+        if self.published.as_ref() == Some(&commit) {
             return Ok(());
         }
         let files = ignite_git::committed::text_files(&self.repo, &commit, &config.checks, "toml")
             .map_err(|error| error.to_string())?;
         let (mut manifest, _) =
             Manifest::from_files_with_unknown(&files).map_err(|error| error.to_string())?;
-        let mut landed = dispatch_config(&self.repo, &commit)?;
+        let landed = dispatch_config(&self.repo, &commit)?;
         ignite_store::hub::audits::publish(conn, &landed.audits)
             .map_err(|error| error.to_string())?;
-        let audit_ready = landed.audits.enabled().then(ready);
         let errors = manifest.share_errors(&landed);
         if !errors.is_empty() && landed.family_shares() {
             return Err(errors.join("\n"));
@@ -493,9 +488,6 @@ impl DispatchManifest {
             .map(|(name, _)| name.clone())
             .collect();
 
-        if audit_ready == Some(false) {
-            landed.restore_legacy_gate();
-        }
         manifest.select_stage(&landed, RunStage::TipBefore);
         ignite_hub::routes::dispatch::publish_check_families(conn, &manifest)
             .map_err(|error| error.to_string())?;
@@ -554,7 +546,6 @@ impl DispatchManifest {
         ignite_hub::routes::dispatch::adaptive::publish(conn, landed.pool.adaptive_dispatch)
             .map_err(|error| error.to_string())?;
         self.published = Some(commit);
-        self.audit_ready = audit_ready;
         Ok(())
     }
 }

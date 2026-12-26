@@ -429,7 +429,9 @@ pub fn work(
 /// command. A fresh activation has no proof until a persistent worker polls.
 /// Registered machines that are offline, explicitly off, storage-stuck, or
 /// replaced cannot repay their audit balance while unavailable, so their stale
-/// debt does not suspend gate relaxation for healthy online hosts.
+/// debt does not mark healthy online hosts overdue. Likewise, one busy online
+/// machine with overdue debt does not mark the fleet overdue while another
+/// online machine has polled within the last hour and has no overdue debt.
 pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
     let settings = fleet_settings::settings(conn)?;
     let stuck = fleet_settings::storage_stuck_map(conn)?;
@@ -459,7 +461,8 @@ pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
         })?
         .collect::<std::result::Result<_, _>>()?
     };
-    let mut active = false;
+    let mut active_healthy = false;
+    let mut any_overdue = false;
     let mut query = conn.prepare("SELECT machine, state FROM audit_balances")?;
     for row in query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
         let (machine, state) = row?;
@@ -467,12 +470,12 @@ pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
             continue;
         }
         let budget: Budget = serde_json::from_str(&state).map_err(|e| invalid(&e))?;
-        if budget.overdue(now) {
-            return Ok((false, true));
-        }
-        active |= budget
+        let overdue = budget.overdue(now);
+        any_overdue |= overdue;
+        let fresh = budget
             .sampled_at
             .is_some_and(|at| (0.0..=3600.).contains(&now.seconds_since(at)));
+        active_healthy |= fresh && !overdue;
     }
-    Ok((active, false))
+    Ok((active_healthy, any_overdue && !active_healthy))
 }

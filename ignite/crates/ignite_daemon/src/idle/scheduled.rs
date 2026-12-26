@@ -103,7 +103,7 @@ impl Idle {
         };
         let reply = ctx.hub.audit_work(&request)?;
         if reply.overdue {
-            eprintln!("ignite: audit debt exceeds 24 hours. Gate relaxation is suspended.");
+            eprintln!("ignite: audit debt exceeds 24 hours.");
         }
         let Some(job) = reply.assigned else {
             return Ok(false);

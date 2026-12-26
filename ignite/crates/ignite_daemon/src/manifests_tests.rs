@@ -195,7 +195,6 @@ zero_extra_builds_only = true
         repo: repo.clone(),
         repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
         published: None,
-        audit_ready: None,
     };
     let hub = ignite_store::hub::open_in_memory().unwrap();
     for enabled in [false, true, false, true] {
@@ -287,10 +286,9 @@ differential_families = ["random"]
 }
 
 #[test]
-fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
+fn audit_debt_keeps_family_shares_and_master_schedules_intact() {
     use ignite_core::config::Os;
-    use ignite_core::explore::{AuditRequest, Completion};
-    use ignite_core::protocol::Outcome;
+    use ignite_core::explore::AuditRequest;
     use ignite_store::hub::{audits, candidate_round, tip_coverage::native};
 
     let repo = scratch("scheduled");
@@ -301,7 +299,6 @@ fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
         repo: repo.clone(),
         repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
         published: None,
-        audit_ready: None,
     };
     let mut hub = ignite_store::hub::open_in_memory().unwrap();
     let now = Timestamp::EPOCH;
@@ -309,7 +306,12 @@ fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
     let initial = native::active(&hub).unwrap();
     assert_eq!(initial.len(), 2);
     let policy = |db: &rusqlite::Connection| candidate_round::policy(db).unwrap().unwrap();
-    assert!(!policy(&hub).family_shares);
+    // Fresh activation before any audit poll still keeps the configured family shares.
+    let healthy = policy(&hub);
+    assert!(healthy.family_shares);
+    assert!(!healthy.builds.contains("smoke"));
+    assert_eq!(healthy.matrix_minutes["matrix"], 120);
+
     let master = publisher.published.clone().unwrap();
     hub.execute(
         "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES(?1,?1,?2)",
@@ -323,51 +325,23 @@ fn audit_debt_tightens_candidates_without_resetting_master_schedules() {
         available: vec!["random".into()],
     };
     assert!(audits::work(&mut hub, "host", &poll, now).unwrap().healthy);
-    publisher.refresh_at(&hub, now).unwrap();
-    let healthy = policy(&hub);
-    assert!(healthy.family_shares);
-    assert!(!healthy.builds.contains("smoke"));
-    assert_eq!(healthy.matrix_minutes["matrix"], 120);
-
     let later = now.plus_seconds(25. * 3600.);
-    assert!(
-        audits::work(&mut hub, "peer", &poll, later)
-            .unwrap()
-            .healthy
-    );
+    // Only `host` polls after 25h so the fleet balance is overdue.
     let debt = audits::work(&mut hub, "host", &poll, later).unwrap();
     assert!(debt.overdue && !debt.healthy);
-    publisher.refresh_at(&hub, later).unwrap();
-    let strict = policy(&hub);
-    assert!(!strict.family_shares && !strict.auto_freeze);
-    assert!(strict.protected.unwrap().contains("old"));
-    assert!(strict.builds.contains("smoke"));
-    assert!(strict.native["smoke"].contains(&Os::Linux));
-    assert_eq!(strict.matrix_minutes, healthy.matrix_minutes);
-    assert_eq!(native::active(&hub).unwrap(), initial);
     assert_eq!(audits::health(&hub, later).unwrap(), (false, true));
-
-    let finish = AuditRequest::Finish(Completion {
-        id: debt.assigned.unwrap().id,
-        cpu_s: debt.debt_cpu_s,
-        outcome: Some(Outcome::Pass),
-        finds: vec![],
-        report: None,
-        stopped: false,
-    });
-    assert!(
-        audits::work(&mut hub, "host", &finish, later)
-            .unwrap()
-            .healthy
-    );
     publisher.refresh_at(&hub, later).unwrap();
+    // Audit debt must not demote family shares or restore legacy gate protections.
     assert_eq!(policy(&hub), healthy);
     assert_eq!(native::active(&hub).unwrap(), initial);
 
+    // An explicit rollback in `ignite.toml` (`zero_extra_builds = false`) still restores legacy mode.
     commit_schedule(&repo, false);
     publisher.refresh_at(&hub, later).unwrap();
     let rollback = policy(&hub);
     assert!(rollback.candidate.enabled && rollback.builds.contains("smoke"));
+    assert!(!rollback.family_shares);
+    assert!(rollback.protected.unwrap().contains("old"));
     assert!(rollback.matrix_minutes.is_empty());
     assert!(native::active(&hub).unwrap().is_empty());
     let _ = std::fs::remove_dir_all(&repo);
@@ -389,7 +363,6 @@ fn dispatch_retries_the_same_rollback_commit_after_the_last_train_poll() {
         repo: repo.clone(),
         repository: Config::parse("ignite.toml", CONFIG).unwrap().repository,
         published: None,
-        audit_ready: None,
     };
     let mut db = ignite_store::hub::open_in_memory().unwrap();
     let now = Timestamp::EPOCH;
@@ -472,4 +445,94 @@ fn a_lost_audit_answer_is_asked_for_again_and_a_bad_one_is_not() {
     };
     assert!(!answer(0, &debt));
     assert_eq!(asked.get(), 1);
+}
+
+/// An overdue or unhealthy `AuditRequest::Health` response must not clear `zero_extra_builds`
+/// or `family_shares`, so scoped gate families stay on `--stage gate` (preserving
+/// `gate_list_paths`) and candidate families stay on `Stage::Tip` instead of demoting into
+/// `--stage legacy` / `Stage::Gate`.
+#[test]
+fn overdue_audit_health_does_not_demote_landing_gate_into_legacy_stage() {
+    use ignite_core::explore::AuditReply;
+    use ignite_core::fakes::{FakeBuilds, FakeClock, FakeGit, FakeHub, FakeLauncher};
+    use ignite_core::ids::MachineId;
+    use ignite_core::manifest::{Manifest, Stage};
+    use ignite_core::protocol::hub::RunStage;
+    use std::sync::Arc;
+
+    let text = CONFIG.replace(
+        "[gate]",
+        "[gate]\nzero_extra_builds = true\nfamily_shares = true",
+    ) + r#"
+[candidate]
+enabled = true
+[rules]
+rollback_protected = ["old"]
+[audits]
+persistent_percent = 2.0
+differential_families = ["random"]
+"#;
+    let config = Config::parse("ignite.toml", &text).unwrap();
+    let tip = Commit::new("b".repeat(40)).unwrap();
+    let git = Arc::new(FakeGit::default());
+    git.set_tip("staging", tip.clone());
+    git.set_file(&tip, "ignite.toml", &text);
+    let hub = Arc::new(FakeHub::default());
+    hub.script_audit_work(AuditReply {
+        enabled: true,
+        healthy: false,
+        overdue: true,
+        ..AuditReply::default()
+    });
+    let mut ctx = crate::server::Context {
+        config,
+        machine: MachineId::new("m-1").unwrap(),
+        session: None,
+        repo: PathBuf::from("/repo"),
+        tree: None,
+        clock: Arc::new(FakeClock::new(Timestamp::EPOCH)),
+        git,
+        builds: Arc::new(FakeBuilds::default()),
+        hub,
+        launcher: Arc::new(FakeLauncher::default()),
+    };
+
+    super::refresh_tip_policy(&mut ctx);
+    assert!(ctx.config.gate.zero_extra_builds);
+    assert!(ctx.config.family_shares());
+    assert!(!ctx.config.rules.protected.iter().any(|name| name == "old"));
+
+    let mut manifest = Manifest::from_files(&[(
+        PathBuf::from("checks.toml"),
+        r#"
+[family.scoped-gate]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "list --stage {stage}"
+run = "run {checks}"
+inputs = ["src/**"]
+gate_list_paths = ["src/**"]
+stage = "gate"
+
+[family.cand-only]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "list --stage {stage}"
+run = "run {checks}"
+inputs = ["ui/**"]
+stage = "candidate"
+legacy_stage = "gate"
+"#
+        .to_owned(),
+    )])
+    .unwrap();
+    manifest.select_stage(&ctx.config, RunStage::Gate);
+    let scoped = &manifest.families["scoped-gate"].family;
+    assert_eq!(scoped.list.as_deref(), Some("list --stage gate"));
+    assert_eq!(scoped.gate_list_paths, vec!["src/**"]);
+    let cand = &manifest.families["cand-only"].family;
+    assert_eq!(cand.stage, Stage::Tip);
+    assert_eq!(cand.list.as_deref(), Some("list --stage gate"));
 }

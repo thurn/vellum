@@ -51,7 +51,7 @@ impl super::Config {
             && self.effective_candidate().is_some()
     }
 
-    /// Apply the same protections when a prerequisite is unavailable as on a manual rollback.
+    /// Apply the rollback protections when `zero_extra_builds` is disabled in configuration.
     pub fn restore_legacy_gate(&mut self) {
         self.gate.zero_extra_builds = false;
         for name in &self.rules.rollback_protected {

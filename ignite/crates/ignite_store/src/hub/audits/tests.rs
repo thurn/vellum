@@ -700,3 +700,28 @@ fn reading_the_health_does_not_wait_for_a_writer() {
     }
     writer.execute_batch("ROLLBACK").unwrap();
 }
+
+/// One busy online host with an overdue lane must not mark the fleet unhealthy or overdue
+/// while another online host has polled within the last hour and has no overdue debt.
+#[test]
+fn one_busy_overdue_machine_does_not_mark_fleet_overdue_when_peer_is_healthy() {
+    let mut db = setup();
+    let t0 = start();
+    let req = poll(pin());
+    work(&mut db, "busy-host", &req, t0).unwrap();
+    work(&mut db, "busy-host", &req, t0.plus_seconds(100.)).unwrap();
+
+    let later = t0.plus_seconds(25. * 3_600.);
+    work(&mut db, "busy-host", &req, later).unwrap();
+    assert!(load(&db, "busy-host").unwrap().overdue(later));
+    // Alone, the overdue host marks the fleet unhealthy and overdue.
+    let alone = work(&mut db, "busy-host", &AuditRequest::Health, later).unwrap();
+    assert!(!alone.healthy && alone.overdue);
+
+    // Once a healthy peer polls, the fleet is healthy and not overdue even though
+    // `busy-host` still carries its own overdue balance.
+    work(&mut db, "healthy-peer", &req, later).unwrap();
+    let fleet = work(&mut db, "healthy-peer", &AuditRequest::Health, later).unwrap();
+    assert!(fleet.healthy && !fleet.overdue);
+    assert!(load(&db, "busy-host").unwrap().overdue(later));
+}

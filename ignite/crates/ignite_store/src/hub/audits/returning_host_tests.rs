@@ -58,8 +58,17 @@ fn offline_machines_overdue_audit_balance_does_not_suspend_online_hosts() {
     return_host(&db, later);
     let after_return = work(&mut db, "m-macos", &AuditRequest::Health, later).unwrap();
     assert!(
-        !after_return.healthy && after_return.overdue,
-        "returning online machine's overdue balance must report overdue: {after_return:?}"
+        after_return.healthy && !after_return.overdue,
+        "one overdue online machine must not mark the fleet overdue while a peer is active and healthy: {after_return:?}"
+    );
+    // Once no healthy peer has polled within the last hour, the overdue online host marks
+    // the fleet overdue.
+    let stale_peer = later.plus_seconds(3601.);
+    return_host(&db, stale_peer);
+    let alone = work(&mut db, "m-linux", &AuditRequest::Health, stale_peer).unwrap();
+    assert!(
+        !alone.healthy && alone.overdue,
+        "overdue online machine with no active healthy peer must report overdue: {alone:?}"
     );
 }
 
@@ -115,7 +124,8 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
     let schedules = host_and_cloud_schedules();
     candidate_round::publish_schedules(&db, &policy, &schedules, start()).unwrap();
     return_host(&db, now);
-    assert_eq!(health(&db, now).unwrap(), (false, true));
+    assert_eq!(health(&db, now).unwrap(), (true, false));
+    assert!(load(&db, "m-linux").unwrap().overdue(now));
     policy.family_shares = false;
     candidate_round::publish_schedules(&db, &policy, &schedules, now).unwrap();
     let host = MachineId::new("m-macos").unwrap();
@@ -160,9 +170,10 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         .unwrap();
     assert_eq!(matrix.max_cpu_s, Some(7200));
     let before = native::active(&db).unwrap();
-    assert_eq!(health(&db, now).unwrap(), (false, true));
+    assert_eq!(health(&db, now).unwrap(), (true, false));
 
     repay_audits(&mut db, now);
+    assert!(!load(&db, "m-linux").unwrap().overdue(now));
     policy.family_shares = true;
     candidate_round::publish_schedules(&db, &policy, &schedules, now).unwrap();
     assert_eq!(native::active(&db).unwrap(), before);

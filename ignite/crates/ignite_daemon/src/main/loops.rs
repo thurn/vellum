@@ -591,7 +591,6 @@ pub fn serve_hub_at(
         repo: repo.to_owned(),
         repository: config.repository.clone(),
         published: None,
-        audit_ready: None,
     };
     let family_conn = ignite_store::hub::open(&database).map_err(store)?;
     if let Err(error) = check_families.refresh(&family_conn) {

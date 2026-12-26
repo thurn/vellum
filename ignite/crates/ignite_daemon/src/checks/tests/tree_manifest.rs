@@ -639,7 +639,7 @@ fn scheduled_reports_reuse_full_results_and_still_run_the_nightly_matrix_during_
     let mut world = held_world();
     let (staging, committed) = overdue_audits(&world);
     refresh_tip_policy(&mut world.ctx);
-    assert!(!world.ctx.config.gate.zero_extra_builds);
+    assert!(world.ctx.config.gate.zero_extra_builds);
     let smoke = format!(
         "{TREE_MANIFEST}native_tier = \"scheduled\"\nstage = \"nightly\"\ncpu_minutes = 1\n"
     );
