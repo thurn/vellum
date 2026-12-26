@@ -4,6 +4,7 @@
 use super::*;
 use crate::counter::CounterKind;
 use crate::effect::build::{modify, onto_battlefield, put_onto_attached, replace_until};
+use crate::prelude::{cards_in, choose_any_number};
 use crate::{Modification, Replaced, Replacement, Rewrite, Subject};
 
 const TRIGGER: Trigger = Trigger::becomes_attached(Subject::This, &Filter::Any);
@@ -43,13 +44,13 @@ fn a_card_or_chosen_cards_enter_attached() {
         &onto_battlefield(Objects::ExiledWithThis),
         &Filter::Any,
     ))];
-    assert_eq!(checked(ONE), Ok(()));
-    assert_eq!(checked(SET), Err(Malformed::PutOntoAttached));
     const AMONG: Objects = cards_in(crate::Zone::Graveyard, &Players::You, Filter::Any);
     const CHOSEN: &[Ability] = &[Ability::spell().effect(&sequence(&[
         choose_any_number(you(), AMONG, crate::Prompt::new(crate::Purpose::Choose)),
         put_onto_attached(&onto_battlefield(Objects::Those), &Filter::Any),
     ]))];
+    assert_eq!(checked(ONE), Ok(()));
+    assert_eq!(checked(SET), Err(Malformed::PutOntoAttached));
     assert_eq!(checked(CHOSEN), Ok(()));
 }
 
