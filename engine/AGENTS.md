@@ -303,8 +303,8 @@ this checkout on the host itself, and judges the change between them
 
 `ignite land` does not run this count. A daily run counts what has landed and
 files a ticket for a rise. So a `tier:light` or `tier:sonnet` ticket that leaves
-`engine/crates/vellum_kernel/` unchanged does not run it, even when its text asks
-for the count, and such a ticket is filed without that line. Across the
+`engine/crates/vellum_kernel/` unchanged does not run it, even when its text
+asks for the count, and such a ticket is filed without that line. Across the
 `tier:sonnet` tickets of the week to December 26, 2026 that reported a count, no
 change broke the limit by itself.
 

@@ -73,8 +73,8 @@ just bench -p vellum_bench --bench example_timing
   ([The champion decision benchmark](#the-champion-decision-benchmark)). Compare
   counts taken on the same verifier with the same calibration. Ignite keeps a
   separate trend for each calibration. The file's comments say when a bar may
-  rise. Ignite runs the check as `counts:champion` on macOS and Linux once a day,
-  on what has landed. A landing gate does not choose it.
+  rise. Ignite runs the check as `counts:champion` on macOS and Linux once a
+  day, on what has landed. A landing gate does not choose it.
 
 - A profile can list sharers, `[profile.<verifier>.sharers.<name>]`:
   environments that count exactly what that verifier counts and so judge against
