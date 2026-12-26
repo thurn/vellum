@@ -1526,9 +1526,9 @@ Rules for trees:
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
-  of `engine-scenario`, which are in the same directory, and `client-tests` builds
-  while a check runs those of `client-headless` or `client`. The copies are
-  beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
+  of `engine-scenario`, which are in the same directory, and `client-tests`
+  builds while a check runs those of `client-headless` or `client`. The copies
+  are beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
   command finds them through `IGNITE_PROGRAMS`, a list of directories separated
   as in `PATH`. They are clones where the file system has them, hard links on
   other Linux file systems and plain copies elsewhere. A copy that no command
@@ -2667,14 +2667,14 @@ The fields:
   Vellum's `script` family uses this: its listing already plays every card
   moment to learn the moments' names, so each moment's check carries a digest of
   what its play produced, and an engine edit reruns only the moments it changed.
-  Its `digest_inputs` name the crates of `engine-cli`, so an edit to a
-  benchmark crate or to an engine crate's tests does not replay every moment to
-  relist it. Vellum's `card-scenarios` family names only the card files as
-  `digest_inputs`: each card's check lists its own card file and the files of
-  the cards its hand-written scenarios name as its own inputs, and hashes what
-  decides its generated scenarios (their starting positions, what is done from
-  each and the definitions of the cards there) into its `digest`, so an edit to
-  one card file reruns only the checks that read it.
+  Its `digest_inputs` name the crates of `engine-cli`, so an edit to a benchmark
+  crate or to an engine crate's tests does not replay every moment to relist it.
+  Vellum's `card-scenarios` family names only the card files as `digest_inputs`:
+  each card's check lists its own card file and the files of the cards its
+  hand-written scenarios name as its own inputs, and hashes what decides its
+  generated scenarios (their starting positions, what is done from each and the
+  definitions of the cards there) into its `digest`, so an edit to one card file
+  reruns only the checks that read it.
 - `list_names` is a second listing command for a family whose `list` does a lot
   of work for the digests. It prints the same checks from the checkout alone,
   each with its own file and no `digest`. Ignite runs it instead of `list` in a
