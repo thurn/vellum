@@ -8195,5 +8195,59 @@
       "permanent",
       "you"
     ]
+  },
+  "Atris, Oracle of Half-Truths": {
+    "reason": "wording",
+    "note": "The separator is the targeted opponent; the renderer says to choose a player, and the choice of one targeted player is that player.",
+    "missing": [
+      "opponent",
+      "target"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Destiny Spinner": {
+    "reason": "wording",
+    "note": "\"Creature or enchantment spells\" covers the same spells as \"creature and enchantment spells\", and the renderer spells out the base power and toughness, keywords, type and subtype that make the target land an X/X Elemental creature with trample and haste until end of turn.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Serpent of Yawning Depths": {
+    "reason": "wording",
+    "note": "The renderer names the four creature types in the singular and joins the blockers with \"or\"; the same creatures may block.",
+    "missing": [],
+    "extra": [
+      "creature",
+      "octopu"
+    ]
+  },
+  "Tectonic Giant": {
+    "reason": "wording",
+    "note": "The renderer prints only the first event of a modal trigger with two events; the definition also triggers when an opponent's spell targets the Giant, which its scenario shows.",
+    "missing": [
+      "become",
+      "control",
+      "opponent",
+      "spell",
+      "target"
+    ],
+    "extra": []
+  },
+  "Thryx, the Sudden Storm": {
+    "reason": "wording",
+    "note": "The renderer gives the cost reduction and the protection from countering as two sentences about the same spells you cast with mana value 5 or greater.",
+    "missing": [],
+    "extra": [
+      "5",
+      "control"
+    ]
   }
 }

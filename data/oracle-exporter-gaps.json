@@ -7409,5 +7409,11 @@
     "card": "Aven Mindcensor",
     "scenario": "Of several zones searched only the library is cut to four cards",
     "gap": "XMage asks about the graveyard, the hand and the library in turn, where Vellum asks once for the cards of all three, so the exporter has no answer to XMage's later questions. Its Surgical Extraction also offers the whole library, whatever Aven Mindcensor says."
+  },
+  {
+    "oracle": "forge",
+    "card": "Treeshaker Chimera",
+    "scenario": "generated 8: destroy a creature on the battlefield",
+    "gap": "The harness declares no block for a creature that must be blocked if able when the script has no block answer, because Vellum declares the only legal block without asking. The creature goes unblocked in Forge."
   }
 ]
