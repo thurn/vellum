@@ -39,12 +39,10 @@ fn a_shuffle_alone_says_your_library_and_nothing_for_another_player() {
     static YOURS: Effect = shuffle(you());
     static THEIRS: Effect = shuffle(target_player());
     assert_says(&Ability::spell().effect(&YOURS), "Shuffle your library.");
-    assert_says(
-        &Ability::spell()
-            .target(&TargetSpec::player())
-            .effect(&THEIRS),
-        "Target player shuffles.",
-    );
+    static SPELL_0: Ability = Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&THEIRS);
+    assert_says(&SPELL_0, "Target player shuffles.");
 }
 
 /// Nullmage Advocate and Kederekt Leviathan.
@@ -54,14 +52,15 @@ fn several_cards_go_to_their_hand_or_their_owners_hands() {
     static OTHERS: Effect = return_to_hand(Objects::Other(&permanents(Filter::Not(
         &Filter::Types(Types::LAND),
     ))));
+    static SPELL_1: Ability = Ability::spell()
+        .target(&TargetSpec::exactly(
+            2,
+            TargetKind::GraveyardCard,
+            Filter::Owned(&Players::EachOpponent),
+        ))
+        .effect(&OPPONENTS);
     assert_says(
-        &Ability::spell()
-            .target(&TargetSpec::exactly(
-                2,
-                TargetKind::GraveyardCard,
-                Filter::Owned(&Players::EachOpponent),
-            ))
-            .effect(&OPPONENTS),
+        &SPELL_1,
         "Return two target cards from an opponent's graveyard to their hand.",
     );
     assert_says(
@@ -74,20 +73,18 @@ fn several_cards_go_to_their_hand_or_their_owners_hands() {
 #[test]
 fn a_shared_total_is_said_before_your_graveyard() {
     static RETURN: Effect = crate::prelude::return_to_battlefield(target());
-    assert_says(
-        &Ability::spell()
-            .target(
-                &TargetSpec::up_to(
-                    u8::MAX,
-                    TargetKind::GraveyardCard,
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Owned(&Players::You),
-                    ]),
-                )
-                .total_at_most(Stat::ManaValue, &Amount::Fixed(8)),
+    static SPELL_2: Ability = Ability::spell()
+        .target(
+            &TargetSpec::up_to(
+                u8::MAX,
+                TargetKind::GraveyardCard,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Owned(&Players::You)]),
             )
-            .effect(&RETURN),
+            .total_at_most(Stat::ManaValue, &Amount::Fixed(8)),
+        )
+        .effect(&RETURN);
+    assert_says(
+        &SPELL_2,
         "Return any number of target creature cards with total mana value 8 or less from your \
          graveyard to the battlefield.",
     );
@@ -127,17 +124,16 @@ fn a_long_target_that_would_deal_damage_comes_after_this_turn() {
         PreventSide::By,
         true,
     );
-    let text = render_ability(
-        &Ability::spell()
-            .target(&TargetSpec::one(
-                TargetKind::Permanent,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Keywords(Keywords::FLYING),
-                ]),
-            ))
-            .effect(&PREVENT),
-    );
+    static SPELL_3: Ability = Ability::spell()
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Keywords(Keywords::FLYING),
+            ]),
+        ))
+        .effect(&PREVENT);
+    let text = render_ability(&SPELL_3);
     assert_eq!(
         text,
         "Prevent all combat damage that would be dealt this turn by target creature with flying."
@@ -149,16 +145,13 @@ fn a_long_target_that_would_deal_damage_comes_after_this_turn() {
 #[test]
 fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     static UPKEEP: Trigger = Trigger::step(TurnStep::Upkeep, Players::You);
-    static EFFECT: Effect = sequence(&[
-        may(you(), &discard(you(), 1)),
-        return_to_hand(this()),
-    ]);
+    static EFFECT: Effect = sequence(&[may(you(), &discard(you(), 1)), return_to_hand(this())]);
     static PUT: Effect = may(you(), &put_into_library(this(), LibraryPosition::Top));
     static CARD: CardDef = card(
         "Test Buried",
-        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
-            Ability::triggered(&UPKEEP).in_graveyard().effect(&EFFECT),
-        ])],
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&UPKEEP).in_graveyard().effect(&EFFECT)])],
     );
     let text = render(&CARD);
     assert!(
@@ -176,7 +169,10 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
 fn a_base_size_or_a_granted_ability_says_its_duration_first() {
     static SMALL: Effect = modify(
         permanents(Filter::Types(Types::CREATURE)),
-        &[Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1))],
+        &[Modification::SetBasePt(
+            &Amount::Fixed(1),
+            &Amount::Fixed(1),
+        )],
         Duration::UntilYourNextTurn,
     );
     static GRANT: Effect = modify(
@@ -243,7 +239,10 @@ fn two_events_of_one_paragraph_are_joined_with_or() {
     .also(&BURIED);
     static DRAIN: Effect = lose_life(each_opponent(), 1);
     let text = render_ability(&Ability::triggered(&BOTH).effect(&DRAIN));
-    assert!(text.contains(" dies or a creature card is put into "), "{text}");
+    assert!(
+        text.contains(" dies or a creature card is put into "),
+        "{text}"
+    );
 }
 
 /// Electric Seaweed: an ability made for the turn by a permanent says so first.
@@ -261,10 +260,9 @@ fn a_dies_ability_a_permanent_makes_for_the_turn_says_the_duration_first() {
     };
     static CARD: CardDef = card(
         "Test Weed",
-        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
-            when_enters(&GRANT),
-            Ability::triggered(&DIES).effect(&GAIN),
-        ])],
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[when_enters(&GRANT), Ability::triggered(&DIES).effect(&GAIN)])],
     );
     let text = render(&CARD);
     assert!(
