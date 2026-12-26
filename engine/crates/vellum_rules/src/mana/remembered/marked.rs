@@ -85,6 +85,8 @@ fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>)
                 (ManaMark::Snow, false) => {
                     row.is_some_and(|row| row.derived.supertypes.intersects(Supertypes::SNOW))
                 }
+                // Known only as the mana is spent on a spell ([`spent_of_colors`]).
+                (ManaMark::SnowOfSpellsColor, _) => false,
             };
             marks | u8::from(has) << bit
         })
@@ -181,10 +183,10 @@ fn spend_marked<L: Layout>(
     } else if paying.snow != 0 {
         paying.snow
     } else {
-        paying.marks
+        paying.marks()
     };
     let spent = s.spend_marked_mana(player, color, amount, first);
-    remember(s, paying, spent)?;
+    remember(s, paying, spent_of_colors(paying, color, spent))?;
     let held = |pool: &[RememberedMana<L>], maker| {
         (pool.iter())
             .filter(|m| m.maker == maker && m.color == color)
@@ -197,6 +199,21 @@ fn spend_marked<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// `spent`, how much mana of `color` with each mark was spent on what `paying` is for, with the snow
+/// mana among it counted as of one of the spell's colors too, if `color` is one
+/// ([`ManaMark::SnowOfSpellsColor`]).
+fn spent_of_colors<L: Layout>(
+    paying: &Paying<L>,
+    color: ManaColor,
+    mut spent: [u64; MANA_MARKS],
+) -> [u64; MANA_MARKS] {
+    let of = paying.of_colors;
+    if of.mark != 0 && of.colors & (1 << color.index()) != 0 {
+        spent[of.mark.trailing_zeros() as usize] = spent[of.snow.trailing_zeros() as usize];
+    }
+    spent
 }
 
 /// Has the permanent `maker` trigger if it asks about the spell that `paying` is for, on which
@@ -251,11 +268,11 @@ pub(super) fn remember_one<L: Layout>(
     mana: &RememberedMana<L>,
 ) -> Result<(), Full> {
     let marks = mana.marks;
-    if marks & paying.marks == 0 {
+    if marks & paying.marks() == 0 {
         return Ok(());
     }
     let one = std::array::from_fn(|bit| u64::from(marks >> bit & 1));
-    remember(s, paying, one)?;
+    remember(s, paying, spent_of_colors(paying, mana.color, one))?;
     made_by_asker(s, t, player, paying, mana.maker)
 }
 
@@ -464,7 +481,8 @@ impl<L: Layout> Paying<L> {
         if self.snow != 0 {
             self.snow
         } else {
-            self.marks | self.only
+            // Snow mana of the spell's colors is marked in the pool as snow mana.
+            self.marks | self.only | self.of_colors.snow
         }
     }
 

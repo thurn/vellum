@@ -303,6 +303,27 @@ impl Ctx {
         format!("{who} may play {cards} from exile{mana}")
     }
 
+    /// "You may cast spells from among cards in exile your opponents own with ice counters on them,
+    /// and you may spend mana from snow sources as though it were mana of any color to cast those
+    /// spells" ([`Governed::CastFromExile`]).
+    pub(super) fn cast_from_exile(
+        &mut self,
+        who: &str,
+        cards: Filter,
+        snow_as_any_color: bool,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let cards = self.noun(cards, kind).plural(kind);
+        let cards = cards.replacen("cards", "cards in exile", 1);
+        let mana = if snow_as_any_color {
+            ", and you may spend mana from snow sources as though it were mana of any color to \
+             cast those spells"
+        } else {
+            ""
+        };
+        format!("{who} may cast spells from among {cards}{mana}")
+    }
+
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
     /// exiled by an ability you controlled, and you may spend mana as though it were mana of any
     /// color to cast it" ([`Governed::PlayFromExileOnceEachTurn`]).

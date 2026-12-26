@@ -3639,8 +3639,13 @@ public final class VellumForgeHarness {
             if (!ordered && made.values().stream().noneMatch(tap -> tap.has("ability") || tap.has("sacrifice"))) {
                 // A tap with a recorded color goes first: a source without one takes any color the
                 // cost still needs, which could be the one a recorded source was to leave it.
-                sources.sort(java.util.Comparator.comparingInt(
-                        card -> made.containsKey(card) ? 0 : manaOptions(card).size()));
+                // Of like sources, a snow permanent goes last. Forge pays generic mana with mana that is
+                // not snow mana first, and then removes from the pool the first mana of that color,
+                // whatever made it. With the snow mana first, it counted the other mana as spent twice
+                // and the snow mana as never spent.
+                sources.sort(java.util.Comparator.<Card>comparingInt(
+                        card -> made.containsKey(card) ? 0 : manaOptions(card).size())
+                        .thenComparing(Card::isSnow));
             }
             for (Card card : sources) {
                 JsonObject recorded = made.get(card);

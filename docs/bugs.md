@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   splice ability as exercised, not the spell ability whose text the spell gains.
   Both are now marked. Guard: Evermind's own card check, since a card with no
   mana cost can only be exercised by splicing it.
+
 - A stack of tokens with two party types counted as one creature in its
   controller's party, so two Cleric Wizard tokens gave a party of one instead of
   two. The count looked at each permanent once and ignored how many tokens it
@@ -30,6 +31,15 @@ was not found and fixed in the same session. Newest first.
   Surveillance's ability can't target the enchanted player" in
   `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
   whose copy must be offered another player.
+- A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
+  though the Signet's mana pays {1} and the snow land {S}. A payment that
+  activates mana abilities in sequence chose which mana to spend by color alone,
+  spent the Signet's two mana, and refused the plan because neither was snow
+  mana. It now tries each way to spend the mana of a cost that asks what made it
+  (`rich::plans::by_source`). Guard: `a_priced_source_pays_beside_snow_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
+  reference that counts snow mana does not cover games with priced mana
+  abilities, so no random game looks for this class.
 
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller

@@ -500,14 +500,18 @@ impl Ctx {
                 return format!("{who} can spend mana of any type to cast {spells}");
             }
             // "You may spend mana as though it were mana of any color to cast Case spells."
-            Governed::SpendAsAnyColorToCast(filter) | Governed::SpendSnowAsAnyColor(filter) => {
-                return self.spends_as_any_color(&who, rule.what, filter);
+            Governed::SpendAsAnyColorToCast(filter) => {
+                return self.spends_as_any_color(&who, filter);
             }
             // "You may play cards you don't own with stash counters on them from exile, and mana
             // of any type can be spent to cast those spells."
             Governed::PlayFromExile { cards, any_mana } => {
                 return self.play_from_exile(&who, cards, any_mana);
             }
+            Governed::CastFromExile {
+                cards,
+                snow_as_any_color,
+            } => return self.cast_from_exile(&who, cards, snow_as_any_color),
             Governed::PlayFromExileOnceEachTurn { cards, any_color } => {
                 return self.play_from_exile_once_each_turn(&who, cards, any_color);
             }
@@ -712,8 +716,8 @@ impl Ctx {
             | Governed::SpendAnyTypeToActivate(_)
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
-            | Governed::SpendSnowAsAnyColor(_)
             | Governed::PlayFromExile { .. }
+            | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)

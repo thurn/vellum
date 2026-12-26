@@ -311,8 +311,9 @@ pub enum Condition {
     /// enters: whether [`Amount::SnowManaSpent`] is one or more. Berg Strider.
     SpentSnowMana,
     /// "If {S} of any of that spell's colors was spent to cast it", of the spell that a "whenever you
-    /// cast" ability triggered on. No game keeps the colors of the snow mana spent yet, so the
-    /// definition check refuses it. Boreal Outrider.
+    /// cast" ability triggered on: whether some mana a snow permanent made, spent on the spell, was of
+    /// one of the colors the spell had as its cost was paid. A colorless spell has none. Boreal
+    /// Outrider.
     SpentSnowManaOfSpellsColor,
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".

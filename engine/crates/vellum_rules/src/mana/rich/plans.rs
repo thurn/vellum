@@ -23,7 +23,7 @@ use super::prune::{
     removes_too_many,
 };
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::{Number as _, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
@@ -38,6 +38,8 @@ use super::super::remembered::Paying;
 use super::super::solver::{MOST_PLANS_WEIGHED, Plan, PlanRef, RankedPlans};
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
+mod by_source;
+
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
@@ -692,9 +694,28 @@ impl<L: Layout> PlanSearch<'_, L> {
         } else {
             (self.cost, [0; KINDS])
         };
+        if self.sources.counts_for_snow()
+            && let Some(paid) = self.pay_by_source(ch, pool, steps, rest, restricted_spend)
+        {
+            return paid;
+        }
         let Some(final_spend) = exact_concrete_spend::<L::Mana>(pool, rest) else {
             return false;
         };
+        self.offer_spend(ch, pool, steps, rest, final_spend, restricted_spend)
+    }
+
+    /// Offers the plan that spends `final_spend` of `pool` on `rest`, the cost but for what the
+    /// restricted mana `restricted_spend` pays; whether it pays the cost.
+    fn offer_spend(
+        &mut self,
+        ch: &Chosen<L>,
+        pool: [L::Mana; KINDS],
+        steps: &[Step<L::Mana>],
+        rest: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+        final_spend: [L::Mana; KINDS],
+        restricted_spend: [u32; KINDS],
+    ) -> bool {
         let mut left = pool;
         for (l, &s) in left.iter_mut().zip(&final_spend) {
             *l -= s;

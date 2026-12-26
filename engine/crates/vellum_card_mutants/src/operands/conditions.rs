@@ -186,6 +186,18 @@ fn parts_with(
                 Vec::new()
             }
         }
+        Condition::SpentSnowMana | Condition::SpentSnowManaOfSpellsColor => {
+            let other = Condition::Not(if condition == Condition::SpentSnowMana {
+                &Condition::SpentSnowMana
+            } else {
+                &Condition::SpentSnowManaOfSpellsColor
+            });
+            if valid(rebuild(other)) {
+                vec![("snow mana not spent".to_owned(), other)]
+            } else {
+                Vec::new()
+            }
+        }
         Condition::MeldPair(partner) => {
             targets::filters_matching(partner, Scope::Battlefield, &|f| {
                 valid(rebuild(Condition::MeldPair(f)))

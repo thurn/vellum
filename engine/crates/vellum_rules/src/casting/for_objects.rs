@@ -32,7 +32,7 @@ use crate::table::GameTable;
 pub(super) struct ForObjects<L: Layout> {
     /// The cost as objects pay it.
     pub(super) cost: PaymentCost<L>,
-    /// [`Spends::AsPrinted`] where mana pays the same symbols as objects do.
+    /// One that hides no symbols where mana pays the same symbols as objects do.
     spends: Spends,
 }
 
@@ -49,7 +49,7 @@ impl<L: Layout> ForObjects<L> {
     /// Colorless mana that pays colored symbols leaves the symbols in the cost, so objects read
     /// them there.
     pub(super) fn of(cost: PaymentCost<L>, spends: Spends) -> Self {
-        if cost.phyrexian() == 0 && spends.hides_symbols() {
+        if spends == Spends::SnowAnyColor || (cost.phyrexian() == 0 && spends.hides_symbols()) {
             ForObjects { cost, spends }
         } else {
             ForObjects::as_printed(spends.on_payment::<L>(cost).unwrap_or(cost))
@@ -97,7 +97,17 @@ impl<L: Layout> ForObjects<L> {
 
     /// Whether mana may pay symbols that objects can't.
     pub(super) fn differs(self) -> bool {
-        self.spends != Spends::AsPrinted
+        self.spends.hides_symbols()
+    }
+
+    /// Whether what its payer may spend on it is noted on the payment ([`ForObjects::paying`]).
+    pub(super) fn is_noted(self) -> bool {
+        self.spends == Spends::SnowAnyColor
+    }
+
+    /// `paying`, a payment of this cost, with what its payer may spend on it.
+    pub(super) fn paying(self, t: &GameTable, paying: Paying<L>) -> Paying<L> {
+        self.spends.note(t, paying)
     }
 
     /// [`Funds::pays_with_objects`] for this cost.

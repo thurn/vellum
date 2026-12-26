@@ -52,8 +52,8 @@ impl<M: UnsignedNumber> RichActivation<M> {
     }
 }
 
-/// How much of the mana that `plan` of `sources` spends on the cost by its sequence `seq` a
-/// watched source made. `pool` is how much of the floating mana is marked, and `classes` and
+/// How much of the mana of each kind that `plan` of `sources` spends on the cost by its sequence
+/// `seq` a watched source made. `pool` is how much of the floating mana is marked, and `classes` and
 /// `extras` which of the sources are watched. The steps are read in order, each price taking the
 /// unmarked mana of a kind that is there by then first, as paying it does.
 #[cold]
@@ -65,9 +65,9 @@ pub(in crate::mana) fn spent<L: Layout>(
     pool: [u64; KINDS],
     classes: &[bool],
     extras: &[bool],
-) -> u64 {
+) -> [u64; KINDS] {
     let mut marked = pool;
-    let mut restricted = 0u64;
+    let mut restricted = [0u64; KINDS];
     // The floating mana, marked or not: what the plan spends and leaves that nothing makes.
     let mut all: [u64; KINDS] = std::array::from_fn(|k| {
         let prices = seq.steps.iter().map(|step| u64::from(step.price_spend[k]));
@@ -82,7 +82,7 @@ pub(in crate::mana) fn spent<L: Layout>(
         let c = &sources.classes()[at];
         let n = if classes[at] { u64::from(c.amount) } else { 0 };
         if c.is_restricted() {
-            restricted += n;
+            restricted[usize::from(color)] += n;
         } else {
             // `all` has it already, as mana that no step makes.
             marked[usize::from(color)] += n;
@@ -102,12 +102,33 @@ pub(in crate::mana) fn spent<L: Layout>(
         }
         if watched {
             let spent = step.restricted_made.iter().zip(seq.restricted_spend);
-            restricted += spent.map(|(m, n)| m.to_u64().min(n.into())).sum::<u64>();
+            for (sum, (m, n)) in restricted.iter_mut().zip(spent) {
+                *sum += m.to_u64().min(n.into());
+            }
         }
     }
-    (marked.iter().zip(&seq.final_spend)).fold(restricted, |sum, (&n, spent)| {
-        sum.saturating_add(n.min(spent.to_u64()))
+    std::array::from_fn(|k| {
+        restricted[k].saturating_add(marked[k].min(seq.final_spend[k].to_u64()))
     })
+}
+
+/// How much mana of each kind a plan of `sources` with the sequence `seq` spends on the cost, but
+/// for the mana that remembers.
+#[cold]
+pub(in crate::mana) fn all_spent<L: Layout>(
+    sources: &Sources<L>,
+    seq: &Sequence<L::Mana>,
+) -> [u64; KINDS] {
+    let mut spent: [u64; KINDS] = std::array::from_fn(|k| {
+        (seq.final_spend[k].to_u64()).saturating_add(seq.restricted_spend[k].into())
+    });
+    for &(class, color) in &seq.plain {
+        let c = &sources.classes()[usize::from(class)];
+        if c.is_restricted() {
+            spent[usize::from(color)] += u64::from(c.amount);
+        }
+    }
+    spent
 }
 
 /// Which of the extras of `extras` hold only sources that `watched` accepts.

@@ -4,8 +4,21 @@ use super::Monocolored;
 use crate::iterate::OneAtATime;
 use crate::mana_notation::{
     HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_COLOR, PHYREXIAN_COLOR_SHIFT,
-    PHYREXIAN_MODE, SNOW, SNOW_COUNT, snow_symbols,
+    PHYREXIAN_MODE, SNOW,
 };
+
+/// The bits that say how many {S} symbols there are.
+const SNOW_COUNT: u32 = 0xFF;
+
+/// How many {S} symbols `word` counts, the word of a [`Hybrid`].
+const fn snow_symbols(word: u32) -> u8 {
+    if word >> MODE_SHIFT == PHYREXIAN_MODE && word & SNOW != 0 {
+        let [count, ..] = (word & SNOW_COUNT).to_le_bytes();
+        count
+    } else {
+        0
+    }
+}
 
 /// The hybrid symbols of a cost ([CR 107.4e]): "Each one represents a cost that can be paid in
 /// one of two ways, as represented by the two halves of the symbol. A hybrid symbol such as

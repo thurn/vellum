@@ -65,7 +65,7 @@ pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
     costs_life, face_costs_life, library_least_x, use_library_permission,
 };
-pub(super) use payment::permitted_cost;
+pub(super) use payment::permitted;
 pub use payment::phyrexian_least_life;
 use payment::{
     higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,

@@ -26,7 +26,9 @@
 //!
 //! Implements: none. Stores which mana the rules marked.
 
-use vellum_card::{Amount, CardDef, Condition, ManaColor, Node, Objects, Subtype, Types};
+use vellum_card::{
+    Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, Node, Objects, Subtype, Types,
+};
 
 use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
@@ -58,11 +60,16 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 /// on it ([`Condition::ActivationSpentFrom`]) and what a cost limits its mana to
 /// ([`vellum_card::CastingOption::AlternativeFrom`]). Or a snow permanent, whose mana {S} is
 /// ([`Amount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
+///
+/// [`ManaMark::SnowOfSpellsColor`] is of the mana spent on a spell and never of mana in a pool: snow
+/// mana of a color the spell has ([`Condition::SpentSnowManaOfSpellsColor`]), which is known only as
+/// it is spent. A game with it marks snow mana as [`ManaMark::Snow`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ManaMark {
     Subtype(Subtype),
     Types(Types),
     Snow,
+    SnowOfSpellsColor,
 }
 
 impl ManaMark {
@@ -78,10 +85,33 @@ impl ManaMark {
         | Node::Condition(Condition::SpentSnowMana) = node
         {
             Some((Objects::This, ManaMark::Snow))
+        } else if let Node::Condition(Condition::SpentSnowManaOfSpellsColor) = node {
+            Some((Objects::TriggeredOn, ManaMark::SnowOfSpellsColor))
         } else {
             None
         }
     }
+}
+
+/// Whether casting `face` may take mana of snow sources and no other: its mana cost or a cost of one
+/// of its casting options has {S}.
+#[must_use]
+pub fn asks_snow_to_cast(face: &Face) -> bool {
+    face.cost.snow() > 0 || (face.casting.iter()).any(|option| option.cost().snow() > 0)
+}
+
+/// Whether `ability` lets mana of snow sources be spent as though it were mana of any color.
+#[must_use]
+pub fn spends_snow_as_any_color(ability: &Ability) -> bool {
+    ability.rule().is_some_and(|rule| {
+        matches!(
+            rule.what,
+            Governed::CastFromExile {
+                snow_as_any_color: true,
+                ..
+            }
+        )
+    })
 }
 
 /// What the cards of one game ask of the source of mana.
@@ -121,8 +151,14 @@ impl ManaMarks {
         {
             marks.place(ManaMark::Subtype(from));
         }
+        if defs
+            .iter()
+            .any(|def| def.faces.iter().any(asks_snow_to_cast))
+        {
+            marks.place(ManaMark::Snow);
+        }
         for ability in abilities {
-            if ability.cost().mana.snow() > 0 {
+            if ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability) {
                 marks.place(ManaMark::Snow);
             }
             ability.walk(&mut |node| {
@@ -132,6 +168,9 @@ impl ManaMarks {
                 let Some((objects, mark)) = ManaMark::asked(node) else {
                     return;
                 };
+                if mark == ManaMark::SnowOfSpellsColor {
+                    marks.place(ManaMark::Snow);
+                }
                 let place = marks.place(mark);
                 if objects == Objects::TriggeredOn {
                     marks.of_spells_cast |= 1 << place;

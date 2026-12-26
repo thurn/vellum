@@ -6143,5 +6143,53 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Icehide Golem",
+    "scenario": "Icehide Golem is not cast with Islands alone",
+    "reason": [
+      "XMage reports the spell castable with two Islands, neither of which is ",
+      "a snow source: `SnowManaCost` gives {S} the options of one generic ",
+      "mana, so the list of playable cards does not ask what makes the mana ",
+      "for {S}. Forge and Vellum agree that it can't be cast."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/mana/SnowManaCost.java",
+      "#SnowManaCost"
+    ],
+    "cr": [
+      "CR 107.4h (https://yawgatog.com/resources/magic-rules/#R1074h): \"When ",
+      "used in a cost, the snow mana symbol {S} represents a cost that can be ",
+      "paid with one mana of any type produced by a snow source (see rule ",
+      "106.3). Effects that reduce the amount of generic mana you pay don't ",
+      "affect {S} costs. The {S} symbol can also be used to refer to mana of ",
+      "any type produced by a snow source spent to pay a cost. Snow is ",
+      "neither a color nor a type of mana.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Frostpeak Yeti",
+    "scenario": "Frostpeak Yeti's {1}{S} is not paid with Islands alone",
+    "reason": [
+      "XMage reports the ability available with three Islands, none of which ",
+      "is a snow source: `SnowManaCost` gives {S} the options of one generic ",
+      "mana, so the list of playable abilities does not ask what makes the ",
+      "mana for {S}. Forge and Vellum agree that it can't be activated."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/mana/SnowManaCost.java",
+      "#SnowManaCost"
+    ],
+    "cr": [
+      "CR 107.4h (https://yawgatog.com/resources/magic-rules/#R1074h): \"When ",
+      "used in a cost, the snow mana symbol {S} represents a cost that can be ",
+      "paid with one mana of any type produced by a snow source (see rule ",
+      "106.3). Effects that reduce the amount of generic mana you pay don't ",
+      "affect {S} costs. The {S} symbol can also be used to refer to mana of ",
+      "any type produced by a snow source spent to pay a cost. Snow is ",
+      "neither a color nor a type of mana.\""
+    ]
   }
 ]

@@ -315,7 +315,10 @@ impl Ctx {
             Some(Condition::TurnOf(Players::You))
                 if ability.layer().is_some()
                     || (ability.rule()).is_some_and(|rule| {
-                        matches!(rule.what, Governed::PlayFromExile { .. })
+                        matches!(
+                            rule.what,
+                            Governed::PlayFromExile { .. } | Governed::CastFromExile { .. }
+                        )
                     }) =>
             {
                 vec![format!("during your turn, {text}")]

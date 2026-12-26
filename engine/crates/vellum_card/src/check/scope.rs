@@ -602,9 +602,25 @@ impl Scope<'_> {
             Condition::SpentSnowMana => Err(Malformed::NotYet(
                 "Condition::SpentSnowMana outside the object's own spell or enters ability",
             )),
-            Condition::SpentSnowManaOfSpellsColor => {
-                Err(Malformed::NotYet("Condition::SpentSnowManaOfSpellsColor"))
+            // The payment asks which spells the trigger is about, of a face, before the spell is
+            // on the stack.
+            Condition::SpentSnowManaOfSpellsColor
+                if matches!(
+                    self.ability.trigger(),
+                    Some(crate::Trigger {
+                        event: crate::TriggerEvent::Casts,
+                        subject: crate::Subject::A(crate::Filter::Any | crate::Filter::Types(_)),
+                        whose: crate::Players::You,
+                        ..
+                    })
+                ) =>
+            {
+                Ok(())
             }
+            Condition::SpentSnowManaOfSpellsColor => Err(Malformed::NotYet(
+                "Condition::SpentSnowManaOfSpellsColor outside a \"whenever you cast a [card type] \
+                 spell\" trigger",
+            )),
             Condition::ActivationSpentFrom(_) => Err(Malformed::NotYet(
                 "Condition::ActivationSpentFrom outside an activated ability",
             )),
