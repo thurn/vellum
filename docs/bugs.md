@@ -9321,6 +9321,7 @@ was not found and fixed in the same session. Newest first.
   asked for the color. Guard: the scenario of
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw.
+
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
   be paid for. `beyond_need` in
