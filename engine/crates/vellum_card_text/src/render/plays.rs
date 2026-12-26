@@ -64,6 +64,32 @@ impl Ctx {
         }))
     }
 
+    /// The permission follows the particular card the first instruction exiled.
+    pub(super) fn play_linked_top(effects: &[crate::Effect]) -> Option<Vec<String>> {
+        use crate::Effect;
+        let [
+            Effect::ExileLinked(Objects::LibraryTop {
+                players: Players::You,
+                count: Amount::Fixed(1),
+            }),
+            Effect::PermitCast {
+                player: Players::You,
+                cards: Objects::Those,
+                duration: crate::Duration::Indefinite,
+                terms,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        (*terms == crate::CastTerms::PLAIN.played()).then(|| {
+            vec![
+                "exile the top card of your library".to_owned(),
+                "you may play that card for as long as it remains exiled".to_owned(),
+            ]
+        })
+    }
+
     /// "Once during each of your turns, you may play a land from your graveyard or cast a [spell]
     /// from your graveyard. If you do, it gains [abilities]"
     /// ([`Ability::play_from_graveyard_each_turn`]).

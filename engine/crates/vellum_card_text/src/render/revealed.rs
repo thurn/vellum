@@ -7,6 +7,33 @@ use crate::effect::{Amount, Effect, LibraryPosition, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// Reveal the card drawn and remove counters according to its mana value.
+    pub(super) fn draw_and_reveal(&self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::RemoveCounters {
+                objects: Objects::This,
+                kind: Some(crate::CounterKind::Loyalty),
+                count: Amount::ManaValue(Objects::Those),
+                up_to: false,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![
+            "draw a card and reveal it".to_owned(),
+            format!(
+                "remove a number of loyalty counters equal to that card's mana value from {}",
+                self.this
+            ),
+        ])
+    }
+
     /// The clauses of a sequence in which several players each reveal the top card of their
     /// library, each lose life equal to the mana value of the card another of them revealed, and
     /// each put their own card into their hand, or `None` for any other sequence.

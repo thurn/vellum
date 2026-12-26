@@ -71,6 +71,11 @@ impl Ctx {
             Amount::Devoured(objects) if n == 1 && comparison == Comparison::AtLeast => {
                 Some(format!("{} devoured a creature", self.objects(objects)))
             }
+            Amount::Count(Objects::ExiledWithThis)
+                if comparison == Comparison::MoreThan && n == 0 =>
+            {
+                Some(format!("there are cards exiled with {}", self.this))
+            }
             Amount::Count(objects)
                 if n == 1
                     && comparison == Comparison::AtLeast

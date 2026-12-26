@@ -102,6 +102,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)

@@ -107,6 +107,7 @@ impl Ctx {
                 | CopyChange::SetCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)
@@ -229,6 +230,12 @@ impl Ctx {
     /// black Demon", with power, toughness, colors and creature type in one.
     fn whole_exception(&mut self, changes: &[CopyChange], count: Amount) -> Option<String> {
         match changes {
+            [
+                CopyChange::WithoutSupertypes(set),
+                CopyChange::StartingLoyalty(n),
+            ] if *set == crate::Supertypes::LEGENDARY && count == Amount::Fixed(1) => {
+                Some(format!("not legendary and its starting loyalty is {n}"))
+            }
             // "Except it's a 0/2 Thopter artifact creature with flying in addition to its
             // other types".
             [
@@ -415,6 +422,7 @@ impl Ctx {
             | CopyChange::SetCardTypes(_)
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
+            | CopyChange::StartingLoyalty(_)
             | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::WithSupertypes(_)
             | CopyChange::CreatureType(_)
@@ -428,6 +436,7 @@ impl Ctx {
             .fold(crate::Supertypes::NONE, |all, change| match *change {
                 CopyChange::WithoutSupertypes(set) => all.union(set),
                 CopyChange::WithSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
@@ -556,6 +565,7 @@ impl Ctx {
                 super::words::list(&super::words::keywords(keywords), "and")
             ),
             CopyChange::WithoutManaCost => format!("{has} no mana cost"),
+            CopyChange::StartingLoyalty(n) => format!("{possessive} starting loyalty is {n}"),
             CopyChange::StartingLoyaltyOfSacrificed => format!("{has} starting loyalty X"),
             CopyChange::Has(ix) if self.is_this_ability(ix) => format!("{has} this ability"),
             CopyChange::Has(ix) => format!("{has} {}", self.granted(ix)),
@@ -645,6 +655,7 @@ impl Ctx {
                     | CopyChange::AddColors(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
+                    | CopyChange::StartingLoyalty(_)
                     | CopyChange::StartingLoyaltyOfSacrificed
                     | CopyChange::WithSupertypes(_)
                     | CopyChange::CreatureType(_)

@@ -56,6 +56,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)

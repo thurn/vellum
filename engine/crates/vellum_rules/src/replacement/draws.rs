@@ -191,6 +191,11 @@ pub(crate) struct DrawCount<L: Layout> {
 }
 
 impl<L: Layout> DrawCount<L> {
+    /// A replacement of the instruction replaces all its draws (see CR 614.6).
+    pub(crate) fn rewritten(&self) -> bool {
+        !self.applied.is_empty()
+    }
+
     /// Keep the effects in the draw's history while its individual draws and their
     /// replacements run (see CR 614.5), then restore the enclosing draw's history.
     pub(crate) fn with_applied(

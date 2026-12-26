@@ -27,9 +27,7 @@ use crate::replacement::event::{Event, ReplacementKind};
 use crate::replacement::{self, DrawReplacement, DrawnInstead};
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{
-    AbilityRef, Count, NextDrawAt, PendingTrigger, TriggerInfo, TurnStep, Zone, ZoneKey,
-};
+use crate::state::{AbilityRef, Count, NextDrawAt, PendingTrigger, TriggerInfo, TurnStep};
 use crate::table::Capability;
 use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::replacement::{self as card_replacement, Instead};
@@ -74,22 +72,27 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 /// [CR 614.17c]: https://yawgatog.com/resources/magic-rules/#R61417c
 pub fn draw<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: L::Count) -> Result<(), Full> {
-    draw_with_cycled(game, player, cards, None)
+    draw_instruction(game, player, cards, None, None)
 }
 
-/// As [`draw`], carrying the cycled card when the draw is caused by a cycling ability (see
-/// CR 702.29a).
-fn draw_with_cycled<L: Layout>(
+/// Carry the cycled card for a cycling ability (see CR 702.29a).
+/// Record only the cards this instruction drew. A replacement may add cards to the hand
+/// even though the original draw never occurred (see [CR 614.6]): "If an event is replaced,
+/// it never happens." A subsequent instruction to reveal the drawn card cannot reveal those.
+///
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+fn draw_instruction<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: L::Count,
     cycled: Option<replacement::CycledDraw<L>>,
+    record: Option<&mut Bitboard<L::Slot>>,
 ) -> Result<(), Full> {
     let table_replacements = game.table.replaces_any();
     if table_replacements.replaces(ReplacementKind::DrawCount) {
-        return draw_with_replaced_count(game, player, cards, cycled);
+        return draw_with_replaced_count(game, player, cards, cycled, record);
     }
-    draw_cards(game, player, cards.to_u64(), cycled)
+    draw_cards(game, player, cards.to_u64(), cycled, record)
 }
 
 /// Rewrites the instruction once and keeps that replacement history across all of its draws.
@@ -102,11 +105,15 @@ fn draw_with_replaced_count<L: Layout>(
     player: Seat,
     cards: L::Count,
     cycled: Option<replacement::CycledDraw<L>>,
+    record: Option<&mut Bitboard<L::Slot>>,
 ) -> Result<(), Full> {
     rule_change::settle_for_draws(game.state, game.table, game.sink)?;
     let cards = rule_change::draws_allowed(game.state, game.table, player, cards);
     let plan = replacement::draw_count(game, player, cards)?;
-    plan.with_applied(game, |game| draw_cards(game, player, plan.cards, cycled))
+    plan.with_applied(game, |game| {
+        let record = if plan.rewritten() { None } else { record };
+        draw_cards(game, player, plan.cards, cycled, record)
+    })
 }
 
 /// Draws a count that has already been offered to replacements of the whole instruction.
@@ -115,6 +122,7 @@ fn draw_cards<L: Layout>(
     player: Seat,
     cards: u64,
     cycled: Option<replacement::CycledDraw<L>>,
+    mut record: Option<&mut Bitboard<L::Slot>>,
 ) -> Result<(), Full> {
     let table_replacements = game.table.replaces_any();
     let dredge = game.table.can(Capability::Dredge);
@@ -154,14 +162,7 @@ fn draw_cards<L: Layout>(
             // A dredge mills and moves cards, events of their own after the cards drawn
             // before it, so the draws so far are settled first.
             if dredge && !replacement::dredges(game.state, game.table, player).is_empty() {
-                if drawn > 0 {
-                    let cards = std::mem::take(&mut drawn);
-                    game.settle(Event::Draw {
-                        player,
-                        cards: L::Count::try_from_u64(cards)
-                            .expect("drawn cards fit in layout Count"),
-                    })?;
-                }
+                settle_draws(game, player, std::mem::take(&mut drawn))?;
                 if replacement::dredge(game, player)? {
                     dredged = true;
                     break;
@@ -187,6 +188,9 @@ fn draw_cards<L: Layout>(
                 crate::engine::library_top::reveal_top(s, game.table, game.sink, player);
             }
             if let Some(slot) = s.draw(game.sink, player)? {
+                if let Some(cards) = record.as_deref_mut() {
+                    cards.insert(slot);
+                }
                 drawn += 1;
                 game.sink.note(Event::DrawCard { slot });
                 if remembers {
@@ -203,13 +207,7 @@ fn draw_cards<L: Layout>(
                 left = 0;
             }
         }
-        if drawn > 0 {
-            let cards = drawn;
-            game.settle(Event::Draw {
-                player,
-                cards: L::Count::try_from_u64(cards).expect("drawn cards fit in layout Count"),
-            })?;
-        }
+        settle_draws(game, player, drawn)?;
         if dredged {
             continue;
         }
@@ -221,6 +219,17 @@ fn draw_cards<L: Layout>(
             return Ok(());
         }
     }
+}
+
+/// Report the uninterrupted draws before a replacement or the end of the instruction.
+fn settle_draws<L: Layout>(game: &mut Game<'_, L>, player: Seat, drawn: u64) -> Result<(), Full> {
+    if drawn > 0 {
+        game.settle(Event::Draw {
+            player,
+            cards: L::Count::try_from_u64(drawn).expect("drawn cards fit in layout Count"),
+        })?;
+    }
+    Ok(())
 }
 
 /// Does what `replacement` has happen instead of `player`'s draw. "You" and "each opponent" in
@@ -449,9 +458,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     for player in drawers {
         let game = run.game();
-        let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
-        draw_with_cycled(game, player, count, cycled)?;
-        drawn |= game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !hand;
+        draw_instruction(game, player, count, cycled, Some(&mut drawn))?;
         // See CR 104.1: "A game ends immediately when a player wins".
         if game.state.outcome().is_some() {
             break;
@@ -548,8 +555,6 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
     for round in 0..rounds {
         for player in drawers.clone() {
             let game = run.game();
-            let zone = ZoneKey::Of(player, Zone::Hand);
-            let hand = game.state.zone(zone);
             if REWRITE {
                 let plan = plans[player.index()]
                     .as_ref()
@@ -557,11 +562,13 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
                 if round >= plan.cards {
                     continue;
                 }
-                plan.with_applied(game, |game| draw_cards(game, player, 1, None))?;
+                plan.with_applied(game, |game| {
+                    let record = (!plan.rewritten()).then_some(&mut drawn);
+                    draw_cards(game, player, 1, None, record)
+                })?;
             } else {
-                draw_cards(game, player, 1, None)?;
+                draw_cards(game, player, 1, None, Some(&mut drawn))?;
             }
-            drawn |= game.state.zone(zone) & !hand;
             if game.state.outcome().is_some() {
                 return Ok(Outcome::acted_on(game.state, drawn));
             }

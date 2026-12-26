@@ -216,6 +216,27 @@ fn a_permanent_starts_with_cards_exiled_with_it() {
     );
 }
 
+/// Two copies of a permanent have separate linked cards even when they have the same name.
+#[test]
+fn each_permanent_starts_with_its_own_exiled_cards() {
+    const S: Scenario = Scenario::new("separate exiles")
+        .permanents(
+            P0,
+            &[
+                Permanent::new(L).exiled_with(&["Other Land"]),
+                Permanent::new(L).exiled_with(&["Other Land", "Other Land"]),
+            ],
+        )
+        .actions(&[count(P0, Zone::Exile, 3)]);
+    run(&CARDS, &S).unwrap();
+    let (t, s) = vellum_scenario::position(&CARDS, &S).unwrap();
+    let first = s.exiled_with(&t, s.object_ref(s.battlefield()[0]));
+    let second = s.exiled_with(&t, s.object_ref(s.battlefield()[1]));
+    assert_eq!(first.count(), 1);
+    assert_eq!(second.count(), 2);
+    assert!((first & second).is_empty());
+}
+
 #[test]
 fn a_scenario_casts_resolves_activates_and_attacks() {
     const BEAR: &str = "Test Bear";

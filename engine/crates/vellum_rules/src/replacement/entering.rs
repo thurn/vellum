@@ -416,10 +416,9 @@ pub(super) fn entering<L: Layout>(
     entry.pay_life = pays_life;
     if let Some(loyalty) = face.loyalty {
         // A starting loyalty of 0 is no counter at all (see CR 306.5b).
-        if !values.starts_with_loyalty_x(t) {
-            entry.enters_with(CounterKind::Loyalty, loyalty.into())?;
-        } else if !vellum_kernel::Number::is_zero(entry.x) {
-            entry.enters_with(CounterKind::Loyalty, entry.x)?;
+        let count = values.starting_loyalty(t, loyalty, entry.x);
+        if !vellum_kernel::Number::is_zero(count) {
+            entry.enters_with(CounterKind::Loyalty, count)?;
         }
     } else if t.can(Capability::Battles) {
         crate::combat::battles::defense_entering::<L>(face, &mut entry)?;

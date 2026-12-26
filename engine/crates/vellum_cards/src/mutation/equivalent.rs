@@ -193,6 +193,14 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the creature card is put onto the battlefield from its controller's library, so you own it and it enters under your control either way",
     ),
     (
+        "Skyclave Apparition",
+        "ability 1",
+        "Players::ControllerOf",
+        "the ability reads only cards still in exile. A card in exile has no controller, so \
+         asking for its controller gives its owner regardless of who controlled the permanent \
+         before exile (CR 108.4a)",
+    ),
+    (
         "Emrakul, the Aeons Torn",
         "ability 4",
         "Players::ControllerOf",

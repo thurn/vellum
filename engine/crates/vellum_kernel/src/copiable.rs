@@ -317,11 +317,11 @@ impl<L: Layout> Copiable<L> {
             CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
-            // The number is the object's X, whichever exception says so.
-            | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::IfCreature { .. }
             | CopyChange::AddKeywords(_) => true,
-            CopyChange::PowerToughness(..)
+            CopyChange::StartingLoyalty(_)
+            | CopyChange::StartingLoyaltyOfSacrificed
+            | CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
             | CopyChange::Name(_)
             | CopyChange::CreatureType(_)
@@ -438,6 +438,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::Colors(_)
                             | CopyChange::AddColors(_)
                             | CopyChange::WithoutSupertypes(_)
+                            | CopyChange::StartingLoyalty(_)
                             | CopyChange::StartingLoyaltyOfSacrificed
                             | CopyChange::WithSupertypes(_)
                             | CopyChange::CreatureType(_)
@@ -703,6 +704,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)

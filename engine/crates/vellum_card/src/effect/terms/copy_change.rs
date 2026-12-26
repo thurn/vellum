@@ -82,6 +82,8 @@ pub enum CopyChange {
     /// that's a copy of this card, except it's white, it has no mana cost, and it's a Zombie in
     /// addition to its other types."
     WithoutManaCost,
+    /// The copy has this starting loyalty as a copiable value.
+    StartingLoyalty(u8),
     /// "The copy ... has starting loyalty X", where X is the power of the creature sacrificed for
     /// casualty X ([`crate::CastingOption::CasualtyX`]), the one ability whose copy may say it
     /// ([CR 707.9b]): "The final set of values for that characteristic becomes part of the copiable

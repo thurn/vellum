@@ -558,6 +558,25 @@ impl Ctx {
         })
     }
 
+    /// Damage counted from the exiled cards just put into a graveyard.
+    pub(super) fn bury_then_damage(&self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::PutIntoGraveyard(Objects::ExiledWithThis),
+            Effect::DealDamage {
+                to: crate::Recipients::Players(Players::EachOpponent),
+                amount:
+                    Amount::Count(Objects::Matching(Objects::Those, Filter::InZone(Zone::Graveyard))),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![format!(
+            "put them into their owner's graveyard, then {} deals that much damage to each opponent",
+            self.this
+        )])
+    }
+
     /// "Put target card into its owner's graveyard".
     pub(super) fn put_into_graveyard(&mut self, objects: Objects) -> Vec<String> {
         // The token's "return the exiled card to its owner's graveyard" (Hofri Ghostforge).

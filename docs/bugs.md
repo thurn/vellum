@@ -581,6 +581,13 @@ was not found and fixed in the same session. Newest first.
   compares what both layouts offer in this position. No type stops the class,
   because a payment check may still turn `Full` into `true` by itself.
 
+- An instruction to reveal the card just drawn could reveal cards from a
+  replacement draw instead. The interpreter found the drawn cards by comparing
+  the hand before and after the instruction. It now records the cards drawn by
+  the original instruction as each draw happens. The rules scenario
+  `A replacement draw supplies no card to reveal` checks that replacing the
+  draw with two draws costs the planeswalker no loyalty.
+
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
   Apothecary) was on the battlefield, in a game with a static ability that reads

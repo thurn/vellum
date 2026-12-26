@@ -8666,5 +8666,60 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Valakut Exploration",
+    "scenario": "A pending end step trigger outlasts the enchantment",
+    "reason": [
+      "XMage leaves the card in exile when Naturalize destroys the ",
+      "enchantment in response. The intervening condition looks up the ",
+      "current zone change counter of the source. It misses the cards linked ",
+      "to the earlier permanent when the trigger resolves."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/v/ValakutExploration.java",
+      "#ValakutExplorationCondition.apply"
+    ],
+    "cr": [
+      "CR 113.7a (https://yawgatog.com/resources/magic-rules/#R1137a): \"Once ",
+      "activated or triggered, an ability exists on the stack independently ",
+      "of its source. Destruction or removal of the source after that time ",
+      "won't affect the ability. Note that some abilities cause a source to ",
+      "do something (for example, 'This creature deals 1 damage to any ",
+      "target') rather than the ability doing anything directly. In these ",
+      "cases, any activated or triggered ability that references information ",
+      "about the source for use while announcing an activated ability or ",
+      "putting a triggered ability on the stack checks that information when ",
+      "the ability is put onto the stack. Otherwise, it will check that ",
+      "information when it resolves. In both instances, if the source is no ",
+      "longer in the zone it's expected to be in at that time, its last known ",
+      "information is used. The source can still perform the action even ",
+      "though it no longer exists.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Valakut Exploration",
+    "scenario": [
+      "A replacement that keeps the card in exile prevents the damage"
+    ],
+    "reason": [
+      "XMage deals one damage even though Rest in Peace replaces the move to ",
+      "the graveyard. The effect saves the size of the exile zone before ",
+      "moving the cards and uses that number for damage even when no card ",
+      "reaches a graveyard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/v/ValakutExploration.java",
+      "#ValakutExplorationDamageEffect.apply"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]
