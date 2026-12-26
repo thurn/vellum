@@ -27,7 +27,7 @@ use crate::common::{MS, empty_frame, frame, show};
 const WIDTH: f32 = 1440.0;
 const HEIGHT: f32 = 900.0;
 
-fn turn(active: Side) -> Act {
+pub(crate) fn turn(active: Side) -> Act {
     Act::Announce {
         notice: Notice::Turn { active },
     }
@@ -46,7 +46,7 @@ fn scry(player: Side) -> Act {
 /// The sample table with a reset script, and the same table after a script of one beat for
 /// each of `beats`, timed as the session times them, where `change` makes the view the script
 /// leads to.
-fn scripted(beats: Vec<Vec<Act>>, change: impl FnOnce(&mut GameUpdate)) -> [GameUpdate; 2] {
+pub(crate) fn scripted(beats: Vec<Vec<Act>>, change: impl FnOnce(&mut GameUpdate)) -> [GameUpdate; 2] {
     let mut builder = ViewBuilder::sample();
     builder.script(ScriptBuilder::reset().build());
     let start = builder.update();
@@ -65,7 +65,7 @@ fn scripted(beats: Vec<Vec<Act>>, change: impl FnOnce(&mut GameUpdate)) -> [Game
 /// A client at 1440 by 900 that shows `updates[0]` at the frame at 0 and is then given
 /// `updates[1]`, whose script starts at the frame at 1 ms; and when each step of that script
 /// begins and ends, in nanoseconds since the client started.
-fn client(updates: [GameUpdate; 2]) -> (Client, Vec<(u64, u64)>) {
+pub(crate) fn client(updates: [GameUpdate; 2]) -> (Client, Vec<(u64, u64)>) {
     client_with(updates, app_client::settings::Settings::default())
 }
 

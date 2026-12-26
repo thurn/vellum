@@ -355,12 +355,10 @@ fn update_hud_features(
         stack_items: show.counts().stack_items,
         words: show.words(),
     });
-    // A notice above the viewer's orb must clear the current frame of a rising life gain.
-    if !show.notices().is_empty()
-        && layer
-            .float_size(kit_ui::element::floats::LIFE_CHANGE[0])
-            .is_some()
-    {
+    // Notices stand clear of floats written above: a rising life gain, and the inspector or
+    // back face the turn banner stands down for. Those follow an anchor, so they need this
+    // frame's anchor pass, or the banner is drawn across one on the frame it appears.
+    if !show.notices().is_empty() {
         Tree::solve_float_anchors(layer, builder);
     }
     features.notices(notices::Draw {
