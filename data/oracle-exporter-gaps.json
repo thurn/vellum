@@ -7541,5 +7541,17 @@
     "card": "Scuttlemutt",
     "scenario": "generated 20: activate ability 1 and on to the next upkeep on the battlefield",
     "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rowan, Fearless Sparkmage",
+    "scenario": "generated 169: activate ability 1 on the battlefield and attack past the target",
+    "gap": "XMage asks for the targets of an \"up to\" loyalty ability in a way the script gives no answer to, so the run stops with a missing target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Syr Gwyn, Hero of Ashvale",
+    "scenario": "generated 4: attack on the battlefield with an equipped creature",
+    "gap": "Forge offers both the Equipment's own equip and the granted equip Knight {0}, and the script cannot tell them apart by the word Equip."
   }
 ]

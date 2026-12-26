@@ -8467,5 +8467,56 @@
       "control",
       "owner"
     ]
+  },
+  "Deathless Knight": {
+    "reason": "wording",
+    "note": "The card returns itself from the graveyard, the only zone the ability works in, and \"its owner's hand\" is your hand.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Doom Foretold": {
+    "reason": "wording",
+    "note": "\"If you don't\" is said of the player who was told to sacrifice and did not, which is what \"if that player can't\" means for a mandatory sacrifice.",
+    "diff": [
+      "Doom Foretold: at the beginning of each player's upkeep , that player sacrifices a nonland , nontoken permanent of their choice . if {+you don't ,+} that player [-can't , they discard-] {+discards+} a card [-, they lose-] {+. that player loses+} 2 life [-,-] {+.+} you draw a card [-, you-] {+and+} gain 2 life [-, you-] {+and+} create a 2/2 white Knight creature token with vigilance [-, then you-] {+.+} sacrifice ~ ."
+    ]
+  },
+  "Joust": {
+    "reason": "wording",
+    "note": "The renderer says the Knight bonus first and then the fight between the two chosen creatures; the targets and the steps are the same.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Tome of Legends": {
+    "reason": "wording",
+    "note": "\"A commander you own\" is your commander, and the two events are said as two \"whenever\" conditions of one trigger.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own",
+      "you"
+    ]
+  },
+  "Castle Garenbrig": {
+    "reason": "wording",
+    "note": "\"Six {G}\" is written out as six {G} symbols, which is the same mana.",
+    "missing": [
+      "6"
+    ],
+    "extra": [
+      "{g}",
+      "{g}",
+      "{g}",
+      "{g}",
+      "{g}"
+    ]
   }
 }
