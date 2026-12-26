@@ -35,7 +35,7 @@ pub(super) fn keep<L: Layout>(
         keep_paid_objects(s, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
-        keep_source_stats(s, leaving.clone())?;
+        keep_source_stats(s, t, leaving.clone())?;
     }
     if t.can(Capability::ReadsDepartedHost) {
         keep_hosts(s, t, leaving.clone())?;
@@ -239,6 +239,7 @@ fn keep_paid_objects<L: Layout>(
 #[inline(never)]
 fn keep_source_stats<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, _) in leaving {
@@ -252,6 +253,9 @@ fn keep_source_stats<L: Layout>(
                 .any(|pending| pending.of.source == source)
         {
             s.record_last_known(permanent)?;
+            if t.can(Capability::CountsFormerAttachments) {
+                s.keep_attachment_counts(t, permanent.into())?;
+            }
         }
     }
     Ok(())
@@ -504,6 +508,9 @@ fn keep_marked_sources<L: Layout>(
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = ability.endures(Objects::TriggeredOn) || ability.copies_triggered_on();
     ability.walk(&mut |node| {
+        if let Node::Condition(Condition::Is(Objects::TriggeredOn, filter)) = node {
+            reads |= vellum_kernel::last_known::reads_characteristics(filter);
+        }
         reads |= matches!(
             node,
             Node::Condition(

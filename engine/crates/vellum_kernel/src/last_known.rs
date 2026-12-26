@@ -39,7 +39,7 @@ pub use standing::Standing;
 use vellum_card::Keywords;
 
 use crate::bitboard::Bitboard;
-use crate::counters::KnownCounters;
+use crate::counters::KnownCounts;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
@@ -65,7 +65,7 @@ pub const LAST_KNOWN: usize = 16;
 pub struct LastKnown<L: Layout = Small> {
     pub(crate) references: KnownReferences<L>,
     pub derived: Derived<L>,
-    pub counters: KnownCounters<L>,
+    pub counters: KnownCounts<L>,
     /// Whether it was a token, was saddled, was cast, and the rest of [`KnownFlags`].
     pub flags: KnownFlags,
     /// How many creatures had crewed it that turn ([`State::crewers`]), and how many times it had
@@ -419,7 +419,7 @@ impl<L: Layout> State<L> {
         let row = LastKnown {
             references: KnownReferences::new(object, host),
             derived,
-            counters: KnownCounters::capture(self.counters(slot))?,
+            counters: KnownCounts::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
             helped: Helped::new(self.crewers(slot), self.times_mutated(slot).to_u64())?,
             crewer_kinds: self.crewer_kinds(slot),
@@ -717,5 +717,29 @@ impl<L: Layout> State<L> {
             )?;
         }
         Ok(())
+    }
+}
+
+/// A condition about characteristics the snapshot keeps, including a combination
+/// of those tests. Other filters may require a live object (see CR 608.2h).
+pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
+    use vellum_card::Filter;
+    match filter {
+        Filter::Not(inner) => reads_characteristics(inner),
+        Filter::All(parts) | Filter::AnyOf(parts) => parts.iter().all(reads_characteristics),
+        other => matches!(
+            other,
+            Filter::Types(_)
+                | Filter::Supertypes(_)
+                | Filter::SubtypeWord(_)
+                | Filter::Historic
+                | Filter::Keywords(_)
+                | Filter::ColorWords(_)
+                | Filter::Colored
+                | Filter::Colorless
+                | Filter::Multicolored
+                | Filter::ColorCount(_)
+                | Filter::Token
+        ),
     }
 }

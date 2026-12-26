@@ -316,13 +316,13 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// The permanent `objects` named, once it has left the battlefield, as an instruction to
-    /// explore reads it (see [CR 701.44c]): the ability's source, or what the ability triggered on.
+    /// The departed source or triggering permanent, for a condition or an instruction
+    /// to explore (see CR 608.2h and see [CR 701.44c]).
     ///
     /// [CR 701.44c]: https://yawgatog.com/resources/magic-rules/#R70144c
     #[cold]
     #[inline(never)]
-    pub(crate) fn departed_explorer(&self, objects: Objects) -> Option<ObjectRef<L>> {
+    pub(crate) fn departed_permanent(&self, objects: Objects) -> Option<ObjectRef<L>> {
         if objects == Objects::This {
             return (self.subject.of.source).filter(|&source| !self.s.is_current(source));
         }

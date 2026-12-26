@@ -128,10 +128,14 @@ pub(crate) fn instruction<L: Layout>(
     {
         return Ok(Outcome::NOTHING);
     }
-    let departed = match object {
-        Some(Objects::TriggeredOn) if objects.is_empty() => departed_with_x(run),
-        _ => None,
+    // The host may already be gone when the delay is created (see CR 608.2h).
+    // Its old reference still identifies the Equipment attached as it left.
+    let departed = if object == Some(Objects::TriggeredOn) && objects.is_empty() {
+        run.scene().departed(Objects::TriggeredOn)
+    } else {
+        None
     };
+    let copied = departed.and_then(|host| departed_x(run, host));
     // "Of that type" ([`Trigger::of_the_chosen_type`]): the ability keeps the type's number.
     let chosen = run.chosen_value();
     let added = run.outcome().number;
@@ -172,25 +176,34 @@ pub(crate) fn instruction<L: Layout>(
                 None
             }
         });
-    if let Some(departed) = departed.filter(|_| trigger::ability(game.table, &of).copies_carried())
-    {
-        (game.state).delay_trigger_on_departed(of, amount, departed, turn)?;
-        return Ok(run.outcome());
+    if let Some(host) = departed {
+        let ability = trigger::ability(game.table, &of);
+        let x = copied.filter(|_| ability.copies_carried());
+        let mut attachments = false;
+        ability.walk(&mut |node| {
+            attachments |= matches!(
+                node,
+                vellum_card::Node::Filter(vellum_card::Filter::AttachedTo(Objects::Carried))
+            );
+        });
+        if x.is_some() || attachments {
+            game.state
+                .delay_trigger_on_departed(of, amount, (host, x), turn)?;
+            return Ok(run.outcome());
+        }
     }
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;
     Ok(run.outcome())
 }
 
-/// The permanent the resolving ability triggered on, if it has left the battlefield and its
-/// last-known information was kept, and the X it remembered. An ability that triggered as the
+/// The X the departed permanent remembered, if its last-known information was kept. An ability that triggered as the
 /// permanent left keeps that X as its amount (`trigger::look_back`); the amount of any other is
 /// its event's.
 #[cold]
 #[inline(never)]
-fn departed_with_x<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<(ObjectRef<L>, L::Count)> {
+fn departed_x<L: Layout>(run: &mut Run<'_, '_, L>, object: ObjectRef<L>) -> Option<L::Count> {
     let table = run.game().table;
-    let object = run.scene().departed(Objects::TriggeredOn)?;
     run.state().last_known(object)?;
     let entry = &run.resolution().entry;
     let looked_back = (entry.ability_in(table))
@@ -201,7 +214,7 @@ fn departed_with_x<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<(ObjectRef<L>,
     } else {
         L::Count::default()
     };
-    Some((object, x))
+    Some(x)
 }
 
 /// [`Effect::GrantTrigger`](vellum_card::Effect::GrantTrigger): "Until [duration], whenever

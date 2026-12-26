@@ -8535,5 +8535,11 @@
     "scenario": "generated 1: cast from hand",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage's ChooseCreatureEffect asks for as Dauntless Bodyguard enters."
+  },
+  {
+    "oracle": "forge",
+    "card": "Corrosive Ooze",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Dryad Arbor attacks into Ornithopter and Juggernaut. The trace advances to the end step and exports Done for the forced division of one damage. The Forge harness leaves that answer pending until the game ends. No Equipment is involved."
   }
 ]

@@ -375,15 +375,6 @@ impl<L: Layout> Scene<'_, L> {
                     |kind| !known.counters.get(kind).is_zero(),
                 )
             }
-            // "When it dies, if it was a creature", asked again as the ability resolves, when the
-            // card in the graveyard may have other types than the permanent had: a noncreature
-            // card that was a copy of a creature. See CR 608.2h: "the effect uses the object’s
-            // last known information."
-            Condition::Is(Objects::TriggeredOn, Filter::Types(types))
-                if let Some(known) = self.departed_triggered_on_row() =>
-            {
-                known.derived.types.intersects(types)
-            }
             // "If that spell is a Lesson", asked after the spell left the stack: its
             // subtypes are read from the row kept as it left. See CR 608.2h: "the effect uses
             // the object’s last known information."
@@ -408,12 +399,22 @@ impl<L: Layout> Scene<'_, L> {
             {
                 types.intersects(self.types_among(*others))
             }
-            // "If it wasn't a Demon", asked after the creature died. See CR 608.2h: "the effect
-            // uses the object’s last known information."
-            Condition::Is(Objects::TriggeredOn, Filter::SubtypeWord(word))
-                if let Some(known) = self.departed_triggered_on_row() =>
+            // See CR 608.2h: "including the source of the ability itself ... the effect
+            // uses the object's last known information." Only test characteristics here:
+            // an effect cannot act on the card in its new zone (see CR 400.7).
+            Condition::Is(names @ (Objects::This | Objects::TriggeredOn), filter)
+                if vellum_kernel::last_known::reads_characteristics(&filter)
+                    && let Some(object) = self.departed_permanent(names)
+                    && let Some(row) = self.s.last_known(object) =>
             {
-                (known.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
+                crate::departed::departed_matches(
+                    self.s,
+                    self.t,
+                    filter,
+                    (object.slot, row),
+                    self.you(),
+                    &self.words(),
+                )
             }
             // "If the sacrificed permanent was a Vehicle". See CR 608.2h: "the effect uses the
             // object’s last known information."

@@ -123,7 +123,7 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let permanents = run.permanents(objects);
     if permanents.slots().is_empty()
-        && let Some(object) = run.scene().departed_explorer(objects)
+        && let Some(object) = run.scene().departed_permanent(objects)
     {
         let (game, resolution) = run.resolving();
         explore(game, resolution, object)?;
