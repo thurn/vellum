@@ -164,6 +164,7 @@ const PRIVATE_ROUTES: &[(&str, &str)] = &[
     ("GET", "/efficiency/records"),
     ("GET", "/efficiency/metrics"),
     ("GET", "/efficiency/state"),
+    ("GET", "/efficiency/usage"),
     ("POST", "/listings/lookup"),
     ("POST", "/verdicts/lookup"),
     ("GET", "/tips/rounds/last"),

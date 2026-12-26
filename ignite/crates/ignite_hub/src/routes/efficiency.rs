@@ -8,6 +8,9 @@
 //! - `GET /efficiency/units?after=<id>&limit=<records>` returns `units`, each build record's
 //!   compile units summed (`id`, `units`, `cold_cpu_s`, `warm_cpu_s` and the `rebuilt` crate
 //!   names), and `next_id`.
+//! - `GET /efficiency/usage?after=<stored_at>&limit=<requests>` returns `requests`, the token
+//!   use cloud sessions reported, and `next_after`. A page repeats the requests stored at
+//!   `after` itself.
 //! - `GET /efficiency/state` returns the compact hub state used by efficiency reports.
 //!
 //! Omit the position for the first page. An empty page returns the current position, which can
@@ -30,6 +33,7 @@ pub fn handle(conn: &mut Connection, request: &Request, private: bool) -> Option
         "/efficiency/metrics" => metrics,
         "/efficiency/units" => units,
         "/efficiency/state" => state,
+        "/efficiency/usage" => usage,
         _ => return None,
     };
     let response = if !private {
@@ -63,6 +67,14 @@ fn units(conn: &mut Connection, request: &Request) -> Result<Value, Response> {
     let units = efficiency::units(conn, after, limit(request)?).map_err(|e| store_failure(&e))?;
     let next = units.last().map_or(after, |row| row.id);
     Ok(json!({ "units": units, "next_id": next }))
+}
+
+fn usage(conn: &mut Connection, request: &Request) -> Result<Value, Response> {
+    let after = request.param("after").unwrap_or_default();
+    let requests =
+        efficiency::usage(conn, after, limit(request)?).map_err(|e| store_failure(&e))?;
+    let next = requests.last().map_or(after, |row| row.stored_at.as_str());
+    Ok(json!({ "next_after": next, "requests": requests }))
 }
 
 fn after(request: &Request) -> Result<i64, Response> {
