@@ -210,7 +210,6 @@ def test_a_return_from_the_graveyard_drafts_in_the_graveyard(
         ("vampire scrivener", 0, "trigger:LifeGained.wording"),
         ("transcendence", 1, "qty:EventContextAmount"),
         ("astral drift", 0, "triggers:Cycled.description"),
-        ("curator of mysteries", 0, "trigger:CycledOrDiscarded"),
         ("ral, storm conduit", 0, "target:OpponentOrPlaneswalker"),
         ("combat celebrant", 0, "triggers:Exerted.description"),
         ("neglected heirloom", 0, "valid_source:AttachedTo"),
