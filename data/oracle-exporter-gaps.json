@@ -8656,5 +8656,35 @@
     "card": "Slaughter the Strong",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "XMage stops with \"Missing TARGET def\" when choosing which creatures to keep. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retribution of the Ancients",
+    "scenario": "One creature gives as many of the X counters as it has",
+    "gap": "The exporter names XMage's permanents from Vellum's picks. Vellum asks for none where there is one way to remove X counters, so it has no names to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retribution of the Ancients",
+    "scenario": "A creature sacrificed for the mana gives none of the X counters",
+    "gap": "The exporter names XMage's permanents from Vellum's picks. Vellum asks for none where there is one way to remove X counters, so it has no names to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retribution of the Ancients",
+    "scenario": "The X removed still counts once the enchantment has left",
+    "gap": "The exporter names XMage's permanents from Vellum's picks. Vellum asks for none where there is one way to remove X counters, so it has no names to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retribution of the Ancients",
+    "scenario": "The counters stay paid when the target leaves in response",
+    "gap": "The exporter names XMage's permanents from Vellum's picks. Vellum asks for none where there is one way to remove X counters, so it has no names to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "Retribution of the Ancients",
+    "scenario": "A creature sacrificed for the mana gives none of the X counters",
+    "gap": "Forge's AI declines to sacrifice a creature to Phyrexian Altar for the {B}, and the harness does not script that payment."
   }
 ]

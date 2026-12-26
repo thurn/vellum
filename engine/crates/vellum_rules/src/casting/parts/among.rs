@@ -47,6 +47,24 @@ pub(super) fn total<L: Layout>(
     s.sum_objects(among, |slot| any::on(s, slot, kind))
 }
 
+/// The largest X that `able`, the permanents or cards that could pay it, allow for a part that
+/// does `action` to exactly X of them ([`vellum_card::Measure::ExactlyX`]): the number of them, or
+/// of the counters on them together where the part removes X counters from among them
+/// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
+/// fully." A payment counts the counters left to remove in a `u8`, so no larger X is offered.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub(in crate::casting) fn most_x<L: Layout>(
+    s: &State<L>,
+    able: Bitboard<L::Slot>,
+    action: CostAction,
+) -> u64 {
+    match removes(action) {
+        Some(Taken(kind)) => total(s, able, kind).min(u64::from(u8::MAX)),
+        None => s.count_objects(able),
+    }
+}
+
 /// Pays what is left of the part at `index`, `left` counters, or asks for the permanent the
 /// next one comes from. Returns whether it asked.
 ///
@@ -185,10 +203,10 @@ pub(in crate::casting) fn x_covers<L: Layout>(
         for part in option.parts() {
             if let CostPart::Chosen(action, chosen) = part
                 && matches!(chosen.measure, vellum_card::Measure::ExactlyX)
-                && let Some(Taken(kind)) = removes(*action)
+                && removes(*action).is_some()
             {
                 let among = candidates_through(s, t, player, itself, *action, chosen, words);
-                if total(s, among, kind) < x {
+                if most_x(s, among, *action) < x {
                     return false;
                 }
             }

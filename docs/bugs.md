@@ -34,6 +34,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -9957,13 +9958,11 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw. color is chosen. checks the draw. color is chosen.
-  draw.
-  color is chosen. checks the draw. color is chosen.
-  draw. color is chosen. checks the draw. checks the draw.
   draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
@@ -10086,3 +10085,18 @@ was not found and fixed in the same session. Newest first.
   Guard: the card check refuses a `for_each_player` whose only instruction is a
   discard or sacrifice of the player's choice that could name the players itself
   (`check/one_at_a_time.rs` in `vellum_card`).
+
+- Retribution of the Ancients ("Remove X +1/+1 counters from among creatures you
+  control"), while it was being written, offered an X of 1 at most with one
+  creature that had three counters. An X paid with exactly X objects was bounded
+  by the number of objects, and where the cost takes counters it is the counters
+  that pay. The same payment also let a mana ability sacrifice a creature whose
+  counters the announced X still needed, because the check beside the mana took
+  any X as payable. Choosing which creature gives the next counter also stopped
+  the game with a panic, which Light Up the Night's flashback did as well,
+  because `purpose` in `casting/parts/eligibility.rs` named no question for an X
+  paid with counters. `parts::most_x` now gives the bound in every place, and
+  the question has its purpose. Guard:
+  "One creature gives as many of the X counters as it has" and "A creature
+  sacrificed for the mana gives none of the X counters" in
+  `engine/crates/vellum_cards/src/library/counter_costs.rs`.

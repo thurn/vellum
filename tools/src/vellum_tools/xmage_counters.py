@@ -45,10 +45,36 @@ def starts_paying(exporter: Exporter, parts: list[Json]) -> None:
     for part in parts:
         if part.get("of") != "Chosen" or part["action"] != "RemoveCounter":
             continue
+        if part.get("exactly_x"):
+            x = announced_x(exporter)
+            if x > 0:
+                exporter.counters_among = (x, [])
+            continue
         following = exporter.trace[exporter.index + 1 : exporter.index + 2]
         if not following or following[0].purpose != PURPOSE:
             raise Unsupported("counters taken from among permanents without a choice")
         exporter.counters_among = (cast(int, part["count"]), [])
+
+
+def announced_x(exporter: Exporter) -> int:
+    """The X that the answers after the current activation announce for "remove X +1/+1 counters
+    from among creatures you control". Vellum asks for it before the targets and the counters,
+    and settles it unasked where no creature has a counter, so that X is 0. XMage takes nothing
+    for an X of 0, and for a larger one always asks which permanents the counters come from.
+    """
+    x, picks = 0, 0
+    for at in range(exporter.index + 1, len(exporter.actions)):
+        action = exporter.actions[at]
+        if action["action"] == "Assert":
+            continue
+        if action["action"] != "Answer":
+            break
+        if action["kind"] == "X":
+            x = cast(int, cast(Json, action["pick"])["n"])
+        picks += exporter.trace[at].purpose == PURPOSE
+    if x > 0 and picks == 0:
+        raise Unsupported("X counters taken from among permanents without a choice")
+    return x
 
 
 def picked(exporter: Exporter, who: str, p: Position, card: str) -> None:

@@ -41,7 +41,7 @@ mod acts;
 pub(crate) use acts::raise_foraged;
 pub(super) use acts::{foraged, waterbent};
 mod among;
-pub(in crate::casting) use among::x_covers as among_counters_x_covers;
+pub(in crate::casting) use among::{most_x, x_covers as among_counters_x_covers};
 mod behold;
 pub(crate) use behold::payable as behold_payable;
 pub use behold::quality_being_beheld;

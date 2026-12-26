@@ -348,7 +348,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
         (CostAction::Process, Measure::Count(_)) => Purpose::Process,
-        (CostAction::RemoveCounter(_), Measure::Count(_)) => Purpose::RemoveCountersAmong,
+        (CostAction::RemoveCounter(_), Measure::Count(_) | Measure::ExactlyX) => {
+            Purpose::RemoveCountersAmong
+        }
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (
             CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose | CostAction::Reveal,
