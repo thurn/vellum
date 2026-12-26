@@ -663,6 +663,20 @@ fn asks_for_creatures(filter: Filter) -> bool {
                 == 1)
 }
 
+/// `said`, a source `filter` describes, with "another" where the filter leaves out the
+/// permanent with the ability: "another red source you control".
+fn another(filter: Filter, said: String) -> String {
+    let leaves_this_out = matches!(filter, Filter::All(parts)
+        if parts.contains(&Filter::Not(&Filter::OneOf(&Objects::This))));
+    if leaves_this_out
+        && let Some((source, _)) = said.split_once(" other than ")
+        && let Some(noun) = source.strip_prefix("a ").or_else(|| source.strip_prefix("an "))
+    {
+        return format!("another {noun}");
+    }
+    said
+}
+
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
 pub(super) fn damage_kind(combat: Option<bool>) -> &'static str {
     match combat {
@@ -701,6 +715,7 @@ impl Ctx {
                 .indefinite(Kind::Source)
                 .replace(" creature source", " creature")
         };
+        let source = another(matching.source, source);
         let damage = damage_kind(matching.combat);
         let to = matching.to.map_or_else(
             || "a permanent or player".to_owned(),

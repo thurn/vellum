@@ -217,7 +217,8 @@ fn pick<L: Layout>(
 
 /// Whether the priority action `option`, or the payment of the raised price `s` waits for,
 /// activates an ability that asks as it runs: which cards to reveal ([`activate`]), how many
-/// counters to remove ([`super::counted::ask`]), or for its X ([`super::announced`]).
+/// counters to remove ([`super::counted::ask`]), which colors to add
+/// ([`vellum_card::Term::asks_color_as_paid`]), or for its X ([`super::announced`]).
 pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>>) -> bool {
     if super::announced::asks(s, t, option) {
         return true;
@@ -227,6 +228,10 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
     else {
         return false;
     };
-    s.abilities(t, slot)
-        .any(|(id, a)| id == ability && (reveal_mana(a).is_some() || counted_removal(a).is_some()))
+    s.abilities(t, slot).any(|(id, a)| {
+        id == ability
+            && (reveal_mana(a).is_some()
+                || counted_removal(a).is_some()
+                || a.product().iter().any(|term| term.asks_color_as_paid()))
+    })
 }

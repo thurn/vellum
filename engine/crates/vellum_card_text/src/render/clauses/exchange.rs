@@ -12,6 +12,10 @@ impl Ctx {
         first: Objects,
         second: Objects,
     ) -> String {
+        // One operand twice names both permanents: "two target permanents".
+        if first == second {
+            return format!("exchange control of {}", self.objects(first));
+        }
         let (first, second) = (self.objects(first), self.objects(second));
         if let Some(noun) = first.strip_prefix("target ")
             && !noun.contains(' ')

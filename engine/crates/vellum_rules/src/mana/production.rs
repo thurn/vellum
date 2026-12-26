@@ -419,6 +419,7 @@ fn product_amount<L: Layout>(
         }
         let kinds = match term.kinds {
             Kinds::Fixed(bits) => bits,
+            Kinds::DifferentColors => vellum_card::Colors::ALL.0,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => linked_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
@@ -484,6 +485,8 @@ fn continue_product<L: Layout>(
         }
         let kinds = match term.kinds {
             Kinds::Fixed(bits) => bits,
+            // Those this ability has not made yet.
+            Kinds::DifferentColors => vellum_card::Colors::ALL.0 & !production.produced,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
@@ -512,7 +515,15 @@ fn continue_product<L: Layout>(
             .ok_or(Full::here())?;
         let scaled = L::Mana::try_from_u64(scaled).ok_or(Full::here())?;
         if !kinds.is_power_of_two() {
-            let (remaining, per_choice) = if term.uniform {
+            let (remaining, per_choice) = if term.kinds == Kinds::DifferentColors {
+                // One color at a time, so that the next question leaves this one out.
+                let left = amount.to_u64() - 1;
+                if left != 0 {
+                    let left = u8::try_from(left).map_err(|_| Full::here())?;
+                    production.terms = vellum_card::Term::different_colors_left(left);
+                }
+                (L::Mana::ONE, production.multiplier)
+            } else if term.uniform {
                 (L::Mana::ONE, scaled)
             } else {
                 (amount, production.multiplier)

@@ -156,6 +156,9 @@ pub(super) fn changed<L: Layout>(
     Ok(())
 }
 
+/// The part of a source filter that says "another".
+const ANOTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
+
 /// Whether the damage replacement of the permanent in `slot` applies to `p`: its filter of the
 /// source, its recipients and its kind of damage, all read for that permanent's controller. A
 /// source that has left the zone it dealt damage from (a creature sacrificed to pay for its
@@ -181,6 +184,18 @@ fn accepts<L: Layout>(
     } else if matching.source == Filter::OneOf(&Objects::AttachedTo) {
         // "Dealt by enchanted creature": the permanent this one is attached to.
         if s.object(slot).attached_to() != Some(p.source.slot) || !s.is_current(p.source) {
+            return false;
+        }
+    } else if let Filter::All(parts) = matching.source
+        && parts.contains(&ANOTHER)
+    {
+        // "Another red source you control": any source but the permanent with the ability,
+        // which a filter read without a resolution cannot say.
+        if p.source == s.object_ref(slot)
+            || !(parts.iter().filter(|&&part| part != ANOTHER)).all(|&part| {
+                accepts_source_x(s, t, part, p.source, you, &words, it(s, matching, slot))
+            })
+        {
             return false;
         }
     } else if matching.source == Filter::Chosen(ChosenKind::CardName) {

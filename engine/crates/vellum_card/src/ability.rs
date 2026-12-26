@@ -372,6 +372,10 @@ impl Ability {
         );
         let mut i = 0;
         while i < terms.len() {
+            assert!(
+                terms.len() == 1 || !matches!(terms[i].kinds, crate::mana::Kinds::DifferentColors),
+                "mana of different colors is a product by itself"
+            );
             if let crate::mana::Kinds::Fixed(bits) = terms[i].kinds {
                 assert!(bits != 0 && bits < 64, "a term makes kinds of mana");
             }

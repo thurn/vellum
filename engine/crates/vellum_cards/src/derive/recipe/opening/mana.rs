@@ -631,6 +631,8 @@ fn append_extra_product_openings(
                 for term in ability.product() {
                     if let Kinds::Fixed(colors) = term.kinds {
                         fixed_colors |= colors;
+                    } else if term.kinds == Kinds::DifferentColors {
+                        fixed_colors |= vellum_card::Colors::ALL.0;
                     }
                 }
                 let Some(color) = ManaColor::ALL

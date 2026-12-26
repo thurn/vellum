@@ -8326,5 +8326,17 @@
     "card": "Geier Reach Bandit",
     "scenario": "Vildin-Pack Alpha transforms the Werewolf an opponent took",
     "gap": "After Act of Aggression resolves while the Alpha's trigger is on the stack, XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". The cause in the exported script was not found. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Firemind Vessel",
+    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
+    "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to XMage, which taps the Island as well as the Vessel and floats a mana."
+  },
+  {
+    "oracle": "forge",
+    "card": "Firemind Vessel",
+    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
+    "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to Forge, which taps the Island as well as the Vessel and floats a mana."
   }
 ]

@@ -137,10 +137,19 @@ pub(crate) fn exchange_instruction<L: Layout>(
     first: Objects,
     second: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let (Some(a), Some(b)) = (
-        run.permanents(first).slots().sole(),
-        run.permanents(second).slots().sole(),
-    ) else {
+    // One operand twice is "two target permanents": the two exchange with each other. With one
+    // of them an illegal target, one is left and nothing happens (see CR 701.12a).
+    let named = if first == second {
+        let mut slots = run.permanents(first).slots().sorted(|slot| slot).into_iter();
+        match (slots.next(), slots.next(), slots.next()) {
+            (Some(a), Some(b), None) => Some((a, b)),
+            _ => None,
+        }
+    } else {
+        let one = run.permanents(first).slots().sole();
+        one.zip(run.permanents(second).slots().sole())
+    };
+    let Some((a, b)) = named else {
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();

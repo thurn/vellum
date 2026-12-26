@@ -640,7 +640,8 @@ pub(super) fn dynamic_kinds<L: Layout>(
     };
     match term.kinds {
         Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
-        Kinds::Fixed(_) => 0,
+        // Its ability is planned apart, a set of colors at a time.
+        Kinds::Fixed(_) | Kinds::DifferentColors => 0,
         Kinds::ColorsOfExiledWithThis
         | Kinds::ColorsOfThis
         | Kinds::IfExiledWithThis(_)
@@ -664,6 +665,7 @@ pub(super) fn own_kinds<L: Layout>(
 ) -> u8 {
     match kinds {
         Kinds::Fixed(bits) => bits,
+        Kinds::DifferentColors => vellum_card::Colors::ALL.0,
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
         Kinds::ColorsOfThis => s.colors(t, slot).0,
         Kinds::IfExiledWithThis(color) => {
