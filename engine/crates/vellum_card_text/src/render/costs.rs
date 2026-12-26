@@ -40,6 +40,7 @@ impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
+        super::words::x_spending_restriction(ability.cost(), text);
         text.push_str(match (ability.refuses_copies(), ability.least_x() > 0) {
             (true, true) => " This ability can't be copied and X can't be 0.",
             (true, false) => " This ability can't be copied.",
@@ -363,8 +364,8 @@ impl Ctx {
         self.cost_actions(cost).into_iter().map(gerund).collect()
     }
 
-    /// One part of a cost as an instruction, or `None` for one the cost says elsewhere: a
-    /// loyalty change, or the tapping of a waterbend cost.
+    /// One part of a cost as an instruction. Parts printed elsewhere, such as a loyalty
+    /// change or a restriction on spending mana for X, return `None`.
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {
         Some(match part {
             CostPart::This(CostAction::Tap) => "{T}".to_owned(),
@@ -374,25 +375,12 @@ impl Ctx {
                 format!("return {} to its owner's hand", self.this)
             }
             CostPart::This(CostAction::Discard) => "discard this card".to_owned(),
-            // An ability that works only in a hand calls its card "this card": "Exile this card
-            // from your hand: Add {R}."
-            CostPart::This(CostAction::Exile)
-                if self
-                    .ability
-                    .is_some_and(|a| a.zones() == crate::ZoneSet::HAND) =>
-            {
-                "exile this card from your hand".to_owned()
-            }
-            // And one that works only in a graveyard: "Exile this card from your graveyard:
-            // Draw two cards."
-            CostPart::This(CostAction::Exile)
-                if self
-                    .ability
-                    .is_some_and(|a| a.zones() == crate::ZoneSet::GRAVEYARD) =>
-            {
-                "exile this card from your graveyard".to_owned()
-            }
-            CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
+            // An ability that works only in the hand or graveyard names that zone.
+            CostPart::This(CostAction::Exile) => match self.ability.as_ref().map(Ability::zones) {
+                Some(crate::ZoneSet::HAND) => "exile this card from your hand".to_owned(),
+                Some(crate::ZoneSet::GRAVEYARD) => "exile this card from your graveyard".to_owned(),
+                _ => format!("exile {}", self.this),
+            },
             CostPart::This(CostAction::Reveal) => self.this_revealed(),
             CostPart::This(CostAction::RevealChoice) => "reveal the creature type you chose".into(),
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
@@ -446,6 +434,7 @@ impl Ctx {
             CostPart::Granter(CostAction::Sacrifice) => format!("sacrifice {}", self.name),
             CostPart::Granter(CostAction::Unattach) => format!("unattach {}", self.name),
             CostPart::Granter(_) => format!("exile {}", self.name),
+            CostPart::SpendOnlyOnX(_) => return None,
             CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),

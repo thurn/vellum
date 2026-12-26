@@ -78,6 +78,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => {

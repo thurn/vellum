@@ -66,6 +66,11 @@ mod kinds {
 /// One part of a cost that is not mana: what is done, and to what.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CostPart {
+    /// "Spend only black mana on X." This restricts how the player pays for the activation's
+    /// {X} after reductions. The symbol still represents generic mana ([CR 107.4b]).
+    ///
+    /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
+    SpendOnlyOnX(crate::ManaColor),
     /// Done to the object the cost is on: "{T}", "Sacrifice this artifact", "Discard this
     /// card", "Remove a story counter from this artifact".
     This(CostAction),
@@ -317,6 +322,7 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::Granter(_)
                 | CostPart::Behold(_) => kinds::OTHER,
@@ -564,6 +570,7 @@ impl Cost {
                 | CostPart::GenericFor(_)
                 | CostPart::ManaForOthersInGraveyard(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::Granter(_)
                 | CostPart::Choose(_)
@@ -644,6 +651,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
@@ -681,6 +689,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
@@ -712,6 +721,7 @@ impl Cost {
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,

@@ -74,9 +74,13 @@ impl Ctx {
             .filter(|part| !part.is_empty())
             .collect();
         let cast = cast.join(" ");
-        if nth.is_some() || matches!(change, SpellCost::NextLessBy(_)) || names_a_keyword(spells) {
-            // "The first creature spell with flying you cast" and "creature spells with flying
-            // you cast": after what the spell is.
+        if nth.is_some()
+            || matches!(change, SpellCost::NextLessBy(_))
+            || names_a_keyword(spells)
+            || spells == Filter::Chosen(crate::ChosenKind::CreatureType)
+        {
+            // In "creature spells with flying you cast" and "spells of the chosen type you cast",
+            // the caster follows the description of the spell.
             noun.suffix(cast.clone());
         } else if !cast.is_empty() {
             noun.prepend_suffix(cast.clone());

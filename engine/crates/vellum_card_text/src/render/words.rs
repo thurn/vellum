@@ -8,6 +8,14 @@ use crate::mana::{HybridCounts as _, SymbolCount};
 use crate::mana::{ManaColor, ManaCost, ManaSet};
 pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
 
+/// A spending restriction follows the effect, leaving the mana symbols before the colon intact.
+pub(super) fn x_spending_restriction(cost: &crate::cost::Cost, text: &mut String) {
+    use std::fmt::Write as _;
+    if let Some(color) = cost.spend_only_on_x() {
+        let _ = write!(text, " Spend only {} mana on X.", mana_color(color));
+    }
+}
+
 /// The name of a zone each player has one of: "library", "hand"
 /// ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
 pub(super) fn zone_name(zone: Zone) -> &'static str {

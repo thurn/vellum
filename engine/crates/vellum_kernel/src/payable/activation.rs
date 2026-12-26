@@ -13,6 +13,16 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.reads_activation_mana() && !keeps_mana(a) {
         return Err(Unpayable::Named);
     }
+    // One restriction governs all the {X} symbols of an activation (see CR 107.3a).
+    let mut restricted = false;
+    for part in a.cost().parts() {
+        if let CostPart::SpendOnlyOnX(_) = part {
+            if restricted || !a.cost().has_x_symbol() || a.kind() != AbilityKind::Activated {
+                return Err(Unpayable::Part(*part));
+            }
+            restricted = true;
+        }
+    }
     one_untap(a)
 }
 

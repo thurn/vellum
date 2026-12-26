@@ -134,14 +134,14 @@ impl CostPart {
             | Self::Mill(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_) => false,
         }
     }
 
-    /// Whether paying it may take objects of `zone` that its payer chooses. Craft's materials
-    /// come from the battlefield and a graveyard (see CR 702.167a), and a choice of costs
-    /// takes what any of its alternatives does.
+    /// Can any payment choose objects in `zone`? Craft can take materials from the battlefield
+    /// or a graveyard (see CR 702.167a). A single eligible alternative suffices.
     pub fn takes_from(&self, zone: Zone) -> bool {
         match self {
             Self::Chosen(_, chosen) => chosen.zone == zone,
@@ -165,6 +165,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Behold(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_) => false,
         }
@@ -186,9 +187,8 @@ impl CostPart {
         }
     }
 
-    /// The action and the objects of a part that a permanent's controller may pay as it would
-    /// enter ([`crate::Rewrite::EntersUnless`]): a number of cards discarded from their hand,
-    /// or of permanents they control sacrificed. `None` for any other part.
+    /// The cards to discard or permanents to sacrifice as a permanent enters under
+    /// [`crate::Rewrite::EntersUnless`]. Other parts return `None`.
     pub const fn paid_to_enter(&self) -> Option<(CostAction, &Chosen)> {
         match self {
             Self::Chosen(
@@ -225,6 +225,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_)
             | Self::Behold(_) => None,
@@ -759,6 +760,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_)
             | Self::Behold(_) => &[],

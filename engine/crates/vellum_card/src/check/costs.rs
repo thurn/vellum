@@ -534,6 +534,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => {}

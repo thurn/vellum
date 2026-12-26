@@ -32,9 +32,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
         .map_or(Capabilities::NONE, facts_read_by_rule);
-    if x_fills_targets(ability) || ability.takes_x_from_cost() {
-        found |= Capability::XTargets.bit();
-    }
+    found |= x_facts(ability);
     found |= kept_target_facts(ability);
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a
@@ -168,6 +166,14 @@ fn x_fills_targets(ability: &Ability) -> bool {
         | AbilityKind::Replacement
         | AbilityKind::ManaChange => false,
     }
+}
+
+/// An announced X can constrain the targets, the mana spent on X, or both.
+fn x_facts(ability: &Ability) -> Capabilities {
+    let targets = x_fills_targets(ability) || ability.takes_x_from_cost();
+    let restricted = ability.cost().spend_only_on_x().is_some();
+    Capabilities::when(targets, Capability::XTargets)
+        | Capabilities::when(restricted, Capability::SpendOnlyOnX)
 }
 
 /// What the layers read as they apply `spec` that few games have a card for.

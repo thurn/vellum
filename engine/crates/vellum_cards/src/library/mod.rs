@@ -189,6 +189,7 @@ mod looked_casts_and_shares;
 mod lose_hold_choose;
 mod loyalty_and_exile;
 pub mod mana;
+pub mod mana_colors;
 mod mana_priced_riders;
 mod mana_riders;
 mod mana_sources;
@@ -514,6 +515,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,
+    mana_colors::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,

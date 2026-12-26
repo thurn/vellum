@@ -621,4 +621,6 @@ with_first_capabilities! {
     /// ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
     /// game's act triggers.
     WatchesManaActivations = 281,
+    /// An ability restricts which mana can pay for its {X} symbols.
+    SpendOnlyOnX = 282,
 }

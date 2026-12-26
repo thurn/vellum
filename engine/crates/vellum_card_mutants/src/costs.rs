@@ -224,6 +224,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             counted_removal(part)
         }
         CostPart::This(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::DiscardHand
         | CostPart::Granter(_) => Vec::new(),

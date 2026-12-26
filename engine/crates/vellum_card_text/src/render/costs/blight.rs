@@ -25,6 +25,7 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_)
         | CostPart::Behold(_) => unreachable!("blight chooses a creature"),
@@ -65,6 +66,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_)
         | CostPart::Behold(_) => None,
