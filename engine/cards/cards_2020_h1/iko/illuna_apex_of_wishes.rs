@@ -61,7 +61,15 @@ pub mod scenarios {
             ],
         )
         .hand(P0, &[ILLUNA])
-        .library(P0, &[Card::Island, Prop::UntargetedSpell, Prop::Flier, Card::Island])
+        .library(
+            P0,
+            &[
+                Card::Island,
+                Prop::UntargetedSpell,
+                Prop::Flier,
+                Card::Island,
+            ],
+        )
         .actions(&[
             // Cast for its mutate cost, the first casting option.
             Action::Cast {

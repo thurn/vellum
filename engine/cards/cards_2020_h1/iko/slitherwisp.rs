@@ -17,10 +17,6 @@ const ANOTHER_FLASH_SPELL: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::Slitherwisp
     .keywords(Keywords::FLASH)
-    .abilities(&[
-        Ability::triggered(&ANOTHER_FLASH_SPELL).effect(&sequence(&[
-            draw(you(), 1),
-            lose_life(each_opponent(), 1),
-        ])),
-    ])
+    .abilities(&[Ability::triggered(&ANOTHER_FLASH_SPELL)
+        .effect(&sequence(&[draw(you(), 1), lose_life(each_opponent(), 1)]))])
     .card();
