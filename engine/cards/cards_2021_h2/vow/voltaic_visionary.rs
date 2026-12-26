@@ -37,7 +37,7 @@ pub static CARD: CardDef = card_with_shape(
                     TriggerEvent::PlaysExiledWithThis,
                     vellum_card::Subject::A(Filter::Any),
                 )
-                    .whose(Players::You),
+                .whose(Players::You),
             )
             .effect(&transform(Objects::This)),
         ]),
