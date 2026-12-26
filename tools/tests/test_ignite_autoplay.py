@@ -131,15 +131,21 @@ def test_order_and_arrange_groups_get_a_reorder_check() -> None:
     }
 
 
+def _forget_recordings() -> None:
+    """`recordings` looks its pack up through `recordings_selection`, which has its own cache."""
+    client_build.recordings.cache_clear()
+    client_build.recordings_selection.cache_clear()
+
+
 @pytest.fixture
 def recorder(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     """Start each command with an empty lookup cache and leave the real packs alone."""
     monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
-    client_build.recordings.cache_clear()
+    _forget_recordings()
     try:
         yield str(system.exe(autoplay.BINARY.parent / "record"))
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 @pytest.mark.parametrize("cached", [True, False], ids=["pack-hit", "pack-miss"])
@@ -206,7 +212,7 @@ def _completion_env(
     monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
     monkeypatch.setattr(client_paths, "cache", lambda: cache_dir)
     monkeypatch.setattr(autoplay, "BINARY", binary)
-    client_build.recordings.cache_clear()
+    _forget_recordings()
     return cache_dir, pack, binary, rec
 
 
@@ -242,15 +248,15 @@ def test_completion_cache_reuses_rows_across_list_and_batches(
 
     try:
         listed_first = autoplay.completion_list()
-        client_build.recordings.cache_clear()
+        _forget_recordings()
         with patch.object(autoplay, "report"):
             assert not autoplay.run_completions([entry.check for entry in listed_first])
-        client_build.recordings.cache_clear()
+        _forget_recordings()
         with patch.object(autoplay, "report"):
             assert not autoplay.run_completions([listed_first[0].check])
         listed_second = autoplay.completion_list()
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
     assert listed_first == listed_second
     assert len(scans) == 1
@@ -297,7 +303,7 @@ def test_completion_cache_invalidates_on_changed_pack_or_binary(
         assert third[0]["name"] == "card3/m"
         assert len(list(cache_dir.glob("ignite-completion-rows-*.json"))) == 3
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 @pytest.mark.parametrize(
@@ -354,7 +360,7 @@ def test_completion_cache_rebuilds_on_corrupt_or_partial_entry(
         assert autoplay.completion_rows() == rows
         assert scans == 1
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 @pytest.mark.parametrize(
@@ -387,7 +393,7 @@ def test_completion_malformed_reader_output_fails_without_caching(
             autoplay.completion_rows()
         assert list(cache_dir.glob("ignite-completion-rows-*.json")) == []
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 def test_completion_failing_reader_does_not_cache(
@@ -410,7 +416,7 @@ def test_completion_failing_reader_does_not_cache(
             autoplay.completion_rows()
         assert list(cache_dir.glob("ignite-completion-rows-*.json")) == []
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 def test_completion_cache_prunes_oldest_entries(
@@ -443,7 +449,7 @@ def test_completion_cache_prunes_oldest_entries(
         kept = list(cache_dir.glob(f"{autoplay.COMPLETION_CACHE_PREFIX}*.json"))
         assert len(kept) == autoplay.COMPLETION_CACHE_LIMIT
     finally:
-        client_build.recordings.cache_clear()
+        _forget_recordings()
 
 
 @pytest.fixture
