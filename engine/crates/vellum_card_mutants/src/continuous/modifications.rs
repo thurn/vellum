@@ -364,6 +364,7 @@ pub(super) fn copy_rewrites(
         );
         return;
     }
+    type_counter_rewrites(replacement, out);
     let Rewrite::EnterAsCopy {
         of,
         zone,
@@ -396,7 +397,6 @@ pub(super) fn copy_rewrites(
             },
         ));
     };
-    type_counter_rewrites(replacement, out);
     if except.is_some() {
         push("an exact copy", build(zone, tapped, None, when_you_do));
     }
