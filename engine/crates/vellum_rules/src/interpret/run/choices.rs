@@ -453,3 +453,10 @@ pub(super) fn revealed<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Optio
     let x = vellum_kernel::UnsignedNumber::to_u32_saturating(entry.x);
     ChosenValue::of_x(ChosenKind::CreatureType, x)
 }
+
+/// Stops on an entry the engine has no primitive for: no card can come to depend on one
+/// before the engine can do it.
+#[cold]
+pub(crate) fn no_primitive(entry: &dyn std::fmt::Debug) -> ! {
+    unimplemented!("the engine cannot do {entry:?} yet")
+}

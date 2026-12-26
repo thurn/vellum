@@ -10,7 +10,6 @@
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
-use crate::ability::Behavior;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
@@ -25,13 +24,9 @@ mod repeat;
 mod unless;
 mod values;
 
-impl Ctx {
-    /// "Exile them, then meld them into [result]".
-    fn meld_text(&self) -> String {
-        let into = self.meld.map_or("[its meld result]", |(_, into)| into);
-        format!("exile them, then meld them into {into}")
-    }
+pub(super) use changed::says_nothing;
 
+impl Ctx {
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or two per instruction.
     pub(super) fn effect_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
@@ -837,10 +832,4 @@ impl Ctx {
             ],
         }
     }
-}
-
-/// Whether a behavior is effect data that says nothing: an Aura's spell, which only
-/// targets.
-pub(super) fn says_nothing(body: Behavior) -> bool {
-    matches!(body, Behavior::Data(Effect::Sequence([])))
 }

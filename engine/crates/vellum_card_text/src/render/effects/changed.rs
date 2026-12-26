@@ -88,4 +88,19 @@ impl Ctx {
         self.face
             .is_some_and(|face| face.subtypes.read(&self.words).contains(Subtype::Cave))
     }
+
+    /// "Exile them, then meld them into [result]".
+    pub(super) fn meld_text(&self) -> String {
+        let into = self.meld.map_or("[its meld result]", |(_, into)| into);
+        format!("exile them, then meld them into {into}")
+    }
+}
+
+/// Whether a behavior is effect data that says nothing: an Aura's spell, which only
+/// targets.
+pub(in crate::render) fn says_nothing(body: crate::ability::Behavior) -> bool {
+    matches!(
+        body,
+        crate::ability::Behavior::Data(crate::effect::Effect::Sequence([]))
+    )
 }

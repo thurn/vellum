@@ -852,10 +852,3 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::RollAgain
     )
 }
-
-/// Stops on an entry the engine has no primitive for: no card can come to depend on one
-/// before the engine can do it.
-#[cold]
-pub(crate) fn no_primitive(entry: &dyn std::fmt::Debug) -> ! {
-    unimplemented!("the engine cannot do {entry:?} yet")
-}

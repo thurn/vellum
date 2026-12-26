@@ -34,7 +34,7 @@ mod each_object;
 mod exiled;
 mod instructions;
 mod rolls;
-pub(crate) use instructions::no_primitive;
+pub(crate) use choices::no_primitive;
 
 /// One resolution of an ability written as data: the game, what is resolving in it, and
 /// what it keeps between instructions.
