@@ -4160,5 +4160,10 @@
     "label": "An edit to a card, an engine crate or the recording corpus no longer runs `client data`, the tuning half of `client-validation`, again. The tuning check prints a digest, so Ignite leaves the corpus-only files of the `client-headless` build out of its input hash. The corpus check is unchanged. Judge it by the runs of `client-validation:tuning` for each landing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing's `ignite-platform-tests` build is skipped when `ignite-tests` already made its binaries in the same tree. Before, it waited for that build, took `ignite/target` for itself, which also waits for the commands reading it, and ran a Cargo that compiled nothing. In the 27 hours to 12:38 AM Pacific on December 26, 2026, 71 of 106 landing builds of `ignite-platform-tests` were of this kind. Each used under 5 CPU-seconds, so the CPU saved is small (18 CPU-seconds over 52 of them); they began 67 minutes in total after the larger build ended, which is the most this can save in waits. The wait for the larger build itself stays. Judge it by the number of `ignite-platform-tests` builds under 5 CPU-seconds in landings.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

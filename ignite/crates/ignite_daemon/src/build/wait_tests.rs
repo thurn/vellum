@@ -707,3 +707,89 @@ fn a_vanished_owner_releases_a_joined_waiter() {
     ));
     assert_eq!(f.launcher.builds().len(), 1);
 }
+
+/// A tree whose `test-targets` product builds the test targets of any packages, and whose
+/// `platform` product names its packages, as `command` says, in the same directory.
+fn named_packages(name: &str, command: &str) -> Fixture {
+    let f = fixture(name, true);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    let platform = product(command, &["crate-lib:b"]);
+    manifest.products.insert("platform".to_owned(), platform);
+    f.manager.settings.manifest.set(manifest);
+    f.launcher.with(|s| {
+        s.whole_tree.push_str("b v0.1.0 (/t/b)|\n");
+        s.subset_tree.clone_from(&s.whole_tree);
+    });
+    for (file, text) in [("b/Cargo.toml", "[package]"), ("target/tests", "binary")] {
+        let path = f.dir.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    f
+}
+
+/// Asks for `platform` while the whole workspace's `test-targets` builds, lets that build end,
+/// and returns the answer.
+fn platform_after_the_whole_build(f: &Fixture, changed: impl FnOnce()) -> BuildResult {
+    let ensure = |product: &'static str| {
+        let manager = Arc::clone(&f.manager);
+        thread::spawn(move || manager.ensure(&tree(), product, &[]))
+    };
+    let whole = ensure("test-targets");
+    f.launcher.wait_for(|s| s.active == 1);
+    changed();
+    let platform = ensure("platform");
+    until_waiting(&f.manager, (0, 1));
+    // Its binaries are half made until the larger build ends, so it gets no answer before then.
+    assert!(!platform.is_finished());
+    assert!(!f.manager.current(&tree(), "platform", &[]));
+    f.launcher.release_one();
+    assert!(matches!(whole.join().unwrap(), BuildResult::Built { .. }));
+    f.launcher.release_one();
+    platform.join().unwrap()
+}
+
+/// A landing's `ignite-platform-tests` waited for `ignite-tests`, took the outputs for itself
+/// and ran a Cargo that compiled nothing. The finished build answers it now.
+#[test]
+fn a_test_build_of_named_packages_uses_the_larger_build_it_waited_for() {
+    let f = named_packages("named", "cargo test --no-run -p b --lib");
+    assert_eq!(
+        platform_after_the_whole_build(&f, || {}),
+        BuildResult::Current
+    );
+    // Nor does a later request wait for a command that reads the finished outputs.
+    let reader = hold_outputs(&f.dir, &names(&["target"]), Use::Read).unwrap();
+    assert_eq!(f.manager.ensure(&tree(), "platform", &[]), BuildResult::Current);
+    drop(reader);
+    assert!(f.manager.current(&tree(), "platform", &[]));
+    assert_eq!(f.launcher.builds().len(), 1);
+    // Damaged outputs answer for nobody.
+    crate::build::repair::mark_suspect(&f.dir.join("target"));
+    assert!(!f.manager.current(&tree(), "platform", &[]));
+}
+
+#[test]
+fn a_test_build_the_larger_one_does_not_cover_takes_its_own_turn() {
+    let edit = |f: &Fixture, case: &str| match case {
+        "features" => f
+            .launcher
+            .with(|s| s.subset_tree.push_str("serde v1.0.0|\n")),
+        "input" => f.git.set_object("a", oid('2')),
+        "untested" => fs::write(f.dir.join("b/Cargo.toml"), "[lib]\ntest = false").unwrap(),
+        _ => {}
+    };
+    for (case, command) in [
+        ("profile", "cargo test --no-run --release -p b --lib"),
+        ("target", "cargo test --no-run --target wasm32 -p b --lib"),
+        ("features", "cargo test --no-run -p b --lib"),
+        ("input", "cargo test --no-run -p b --lib"),
+        ("untested", "cargo test --no-run -p b --lib"),
+    ] {
+        let f = named_packages(case, command);
+        let result = platform_after_the_whole_build(&f, || edit(&f, case));
+        assert!(matches!(result, BuildResult::Built { .. }), "{case}");
+        assert_eq!(f.launcher.builds().len(), 2, "{case}");
+        assert_eq!(f.launcher.with(|s| s.max_active), 1, "{case}");
+    }
+}

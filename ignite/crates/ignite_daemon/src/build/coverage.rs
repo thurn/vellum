@@ -181,7 +181,7 @@ impl BuildManager {
         self.equivalent_features(&narrow).then_some(narrow)
     }
 
-    fn equivalent_features(&self, plan: &Plan) -> bool {
+    pub(super) fn equivalent_features(&self, plan: &Plan) -> bool {
         self.compare_features(plan)
             .is_ok_and(|features| features.complete && features.differing.is_empty())
     }
@@ -201,20 +201,25 @@ impl BuildManager {
         candidate.reserve = plan.reserve;
         candidate.sweep_cores = plan.sweep_cores;
         self.equivalent_features(&candidate)
-            && self.outputs_present(&req.tree, &req.product)
+            && self.outputs_intact(&candidate)
+            && self.is_current(&candidate)
+    }
+
+    /// Whether every output directory of `plan` holds something and none is marked as damaged.
+    pub(super) fn outputs_intact(&self, plan: &Plan) -> bool {
+        self.outputs_present(&plan.request.tree, &plan.request.product)
             && plan.product.outputs.iter().all(|dir| {
                 matches!(
                     plan.path.join(dir).join(repair::SUSPECT_FILE).try_exists(),
                     Ok(false)
                 )
             })
-            && self.is_current(&candidate)
     }
 }
 
 // Only accept test compilation commands whose selection and features the
 // manager's Cargo tree comparison understands.
-fn test_build(template: &str) -> bool {
+pub(super) fn test_build(template: &str) -> bool {
     let words: Vec<_> = template.split_whitespace().collect();
     let (["cargo", "test", args @ ..] | ["cargo", "nextest", "run", args @ ..]) = words.as_slice()
     else {

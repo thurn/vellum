@@ -1548,6 +1548,13 @@ Rules for trees:
   directory of compiled crates still take turns while they compile, because
   Cargo locks it. Most `build-outputs` time is this: the second build reuses
   what the first one compiled.
+- A product whose Cargo test command names its packages, such as
+  `ignite-platform-tests`, is current when a finished `{packages}` test build of
+  the same directories already made its binaries (`build/fixed.rs`). It does not
+  take the directories or start Cargo. Both commands must use the same runner
+  and set no profile, target or feature, the packages must resolve to the same
+  features, and the larger build must be current and read everything the smaller
+  one does. Otherwise the two still take turns.
 - A build first uses its tree's slot or takes an empty one within its limit.
   When it needs to reclaim a slot, it clears the build directories of the oldest
   free tree whose removal makes room under the limit, and records a `clean` tree

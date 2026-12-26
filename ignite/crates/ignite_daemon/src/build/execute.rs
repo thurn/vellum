@@ -80,6 +80,9 @@ impl BuildManager {
                 return self.failure(product, &format!("{marker}cannot build {product}: {error}"));
             }
         };
+        if self.covered_by_other_product(&plan) {
+            return BuildResult::Current;
+        }
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => {
                 // Both a whole build and compatible held package selections can
@@ -139,6 +142,8 @@ impl BuildManager {
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
         let mut queued = None;
+        // Whether another build of these outputs has ended since the last look at what it made.
+        let mut waited = false;
         loop {
             if state.held.get(&plan.request) == Some(&plan.hash) {
                 return BuildResult::Current;
@@ -198,8 +203,19 @@ impl BuildManager {
                 return self.stopped_waiting(plan, blocker.as_deref());
             }
             let Some(((request, _), flight)) = blocker else {
-                break;
+                if !std::mem::take(&mut waited) {
+                    break;
+                }
+                // The build it waited for may have made this product's binaries too. Asking now
+                // saves taking the outputs, which also waits for the commands reading them.
+                drop(state);
+                if self.covered_by_other_product(plan) {
+                    return BuildResult::Current;
+                }
+                state = lock(&self.state);
+                continue;
             };
+            waited = true;
             record_output_wait(&mut waiting, flight, request, &plan.request);
             if queued.is_none() {
                 queued = state.pending.queue(plan, retry_failure);

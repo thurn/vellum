@@ -62,6 +62,7 @@ pub use before::CompileStep;
 mod cargo;
 mod coverage;
 mod execute;
+mod fixed;
 mod flight;
 mod growth;
 pub(crate) mod holders;
@@ -273,6 +274,8 @@ struct Plan {
     path: PathBuf,
     hash: InputHash,
     args: Vec<String>,
+    /// The files and directories the product's inputs name in the tree.
+    reads: Vec<String>,
     /// The state of the tree's Cargo files.
     cargo_state: InputHash,
     /// The packages a build of the product's whole directory leaves out
@@ -403,6 +406,7 @@ impl BuildManager {
             path,
             hash,
             args,
+            reads: paths,
             cargo_state,
             exclude,
             reads_crates,
@@ -686,6 +690,10 @@ impl Builds for BuildManager {
         // The whole product covers a subset only when its inputs still match.
         if self.whole_current(tree, product) {
             return true;
+        }
+        if self.names_its_packages(tree, product) {
+            let plan = self.plan(tree, product, &[]);
+            return plan.is_ok_and(|plan| self.covered_by_other_product(&plan));
         }
         !packages.is_empty()
             && self.plan(tree, product, packages).is_ok_and(|plan| {
