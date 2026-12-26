@@ -1,17 +1,32 @@
 //! One tree of the search: its nodes, and growing it by iterations.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::Ordering;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     Choice, Decision, GameTable, Layout, Observation, Outcome, PlayerSet, Profile, Replay, Scratch,
-    Seat, State, Step, Stops, apply, next,
+    Seat, State, Step, Stops, apply, next, observe,
 };
 
 use super::{EXPLORATION, ROLLOUTS, Sight};
 use crate::eval::outcome_values;
 use crate::rollout::{RolloutPolicy, rollout};
-use crate::trees::{advance_fixed_world, deal};
-use crate::wide::{Rerun, charge, ran_out};
+use crate::trees::{advance_fixed_world, chance_seeds, deal, visit};
+use crate::wide::{Rerun, charge, ran_out, seed_replay};
+
+/// Include the filter, which the engine omits from its saved decision hashes.
+fn decision_hash<L: Layout>(d: &Decision<L>) -> u64 {
+    let mut h = DefaultHasher::new();
+    (d, d.filter).hash(&mut h);
+    h.finish()
+}
+
+/// Where the rollout began. A decision that differed from the one stored at
+/// the node needed a policy answer before the rollout could call `next`.
+struct Leaf {
+    answer: Option<Choice>,
+    seed: u64,
+}
 
 /// One decision in a tree. Its children, one per candidate, are contiguous in the arena.
 #[derive(Clone, Copy, Debug)]
@@ -24,6 +39,7 @@ pub(super) struct Node {
     /// The first child's index, and how many there are; none until the node is expanded.
     pub(super) first: u32,
     pub(super) children: u16,
+    decision: u64,
 }
 
 impl Node {
@@ -34,6 +50,7 @@ impl Node {
             mover,
             first: 0,
             children: 0,
+            decision: 0,
         }
     }
 }
@@ -47,6 +64,7 @@ pub(super) struct Tree<L: Layout> {
     /// The position at the root: the true state or a determinization of it.
     pub(super) state: State<L>,
     pub(super) rng: SplitMix64,
+    chance: SplitMix64,
     pub(super) x: Scratch<L>,
 }
 
@@ -66,9 +84,10 @@ impl<L: Layout> Tree<L> {
             root: 0,
             state,
             rng,
+            chance: chance_seeds(seed),
             x: Scratch::unchecked(),
         };
-        tree.expand(0, d);
+        tree.expand(0, d, decision_hash(d));
         tree
     }
 
@@ -117,6 +136,9 @@ impl<L: Layout> Tree<L> {
         d: &Decision<L>,
     ) -> bool {
         let child = self.nodes[self.root as usize].first + u32::from(c.index());
+        if self.nodes[child as usize].decision != decision_hash(d) {
+            return false;
+        }
         let Some(s) = advance_fixed_world(&self.state, t, &mut self.x, c, obs, d) else {
             return false;
         };
@@ -129,12 +151,13 @@ impl<L: Layout> Tree<L> {
     /// play it out, and score the game for every node on the way. A game that runs out of
     /// `Small`'s room on the way is scored as it goes on in `Large` ([`crate::wide`]).
     fn iterate(&mut self, t: &GameTable, policy: &RolloutPolicy) {
-        let mut s = self.state.clone();
+        let chance = self.chance.next_u64();
+        let mut s = visit(&self.state, chance);
         self.x.counts.copied();
         let mut path: [u32; 256] = [0; 256];
         let mut depth = 0;
         let mut node = self.root;
-        let mut seed = None;
+        let mut leaf = None;
         let outcome = loop {
             let child = self.select(node);
             path[depth] = child;
@@ -144,24 +167,33 @@ impl<L: Layout> Tree<L> {
             if node == self.root {
                 smart(&mut s);
             }
-            if self.nodes[child as usize].visits == 0 || depth == path.len() {
-                let rollout_seed = self.rng.next_u64();
-                seed = Some(rollout_seed);
-                s.reseed(rollout_seed);
-                break rollout(&mut s, t, &mut self.x, policy);
-            }
-            match next(&mut s, t, &mut self.x, &mut Replay) {
-                Step::Over(outcome) => break outcome,
-                Step::Decide(below) => {
-                    if self.nodes[child as usize].children == 0 {
-                        self.expand(child, &below);
-                    }
-                    node = child;
+            let mut answer = None;
+            if self.nodes[child as usize].visits > 0 && depth < path.len() {
+                let below = match next(&mut s, t, &mut self.x, &mut Replay) {
+                    Step::Over(outcome) => break outcome,
+                    Step::Decide(d) => d,
+                };
+                let hash = decision_hash(&below);
+                if self.nodes[child as usize].children == 0 {
+                    self.expand(child, &below, hash);
                 }
+                if self.nodes[child as usize].decision == hash {
+                    node = child;
+                    continue;
+                }
+                // A different question has no child indices in this tree.
+                let c = policy.choose(t, observe(&s, t, &mut self.x, below.decider), &below);
+                policy.charge_shortcuts(&mut self.x);
+                apply(&mut s, t, &mut self.x, &mut Replay, c);
+                answer = Some(c);
             }
+            let seed = self.rng.next_u64();
+            leaf = Some(Leaf { answer, seed });
+            s.reseed(seed);
+            break rollout(&mut s, t, &mut self.x, policy);
         };
         let outcome = if ran_out(&s) {
-            self.widened_outcome(t, policy, &path[..depth], seed)
+            self.widened_outcome(t, policy, &path[..depth], chance, leaf)
                 .unwrap_or(outcome)
         } else {
             outcome
@@ -178,7 +210,7 @@ impl<L: Layout> Tree<L> {
 
     /// The outcome of the iteration down `path` played again, if the root's state is `Small`:
     /// the same choices, in `Small` and in `Large` from the engine call that ran out
-    /// ([`Rerun`]), then the rollout in `Large` from `seed`, the one the iteration drew, or
+    /// ([`Rerun`]), then the rollout in `Large` from the seed the leaf drew, or
     /// from a fresh seed where a step of the tree itself ran out.
     #[cold]
     #[inline(never)]
@@ -187,9 +219,10 @@ impl<L: Layout> Tree<L> {
         t: &GameTable,
         policy: &RolloutPolicy,
         path: &[u32],
-        seed: Option<u64>,
+        chance: u64,
+        leaf: Option<Leaf>,
     ) -> Option<Outcome> {
-        let mut game = Rerun::new(self.state.clone(), None)?;
+        let mut game = Rerun::new(visit(&self.state, chance), None)?;
         let mut node = self.root;
         let mut outcome = None;
         for (depth, &child) in path.iter().enumerate() {
@@ -208,9 +241,20 @@ impl<L: Layout> Tree<L> {
             }
             node = child;
         }
+        if outcome.is_none()
+            && let Some(c) = leaf.as_ref().and_then(|l| l.answer)
+        {
+            outcome = game.next(t);
+            if outcome.is_none() {
+                game.apply(t, c);
+            }
+        }
         let (mut s, mut x) = game.into_large(&mut self.x);
         let outcome = outcome.unwrap_or_else(|| {
-            s.reseed(seed.unwrap_or_else(|| self.rng.next_u64()));
+            let seed = leaf
+                .as_ref()
+                .map_or_else(|| self.rng.next_u64(), |l| l.seed);
+            seed_replay(&mut s, seed, leaf.is_some());
             rollout(&mut s, t, &mut x, policy)
         });
         charge(&mut self.x, &x);
@@ -218,12 +262,13 @@ impl<L: Layout> Tree<L> {
     }
 
     /// Gives `node` one child per candidate of its decision `d`.
-    fn expand(&mut self, node: u32, d: &Decision<L>) {
+    fn expand(&mut self, node: u32, d: &Decision<L>, hash: u64) {
         let first = self.nodes.len() as u32;
         self.nodes
             .extend((0..d.len()).map(|_| Node::new(d.decider)));
         let n = &mut self.nodes[node as usize];
         n.first = first;
+        n.decision = hash;
         n.children = u16::try_from(d.len()).expect("decision fits in u16");
     }
 

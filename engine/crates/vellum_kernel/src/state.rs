@@ -47,7 +47,7 @@ use crate::layout::{Layout, Piles, Queue, Small, Table};
 use crate::player_set::PlayerSet;
 use crate::profile::{Limits, Profile};
 use crate::repeats::Repeats;
-use crate::rng::Rng;
+use crate::rng::{Rng, SplitMix64};
 pub use crate::rule_changes::{RuleId, RuleKind, Rules};
 use crate::static_ability::Inputs;
 
@@ -428,6 +428,12 @@ impl<L: Layout> State<L> {
     /// rollouts diverge (architecture §14).
     pub fn reseed(&mut self, seed: u64) {
         self.rng = Rng::new(seed);
+    }
+
+    /// Gives a search iteration fresh flips, rolls and random picks while keeping
+    /// the shuffle stream of the world it sampled.
+    pub fn reseed_other(&mut self, other: SplitMix64) {
+        self.rng.other = other;
     }
 
     /// The objects in the zone, or the player's part of one, that `key` names.

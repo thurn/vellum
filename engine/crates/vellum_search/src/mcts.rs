@@ -2,8 +2,9 @@
 //! plan): UCT over the engine's factored decisions, with full-game rollouts under the rollout
 //! policy.
 //!
-//! - A node is one decision, its children one per candidate. Nodes store choices only: each
-//!   iteration copies the tree's root and replays the path down to the node it expands.
+//! - Each iteration copies the tree's root and samples fresh random effects. A node's
+//!   children index the candidates of the first decision seen there. If chance leads to
+//!   another decision, the rollout policy takes over at that point.
 //! - Tree nodes play under the smart stops (§15) and pause mid-resolution like the UI (§7.3);
 //!   rollouts answer inline. A rollout plays to the end of the game: a win scores 1 for the
 //!   winner, a draw or a stall 0.5 for both.

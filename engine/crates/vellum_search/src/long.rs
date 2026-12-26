@@ -36,8 +36,8 @@
 //! hand) by the card; one naming a card it cannot see (a face-down permanent) by its slot.
 //! So the same action in two worlds is one child, and the searcher never plans on a card it
 //! would not know. A child counts the times it was available as well as visited, and
-//! UCB1 reads the former (ISMCTS's availability count). A fixed world offers the same
-//! actions each time, so there it is plain UCT.
+//! UCB1 reads the former (ISMCTS's availability count). Even a fixed world can offer
+//! different actions after a flip, roll or random pick, sampled anew on each visit.
 //!
 //! The trees grow in rounds, spread over threads; after each round the search stops once the
 //! candidate visited most could not be overtaken at the rate iterations have cost so far. A
