@@ -2,9 +2,7 @@
 
 use super::{Ability, AbilityKind, Ctx};
 use crate::effect::{Amount, Effect};
-use crate::render::words::{
-    capitalized, colors_in_pair_order, keywords, list, uncapitalized,
-};
+use crate::render::words::{capitalized, colors_in_pair_order, keywords, list, uncapitalized};
 
 impl Ctx {
     /// "That spell gains deathtouch and lifelink.": a mode of a cast trigger that gives the

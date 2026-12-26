@@ -691,7 +691,13 @@ pub(crate) fn colors_you_control<L: Layout>(
     controller: Seat,
     words: &Words,
 ) -> u8 {
-    colors_among(s, t, controller, &vellum_card::effect::build::yours(), words)
+    colors_among(
+        s,
+        t,
+        controller,
+        &vellum_card::effect::build::yours(),
+        words,
+    )
 }
 
 /// The colors among the permanents that `filter` accepts for `controller`, a bit each, as

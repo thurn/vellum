@@ -27,13 +27,15 @@ static ROGUE: CardDef = Token::HumanRogueToken
     .card();
 
 pub static CARD: CardDef = Printed::OutlawsMerriment
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).choosing(
-        &Modal::choose_one_at_random(&[
-            Mode::new(&create_tokens(you(), &WARRIOR, 1), &[]),
-            Mode::new(&create_tokens(you(), &CLERIC, 1), &[]),
-            Mode::new(&create_tokens(you(), &ROGUE, 1), &[]),
-        ]),
-    )])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).choosing(
+            &Modal::choose_one_at_random(&[
+                Mode::new(&create_tokens(you(), &WARRIOR, 1), &[]),
+                Mode::new(&create_tokens(you(), &CLERIC, 1), &[]),
+                Mode::new(&create_tokens(you(), &ROGUE, 1), &[]),
+            ]),
+        ),
+    ])
     .card()
     .creating(&[&WARRIOR, &CLERIC, &ROGUE]);
 

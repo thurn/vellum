@@ -153,8 +153,7 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 let words = run.scene().words();
                 let controller = run.resolution().entry.controller();
                 let g = run.game();
-                let bits =
-                    super::changes::colors_you_control(g.state, g.table, controller, &words);
+                let bits = super::changes::colors_you_control(g.state, g.table, controller, &words);
                 if bits & (1 << color.index()) == 0 {
                     continue;
                 }

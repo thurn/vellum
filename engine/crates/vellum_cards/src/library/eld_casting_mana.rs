@@ -145,19 +145,20 @@ pub const FREE_BY_LANDS: &[Scenario] = &[
 ];
 
 /// "Choose one at random." With this seed the Warrior is chosen.
-pub const AT_RANDOM: &[Scenario] = &[Scenario::new(
-    "a mode is chosen at random as the upkeep trigger is put on the stack",
-)
-.at(2, P1, TurnStep::End)
-.battlefield(P0, &[MERRIMENT])
-.library(P0, &[ISLAND, ISLAND])
-.seed(1)
-.actions(&[
-    advance_to(3, TurnStep::Upkeep),
-    Resolve,
-    ME.controls(WARRIOR, 1),
-    ME.token_pt(WARRIOR, 3, 1),
-])];
+pub const AT_RANDOM: &[Scenario] =
+    &[
+        Scenario::new("a mode is chosen at random as the upkeep trigger is put on the stack")
+            .at(2, P1, TurnStep::End)
+            .battlefield(P0, &[MERRIMENT])
+            .library(P0, &[ISLAND, ISLAND])
+            .seed(1)
+            .actions(&[
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.controls(WARRIOR, 1),
+                ME.token_pt(WARRIOR, 3, 1),
+            ]),
+    ];
 
 pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DROWN, GRAVEYARD_SIZE),

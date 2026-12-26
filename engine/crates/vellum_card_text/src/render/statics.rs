@@ -60,10 +60,7 @@ impl Ctx {
             && rule.players == Players::You
             && matches!(rule.what, Governed::CastSpells(crate::Filter::Any))
         {
-            return (
-                None,
-                "you can cast spells only during your turn".to_owned(),
-            );
+            return (None, "you can cast spells only during your turn".to_owned());
         }
         // "This creature can't block if you control an untapped land.": while a permanent is on
         // the battlefield, the ban says "if". Its counters and other zones say "as long as".
