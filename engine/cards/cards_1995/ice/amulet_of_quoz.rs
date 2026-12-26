@@ -52,7 +52,7 @@ pub mod scenarios {
             .titled("An opponent who antes prevents the coin flip")
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
-                ME.activates(Card::AmuletOfQuoz, 0),
+                ME.activates(Card::AmuletOfQuoz, 1),
                 ME.targets_player(THEM),
                 Resolve,
                 THEM.yes(),
@@ -65,7 +65,7 @@ pub mod scenarios {
             .seed(0)
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
-                ME.activates(Card::AmuletOfQuoz, 0),
+                ME.activates(Card::AmuletOfQuoz, 1),
                 ME.targets_player(THEM),
                 Resolve,
                 THEM.no(),
@@ -76,7 +76,7 @@ pub mod scenarios {
             .seed(1)
             .library(P1, &[])
             .actions(&[
-                ME.activates(Card::AmuletOfQuoz, 0),
+                ME.activates(Card::AmuletOfQuoz, 1),
                 ME.targets_player(THEM),
                 Resolve,
                 wins(THEM),
@@ -90,7 +90,7 @@ pub mod scenarios {
             .battlefield(P1, &[Card::Plains])
             .battlefield(P2, &[Card::Island])
             .actions(&[
-                ME.activates(Card::AmuletOfQuoz, 0),
+                ME.activates(Card::AmuletOfQuoz, 1),
                 ME.targets_player(Player(P2)),
                 Resolve,
                 Player(P2).controls(Card::Island, 0),

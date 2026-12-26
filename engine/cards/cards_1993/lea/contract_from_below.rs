@@ -12,7 +12,10 @@ pub static CARD: CardDef = Printed::ContractFromBelow
     .abilities(&[
         Ability::ONLY_FOR_ANTE,
         Ability::spell().effect(&sequence(&[
-            discard_cards(hand_of(&Players::You)),
+            Effect::Discard {
+                player: you(),
+                count: Amount::Count(&hand_of(&Players::You)),
+            },
             Effect::Keyword(&KeywordEffect::Ante(&AnteEffect::Ante(top_of_library(
                 &Players::You,
                 1,
