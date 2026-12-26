@@ -116,7 +116,8 @@ impl Ctx {
             | Found::MayEnterElseHand(_)
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
-            | Found::TappedWithCounters { .. } => return None,
+            | Found::TappedWithCounters { .. }
+            | Found::OntoBattlefieldWithCounters { .. } => return None,
         };
         let cards: Vec<String> = (kinds.iter())
             .map(|&kind| {
@@ -222,7 +223,8 @@ impl Ctx {
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)
-                | Found::TappedWithCounters { .. } => unreachable!("library search only"),
+                | Found::TappedWithCounters { .. }
+                | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
                 Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),
                 Found::OneOfEach(to) => {
                     let place = c.put_to(searcher, to);

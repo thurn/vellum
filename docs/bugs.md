@@ -46,6 +46,12 @@ was not found and fixed in the same session. Newest first.
   its player could pay, since only spells had their modes checked against what
   targets add to a cost. Guard: the scenario "Kopala leaves out a mode whose
   every target costs more than is left".
+- With two Mechtitan tokens made by one activation (Doubling Season), neither
+  token leaving the battlefield returned the exiled cards. A delayed ability
+  that carries several objects keeps them as a group, and the leaves matcher
+  compared only the single-object slot, so it never fired. It now fires when the
+  first object of the group leaves (CR 603.7b). Guard: the two-Spirit scenario
+  of Ugin, the Ineffable, whose delayed ability always carries a group.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy

@@ -368,6 +368,7 @@ pub fn dig<L: Layout>(
             let (game, resolution) = run.resolving();
             taken = casting::start::offer_free_below(game, resolution, looked, player, below)?;
         }
+        Taken::OneOfEachColorPair => taken = put::choose_color_pairs(run, owner, player, looked)?,
         Taken::OneOfEachType => {
             let (game, resolution) = run.resolving();
             taken = revealed::take_by_type(game, resolution, player, looked, None, None)?;

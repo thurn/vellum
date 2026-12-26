@@ -116,6 +116,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::DifferentNamesOpponentShuffle { .. }
@@ -173,6 +174,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,

@@ -8248,5 +8248,11 @@
     "card": "Divine Visitation",
     "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
     "gap": "The script answers which replacement effect applies first, and Forge never asks that question, so its game ends before the answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Niv-Mizzet Reborn",
+    "scenario": "one card of each color pair goes to the hand, and one color or three is no pair",
+    "gap": "XMage takes the cards of every color pair in one choice of several cards. Vellum asks only for a pair with two or more cards to choose from, so the script has no answer that names them all."
   }
 ]

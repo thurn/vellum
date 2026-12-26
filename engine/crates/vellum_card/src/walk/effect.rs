@@ -280,7 +280,9 @@ impl Effect {
             | Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { kind, .. })
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {
-                found: crate::Found::TappedWithCounters { kind, .. },
+                found:
+                    crate::Found::TappedWithCounters { kind, .. }
+                    | crate::Found::OntoBattlefieldWithCounters { kind, .. },
                 ..
             }
             | Effect::Dig {

@@ -50,7 +50,8 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::MayEnterElseHand(_)
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown
-        | Found::TappedWithCounters { .. } => Purpose::Search,
+        | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldWithCounters { .. } => Purpose::Search,
     }
 }
 

@@ -63,7 +63,7 @@ impl Catalog {
                 let is_entry = matches!(candidate.option, Candidate::Number { .. })
                     || (mana.is_some() && matches!(candidate.option, Candidate::Mana { .. }))
                     || (matches!(purpose, Purpose::Wish | Purpose::Companion)
-                        && candidate.option == Candidate::Done);
+                        && matches!(candidate.option, Candidate::Done | Candidate::Object { .. }));
                 if !is_entry {
                     return None;
                 }

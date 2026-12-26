@@ -126,6 +126,7 @@ impl Ctx {
         let reveals = matches!(
             take,
             Taken::OneOfEachType
+                | Taken::OneOfEachColorPair
                 | Taken::OneOfEachCastNoncreatureType
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
@@ -198,6 +199,15 @@ impl Ctx {
                 return vec![looks, both];
             }
             Taken::ExiledOneOfEachType => self.exile_one_of_each_type(player),
+            Taken::OneOfEachColorPair => {
+                let whose = self.possessive(player);
+                let choose = "for each color pair, choose a card that's exactly those colors \
+                              from among them"
+                    .to_owned();
+                let rest = dig_rest_place(rest, &whose);
+                let put = format!("put the chosen cards into {whose} hand and the rest {rest}");
+                return vec![looks, choose, put];
+            }
             Taken::OneOfEachCastNoncreatureType => self.one_of_each_cast_noncreature_type(player),
             Taken::OneOfEachType => {
                 self.may = true;

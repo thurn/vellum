@@ -9164,5 +9164,48 @@
     "extra": [
       "another"
     ]
+  },
+  "Deliver Unto Evil": {
+    "reason": "wording",
+    "note": "The renderer says to choose the opponent first and returns the cards the opponent did not choose, which leaves the chosen ones in the graveyard and puts the rest into your hand.",
+    "missing": [
+      "leave",
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "other",
+      "owner",
+      "player"
+    ]
+  },
+  "Karn, the Great Creator": {
+    "reason": "wording",
+    "note": "The animation sets base power and base toughness, which is what \"with power and toughness each equal to\" means, and says the duration last.",
+    "missing": [],
+    "extra": [
+      "base"
+    ]
+  },
+  "Niv-Mizzet Reborn": {
+    "reason": "wording",
+    "note": "The renderer writes the card's own name where the Oracle text uses its short form, Niv-Mizzet.",
+    "missing": [
+      "niv-mizzet"
+    ],
+    "extra": []
+  },
+  "Ugin, the Ineffable": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"and look at it\", which the face-down exile grants its controller, and words the exiled card as the carried cards that are in exile.",
+    "missing": [
+      "exiled",
+      "look"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ],
+    "order": "exile, look, create, destroy -> exile, create, destroy"
   }
 }

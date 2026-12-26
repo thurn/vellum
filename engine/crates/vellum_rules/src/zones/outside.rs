@@ -8,6 +8,7 @@ use crate::actions::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::decision::{Decision, DecisionKind, Opt};
+use crate::filter::Evaluate;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason};
@@ -37,7 +38,20 @@ pub(crate) fn wish_for<L: Layout>(
     player: crate::ids::Seat,
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    bring_in(run, player, filter, Zone::Hand)
+    bring_in(run, player, filter, Zone::Hand, false)
+}
+
+/// [`Bring::WishOrExile`](vellum_card::Bring::WishOrExile): [`wish`], which also offers each
+/// face-up card in exile that the player owns and `filter` accepts. A face-down card is not
+/// offered, whoever may look at it: it has no characteristics there (see [CR 406.3a]).
+///
+/// [CR 406.3a]: https://yawgatog.com/resources/magic-rules/#R4063a
+pub(crate) fn wish_or_exile<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.resolution().controller();
+    bring_in(run, player, filter, Zone::Hand, true)
 }
 
 /// [`KeywordEffect::WishOntoLibrary`](vellum_card::KeywordEffect::WishOntoLibrary): [`wish`] for a
@@ -48,16 +62,19 @@ pub(crate) fn wish_onto_library<L: Layout>(
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
     let player = run.resolution().controller();
-    bring_in(run, player, filter, Zone::Library)
+    bring_in(run, player, filter, Zone::Library, false)
 }
 
 /// Offers `player` each card they own outside the game that passes `filter`, and moves the one they
-/// choose to `to`: revealed into their hand, or unrevealed onto the top of their library.
+/// choose to `to`: revealed into their hand, or unrevealed onto the top of their library. With
+/// `from_exile`, their face-up cards in exile that pass it are offered too, and the chosen one is
+/// put into their hand without a reveal, since it is in a public zone.
 fn bring_in<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     filter: Filter,
     to: Zone,
+    from_exile: bool,
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     // See [CR 724.4]: "If information about cards outside the game would be visible to
@@ -65,12 +82,13 @@ fn bring_in<L: Layout>(
     // of the player." The controller cannot choose an outside card on that player's behalf.
     //
     // [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
-    if game.state.decider(player) != player {
+    let outside = game.state.decider(player) == player;
+    if !outside && !from_exile {
         return Ok(Outcome::NOTHING);
     }
     let words = resolution.words(game);
     let mut options: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
-    for (index, card) in game.state.sideboard(game.table, player) {
+    for (index, card) in (game.state.sideboard(game.table, player)).filter(|_| outside) {
         if crate::filter::matches_outside(
             &filter,
             game.table.def(card),
@@ -87,6 +105,16 @@ fn bring_in<L: Layout>(
             options.push(Opt::Number(L::Count::from(index)))?;
         }
     }
+    if from_exile {
+        let owned = (game.state.in_zone(Zone::Exile)).filter(|slot| {
+            let object = game.state.object(slot);
+            object.owner() == Some(player) && !object.face().is_face_down()
+        });
+        let passing = filter.select(game.state, game.table, owned, player, &words);
+        for &slot in game.state.in_game_order(game.table, passing)?.iter() {
+            options.push(Opt::Object(slot))?;
+        }
+    }
     if options.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -98,8 +126,16 @@ fn bring_in<L: Layout>(
         Prompt::new(Purpose::Wish).most(1),
     );
     let answer = resolution.answer(game, &decision)?;
-    let Some(Opt::Number(index)) = decision.candidates.option(answer) else {
-        return Ok(Outcome::NOTHING);
+    let index = match decision.candidates.option(answer) {
+        Some(Opt::Number(index)) => index,
+        Some(Opt::Object(slot)) => {
+            event::move_one(game.state, game.table, game.sink, slot, to, Reason::Effect)?;
+            return Ok(Outcome::acted_on(
+                game.state,
+                std::iter::once(slot).collect(),
+            ));
+        }
+        _ => return Ok(Outcome::NOTHING),
     };
     let slot = game
         .state

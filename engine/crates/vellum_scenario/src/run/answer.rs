@@ -265,12 +265,16 @@ fn pick_among<L: Layout>(
             });
         }
         Pick::Card { card } if d.prompt.purpose == Purpose::Wish => {
-            return option_index(d, |o| {
-                matches!(o, Opt::Number(index) if t.sideboard_card::<L::Card>(
-                    d.player,
-                    vellum_engine::UnsignedNumber::to_u8_saturating(index),
-                )
-                    .is_some_and(|found| t.def(found).name == card))
+            return option_index(d, |o| match o {
+                Opt::Number(index) => t
+                    .sideboard_card::<L::Card>(
+                        d.player,
+                        vellum_engine::UnsignedNumber::to_u8_saturating(index),
+                    )
+                    .is_some_and(|found| t.def(found).name == card),
+                // A face-up card in exile, offered beside the sideboard's.
+                Opt::Object(slot) => s.name(t, slot) == card,
+                _ => false,
             });
         }
         Pick::Card { card } => {
