@@ -382,6 +382,7 @@ pub(super) fn object_rules<L: Layout>(
             }
         }
     }
+    super::changeling::mark_every_creature_type(t, obs, slot, &mut type_line);
     if object.zone() == vellum_engine::Zone::Stack
         && t.can(vellum_engine::table::Capability::ModalSpells)
         && let Some(modes) = chosen_modes(t, obs, slot)
@@ -598,7 +599,7 @@ fn type_line_with_subtypes(name: &str, subtypes: impl Iterator<Item = Subtype>) 
 
 /// The name of the face whose printed type line the face `up` of `def` has: a Room has that of
 /// either half whatever doors are unlocked (see CR 709.5a).
-fn type_line_face(def: &CardDef, up: FaceIx) -> &'static str {
+pub(super) fn type_line_face(def: &CardDef, up: FaceIx) -> &'static str {
     match def.shape {
         Shape::Room => def.face_name(FaceIx::FRONT),
         _ => def.face_name(up),
@@ -606,7 +607,7 @@ fn type_line_face(def: &CardDef, up: FaceIx) -> &'static str {
 }
 
 /// The type line of a face as printed in the card store.
-fn printed_type_line(name: &str) -> String {
+pub(super) fn printed_type_line(name: &str) -> String {
     STORE
         .card(name)
         .into_iter()
