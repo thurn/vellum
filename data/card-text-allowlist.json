@@ -9404,5 +9404,52 @@
       "not"
     ],
     "order": "draw, discard, exile -> draw, exile, discard"
+  },
+  "Angrath, the Flame-Chained": {
+    "reason": "wording",
+    "note": "The delayed end-step trigger checks the carried permanent itself with mana value 3 or less, and the renderer says \"a card\" for that object check.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Dead Man's Chest": {
+    "reason": "wording",
+    "note": "Casting the exiled cards with spell-only permission means casting spells from among those exiled cards, and the renderer omits the word \"among\".",
+    "missing": [
+      "among"
+    ],
+    "extra": []
+  },
+  "Dire Fleet Daredevil": {
+    "reason": "wording",
+    "note": "\"Until end of turn\" and \"this turn\" name the same duration, and the renderer prints \"your graveyard\" for the exiled-instead replacement on the cast spell.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until",
+      "your"
+    ]
+  },
+  "Expel from Orazca": {
+    "reason": "wording",
+    "note": "Both texts return the permanent to its owner's hand unless you have the city's blessing and choose to put it on top of its owner's library.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "not",
+      "otherwise"
+    ]
+  },
+  "Mastermind's Acquisition": {
+    "reason": "wording",
+    "note": "The second mode uses Effect::Wish, which the renderer words as revealing and putting a card you own from outside the game into your hand.",
+    "missing": [],
+    "extra": [
+      "may",
+      "reveal"
+    ],
+    "order": "shuffle -> shuffle, reveal"
   }
 }

@@ -8626,5 +8626,35 @@
     "card": "The First Eruption",
     "scenario": "generated 5: reach chapter 2 on the battlefield",
     "gap": "Forge's harness finds nothing on the stack when the script resolves chapter II, whose only effect is adding mana. Why was not found. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Expel from Orazca",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge resolves the optional city's blessing library replacement with the opposite answer from Vellum (hand 4/library 6 vs hand 3/library 7). XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Expel from Orazca",
+    "scenario": "generated 4: cast from hand",
+    "gap": "Forge resolves the optional city's blessing library replacement with the opposite answer from Vellum (hand 3/library 7 vs hand 4/library 6). XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Protean Raider",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage fails to find Geist of the Moors on the battlefield at index 0 when replaying the generated scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Protean Raider",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge never asks for the \"enter-as-copy\" choice that Vellum answers; the harness does not handle this purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Slaughter the Strong",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage stops with \"Missing TARGET def\" when choosing which creatures to keep. Forge plays the scenario successfully."
   }
 ]
