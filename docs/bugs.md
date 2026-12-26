@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   mana abilities from taking a permanent that the cost exiles or sacrifices, and
   did not name the new cost. It now keeps both the Equipment and the creature.
   Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - A token that takes the triggered abilities of the cards exiled to create it
   (Vecna) was first linked to them after it had entered, so an "enters" ability
   among them never triggered, and the second link to a card already exiled with
