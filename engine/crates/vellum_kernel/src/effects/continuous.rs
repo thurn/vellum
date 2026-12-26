@@ -28,7 +28,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::RuleBy(subject, ..)
             | Continuous::Prevent(subject, _) => subject.stored(),
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
-            Continuous::ExtraTurn(player, _)
+            Continuous::ExtraTurn(player, ..)
             | Continuous::InPhase(player, ..)
             | Continuous::Damage(player, _)
             | Continuous::Replacing(player, _)
@@ -55,7 +55,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Control {
                 controller, span, ..
             } => Payload::Control(controller, Controlling::Waiting(span)),
-            Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
+            Continuous::ExtraTurn(_, trigger, rule) => Payload::ExtraTurn(trigger, rule),
             Continuous::Mana(effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),

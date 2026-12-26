@@ -153,6 +153,7 @@ impl Ctx {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
+            | TriggerEvent::Trains
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
@@ -384,39 +385,7 @@ impl Ctx {
             TriggerEvent::FullyUnlocksRoom => {
                 format!("whenever {} a Room", player_verb("fully unlock"))
             }
-            // "Whenever one or more players discard one or more cards": one event for all of
-            // them (CR 603.2c).
-            TriggerEvent::Discards
-                if trigger.batched
-                    && trigger.whose == Players::EachPlayer
-                    && matches!(trigger.subject, Subject::A(crate::filter::Filter::Any)) =>
-            {
-                "whenever one or more players discard one or more cards".to_owned()
-            }
-            TriggerEvent::Discards => {
-                let card = if trigger.batched {
-                    "one or more cards".to_owned()
-                } else {
-                    match trigger.subject {
-                        Subject::Another(filter) => {
-                            let kind = Kind::Card(None);
-                            format!("another {}", self.noun(filter, kind).singular(kind))
-                        }
-                        // "Whenever an opponent discards a land card".
-                        Subject::A(filter) if filter != crate::filter::Filter::Any => {
-                            let kind = Kind::Card(None);
-                            self.noun(filter, kind).indefinite(kind)
-                        }
-                        Subject::This
-                        | Subject::AttachedTo
-                        | Subject::Carried(_)
-                        | Subject::AttackingYouOrYourPlaneswalkers
-                        | Subject::ThisOr(_)
-                        | Subject::A(_) => "a card".to_owned(),
-                    }
-                };
-                format!("whenever {} {card}", player_verb("discard"))
-            }
+            TriggerEvent::Discards => self.discards_text(trigger, &player_verb("discard")),
             TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::LeavesGraveyard => {
                 self.graveyard_trigger_text(trigger)
             }
@@ -577,7 +546,8 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
-            TriggerEvent::Enters
+            TriggerEvent::Trains
+            | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
@@ -777,6 +747,7 @@ impl Ctx {
             TriggerEvent::Cycles => "is cycled".to_owned(),
             TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
+            TriggerEvent::Trains => "trains".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),

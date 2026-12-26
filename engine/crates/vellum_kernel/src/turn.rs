@@ -18,13 +18,15 @@ use std::num::NonZeroU16;
 
 use crate::bitboard::Bitboard;
 use crate::decision::Outcome;
+use crate::effects::{Continuous, Subject};
 use crate::event::{Event, Sink};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Seating as _, Table};
 use crate::reference::Permanents;
+use crate::rule_changes::RuleId;
 use crate::stack::DelayedTrigger;
-use crate::state::{Budgets, State};
+use crate::state::{Budgets, Duration, State};
 use crate::static_ability::Inputs;
 use crate::table::{Capability, GameTable};
 
@@ -226,7 +228,7 @@ impl<L: Layout> State<L> {
         }
         self.effects.next_extra_turn().map_or_else(
             || self.next_player(self.turn.after_extra.unwrap_or(self.turn.active)),
-            |(_, player, _)| player,
+            |(_, extra)| extra.player,
         )
     }
 
@@ -249,6 +251,21 @@ impl<L: Layout> State<L> {
                 self.next_player(last_regular)
             });
         }
+    }
+
+    /// Changes `rule` for every player until the end of the turn that is beginning: "During that
+    /// turn, damage can't be prevented" of an extra turn ([`crate::effects::extra_turn`]).
+    #[cold]
+    #[inline(never)]
+    fn change_rule_this_turn(&mut self, source: L::Card, rule: RuleId) -> Result<(), Full> {
+        for player in self.players().in_seat_order() {
+            self.start_effect(
+                source,
+                Continuous::Rule(Subject::Player(player), rule),
+                Duration::EndOfTurn,
+            )?;
+        }
+        Ok(())
     }
 
     /// Begins the next turn and returns its active player: the starting player's first
@@ -286,10 +303,13 @@ impl<L: Layout> State<L> {
             self.turn.active = self.turn.starting_player;
         } else {
             let regular = self.turn.after_extra.unwrap_or(self.turn.active);
-            if let Some((player, trigger)) = self.effects.take_extra_turn() {
+            if let Some(extra) = self.effects.take_extra_turn() {
                 self.turn.after_extra = Some(regular);
-                self.turn.active = player;
-                if let Some(of) = trigger {
+                self.turn.active = extra.player;
+                if let Some((source, rule)) = extra.rule {
+                    self.change_rule_this_turn(source, rule)?;
+                }
+                if let Some(of) = extra.trigger {
                     let turn = NonZeroU16::new(self.turn.number + 1);
                     // This trigger carries no objects, so it cannot split a token stack.
                     self.delay_trigger(

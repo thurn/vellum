@@ -506,6 +506,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         None => Some(vellum_card::CounterKind::PlusOne),
                     }))
                 }
+                // Combat damage alone.
+                Tally::DamageTaken => Some(Tally::CombatDamageTaken),
+                // Counters that anyone put on a permanent of the player's.
+                Tally::PutCounterOnCreature(kind) => {
+                    Some(Tally::CountersPutOnYourPermanents(Some(kind)))
+                }
                 // A land that left, and a spell cast for its mana cost, from anywhere or of
                 // any kind.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),

@@ -512,6 +512,13 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
+        KeywordEffect::ExtraTurn(extra) => {
+            if is_target_player(extra.player, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
         KeywordEffect::CreateAttached { token, to, .. } => {
             if is_target_obj(to, target) {
                 match attached_face_tone(token.front()) {

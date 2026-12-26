@@ -209,6 +209,24 @@ pub enum Tally {
     ///
     /// [CR 122.2]: https://yawgatog.com/resources/magic-rules/#R1222
     CountersRemoved(CounterKind),
+    /// The damage the player was dealt, combat damage or not, whatever it did to them: Boarded
+    /// Window's "if you were dealt 4 or more damage this turn". It sums all the damage of the
+    /// turn, each amount as it was after replacement and prevention effects ([CR 120.8]): "If a
+    /// source would deal 0 damage, it does not deal damage at all." Damage to a permanent the
+    /// player controls is not counted. [`Tally::DealtDamage`] keeps only whether there was any,
+    /// and [`Tally::CombatDamageTaken`] only the combat damage.
+    ///
+    /// [CR 120.8]: https://yawgatog.com/resources/magic-rules/#R1208
+    DamageTaken,
+    /// The counters of this kind that the player put on creatures: Sigardian Paladin's "as long
+    /// as you've put one or more +1/+1 counters on a creature this turn". Each counts for the
+    /// player who put it there, whoever controls the creature and whatever became of either
+    /// since. A creature that enters with counters is given them by the player the effect names
+    /// ([CR 122.6a]): "If the effect doesn’t specify a player, the object’s controller puts those
+    /// counters on it." Kept for [`Span::ThisTurn`] only, and of +1/+1 counters only.
+    ///
+    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
+    PutCounterOnCreature(CounterKind),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -355,7 +373,11 @@ impl Tally {
                 matches!(
                     self,
                     Tally::CountersPutOnYourPermanents(None | Some(CounterKind::PlusOne))
-                ) || !matches!(self, Tally::CountersPutOnYourPermanents(_))
+                        | Tally::PutCounterOnCreature(CounterKind::PlusOne)
+                ) || !matches!(
+                    self,
+                    Tally::CountersPutOnYourPermanents(_) | Tally::PutCounterOnCreature(_)
+                )
             }
             Span::LastTurn => {
                 !self.is_flag()
@@ -365,6 +387,7 @@ impl Tally {
                             | Tally::EnteredMatching(_)
                             | Tally::SpellsCastMatching(_)
                             | Tally::CountersPutOnYourPermanents(_)
+                            | Tally::PutCounterOnCreature(_)
                             | Tally::CountersRemoved(_)
                             | Tally::ZoneMoves(_)
                     )

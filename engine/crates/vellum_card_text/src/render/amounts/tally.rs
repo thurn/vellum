@@ -85,6 +85,11 @@ impl Ctx {
             Tally::CombatDamageTaken => {
                 format!("the amount of combat damage {who} was dealt {when}")
             }
+            Tally::DamageTaken => format!("the amount of damage {who} was dealt {when}"),
+            Tally::PutCounterOnCreature(kind) => format!(
+                "the number of {} counters {who} put on creatures {when}",
+                kind.name()
+            ),
             Tally::CountersPutOnYourPermanents(kind) => format!(
                 "the number of {} put on permanents under {} control {when}",
                 counters_of(kind),

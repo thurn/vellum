@@ -47,7 +47,7 @@ impl<L: Layout> Payload<L> {
             Payload::Copy(_) => Kinds::COPY,
             Payload::Text(_) => Kinds::TEXT,
             Payload::Control(..) => Kinds::CONTROL,
-            Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
+            Payload::ExtraTurn(..) => Kinds::EXTRA_TURN,
             Payload::Mana(_) => Kinds::MANA,
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,

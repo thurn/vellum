@@ -173,6 +173,32 @@ impl Scope<'_> {
             _ => Ok(()),
         }
     }
+
+    /// "At the beginning of that turn's end step": what an extra turn names is one of the face's
+    /// own abilities, which waits for a step of exactly that turn.
+    pub(super) const fn in_extra_turn(self, ability: crate::AbilityIx) -> Checked {
+        let abilities = self.face.abilities;
+        if ability.index() < abilities.len()
+            && matches!(abilities[ability.index()].trigger(), Some(t) if t.delayed && t.exact_turn && matches!(t.event, crate::TriggerEvent::Step(_)))
+        {
+            Ok(())
+        } else {
+            Err(Malformed::Delayed)
+        }
+    }
+
+    /// An extra turn during which a rule is changed ([`crate::KeywordEffect::ExtraTurn`]).
+    pub(super) const fn turn_with_rule(self, extra: &crate::effect::ExtraTurn) -> Checked {
+        if !extra.is_sayable() {
+            return Err(Malformed::Rules);
+        }
+        if let Some(ability) = extra.delayed
+            && let Err(malformed) = self.in_extra_turn(ability)
+        {
+            return Err(malformed);
+        }
+        self.rule(extra.rule)
+    }
 }
 
 /// Whether one of `modifications` gives a player control, or multiplies each permanent's own power,

@@ -88,6 +88,7 @@ impl Ctx {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,

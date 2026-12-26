@@ -20,16 +20,36 @@ use crate::state::State;
 
 type TurnTrigger<L> = crate::stack::AbilityRef<L, crate::stack::TriggeredAbility>;
 
+/// An extra turn that waits to begin.
+#[derive(Clone, Copy)]
+pub(crate) struct ExtraTurn<L: Layout> {
+    /// Who takes it.
+    pub(crate) player: Seat,
+    /// The ability that will trigger in it.
+    pub(crate) trigger: Option<TurnTrigger<L>>,
+    /// The rule that is changed for every player during it, with the card that says so.
+    pub(crate) rule: Option<(L::Card, crate::rule_changes::RuleId)>,
+}
+
 impl<L: Layout> Effects<L> {
-    /// The next extra turn from newest to oldest, with any ability that will trigger in it.
-    pub(crate) fn next_extra_turn(&self) -> Option<(usize, Seat, Option<TurnTrigger<L>>)> {
+    /// The next extra turn from newest to oldest, with any ability that will trigger in it and
+    /// any rule changed during it.
+    pub(crate) fn next_extra_turn(&self) -> Option<(usize, ExtraTurn<L>)> {
         self.of(Kinds::EXTRA_TURN)
             .iter()
             .enumerate()
             .rev()
             .find_map(|(index, entry)| match (entry.affected, entry.payload) {
-                (Affects::Player(player), Payload::ExtraTurn(trigger)) => {
-                    Some((index, player, trigger))
+                (Affects::Player(player), Payload::ExtraTurn(trigger, rule)) => {
+                    let rule = rule.map(|rule| (entry.source, rule));
+                    Some((
+                        index,
+                        ExtraTurn {
+                            player,
+                            trigger,
+                            rule,
+                        },
+                    ))
                 }
                 _ => None,
             })
@@ -40,7 +60,7 @@ impl<L: Layout> Effects<L> {
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     #[inline]
-    pub(crate) fn take_extra_turn(&mut self) -> Option<(Seat, Option<TurnTrigger<L>>)> {
+    pub(crate) fn take_extra_turn(&mut self) -> Option<ExtraTurn<L>> {
         if self.kinds.0 & Kinds::EXTRA_TURN == 0 {
             return None;
         }
@@ -49,15 +69,15 @@ impl<L: Layout> Effects<L> {
 
     #[cold]
     #[inline(never)]
-    fn cold_take_extra_turn(&mut self) -> Option<(Seat, Option<TurnTrigger<L>>)> {
-        let (index, player, trigger) = self.next_extra_turn()?;
+    fn cold_take_extra_turn(&mut self) -> Option<ExtraTurn<L>> {
+        let (index, extra) = self.next_extra_turn()?;
         let at = Cell::new(0);
         self.end(|_| {
             let i = at.get();
             at.set(i + 1);
             i != index
         });
-        Some((player, trigger))
+        Some(extra)
     }
 }
 
@@ -72,7 +92,7 @@ mod tests {
     fn extra_turn(s: &mut State<Small>, player: Seat) {
         s.start_effect(
             CardIx::FIRST,
-            Continuous::ExtraTurn(player, None),
+            Continuous::ExtraTurn(player, None, None),
             Duration::Indefinite,
         )
         .unwrap();

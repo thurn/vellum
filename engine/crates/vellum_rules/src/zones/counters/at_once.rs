@@ -58,14 +58,11 @@ fn match_kept<L: Layout>(game: &mut Game<'_, L>) -> Result<(), Full> {
     };
     refresh(game)?;
     trigger::match_batched_counters(game.state, game.table, &put.on_permanents)?;
-    for &(object, kind, count, _) in put.on_permanents.iter().flatten() {
-        note_put(game.state, game.table, object, kind, count)?;
-    }
     for &(player, by, count) in &put.on_players {
         let e = MatchedEvent::CountersPutOnPlayer { player, count, by };
         trigger::match_built(game.state, game.table, &e)?;
     }
-    Ok(())
+    note_put(game.state, game.table, &put.on_permanents)
 }
 
 /// Matches `count` counters that `by` just put on `player` against the abilities that listen for

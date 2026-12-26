@@ -54,6 +54,27 @@ pub(crate) fn extra_turn_instruction<L: Layout>(
     players: Players,
     ability: Option<crate::card::AbilityIx>,
 ) -> Result<Outcome<L>, Full> {
+    add_extra_turns(run, players, ability, None)
+}
+
+/// [`KeywordEffect::ExtraTurn`](vellum_card::KeywordEffect::ExtraTurn): an extra turn with a rule
+/// changed during it. The turn keeps the number of the rule change, which begins as that turn
+/// does ([`State::begin_turn`](crate::state::State::begin_turn)).
+pub(crate) fn extra_turn_with_rule<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    extra: vellum_card::effect::ExtraTurn,
+) -> Result<Outcome<L>, Full> {
+    let rule = run.game().table.rule_id(extra.rule);
+    debug_assert!(rule.is_some(), "the game numbers a rule change it names");
+    add_extra_turns(run, extra.player, extra.delayed, rule)
+}
+
+fn add_extra_turns<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    ability: Option<crate::card::AbilityIx>,
+    rule: Option<vellum_kernel::rule_changes::RuleId>,
+) -> Result<Outcome<L>, Full> {
     let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
     let trigger =
@@ -64,7 +85,7 @@ pub(crate) fn extra_turn_instruction<L: Layout>(
         start(
             game,
             resolution,
-            Continuous::ExtraTurn(player, trigger),
+            Continuous::ExtraTurn(player, trigger, rule),
             Duration::Indefinite,
         )?;
         count += 1;

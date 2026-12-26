@@ -147,6 +147,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
+        // The creature that trained.
+        | ClassifiedTrigger::Trains
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
         // The attachment: "this Equipment", or one the filter accepts.
@@ -348,6 +350,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                     | EventKind::BecomesPlotted
                     | EventKind::FinalSagaChapter
             ) =>
+        {
+            Ok(())
+        }
+        // "When you discard this card": the card's own ability, found where the discard put it.
+        (About::Filtered, Subject::This)
+            if matches!(classified, ClassifiedTrigger::Discard)
+                && ZoneSet::GRAVEYARD.union(ZoneSet::EXILE).includes(zones) =>
         {
             Ok(())
         }

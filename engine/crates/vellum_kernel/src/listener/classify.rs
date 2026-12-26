@@ -208,6 +208,9 @@ pub enum ClassifiedTrigger {
     /// A permanent is dealt at least this much damage at one time
     /// ([`TriggerEvent::IsDealtDamageAtLeast`]).
     DealtDamageAtLeast(u8),
+    /// A creature trains ([`TriggerEvent::Trains`]). It is indexed under counters put, because a
+    /// training ability that puts one makes it trigger, but the counters alone do not.
+    Trains,
     /// A creature exploits a creature ([`TriggerEvent::Exploits`]). It is indexed under
     /// sacrifices, so that only a game with a listener for them finds its listeners, but no
     /// game event matches it: an exploit ability that sacrificed a creature makes it trigger.
@@ -405,6 +408,7 @@ impl ClassifiedTrigger {
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits => Self::Exploits,
+            TriggerEvent::Trains => Self::Trains,
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::Taps => Self::Taps,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
@@ -510,7 +514,9 @@ impl ClassifiedTrigger {
             Self::LifeLost => EventKind::LifeLost,
             Self::LifeLostExactly(_) => EventKind::LifeLostExactly,
             Self::PlayerLost => EventKind::PlayerLost,
-            Self::CountersPut(_) | Self::CountersPutAnywhere => EventKind::CountersPut,
+            Self::CountersPut(_) | Self::CountersPutAnywhere | Self::Trains => {
+                EventKind::CountersPut
+            }
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,

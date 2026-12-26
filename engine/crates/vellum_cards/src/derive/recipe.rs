@@ -426,6 +426,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive
         | TriggerEvent::Exploits
+        | TriggerEvent::Trains
         | TriggerEvent::Sacrifices
         | TriggerEvent::Takes(_)
         | TriggerEvent::Miracle

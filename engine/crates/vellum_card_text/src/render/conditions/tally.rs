@@ -288,6 +288,17 @@ impl Ctx {
                 "{who} {} dealt {life} combat damage {when}",
                 if you { "were" } else { "was" }
             ),
+            Tally::DamageTaken => format!(
+                "{who} {} dealt {life} damage {when}",
+                if you { "were" } else { "was" }
+            ),
+            Tally::PutCounterOnCreature(kind) => {
+                let put = has_done(you, span, "put", "put");
+                format!(
+                    "{who}{put} {many} {} counters on creatures {when}",
+                    kind.name()
+                )
+            }
             Tally::CountersPutOnYourPermanents(kind) => format!(
                 "{many} {} were put on permanents under {} control {when}",
                 counters_of(kind),
@@ -503,6 +514,17 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             whose(who, you)
         ),
         Tally::DealtDamage => format!("{who} was dealt damage {when}"),
+        Tally::DamageTaken => format!(
+            "{who} {} dealt damage {when}",
+            if you { "were" } else { "was" }
+        ),
+        Tally::PutCounterOnCreature(kind) => {
+            let put = has_done(you, span, "put", "put");
+            format!(
+                "{who}{put} one or more {} counters on a creature {when}",
+                kind.name()
+            )
+        }
         Tally::CountersPutOnYourPermanents(kind) => {
             let counter = kind.map_or_else(
                 || "counter".to_owned(),
@@ -582,6 +604,8 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::DealtDamage
         | Tally::CombatDamageTaken
         | Tally::CountersPutOnYourPermanents(_)
+        | Tally::DamageTaken
+        | Tally::PutCounterOnCreature(_)
         | Tally::NoncombatDamage(_)
         | Tally::CardsLeftGraveyard
         | Tally::LandsEntered

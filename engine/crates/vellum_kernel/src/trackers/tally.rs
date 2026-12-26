@@ -50,6 +50,9 @@ impl Count {
             Tally::CountersPutOnYourPermanents(None) => Some(Count::CountersPut),
             // The definition check refuses a kind but +1/+1.
             Tally::CountersPutOnYourPermanents(Some(_)) => Some(Count::PlusOneCountersPut),
+            Tally::DamageTaken => Some(Count::DamageTaken),
+            // The definition check refuses a kind but +1/+1.
+            Tally::PutCounterOnCreature(_) => Some(Count::PlusOnePutOnCreatures),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -123,6 +126,8 @@ impl TurnFlag {
             | Tally::CreaturesAttacked
             | Tally::EnergyPaidOrLost
             | Tally::CountersPutOnYourPermanents(_)
+            | Tally::DamageTaken
+            | Tally::PutCounterOnCreature(_)
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_) => None,

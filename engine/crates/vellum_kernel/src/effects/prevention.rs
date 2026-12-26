@@ -196,7 +196,9 @@ impl<L: Layout> Relayout for Payload<L> {
                     incarnation: other.incarnation,
                 },
             ),
-            Payload::ExtraTurn(trigger) => Payload::ExtraTurn(trigger.map(|of| of.relayout())),
+            Payload::ExtraTurn(trigger, rule) => {
+                Payload::ExtraTurn(trigger.map(|of| of.relayout()), rule)
+            }
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Damage(effect) => Payload::Damage(effect),
             Payload::Replacing(effect) => Payload::Replacing(effect),
@@ -365,7 +367,7 @@ impl<L: Layout> State<L> {
                 | Payload::Copy(_)
                 | Payload::Text(_)
                 | Payload::Control(..)
-                | Payload::ExtraTurn(_)
+                | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)

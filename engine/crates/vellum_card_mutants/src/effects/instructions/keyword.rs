@@ -55,6 +55,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
+        KeywordEffect::ExtraTurn(extra) => super::turn::extra_turn_with_rule(extra, add),
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),

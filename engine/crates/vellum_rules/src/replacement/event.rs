@@ -753,6 +753,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if !arrived.is_empty() && crate::zones::counters::listened(t) {
         moved_triggers::entered_with_counters(s, t, moves.as_slice())?;
+        // A static ability may read how many counters were put, and the triggers below read what
+        // the permanents that entered are.
+        if s.is_derived_stale() {
+            crate::continuous::layers::refresh_stale(s, t, sink)?;
+        }
     }
     if matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard) {
         if t.can(Capability::CastResolutionTriggers) {

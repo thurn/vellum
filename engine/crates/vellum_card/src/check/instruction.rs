@@ -80,6 +80,7 @@ impl Scope<'_> {
             Effect::Keyword(crate::KeywordEffect::Endure { token, .. }) => {
                 super::created::sized_token(token)
             }
+            Effect::Keyword(crate::KeywordEffect::ExtraTurn(extra)) => self.turn_with_rule(extra),
             Effect::Keyword(keyword) => keyword.check(),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
@@ -472,16 +473,7 @@ impl Scope<'_> {
             Effect::AddManaInAnyCombination { colors, .. } if !colors.is_multicolored() => {
                 Err(Malformed::ManaCombination)
             }
-            Effect::ExtraTurn(_, Some(ability)) => {
-                let abilities = self.face.abilities;
-                if ability.index() < abilities.len()
-                    && matches!(abilities[ability.index()].trigger(), Some(t) if t.delayed && t.exact_turn && matches!(t.event, crate::TriggerEvent::Step(_)))
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::Delayed)
-                }
-            }
+            Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),

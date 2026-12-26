@@ -12,7 +12,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue};
 use crate::replacement::event::{CounterAction, Event, EventKind};
 use crate::stack::trigger::{self, Placement};
 use crate::state::{CounterKind, State};
@@ -80,10 +80,12 @@ impl<L: Layout> Together<L> {
     /// for the turn: the placements of one instruction are one time ([`super::note_put`]).
     pub(crate) fn finish(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
         trigger::match_batched_counters(s, t, self.placed.as_slice())?;
-        for &(object, kind, amount, _) in self.placed.iter().flatten() {
-            super::note_put(s, t, object, kind, amount)?;
-        }
-        Ok(())
+        super::note_put(s, t, self.placed.as_slice())
+    }
+
+    /// Whether any counter was put so far, after the replacement effects of counters.
+    fn any_put(&self) -> bool {
+        (self.placed.iter().flatten()).any(|&(_, _, amount, _)| !amount.is_zero())
     }
 }
 
@@ -147,8 +149,18 @@ pub(super) fn add_instruction<L: Layout>(
     let outcome = super::change(run, objects, kind, count, |game, object, kind, n| {
         together.add(game, object, kind, n, action)
     })?;
+    // A training ability puts its counter on its own creature alone (see CR 702.149a).
+    let table = run.game().table;
+    let entry = &run.resolution().entry;
+    let trains = together.any_put()
+        && (entry.ability_in(table)).is_some_and(vellum_card::Ability::is_training);
+    let trained = entry.object().filter(|_| trains);
     let game = run.game();
     together.finish(game.state, game.table)?;
+    if let Some(creature) = trained {
+        refresh(game)?;
+        trigger::trained(game.state, game.table, creature)?;
+    }
     Ok(outcome)
 }
 

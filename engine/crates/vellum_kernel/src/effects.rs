@@ -142,8 +142,13 @@ pub enum Continuous<L: Layout = Small> {
         controller: Seat,
         span: ControlSpan,
     },
-    /// The player takes an extra turn after the current one ([`extra_turn`]).
-    ExtraTurn(Seat, Option<AbilityRef<L, TriggeredAbility>>),
+    /// The player takes an extra turn after the current one ([`extra_turn`]), with an ability
+    /// that triggers in it and a rule change every player is under during it, if it has them.
+    ExtraTurn(
+        Seat,
+        Option<AbilityRef<L, TriggeredAbility>>,
+        Option<RuleId>,
+    ),
     /// A mana-changing effect applied to every player whenever a matching permanent is tapped
     /// for mana (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),
@@ -291,7 +296,7 @@ pub enum Payload<L: Layout = Small> {
     /// This player controls the affected player as [`Controlling`] says ([`control`]).
     Control(Seat, Controlling),
     /// The affected player takes an extra turn after the current one ([`extra_turn`]).
-    ExtraTurn(Option<AbilityRef<L, TriggeredAbility>>),
+    ExtraTurn(Option<AbilityRef<L, TriggeredAbility>>, Option<RuleId>),
     /// Adds to or modifies mana when a matching permanent is tapped for mana
     /// (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),

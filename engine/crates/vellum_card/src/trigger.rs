@@ -534,6 +534,13 @@ pub enum TriggerEvent {
     /// event matches it: [`crate::KeywordEffect::Exploit`] makes it trigger. Sidisi, Undead
     /// Vizier's and Colonel Autumn's "Whenever a creature you control exploits a creature".
     Exploits,
+    /// "Whenever [subject] trains" ([CR 702.149c]): "“When this creature trains” means “When a
+    /// resolving training ability puts one or more +1/+1 counters on this creature.”" The object
+    /// is the creature. No game event matches it: the training ability
+    /// ([`crate::Ability::TRAINING`]) makes it trigger. Savior of Ollenbock.
+    ///
+    /// [CR 702.149c]: https://yawgatog.com/resources/magic-rules/#R702149c
+    Trains,
     /// "Whenever [subject] attacks" in a declaration of attackers with as many creatures as
     /// the [`Declared`] says, counting the subject's: "attacks alone" ([CR 506.5]): "A creature
     /// attacks alone if it's the only creature declared as an attacker during the declare

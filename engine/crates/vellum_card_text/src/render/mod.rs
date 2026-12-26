@@ -60,6 +60,7 @@ pub use costs::{
 mod designations;
 mod devotion;
 mod dice;
+mod discard_triggers;
 mod discover;
 mod doors;
 mod each_color;
