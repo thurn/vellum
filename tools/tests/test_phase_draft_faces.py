@@ -8,6 +8,7 @@ from vellum_tools import card_store, draft, draft_faces
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-faces.json"
 PHASE: dict[str, card_store.Json] = json.loads(FIXTURE.read_text(encoding="utf-8"))
+COSTS: Path = FIXTURE.with_name("phase-bridge-b7-keywords-costs.json")
 
 
 def record(layout: str, *faces: tuple[str, str]) -> card_store.Json:
@@ -111,3 +112,44 @@ def test_a_split_card_without_fuse_has_no_fused_face() -> None:
     proposal = draft_faces.compose(plain, PHASE, tuple)
     assert proposal.complete
     assert "Face::fused" not in proposal.expression
+
+
+def test_both_faces_of_a_card_with_disturb_list_it() -> None:
+    disturb = "Disturb {1}{W}"
+    veteran = json.loads(COSTS.read_text(encoding="utf-8"))["lunarch veteran"]
+    front = {**veteran, "oracle_text": disturb, "triggers": []}
+    phantom = {
+        **front,
+        "name": "Luminous Phantom",
+        "oracle_text": "Flying",
+        "keywords": ["Flying"],
+    }
+    phase: dict[str, card_store.Json] = {
+        "lunarch veteran": front,
+        "luminous phantom": phantom,
+    }
+    card: card_store.Json = {
+        "name": "Lunarch Veteran // Luminous Phantom",
+        "layout": "transform",
+        "faces": [
+            {
+                "name": face["name"],
+                "type_line": "Creature \u2014 Cleric",
+                "oracle_text": face["oracle_text"],
+            }
+            for face in (front, phantom)
+        ],
+    }
+    proposal = draft_faces.compose(card, phase, tuple)
+    assert proposal.unresolved == ()
+    casting = '.casting(&[CastingOption::Disturb(mana("{1}{W}"))]),\n'
+    assert proposal.expression == (
+        "card_with_shape(\n"
+        "    Card::LunarchVeteran,\n"
+        "    PrintedShape::LunarchVeteran,\n"
+        "    &[\n"
+        f"        Printed::LunarchVeteran{casting}"
+        f"        Printed::LuminousPhantom.keywords(Keywords::FLYING){casting}"
+        "    ],\n"
+        ")"
+    )

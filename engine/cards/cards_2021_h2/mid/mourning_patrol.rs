@@ -11,7 +11,7 @@
 //! Flying, vigilance
 //! If Morning Apparition would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 22855f32234f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,6 +28,7 @@ pub static CARD: CardDef = card_with_shape(
                 &Filter::Named("Morning Apparition"),
                 Zone::Graveyard,
                 Zone::Exile,
-            ))]),
+            ))])
+            .casting(&[CastingOption::Disturb(mana("{3}{W}"))]),
     ],
 );

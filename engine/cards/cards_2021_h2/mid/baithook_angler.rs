@@ -10,7 +10,7 @@
 //! Flying
 //! If Hook-Haunt Drifter would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 2e98193bbc54, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,6 +25,32 @@ pub static CARD: CardDef = card_with_shape(
                 &Filter::Named("Hook-Haunt Drifter"),
                 Zone::Graveyard,
                 Zone::Exile,
-            ))]),
+            ))])
+            .casting(&[CastingOption::Disturb(mana("{1}{U}"))]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ANGLER: &str = Card::BaithookAngler;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Disturb casts Hook-Haunt Drifter from the graveyard")
+                .battlefield(P0, &[Card::Island, Card::Island])
+                .graveyard(P0, &[ANGLER])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: ANGLER,
+                        face: FaceIx::BACK,
+                        costs: Castings::only(0),
+                    },
+                    Resolve,
+                    ME.pt(Card::HookHauntDrifter, 1, 2),
+                    ME.controls(ANGLER, 0),
+                ]),
+        ];
+}

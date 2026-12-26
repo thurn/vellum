@@ -234,6 +234,11 @@ impl Hybrid {
         }
     }
 
+    /// Whether both count the same symbols. `==` is not for a `const fn`.
+    pub(super) const fn is_same_as(self, other: Hybrid) -> bool {
+        self.raw() == other.raw()
+    }
+
     /// The whole word, with the bits that say what it counts.
     const fn raw(self) -> u32 {
         u32::from_le_bytes(self.0)

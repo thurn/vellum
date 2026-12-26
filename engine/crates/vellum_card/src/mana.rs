@@ -105,6 +105,18 @@ impl ManaCost {
         hybrid: Hybrid::NONE,
     };
 
+    /// Whether both costs are of the same symbols. `==` is not for a `const fn`.
+    pub const fn is_same_as(&self, other: &ManaCost) -> bool {
+        let mut index = 0;
+        while index < self.symbols.len() {
+            if self.symbols[index] != other.symbols[index] {
+                return false;
+            }
+            index += 1;
+        }
+        self.generic == other.generic && self.x == other.x && self.hybrid.is_same_as(other.hybrid)
+    }
+
     /// Both costs together, X included: what
     /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)) totals as "the mana
     /// cost or alternative cost ..., plus all additional costs and cost increases".

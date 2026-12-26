@@ -12,7 +12,7 @@
 //! Enchanted creature has "Whenever this creature deals combat damage to a player, draw a card."
 //! If Catlike Curiosity would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread c47e07d194bf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -40,6 +40,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{2}{U}"))])
             .grants(&[
                 Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
                     .effect(&draw(you(), 1)),

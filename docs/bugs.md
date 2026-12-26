@@ -100,6 +100,14 @@ was not found and fixed in the same session. Newest first.
   `the_reduction_of_a_given_foretell_cost_reaches_the_mana_for_x` in the same
   file of tests. No type stops the class.
 
+- Twenty-one cards with disturb, such as Baithook Angler and Drogskol Infantry,
+  could not be cast from the graveyard. The engine casts the back face for the
+  disturb cost that this face lists, and these card files listed the cost only on
+  the front face, which prints it. The back faces now list it, and the translator
+  that drafts cards from Phase's data writes it on both. Guard: the definition
+  check refuses a card whose faces disagree about disturb
+  (`Malformed::Disturb`), so such a card file no longer compiles.
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps

@@ -10,7 +10,7 @@
 //! Flying, vigilance
 //! If Generous Soul would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 453f79a03bec, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,6 +25,7 @@ pub static CARD: CardDef = card_with_shape(
                 &Filter::Named("Generous Soul"),
                 Zone::Graveyard,
                 Zone::Exile,
-            ))]),
+            ))])
+            .casting(&[CastingOption::Disturb(mana("{4}{W}{W}"))]),
     ],
 );

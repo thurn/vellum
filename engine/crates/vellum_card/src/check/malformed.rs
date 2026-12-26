@@ -466,6 +466,9 @@ pub enum Malformed {
     /// A face with the subtype Siege does not list [`Ability::siege`] exactly once, or a face
     /// without it lists it (see CR 310.12b).
     Siege,
+    /// A card lists [`crate::CastingOption::Disturb`] on one face alone or with two different
+    /// costs, or lists it and has no transforming back face (see CR 702.146a).
+    Disturb,
     /// A face with [`crate::CastingOption::Megamorph`] that is no creature card, or one with
     /// [`crate::CastingOption::Disguise`] or [`crate::CastingOption::DisguiseReduced`] that is an
     /// instant or sorcery card, which can't be turned face up. Any permanent card may have

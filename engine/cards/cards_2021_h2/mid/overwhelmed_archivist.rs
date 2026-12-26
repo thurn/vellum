@@ -12,7 +12,7 @@
 //! Whenever this creature attacks, draw a card, then discard a card.
 //! If Archive Haunt would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 8a111d8b0131, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -32,6 +32,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Graveyard,
                     Zone::Exile,
                 )),
-            ]),
+            ])
+            .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
     ],
 );

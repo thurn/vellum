@@ -12,7 +12,7 @@
 //! Enchanted creature has double strike.
 //! If Twinblade Invocation would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 80c43d3862d7, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -37,6 +37,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{2}{W}"))])
             .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])]),
     ],
 );

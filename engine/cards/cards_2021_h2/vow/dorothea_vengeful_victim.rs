@@ -14,7 +14,7 @@
 //! with flying that's tapped and attacking. Sacrifice that token at end of combat."
 //! If Dorothea's Retribution would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -58,6 +58,7 @@ pub static CARD: CardDef = card_with_shape(
                 )
                 .effect(&sacrifice(Objects::Carried)),
             ])
+            .casting(&[CastingOption::Disturb(mana("{1}{W}{U}"))])
             .grants(&[Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
                 create_attacking_tokens(you(), &SPIRIT, 1, each_opponent()),
                 delay_with(3, those()),

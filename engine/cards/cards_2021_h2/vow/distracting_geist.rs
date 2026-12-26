@@ -13,7 +13,7 @@
 //! controls."
 //! If Clever Distraction would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread f4f2d7b98776, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -43,6 +43,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{4}{W}"))])
             .grants(&[Ability::triggered(&Trigger::ATTACKS)
                 .target(
                     &TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE))

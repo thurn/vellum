@@ -14,7 +14,7 @@
 //! your library.
 //! If Ghostly Castigator would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -41,6 +41,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{3}{U}{U}"))])
             .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])]),
     ],
 );

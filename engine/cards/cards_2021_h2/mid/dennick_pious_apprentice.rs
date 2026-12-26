@@ -15,7 +15,7 @@
 //! Sacrifice this token: Draw a card.")
 //! If Dennick would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::investigate;
@@ -54,7 +54,8 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Graveyard,
                     Zone::Exile,
                 )),
-            ]),
+            ])
+            .casting(&[CastingOption::Disturb(mana("{2}{W}{U}"))]),
     ],
 )
 .creating(&[&crate::tokens::CLUE]);

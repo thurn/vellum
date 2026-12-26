@@ -12,7 +12,7 @@
 //! Enchanted creature can't be blocked as long as it's attacking alone.
 //! If Gutter Shortcut would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -37,15 +37,17 @@ pub static CARD: CardDef = card_with_shape(
                 Ability::rule_change(&SKULKER_ALONE).only_if(&Condition::AttackingAlone(this()))
             ])
             .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
-        Printed::GutterShortcut.abilities(&[
-            Ability::spell().target(&TargetSpec::creature()),
-            Ability::rule_change(&ENCHANTED_ALONE)
-                .only_if(&Condition::AttackingAlone(Objects::AttachedTo)),
-            Ability::replacing(&Replacement::put_into(
-                &Filter::Named("Gutter Shortcut"),
-                Zone::Graveyard,
-                Zone::Exile,
-            )),
-        ]),
+        Printed::GutterShortcut
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::rule_change(&ENCHANTED_ALONE)
+                    .only_if(&Condition::AttackingAlone(Objects::AttachedTo)),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Gutter Shortcut"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
+            ])
+            .casting(&[CastingOption::Disturb(mana("{3}{U}"))]),
     ],
 );

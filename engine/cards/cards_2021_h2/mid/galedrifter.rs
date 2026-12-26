@@ -11,7 +11,7 @@
 //! Flying
 //! If Waildrifter would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 57dd096d7fe4, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,6 +28,7 @@ pub static CARD: CardDef = card_with_shape(
                 &Filter::Named("Waildrifter"),
                 Zone::Graveyard,
                 Zone::Exile,
-            ))]),
+            ))])
+            .casting(&[CastingOption::Disturb(mana("{4}{U}"))]),
     ],
 );

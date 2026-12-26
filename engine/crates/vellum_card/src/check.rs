@@ -39,6 +39,7 @@ mod craft;
 mod created;
 mod dice;
 mod distinct;
+mod disturb;
 mod doors;
 mod durations;
 mod elsewhere;
@@ -108,7 +109,10 @@ impl CardDef {
                 _ => Malformed::ExpectedFusedFace,
             });
         }
-        if let Err(malformed) = both(doors::card(self), one_of::card(self)) {
+        if let Err(malformed) = both(
+            doors::card(self),
+            both(one_of::card(self), disturb::card(self)),
+        ) {
             return Err(malformed);
         }
         let mut i = 0;

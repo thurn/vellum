@@ -15,7 +15,7 @@
 //! opponent controls, counter it unless that player pays {1}.)
 //! If Chapel Shieldgeist would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread c03b4527a9a8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -44,6 +44,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{3}{W}"))])
             .grants(&[Ability::ward(Cost::mana(mana("{1}")))]),
     ],
 );

@@ -12,7 +12,7 @@
 //! Enchanted creature gets +1/+1 and has flying.
 //! If Lanterns' Lift would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread 004255ff3da9, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,21 +23,23 @@ pub static CARD: CardDef = card_with_shape(
         Printed::LanternBearer
             .keywords(Keywords::FLYING)
             .casting(&[CastingOption::Disturb(mana("{2}{U}"))]),
-        Printed::LanternsLift.abilities(&[
-            Ability::spell().target(&TargetSpec::creature()),
-            Ability::static_ability(&LayerSpec {
-                affected: Objects::AttachedTo,
-                condition: None,
-                modifications: &[
-                    Modification::ModifyPt(1, 1),
-                    Modification::AddKeywords(Keywords::FLYING),
-                ],
-            }),
-            Ability::replacing(&Replacement::put_into(
-                &Filter::Named("Lanterns' Lift"),
-                Zone::Graveyard,
-                Zone::Exile,
-            )),
-        ]),
+        Printed::LanternsLift
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: None,
+                    modifications: &[
+                        Modification::ModifyPt(1, 1),
+                        Modification::AddKeywords(Keywords::FLYING),
+                    ],
+                }),
+                Ability::replacing(&Replacement::put_into(
+                    &Filter::Named("Lanterns' Lift"),
+                    Zone::Graveyard,
+                    Zone::Exile,
+                )),
+            ])
+            .casting(&[CastingOption::Disturb(mana("{2}{U}"))]),
     ],
 );

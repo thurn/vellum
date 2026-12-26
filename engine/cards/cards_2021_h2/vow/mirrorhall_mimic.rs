@@ -14,7 +14,7 @@
 //! a Spirit in addition to its other types.
 //! If Ghastly Mimicry would be put into a graveyard from anywhere, exile it instead.
 // End of the generated card header.
-// Provisional (unread a1295e4fe64c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -41,6 +41,7 @@ pub static CARD: CardDef = card_with_shape(
                     Zone::Exile,
                 )),
             ])
+            .casting(&[CastingOption::Disturb(mana("{3}{U}{U}"))])
             .excepts(&[CopyException(&[CopyChange::AddSubtype(Subtype::Spirit)])]),
     ],
 );
