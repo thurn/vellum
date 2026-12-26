@@ -132,6 +132,8 @@ pub enum Outcome {
     },
     /// Nothing was changed, for the reason given.
     Skipped(String),
+    /// Nothing was changed, because the pack holds nothing for the build about to run.
+    NotUseful(String),
     /// Nothing was changed, because the disk has no room for the pack.
     NoRoom(NoRoom),
     /// Nothing was changed, because this command, which the caller did not start, is using the
@@ -377,6 +379,7 @@ fn download(
     found: &Found,
     staging: &Path,
     targets: &[String],
+    wanted: Option<&str>,
     new: &Path,
 ) -> Result<Result<Downloaded, Outcome>, String> {
     if let Err(short) = fit::parts_fit(&found.parts, (pack.free)(staging)) {
@@ -392,15 +395,41 @@ fn download(
         Ok(plan) => plan,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
     };
+    if let Some(wanted) = wanted
+        && let Some(missing) = absent(&manifest, targets, &plan.left_out, wanted)
+    {
+        // Dropping the stream ends the rest of the download.
+        return Ok(Err(Outcome::NotUseful(format!(
+            "the pack of {} holds nothing for {wanted}: it has no {missing} that fits",
+            found.commit
+        ))));
+    }
     fs::create_dir_all(new).map_err(|e| format!("{}: {e}", new.display()))?;
     let bytes = stream.extract_rest(new, &plan.left_out)?;
     Ok(Ok((manifest, plan.shortfall, bytes)))
 }
 
-/// [`unpack`] once a pack is found, using `staging` beside the checkout.
+/// The directory of `targets` holding `wanted`, when the unpack would not bring it: the pack
+/// lacks it or it is left out. A pack that records no sizes is taken to hold everything.
+fn absent(
+    manifest: &Manifest,
+    targets: &[String],
+    left_out: &[String],
+    wanted: &str,
+) -> Option<String> {
+    let dir = targets
+        .iter()
+        .find(|dir| Path::new(wanted).starts_with(dir))?;
+    let held = manifest.sizes.is_empty() || manifest.sizes.iter().any(|(name, _)| name == dir);
+    (!held || left_out.contains(dir)).then(|| dir.clone())
+}
+
+/// [`unpack`] once a pack is found, using `staging` beside the checkout. A pack that would not
+/// bring `wanted`, the directory the next build compiles into, is left after its manifest.
 fn unpack_in(
     pack: &Pack,
     found: &Found,
+    wanted: Option<&str>,
     staging: &Path,
     before_replace: impl FnOnce() -> Result<(), String>,
 ) -> Result<Outcome, String> {
@@ -408,7 +437,9 @@ fn unpack_in(
     let targets = outermost(pack.dirs);
     let new = staging.join("new");
     // Nothing outside `staging` is touched until the whole pack has arrived.
-    let downloaded = twice(staging, || download(pack, found, staging, &targets, &new))?;
+    let downloaded = twice(staging, || {
+        download(pack, found, staging, &targets, wanted, &new)
+    })?;
     let (manifest, shortfall, bytes) = match downloaded {
         Ok(downloaded) => downloaded,
         Err(outcome) => return Ok(outcome),
@@ -738,6 +769,7 @@ mod lookup;
 
 #[path = "seed_repack.rs"]
 mod repack;
+pub use repack::NextBuild;
 #[cfg(test)]
 pub(crate) use repack::tests::{behind_its_mirror, running};
 

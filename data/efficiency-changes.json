@@ -4095,5 +4095,10 @@
     "label": "A check that runs the client's `client`, `gate`, `record` or `vellum` runs a copy made when `client-headless` or `client` was built, so it no longer holds up the builds of `client-tests` and other products in `client/target/debug`. From 11:30 AM to 7:08 PM Pacific on December 25, 2026, runs of `client-interface`, `client-completion` and the other client families were running for 163 of the 165 minutes that the measured cloud landings waited for outputs in use. Judge it 24 hours after it lands by the minutes of `land:outputs-in-use` in `ignite_records` (416 in the 24 hours before), and by the free disk space of cygnus, jarvis and multivac. It does not shorten `land:build-outputs`, which is one of a landing's own builds waiting while another compiles.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud tree no longer swaps in a newer build pack that would save no compiling: one no newer than the tree's last successful build, one whose changed files have changed again since, or one without the directory the next build compiles into. A landing's record says for each pack whether the start or a refresh took it and which folders it left out. Baseline: cloud landings spent 3.08 hours waiting for build packs over the day to 10:11 PM Pacific on December 25, 2026. Judge it 24 hours after it lands by the hours of cloud landings' waits for build packs, which should fall, with no rise in the seconds cloud landings spend building.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

@@ -130,6 +130,7 @@ pub(crate) fn report(
     result: &std::result::Result<trees::PackOutcome, String>,
     started: std::time::Instant,
     took: &str,
+    refresh: bool,
 ) {
     match result {
         Ok(trees::PackOutcome::Unpacked {
@@ -145,6 +146,11 @@ pub(crate) fn report(
                 commit: commit.to_string(),
                 behind: u64::try_from(*behind).unwrap_or(u64::MAX),
                 bytes: *bytes,
+                refresh,
+                omitted: shortfall
+                    .iter()
+                    .flat_map(|short| short.left_out.iter().map(|(dir, _)| dir.clone()))
+                    .collect(),
             });
             eprintln!(
                 "ignite: {tree} {took} the cloud build pack of {commit} ({behind} commits \
@@ -165,7 +171,7 @@ pub(crate) fn report(
                 );
             }
         }
-        Ok(trees::PackOutcome::Skipped(reason)) => {
+        Ok(trees::PackOutcome::Skipped(reason) | trees::PackOutcome::NotUseful(reason)) => {
             eprintln!("ignite: {tree} did not unpack a cloud build pack: {reason}");
         }
         Ok(trees::PackOutcome::NoRoom(short)) => {
@@ -195,6 +201,8 @@ pub struct Repack {
     paths: Vec<String>,
     /// The commit each tree had checked out when it last looked.
     looked: Mutex<HashMap<TreeId, Commit>>,
+    /// The commit each tree had checked out at its last successful build since a pack.
+    built: Mutex<HashMap<TreeId, Commit>>,
 }
 
 impl Repack {
@@ -210,8 +218,9 @@ impl Repack {
             url,
             paths,
             looked: Mutex::new(HashMap::new()),
+            built: Mutex::new(HashMap::new()),
         };
-        builds.before_compiling(Box::new(move |tree| repack.before_build(tree)));
+        builds.before_compiling(Box::new(repack));
     }
 
     /// Unpacks deferred `outside` folders from the mirror at `url` right before a check family
@@ -240,19 +249,22 @@ impl Repack {
                 &trees.unpack_cloud_outside(tree, url, family, &trees::fetch_from_mirror),
                 started,
                 &format!("unpacked {family} from"),
+                false,
             );
             Ok(guard)
         }));
     }
 
-    fn before_build(&self, tree: &TreeId) {
+    fn head(&self, tree: &TreeId) -> Option<Commit> {
+        let path = self.trees.trees()?.path(tree)?;
+        ignite_git::refs::head(&path).ok()
+    }
+
+    fn before_build(&self, tree: &TreeId, target: &str) {
         let Some(trees) = self.trees.trees() else {
             return;
         };
-        let Some(head) = trees
-            .path(tree)
-            .and_then(|path| ignite_git::refs::head(&path).ok())
-        else {
+        let Some(head) = self.head(tree) else {
             return;
         };
         let mut looked = self.looked.lock().unwrap_or_else(PoisonError::into_inner);
@@ -260,20 +272,54 @@ impl Repack {
             return;
         }
         let started = std::time::Instant::now();
-        let result =
-            trees.refresh_cloud_pack(tree, &self.url, &self.paths, &trees::fetch_from_mirror);
+        let built = self
+            .built
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(tree)
+            .cloned();
+        let next = trees::NextBuild {
+            paths: &self.paths,
+            built: built.as_ref(),
+            target: Some(target),
+        };
+        let result = trees.refresh_cloud_pack(tree, &self.url, &next, &trees::fetch_from_mirror);
         // A pack the mirror holds but this tree cannot take says nothing new on every build.
         if !matches!(
             result,
             Ok(trees::PackOutcome::Skipped(_) | trees::PackOutcome::NoRoom(_))
         ) {
-            report(tree, &result, started, "now builds from");
+            report(tree, &result, started, "now builds from", true);
         }
-        // While another command uses the tree, its next build looks again.
-        if !matches!(result, Ok(trees::PackOutcome::InUse(_)))
-            && crate::steps::current().is_none_or(|activity| !activity.cancelled())
+        if matches!(result, Ok(trees::PackOutcome::Unpacked { .. })) {
+            self.built
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(tree);
+        }
+        // While another command uses the tree, its next build looks again. So does a build into
+        // another directory after a pack that brought nothing for this one.
+        if !matches!(
+            result,
+            Ok(trees::PackOutcome::InUse(_) | trees::PackOutcome::NotUseful(_))
+        ) && crate::steps::current().is_none_or(|activity| !activity.cancelled())
         {
             looked.insert(tree.clone(), head);
+        }
+    }
+}
+
+impl crate::build::CompileStep for Repack {
+    fn before(&self, tree: &TreeId, target: &str) {
+        self.before_build(tree, target);
+    }
+
+    fn built(&self, tree: &TreeId) {
+        if let Some(head) = self.head(tree) {
+            self.built
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(tree.clone(), head);
         }
     }
 }

@@ -9111,9 +9111,17 @@ among it and its first-parent ancestors. Only when the mirror has no list does
 it ask for each nearby commit in turn. Until 2026-12-23 it always did, and a
 landing looks again for each commit it rechecks: the first build of a cloud
 recheck started a median of 22 seconds after the last check before it, and later
-builds at the same commit after 2. It takes a pack newer than the recorded pack
-when a file that `[pool.cloud] repack_paths` names changed between the two
-(Vellum names the engine's and the client's crates). It unpacks it as the lease
+builds at the same commit after 2. A swap costs a download and throws away what
+the tree holds, so it must save compiling. It takes a pack newer than the
+recorded pack, and newer than the `staging` commit of the last build that
+succeeded in the tree since that pack, when a file that
+`[pool.cloud] repack_paths` names changed after that and the pack still has it
+as the checkout does (Vellum names the engine's and the client's crates). It
+stops after the pack's manifest when the pack does not bring the directory the
+next build compiles into, because the pack has none or the disk has no room for
+it, and the next build into another directory looks again. A landing's record
+says for each pack whether the start or a refresh took it, how far behind it
+was, and which folders it left out. It unpacks it as the lease
 does, which touches every file that differs from the pack's commit, including
 the worker's own changes, and builds in the tree wait for it. A failure leaves
 the tree's build as it was and says why on the command's output.

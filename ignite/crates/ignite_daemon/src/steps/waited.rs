@@ -642,6 +642,8 @@ mod tests {
             commit: "8c1f2ab".to_owned(),
             behind: 3,
             bytes: 4 * GB,
+            refresh: true,
+            omitted: Vec::new(),
         };
         super::observe_pack(pack.clone());
         clock.advance(600.0);

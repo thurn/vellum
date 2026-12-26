@@ -43,6 +43,21 @@ impl BuildManager {
         reserve: Option<ignite_core::traits::Reserve>,
         sweep_cores: Option<u32>,
     ) -> BuildResult {
+        let result =
+            self.ensure_prepared(tree, product, packages, retry_failure, reserve, sweep_cores);
+        self.run_after_compiling(tree, product, &result);
+        result
+    }
+
+    fn ensure_prepared(
+        &self,
+        tree: &ignite_core::ids::TreeId,
+        product: &str,
+        packages: &[String],
+        retry_failure: bool,
+        reserve: Option<ignite_core::traits::Reserve>,
+        sweep_cores: Option<u32>,
+    ) -> BuildResult {
         // A tree whose lease is copying another tree's build has its target directories replaced.
         self.run_before_compiling(tree, product);
         let path = self.trees.path(tree);

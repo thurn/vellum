@@ -278,7 +278,13 @@ fn lines(landings: &[Landing]) -> Lines {
                 .iter()
                 .map(|pack| {
                     let commit = pack.commit.get(..7).unwrap_or(&pack.commit);
-                    format!("{commit} ({} behind)", pack.behind)
+                    let when = if pack.refresh { "refresh" } else { "start" };
+                    let omitted = if pack.omitted.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", without {}", pack.omitted.join(" "))
+                    };
+                    format!("{commit} ({when}, {} behind{omitted})", pack.behind)
                 })
                 .collect::<Vec<_>>()
                 .join(", "),
@@ -323,6 +329,7 @@ fn lines(landings: &[Landing]) -> Lines {
             "peak_memory_bytes": landing.memory_bytes,
             "packs": landing.packs.as_ref().map(|packs| packs.iter().map(|pack| json!({
                 "commit": pack.commit, "behind": pack.behind, "bytes": pack.bytes,
+                "refresh": pack.refresh, "omitted": pack.omitted,
             })).collect::<Vec<_>>()),
             "container_only": landing.container_only.iter().map(|failure| json!({
                 "check": failure.check, "commit": failure.commit,

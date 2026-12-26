@@ -80,7 +80,7 @@ pub(crate) use seed_pack::pack_cargo_env;
 #[cfg(test)]
 pub(crate) use seed_pack::record_pack_cargo_home;
 pub use seed_pack::{
-    NoRoom, Outcome as PackOutcome, PackProbe, Shortfall, fetch as fetch_from_mirror,
+    NextBuild, NoRoom, Outcome as PackOutcome, PackProbe, Shortfall, fetch as fetch_from_mirror,
 };
 pub(crate) use seed_pack::{OutsideCleanup, OutsideReclaim};
 #[cfg(test)]
