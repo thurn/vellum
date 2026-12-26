@@ -110,7 +110,7 @@ impl<L: Layout> LastKnown<L> {
 
 impl<L: Layout> State<L> {
     /// Keeps a departing source's declaration for the second check of an intervening
-    /// condition (see CR 603.4 and CR 608.2h).
+    /// condition (see CR 603.4 and see CR 608.2h).
     pub fn keep_declaration(&mut self, object: ObjectRef<L>) {
         if let Some(row) = self
             .last_known
