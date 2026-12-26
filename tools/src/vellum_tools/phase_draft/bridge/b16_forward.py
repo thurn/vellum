@@ -27,7 +27,7 @@ from ..build import Build, Link
 from ..compose import ability
 from ..effects_players import counter_name
 from ..node import Json, Node, Unsupported, items, tag
-from ..registry import ABILITY_FIELDS, EFFECTS, TARGET_HEADS
+from ..registry import ABILITY_FIELDS, EFFECTS, TARGET_HEADS, AbilityFieldReader
 from . import b13_origin as _  # noqa: F401  (registers `forward_result` first)
 from ..target_counts import TargetCounts
 from ..targets import subtype_filter, target
@@ -464,7 +464,7 @@ TARGET_HEADS.readers.insert(0, forwarding_head)
 EFFECTS.register("TargetOnly", declared_choice)
 
 
-_older_forward = ABILITY_FIELDS.reader("forward_result")
+_older_forward: AbilityFieldReader = ABILITY_FIELDS.reader("forward_result")
 # The other moves whose moved objects the next instructions name.
 FORWARDING = ("ChangeZoneAll", "Dig", "ReturnThisFromGraveyard")
 
