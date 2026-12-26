@@ -16,6 +16,32 @@ use vellum_card::OneAtATime;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerSet(u8);
 
+/// The six possible defenders and whether the source attacked or blocked this combat.
+/// Sharing one byte keeps the last-known table the same size in every game.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct CombatHistory(u8);
+
+impl CombatHistory {
+    const DECLARED: u8 = 1 << 7;
+
+    pub(crate) fn new(players: PlayerSet) -> Self {
+        const { assert!(Seat::MAX < 8) }
+        Self(players.0)
+    }
+
+    pub(crate) fn players(self) -> PlayerSet {
+        PlayerSet(self.0 & !Self::DECLARED)
+    }
+
+    pub(crate) fn declare(&mut self) {
+        self.0 |= Self::DECLARED;
+    }
+
+    pub(crate) fn declared(self) -> bool {
+        self.0 & Self::DECLARED != 0
+    }
+}
+
 impl PlayerSet {
     pub const NOBODY: PlayerSet = PlayerSet(0);
     /// Every seat there is ([`Seat::ALL`]), whether or not anyone sits in it.

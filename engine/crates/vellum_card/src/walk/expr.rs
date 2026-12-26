@@ -458,6 +458,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)

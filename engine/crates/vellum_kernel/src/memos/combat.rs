@@ -54,6 +54,47 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Reads combat damage by the original source, including one sacrificed as a cost.
+    /// See CR 608.2h, "the effect uses the object’s last known information."
+    #[cold]
+    #[inline(never)]
+    pub fn combat_damaged_by(&self, source: crate::state::ObjectRef<L>) -> crate::PlayerSet {
+        if self.is_current(source) {
+            return self.combat_damaged(source.slot);
+        }
+        self.last_known(source)
+            .map_or(crate::PlayerSet::NOBODY, |row| row.combat_damaged)
+    }
+
+    /// Records a declaration on this incarnation. Removal from combat (see CR 506.4)
+    /// leaves the declaration intact, but changing zones ends the memo (see CR 400.7).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Full`] when the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_declaration(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.declared_this_combat(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::DeclaredThisCombat)
+    }
+
+    /// Whether this object was declared as an attacker or blocker in the current combat.
+    pub fn declared_this_combat(&self, slot: L::Slot) -> bool {
+        self.memos
+            .has(Kinds::USED_THIS_TURN, slot, Memo::DeclaredThisCombat)
+    }
+
+    /// An additional combat begins without declarations from the previous one.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_declarations(&mut self) {
+        let done = self.memos.end(|e| e.memo != Memo::DeclaredThisCombat);
+        self.settle_ended(done);
+    }
+
     /// Has the card in `card`, in its owner's hand, remember what `target` names: what a
     /// creature returned to pay the cost of the card's ability was attacking, which that
     /// ability puts the card onto the battlefield attacking (see [CR 702.49c]): "The creature
@@ -162,6 +203,7 @@ impl<L: Layout> State<L> {
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisCombat
                 | Memo::BlockedThisTurn
+                | Memo::DeclaredThisCombat
                 | Memo::PutIntoGraveyardThisTurn(_)
                 | Memo::CombatDamaged(_)
                 | Memo::Attacks(..)

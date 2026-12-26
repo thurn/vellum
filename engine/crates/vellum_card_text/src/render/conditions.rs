@@ -176,6 +176,9 @@ impl Ctx {
                 self.designated(objects, "attacking a battle", true)
             }
             Condition::AttackingAlone(objects) => self.designated(objects, "attacking alone", true),
+            Condition::AttackedOrBlockedThisCombat(objects) => {
+                self.combat_declaration(objects, true)
+            }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
@@ -473,6 +476,9 @@ impl Ctx {
             }
             Condition::AttackingAlone(objects) => {
                 self.designated(objects, "attacking alone", false)
+            }
+            Condition::AttackedOrBlockedThisCombat(objects) => {
+                self.combat_declaration(objects, false)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {

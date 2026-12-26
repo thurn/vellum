@@ -258,6 +258,9 @@ pub enum Condition {
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedBattleThisTurn(Objects),
+    /// The objects were declared as attackers or blockers this combat, even if later
+    /// removed from combat (see CR 506.4). Entering attacking or blocking does not count.
+    AttackedOrBlockedThisCombat(Objects),
     /// "If you both own and control this and a [filter] named [its partner]": the ability's
     /// controller owns and controls this permanent and a permanent the filter accepts that has
     /// the name of the other card of this card's meld pair
@@ -686,6 +689,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)
@@ -783,6 +787,7 @@ impl Condition {
                 | Condition::Monstrous(_)
                 | Condition::AttackingBattle(_)
                 | Condition::AttackingAlone(_)
+                | Condition::AttackedOrBlockedThisCombat(_)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)
                 | Condition::Renowned(_)

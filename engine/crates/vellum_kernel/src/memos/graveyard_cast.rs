@@ -720,6 +720,7 @@ impl<L: Layout> State<L> {
                         | Memo::FirstEntry(..)
                         | Memo::PutIntoGraveyardThisCombat
                         | Memo::BlockedThisTurn
+                        | Memo::DeclaredThisCombat
                         | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::DamagedBy(_)
                         | Memo::WasBlocking(_)

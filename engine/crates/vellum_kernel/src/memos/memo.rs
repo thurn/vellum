@@ -538,6 +538,8 @@ pub enum Memo<L: Layout = Small> {
     /// The permanent the link names gave its controller this emblem as it entered, and the emblem
     /// speaks of the cards exiled with that permanent ([`State::exiled_with_giver`]).
     EmblemOf(Link<L>),
+    /// This object attacked or blocked by declaration this combat. A zone change ends the memo.
+    DeclaredThisCombat,
 }
 
 impl<L: Layout> Memo<L> {
@@ -596,6 +598,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
@@ -705,6 +708,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
@@ -827,6 +831,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)

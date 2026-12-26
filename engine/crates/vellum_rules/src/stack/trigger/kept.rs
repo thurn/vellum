@@ -61,6 +61,7 @@ pub(super) fn keep<L: Layout>(
         Capability::RemembersCastZone,
         Capability::ReadsCrewedBy,
         Capability::ReadsCrewerKinds,
+        Capability::CombatDeclarations,
         Capability::ReadsDamagedPlayers,
         Capability::RemembersAttacks,
         Capability::AttackedThisCombat,
@@ -428,11 +429,13 @@ fn keep_marked_sources<L: Layout>(
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
+        let declared = t.can(Capability::CombatDeclarations) && s.declared_this_combat(slot);
         if !s.was_cast(slot)
             && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
             && s.crewer_kinds(slot) == L::Count::ZERO
             && s.combat_damaged(slot).is_empty()
+            && !declared
             && s.players_attacked(slot).is_empty()
             && !(tapped && s.object(slot).is_tapped())
             && !s.marks(slot).intersects(
@@ -450,6 +453,9 @@ fn keep_marked_sources<L: Layout>(
                 .any(|pending| pending.of.source == source)
         {
             s.record_last_known(permanent)?;
+            if declared {
+                s.keep_declaration(permanent.into());
+            }
         }
     }
     Ok(())

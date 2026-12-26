@@ -84,16 +84,44 @@ pub struct LastKnown<L: Layout = Small> {
     pub combat_damaged: PlayerSet,
     /// The players it had attacked that turn ([`State::players_attacked`]), in a game with a card
     /// that asks.
-    pub players_attacked: PlayerSet,
+    pub(crate) combat_history: crate::player_set::CombatHistory,
     /// The modes chosen for its ability that says "choose one that hasn't been chosen" and waited
     /// as it left, a bit each by the mode's printed place ([`State::keep_modes_chosen`]). The
     /// waiting triggers of that ability choose among the others and add theirs
     /// ([`State::modes_chosen_before`]).
     pub modes_chosen: u8,
+
     pub copiable: Copiable<L>,
 }
 
 impl Copy for LastKnown<Small> {}
+
+impl<L: Layout> LastKnown<L> {
+    /// The players this permanent attacked in the turn it left.
+    pub fn players_attacked(&self) -> PlayerSet {
+        self.combat_history.players()
+    }
+
+    /// Whether it attacked or blocked in the combat in which it left.
+    pub fn declared_this_combat(&self) -> bool {
+        self.combat_history.declared()
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Keeps a departing source's declaration for the second check of an intervening
+    /// condition (see CR 603.4 and CR 608.2h).
+    pub fn keep_declaration(&mut self, object: ObjectRef<L>) {
+        if let Some(row) = self
+            .last_known
+            .as_mut_slice()
+            .iter_mut()
+            .find(|row| row.object() == object)
+        {
+            row.combat_history.declare();
+        }
+    }
+}
 
 /// Keeping both slots together saves the two padding bytes between slots and incarnations
 /// in two separate `ObjectRef` values in `Small`. The counter snapshot uses those bytes.
@@ -147,8 +175,8 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if !self.combat_damaged.is_empty() {
             self.combat_damaged.hash(h);
         }
-        if !self.players_attacked.is_empty() {
-            self.players_attacked.hash(h);
+        if self.combat_history != crate::player_set::CombatHistory::default() {
+            self.combat_history.hash(h);
         }
         if self.modes_chosen != 0 {
             self.modes_chosen.hash(h);
@@ -215,7 +243,7 @@ impl<L: Layout> LastKnown<L> {
             && self.damage_taken == other.damage_taken
             && self.standing == other.standing
             && self.combat_damaged == other.combat_damaged
-            && self.players_attacked == other.players_attacked
+            && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
@@ -394,8 +422,9 @@ impl<L: Layout> State<L> {
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
             combat_damaged: self.combat_damaged(slot),
-            players_attacked: self.players_attacked(slot),
+            combat_history: crate::player_set::CombatHistory::new(self.players_attacked(slot)),
             modes_chosen: 0,
+
             copiable: self.copiable(slot),
         };
         self.last_known.push(row)

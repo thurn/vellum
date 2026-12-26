@@ -256,6 +256,19 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.is_attacking_alone(slot))
             }
+            // See CR 603.4 and CR 608.2h. The second check reads the same object,
+            // including its last known information if it left in response.
+            Condition::AttackedOrBlockedThisCombat(Objects::This) if self.source().is_none() => {
+                self.subject
+                    .of
+                    .source
+                    .and_then(|source| self.s.last_known(source))
+                    .is_some_and(|row| row.declared_this_combat())
+            }
+            Condition::AttackedOrBlockedThisCombat(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.declared_this_combat(slot))
+            }
             Condition::AttackedBattleThisTurn(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.attacked_battle_this_turn(slot))

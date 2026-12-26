@@ -15,6 +15,16 @@ impl Ctx {
         format!("{} {word}", be(&what, self.is_plural(objects), is))
     }
 
+    pub(super) fn combat_declaration(&mut self, objects: Objects, did: bool) -> String {
+        let what = self.condition_subject(objects);
+        let action = if did {
+            "attacked or blocked"
+        } else {
+            "didn't attack or block"
+        };
+        format!("{what} {action} this combat")
+    }
+
     /// "It attacked a battle this turn", or with `did` false, "it didn't attack a battle this turn".
     pub(super) fn attacked_battle(&mut self, objects: Objects, did: bool) -> String {
         let what = self.condition_subject(objects);

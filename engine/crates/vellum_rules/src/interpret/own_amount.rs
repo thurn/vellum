@@ -120,6 +120,7 @@ pub(crate) fn without_a_scene<L: Layout>(
             Some((s.object(slot).attached_to()).is_some_and(|host| s.object(host).is_attacking()))
         }
         Condition::Monstrous(Objects::This) => Some(s.is_monstrous(slot)),
+        Condition::AttackedOrBlockedThisCombat(Objects::This) => Some(s.declared_this_combat(slot)),
         Condition::AttackedBattleThisTurn(Objects::This) => Some(s.attacked_battle_this_turn(slot)),
         Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
         Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
@@ -163,6 +164,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
+        | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)

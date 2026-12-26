@@ -98,8 +98,8 @@ fn block_declaration_rules<L: Layout>(
     if !t.tallies().met().is_empty() {
         note_block_kinds(s, t)?;
     }
-    if t.can(Capability::ReadsBlockedThisTurn) {
-        note_blockers(s)?;
+    if t.can(Capability::ReadsBlockedThisTurn) || t.can(Capability::CombatDeclarations) {
+        note_blockers(s, t)?;
     }
     if t.listens_anywhere().hears(EventKind::Block) {
         match_blocks(s, t)?;
@@ -114,11 +114,16 @@ fn block_declaration_rules<L: Layout>(
 /// ([`vellum_card::Filter::BlockedThisTurn`]).
 #[cold]
 #[inline(never)]
-fn note_blockers<L: Layout>(s: &mut State<L>) -> Result<(), Full> {
+fn note_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
         if s.object(slot).is_blocking() {
-            s.remember_blocked(slot)?;
+            if t.can(Capability::ReadsBlockedThisTurn) {
+                s.remember_blocked(slot)?;
+            }
+            if t.can(Capability::CombatDeclarations) {
+                s.remember_declaration(slot)?;
+            }
         }
     }
     Ok(())

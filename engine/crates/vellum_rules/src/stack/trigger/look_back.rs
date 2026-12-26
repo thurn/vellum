@@ -60,6 +60,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsDepartedHost,
         Capability::LeavingCausesAgain,
         Capability::LorePutBy,
+        Capability::CombatDeclarations,
         Capability::ReadsDamagedPlayers,
         Capability::RemembersModes,
         Capability::ReadsTappedSource,
