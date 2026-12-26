@@ -15,7 +15,9 @@ mod taps;
 
 pub use taps::forced_convoke;
 
+use vellum_card::{Amount, Condition, Node};
 use vellum_engine::card::{ManaCost, Part, Purpose};
+use vellum_engine::state::Pending;
 use vellum_engine::{Decision, GameTable, Layout, Opt, SlotId as _, State};
 use vellum_messages::Msg;
 
@@ -46,6 +48,9 @@ pub struct Pay {
     /// such button, and the pick that pays the cost in full answers.
     confirm: Msg,
     auto: Msg,
+    /// The snow permanents that a plan taps, if the spell being cast asks how much {S} was spent
+    /// on it: the Auto button then says how much of it the default spends.
+    snow: Vec<ObjectId>,
     cancel: Option<Msg>,
     /// The payment under the chooser and the open chooser, if a source pays in two ways.
     base: PromptView,
@@ -121,6 +126,17 @@ impl Pay {
             let now = taps::outlook(table.s, table.t, d, &due, &[])?;
             (How::Taps(due), now)
         };
+        let snow = match &how {
+            How::Plans(plans) if counts_snow_spent(table.s, table.t) => {
+                let mut taps: Vec<_> = plans.offered.iter().flat_map(|(_, taps)| taps).collect();
+                taps.sort_unstable();
+                taps.dedup();
+                (taps.into_iter().copied())
+                    .filter(|&slot| taps::makes_snow(table.s, slot))
+                    .collect()
+            }
+            _ => Vec::new(),
+        };
         let manual_convoke = matches!(&how, How::Taps(due) if due.manual_convoke());
         Some(Pay {
             how,
@@ -134,6 +150,7 @@ impl Pay {
             } else {
                 prompt.words.auto.clone()
             },
+            snow,
             cancel: ((pays_power(purpose) || purpose == Purpose::Waterbend || manual_convoke)
                 && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
@@ -270,6 +287,17 @@ impl Pay {
         }
     }
 
+    /// The Auto button's words: "Pay With {S}" where the spell asks how much {S} was spent on it and
+    /// the default taps snow permanents, with a symbol for each, and otherwise "Auto Pay".
+    fn auto_label(&self) -> Msg {
+        let taps = (self.picked.iter().map(|pick| pick.slot)).chain(self.now.suggested.clone());
+        let snow = taps.filter(|slot| self.snow.contains(slot)).count();
+        if snow == 0 {
+            return self.auto.clone();
+        }
+        Msg::prompt_pay_with_mana("{S}".repeat(snow))
+    }
+
     pub fn show(&self, view: &mut PromptView) {
         let prompt = self
             .choosing
@@ -302,7 +330,7 @@ impl Pay {
         let paid = confirms && self.now.paid;
         let ready = self.now.run.is_some();
         let auto = (!self.auto.is_empty())
-            .then(|| labelled(ButtonId::Auto, self.auto.clone(), ready, ready && !paid));
+            .then(|| labelled(ButtonId::Auto, self.auto_label(), ready, ready && !paid));
         let confirm = confirms.then(|| {
             let selected = if view.is(Purpose::Crew) || view.is(Purpose::Saddle) {
                 usize::try_from(self.picked_power).unwrap_or(usize::MAX)
@@ -402,6 +430,25 @@ impl Plans {
             run: Some(Run::new(self.purpose, [plan]).continuing()),
         })
     }
+}
+
+/// Whether the spell being cast in `s` asks whether, or how much, {S} was spent to cast it. A game
+/// with no card that asks about snow mana answers without reading the spell.
+fn counts_snow_spent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    if !matches!(s.pending(), Pending::Casting(_)) || t.mana_marks().is_empty() {
+        return false;
+    }
+    let Some(spell) = s.stack().last().filter(|entry| entry.spell().is_some()) else {
+        return false;
+    };
+    let mut counts = false;
+    t.def(spell.card()).walk(&mut |node| {
+        counts |= matches!(
+            node,
+            Node::Amount(Amount::SnowManaSpent) | Node::Condition(Condition::SpentSnowMana)
+        );
+    });
+    counts
 }
 
 /// Whether a payment asks for creatures with a total power, as crew's and saddle's do.

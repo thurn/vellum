@@ -641,6 +641,13 @@ fn unspent_mana_stands_clear_of_the_life_totals() {
                 green: 1,
                 ..ManaPool::default()
             },
+            ManaPool {
+                blue: 2,
+                green: 1,
+                colorless: 1,
+                snow: 3,
+                ..ManaPool::default()
+            },
         ] {
             let mut client = client_with_pools(width, height, mana);
             let frame = client.frame(60_000 * MS);

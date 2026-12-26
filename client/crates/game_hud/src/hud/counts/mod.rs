@@ -738,6 +738,7 @@ fn pool_key(pool: ManaPool, max_width: u32) -> u64 {
         pool.colorless,
         u64::from(max_width),
         u64::from(pool.kept),
+        u64::from(pool.snow),
     ]
     .hash(&mut hasher);
     hasher.finish()
@@ -759,5 +760,18 @@ mod tests {
             ..ManaPool::default()
         };
         assert_ne!(pool_key(ten_k, 100), pool_key(twenty_k, 100));
+    }
+
+    /// One {U} from an Island and one from a Snow-Covered Island are drawn differently.
+    #[test]
+    fn pool_key_distinguishes_snow_mana() {
+        let blue = ManaPool {
+            blue: 1,
+            ..ManaPool::default()
+        };
+        assert_ne!(
+            pool_key(blue, 100),
+            pool_key(ManaPool { snow: 1, ..blue }, 100)
+        );
     }
 }

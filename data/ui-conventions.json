@@ -3475,6 +3475,32 @@
     },
     {
       "kind": "settled",
+      "name": "Paying with snow mana",
+      "rule": "The payment of a spell that asks whether, or how much, {S} was spent to cast it names the snow mana its default spends: \"Pay With\" and an {S} for each snow permanent it taps, in place of \"Auto Pay\". Any other payment, and one whose default taps no snow permanent, keeps \"Auto Pay\".",
+      "arena": {
+        "does": "Berg Strider asks \"Pay {4}{U}.\" with Cancel and \"Pay With {S}\", and Blood on the Snow shows \"Pay With\" and five {S}. The lands that can pay are outlined, and those the button would tap turn orange under the pointer. Once the spell is paid for, a blue \"Spent:\" and the {S} spent stand over its rules text on the stack.",
+        "evidence": [
+          {
+            "recording": "ZHtP28qXqKs",
+            "time": "39:49.0"
+          },
+          {
+            "recording": "ZHtP28qXqKs",
+            "time": "42:20.0"
+          },
+          {
+            "recording": "ZHtP28qXqKs",
+            "time": "31:06.5"
+          },
+          {
+            "recording": "ZHtP28qXqKs",
+            "time": "31:08.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Permanents that leave",
       "rule": "A permanent that is not a token dissolves where it is: destroyed, it breaks into ash at its slot; exiled, it becomes a vortex there. Nothing flies to the pile. What it leaves room for closes up only once it has gone.",
       "reports": [
@@ -5796,6 +5822,11 @@
       "kind": "not-seen",
       "name": "Sneak in the declare blockers step",
       "rule": "Sneak is offered during the declare blockers step the way ninjutsu is, and the permanent arrives tapped and attacking with the existing attacker placement."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Snow mana in a pool",
+      "rule": "A pool that holds mana from snow sources ends in a small {S} and how much of its mana that is, for both players. That mana is in the counts of its colors too, so the {S} is drawn smaller than their symbols. {S} is a deep blue snowflake on an icy slate disc wherever it appears, cards included. No recording shows snow mana floating."
     },
     {
       "kind": "not-seen",

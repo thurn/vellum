@@ -470,6 +470,9 @@ prompt-unless-discards-at-random =
 
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
+# Arena: ZHtP28qXqKs 39:49.0 ("Pay With {S}", under the cost of a spell that asks whether {S} was
+# spent on it), ZHtP28qXqKs 31:06.5 ("Pay With {S}{S}{S}{S}{S}"). $mana is the symbols.
+prompt-pay-with-mana = Pay With { $mana }
 
 # Composed: the recordings show no convoke or improvise payment (UI Conventions, "Paying with
 # permanents").

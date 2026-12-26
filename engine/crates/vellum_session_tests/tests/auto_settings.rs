@@ -3,8 +3,9 @@
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    DANDAN, DOUBLING_SEASON, FOREST, HALIMAR_DEPTHS, HARDENED_SCALES, ISLAND, MAGICAL_HACK,
-    MOUNTAIN, PLAINS, SCUTE_SWARM, STASIS, SVYELUNITE_TEMPLE, SWAMP, THE_WANDERING_EMPEROR,
+    BERG_STRIDER, DANDAN, DOUBLING_SEASON, FOREST, HALIMAR_DEPTHS, HARDENED_SCALES, ISLAND,
+    MAGICAL_HACK, MOUNTAIN, PLAINS, SCUTE_SWARM, SNOW_COVERED_ISLAND, STASIS, SVYELUNITE_TEMPLE,
+    SWAMP, THE_WANDERING_EMPEROR,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{CardIx, Seat, TurnStep};
@@ -129,6 +130,46 @@ fn auto_tap_controls_a_single_payment_plan() {
         );
         replays(&play);
     }
+}
+
+/// Berg Strider asks whether {S} was spent to cast it, so the button that pays with a snow land says
+/// so, as Arena's "Pay With {S}" does (`ZHtP28qXqKs` 39:49.0). It says "Auto Pay" where only
+/// ordinary lands pay, and for a spell that doesn't ask.
+#[test]
+fn auto_pay_names_the_snow_mana_a_spell_asks_about() {
+    const ONE_SNOW: &[&str] = &[SNOW_COVERED_ISLAND, ISLAND, ISLAND, ISLAND, ISLAND];
+    const TWO_SNOW: &[&str] = &[
+        SNOW_COVERED_ISLAND,
+        SNOW_COVERED_ISLAND,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+    ];
+    let cast = |spell: &'static str, lands: &'static [&'static str]| {
+        let scenario = Scenario::new("Pay With")
+            .at(3, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[BERG_STRIDER, DANDAN])
+            .battlefield(P0, lands)
+            .library(P0, &[ISLAND; 8])
+            .library(P1, &[PLAINS; 8]);
+        let mut play = start(
+            &scenario,
+            StopsSetting {
+                auto_tap: false,
+                ..StopsSetting::SMART
+            },
+        );
+        let card = play.named(spell, ZoneName::Hand, Side::YOU)[0];
+        play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == card));
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Mana));
+        let auto = (prompt.buttons.iter()).find(|button| button.id == ButtonId::Auto);
+        crate::common::english(&auto.expect("an Auto button").label)
+    };
+    assert_eq!(cast(BERG_STRIDER, ONE_SNOW), "Pay With {S}");
+    assert_eq!(cast(BERG_STRIDER, TWO_SNOW), "Pay With {S}{S}");
+    assert_eq!(cast(BERG_STRIDER, &[ISLAND; 5]), "Auto Pay");
+    assert_eq!(cast(DANDAN, ONE_SNOW), "Auto Pay");
 }
 
 #[test]

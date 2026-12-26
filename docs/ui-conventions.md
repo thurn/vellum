@@ -1598,6 +1598,16 @@ restore the old behavior.
   is the way to stop at the opponent's next spell (by-sqo, by-xuku). The button
   reads "End Turn" over "To End", and goes blank while it passes (SswBO8aOOgc
   21:00, WQiYBv23buw 37:52, jD7VqaT8VC8 45:29).
+- **Paying with snow mana.** The payment of a spell that asks whether, or how
+  much, {S} was spent to cast it names the snow mana its default spends: "Pay
+  With" and an {S} for each snow permanent it taps, in place of "Auto Pay". Any
+  other payment, and one whose default taps no snow permanent, keeps "Auto Pay".
+  Berg Strider asks "Pay {4}{U}." with Cancel and "Pay With {S}", and Blood on
+  the Snow shows "Pay With" and five {S}. The lands that can pay are outlined,
+  and those the button would tap turn orange under the pointer. Once the spell
+  is paid for, a blue "Spent:" and the {S} spent stand over its rules text on
+  the stack (ZHtP28qXqKs 39:49.0, ZHtP28qXqKs 42:20.0, ZHtP28qXqKs 31:06.5,
+  ZHtP28qXqKs 31:08.5).
 - **Permanents that leave.** A permanent that is not a token dissolves where it
   is: destroyed, it breaks into ash at its slot; exiled, it becomes a vortex
   there. Nothing flies to the pile. What it leaves room for closes up only once
@@ -3244,6 +3254,11 @@ recordings do not show them.
 - **Sneak in the declare blockers step.** Sneak is offered during the declare
   blockers step the way ninjutsu is, and the permanent arrives tapped and
   attacking with the existing attacker placement.
+- **Snow mana in a pool.** A pool that holds mana from snow sources ends in a
+  small {S} and how much of its mana that is, for both players. That mana is in
+  the counts of its colors too, so the {S} is drawn smaller than their symbols.
+  {S} is a deep blue snowflake on an icy slate disc wherever it appears, cards
+  included. No recording shows snow mana floating.
 - **Soulbond.** The pairing is the existing single-pick prompt titled "Pair with
   a creature?", answered by a creature or Decline. Each creature of a pair wears
   a "Paired" label at the foot of its card while the pair holds, and hovering
