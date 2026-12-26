@@ -19,6 +19,7 @@ mod choose;
 mod control;
 mod copying;
 mod others;
+pub(crate) use others::settle_entering_counters;
 pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
@@ -425,7 +426,7 @@ pub(super) fn entering<L: Layout>(
         entry.enters_with(kind, n)?;
     }
     if super::may_modify_entering_counters(s, t) {
-        entry = others::counters_entering(s, t, sink, slot, entry, copied, controller, compleated)?;
+        entry = others::given_entering(s, t, sink, slot, entry, copied, controller)?;
     } else if let Some((_, fewer)) = compleated {
         entry.fewer_loyalty(fewer);
     }

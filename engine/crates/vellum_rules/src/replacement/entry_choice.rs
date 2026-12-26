@@ -81,39 +81,6 @@ fn own_choice<L: Layout, T>(
     Ok(Some(found))
 }
 
-/// Adds `count` counters of `kind` that the permanent `m` moves gets from its own choice as it
-/// enters. They meet the replacement effects of counters as the permanent's other entering
-/// counters do, and join any it already enters with of that kind.
-fn add_entering<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    m: &mut Move<L>,
-    player: Seat,
-    kind: CounterKind,
-    amount: L::Count,
-) -> Result<(), Full> {
-    let entering = super::Entering {
-        entry: m.entry,
-        copied: selected_copy(sink, m.slot),
-        controller: player,
-        compleated: None,
-    };
-    let proposal = super::Counters {
-        on: m.slot,
-        kind,
-        amount,
-        by_effect: true,
-        by: player,
-        modular: false,
-    };
-    if crate::continuous::rule_change::entering_cant_get_counters(s, t, m.slot, kind, entering)? {
-        return Ok(());
-    }
-    let count = super::entering_counters(s, t, sink, proposal, entering)?;
-    m.entry.enters_with(kind, count)
-}
-
 /// Applies a [`Rewrite::ForEach`] replacement to `m`, a move onto the battlefield whose other
 /// replacements have applied: its controller chooses objects one pick at a time, each offering
 /// the end first, through the record of answers ([`answer`]), takes the replacement's action
@@ -266,7 +233,7 @@ pub(crate) fn for_each<L: Layout>(
         }
     }
     let count = L::Count::try_from_u64(u64::from(chosen) * u64::from(per)).ok_or(Full::here())?;
-    add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
+    m.entry.enters_with(CounterKind::PlusOne, count)?;
     Ok(m)
 }
 
@@ -522,8 +489,7 @@ pub(super) fn remember_devoured<L: Layout>(
 /// choose an opponent. That player may put an additional N +1/+1 counters on it as it
 /// enters.”" Its controller chooses the opponent, which asks nothing where there is only one
 /// (see CR 102.2), and that opponent answers [`Purpose::Tribute`] through the record of answers
-/// ([`answer`]). On a yes the counters meet the replacement effects of counters as the
-/// permanent's other entering counters do, and the permanent remembers that tribute was paid
+/// ([`answer`]). On a yes the counters join the permanent's other entering counters, and the permanent remembers that tribute was paid
 /// ([CR 702.104b]): "This condition is true if the opponent chosen as a result of the tribute
 /// ability didn't have the creature enter the battlefield with +1/+1 counters as specified by
 /// the creature's tribute ability." A player with no opponent pays nothing. Out of line: only a
@@ -569,7 +535,7 @@ pub(crate) fn tribute<L: Layout>(
         return Ok(m);
     }
     let count = L::Count::try_from_u64(u64::from(n)).ok_or(Full::here())?;
-    add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
+    m.entry.enters_with(CounterKind::PlusOne, count)?;
     m.entry.tribute = Tribute::Paid;
     Ok(m)
 }
@@ -685,8 +651,7 @@ fn counter_choices<L: Layout>(
 /// other replacements have applied ([`counter_choices`]). Its controller answers a [`question`]
 /// for each, through the record of answers ([`answer`]), because each instance of riot works
 /// separately ([CR 702.136b]): "If a permanent has multiple instances of riot, each works
-/// separately." On a yes, the counter meets the replacement effects of counters as the
-/// permanent's other entering counters do, and joins any it already enters with of that kind.
+/// separately." On a yes, the counter joins any the permanent already enters with of that kind.
 /// On a no, the permanent arrives with the keywords the replacement gives otherwise, haste for
 /// riot (CR 702.136a: "If you don't, it gains haste."). Out of line: only a game with a card
 /// that chooses as it enters comes here.
@@ -705,7 +670,7 @@ pub(crate) fn adding_counter<L: Layout>(
     for &(kind, otherwise) in choices.iter().flatten() {
         let d = question(player, m.slot, kind)?;
         if d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes) {
-            add_entering(s, t, sink, &mut m, player, kind, L::Count::ONE)?;
+            m.entry.enters_with(kind, L::Count::ONE)?;
         } else {
             m.entry.otherwise = m.entry.otherwise.union(otherwise);
         }

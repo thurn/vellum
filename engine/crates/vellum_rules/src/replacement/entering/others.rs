@@ -18,6 +18,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
+use crate::replacement::Move;
 use crate::replacement::lasting;
 use crate::state::{Continuous, CounterKind, Duration, State};
 use crate::table::{Capability, GameTable};
@@ -213,30 +214,12 @@ pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
     L::Count::try_from_i64(n.into()).ok_or_else(Full::here)
 }
 
-/// The counters `entry` enters with, as the replacement effects of counters leave them
-/// ([`super::super::entering_counters`]). Each is put by an effect: one a replacement effect of the
-/// permanent gives it, a planeswalker's printed loyalty, and a Saga's first lore counter. The
-/// last two come from intrinsic abilities that create replacement effects (see [CR 306.5b]): "A
-/// planeswalker has the intrinsic ability 'This permanent enters with a number of loyalty
-/// counters on it equal to its printed loyalty number.' This ability creates a replacement
-/// effect (see rule 614.1c)." And (see [CR 715.3a]): "Each Saga without read ahead has the
-/// intrinsic ability 'This Saga enters with a lore counter on it.' This ability creates a
-/// replacement effect (see rule 614.1c)." The rulings of a replacement limited to effects
-/// double a planeswalker's loyalty, and `XMage` and Forge double a Saga's first lore counter the
-/// same way.
-///
-/// `compleated` is the ability by which it enters with fewer loyalty counters, and how many: one
-/// more replacement of them, whose place among the others its controller chooses.
-///
-/// [CR 306.5b]: https://yawgatog.com/resources/magic-rules/#R3065b
-/// [CR 715.3a]: https://yawgatog.com/resources/magic-rules/#R7153a
+/// `entry` with what others give it as it enters: the tapped status and counters of permanents on
+/// the battlefield ([`others_entering`]) and of lasting replacements, or untapped instead. The
+/// counters are as their effects give them; [`settle_entering_counters`] changes how many.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_arguments,
-    reason = "what is entering, how, and what of its own changes its counters"
-)]
-pub(super) fn counters_entering<L: Layout>(
+pub(super) fn given_entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -244,7 +227,6 @@ pub(super) fn counters_entering<L: Layout>(
     mut entry: Entry<L>,
     copied: Option<Copiable<L>>,
     controller: Seat,
-    compleated: Option<(ObjectAbility, u8)>,
 ) -> Result<Entry<L>, Full> {
     entry = others_entering(s, t, slot, entry, copied, controller)?;
     if s.has_lasting_replacements() {
@@ -259,73 +241,110 @@ pub(super) fn counters_entering<L: Layout>(
         crate::coverage::hit(ability);
         entry.tapped = false;
     }
+    Ok(entry)
+}
+
+/// Applies the replacement effects of counters to what the permanent `m` moves enters with, once
+/// every choice that adds a counter is made. Entering is one event, so the counters of a kind are
+/// one sum, whether the permanent's own, another permanent's or chosen for riot, devour or
+/// tribute, and each effect applies to it once (see CR 614.5).
+#[inline]
+pub(crate) fn settle_entering_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: &mut Move<L>,
+) -> Result<(), Full> {
+    if super::super::may_modify_entering_counters(s, t) {
+        settle(s, t, sink, m)?;
+    }
+    Ok(())
+}
+
+/// [`settle_entering_counters`] while something may modify counters. Each is put by an effect:
+/// one a replacement effect of the permanent gives it, a planeswalker's printed loyalty, and a
+/// Saga's first lore counter. The last two come from intrinsic abilities that create replacement
+/// effects (see [CR 306.5b]): "A planeswalker has the intrinsic ability 'This permanent enters
+/// with a number of loyalty counters on it equal to its printed loyalty number.' This ability
+/// creates a replacement effect (see rule 614.1c)." And (see [CR 715.3a]): "Each Saga without
+/// read ahead has the intrinsic ability 'This Saga enters with a lore counter on it.' This ability
+/// creates a replacement effect (see rule 614.1c)." The rulings of a replacement limited to
+/// effects double a planeswalker's loyalty, and `XMage` and Forge double a Saga's first lore
+/// counter the same way.
+///
+/// [CR 306.5b]: https://yawgatog.com/resources/magic-rules/#R3065b
+/// [CR 715.3a]: https://yawgatog.com/resources/magic-rules/#R7153a
+#[cold]
+#[inline(never)]
+fn settle<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: &mut Move<L>,
+) -> Result<(), Full> {
+    let slot = m.slot;
+    let copied = super::selected_copy(sink, slot);
+    let controller = super::entering_player(s, slot, m.entry.controller);
     let entering = super::super::Entering {
-        entry,
+        entry: m.entry,
         copied,
         controller,
-        compleated,
+        compleated: compleated(s, t, slot, m.entry, copied)?,
     };
-    if let Some((kind, amount)) = entry.counters {
-        let n = if crate::continuous::rule_change::entering_cant_get_counters(
-            s, t, slot, kind, entering,
-        )? {
-            L::Count::default()
-        } else {
-            let proposal = super::super::Counters {
-                on: slot,
-                kind,
-                amount,
-                by_effect: true,
-                by: controller,
-                modular: false,
-            };
-            super::super::entering_counters(s, t, sink, proposal, entering)?
+    let mut put = |kind: CounterKind, amount: L::Count| {
+        if crate::continuous::rule_change::entering_cant_get_counters(s, t, slot, kind, entering)? {
+            return Ok(L::Count::default());
+        }
+        let proposal = super::super::Counters {
+            on: slot,
+            kind,
+            amount,
+            by_effect: true,
+            by: controller,
+            modular: false,
         };
-        entry.counters = Some((kind, n));
+        super::super::entering_counters(s, t, sink, proposal, entering)
+    };
+    let entry = &mut m.entry;
+    for place in std::iter::once(&mut entry.counters).chain(&mut entry.additional) {
+        if let Some((kind, amount)) = place {
+            *amount = put(*kind, *amount)?;
+        }
     }
     if entry.saga_lore > L::Count::default() {
-        entry.saga_lore = if crate::continuous::rule_change::entering_cant_get_counters(
-            s,
-            t,
-            slot,
-            CounterKind::Lore,
-            entering,
-        )? {
-            L::Count::default()
-        } else {
-            let proposal = super::super::Counters {
-                on: slot,
-                kind: CounterKind::Lore,
-                amount: entry.saga_lore,
-                by_effect: true,
-                by: controller,
-                modular: false,
-            };
-            super::super::entering_counters(s, t, sink, proposal, entering)?
-        };
+        entry.saga_lore = put(CounterKind::Lore, entry.saga_lore)?;
     }
-    for place in &mut entry.additional {
-        let Some((kind, amount)) = *place else {
-            break;
-        };
-        let n = if crate::continuous::rule_change::entering_cant_get_counters(
-            s, t, slot, kind, entering,
-        )? {
-            L::Count::default()
-        } else {
-            let proposal = super::super::Counters {
-                on: slot,
-                kind,
-                amount,
-                by_effect: true,
-                by: controller,
-                modular: false,
-            };
-            super::super::entering_counters(s, t, sink, proposal, entering)?
-        };
-        *place = Some((kind, n));
+    Ok(())
+}
+
+/// The compleated ability of the object in `slot` and how many fewer loyalty counters it enters
+/// with, if life was paid for Phyrexian symbols of its spell (see CR 702.150a): one more
+/// replacement of them, whose place among the others its controller chooses.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
+fn compleated<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<(ObjectAbility, u8)>, Full> {
+    let paid = s.phyrexian_life_paid(slot);
+    if paid == 0 {
+        return Ok(None);
     }
-    Ok(entry)
+    let face = super::entering_values(s, t, slot, entry, copied).face(t);
+    let Some(n) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+        let r = a.replacement()?;
+        (r.replaces == Replaced::ThisEnters && r.rewrite == Rewrite::Compleated).then_some(n)
+    }) else {
+        return Ok(None);
+    };
+    let lost = layers::lost_entering(s, t, slot, entry, face, copied)?;
+    Ok((!lost.contains(crate::card::AbilityIx::new(n)))
+        .then(|| (ObjectAbility::own(n), 2 * paid)))
 }
 
 /// [`Effect::EntersWithAdditional`](vellum_card::Effect::EntersWithAdditional): "that creature
