@@ -41,12 +41,23 @@ TUNING_INPUTS: list[str] = [
     "data/client/effects/**",
     "data/client/profiles/**",
 ]
+# What can change the corpus check's answer: the recorder, the packages it links
+# (without their tests or benches), and the data it names moments from. The daily
+# pack audit hashes the wider `pack.CORPUS_INPUTS`.
+CORPUS_INPUTS: list[str] = [
+    "crate-lib:vellum_record",
+    *(
+        path
+        for path in pack.CORPUS_INPUTS
+        if path not in ("engine/crates/**", "client/crates/vellum_record/**")
+    ),
+]
 
 
 def checks() -> list[Listed]:
     return [
         Listed(f"{FAMILY}:tuning", TUNING_INPUTS, digest="tuning-inputs"),
-        Listed(f"{FAMILY}:corpus", pack.CORPUS_INPUTS, digest="corpus-inputs"),
+        Listed(f"{FAMILY}:corpus", CORPUS_INPUTS, digest="corpus-inputs"),
     ]
 
 

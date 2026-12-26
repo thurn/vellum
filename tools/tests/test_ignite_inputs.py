@@ -22,7 +22,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from vellum_tools.ignite import python
+from vellum_tools.ignite import client_validation, python
 from vellum_tools.ignite.cygnus_parity import cygnus_inventory, evidence_gaps
 
 REPO: Path = Path(__file__).resolve().parents[2]
@@ -356,6 +356,72 @@ def test_the_closure_follows_imports_at_load_and_skips_those_in_functions(
     at_load = {"pkg", "pkg.a", "pkg.b", "pkg.d", "pkg.fallback"}
     assert closure("pkg.a", files) == at_load
     assert closure("pkg.a", files, lambda m: m == "pkg.a") == at_load | {"pkg.c"}
+
+
+def read_by(path: str, inputs: list[str]) -> bool:
+    """Whether a check with `inputs` hashes `path`, resolving each `crate-lib:` pattern to
+    the package and its runtime dependencies, without their tests, benches and examples."""
+    globs = [p for p in inputs if not p.startswith("crate-lib:")]
+    if any(pattern(glob).fullmatch(path) for glob in globs):
+        return True
+    meta = subprocess.run(
+        ["cargo", "metadata", "--format-version", "1", "--locked"],
+        cwd=REPO / "client",
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    packages = {p["name"]: p for p in json.loads(meta)["packages"] if not p["source"]}
+    stack = [p.removeprefix("crate-lib:") for p in inputs if p not in globs]
+    seen: set[str] = set()
+    while stack:
+        name = stack.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        directory = Path(packages[name]["manifest_path"]).parent.relative_to(REPO)
+        if Path(path).is_relative_to(directory):
+            below = Path(path).relative_to(directory).parts
+            if below[0] not in ("tests", "benches", "examples"):
+                return True
+        stack.extend(
+            d["name"]
+            for d in packages[name]["dependencies"]
+            if d["name"] in packages and d["kind"] != "dev"
+        )
+    return False
+
+
+def test_narrow_changes_leave_client_validation_out_of_the_gate() -> None:
+    """A landing that edits only files neither check reads keeps the corpus and tuning
+    results, so a recent catch does not run them again. Candidate and tip verification list
+    both checks whatever changed."""
+    checks = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())
+    family = checks["family"]["client-validation"]
+    triggers = family["zero_extra_builds_always_when"]
+    tuning, corpus = client_validation.checks()
+    for path in (
+        "engine/crates/vellum_bench/count-gate.toml",
+        "engine/crates/vellum_exhaust/src/main.rs",
+        "engine/crates/vellum_rules_tests/src/lib.rs",
+        "engine/crates/vellum_rules/tests/example.rs",
+        "tools/src/vellum_tools/client/app.py",
+        "ignite/checks/client.toml",
+    ):
+        assert not read_by(path, corpus.inputs), path
+        assert not read_by(path, tuning.inputs), path
+        assert not any(pattern(glob).fullmatch(path) for glob in triggers), path
+    for path in (
+        "engine/crates/vellum_rules/src/lib.rs",
+        "engine/cards/cards_2018/dom/damping_sphere.rs",
+        "client/crates/vellum_inspect/src/pages.rs",
+        "client/crates/vellum_record/src/main.rs",
+        "data/client/corpus.txt",
+        "data/client/fixtures.json",
+    ):
+        assert read_by(path, corpus.inputs), path
+    assert read_by("data/client/card.json", tuning.inputs)
+    assert "gate_list_paths" not in family  # every listing names both checks
 
 
 def test_every_crate_input_names_a_workspace_package() -> None:

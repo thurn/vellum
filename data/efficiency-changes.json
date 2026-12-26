@@ -4465,5 +4465,10 @@
     "label": "An edit to a Fluent message or to data/ui-conventions.json no longer makes the landing gate build and lint every engine package. Clippy's checks of only the packages that compile the file in read it. About 5% of the commits of the three days to December 26, 2026 edited one of the two.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `client-validation` corpus check now hashes only the recorder's dependency closure, not every file under `engine/crates/`, and edits to `ignite/checks/client.toml` or unrelated client commands no longer force the family into the landing gate. Of the 2,781 commits since December 19 that changed something the old key read, 89 change nothing the new key reads.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

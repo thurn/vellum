@@ -972,18 +972,19 @@ list_inputs = [
 # the crates that parse tuning or record the corpus, and the validation tools.
 # Edits to unrelated UI crates (such as `game_hud` inspector views added by
 # engine tickets) do not force a full `client-headless` build in the gate;
-# candidate verification still runs `client-validation` in full.
+# candidate verification still runs `client-validation` in full. Edits to this
+# manifest or to other client commands cannot change what either check reads.
 zero_extra_builds_always_when = [
   "client/crates/kit_base/**",
   "client/crates/vellum_inspect/**",
   "client/crates/vellum_record/**",
   "data/client/**",
-  "tools/src/vellum_tools/client/**",
+  "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/paths.py",
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/ignite/recording_references.py",
-  "ignite/checks/client.toml",
 ]
 kind = "regression"
 adapter = "jsonl"

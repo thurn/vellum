@@ -26,6 +26,8 @@ from vellum_tools.ignite import rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 from vellum_tools.ignite import recording_references
 
+from test_ignite_inputs import read_by
+
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
 FORBIDDEN: list[str] = str(
@@ -842,8 +844,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     monkeypatch.setattr(subprocess, "run", run)
     cache: dict[tuple[object, ...], Result] = {}
 
-    def matches(path: str, globs: list[str]) -> bool:
-        return any(Path(path).full_match(pattern) for pattern in globs)
+    matches = read_by
 
     def landing_pass() -> tuple[dict[str, str], list[str]]:
         before = len(commands)
@@ -903,7 +904,7 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     crate: str = "engine/crates/vellum_rules/src/lib.rs"
     inputs: dict[str, list[str]] = {
         source: adapter.SOURCE_INPUTS["corpus-references"],
-        corpus: pack.CORPUS_INPUTS,
+        corpus: client_validation.CORPUS_INPUTS,
     }
     tree: dict[str, str] = {card: "good", crate: "good"}
     scans: list[str] = []
@@ -928,7 +929,7 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
             read = tuple(
                 text
                 for path, text in tree.items()
-                if any(Path(path).full_match(p) for p in patterns)
+                if read_by(path, patterns)
             )
             if (check, *read) not in cache:
                 run = (
