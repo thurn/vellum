@@ -2322,5 +2322,12 @@
     "scenario": "Karn's Sylex stops K'rrik's life from paying for a spell",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "XMage lists Dark Ritual as castable with no black mana, although Karn's Sylex says that players can't pay life to cast spells and only K'rrik's life could pay for it. Forge does not offer the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindlink Mech",
+    "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
+    "cr": "CR 707.9 (https://yawgatog.com/resources/magic-rules/#R7079): \"Copy effects may include modifications or exceptions to the copying process.\"",
+    "reason": "XMage's copy applier adds the Vehicle subtype as a game-state change on the copy blueprint, so the copy loses the subtype that the copy exception gives it."
   }
 ]

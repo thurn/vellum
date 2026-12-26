@@ -7,12 +7,27 @@
     ],
     "extra": []
   },
+  "Acquisition Octopus": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, draw -> deal, deal, draw"
+  },
   "Ashen Rider": {
     "reason": "wording",
     "note": "The renderer prints separate enters and dies triggers. Each of those events triggers the same mandatory exile of one target permanent.",
     "missing": [],
     "extra": [],
     "order": "exile -> exile, exile"
+  },
+  "Automated Artificer": {
+    "reason": "wording",
+    "note": "The renderer names the two uses in the other order: the mana pays to cast an artifact spell or to activate any ability of any source.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
   },
   "Blood Artist": {
     "reason": "wording",
@@ -110,6 +125,14 @@
     ],
     "extra": []
   },
+  "Dragonspark Reactor": {
+    "reason": "wording",
+    "note": "The card is one damage instruction with two recipients. The renderer names the creature before the player and gives the amount once.",
+    "missing": [
+      "much"
+    ],
+    "extra": []
+  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
@@ -150,6 +173,14 @@
       "type"
     ],
     "order": "surveil 2, draw -> lose, surveil 2, draw"
+  },
+  "Kitsune Ace": {
+    "reason": "wording",
+    "note": "The \"It\" of the first mode is the attacking Vehicle that triggered the ability.",
+    "missing": [
+      "vehicle"
+    ],
+    "extra": []
   },
   "Koma, World-Eater": {
     "reason": "wording",
@@ -245,6 +276,13 @@
       "1"
     ]
   },
+  "Ogre-Head Helm": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, sacrifice, discard, draw 3 -> deal, deal, sacrifice, discard, draw 3"
+  },
   "Pictures of Spider-Man": {
     "reason": "wording",
     "note": "Revealing a card from among the looked-at cards is optional by its nature, because the player chooses up to two cards, so the rendered text omits \"you may\".",
@@ -316,6 +354,18 @@
     ],
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
+  },
+  "The Reality Chip": {
+    "reason": "wording",
+    "note": "The renderer folds playing lands and casting spells into playing the top card, which covers both.",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
   },
   "Time Spiral": {
     "reason": "wording",
