@@ -1,5 +1,6 @@
 //! The plan check against seeded graphs, with no hub.
 
+use ignite_core::design::{Overlap, overlaps};
 use ignite_core::ids::Seq;
 use ignite_core::plan::Plan;
 use ignite_core::protocol::client::Exit;
@@ -8,7 +9,7 @@ use ignite_core::protocol::tickets::{
 };
 use serde_json::json;
 
-use super::Graphs;
+use super::{Graphs, keep_new};
 
 const EPIC: &str = "ig9a";
 
@@ -379,4 +380,84 @@ fn the_plan_counts_closed_reserves_without_sending_closed_or_unrelated_tickets()
     assert_eq!(input.ready, 1);
     assert!(input.forecast.contains("2h unfiled"));
     assert!(!serde_json::to_string(&input).unwrap().contains("TOTHER"));
+}
+
+/// Two set epics whose designs both add `Filter::Blocked`, each used by one ticket, and the
+/// report of the first after `change` edits the second's ticket or the edges.
+fn paired_sets(change: impl FnOnce(&mut Ticket, &mut Vec<Edge>)) -> (Vec<String>, Vec<Overlap>) {
+    let set = |id: &str| {
+        let mut epic = ticket(id, "", "", &[]);
+        epic.ticket_type = TicketType::Epic;
+        epic
+    };
+    let design = "## common. Rules\nCite `Zone::Shared`.\n\n\
+                  ## blocks. Blocking\nAdd `vellum::Filter::Blocked`.\n";
+    let (own_epic, other_epic) = (set(EPIC), set("ig9b"));
+    let own = ticket(&id(1), EPIC, "`a.rs`", &["design:blocks"]);
+    let mut other = ticket("ig9b.4", "ig9b", "`a.rs`", &["design:blocks"]);
+    let mut edges = Vec::new();
+    change(&mut other, &mut edges);
+    let graph = Graph {
+        tickets: [&own_epic, &other_epic, &own, &other]
+            .into_iter()
+            .filter(|t| t.status != Status::Closed)
+            .map(|t| GraphTicket {
+                ticket: t.clone(),
+                ready: false,
+                blocked_by: vec![],
+            })
+            .collect(),
+        edges,
+        seq: Seq(0),
+    };
+    let designs = [&own_epic, &other_epic]
+        .map(|epic| (epic.id.clone(), design.to_owned()))
+        .into();
+    let found = overlaps(&own_epic, &graph, &designs);
+    let mut input = plan(
+        std::slice::from_ref(&own),
+        &[own_epic, own.clone()],
+        &[],
+        &[],
+    );
+    input.overlaps.clone_from(&found);
+    let lines = Graphs {
+        plan: &input,
+        repository: None,
+    }
+    .reply()
+    .text
+    .lines()
+    .filter(|line| line.starts_with("claimed twice"))
+    .map(str::to_owned)
+    .collect();
+    (lines, found)
+}
+
+#[test]
+fn a_new_entry_that_two_sets_claim_names_both_tickets() {
+    let (lines, _) = paired_sets(|_, _| {});
+    assert_eq!(
+        lines,
+        [
+            "claimed twice  Filter::Blocked is new in the designs of both .1 and Tig9b.4, \
+          and neither depends on the other"
+        ]
+    );
+}
+
+#[test]
+fn a_dependency_a_closed_owner_or_an_existing_entry_is_no_duplicate() {
+    let (lines, _) = paired_sets(|_, edges| {
+        edges.push(Edge {
+            external: true,
+            ..edge(&id(1), "ig9b.4")
+        });
+    });
+    assert!(lines.is_empty(), "{lines:?}");
+    let (lines, _) = paired_sets(|other, _| other.status = Status::Closed);
+    assert!(lines.is_empty(), "{lines:?}");
+    let (_, mut found) = paired_sets(|_, _| {});
+    keep_new(&mut found, |name| name == "Filter::Blocked");
+    assert!(found.is_empty(), "{found:?}");
 }

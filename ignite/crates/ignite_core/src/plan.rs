@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::design::Overlap;
 use crate::ids::TicketId;
 use crate::pins::{Pins, from_labels};
 use crate::protocol::tickets::{Edge, Graph, Status, Ticket, TicketType};
@@ -26,6 +27,9 @@ pub struct Plan {
     pub epic_edges: Vec<Edge>,
     /// The still open original parents of tickets moved into the plan.
     pub origins: HashSet<TicketId>,
+    /// Names that the designs of this plan and another both claim ([`crate::design::overlaps`]).
+    #[serde(default)]
+    pub overlaps: Vec<Overlap>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -152,12 +156,11 @@ impl Plan {
         for ticket in tickets.iter().chain([&epic]) {
             remaining.include(ticket);
         }
+        let mut tickets = tickets;
+        tickets.retain(|t| t.status != Status::Closed);
         Self {
             epic: epic.id,
-            tickets: tickets
-                .into_iter()
-                .filter(|t| t.status != Status::Closed)
-                .collect(),
+            tickets,
             forecast: remaining.summary(),
             ready,
             edges,
@@ -165,6 +168,7 @@ impl Plan {
             missing,
             epic_edges,
             origins,
+            overlaps: Vec::new(),
         }
     }
 }

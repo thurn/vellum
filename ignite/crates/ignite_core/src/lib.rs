@@ -10,6 +10,7 @@ pub mod capacity;
 pub mod cards;
 pub mod cli;
 pub mod config;
+pub mod design;
 pub mod dispatch;
 pub mod dispatch_pressure;
 pub mod epic_queue;

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use ignite_core::design::sections;
 use ignite_core::protocol::tickets::{EpicDesign, Ticket};
 use rusqlite::Connection;
 
@@ -44,59 +45,6 @@ fn excerpt(design: &str, mut wanted: BTreeSet<&str>) -> (String, Vec<String>) {
         selected.join("\n\n"),
         wanted.into_iter().map(str::to_owned).collect(),
     )
-}
-
-/// A tagged level-two heading opens a section. Level-one and level-two headings close it,
-/// including untagged headings. Fenced examples may themselves contain Markdown headings.
-fn sections(design: &str) -> Vec<(&str, &str)> {
-    let mut sections = Vec::new();
-    let mut open = None;
-    let mut fence = None;
-    let mut offset = 0;
-    for line in design.split_inclusive('\n') {
-        let content = line.trim_start_matches(' ');
-        let indent = line.len() - content.len();
-        if indent <= 3
-            && let Some((marker, count)) = fence_start(content)
-        {
-            if let Some((opened, minimum)) = fence {
-                if marker == opened && count >= minimum && content[count..].trim().is_empty() {
-                    fence = None;
-                }
-            } else {
-                fence = Some((marker, count));
-            }
-        }
-        if fence.is_none()
-            && indent <= 3
-            && (content.starts_with("# ") || content.starts_with("## "))
-        {
-            if let Some((id, start)) = open.take() {
-                sections.push((id, design[start..offset].trim_end()));
-            }
-            if let Some((id, _)) = content
-                .strip_prefix("## ")
-                .and_then(|title| title.split_once(". "))
-                && !id.is_empty()
-                && id
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-            {
-                open = Some((id, offset));
-            }
-        }
-        offset += line.len();
-    }
-    if let Some((id, start)) = open {
-        sections.push((id, design[start..].trim_end()));
-    }
-    sections
-}
-
-fn fence_start(line: &str) -> Option<(u8, usize)> {
-    let marker = *line.as_bytes().first()?;
-    let count = line.bytes().take_while(|c| *c == marker).count();
-    (matches!(marker, b'`' | b'~') && count >= 3).then_some((marker, count))
 }
 
 #[cfg(test)]

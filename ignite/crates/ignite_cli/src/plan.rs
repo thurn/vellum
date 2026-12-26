@@ -1,11 +1,12 @@
 //! `ignite plan check <epic>`: the shape of an epic's ticket graph. It reports the ticket count
 //! and how many are ready at the start, the longest chain, the estimated effort remaining,
 //! dependencies between tickets that name no file in common, tickets that name no files,
-//! paths that the repository does not hold, `lane:` groups that are not chains, and problems
-//! that stall a run. It fails when a blocking dependency leaves the outermost epic.
+//! paths that the repository does not hold, `lane:` groups that are not chains, new names that
+//! another epic's design also claims, and problems that stall a run. It fails when a blocking dependency leaves the outermost epic.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use ignite_core::design::{Overlap, design_parents, overlaps};
 use ignite_core::fleet::FleetView;
 use ignite_core::plan::Plan;
 use ignite_core::protocol::client::{Exit, Reply};
@@ -42,17 +43,26 @@ fn fleet_plan(hub: &Hub, epic: &str) -> Result<Plan, Failure> {
     // A closed ticket blocks nothing. Asking for the whole history can time out.
     let graph: Graph = decode(hub.get(&["graph"], &[])?.json()?)?;
     let fleet: FleetView = decode(hub.get(&["fleet"], &[])?.json()?)?;
-    Ok(Plan::new(
+    // The graph leaves out long text, so read the designs that tickets name sections of.
+    let mut designs = BTreeMap::new();
+    for parent in design_parents(&graph) {
+        let ticket: Ticket = decode(hub.get(&["tickets", parent.as_str()], &[])?.json()?)?;
+        designs.insert(parent, ticket.design);
+    }
+    let overlaps = overlaps(&epic, &graph, &designs);
+    let mut plan = Plan::new(
         epic,
         tickets,
         graph,
         fleet.machines.into_iter().map(|machine| machine.name),
         fleet.settings.providers.into_keys(),
-    ))
+    );
+    plan.overlaps = overlaps;
+    Ok(plan)
 }
 
 pub(crate) fn check(hub: &Hub, epic: &str, cwd: &std::path::Path) -> Result<Reply, Failure> {
-    let plan = if hub.cloud {
+    let mut plan: Plan = if hub.cloud {
         decode(hub.get(&["plan"], &[("epic", epic.to_owned())])?.json()?)?
     } else {
         fleet_plan(hub, epic)?
@@ -65,11 +75,35 @@ pub(crate) fn check(hub: &Hub, epic: &str, cwd: &std::path::Path) -> Result<Repl
             Ok(Repository { root, tracked })
         })
         .ok();
+    keep_new(&mut plan.overlaps, |name| {
+        // Without a checkout nothing says whether a name is new, so none is reported.
+        repository
+            .as_ref()
+            .is_none_or(|repository| declared_or_used(&repository.root, name))
+    });
     Ok(Graphs {
         plan: &plan,
         repository: repository.as_ref(),
     }
     .reply())
+}
+
+/// Drops the names that the code already has: two plans may both use an existing entry.
+fn keep_new(overlaps: &mut Vec<Overlap>, exists: impl Fn(&str) -> bool) {
+    overlaps.retain(|overlap| !exists(&overlap.name));
+}
+
+/// Whether the checkout's Rust files write `name` as a whole word. Also true when git cannot
+/// answer, since the warning is only advice.
+fn declared_or_used(root: &std::path::Path, name: &str) -> bool {
+    let pattern = format!("(^|[^A-Za-z0-9_]){name}([^A-Za-z0-9_]|$)");
+    ignite_git::tracked::matching_lines(root, &pattern).map_or(true, |files| {
+        files.iter().any(|file| {
+            std::path::Path::new(file)
+                .extension()
+                .is_some_and(|extension| extension == "rs")
+        })
+    })
 }
 
 fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, Failure> {
@@ -136,6 +170,7 @@ impl Graphs<'_> {
         }));
         lines.extend(self.missing_crate_edit_paths(&live));
         lines.extend(self.lanes(&live, &deps));
+        lines.extend(self.claimed_twice());
         lines.extend(self.unplaceable());
         lines.extend(self.epic_edges());
         lines.extend(self.reports(&live));
@@ -345,6 +380,25 @@ impl Graphs<'_> {
             ));
         }
         lines
+    }
+
+    /// A new name that this plan and another both claim, so two tickets would each add it.
+    fn claimed_twice(&self) -> Vec<String> {
+        self.plan
+            .overlaps
+            .iter()
+            .map(|overlap| {
+                row(
+                    "claimed twice",
+                    &format!(
+                        "{} is new in the designs of both {} and {}, and neither depends on the other",
+                        overlap.name,
+                        self.short(overlap.own.as_str()),
+                        self.short(overlap.other.as_str())
+                    ),
+                )
+            })
+            .collect()
     }
 
     /// Reports pins that name a machine or provider the fleet does not know.

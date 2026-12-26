@@ -10555,6 +10555,12 @@ missing file   .21 names tools/old.py, which does not exist
 lane           lane:replay holds .31 and .33, which do not depend on each other
 ```
 
+A `claimed twice` line warns that two plans would each add the same entry. It
+reads the design sections that live tickets name with `design:` labels, apart
+from `common`, and reports a `Type::item` name that tickets of two top-level
+epics share when the checkout's Rust files do not write it yet and neither side
+depends on the other. It names one ticket on each side.
+
 A ticket names a file in backquotes, or on a `Files:` line, where the backquotes
 are optional. A short path such as `vellum_scene/src/lib.rs` stands for the one
 tracked file whose path ends in it. A named file that does not exist is listed,

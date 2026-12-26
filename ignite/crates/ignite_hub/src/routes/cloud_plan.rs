@@ -1,8 +1,11 @@
 //! `ignite plan check` from a cloud session.
 
+use std::collections::BTreeMap;
+
 use rusqlite::{Connection, TransactionBehavior};
 use serde_json::json;
 
+use ignite_core::design::{design_parents, overlaps};
 use ignite_core::plan::Plan;
 use ignite_core::protocol::tickets::{TicketQuery, TicketType};
 use ignite_core::time::Timestamp;
@@ -42,14 +45,24 @@ pub(super) fn plan(
         ..TicketQuery::default()
     };
     let descendants = tickets::list(&snapshot, &query, now)?;
-    let input = Plan::new(
+    let graph = tickets::graph(&snapshot, false, now)?;
+    // The graph leaves out long text, so read the designs that tickets name sections of.
+    let mut designs = BTreeMap::new();
+    for parent in design_parents(&graph) {
+        if let Some(ticket) = tickets::load(&snapshot, parent.as_str())? {
+            designs.insert(parent, ticket.design);
+        }
+    }
+    let overlaps = overlaps(&target, &graph, &designs);
+    let mut input = Plan::new(
         target,
         descendants,
-        tickets::graph(&snapshot, false, now)?,
+        graph,
         fleet::machines(&snapshot)?
             .into_iter()
             .map(|machine| machine.name),
         fleet_settings::settings(&snapshot)?.providers.into_keys(),
     );
+    input.overlaps = overlaps;
     Ok(Response::json(200, &json!(input)))
 }
