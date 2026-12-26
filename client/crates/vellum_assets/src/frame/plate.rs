@@ -111,7 +111,7 @@ pub(super) fn draw_plate(
     // On a scanned choice, leave more room at the bottom for the curved plate.
     let size = f32::from(plate.rules_size) / 100.0 * em;
     let rules_area = if curved { band } else { area };
-    let room = Box2 {
+    let mut room = Box2 {
         y: below_tab,
         height: rules_area.bottom() - below_tab,
         ..rules_area
@@ -122,6 +122,12 @@ pub(super) fn draw_plate(
         if curved { 1.7 } else { 0.3 } * size,
         if curved { 0.9 } else { 0.55 } * size,
     );
+    let mut rules = plate.rules.as_str();
+    if let Some((cost, effect)) = plate.loyalty() {
+        let badge = draw_cost(canvas, text, area, cost);
+        room.height = badge.y - room.y - 0.15 * size;
+        rules = effect;
+    }
     let style = TextStyle {
         font: Font::CrimsonPro,
         weight: 560.0,
@@ -129,9 +135,39 @@ pub(super) fn draw_plate(
         line_height: 1.22,
         color: INK,
     };
-    let set = text.set_block_to_fit(&plate.rules, style, (room.width, room.height), plate.choice);
+    let set = text.set_block_to_fit(rules, style, (room.width, room.height), plate.choice);
     let top = room.y + ((room.height - set.height) / 2.0).max(0.0);
     canvas.text(&set, (room.x, top));
+}
+
+/// Arena puts the loyalty cost at the foot of the ability, where it stays legible
+/// even when the effect needs smaller type (`LnC4VDdzG6E` at 49:51).
+fn draw_cost(canvas: &mut Canvas, text: &mut Typesetter, area: Box2, cost: &str) -> Box2 {
+    let height = area.width * 0.15;
+    let number = text.set(
+        cost,
+        TextStyle {
+            font: Font::CrimsonPro,
+            weight: 700.0,
+            size: height * 0.86,
+            line_height: 1.0,
+            color: [0xff, 0xfa, 0xef],
+        },
+        None,
+        false,
+    );
+    let width = (number.width + 0.6 * height).max(1.6 * height);
+    let badge = Box2 {
+        x: area.x + (area.width - width) / 2.0,
+        y: area.bottom() - 1.12 * height,
+        width,
+        height,
+    };
+    canvas.fill_box(badge, 0.32 * height, Shader::SolidColor(color(INK, 1.0)));
+    let x = badge.x + (width - number.width) / 2.0;
+    let y = badge.y + (height - number.height) / 2.0;
+    canvas.text(&number, (x, y));
+    badge
 }
 
 /// `numeral` on a dark disc in the middle of what shows of the picture `art` over the plate, whose

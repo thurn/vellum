@@ -372,6 +372,18 @@ pub struct Plate {
 }
 
 impl Plate {
+    /// The printed loyalty cost and the effect after its colon. Other activated costs
+    /// use symbols such as "{0}", even when no mana is due.
+    pub(crate) fn loyalty(&self) -> Option<(&str, &str)> {
+        if self.kind != PlateKind::Activated {
+            return None;
+        }
+        let (cost, effect) = self.rules.split_once(": ")?;
+        let amount = cost.strip_prefix(['+', '−', '-']);
+        let signed = amount.is_some_and(|n| n == "X" || n.parse::<u8>().is_ok());
+        (cost == "0" || signed).then_some((cost, effect))
+    }
+
     /// Whether the picture is clear round its edge, where the table shows through.
     #[must_use]
     pub fn cut_out(&self) -> bool {
@@ -439,6 +451,9 @@ fn key_suffix(
         };
         let family = crate::frame::family(colors, text);
         let _ = write!(suffix, "-plate-{kind}{family}-{:08x}", fnv(&plate.rules));
+        if plate.loyalty().is_some() {
+            suffix.push_str("-loyalty");
+        }
         if let Some(title) = &plate.title {
             let _ = write!(suffix, "-title-{:08x}", fnv(title));
         }

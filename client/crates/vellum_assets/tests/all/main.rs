@@ -17,5 +17,6 @@ mod inset;
 mod leftovers;
 mod light;
 mod literal_glyphs;
+mod loyalty;
 mod packer;
 mod stats;
