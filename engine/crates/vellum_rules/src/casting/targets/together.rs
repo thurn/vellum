@@ -169,9 +169,7 @@ fn shares_all<L: Layout>(
                 .flatten()
                 .is_some_and(|first| controllers.iter().all(|&c| c == Some(first)))
         }
-        Quality::PermanentType => {
-            permanent_types_in_all(s, t, targets) != vellum_card::Types::NONE
-        }
+        Quality::PermanentType => permanent_types_in_all(s, t, targets) != vellum_card::Types::NONE,
         Quality::CardType
         | Quality::BasicLandType
         | Quality::Color
@@ -416,11 +414,10 @@ pub(super) fn change<L: Layout>(
                 });
             }
             Quality::PermanentType => {
-                let shared =
-                    permanent_types_in_all(s, t, others().filter_map(Target::as_object));
-                set.objects = set
-                    .objects
-                    .filter(|slot| s.types(t, slot).intersection(shared) != vellum_card::Types::NONE);
+                let shared = permanent_types_in_all(s, t, others().filter_map(Target::as_object));
+                set.objects = set.objects.filter(|slot| {
+                    s.types(t, slot).intersection(shared) != vellum_card::Types::NONE
+                });
             }
             Quality::CardType
             | Quality::BasicLandType

@@ -454,5 +454,7 @@ fn removal_of<L: Layout>(
 
 /// The kinds that the terms of the tapped ability itself make in `act`.
 fn made_by_own_terms<M: vellum_kernel::UnsignedNumber>(act: &super::RichActivation<M>) -> u8 {
-    act.own_terms().iter().fold(0, |made, term| made | term.kinds)
+    act.own_terms()
+        .iter()
+        .fold(0, |made, term| made | term.kinds)
 }

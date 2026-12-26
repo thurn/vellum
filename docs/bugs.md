@@ -9922,8 +9922,9 @@ was not found and fixed in the same session. Newest first.
   same file.
 - Tapping Nyx Lotus by hand while paying a cost never asked for the color: the
   payment took the first one that paid. The same was true of "two mana of
-  different colors" when it was written. A question asked inside a payment pauses
-  the game only for a card with the `ManaReplacementOrder` capability and an
-  activation listed in `mana::reveal::asks`, and a term that chooses its color
-  apart was in neither. Guard: `Term::asks_color_as_paid` is what both read, and
-  `different_colors.rs` taps by hand during a payment and expects the question.
+  different colors" when it was written. A question asked inside a payment
+  pauses the game only for a card with the `ManaReplacementOrder` capability and
+  an activation listed in `mana::reveal::asks`, and a term that chooses its
+  color apart was in neither. Guard: `Term::asks_color_as_paid` is what both
+  read, and `different_colors.rs` taps by hand during a payment and expects the
+  question.

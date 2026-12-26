@@ -51,24 +51,25 @@ pub mod scenarios {
 
     const AWAKENING: &str = Card::AwakeningOfVituGhazi;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Awakening of Vitu-Ghazi makes a 9/9 creature of a land that stays one")
-            .battlefield(
-                P0,
-                &[
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .hand(P0, &[AWAKENING])
-            .actions(&[
-                ME.casts(AWAKENING),
-                Resolve,
-                ME.pt(Card::Forest, 9, 9),
-                ME.counters(Card::Forest, CounterKind::PlusOne, 9),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Awakening of Vitu-Ghazi makes a 9/9 creature of a land that stays one")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[AWAKENING])
+                .actions(&[
+                    ME.casts(AWAKENING),
+                    Resolve,
+                    ME.pt(Card::Forest, 9, 9),
+                    ME.counters(Card::Forest, CounterKind::PlusOne, 9),
+                ]),
+        ];
 }
