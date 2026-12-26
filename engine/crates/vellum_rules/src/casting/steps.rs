@@ -681,7 +681,7 @@ pub(super) fn finish<L: Layout>(
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
     {
-        counts::note_played(s, t, c.player, spell.slot, c.from);
+        counts::note_played(s, t, c.player, spell.slot, c.from)?;
     }
     if c.from_graveyard_permission() {
         graveyard::use_permission(s, t, sink, c.player)?;

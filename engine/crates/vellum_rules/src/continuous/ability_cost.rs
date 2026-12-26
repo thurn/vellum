@@ -115,6 +115,8 @@ fn count_artifact_ability<L: Layout>(
 ) -> Result<(), Full> {
     if s.object(source).on_battlefield() && s.types(t, source).intersects(Types::ARTIFACT) {
         s.count(t, Count::ArtifactActivations, player)?;
+        // A static ability may read a count of the turn, and announcing the ability goes on.
+        super::layers::rederive(s, t)?;
     }
     Ok(())
 }

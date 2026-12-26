@@ -79,5 +79,7 @@ pub(crate) fn equip_begun<L: Layout>(
     if t.rules_of(RuleKind::FirstEquipIsFree).is_empty() || !ability.is_equip() {
         return Ok(());
     }
-    s.count(t, Count::EquipActivations, player)
+    s.count(t, Count::EquipActivations, player)?;
+    // A static ability may read a count of the turn, and announcing the ability goes on.
+    crate::continuous::layers::rederive(s, t)
 }

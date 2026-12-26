@@ -3,9 +3,13 @@
 //! Implements: none. It applies CR 506.4, which the parent module declares.
 
 use crate::card::Types;
+use crate::continuous::layers;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{AttackTarget, CombatRole, State};
+use crate::table::GameTable;
 
 /// Removes from combat what CR 506.4 removes while combat goes on: "A permanent is removed
 /// from combat if it leaves the battlefield, if its controller ... changes, ... if it's a
@@ -16,7 +20,14 @@ use crate::state::{AttackTarget, CombatRole, State};
 /// [CR 506.4](https://yawgatog.com/resources/magic-rules/#R5064): "A creature that's removed from
 /// combat stops being an attacking, blocking, blocked, and/or unblocked creature. A planeswalker or
 /// battle that's removed from combat stops being attacked."
-pub(crate) fn prune<L: Layout>(s: &mut State<L>) {
+///
+/// Each change can leave the layer results stale, in a game with a static ability that asks which
+/// creatures are attacking, so they are refreshed before the next creature's types are read.
+pub(crate) fn prune<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     // A permanent keeps no record of who controlled it as it was declared. An attacker's
     // controller was the attacking player. A blocker's, and an attacked planeswalker's, was a
     // defending player, of which a two-player game has one: with more, a change from one
@@ -47,6 +58,7 @@ pub(crate) fn prune<L: Layout>(s: &mut State<L>) {
         {
             let permanent = s.permanent_at(slot).expect("a permanent in combat");
             s.remove_from_combat(permanent);
+            layers::refresh(s, t, sink)?;
         } else if let Some(target) = target
             && let Some(removed) = match target {
                 AttackTarget::Planeswalker(walker) => {
@@ -69,8 +81,10 @@ pub(crate) fn prune<L: Layout>(s: &mut State<L>) {
         {
             let attacker = s.permanent_at(slot).expect("an attacking permanent");
             s.choose_attacked(attacker, removed);
+            layers::refresh(s, t, sink)?;
         }
     }
+    Ok(())
 }
 
 /// What a creature attacks once the planeswalker in `walker` it attacked has gone to a player

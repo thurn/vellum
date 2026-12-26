@@ -11,8 +11,9 @@ use vellum_card::effect::build::{
     typecycling_search, you,
 };
 use vellum_card::{
-    Ability, AbilityIx, Amount, CardDef, CounterKind, Effect, Face, Filter, Keywords, ManaCost,
-    ObjectAbility, Objects, Players, Replacement, SizedTokens, Subtype, TargetSpec, Trigger, Types,
+    Ability, AbilityIx, Amount, CardDef, Comparison, Condition, CounterKind, Effect, Face, Filter,
+    Keywords, LayerSpec, ManaCost, Modification, ObjectAbility, Objects, Players, Replacement,
+    SizedTokens, Span, Subtype, Tally, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -110,6 +111,33 @@ static WATCHER: CardDef = card(
             vellum_card::Subject::A(Filter::Any),
         ))
         .effect(&gain_life(you(), 2))]),
+);
+
+/// Valiant Rescuer's shape: "Whenever you cycle another card for the first time each turn, you
+/// gain 2 life", on a creature that has "double strike as long as you've committed a crime this
+/// turn", a static ability that reads a count of the turn.
+static FIRST_WATCHER: CardDef = card(
+    "Test First Cycle Watcher",
+    &Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[
+            Ability::triggered(&Trigger::cycles(
+                Players::You,
+                vellum_card::Subject::A(Filter::Any),
+            ))
+            .first_time_each_turn()
+            .effect(&gain_life(you(), 2)),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    Amount::Tally(Players::You, Tally::Crimes, Span::ThisTurn),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                )),
+                modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+            }),
+        ]),
 );
 
 /// Rest in Peace's replacement: "If a card or token would be put into a graveyard from
@@ -227,6 +255,7 @@ static CARDS: CardTable = CardTable::new(&[
     &CYCLER,
     &MOURNER,
     &WATCHER,
+    &FIRST_WATCHER,
     &EXILER,
     &STIFLE,
     &BLAZE,
@@ -242,9 +271,10 @@ const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Shark Caller"),
     (1, "Test Plainscycler"),
-    (1, "Test Cycler"),
+    (2, "Test Cycler"),
     (1, "Test Mourner"),
     (1, "Test Cycle Watcher"),
+    (1, "Test First Cycle Watcher"),
     (1, "Test Exiler"),
     (1, "Test Stifle"),
     (1, "Test X Sorcery"),
@@ -563,4 +593,20 @@ fn settle_choosing(g: &mut Game, copied: Slot) {
     if g.current().kind == DecisionKind::ChooseUpTo {
         g.pick(Opt::Object(copied));
     }
+}
+
+/// Counting a cycled card has every static ability that reads a count of the turn applied again
+/// before the abilities that trigger on cycling are matched. The second cycling is not the first.
+#[test]
+fn the_first_cycling_each_turn_triggers_beside_a_static_ability_that_reads_a_tally() {
+    let mut g = game();
+    lands(&mut g, 2);
+    g.give(g.me, FIRST_WATCHER.name, Zone::Battlefield);
+    let before = life(&g);
+    for _ in 0..2 {
+        let card = g.give(g.me, CYCLER.name, Zone::Hand);
+        cycle(&mut g, card, 0, None);
+        settle(&mut g);
+    }
+    assert_eq!(life(&g), before + 2);
 }

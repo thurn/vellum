@@ -14,6 +14,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop, Types};
 use crate::combat;
+use crate::continuous::layers;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -196,6 +197,9 @@ pub(crate) fn aim<L: Layout>(
             };
             if let Some(permanent) = game.state.permanent_at(slot) {
                 game.state.choose_attacked(permanent, target);
+                // What it attacks can be read by a static ability, and the next permanent's
+                // choice reads whether what it attacks is a battle.
+                layers::refresh(game.state, game.table, game.sink)?;
             }
         }
     }

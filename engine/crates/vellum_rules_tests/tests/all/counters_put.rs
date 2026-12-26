@@ -5,8 +5,11 @@
 //! Each listener gains a different amount of life each time it triggers, so a life total shows
 //! which abilities triggered and how many times.
 
-use vellum_card::effect::build::{gain_life, you};
-use vellum_card::{CounterKind, Replacement};
+use vellum_card::effect::build::{add_counters, gain_life, modify, permanents, sequence, you};
+use vellum_card::{
+    Comparison, Condition, CounterKind, Duration, Keywords, LayerSpec, Modification, Players,
+    Replacement, Span, Tally,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -152,6 +155,42 @@ static GROWTH: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "This creature has double strike as long as two or more counters have been put on permanents you
+/// control this turn."
+static SCORER: CardDef = creature!(
+    "Test Counter Scorer",
+    &[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::Compare(
+            Amount::Tally(
+                Players::You,
+                Tally::CountersPutOnYourPermanents(None),
+                Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(2),
+        )),
+        modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+    })],
+);
+/// "Put a +1/+1 counter on each creature. They gain vigilance until end of turn."
+static RALLY: CardDef = vellum_card::definition::card(
+    "Test Rally",
+    &[Face {
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            add_counters(permanents(CREATURE), CounterKind::PlusOne, 1),
+            modify(
+                permanents(CREATURE),
+                &[Modification::AddKeywords(Keywords::VIGILANCE)],
+                Duration::EndOfTurn,
+            ),
+        ]))],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ADAPTER,
@@ -163,6 +202,8 @@ static CARDS: CardTable = CardTable::new(&[
     &GROWTH,
     &FIRST_WATCHER,
     &SAGA,
+    &SCORER,
+    &RALLY,
 ]);
 
 const DECK: &Decklist = &[
@@ -176,6 +217,8 @@ const DECK: &Decklist = &[
     (2, GROWTH.name),
     (1, FIRST_WATCHER.name),
     (1, SAGA.name),
+    (2, SCORER.name),
+    (1, RALLY.name),
 ];
 
 fn game() -> Game {
@@ -437,4 +480,22 @@ fn a_once_each_turn_stack_triggers_once_for_each_token_for_three_counters() {
         2 * 50 + 10,
         "each token's ability once, and the creature's own one-or-more ability once"
     );
+}
+
+/// The counters one instruction puts are counted for the turn, which begins a static ability that
+/// reads the count, before the next instruction finds the creatures it affects.
+#[test]
+fn an_instruction_after_counters_are_put_reads_a_static_ability_that_counts_them() {
+    let mut g = game();
+    let creatures = [mine(&mut g, SCORER.name), mine(&mut g, SCORER.name)];
+    let rally = g.give(g.me, RALLY.name, Zone::Hand);
+    g.main(g.me);
+    g.pick(cast(rally));
+    g.pass_both();
+    for creature in creatures {
+        assert_eq!(plus_ones(&g, creature), 1);
+        let keywords = g.s.derived(creature).keywords;
+        assert!(keywords.contains(Keywords::VIGILANCE));
+        assert!(keywords.contains(Keywords::DOUBLE_STRIKE));
+    }
 }

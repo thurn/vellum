@@ -149,7 +149,7 @@ pub(super) fn settle<L: Layout>(
     before: &Before<L>,
 ) -> Result<(), Full> {
     if combat::in_combat(s.turn().step()) {
-        combat::prune(s);
+        combat::prune(s, t, sink)?;
     }
     let active = s.turn().active();
     let asked_left = before

@@ -3,12 +3,12 @@
 //! mana costs of the permanents its controller controls after control-changing effects, each
 //! cost after copy effects (CR 700.5a).
 
-use vellum_card::effect::build::{modify, target};
+use vellum_card::effect::build::{modify, permanents, target};
 use vellum_card::mana::{devotion_symbols, mana};
 use vellum_card::prelude::not_creature_below_devotion;
 use vellum_card::{
-    Ability, CardDef, Colors, Duration, Effect, Face, Keywords, Modification, Objects, TargetKind,
-    TargetSpec, Types,
+    Ability, CardDef, Colors, Duration, Effect, Face, Keywords, LayerSpec, Modification, Objects,
+    TargetKind, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -54,15 +54,29 @@ static MIMIC: CardDef = vellum_card::definition::card(
     &[Face::EMPTY.cost(mana("{U}")).types(Types::ARTIFACT)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &GOD, &SHRINE, &HYBRID, &PHYREXIAN, &MIMIC]);
+/// "Attacking creatures have trample": a static ability that asks which creatures are attacking.
+static BANNER: CardDef = vellum_card::definition::card(
+    "Test Banner",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Attacking),
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
+        })])],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &GOD, &SHRINE, &HYBRID, &PHYREXIAN, &MIMIC, &BANNER]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
-    (1, GOD.name),
+    (2, GOD.name),
     (2, SHRINE.name),
     (1, HYBRID.name),
     (1, PHYREXIAN.name),
     (1, MIMIC.name),
+    (1, BANNER.name),
 ];
 
 fn game() -> Game {
@@ -271,4 +285,41 @@ fn a_god_whose_devotion_drops_is_removed_from_combat() {
         !g.s.object(god).is_attacking(),
         "it stopped being a creature"
     );
+}
+
+/// Both Gods stop being creatures at once and both leave combat, beside a static ability that asks
+/// which creatures are attacking and so is applied again as the first of them leaves.
+#[test]
+fn two_gods_whose_devotion_drops_are_removed_from_combat_beside_an_attackers_static() {
+    let mut g = game();
+    let gods = [mine(&mut g, GOD.name), mine(&mut g, GOD.name)];
+    mine(&mut g, BANNER.name);
+    mine(&mut g, SHRINE.name);
+    let shrine = mine(&mut g, SHRINE.name);
+    assert!(offered_attackers(&mut g).contains(&gods[0]));
+    for slot in gods {
+        g.pick(Opt::Attack { slot, band: None });
+    }
+    if g.current().kind == DecisionKind::Attacker {
+        g.pick(Opt::Done);
+    }
+    for god in gods {
+        assert!(g.s.object(god).is_attacking());
+        assert!(g.s.derived(god).keywords.contains(Keywords::TRAMPLE));
+    }
+    move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        shrine,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    g.decide();
+    for god in gods {
+        assert!(!is_creature(&mut g, god));
+        assert!(!g.s.object(god).is_attacking());
+        assert!(!g.s.derived(god).keywords.contains(Keywords::TRAMPLE));
+    }
 }

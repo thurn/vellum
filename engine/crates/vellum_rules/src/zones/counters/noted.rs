@@ -5,6 +5,7 @@
 use vellum_card::{Span, Types};
 use vellum_kernel::memos::ObjectMarks;
 
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, UnsignedNumber as _};
 use crate::stack::trigger::Placement;
@@ -23,7 +24,8 @@ use crate::table::{Capability, GameTable};
 /// stack is given its amount.
 ///
 /// A count that a static ability reads makes the layer results stale, so every permanent is read
-/// before anything is counted. They are stale on return, then, in a game with such an ability.
+/// before anything is counted, and the results are refreshed after, for the next instruction of the
+/// ability that put the counters.
 #[inline]
 pub(crate) fn note_put<L: Layout>(
     s: &mut State<L>,
@@ -84,5 +86,5 @@ fn count_put<L: Layout>(
     for (count, player, all) in put {
         s.count_by(t, count, player, all)?;
     }
-    Ok(())
+    layers::rederive(s, t)
 }

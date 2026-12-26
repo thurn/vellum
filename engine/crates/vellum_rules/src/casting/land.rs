@@ -80,7 +80,7 @@ pub(crate) fn play_land<L: Layout>(
         super::exiled::use_for_land(s, t, player, slot)?;
     }
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
-        super::note_played(s, t, player, slot, s.object(slot).zone());
+        super::note_played(s, t, player, slot, s.object(slot).zone())?;
     }
     crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     s.give_priority(player);
@@ -794,7 +794,7 @@ pub(crate) fn play_during_resolution<L: Layout>(
     game.state.count_land_played(player);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
-        super::note_played(s, t, player, slot, s.object(slot).zone());
+        super::note_played(s, t, player, slot, s.object(slot).zone())?;
     }
     crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     let objects = Bitboard::single(slot);

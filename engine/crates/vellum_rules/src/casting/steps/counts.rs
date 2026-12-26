@@ -103,6 +103,8 @@ pub(super) fn count_spell<L: Layout>(
     {
         s.count(t, Count::InstantsAndSorceriesCast, controller)?;
     }
+    // A static ability may read a count of the turn, and what follows reads permanents.
+    layers::refresh(s, t, sink)?;
     if t.can(Capability::HeldAsCast) {
         remember_held(s, t, controller, object.slot, card, face)?;
     }
@@ -145,7 +147,8 @@ fn remember_held<L: Layout>(
 /// Notes that `player` plays the card in `slot`, as a land or a spell, from the zone `from`,
 /// for "if you've played a land or cast a spell this turn from anywhere other than your hand"
 /// ([`TurnFlag::PlayedFromElsewhere`]) and "if you played a card from exile this turn"
-/// ([`TurnFlag::PlayedFromExile`]). Kept only in a game with a card that asks.
+/// ([`TurnFlag::PlayedFromExile`]). Kept only in a game with a card that asks. A static ability may
+/// read what is noted, so the layer results are refreshed for what the play does next.
 #[cold]
 #[inline(never)]
 pub(crate) fn note_played<L: Layout>(
@@ -154,7 +157,7 @@ pub(crate) fn note_played<L: Layout>(
     player: Seat,
     slot: L::Slot,
     from: Zone,
-) {
+) -> Result<(), Full> {
     // A copy of a card, cast from exile, is a token off the stack, and "a token isn't a card"
     // (see CR 111.6).
     if from == Zone::Exile && !s.object(slot).is_token() {
@@ -163,6 +166,7 @@ pub(crate) fn note_played<L: Layout>(
     if from_elsewhere(s, player, slot, from) {
         s.flag_turn(t, TurnFlag::PlayedFromElsewhere, player);
     }
+    layers::rederive(s, t)
 }
 
 /// Whether `from`, the zone the object in `slot` was played from, is "anywhere other than your

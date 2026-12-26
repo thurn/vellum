@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 702.29c
 
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -22,7 +23,8 @@ use super::steps::top;
 /// the cycling ability is countered. How often the player has cycled a card of that name is noted
 /// first ([`State::note_cycled`]), so an ability of the card itself counts this time too. Asked
 /// only in a game with a listener for cycling, or with a card that asks how often, so others pay
-/// one AND.
+/// one AND. The count can leave the layer results stale, in a game with a static ability that reads
+/// a count of the turn, so they are refreshed before the triggers are matched against them.
 ///
 /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
 #[cold]
@@ -38,6 +40,7 @@ pub(crate) fn top_cycled<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(
             .is_some()
             {
                 s.count(t, crate::state::Count::CardsCycled, player)?;
+                layers::rederive(s, t)?;
             }
             trigger::match_event(s, t, &event)
         }

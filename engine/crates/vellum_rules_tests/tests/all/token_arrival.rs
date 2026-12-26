@@ -3,18 +3,19 @@
 
 use vellum_card::effect::build::{
     create_attacking_tokens, create_copies_arriving, create_tapped_tokens, create_tokens_arriving,
-    each_opponent, target, you,
+    each_opponent, permanents, target, you,
 };
-use vellum_card::{Amount, Arrival, Effect};
+use vellum_card::{Amount, Arrival, CardDef, Effect, Face, LayerSpec, Modification, Types, card};
 
 use crate::facade::card::{Ability, SpecIx, TargetKind, TargetSpec};
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Event;
-use crate::facade::state::{CounterKind, Target, TurnStep, Zone};
-use crate::facade::{GameTable, Profile, Scratch, State};
+use crate::facade::state::{AttackTarget, CounterKind, Target, TurnStep, Zone};
+use crate::facade::{CardTable, GameTable, Profile, Scratch, State};
 use vellum_kernel::format::Format;
 
+use super::LAND;
 use super::effects::resolve;
 use super::events::{CARDS, DECK, INSECT, put};
 
@@ -182,6 +183,79 @@ fn a_copy_of_a_noncreature_permanent_created_attacking_is_not_attacking() {
     assert_eq!(s.controller(*copy), active);
     assert!(s.object(*copy).is_tapped());
     assert!(!s.object(*copy).is_attacking());
+}
+
+/// An enchantment that asks which creatures are attacking: "Attacking creatures have trample."
+static BANNER: CardDef = card(
+    "Test Banner",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Attacking),
+            condition: None,
+            modifications: &[Modification::AddKeywords(vellum_card::Keywords::TRAMPLE)],
+        })])],
+);
+static WALKER: CardDef = card(
+    "Test Bannered Walker",
+    &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(3),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static INSECT_MAKER: CardDef = CardDef {
+    tokens: &[&INSECT],
+    ..card(
+        "Test Insect Maker",
+        &[Face::EMPTY.types(Types::ENCHANTMENT)],
+    )
+};
+static BANNER_CARDS: CardTable = CardTable::new(&[&LAND, &BANNER, &WALKER, &INSECT_MAKER]);
+static TWO_ATTACKING_INSECTS: Ability =
+    does(&create_attacking_tokens(you(), &INSECT, 2, each_opponent()));
+
+/// Each of two tokens created attacking may attack the planeswalker (see CR 508.4). A static
+/// ability that asks which creatures are attacking is applied again after the first token's
+/// choice, before the second token's is carried out.
+#[test]
+fn two_tokens_created_attacking_beside_a_static_ability_may_attack_one_planeswalker() {
+    let mine = &[
+        (1, "Test Banner"),
+        (1, "Test Insect Maker"),
+        (5, "Test Land"),
+    ];
+    let theirs = &[(1, "Test Bannered Walker"), (6, "Test Land")];
+    let t = GameTable::new(Format::CONSTRUCTED, &BANNER_CARDS, [mine, theirs]).unwrap();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::DeclareAttackers);
+    let mut x = Scratch::new();
+    let maker = put(&t, &mut s, &mut x, Seat::P0, "Test Insect Maker");
+    put(&t, &mut s, &mut x, Seat::P0, "Test Banner");
+    let walker = put(&t, &mut s, &mut x, Seat::P1, "Test Bannered Walker");
+    let source = s.object_ref(maker);
+    // Each token's answers are the player, then the planeswalker.
+    let question = resolve(
+        &t,
+        &mut s,
+        &mut x,
+        source,
+        &TWO_ATTACKING_INSECTS,
+        &[],
+        &[1, 1],
+    );
+    assert!(question.is_none());
+    let insects: Vec<Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.definition_name(&t, slot) == "Test Insect")
+        .collect();
+    assert_eq!(insects.len(), 2);
+    for insect in insects {
+        assert_eq!(
+            s.object(insect).attack_target(),
+            Some(AttackTarget::Planeswalker(walker))
+        );
+    }
 }
 
 /// [CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226): an object "given counters as

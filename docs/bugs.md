@@ -6,6 +6,34 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The engine panicked with "derived read while dirty" in four places where one
+  step of a rule marked the layer results stale and the next step read them
+  before they were computed again. A release build would have read the old
+  results.
+  - "Put a +1/+1 counter on each creature you control. They gain vigilance until
+    end of turn" (Now for Wrath, Now for Ruin!), in a game with a static ability
+    that reads a count of the turn: counting the counters left the results stale
+    for the second sentence. `note_put` now refreshes them.
+  - Two tokens created attacking, the second of which attacked a planeswalker,
+    beside a static ability that asks which creatures are attacking. `aim` in
+    `engine/crates/vellum_rules/src/zones/arrival.rs` now refreshes them after
+    each token's choice.
+  - Two creatures that stopped being creatures during combat beside such a
+    static ability. `combat::prune` now refreshes them as each one leaves.
+  - "Whenever you cycle another card for the first time each turn" (Valiant
+    Rescuer), in a game with a static ability that reads a count of the turn:
+    counting the cycling came just before its triggers were matched.
+    `top_cycled` now refreshes them in between.
+
+  Turning a card in exile face up (The Creation of Avacyn), counting an equip
+  ability or an artifact's ability, and noting where a card was played from left
+  the results stale in the same way, and now refresh them too. Guard: the
+  kernel's debug assertion under the seeded fuzz searches finds the class, and a
+  test for each of the four and for the exiled card is in `counters_put.rs`,
+  `token_arrival.rs`, `devotion_condition.rs`, `cycling_triggers.rs` and
+  `face_down_effects.rs` of `engine/crates/vellum_rules_tests/tests/all/`. No
+  type stops the class.
+
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
   Apothecary) was on the battlefield, in a game with a static ability that reads

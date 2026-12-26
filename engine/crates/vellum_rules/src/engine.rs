@@ -243,8 +243,11 @@ fn advance<L: Layout>(
             }
             return Some(Step::Over(outcome));
         }
-        if combat::in_combat(s.turn().step()) {
-            combat::prune(s);
+        if combat::in_combat(s.turn().step())
+            && let Err(full) = combat::prune(s, t, &mut x.events)
+        {
+            stall_full(s, x, full);
+            continue;
         }
         if !matches!(limit, Limit::None) && limit.reached(s, &x.counts) {
             return None;

@@ -10,6 +10,7 @@ use vellum_card::Attacking;
 use crate::bitboard::Bitboard;
 use crate::card::Types;
 use crate::combat;
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -106,7 +107,8 @@ pub(crate) fn leave_noncreatures<L: Layout>(
             s.remove_from_combat(permanent);
         }
     }
-    Ok(())
+    // A static ability may ask which creatures are attacking.
+    layers::refresh(s, t, game.sink)
 }
 
 /// How a permanent spell cast for its sneak cost enters as it resolves ([CR 702.190b]): "A

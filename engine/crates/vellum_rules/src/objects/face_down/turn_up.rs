@@ -164,6 +164,11 @@ pub(crate) fn turn_up_instruction<L: Layout>(
             turned.insert(slot);
         }
     }
+    if !turned.is_empty() {
+        // A static ability may count the cards in exile, and the next instruction reads permanents.
+        let game = run.game();
+        layers::refresh(game.state, game.table, game.sink)?;
+    }
     let named = run.permanents(objects).slots();
     for &slot in run.in_game_order(named)?.iter() {
         let (game, _) = run.resolving();

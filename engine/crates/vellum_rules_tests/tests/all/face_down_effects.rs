@@ -5,7 +5,7 @@
 //! (`Condition::FaceDownPlay`). Tested through decisions with test-only cards.
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::destroy;
+use vellum_card::effect::build::{destroy, modify, permanents, sequence};
 use vellum_card::phrases::ATTACHED_CANT_BE_TURNED_FACE_UP;
 use vellum_card::prelude::{
     Ability, CardDef, CastingOption, Condition, Cost, Duration, Effect, Face, Filter, Governed,
@@ -296,6 +296,29 @@ static LID: CardDef = card(
         ])],
 );
 
+/// "Exile the top card of your library face down. Turn it face up. Creatures gain flying until end
+/// of turn."
+static UNCOVER: CardDef = card(
+    "Test Uncover",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            Effect::Keyword(&KeywordEffect::ExileFaceDown(top_of_library(
+                &Players::You,
+                1,
+            ))),
+            turn_face_up(Objects::Those),
+            modify(
+                permanents(Filter::Types(Types::CREATURE)),
+                &[Modification::AddKeywords(vellum_card::Keywords::FLYING)],
+                Duration::EndOfTurn,
+            ),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &GLANCE,
     &MOURNER,
@@ -316,6 +339,7 @@ static CARDS: CardTable = CardTable::new(&[
     &PLAIN,
     &TWO_FACED,
     &TAPPED_PILE,
+    &UNCOVER,
 ]);
 
 fn game() -> Game {
@@ -339,6 +363,7 @@ fn game() -> Game {
         (1, HIDDEN.name),
         (1, MASKED.name),
         (1, GUARD.name),
+        (1, UNCOVER.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     let me = g.me;
@@ -706,4 +731,19 @@ fn face_down_creatures_that_die_together_with_the_ability_are_seen() {
         g.pass_both();
     }
     assert_eq!(g.s.player(me).life(), life + 2);
+}
+
+/// A card turned face up in exile may be one that a static ability counts, so what applies is
+/// worked out again before the next instruction finds the creatures it affects.
+#[test]
+fn an_instruction_after_an_exiled_card_is_turned_face_up_finds_creatures() {
+    let mut g = game();
+    let me = g.me;
+    let plain = g.give(me, PLAIN.name, Zone::Battlefield);
+    let top = *g.s.library(me).last().expect("a library");
+    play(&mut g, me, UNCOVER.name, None);
+    assert_eq!(g.s.object(top).zone(), Zone::Exile);
+    assert!(!is_down(&g, top));
+    let keywords = g.s.derived(plain).keywords;
+    assert!(keywords.contains(vellum_card::Keywords::FLYING));
 }

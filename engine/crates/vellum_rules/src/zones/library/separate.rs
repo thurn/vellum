@@ -187,6 +187,8 @@ pub(super) fn instruction_exiled<L: Layout>(
             turning.remove(slot);
             game.state.turn_face_up_in_exile(game.sink, player, slot);
         }
+        // A static ability may count the cards in exile, and what follows reads permanents.
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
         let Some(chooser) = choices::choose_a_player(run, player, chooser)? else {
             continue;
         };
