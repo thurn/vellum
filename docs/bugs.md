@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   step of a rule marked the layer results stale and the next step read them
   before they were computed again. A release build would have read the old
   results.
+
   - "Put a +1/+1 counter on each creature you control. They gain vigilance until
     end of turn" (Now for Wrath, Now for Ruin!), in a game with a static ability
     that reads a count of the turn: counting the counters left the results stale
