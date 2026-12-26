@@ -14,6 +14,7 @@ use crate::layout::{Layout, Queue, Seating as _, Small};
 use crate::player_set::PlayerSet;
 use crate::profile::Limits;
 use crate::rng::SplitMix64;
+use crate::stacks::TriggerBatch;
 use crate::state::{
     Derived, Flag, Object, Pending, PendingTrigger, Player, StackEntry, State, Turn, Zone, ZoneKey,
 };
@@ -184,7 +185,14 @@ impl<'a, L: Layout> Observation<'a, L> {
     /// {0} and leaves a trigger for the end step otherwise fills the turn's other half with them.
     pub fn is_long_turn(&self) -> bool {
         let seats = self.state.seating.seated().count();
-        let on_stack = self.state.stack().len() as u64;
+        // A batch can resolve one copy at a time, with priority between copies.
+        // A single batch can exceed the whole decision counter, so cap it before summing.
+        let on_stack = self
+            .state
+            .stack()
+            .iter()
+            .map(|entry| entry.batch.count().min(u64::from(u16::MAX)))
+            .sum::<u64>();
         let delayed = self.state.delayed().len() as u64;
         let passes = u64::from(seats);
         let to_come = on_stack * passes + (on_stack + delayed) * (passes + 1);

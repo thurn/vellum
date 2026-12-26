@@ -549,6 +549,10 @@ fn strip_mine_interrupts_between_scute_swarm_triggers() {
     assert_eq!(s.stack()[0].batch.count(), 100);
     assert_eq!(s.stack()[1].batch.count(), 1);
 
+    // Each of the 100 copies below the top trigger may take its own round of
+    // priority. The random agent needs to start passing before those rounds.
+    assert!(crate::facade::Observation::new(&s, p0).is_long_turn());
+
     // Resolve the top (1-copy) Scute Swarm trigger -> 102 Scute Swarms.
     while s.stack().len() > 1 {
         let _ = pass_priority(&t, &mut s);
