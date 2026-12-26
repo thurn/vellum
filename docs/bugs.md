@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   mana abilities from taking a permanent that the cost exiles or sacrifices, and
   did not name the new cost. It now keeps both the Equipment and the creature.
   Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - A token that takes the triggered abilities of the cards exiled to create it
   (Vecna) was first linked to them after it had entered, so an "enters" ability
   among them never triggered, and the second link to a card already exiled with
@@ -31,10 +32,12 @@ was not found and fixed in the same session. Newest first.
   shares the links as it arrives, and a card may be exiled with two sources.
   Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
   `engine/crates/vellum_cards/tests/vecna.rs`.
+
 - Players could name Bonecrusher Giant but could not name Stomp. The card name
   catalog omitted the alternative names of adventurer, omen and flip cards. It
   now includes those names. A Runed Halo scenario chooses Stomp and checks the
   legal targets when the opponent casts the Adventure.
+
 - A creature that has the activated abilities of another permanent did not have
   those that the other one had only from a third. A Scheming Fence that chose a
   Scheming Fence that chose Llanowar Elves could not make mana. Every lent
