@@ -7,6 +7,7 @@ use vellum_card::{BasicLandTypes, Colors, Keywords, Objects, Quality, Stat, Type
 use vellum_kernel::Number as _;
 
 use super::super::{Scene, distinct};
+use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
@@ -80,6 +81,15 @@ impl<L: Layout> Scene<'_, L> {
             had = had.union(Keywords::HEXPROOF);
         }
         (had.0 & listed.0).count_ones().into()
+    }
+
+    /// The different mana costs among those of `objects` that have one.
+    fn different_mana_costs(&self, objects: Bitboard<L::Slot>) -> i64 {
+        let costed = objects.filter(|slot| self.has_mana_cost(slot));
+        let n = distinct::different_values::<L, _>(costed, |slot| {
+            self.s.copiable(slot).mana_cost(self.t)
+        });
+        i64::try_from(n).unwrap_or(i64::MAX)
     }
 
     /// Whether the object in `slot` has a mana cost at all, as a land has none.
@@ -194,13 +204,7 @@ impl<L: Layout> Scene<'_, L> {
             // object with no mana cost is left out, one with a cost of {0} is not.
             //
             // [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
-            Quality::ManaCost => {
-                let costed = slots.filter(|slot| self.has_mana_cost(slot));
-                let n = distinct::different_values::<L, _>(costed, |slot| {
-                    self.s.copiable(slot).mana_cost(self.t)
-                });
-                i64::try_from(n).unwrap_or(i64::MAX)
-            }
+            Quality::ManaCost => self.different_mana_costs(slots),
             Quality::CounterKind => {
                 i64::try_from(distinct::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }
