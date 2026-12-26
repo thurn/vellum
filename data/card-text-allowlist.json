@@ -7764,5 +7764,71 @@
     "extra": [
       "card"
     ]
+  },
+  "Ascendant Spirit": {
+    "reason": "wording",
+    "note": "\"Becomes a 2/3 Spirit Warrior\" sets the same base power and toughness as \"becomes a Spirit Warrior with base power and toughness 2/3\".",
+    "missing": [
+      "base",
+      "power",
+      "toughness"
+    ],
+    "extra": []
+  },
+  "Blessing of Frost": {
+    "reason": "wording",
+    "note": "A +1/+1 counter for each {S} spent is X counters, where X is the amount of {S} spent.",
+    "missing": [
+      "amount"
+    ],
+    "extra": []
+  },
+  "Blood on the Snow": {
+    "reason": "wording",
+    "note": "The renderer repeats the return inside each mode, which does it once whichever mode is chosen, and says the card returns under its owner's control, which is the caster for a card in their own graveyard.",
+    "missing": [
+      "battlefield",
+      "less"
+    ],
+    "extra": [
+      "control",
+      "most",
+      "owner",
+      "{s}"
+    ]
+  },
+  "Draugr Necromancer": {
+    "reason": "wording",
+    "note": "To die is to be put into a graveyard from the battlefield (CR 700.4), which the filter asks for, and the cards \"you don't own\" in exile are the cards your opponents own.",
+    "missing": [
+      "control",
+      "die",
+      "every-opponent"
+    ],
+    "extra": [
+      "anywhere",
+      "graveyard",
+      "not",
+      "zone"
+    ]
+  },
+  "Frost Augur": {
+    "reason": "wording",
+    "note": "\"You may choose a snow card from among it\" offers the looked-at card only if it is a snow card, and the chosen card is revealed and returned to its owner's hand, which is yours.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Search for Glory": {
+    "reason": "wording",
+    "note": "Life equal to the amount of {S} spent is 1 life for each {S} spent.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

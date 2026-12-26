@@ -7103,5 +7103,35 @@
     "card": "Divine Gambit",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage has the opponent choose the permanent card from their hand as a target, and the exporter adds no target for that choice, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blessing of Frost",
+    "scenario": "generated 10: count two permanents of one player's from hand",
+    "gap": "Forge never asks how to distribute the counters, so the exporter has no prompt that takes Vellum's distribute-counters answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blood on the Snow",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "XMage asks for the card to return as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blood on the Snow",
+    "scenario": "generated 7: cast from hand with filter partners",
+    "gap": "XMage asks for the card to return as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blood on the Snow",
+    "scenario": "generated 10: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage asks for the card to return as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blessing of Frost",
+    "scenario": "A creature that reaches power 4 from the counters draws a card",
+    "gap": "XMage asks for the creature to receive counters as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
   }
 ]
