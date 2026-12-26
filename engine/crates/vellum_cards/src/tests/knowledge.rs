@@ -486,6 +486,78 @@ fn a_face_down_card_under_a_merged_permanent_stays_hidden() {
     }
 }
 
+/// Naga Fleshcrafter's renew makes each other creature its controller has a copy of one, and a
+/// manifested card among them stays face down and hidden from the opponent, since face-down
+/// status applies after copy effects ([CR 613.2b]). Its controller still turns it face up for
+/// the mana cost of the card that represents it ([CR 701.40b]), is then a copy face up, and is
+/// that card again once the turn ends.
+///
+/// [CR 613.2b]: https://yawgatog.com/resources/magic-rules/#R6132b
+/// [CR 701.40b]: https://yawgatog.com/resources/magic-rules/#R70140b
+#[test]
+fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
+    const COPIED: &Scenario = &Scenario::new("A manifested card becomes a copy face down")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::FOREST,
+                names::FOREST,
+                names::ABHORRENT_OCULUS,
+            ],
+        )
+        .graveyard(P0, &[names::NAGA_FLESHCRAFTER])
+        .library(
+            P0,
+            &[
+                names::GRIZZLY_BEARS,
+                names::COUNTERSPELL,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .library(P1, &[names::ISLAND, names::ISLAND])
+        .actions(&[
+            advance_to(2, TurnStep::Upkeep),
+            Resolve,
+            ME.picks(names::GRIZZLY_BEARS),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(names::NAGA_FLESHCRAFTER, 1),
+            ME.targets(names::ABHORRENT_OCULUS),
+            Resolve,
+            ME.face_down(names::GRIZZLY_BEARS, 1),
+            Action::TurnFaceUp {
+                player: P0,
+                card: names::GRIZZLY_BEARS,
+            },
+            ME.face_down(names::GRIZZLY_BEARS, 0),
+            advance_to(4, TurnStep::Upkeep),
+            ME.passes(),
+        ]);
+    let mut states = Vec::new();
+    vellum_scenario::visit(&CARDS, COPIED, |t, s, _| states.push((t.clone(), *s))).unwrap();
+    let manifested = |s: &State, t: &GameTable| {
+        s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| s.definition_name(t, slot) == names::GRIZZLY_BEARS)
+            .expect("the manifested Bears")
+    };
+    let name = |i: usize| {
+        let (t, s) = &states[i];
+        s.check_invariants(t).unwrap();
+        s.permanent_name(t, manifested(s, t))
+    };
+    let (t, s) = &states[8];
+    let slot = manifested(s, t);
+    assert!(s.knows(Seat::P0, slot) && !s.knows(Seat::P1, slot));
+    assert_eq!(name(10), names::ABHORRENT_OCULUS, "a copy face up");
+    assert_eq!(name(states.len() - 1), names::GRIZZLY_BEARS);
+}
+
 /// Teferi, Hero of Dominaria's −3 puts Brisela into its owner's library third from the top,
 /// where its owner arranges its two cards and doesn't reveal the order ([CR 713.8a]): "If it's
 /// put into its owner's library, that player doesn't reveal the order." P0 puts Bruna lower, so
