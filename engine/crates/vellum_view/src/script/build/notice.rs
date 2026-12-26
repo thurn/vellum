@@ -1,7 +1,31 @@
 //! What a pill or a banner says of an event the script announces.
 
-use super::super::Notice;
-use crate::protocol::{GameEvent, Side};
+use super::super::{Act, Notice};
+use super::Builder;
+use crate::protocol::{DayNight, GameEvent, PlayerView, Side};
+
+impl Builder<'_> {
+    /// Announces what no event tells of in a game whose cards do not listen for it, so that the
+    /// views tell it: the Ring tempted a player, whose level rose above the one in `ring`, and
+    /// it became day or night, which was `day_night` before.
+    pub(super) fn announce_changes(
+        &mut self,
+        view: &PlayerView,
+        ring: &[u8],
+        day_night: Option<DayNight>,
+    ) {
+        for (at, (player, state)) in view.players.sides().enumerate() {
+            if state.ring_level > ring.get(at).copied().unwrap_or(0) {
+                let notice = Notice::RingTempts { player };
+                self.emit(Act::Announce { notice }, None);
+            }
+        }
+        if let Some(now) = view.day_night.filter(|now| Some(*now) != day_night) {
+            let notice = Notice::DayNight { now };
+            self.emit(Act::Announce { notice }, None);
+        }
+    }
+}
 
 /// What a pill or a banner says of `event`, if it is one that is announced.
 pub(super) fn notice(event: &GameEvent) -> Option<Notice> {

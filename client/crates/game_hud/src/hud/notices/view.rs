@@ -8,7 +8,7 @@ use vellum_messages::Msg;
 use vellum_protocol::protocol::Side;
 use vellum_protocol::script::Notice;
 
-use crate::art::turn;
+use crate::art::{day_night, turn};
 
 /// What the notice shows, with names from the table it is shown over.
 pub(super) fn element(input: &Inputs<'_>) -> Element {
@@ -56,6 +56,7 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             }
         }
         Notice::RingTempts { .. } => banner(Msg::hud_notices_ring_tempts()),
+        Notice::DayNight { now } => day_night::emblem(*now),
         Notice::Game { number } => banner(Msg::hud_notices_game(i64::from(*number))),
     }
 }

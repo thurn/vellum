@@ -1700,6 +1700,10 @@
         "value": 0.45,
         "note": "The fraction of desktop size at which `.phone-announce` draws a turn banner."
       },
+      "DAY_NIGHT_START_SCALE": {
+        "value": 0.8,
+        "note": "The fraction of its size at which the emblem of day or night starts, growing as it fades in."
+      },
       "TURN_BANNER_START_SCALE": {
         "value": 0.93,
         "note": "How large the turn banner is as it starts to fade in: `.turn-banner.stage-notice`'s `scale: calc(0.93 + 0.07 * ...)`."

@@ -8,7 +8,9 @@
 use super::conventions::Conventions;
 use super::tests::{card, fly, mark, object, player, point, vanish};
 use super::{Edge, StepTiming, case_of, effects_of, timing_of};
-use crate::protocol::{ObjectId, ObjectRecord, ObjectView, PowerToughness, Side, Why, ZoneName};
+use crate::protocol::{
+    DayNight, ObjectId, ObjectRecord, ObjectView, PowerToughness, Side, Why, ZoneName,
+};
 use crate::script::{Act, Arrow, Fact, Mark, Notice, Span, Stream, Subject, Table, Tally, Verb};
 
 /// The timing of `act` alone in its beat, with no step before it.
@@ -166,6 +168,11 @@ fn announcements_pass_over_the_table_but_a_coin_is_waited_for() {
         source: ObjectId(1),
     });
     assert!(!coin.passes && coin.alone);
+    // It becomes day or night as a turn begins, under that turn's banner.
+    let night = announce(Notice::DayNight {
+        now: DayNight::Night,
+    });
+    assert!(night.passes && night.alone);
 }
 
 /// A row opens for a permanent before it appears there; a hand dealt opens nothing.

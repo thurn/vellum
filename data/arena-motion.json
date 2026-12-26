@@ -3579,6 +3579,29 @@
           "path": "same arc",
           "curve": null,
           "note": "Third flip, another recording and board. Faint ring at 00.70, hidden behind the turn banner, shadow only 01.10-01.70, falls 01.77-01.83, flat 01.90, golden burst 02.03 fading by 02.43. Same 1.2 s. The 4 fps scan agrees (burst at 23:02.0)."
+        },
+        {
+          "case": "day and night",
+          "recording": "woCWwYZ7hcs",
+          "time": "40:10.8",
+          "span": 4.0,
+          "crop": [
+            0,
+            300,
+            1100,
+            800
+          ],
+          "method": "filmstrip",
+          "why": "tracker not applicable: a picture that assembles and fades over the table, not a card; timed from frames",
+          "command": "just video film woCWwYZ7hcs 40:10.8 --span 4 --fps 6 --cols 5 --width 380 --crop 0,300,1100,800",
+          "since": "",
+          "duration_ms": 2000,
+          "delay_ms": null,
+          "stagger_ms": null,
+          "peak": null,
+          "path": "stands mid-table; its trees and moon rise inside it",
+          "curve": "none",
+          "note": "The Celestus makes it night. First shards of glass 40:11.47, the sky whole by 11.80, the moon and trees up by 12.30, fading from 13.30, a ghost at 13.47, gone 13.63. The prompt \"Draw a card?\" and the card drawn show under and over it, so play goes on. 6 fps, so within 170 ms."
         }
       ],
       "summary": {
@@ -3636,6 +3659,18 @@
             "peak": null,
             "start": null,
             "curve": null
+          },
+          "day and night": {
+            "duration_ms": {
+              "median": 2000,
+              "min": 2000,
+              "max": 2000
+            },
+            "delay_ms": null,
+            "stagger_ms": null,
+            "peak": null,
+            "start": null,
+            "curve": "none"
           }
         }
       }

@@ -33,7 +33,8 @@ pub enum Place {
     /// In the pill above the player's life total: what a scry did, or the end of their library
     /// the opponent chose for a card.
     Pill(Side),
-    /// Across the middle of the window, in a float of its own: a coin's flip.
+    /// Across the middle of the window, in a float of its own: a coin's flip, or the emblem of
+    /// day or night.
     Coin,
 }
 
@@ -46,7 +47,7 @@ impl Place {
             | Notice::Surveil { player, .. }
             | Notice::TopOrBottom { player, .. }
             | Notice::Chosen { player, .. } => Self::Pill(*player),
-            Notice::Coin { .. } => Self::Coin,
+            Notice::Coin { .. } | Notice::DayNight { .. } => Self::Coin,
             Notice::Turn { .. }
             | Notice::DieRoll { .. }
             | Notice::RingTempts { .. }
@@ -76,6 +77,7 @@ impl Fade {
             | Notice::Surveil { .. }
             | Notice::TopOrBottom { .. }
             | Notice::Chosen { .. } => tuning.pill,
+            Notice::DayNight { .. } => tuning.day_night,
             _ => tuning.banner,
         };
         // The turn banner starts at 0.93 scale and sinks toward the active player at its end.
@@ -86,6 +88,7 @@ impl Fade {
             Notice::Turn {
                 active: Side::OPPONENT,
             } => (ratio::TURN_BANNER_START_SCALE, -size::TURN_BANNER_SLIDE),
+            Notice::DayNight { .. } => (ratio::DAY_NIGHT_START_SCALE, 0.0),
             _ => (1.0, 0.0),
         };
         Self {

@@ -21,6 +21,7 @@
     "casting-buyback": "card \"Capsize\"",
     "casualty-chooser": "card \"A Little Chat\"",
     "blitz-chooser": "card \"Night Clubber\"",
+    "cleave-chooser": "card \"Path of Peril\"",
     "casting-plot": "card \"Slickshot Show-Off\"",
     "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
@@ -2155,6 +2156,20 @@
       "board": "blitz-declined",
       "until": "first priority decision for seat 1",
       "where": ["opponent's spell on the stack"]
+    },
+    {
+      "name": "cleave-chooser",
+      "board": "cleave-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Path of Peril"],
+      "clicks": ["Path of Peril"]
+    },
+    {
+      "name": "blood-discard-cost",
+      "board": "blood-discard-cost",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"],
+      "clicks": ["Blood Token"]
     },
     {
       "name": "casting-buyback",

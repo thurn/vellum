@@ -434,13 +434,7 @@ fn with_mark(
                     .passes(true),
             ),
         Shows::Speed(speed) => speed::small(input, side, speed, plate),
-        Shows::DayNight(day_night) => plate.child(plaque(
-            &input.words.format(&match day_night {
-                DayNight::Day => Msg::hud_badge_day(),
-                DayNight::Night => Msg::hud_badge_night(),
-            }),
-            mark,
-        )),
+        Shows::DayNight(day_night) => plate.child(crate::art::day_night::mark(day_night, mark)),
         Shows::Dungeon(dungeon) => {
             plate.style.leave = plate.style.enter;
             plate
@@ -479,8 +473,8 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         Shows::Dungeon(dungeon) => &dungeon.name,
         Shows::Ring(_) => RING,
         Shows::Speed(_) => "Speed",
-        Shows::DayNight(DayNight::Day) => "Day",
-        Shows::DayNight(DayNight::Night) => "Night",
+        Shows::DayNight(DayNight::Day) => &input.words.format(&Msg::hud_badge_day()),
+        Shows::DayNight(DayNight::Night) => &input.words.format(&Msg::hud_badge_night()),
     };
     // A designation only one player can hold names its badge by its title alone, so that the
     // badge stays the same element when it changes hands. Anything else a player has is named

@@ -35,7 +35,8 @@ use vellum_cards::names::{
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario::prelude::advance_to;
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_session::CandidateIndex;
 use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate, PlayerView, Side, StackItem, ZoneName};
@@ -284,4 +285,36 @@ fn equipment_returns_after_each_host_dies_in_one_damage_step() {
     };
     assert_eq!(moves(&first), lines("you"), "{first}");
     assert_eq!(moves(&second), lines("opponent"), "{second}");
+}
+
+/// Day and night are announced once each time one begins, to both seats, though nothing in the
+/// game listens for the change. A game that starts by day announces nothing until night falls.
+#[test]
+fn day_and_night_are_announced_as_each_begins() {
+    const NIGHT_FALLS: Scenario = Scenario::new("a turn without spells")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .day()
+        .battlefield(P0, &["Outland Liberator"])
+        // The screens start from the first view.
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            advance_to(2, TurnStep::Upkeep),
+        ]);
+    const DAY_BREAKS: Scenario = Scenario::new("a daybound creature enters")
+        .battlefield(P0, &["Forest", "Forest"])
+        .hand(P0, &["Outland Liberator"])
+        .actions(&[Action::cast(P0, "Outland Liberator"), Action::Resolve]);
+    for (scenario, says) in [
+        (&NIGHT_FALLS, "announce becomes night"),
+        (&DAY_BREAKS, "announce becomes day"),
+    ] {
+        for seat in 0..2 {
+            let told: Vec<String> = (common::scripts(scenario).iter())
+                .flat_map(|seats| seats[seat].lines())
+                .filter(|line| line.contains("becomes "))
+                .map(|line| line.trim_start_matches("& ").to_owned())
+                .collect();
+            assert_eq!(told, [says], "seat {seat}");
+        }
+    }
 }

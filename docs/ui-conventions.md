@@ -1253,6 +1253,17 @@ restore the old behavior.
   1". Saheeli's Lattice, with Dinosaurs in the graveyard alone, opens a browser
   titled "Choose Option" over "Exile one or more Dinosaurs.", with "Submit 1"
   and "Cancel" (92KeSu_ByBg 21:33, 92KeSu_ByBg 1:12:08, dozRqzCdFbc 25:38).
+- **Day and night.** Once a card makes it day or night, one badge for the whole
+  game stands at the end of the viewer's designation badges' row, a dark plate
+  with a gold sun by day or a pale moon by night. Its tip says "Day" or "Night".
+  As it becomes day or night, an emblem of the sun or the moon in a round sky
+  fades in mid-table, stands and fades out, about 2 s in all, while play goes on
+  under it. It waits for a turn banner to go first. A small landscape by day or
+  by night stands at the left edge of the table, above the viewer's lands. As
+  The Celestus makes it night the landscape changes in a burst of blue light,
+  and a night sky of blue glass with trees and a full moon rises mid-table,
+  stands and fades, in about 2 s. The draw and the discard that follow are asked
+  for under it (woCWwYZ7hcs 40:11.5, woCWwYZ7hcs 40:12.8).
 - **Defender line.** Inspecting a battlefield permanent with defender shows "A
   creature with defender can't attack." beside its other keyword lines. It is
   not offered as an attacker, and pressing it says "Can't attack". The Defender
@@ -2836,9 +2847,6 @@ recordings do not show them.
 - **Damage dealt to a creature instead of its controller.** Damage that would be
   dealt to a player and is dealt to a creature instead flies or strikes at that
   creature from the start. It never goes to the player first.
-- **Day and night.** Once a card makes it day or night, a single game-wide badge
-  reading "Day" or "Night" stands at the end of the viewer's designation badges'
-  row. No recording shows day or night in gameplay.
 - **Dealing a fair game.** Each deck screen of Single Player has a Fair deal row
   with an info button beside its label. Hovering or pressing the button shows
   one sentence about how Vellum chooses a deal. No seed is displayed. A game's
@@ -3982,8 +3990,9 @@ plays that timing. `just client check` checks the motion in a recording, and
   (game's end), defeat-library as it begins (game's end).
 - **announce.** A notice passes over the table: the turn banner, the pill that
   says what a scry did, the pill beside a library that names the end of it the
-  opponent chose for a card, a coin tossed. Play goes on under the banner and
-  the pill, which are drawn over the cards in flight and fade in, stand and fade
+  opponent chose for a card, a coin tossed, the emblem of the sun or the moon as
+  it becomes day or night. Play goes on under the banner, the pill and the
+  emblem, which are drawn over the cards in flight and fade in, stand and fade
   out, the banner sinking toward its player as it goes. A coin is waited for,
   and has the table to itself: it is thrown only once the turn's banner has
   gone, mid-table, rises a diameter and a half toward the viewer turning fast,

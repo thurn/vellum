@@ -22,6 +22,7 @@ pub struct Notices {
     pub turn: FadeShares,
     pub pill: FadeShares,
     pub banner: FadeShares,
+    pub day_night: FadeShares,
 }
 
 /// The revealed cards fan, its desktop position and the pill that opens it.

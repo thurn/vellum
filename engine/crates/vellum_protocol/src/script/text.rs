@@ -24,8 +24,8 @@ use crate::prompt::MsgText;
 
 use super::{Act, Fact, Notice, Script, Span, Step, Stream, Subject, Tally};
 use crate::protocol::{
-    CardHandling, Combat, Counter, CounterAction, Facing, ManaPool, ObjectRecord, ObjectView,
-    PaidCost, StackItem, TargetRef, ZoneName,
+    CardHandling, Combat, Counter, CounterAction, DayNight, Facing, ManaPool, ObjectRecord,
+    ObjectView, PaidCost, StackItem, TargetRef, ZoneName,
 };
 
 /// An enum's name on the wire. A variant that carries data is written as its JSON, so that
@@ -498,6 +498,10 @@ impl Display for Notice {
                 write!(f, "coin {} {result} by #{source}", wire(player))
             }
             Notice::RingTempts { player } => write!(f, "ring tempts {}", wire(player)),
+            Notice::DayNight { now } => f.write_str(match now {
+                DayNight::Day => "becomes day",
+                DayNight::Night => "becomes night",
+            }),
             Notice::DieRoll {
                 player,
                 sides,

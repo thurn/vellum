@@ -437,13 +437,15 @@ fn motion(
     // its flight is all that moves mid-table (Arena's outlasts its banner,
     // `WCknTZNbraE 17:22.13`). The Ring's banner is waited for too: the next thing the table
     // shows is the Ring-bearer it chose, and the prompt that follows would otherwise be drawn
-    // under the banner's words.
+    // under the banner's words. Day and night turn as a turn begins, when the turn's banner is
+    // up, so their emblem waits for the banner to go as a coin does; play goes on under it
+    // (Arena draws a card and asks for a discard under its own, `woCWwYZ7hcs 40:11.5`).
     if let Act::Announce { notice } = act {
         let coin = matches!(notice, Notice::Coin { .. });
         let decides = coin || matches!(notice, Notice::DieRoll { .. } | Notice::RingTempts { .. });
         return StepTiming {
             passes: !decides,
-            alone: coin,
+            alone: coin || matches!(notice, Notice::DayNight { .. }),
             ..own
         };
     }

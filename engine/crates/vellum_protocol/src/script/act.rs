@@ -5,8 +5,8 @@ use vellum_messages::Msg;
 
 use super::{Arrow, Mark, Span, Subject, Verb};
 use crate::protocol::{
-    CardHandling, Counter, CounterAction, LossReason, Mana, ManaPool, NamedCounter, ObjectView,
-    PlayerDesignation, Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
+    CardHandling, Counter, CounterAction, DayNight, LossReason, Mana, ManaPool, NamedCounter,
+    ObjectView, PlayerDesignation, Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
 };
 use crate::protocol::{DoorSide, ObjectId};
 
@@ -384,6 +384,8 @@ pub enum Notice {
     },
     /// "The Ring Tempts You": the Ring tempted `player`, whose Ring level rose.
     RingTempts { player: Side },
+    /// It became day or night, or one turned into the other (CR 732.1).
+    DayNight { now: DayNight },
     /// "Rolled 14 on a d20": a die a player rolled for a spell's or ability's effect, as
     /// that spell or ability resolves.
     DieRoll { player: Side, sides: u8, result: u8 },

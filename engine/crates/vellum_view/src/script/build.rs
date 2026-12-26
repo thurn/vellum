@@ -18,8 +18,8 @@ use super::{
 };
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    CardType, Counter, CounterAction, DoorSide, GameEvent, ObjectView, PlayerView, Players, Side,
-    StackItem, Step as TurnStep, TargetRef, Why, ZoneName, own_number,
+    CardType, Counter, CounterAction, DayNight, DoorSide, GameEvent, ObjectView, PlayerView,
+    Players, Side, StackItem, Step as TurnStep, TargetRef, Why, ZoneName, own_number,
 };
 
 /// What one seat's screen last showed: the session keeps one per seat it sends views to, and
@@ -52,6 +52,8 @@ pub struct Screen {
     /// How many times the Ring had tempted each player, in the order of the sides, as the
     /// latest view showed it.
     ring: Vec<u8>,
+    /// Whether it was day or night in the latest view.
+    day_night: Option<DayNight>,
 }
 
 impl Screen {
@@ -86,18 +88,7 @@ impl Screen {
                 let told = staging::tell(view, heard, &builder.causes, &self.looked, pregame);
                 builder.lower(spans::lift_of(view.handling));
                 builder.walk(&told, view, heard.stack.last().copied());
-                // The Ring tempts a player when their level rises: no event says so in a game
-                // whose cards do not listen for it, so the views' levels do.
-                for (at, (player, state)) in view.players.sides().enumerate() {
-                    if state.ring_level > self.ring.get(at).copied().unwrap_or(0) {
-                        builder.emit(
-                            Act::Announce {
-                                notice: Notice::RingTempts { player },
-                            },
-                            None,
-                        );
-                    }
-                }
+                builder.announce_changes(view, &self.ring, self.day_night);
                 if matches!(&view.status, crate::protocol::Status::Deciding { decision } if decision.resolving.is_some())
                     && let Some(subject) = heard.stack.last().copied()
                 {
@@ -137,6 +128,7 @@ impl Screen {
                 }
             }
         };
+        self.day_night = view.day_night;
         self.ring = view.players.sides().map(|(_, s)| s.ring_level).collect();
         self.looked = staging::looked(view);
         self.aimless = view.pending_attackers.clone().unwrap_or_default();

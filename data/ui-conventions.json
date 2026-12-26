@@ -2744,6 +2744,24 @@
     },
     {
       "kind": "settled",
+      "name": "Day and night",
+      "rule": "Once a card makes it day or night, one badge for the whole game stands at the end of the viewer's designation badges' row, a dark plate with a gold sun by day or a pale moon by night. Its tip says \"Day\" or \"Night\". As it becomes day or night, an emblem of the sun or the moon in a round sky fades in mid-table, stands and fades out, about 2 s in all, while play goes on under it. It waits for a turn banner to go first.",
+      "arena": {
+        "does": "A small landscape by day or by night stands at the left edge of the table, above the viewer's lands. As The Celestus makes it night the landscape changes in a burst of blue light, and a night sky of blue glass with trees and a full moon rises mid-table, stands and fades, in about 2 s. The draw and the discard that follow are asked for under it.",
+        "evidence": [
+          {
+            "recording": "woCWwYZ7hcs",
+            "time": "40:11.5"
+          },
+          {
+            "recording": "woCWwYZ7hcs",
+            "time": "40:12.8"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Defender line",
       "rule": "Inspecting a battlefield permanent with defender shows \"A creature with defender can't attack.\" beside its other keyword lines. It is not offered as an attacker, and pressing it says \"Can't attack\".",
       "arena": {
@@ -5361,11 +5379,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Day and night",
-      "rule": "Once a card makes it day or night, a single game-wide badge reading \"Day\" or \"Night\" stands at the end of the viewer's designation badges' row. No recording shows day or night in gameplay."
-    },
-    {
-      "kind": "not-seen",
       "name": "Dealing a fair game",
       "rule": "Each deck screen of Single Player has a Fair deal row with an info button beside its label. Hovering or pressing the button shows one sentence about how Vellum chooses a deal. No seed is displayed. A game's seed comes from the command line or from an earlier version's handoff, and is otherwise dealt from the clock. With Fair deal checked, Single Player shows \"Dealing…\" while the session judges candidate deals. The game opens when its first view arrives. Arena has no fair deal."
     },
@@ -7689,7 +7702,7 @@
     },
     {
       "name": "announce",
-      "shows": "A notice passes over the table: the turn banner, the pill that says what a scry did, the pill beside a library that names the end of it the opponent chose for a card, a coin tossed. Play goes on under the banner and the pill, which are drawn over the cards in flight and fade in, stand and fade out, the banner sinking toward its player as it goes. A coin is waited for, and has the table to itself: it is thrown only once the turn's banner has gone, mid-table, rises a diameter and a half toward the viewer turning fast, falls back onto its plate quickening, lands with a swell and a flare, and only then says who won, which stands for the rest of its step.",
+      "shows": "A notice passes over the table: the turn banner, the pill that says what a scry did, the pill beside a library that names the end of it the opponent chose for a card, a coin tossed, the emblem of the sun or the moon as it becomes day or night. Play goes on under the banner, the pill and the emblem, which are drawn over the cards in flight and fade in, stand and fade out, the banner sinking toward its player as it goes. A coin is waited for, and has the table to itself: it is thrown only once the turn's banner has gone, mid-table, rises a diameter and a half toward the viewer turning fast, falls back onto its plate quickening, lands with a swell and a flare, and only then says who won, which stands for the rest of its step.",
       "arena": {
         "does": "\"Your Turn\" or \"Opponent's Turn\" glows at the centre for about a second while cards move under it. A pill above an avatar reads \"Scry: 1 top, 1 bottom.\" for about 3 s. A coin a card flips is tossed mid-table and lands in about 1.2 s.",
         "evidence": [
@@ -7743,6 +7756,12 @@
           "delay": 0,
           "stagger": null,
           "curve": null
+        },
+        "day and night": {
+          "duration": 2000,
+          "delay": 0,
+          "stagger": null,
+          "curve": "none"
         }
       }
     },

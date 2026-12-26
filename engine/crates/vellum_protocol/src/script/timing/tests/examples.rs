@@ -2,7 +2,7 @@
 //! that distinguish each case in the timing data.
 
 use super::*;
-use crate::protocol::{DoorSide, ExileCastKind};
+use crate::protocol::{DayNight, DoorSide, ExileCastKind};
 
 #[allow(clippy::too_many_lines)] // One act per case.
 pub(super) fn individual_acts() -> BTreeSet<String> {
@@ -687,6 +687,14 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
                 player: you,
                 won: true,
                 source: ObjectId(1),
+            }),
+            &table,
+            vec![],
+        ),
+        (
+            "day and night",
+            announce(Notice::DayNight {
+                now: DayNight::Night,
             }),
             &table,
             vec![],

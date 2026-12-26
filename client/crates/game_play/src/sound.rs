@@ -266,6 +266,7 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
                 Notice::Turn { .. } | Notice::RingTempts { .. } => Some("turn"),
                 Notice::Coin { .. } | Notice::DieRoll { .. } => Some("coin"),
                 Notice::Game { .. }
+                | Notice::DayNight { .. }
                 | Notice::Scry { .. }
                 | Notice::Surveil { .. }
                 | Notice::TopOrBottom { .. }
@@ -396,7 +397,7 @@ pub fn side_of(step: &Step, table: &Played) -> Option<Side> {
             | Notice::Coin { player, .. }
             | Notice::DieRoll { player, .. }
             | Notice::RingTempts { player } => Some(*player),
-            Notice::Game { .. } => None,
+            Notice::Game { .. } | Notice::DayNight { .. } => None,
         },
         _ => None,
     }
