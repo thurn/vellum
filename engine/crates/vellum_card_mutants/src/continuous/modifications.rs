@@ -396,20 +396,7 @@ pub(super) fn copy_rewrites(
             },
         ));
     };
-    for fewer in without_one(type_counters) {
-        push(
-            "no counter for a type",
-            Rewrite::EnterAsCopy {
-                of,
-                zone,
-                tapped,
-                except,
-                when_you_do,
-                duration,
-                type_counters: fewer,
-            },
-        );
-    }
+    type_counter_rewrites(replacement, out);
     if except.is_some() {
         push("an exact copy", build(zone, tapped, None, when_you_do));
     }
@@ -440,15 +427,32 @@ pub(super) fn copy_rewrites(
     }
 }
 
-/// Each list of type counters with one of `counters` left out.
-fn without_one(
-    counters: &[(CounterKind, vellum_card::Types)],
-) -> impl Iterator<Item = &'static [(CounterKind, vellum_card::Types)]> {
-    (0..counters.len()).map(|left_out| {
-        let mut rest = counters.to_vec();
+/// Neighbours of a copy that enters with a counter for each type it would have: the same copy
+/// without one of the counters.
+fn type_counter_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let Rewrite::EnterAsCopy { type_counters, .. } = replacement.rewrite else {
+        return;
+    };
+    for left_out in 0..type_counters.len() {
+        let mut rest = type_counters.to_vec();
         rest.remove(left_out);
-        &*rest.leak()
-    })
+        let mut rewrite = replacement.rewrite;
+        if let Rewrite::EnterAsCopy { type_counters, .. } = &mut rewrite {
+            *type_counters = rest.leak();
+        }
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            format!("no counter for type {left_out}"),
+            Replacement {
+                rewrite,
+                ..*replacement
+            },
+        ));
+    }
 }
 
 /// Neighbours of "it becomes your choice of [forms]" ([`Rewrite::EntersAsForm`]): the same choice
