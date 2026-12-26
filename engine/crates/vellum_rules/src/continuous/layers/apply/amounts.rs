@@ -91,6 +91,14 @@ pub(super) fn defined<L: Layout>(
                 whole / 2
             }
         }
+        Amount::Fraction {
+            of,
+            divisor,
+            round_up,
+        } => {
+            let whole = defined(s, t, of, by, member)? as u64;
+            usize::try_from(vellum_card::fraction(whole, divisor, round_up)).unwrap_or(usize::MAX)
+        }
         // "For each other creature you control with the same name as that creature".
         Amount::Count(objects @ Objects::Other(_))
             if let Some(parts) = static_ability::namesakes(objects) =>

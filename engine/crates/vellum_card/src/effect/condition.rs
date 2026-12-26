@@ -110,10 +110,9 @@ pub enum Condition {
     ///
     /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
     PutCounterThisTurn(Players, Objects, CounterKind),
-    /// "If it's on the battlefield": there is such an object, on the battlefield. Of the
-    /// ability's source, it is still the object that it was when the ability triggered: one
-    /// that left and came back is a new object
-    /// ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)).
+    /// "If it's on the battlefield": there is such an object, on the battlefield. Of the ability's
+    /// source, it is still the object that it was when the ability triggered: one that left and
+    /// came back is a new object ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)).
     OnBattlefield(Objects),
     /// "If it's a token", and with [`Condition::Not`], "if it isn't a token": there is such an
     /// object, and every one is a token ([CR 111.1]): "Some effects put tokens onto the
@@ -139,8 +138,7 @@ pub enum Condition {
     DrewInDrawStep(Players),
     /// "If [player] has done all four this turn", of the four ways of bending
     /// ([`crate::Acts::BENDS`]): there is such a player, and every one has waterbent, earthbent,
-    /// firebent and airbent this turn, whatever was on the battlefield as they did. Avatar
-    /// Aang's.
+    /// firebent and airbent this turn, whatever was on the battlefield as they did. Avatar Aang's.
     BentAll(Players),
     /// "A permanent entered the battlefield face down under your control this turn or you
     /// turned a permanent face up this turn": one of the two happened for at least one of
@@ -512,6 +510,9 @@ pub enum Condition {
     /// counts for the player who had it. Demonic Junker, and with [`Amount::PlayersWho`] Faerie
     /// Slumber Party's "for each opponent who controlled a creature returned this way".
     AnyWasControlledBy(Objects, &'static Players),
+    /// "If a Pirate was exiled this way": a permanent this resolution exiled passed the filter as
+    /// it last existed (CR 608.2h), whether it has returned since or was a token.
+    ExiledMatching(Filter),
     /// "If tribute wasn't paid" ([CR 702.104b]): "This condition is true if the opponent chosen
     /// as a result of the tribute ability didn't have the creature enter the battlefield with
     /// +1/+1 counters as specified by the creature's tribute ability." Of the ability's source:
@@ -638,7 +639,8 @@ impl Condition {
             | Condition::HasChosenName(_)
             | Condition::FirstCastThisTurn { .. }
             | Condition::AsCast(_)
-            | Condition::RolledAtLeast(_) => true,
+            | Condition::RolledAtLeast(_)
+            | Condition::ExiledMatching(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
@@ -817,6 +819,7 @@ impl Condition {
                 | Condition::Paired(_)
                 | Condition::WasControlledBy(..)
                 | Condition::AnyWasControlledBy(..)
+                | Condition::ExiledMatching(_)
                 | Condition::HasChosenName(_)
                 | Condition::WonFlip
                 | Condition::WonClash

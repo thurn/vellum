@@ -204,6 +204,24 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }));
             out
         }
+        Amount::Fraction {
+            of,
+            divisor,
+            round_up,
+        } => {
+            let fraction = |of, round_up| Amount::Fraction {
+                of,
+                divisor,
+                round_up,
+            };
+            let mut out = vec![(
+                if round_up { "round down" } else { "round up" }.to_owned(),
+                fraction(of, !round_up),
+            )];
+            let inner = amounts(*of).into_iter();
+            out.extend(inner.map(|(name, of)| (name, fraction(leak(of), round_up))));
+            out
+        }
         Amount::AtMost(most, of) => {
             let mut out: Neighbours<Amount> = costs::unsigned(most)
                 .map(|n| (format!("at most {n}"), Amount::AtMost(n, of)))

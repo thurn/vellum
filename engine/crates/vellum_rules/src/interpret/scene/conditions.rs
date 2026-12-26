@@ -421,11 +421,10 @@ impl<L: Layout> Scene<'_, L> {
             // "If a land was destroyed this way": last-known battlefield characteristics of the
             // permanents that left the battlefield due to destruction (see CR 608.2h).
             Condition::Is(Objects::DestroyedBySpell, filter) => {
-                self.registers.destroyed_refs.iter().any(|&object| {
-                    self.s
-                        .last_known(object)
-                        .is_some_and(|row| self.was_kind(row, filter))
-                })
+                self.any_was(&self.registers.destroyed_refs, filter)
+            }
+            Condition::ExiledMatching(filter) => {
+                self.any_was(&self.registers.exiled_permanents, filter)
             }
             Condition::Is(names, filter) => {
                 // Except for its damage history, what a target was is not kept (`Known` holds
@@ -729,7 +728,11 @@ impl<L: Layout> Scene<'_, L> {
 
     /// Whether `row` says of its permanent what `filter` asks: its card types, supertypes and
     /// subtypes, and whether it was modified or suspected.
-    fn was_kind(&self, row: &vellum_kernel::state::LastKnown<L>, filter: Filter) -> bool {
+    pub(super) fn was_kind(
+        &self,
+        row: &vellum_kernel::state::LastKnown<L>,
+        filter: Filter,
+    ) -> bool {
         if let Filter::Types(types) = filter {
             row.derived.types.intersects(types)
         } else if let Filter::Supertypes(supertypes) = filter {

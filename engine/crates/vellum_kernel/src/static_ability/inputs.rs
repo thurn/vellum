@@ -21,13 +21,12 @@ use super::{
 };
 use player_rules::player_rule_condition;
 
-/// What a face's static abilities read as the layers apply that no layer writes, one bit
-/// each: the layer results are stale when one of these changes while a permanent on the
-/// battlefield reads it. The battlefield's own changes (what is on it, its faces, its
-/// statuses and the effects that apply) mark the results stale whatever the permanents read.
-/// The card table holds a set for each face ([`crate::table::FaceFacts::inputs`]), and the
-/// recompute stores the union of those of the permanents on the battlefield and of the
-/// abilities granted to them ([`Inputs::of_granted`]).
+/// What a face's static abilities read as the layers apply that no layer writes, one bit each: the
+/// layer results are stale when one of these changes while a permanent on the battlefield reads it.
+/// The battlefield's own changes (what is on it, its faces, its statuses and the effects that
+/// apply) mark the results stale whatever the permanents read. The card table holds a set for each
+/// face ([`crate::table::FaceFacts::inputs`]), and the recompute stores the union of those of the
+/// permanents on the battlefield and of the abilities granted to them ([`Inputs::of_granted`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Inputs(u16);
 
@@ -38,9 +37,8 @@ impl Inputs {
     /// compares ([`super::reads_counters`] says which kinds), or a keyword counter
     /// that grants its ability in layer 6.
     pub const COUNTERS: Inputs = Inputs(1);
-    /// The cards in graveyards, which an amount counts
-    /// ([`vellum_card::Amount::Distinct`] of card types) or a lending ability reads
-    /// ([`LentFrom::Graveyards`]).
+    /// The cards in graveyards, which an amount counts ([`vellum_card::Amount::Distinct`] of card
+    /// types) or a lending ability reads ([`LentFrom::Graveyards`]).
     pub const GRAVEYARDS: Inputs = Inputs(2);
     /// Whether a permanent is tapped, which a filter or an "as long as" asks
     /// ([`vellum_card::Filter::Tapped`]): "untapped creatures you control get +0/+2".
@@ -379,7 +377,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
-            | Amount::Half { of: amount, .. } => counts(amount, kind),
+            | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. } => counts(amount, kind),
             Amount::Sum(a, b) => counts(a, kind) || counts(b, kind),
             Amount::Fixed(_)
             | Amount::X
@@ -514,6 +513,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
         | Amount::Half { of: amount, .. }
+        | Amount::Fraction { of: amount, .. }
         | Amount::Most(_, amount) => reads_life(amount),
         Amount::Sum(a, b) | Amount::Difference(a, b) => reads_life(a) || reads_life(b),
         Amount::Fixed(_)
@@ -592,7 +592,8 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
-        | Amount::Half { of: amount, .. } => reads_hand(amount),
+        | Amount::Half { of: amount, .. }
+        | Amount::Fraction { of: amount, .. } => reads_hand(amount),
         Amount::Sum(a, b) => reads_hand(a) || reads_hand(b),
         Amount::Fixed(_)
         | Amount::X
@@ -678,7 +679,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
-        | Amount::Half { of: amount, .. } => reads_graveyards(amount),
+        | Amount::Half { of: amount, .. }
+        | Amount::Fraction { of: amount, .. } => reads_graveyards(amount),
         Amount::Sum(a, b) => reads_graveyards(a) || reads_graveyards(b),
         Amount::Fixed(_)
         | Amount::X

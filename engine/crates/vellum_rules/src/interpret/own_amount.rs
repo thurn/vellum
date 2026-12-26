@@ -39,6 +39,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::Times(..)
         | Amount::DividedBy { .. }
         | Amount::Half { .. }
+        | Amount::Fraction { .. }
         | Amount::Plus(..)
         | Amount::Difference(..)
         | Amount::Sum(..)
@@ -181,6 +182,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::WonFlip
         | Condition::WonClash

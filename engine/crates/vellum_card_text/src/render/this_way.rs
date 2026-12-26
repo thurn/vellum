@@ -51,10 +51,16 @@ impl Ctx {
         self.destroyed_this_way = None;
         self.stated(player, ("lose", "loses"), |c| {
             // "Target opponent loses half their life, rounded up."
-            if let Amount::Half {
-                of: &Amount::Life(whose),
-                round_up,
-            } = amount
+            let part = match amount {
+                Amount::Half { of, round_up } => Some((of, 2, round_up)),
+                Amount::Fraction {
+                    of,
+                    divisor,
+                    round_up,
+                } => Some((of, divisor, round_up)),
+                _ => None,
+            };
+            if let Some((&Amount::Life(whose), divisor, round_up)) = part
                 && whose == player
             {
                 let whose = if player == Players::You {
@@ -63,7 +69,8 @@ impl Ctx {
                     "their"
                 };
                 let direction = if round_up { "up" } else { "down" };
-                return format!("half {whose} life, rounded {direction}");
+                let part = super::resources::part_name(divisor);
+                return format!("{part} {whose} life, rounded {direction}");
             }
             if matches!(amount, Amount::Count(_)) && !c.where_x {
                 format!("life equal to {}", c.amount(amount))

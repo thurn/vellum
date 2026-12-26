@@ -26,6 +26,7 @@ impl Ctx {
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
             | Amount::Sum(..)

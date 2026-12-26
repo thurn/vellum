@@ -287,8 +287,7 @@ pub enum Effect {
         library: Players,
         count: Amount,
     },
-    /// "[Player] searches their library for [count] [filter] cards".
-    /// Its rules and rulings are on the docs of `build::search`.
+    /// "[Player] searches their library for [count] [filter] cards"; see `build::search`.
     Search {
         player: Players,
         filter: Filter,
@@ -431,8 +430,7 @@ pub enum Effect {
         player: Players,
         of: Objects,
         count: Amount,
-        /// The exception of the ability's own face the copies are made with
-        /// ([`crate::Face::excepts`]), or none for exact copies.
+        /// The own-face exceptions of the copies ([`crate::Face::excepts`]), or none for exact ones.
         except: Option<ExceptIx>,
         arrival: &'static super::Arrival,
     },
@@ -574,6 +572,8 @@ pub enum Effect {
     ExchangeLife { with: Players },
     /// "Exchange [player]'s life total with [object]'s power" (`build::exchange_life_and_power`).
     ExchangeLifeAndPower { player: Players, object: Objects },
+    /// Have the two players named by `Players` exchange life totals (see CR 701.12c).
+    ExchangeLifeBetween(Players),
     /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
     /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).

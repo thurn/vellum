@@ -173,6 +173,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
+        | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFromExcess { .. }

@@ -45,6 +45,14 @@ fn parts_with(
         Condition::Any(parts) => compound_parts(parts, true, rebuild, valid),
         Condition::Compare(left, cmp, right) => compare_parts(left, cmp, right, rebuild, valid),
         Condition::Is(which, filter) => is_parts(which, filter, rebuild, valid),
+        Condition::ExiledMatching(filter) => {
+            targets::filters_matching(filter, Scope::Battlefield, &|f| {
+                valid(rebuild(Condition::ExiledMatching(f)))
+            })
+            .into_iter()
+            .map(|(name, f)| (name, Condition::ExiledMatching(f)))
+            .collect()
+        }
         // Read of the permanent and not of the card behind it, which a face-down one always
         // passes as a creature; and other kinds of card.
         Condition::CardIs(which, filter) => {

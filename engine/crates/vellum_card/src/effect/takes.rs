@@ -101,6 +101,7 @@ impl Effect {
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
+            | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFromExcess { .. }

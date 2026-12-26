@@ -89,6 +89,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -189,6 +190,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -276,6 +278,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
@@ -324,8 +327,7 @@ fn reads_amount(amount: &Amount, read: &dyn Fn(&Counted) -> bool) -> bool {
     })
 }
 
-/// What `condition`, an "as long as" or a state trigger's condition, reads that no layer
-/// writes.
+/// What `condition`, an "as long as" or a state trigger's condition, reads that no layer writes.
 pub(super) fn inputs_read(condition: &Condition) -> Inputs {
     let compared = |read: fn(&Counted) -> bool| compares(condition, &read);
     [
@@ -500,7 +502,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
-        | Condition::AnyWasControlledBy(..)
+        | Condition::AnyWasControlledBy(..) | Condition::ExiledMatching(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
@@ -815,6 +817,7 @@ pub fn holds<L: Layout>(
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana

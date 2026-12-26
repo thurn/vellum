@@ -11,6 +11,7 @@ mod tokens;
 
 use amount_if::instead_condition;
 use halves::half_of_theirs;
+pub(in crate::render) use halves::part_name;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -175,6 +176,7 @@ impl Ctx {
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
             | Amount::Sum(..)
@@ -262,6 +264,7 @@ impl Ctx {
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
             | Amount::Sum(..)
@@ -409,6 +412,7 @@ impl Ctx {
                         | Amount::Sum(..)
                         | Amount::DividedBy { .. }
                         | Amount::Half { .. }
+                        | Amount::Fraction { .. }
                         | Amount::Greatest(..)
                         | Amount::Distinct(..)
                         | Amount::Party(_)
@@ -531,13 +535,19 @@ impl Ctx {
 
     /// "Half [amount], rounded up" ([`Amount::Half`]).
     pub(super) fn half(&mut self, of: Amount, round_up: bool) -> String {
+        self.fraction(of, 2, round_up)
+    }
+
+    /// "A third of [amount], rounded up" ([`Amount::Fraction`]).
+    pub(super) fn fraction(&mut self, of: Amount, divisor: u8, round_up: bool) -> String {
         let whole = if let Amount::Life(players) = of {
             format!("{} life", self.possessive(players))
         } else {
             self.amount(of)
         };
         let direction = if round_up { "up" } else { "down" };
-        format!("half {whole}, rounded {direction}")
+        let part = part_name(divisor);
+        format!("{part} {whole}, rounded {direction}")
     }
 
     /// A product's terms as Oracle text lists them: "{W}{U}", "{C} and one mana of any color".
@@ -725,6 +735,7 @@ impl Ctx {
                 | Amount::Times(..)
                 | Amount::DividedBy { .. }
                 | Amount::Half { .. }
+                | Amount::Fraction { .. }
                 | Amount::Plus(..)
                 | Amount::Difference(..)
                 | Amount::Sum(..)

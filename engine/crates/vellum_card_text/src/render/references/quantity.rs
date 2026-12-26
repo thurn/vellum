@@ -71,11 +71,16 @@ impl Ctx {
             Amount::Half {
                 of: Amount::Life(_),
                 ..
+            }
+            | Amount::Fraction {
+                of: Amount::Life(_),
+                ..
             } if unit == "life" => self.amount(amount),
             other @ (Amount::ThoseOf(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
+            | Amount::Fraction { .. }
             | Amount::Plus(..)
             | Amount::Difference(..)
             | Amount::Sum(..)

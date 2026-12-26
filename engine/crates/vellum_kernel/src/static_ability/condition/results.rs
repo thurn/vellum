@@ -73,6 +73,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)

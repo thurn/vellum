@@ -208,6 +208,7 @@ impl Ctx {
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
+            Condition::ExiledMatching(filter) => self.exiled_matching(filter, true),
             Condition::WonFlip => "you win the flip".to_owned(),
             Condition::WonClash => "you win".to_owned(),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, true),
@@ -529,6 +530,7 @@ impl Ctx {
             Condition::AnyWasControlledBy(objects, players) => {
                 self.any_was_controlled(objects, players, false)
             }
+            Condition::ExiledMatching(filter) => self.exiled_matching(filter, false),
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => "you lose".to_owned(),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),

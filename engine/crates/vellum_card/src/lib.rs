@@ -107,7 +107,7 @@ pub use effect::{
     SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay,
     TransformedAttached, TurnPoint, TwoColorMana, ZoneMoves,
 };
-pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed};
+pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
 pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};

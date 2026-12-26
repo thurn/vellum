@@ -126,6 +126,13 @@ pub enum Amount {
     Sum(&'static Amount, &'static Amount),
     /// "Half [amount], rounded up" (or "rounded down" when `round_up` is false).
     Half { of: &'static Amount, round_up: bool },
+    /// Divide `of` by `divisor`, rounding up when `round_up` is true and down otherwise (0 if
+    /// `of` <= 0 or `divisor` == 0).
+    Fraction {
+        of: &'static Amount,
+        divisor: u8,
+        round_up: bool,
+    },
     /// "The greatest [stat] among [objects]": the largest of the objects' current power,
     /// toughness or mana value, or 0 when there are none. Like [`Amount::Power`], a negative
     /// greatest power is read as it is and becomes 0 only where it sizes an effect
@@ -668,7 +675,8 @@ impl Amount {
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
-            | Amount::Half { of: amount, .. } => amount.needs_a_resolution(),
+            | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. } => amount.needs_a_resolution(),
             Amount::PlayerCounters(players, _)
             | Amount::Life(players)
             | Amount::UnspentMana(players)
@@ -760,6 +768,7 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. }
             | Amount::OfEach(amount)
             | Amount::AsCast(amount) => amount.names_paid(),
             Amount::Difference(from, less) | Amount::Sum(from, less) => {

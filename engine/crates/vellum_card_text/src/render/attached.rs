@@ -193,7 +193,10 @@ impl Ctx {
         if let crate::Effect::May { effect, .. } = effect {
             return Ctx::exchanges_life(effect);
         }
-        matches!(effect, crate::Effect::ExchangeLife { .. })
+        matches!(
+            effect,
+            crate::Effect::ExchangeLife { .. } | crate::Effect::ExchangeLifeBetween(_)
+        )
     }
 
     /// The instruction after "if you lost life this way, ".
