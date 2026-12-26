@@ -152,6 +152,39 @@ impl Ledger {
             && !self.express_runs.contains(&waiter.id)
     }
 
+    fn non_core_blocker(&self, waiter: &Waiter, trees: &BTreeSet<TreeId>) -> Option<Blocker> {
+        if self.draining && waiter.request.class == Class::Idle {
+            return Some(Blocker::IdlePolicy);
+        }
+        if self.waits_for_own(waiter, trees) {
+            return Some(Blocker::OwnLint);
+        }
+        if let Some(resource) = waiter.request.resources.iter().find_map(|name| {
+            let held = self.resource_held(name);
+            let ahead = self.kept_for_tip(name, waiter, &[]);
+            let capacity = self.limits.capacity(name);
+            (held + ahead >= capacity).then(|| Blocker::Resource {
+                name: name.clone(),
+                capacity,
+                held,
+                ahead,
+            })
+        }) {
+            return Some(resource);
+        }
+        let alone = self.held.is_empty();
+        if let (Some(need), Some(free_mb)) = (waiter.request.memory_mb, self.unclaimed_memory_mb())
+            && need > free_mb
+            && !alone
+        {
+            return Some(Blocker::Memory {
+                need,
+                free: free_mb,
+            });
+        }
+        None
+    }
+
     /// Admits `class`'s waiters in [`Ledger::served_order`], giving each what it wants from the
     /// remaining `usable` shared cores and `loan_room` borrowed reserve cores. When a request
     /// declines to start short while lower classes can return cores (`Blocker::Reclaiming`), it
@@ -186,42 +219,8 @@ impl Ledger {
         for id in order {
             let index = super::index_of(&self.waiting, id);
             let waiter = &self.waiting[index];
-            if self.draining && waiter.request.class == Class::Idle {
-                step.blocked.push((id, Blocker::IdlePolicy));
-                continue;
-            }
-            if self.waits_for_own(waiter, &trees) {
-                step.blocked.push((id, Blocker::OwnLint));
-                continue;
-            }
-            let resource = waiter.request.resources.iter().find_map(|name| {
-                let held = self.resource_held(name);
-                let ahead = self.kept_for_tip(name, waiter, &[]);
-                let capacity = self.limits.capacity(name);
-                (held + ahead >= capacity).then(|| Blocker::Resource {
-                    name: name.clone(),
-                    capacity,
-                    held,
-                    ahead,
-                })
-            });
-            if let Some(resource) = resource {
-                step.blocked.push((id, resource));
-                continue;
-            }
-            let alone = self.held.is_empty();
-            if let (Some(need), Some(free_mb)) =
-                (waiter.request.memory_mb, self.unclaimed_memory_mb())
-                && need > free_mb
-                && !alone
-            {
-                step.blocked.push((
-                    id,
-                    Blocker::Memory {
-                        need,
-                        free: free_mb,
-                    },
-                ));
+            if let Some(blocker) = self.non_core_blocker(waiter, &trees) {
+                step.blocked.push((id, blocker));
                 continue;
             }
             let reserved = from_reserve.get(&id).copied().unwrap_or(0);
