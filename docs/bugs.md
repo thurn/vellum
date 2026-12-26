@@ -25,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+
 - With "Lethal damage dealt to creatures you control is determined by their
   power rather than their toughness", ten copies of an ability that each deal 1
   damage resolved five at a time against a 2/5, though it dies after two. The
@@ -72,6 +73,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/casting/legal/library_top.rs`). Guard: two
   scenarios of Xanathar, Guild Kingpin, one beside Assemble the Players and one
   with a shared library.
+
 - Corpse Cobble made a 0/0 Zombie however many creatures were sacrificed to cast
   it. The size of an X/X token is a second amount of its instruction
   (`Operands::size`), and `Operands::names_paid` did not ask it whether it reads
@@ -79,6 +81,7 @@ was not found and fixed in the same session. Newest first.
   accepted the definition instead of refusing it. Guard:
   `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
   `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+
 - A creature that "gets +1/+0 for each time it has attacked this turn" kept its
   old power as it attacked for the first time, and kept the bonus into the next
   turn. The memo of its attacks was not listed as something the layers read
