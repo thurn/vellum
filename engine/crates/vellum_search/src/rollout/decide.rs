@@ -194,7 +194,9 @@ impl RolloutPolicy {
                         _ if o.zone() == Zone::Hand && o.owner() == Some(p.me) => -p.in_hand(slot),
                         // Chosen for another player, as Mythos of Snapdax's caster chooses:
                         // what they keep is the least valuable.
-                        Purpose::KeepByType if obs.shown().controller(slot) != p.me => -p.value(slot),
+                        Purpose::KeepByType if obs.shown().controller(slot) != p.me => {
+                            -p.value(slot)
+                        }
                         // KeepByType offers permanents to keep, so use their full board value.
                         _ => p.value(slot),
                     }

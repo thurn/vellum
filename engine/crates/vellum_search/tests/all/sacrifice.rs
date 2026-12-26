@@ -234,12 +234,7 @@ fn a_rollout_leaves_an_opponent_their_least_creature() {
     };
     let activate = (0..priority.len())
         .map(|i| Choice::at(i))
-        .find(|&c| {
-            matches!(
-                priority.candidates.option(c),
-                Some(Opt::Activate { .. })
-            )
-        })
+        .find(|&c| matches!(priority.candidates.option(c), Some(Opt::Activate { .. })))
         .unwrap();
     let t = live.table();
     let policy = RolloutPolicy::new(t);
