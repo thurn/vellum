@@ -3,6 +3,7 @@
 use super::Ctx;
 use super::words::{number, step_name, step_noun};
 use crate::effect::{Comparison, Condition, Players, TurnPoint};
+use crate::trigger::Trigger;
 use crate::{Ability, TurnPhase, TurnStep};
 
 /// The casting restriction on this face, for the oracle exporters.
@@ -274,4 +275,19 @@ const fn phase_name(phase: TurnPhase) -> &'static str {
         TurnPhase::Combat => "combat",
         TurnPhase::Ending => "ending",
     }
+}
+
+/// "Whenever you cast your first spell during each opponent's turn": a count kept for each turn,
+/// taken only on the opponents' turns. `lead` is the trigger said with its count.
+pub(super) fn counted_on_opponents_turns(
+    ability: &Ability,
+    trigger: &Trigger,
+    condition: Condition,
+    lead: &str,
+) -> Option<String> {
+    let counted = lead.strip_suffix(" each turn")?;
+    (ability.condition_at_trigger_only()
+        && trigger.cast_number.is_some()
+        && condition == Condition::TurnOf(Players::EachOpponent))
+    .then(|| format!("{counted} during each opponent's turn"))
 }

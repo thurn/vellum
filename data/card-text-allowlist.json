@@ -994,18 +994,6 @@
     ],
     "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, exile"
   },
-  "Kishla Trawlers": {
-    "reason": "wording",
-    "note": "Choosing up to one creature card to exile is the same choice as \"you may exile a creature card\": choosing none declines.",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "up"
-    ]
-  },
   "Kotis, the Fangkeeper": {
     "reason": "wording",
     "note": "\"That many cards from the top\" is the top X cards, where X is the amount of damage dealt, and the X of the second sentence is the same amount.",
@@ -7562,30 +7550,6 @@
     ],
     "extra": [
       "permanent"
-    ]
-  },
-  "Masked Vandal": {
-    "reason": "wording",
-    "note": "Exiling up to one creature card is the same choice as \"you may exile a creature card\", and \"if you do\" still asks whether one was exiled.",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "up"
-    ]
-  },
-  "Master Skald": {
-    "reason": "wording",
-    "note": "Exiling up to one creature card is the same choice as \"you may exile a creature card\", and \"if you do\" still asks whether one was exiled.",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "up"
     ]
   },
   "Resplendent Marshal": {

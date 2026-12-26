@@ -17,6 +17,7 @@ pub(super) use steps_player::names_the_steps_player;
 use super::Ctx;
 use super::designations::roman;
 use super::filters::{Kind, need_not_be_creature};
+use super::turn_points::counted_on_opponents_turns;
 use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
@@ -74,6 +75,9 @@ impl Ctx {
                 && condition == LATER_SPELL_ON_YOUR_TURN
             {
                 return lead + " during your turn other than your first spell that turn";
+            }
+            if let Some(said) = counted_on_opponents_turns(ability, trigger, condition, &lead) {
+                return said;
             }
             if let Some(when) = self.during_event(ability, condition) {
                 return lead + &when;

@@ -7379,5 +7379,11 @@
     "card": "Skyclave Plunder",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks which cards to put into your hand even when the library holds no more than three. Vellum takes them without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aphemia, the Cacophony",
+    "scenario": "generated 16: cast from hand with filter partners",
+    "gap": "The scenario exiles an enchantment card from the graveyard as the end step ability resolves, and XMage, driven by the exported script, leaves it there. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
   }
 ]

@@ -29,6 +29,7 @@ impl Ctx {
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))
             .or_else(|| self.graveyard_card_exiled(effect, next))
+            .or_else(|| self.own_graveyard_card_may_be_exiled(effect, next))
             .or_else(|| self.up_to_one_exiled(effect, next))
             .or_else(|| self.exiled_card_put_into_graveyard(effect, next))
             .or_else(|| self.exile_two_targets(effect, next))
