@@ -110,6 +110,14 @@ was not found and fixed in the same session. Newest first.
   "Apostle of Invasion loses double strike as the only corrupted opponent
   leaves" in `engine/crates/vellum_cards/src/library/toxic.rs`, and the check
   that every scenario makes of the layer results against a fresh recompute.
+- With Sorcerer Class at level 3, casting Shock dealt no extra damage. "That
+  spell deals damage to each opponent" found nothing to deal it while the spell
+  was still on the stack, though it did once the spell had been countered.
+  `deal_from_to_any` in `engine/crates/vellum_rules/src/interpret/fight.rs`
+  looked only for permanents and for objects that had left. It now also takes
+  the spell that the ability triggered on. Guard: the scenarios of
+  `engine/cards/cards_2021_h2/afr/sorcerer_class.rs`, which show the damage with
+  the spell on the stack and with it countered.
 
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the

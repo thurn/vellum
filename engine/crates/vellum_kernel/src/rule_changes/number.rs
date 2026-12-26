@@ -96,7 +96,8 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::AtLeast(_)
-                | SpellCost::LessMana(_),
+                | SpellCost::LessMana(_)
+                | SpellCost::LessColoredMana(_),
             ..
         } if !spells.reads_spell_targets() && !spells.reads_chosen()
     )

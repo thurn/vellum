@@ -222,6 +222,24 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
                 ("tokens of any type".to_owned(), any)
             }))
             .collect(),
+        Replaced::TokensOfSubtype {
+            players: who,
+            subtype,
+        } => changed(who, |players| Replaced::TokensOfSubtype {
+            players,
+            subtype,
+        })
+        .into_iter()
+        // "Treasure tokens" read as tokens of any type.
+        .chain([(
+            "tokens of any subtype".to_owned(),
+            Replaced::Tokens {
+                players: who,
+                first_each_turn: false,
+                of: None,
+            },
+        )])
+        .collect(),
         Replaced::Damage(matching) => matching
             .to
             .into_iter()

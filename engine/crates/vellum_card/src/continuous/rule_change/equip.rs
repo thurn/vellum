@@ -27,4 +27,8 @@ pub enum EquipRule {
     ///
     /// [CR 118.9d]: https://yawgatog.com/resources/magic-rules/#R1189d
     FirstIsFree,
+    /// "You may pay {0} rather than pay the equip cost of the first equip ability you activate each
+    /// turn.": [`EquipRule::FirstIsFree`] in every player's turn, for a player who may activate
+    /// equip abilities in another's. Bruenor Battlehammer.
+    FirstEachTurnIsFree,
 }

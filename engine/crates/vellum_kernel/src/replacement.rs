@@ -547,7 +547,11 @@ fn kinds(
             ) => {
                 mask = mask | ReplacementKind::Tokens;
             }
-            (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusToken(_)) => {
+            (
+                Replaced::Tokens { players, of: None, .. }
+                | Replaced::TokensOfSubtype { players, .. },
+                Rewrite::PlusToken(_),
+            ) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
@@ -617,6 +621,7 @@ fn kinds(
                 | Replaced::DamageToThis
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
+                | Replaced::TokensOfSubtype { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
                 | Replaced::LifeReducedToZeroOrLess

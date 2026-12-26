@@ -101,6 +101,7 @@ impl Ctx {
                 Replaced::Tokens { .. },
                 Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..) | Rewrite::MayCreateInstead(_),
             )
+            | (Replaced::TokensOfSubtype { .. }, Rewrite::PlusToken(_))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
@@ -428,6 +429,7 @@ impl Ctx {
                 | Replaced::DamageToThis
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
+                | Replaced::TokensOfSubtype { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
                 | Replaced::LifeReducedToZeroOrLess
@@ -606,6 +608,7 @@ impl Ctx {
                 players,
             } => self.replaced_counters(objects, kind, only_effects, [by, players], count),
             Replaced::None
+            | Replaced::TokensOfSubtype { .. }
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
             | Replaced::ThisTurnedFaceUp

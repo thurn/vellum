@@ -3,7 +3,7 @@
 //! and a scry before an explore.
 
 use super::{Replaced, Replacement, Rewrite};
-use crate::characteristics::Types;
+use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::Players;
@@ -234,6 +234,20 @@ impl Replacement {
         token: &'static CardDef,
     ) -> Replacement {
         Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
+    }
+
+    /// "If [players] would create one or more [subtype] tokens, instead create those tokens plus an
+    /// additional [token]." (Xorn): [`Replacement::plus_token_to`] for tokens of a subtype, by what
+    /// they copy or the effect says they are. Two permanents that say it add a token each.
+    pub const fn plus_token_to_subtype(
+        players: Players,
+        subtype: Subtype,
+        token: &'static CardDef,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::TokensOfSubtype { players, subtype },
+            rewrite: Rewrite::PlusToken(AddedToken(token)),
+        }
     }
 
     /// "If you would create one or more tokens, you may instead create that many [tokens] or that

@@ -100,6 +100,9 @@ impl Ctx {
                 "{plural} cost {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessColoredMana(mana) => {
+                format!("{plural} cost {}", less_colored(mana))
+            }
             SpellCost::LessManaForEach((mana, amount)) => {
                 let less = self.less_mana_for_each(mana, *amount);
                 format!("{plural} cost {less}")
@@ -216,6 +219,7 @@ impl Ctx {
                 "{one} {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessColoredMana(mana) => format!("{one} {}", less_colored(mana)),
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!("{one} {}", self.less_mana_for_each(mana, *amount))
             }
@@ -413,6 +417,9 @@ impl Ctx {
                 "this spell costs {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessColoredMana(mana) => {
+                format!("this spell costs {}", less_colored(mana))
+            }
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!(
                     "this spell costs {}",
@@ -581,4 +588,13 @@ impl Ctx {
             .collect();
         zones.join(" or ")
     }
+}
+
+/// "{R}{G} less to cast. This effect reduces only the amount of colored mana you pay"
+/// ([`SpellCost::LessColoredMana`]).
+fn less_colored(mana: &crate::mana::ManaCost) -> String {
+    format!(
+        "{} less to cast. This effect reduces only the amount of colored mana you pay",
+        super::super::words::mana_text(*mana)
+    )
 }

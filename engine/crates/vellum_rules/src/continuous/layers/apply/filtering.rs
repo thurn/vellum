@@ -518,6 +518,28 @@ pub(super) fn count_namesakes<L: Layout>(
         .fold(0, usize::saturating_add)
 }
 
+/// "[Permanents] attached to it": the permanents attached to `host` that every other of `parts`
+/// accepts, each token of a stack counted.
+#[cold]
+#[inline(never)]
+pub(super) fn count_attached<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    parts: &[Filter],
+    host: L::Slot,
+    by: Reader,
+) -> usize {
+    (0..s.battlefield().len())
+        .filter(|&i| s.object(s.battlefield()[i]).attached_to() == Some(host))
+        .filter(|&i| {
+            (parts.iter())
+                .filter(|&&part| part != vellum_kernel::static_ability::ATTACHED_TO_IT)
+                .all(|&part| passes(s, t, part, i, by))
+        })
+        .map(|i| usize::try_from(s.multiplicity(s.battlefield()[i])).unwrap_or(usize::MAX))
+        .fold(0, usize::saturating_add)
+}
+
 /// "The greatest mana value among [permanents]" that pass `filter`, and 0 with none, as a
 /// power that a characteristic-defining ability sets (see [CR 613.4a]): "Layer 7a: Effects from
 /// characteristic-defining abilities that define power and/or toughness are applied." No layer

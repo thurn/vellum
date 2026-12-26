@@ -35,7 +35,7 @@ impl Ctx {
             && layer
                 .modifications
                 .iter()
-                .any(crate::render::modify::counts_its_creature_types)
+                .any(crate::render::modify::counts_its_own)
         {
             // "Each non-Human creature you control gets +1/+1 for each of its creature types".
             let kind = Kind::Permanent;

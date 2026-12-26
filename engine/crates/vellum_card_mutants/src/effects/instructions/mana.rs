@@ -434,8 +434,9 @@ fn restrictions(
     out
 }
 
-/// Neighbours of what some mana may be spent on beside spells: without equip abilities or
-/// costs with {X}, without special actions, for generic mana too, and for each special action alone.
+/// Neighbours of what some mana may be spent on beside spells: without equip abilities, Class
+/// levels or costs with {X}, without special actions, for generic mana too, and for each special
+/// action alone.
 fn other_uses(
     restriction: &'static ManaRestriction,
     out: &mut Neighbours<&'static ManaRestriction>,
@@ -448,6 +449,7 @@ fn other_uses(
     };
     for (also, costs) in [
         (AlsoPays::EquipAbilities, "equip abilities"),
+        (AlsoPays::ClassLevel, "Class levels"),
         (AlsoPays::CostsWithX, "costs with X"),
     ] {
         if restriction.also == also {

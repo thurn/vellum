@@ -63,12 +63,15 @@ fn is_edge_on([a, b, c, d]: [Vec2; 4]) -> bool {
 }
 
 /// Whether a number is drawn in the box at the right of the foot of the card at `index`, where
-/// its power and toughness, loyalty or defense is. The count of a pile's cards is at the top.
+/// its power and toughness, loyalty or defense is. The count of a pile's cards is at the top, and
+/// a Class's level discs come down from there past the middle of the card.
 fn wears_its_numbers(frame: &Frame, index: u32) -> bool {
     let Some(pose) = frame.resolved[index as usize].pose else {
         return false;
     };
     let on_card = pose.transform().inverse();
+    // The foot is the lowest quarter of the card, whose middle is 0.
+    let foot = -frame.card.y / 4.0;
     (frame.draws.iter().zip(&frame.owners)).any(|(draw, &owner)| {
         let [_, _, _, x, _, _, _, y, _, _, _, z] = draw.model;
         let at = on_card.transform_point3(Vec3::new(x, y, z));
@@ -76,7 +79,7 @@ fn wears_its_numbers(frame: &Frame, index: u32) -> bool {
             && draw.material == Material::Glyph as u8
             && draw.tint[3] > 0
             && at.x > 0.0
-            && at.y < 0.0
+            && at.y < foot
     })
 }
 

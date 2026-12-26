@@ -507,6 +507,7 @@ pub enum Malformed {
     TargetLife,
     /// A [`crate::SpellCost::LessMana`] with an {X}, hybrid or Phyrexian symbol, whose choice
     /// as the reduction applies (see CR 118.7e) no player is asked.
+    /// Or a [`crate::SpellCost::LessColoredMana`] with a symbol of no color, or read from a target.
     ReductionSymbols,
     /// A [`crate::ManaChange::Adds`] with [`crate::Added::AnyColor`] of zero mana, or one that
     /// asks for a type of mana produced and adds any other.

@@ -101,7 +101,7 @@ pub(crate) use priority::{
 };
 pub(crate) use production::choose_mana_type;
 pub(crate) use remembered::MarksRead;
-pub use remembered::Paying;
+pub use remembered::{Keyworded, Paying};
 pub(crate) use remembered::{RESTRICTED, Restricted, limits_mana, restricted_sources};
 pub(crate) use rich::{Outlet, outlets, outlets_for};
 pub use scan::plans;

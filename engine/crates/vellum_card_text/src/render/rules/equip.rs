@@ -4,7 +4,7 @@ use crate::EquipRule;
 
 /// "You may activate equip abilities any time you could cast an instant" or "you may pay {0}
 /// rather than pay the equip cost of the first equip ability you activate during each of your
-/// turns", with `who` for "you".
+/// turns" or "each turn", with `who` for "you".
 pub(super) fn says(rule: EquipRule, who: &str) -> String {
     match rule {
         EquipRule::Timing => {
@@ -13,6 +13,10 @@ pub(super) fn says(rule: EquipRule, who: &str) -> String {
         EquipRule::FirstIsFree => format!(
             "{who} may pay {{0}} rather than pay the equip cost of the first equip ability {who} \
              activate during each of your turns"
+        ),
+        EquipRule::FirstEachTurnIsFree => format!(
+            "{who} may pay {{0}} rather than pay the equip cost of the first equip ability {who} \
+             activate each turn"
         ),
     }
 }

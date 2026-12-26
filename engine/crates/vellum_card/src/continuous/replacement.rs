@@ -2,8 +2,7 @@
 //! instead.
 
 use crate::Amount;
-use crate::characteristics::Keywords;
-use crate::characteristics::Types;
+use crate::characteristics::{Keywords, Subtype, Types};
 use crate::continuous::Duration;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
@@ -407,6 +406,8 @@ pub enum Replaced {
         /// `None` ([`Replacement::multiplies_tokens_of`]).
         of: Option<Types>,
     },
+    /// [`Replaced::Tokens`] of a subtype ([`Replacement::plus_token_to_subtype`]).
+    TokensOfSubtype { players: Players, subtype: Subtype },
     /// One or more counters of `kind` (of any kind with `None`) being put on a permanent the
     /// filter accepts, read for the permanent with the ability's controller. With
     /// `only_effects`, only counters an effect puts: not those of a cost (a loyalty ability's)

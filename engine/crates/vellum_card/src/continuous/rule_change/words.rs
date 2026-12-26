@@ -15,7 +15,7 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
         SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
-        SpellCost::LessMana(_) | SpellCost::LessManaForEach(_) => {
+        SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
             format!("paying less mana for {spells}")
         }
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
@@ -834,6 +834,9 @@ impl RuleChange {
             }
             (Governed::Equip(EquipRule::FirstIsFree), _) => {
                 "paying {0} for the first equip ability of each of their turns".to_owned()
+            }
+            (Governed::Equip(EquipRule::FirstEachTurnIsFree), _) => {
+                "paying {0} for the first equip ability of each turn".to_owned()
             }
             (_, When::AsUsual) => "with a rule changed in no way".to_owned(),
             (_, When::Optionally) => "with a rule they may choose not to follow".to_owned(),

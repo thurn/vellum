@@ -20,6 +20,10 @@ fn a_rule_about_equip_abilities_is_said_with_its_own_time() {
     };
     assert_eq!(checked_rule(EquipRule::Timing, When::AsInstant), Ok(()));
     assert_eq!(checked_rule(EquipRule::FirstIsFree, When::AsUsual), Ok(()));
+    assert_eq!(
+        checked_rule(EquipRule::FirstEachTurnIsFree, When::AsUsual),
+        Ok(())
+    );
     let refused = Err(Malformed::Rules);
     assert_eq!(checked_rule(EquipRule::Timing, When::AsUsual), refused);
     assert_eq!(

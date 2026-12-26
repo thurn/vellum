@@ -168,7 +168,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
 fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
     let mut found = Capabilities::when(
         rule.what.ability_cost().is_some()
-            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
+            || matches!(
+                rule.what,
+                Governed::Equip(EquipRule::FirstIsFree | EquipRule::FirstEachTurnIsFree)
+            ),
         Capability::AbilityCostReduction,
     );
     // A mana ability whose cost is raised has a price, whatever its card says.

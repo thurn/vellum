@@ -24,6 +24,7 @@ use vellum_card::{
     Stat, StatValue, Zone,
 };
 
+mod attached;
 mod condition;
 mod emblems;
 mod graveyards;
@@ -35,6 +36,7 @@ mod refusals;
 mod results;
 mod unlocked_doors;
 
+pub use attached::{ATTACHED_TO_IT, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
@@ -298,7 +300,7 @@ fn read_beside_this(filter: Filter, settled: Settled) -> bool {
 /// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
 /// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
 /// affects, and so does "for each other creature you control with the same name as that creature"
-/// ([`namesakes`]).
+/// ([`namesakes`]) and "for each Equipment attached to it" ([`attached_to_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
@@ -420,7 +422,8 @@ fn reads_member(amount: &Amount) -> bool {
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
                 | Amount::Counters(Objects::Those, _)
-        ) || matches!(amount, Amount::Count(objects) if namesakes(objects).is_some())
+        ) || matches!(amount, Amount::Count(objects)
+            if namesakes(objects).is_some() || attached_to_it(objects).is_some())
     }
 }
 
@@ -541,6 +544,15 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Count(objects)
             if namesakes(objects).is_some_and(|parts| {
                 (parts.iter()).all(|&part| part == SHARES_ITS_NAME || read_when(part, settled))
+            }) =>
+        {
+            Ok(())
+        }
+        // "Each Equipment attached to it": no layer changes what a permanent is attached to, and
+        // attaching it marks the results stale (`State::attach_to` and `State::unattach`).
+        Amount::Count(objects)
+            if attached_to_it(objects).is_some_and(|parts| {
+                (parts.iter()).all(|&part| part == ATTACHED_TO_IT || read_when(part, settled))
             }) =>
         {
             Ok(())

@@ -21,7 +21,7 @@ use crate::facade::filter::{Evaluate, Filter};
 use crate::facade::fixed::Full;
 use crate::facade::ids::{Slot, SlotId};
 use crate::facade::layout::{Large, Layout};
-use crate::facade::mana::{self, Paying};
+use crate::facade::mana::{self, Keyworded, Paying};
 use crate::facade::state::Zone;
 use crate::facade::{Bitboard, CardTable, Decklist, Opt, Payment, Profile};
 use vellum_kernel::mana_memory::Keeps;
@@ -354,7 +354,7 @@ fn restricted_mana_pays_for_an_ability_of_a_matching_permanent_only() {
     let buried = g.give(g.me, SPAWNER.name, Zone::Graveyard);
     let d = g.current();
     assert!(super::cast::index_of(&d, activate(buried, 1)).is_none());
-    let paying = Paying::activating(&g.s, &g.t, buried, false);
+    let paying = Paying::activating(&g.s, &g.t, buried, Keyworded::No);
     assert_eq!(
         mana::payable(&g.s, &g.t, g.me, generic(2), Bitboard::EMPTY, paying),
         Ok(false)

@@ -186,6 +186,11 @@ impl Ability {
             ) => {
                 filter.walk(visit);
             }
+            // The subtype is one the game numbers, as one a filter names is.
+            Some(Replaced::TokensOfSubtype { players, subtype }) => {
+                players.walk(visit);
+                Filter::Subtype(*subtype).walk(visit);
+            }
             Some(Replaced::Destroyed(objects)) => objects.walk(visit),
             Some(Replaced::Counters {
                 objects,

@@ -214,6 +214,11 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an equip ability{rider}."
             );
         }
+        if restriction.also == AlsoPays::ClassLevel {
+            return format!(
+                "Spend this mana only to cast {spell} or to gain a Class level{rider}."
+            );
+        }
         if let AlsoPays::SpecialActions(actions) = restriction.also {
             return self.spent_on_actions(restriction.cast, actions, &spell, rider);
         }

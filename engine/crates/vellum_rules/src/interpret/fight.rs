@@ -189,7 +189,7 @@ pub(crate) fn deal_from<L: Layout>(
     // "It deals damage equal to its power to each other creature" names several recipients, and
     // each of them is dealt the whole amount.
     let several = run.state().next_permanent(&mut targets).is_some();
-    if several || sources.is_empty() && run.scene().departed(from).is_some() {
+    if several || sources.is_empty() && run.scene().source_elsewhere(from).is_some() {
         return deal_from_to_any(run, from, Recipients::Permanents(to), amount);
     }
     let mut hits = L::Queue::<_, 8>::default();
@@ -245,7 +245,8 @@ pub(crate) fn deal_from<L: Layout>(
 /// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
 /// of them and gains its controller life once for its lifelink (see [CR 702.15b]). A source
 /// that has left the battlefield, as the enchanted creature lethal damage was dealt to has,
-/// still deals its damage as it last existed (see [CR 608.2h]): "the effect uses the object's
+/// still deals its damage as it last existed, and so does a spell still on the stack as it is (see
+/// [CR 608.2h]): "the effect uses the object's
 /// last known information."
 ///
 /// [CR 702.15b]: https://yawgatog.com/resources/magic-rules/#R70215b
@@ -278,7 +279,7 @@ fn deal_from_to_any<L: Layout>(
         sources.push((source.into(), n))?;
     }
     if sources.as_slice().is_empty()
-        && let Some(source) = run.scene().departed(from)
+        && let Some(source) = run.scene().source_elsewhere(from)
     {
         sources.push((source, run.scene().amount(amount)?))?;
     }
