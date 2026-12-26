@@ -1554,11 +1554,11 @@ Rules for trees:
   what the first one compiled.
 - A wrapper around Cargo can declare `reuse_packages = true` if it uses
   `{packages}`, reads `crate-closure`, uses Cargo's default features and keeps
-  each package's outputs when it builds another package. The Clippy build
-  checks all targets this way. When another landing changes one package,
-  Ignite can build just that package and its dependents in the selection.
-  The original and reduced selections must resolve to the workspace's
-  features. The runner still reads diagnostics for every requested package.
+  each package's outputs when it builds another package. The Clippy build checks
+  all targets this way. When another landing changes one package, Ignite can
+  build just that package and its dependents in the selection. The original and
+  reduced selections must resolve to the workspace's features. The runner still
+  reads diagnostics for every requested package.
 - A product whose Cargo test command names its packages, such as
   `ignite-platform-tests`, is current when a finished `{packages}` test build of
   the same directories already made its binaries (`build/fixed.rs`). It does not
