@@ -291,7 +291,7 @@ def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
     )
     card_files.spelled.cache_clear()
 
-    rendered_all = [
+    rendered_all: render_diff.Rendered = [
         ("Alpha", [Face("Alpha", "Draw a card.")]),
         ("Beta", [Face("Beta", "Draw one card.")]),
         ("Gamma", [Face("Gamma", "Flying."), Face("Delta", "Trample.")]),
