@@ -306,7 +306,9 @@ impl Ctx {
             // "If that land is a Mountain", of what entered and made this ability trigger.
             None if objects == Objects::TriggeredOn
                 && matches!(filter, Filter::SubtypeWord(_))
-                && self.trigger.is_some_and(|t| t.event == TriggerEvent::Enters) =>
+                && self
+                    .trigger
+                    .is_some_and(|t| t.event == TriggerEvent::Enters) =>
             {
                 (self.objects(objects), Kind::Permanent)
             }

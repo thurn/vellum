@@ -113,7 +113,7 @@ def test_a_verb_that_two_counters_share_is_recorded() -> None:
 def test_a_colon_inside_a_quoted_ability_ends_no_cost() -> None:
     line = 'You draw a card. Create a token with "Sacrifice this token: Add {C}."'
     assert body(line) == line
-    assert body('{2}: You draw a card.') == "You draw a card."
+    assert body("{2}: You draw a card.") == "You draw a card."
 
 
 def test_a_granted_ability_that_names_you_is_worded() -> None:

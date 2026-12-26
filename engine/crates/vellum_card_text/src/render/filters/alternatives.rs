@@ -88,8 +88,8 @@ impl Ctx {
             kinds.extend(one.kinds);
         }
         // The card type is the head noun, so the subtypes stand before it as adjectives.
-        let (types, rest): (Vec<Filter>, Vec<Filter>) = (shared.into_iter())
-            .partition(|part| matches!(part, Filter::Types(_)));
+        let (types, rest): (Vec<Filter>, Vec<Filter>) =
+            (shared.into_iter()).partition(|part| matches!(part, Filter::Types(_)));
         for part in types {
             self.add(noun, part, kind);
         }
