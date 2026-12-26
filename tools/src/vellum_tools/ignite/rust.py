@@ -65,7 +65,9 @@ CLIPPY_TARGET = "target/clippy"
 # Targets that set their own rustflags in .cargo/config.toml override build.rustflags.
 #
 # `lint_only` leaves out what a build needs and no lint reads: the crates with which `app_client`'s
-# build script converts stories (client/crates/app_client/build.rs).
+# build script converts stories (client/crates/app_client/build.rs), and the set crates that
+# `vellum_cards` lists in its registry (its `Cargo.toml`). The `clippy` family names it as its
+# `build_cfg`, so that a check does not hash what its build leaves out.
 CLIPPY_FLAGS: str = (
     "target.x86_64-pc-windows-msvc.rustflags"
     if sys.platform == "win32"

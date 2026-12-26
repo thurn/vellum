@@ -3,8 +3,18 @@
 use vellum_card::CardDef;
 use vellum_engine::CardTable;
 
-// `SET_CARDS` and `SET_SCENARIOS`: each set crate's table.
+// `SET_CARDS`, `SET_SCENARIOS` and `SET_STORE_CARDS`: each set crate's table.
+#[cfg(not(lint_only))]
 include!(concat!(env!("OUT_DIR"), "/tables.rs"));
+
+/// Clippy's builds compile no set crate for this one (`lint_only` in `Cargo.toml`), so their tables
+/// list none. Nothing runs what those builds make.
+#[cfg(lint_only)]
+const SET_CARDS: &[&[&CardDef]] = &[];
+#[cfg(all(lint_only, feature = "scenarios"))]
+const SET_SCENARIOS: &[&[(&str, &[vellum_scenario_types::Scenario])]] = &[];
+#[cfg(lint_only)]
+const SET_STORE_CARDS: &[&[&CardDef]] = &[];
 
 // `shortcuts`, a module per file of `src/shortcuts/`, and `SHORTCUTS`, the table of them.
 include!(concat!(env!("OUT_DIR"), "/shortcuts.rs"));

@@ -308,6 +308,7 @@ fn manager_in_tree(id: TreeId, dir: PathBuf, git: Arc<FakeGit>, gated: bool) -> 
         path: dir.clone(),
         graph: CrateGraph {
             packages: vec![package("a", &[]), package("b", &["a"])],
+            ..CrateGraph::default()
         },
     });
     // On Windows the shims are links to this file, so it has to exist.

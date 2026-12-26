@@ -193,6 +193,7 @@ fn workspace_trees_packages(world: &World, packages: &[&str]) -> FakeTrees {
                 package(pkg, deps)
             })
             .collect(),
+        ..CrateGraph::default()
     };
     trees
 }
