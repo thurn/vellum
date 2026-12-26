@@ -50,13 +50,14 @@ pub mod scenarios {
             Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1),
         ],
     )
-    .graveyard(P0, &[Prop::Vanilla, Prop::Flier])
+    .graveyard(P0, &[Prop::Vanilla, Prop::GreenCreature, Prop::Flier])
     .actions(&[
         ME.attacks_with(Card::UnforgivingOne),
         ME.done_attacking(),
         ME.targets(Prop::Vanilla),
         Resolve,
         ME.controls(Prop::Vanilla, 2),
+        ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
         ME.has(Zone::Graveyard, Prop::Flier, 1),
     ])];
 }
