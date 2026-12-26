@@ -11,7 +11,7 @@ use super::subject::MatchSubject;
 use super::targeted::{self, Targeting};
 use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
-    tapping,
+    player_targeted, tapping,
 };
 use crate::card::{CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
@@ -484,6 +484,8 @@ pub(super) fn fires<L: Layout>(
             };
             targeted::targeted(&aimed, kind, of, &subject, &whose, &words)
         }
+        MatchedEvent::PlayerTargeted { controller, .. } if !whose(controller) => None,
+        MatchedEvent::PlayerTargeted { .. } => player_targeted::fires(&classified, you, e),
         MatchedEvent::Mutated { object, controller } => {
             let ClassifiedTrigger::Mutated = classified else {
                 return Ok(None);

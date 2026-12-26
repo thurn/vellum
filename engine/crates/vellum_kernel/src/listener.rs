@@ -285,6 +285,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::PlayerLost
         // The player who got the counters.
         | ClassifiedTrigger::CountersGotten(_)
+        // The player whose spell or ability targets the ability's controller.
+        | ClassifiedTrigger::YouTargeted
         // The criminal.
         | ClassifiedTrigger::Crime
         // The player the Ring tempted.

@@ -564,4 +564,8 @@ with_first_capabilities! {
     /// that spell exiled afterwards ([`vellum_card::Ability::exiles_graveyard_cast`]), so the cast
     /// uses the permission as it begins.
     ExilesGraveyardCasts = 264,
+    /// An ability triggers as its controller becomes a target
+    /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`]), so the targets that are players
+    /// are matched as well as the objects ([`crate::event::MatchedEvent::PlayerTargeted`]).
+    WatchesPlayersTargeted = 265,
 }

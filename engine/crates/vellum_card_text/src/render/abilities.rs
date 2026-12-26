@@ -274,6 +274,7 @@ impl Ctx {
             .gains_or_loses_life(trigger)
             .or_else(|| self.transforms_or_enters_transformed(trigger))
             .or_else(|| self.enters_or_becomes_target(trigger))
+            .or_else(|| self.you_or_a_permanent_becomes_target(trigger))
         {
             lead = both;
         } else {

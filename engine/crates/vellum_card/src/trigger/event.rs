@@ -48,6 +48,7 @@ impl TriggerEvent {
             Self::BecomesTargetOfSpell
                 | Self::BecomesTargetOfSpellOf(_)
                 | Self::BecomesTargetOfSpellOrAbility
+                | Self::YouBecomeTargetOfSpellOrAbility
         )
     }
 
@@ -80,6 +81,7 @@ impl TriggerEvent {
                     | Self::CombatDamageBatch
                     | Self::CombatDamageBatchOrBattle
                     | Self::BecomesTargetOfSpellOrAbility
+                    | Self::YouBecomeTargetOfSpellOrAbility
                     | Self::BecomesTargetOfBackupAbility
                     | Self::BecomesTargetOfAbilityOf(_)
                     | Self::GainsLife

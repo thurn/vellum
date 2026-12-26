@@ -85,6 +85,13 @@ impl Trigger {
     /// "Whenever this becomes the target of a spell or ability."
     pub const BECOMES_TARGET_OF_SPELL_OR_ABILITY: Trigger =
         Trigger::of(TriggerEvent::BecomesTargetOfSpellOrAbility, Subject::This);
+    /// "Whenever you become the target of a spell or ability"
+    /// ([`TriggerEvent::YouBecomeTargetOfSpellOrAbility`]). With [`Trigger::also`] it is "whenever you
+    /// or another permanent you control becomes the target of a spell or ability".
+    pub const YOU_BECOME_TARGET_OF_SPELL_OR_ABILITY: Trigger = Trigger::of(
+        TriggerEvent::YouBecomeTargetOfSpellOrAbility,
+        Subject::A(Filter::Any),
+    );
     /// "Whenever a permanent entering causes a triggered ability to trigger"
     /// ([`TriggerEvent::AbilityTriggers`]), Strict Proctor's. Its effect names that ability as
     /// [`crate::Objects::TriggeredOn`].

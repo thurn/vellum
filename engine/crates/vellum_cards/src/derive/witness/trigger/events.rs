@@ -130,26 +130,27 @@ fn enters_this_contrast(def: &'static CardDef, place: Place, face: &Face, out: &
 }
 
 /// A `Subject::This` `BecomesTarget*` trigger (such as ward) must ignore an opponent's spell
-/// targeting another permanent you control.
+/// targeting another permanent you control. One on "you or another permanent you control" must
+/// trigger for it.
 fn becomes_target_this_contrast(
     def: &'static CardDef,
     place: Place,
     face: &Face,
     out: &mut Vec<Opening>,
 ) {
-    let has_target_this = face.abilities.iter().any(|a| {
+    let hears_target = face.abilities.iter().any(|a| {
         a.trigger().is_some_and(|t| {
-            !t.delayed
-                && matches!(t.subject, Subject::This)
+            let this = matches!(t.subject, Subject::This)
                 && matches!(
                     t.event,
                     TriggerEvent::BecomesTarget
                         | TriggerEvent::BecomesTargetOfSpell
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
-                )
+                );
+            !t.delayed && (this || t.event == TriggerEvent::YouBecomeTargetOfSpellOrAbility)
         })
     });
-    if !has_target_this || def.name == names::LIGHTNING_BOLT {
+    if !hears_target || def.name == names::LIGHTNING_BOLT {
         return;
     }
     let mut opening = Opening::new(

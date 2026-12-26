@@ -20,6 +20,7 @@ fn every_event_has_a_recipe() {
         TriggerEvent::Discards,
         Trigger::draws(Players::EachPlayer).event,
         TriggerEvent::BecomesTarget,
+        TriggerEvent::YouBecomeTargetOfSpellOrAbility,
         TriggerEvent::Mutates,
         TriggerEvent::State(&Condition::Did),
         TriggerEvent::Chapter { first: 1, last: 1 },

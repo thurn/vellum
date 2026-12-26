@@ -60,6 +60,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::PutIntoGraveyard { .. }
         | MatchedEvent::LeavesGraveyard { .. }
         | MatchedEvent::Targeted { .. }
+        | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::Transformed { .. }
@@ -747,6 +748,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::DiscardBatch { .. }
         | MatchedEvent::Draw { .. }
         | MatchedEvent::Targeted { .. }
+        | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::DoorUnlocked { .. }

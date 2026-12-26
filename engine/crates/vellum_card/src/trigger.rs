@@ -290,6 +290,12 @@ pub enum TriggerEvent {
     /// a spell, whose source the filter accepts. Skophos Maze-Warden's "an ability of a land
     /// you control named Labyrinth of Skophos". The player is the ability's controller.
     BecomesTargetOfAbilityOf(&'static Filter),
+    /// "Whenever you become the target of a spell or ability [whose] controls" ([CR 115.1]), once for
+    /// each. No subject. It records what [`TriggerEvent::BecomesTargetOfSpellOrAbility`] does, and
+    /// [`Trigger::also`] joins that to it for "you or another permanent you control".
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    YouBecomeTargetOfSpellOrAbility,
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

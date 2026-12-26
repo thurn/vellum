@@ -6,9 +6,8 @@
 use vellum_card::Filter;
 
 use super::{Changed, note};
-use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::casting::{self, TargetSet};
+use crate::casting::{self, NewTargets, TargetSet};
 use crate::filter::{self, Evaluate as _};
 use crate::ids::Seat;
 use crate::interpret::Run;
@@ -34,7 +33,7 @@ pub(super) fn reselect<L: Layout>(
 ) -> Result<Changed<L>, Stop> {
     let you = run.you();
     let count = run.state().stack()[place].targets.len();
-    let mut objects = Bitboard::EMPTY;
+    let mut new_targets = NewTargets::NONE;
     let mut changed = false;
     for at in (0..count).map(TargetPlace::new) {
         let order = run.state().players().in_seat_order().collect::<Vec<_>>();
@@ -82,11 +81,11 @@ pub(super) fn reselect<L: Layout>(
         }
         if new != target {
             changed = true;
-            note(game.state, new, depth, &mut place, &mut objects);
+            note(game.state, new, depth, &mut place, &mut new_targets);
             game.state.set_stack_target(place, at, new);
         }
     }
-    Ok(changed.then_some((place, objects)))
+    Ok(changed.then_some((place, new_targets)))
 }
 
 /// The members of `set` that `excluding` doesn't accept, with how many choices each stands for,

@@ -184,6 +184,7 @@ fn ability_targets_heard<L: Layout>(t: &GameTable) -> bool {
             .iter()
             .flat_map(|face| face.abilities)
             .filter_map(vellum_card::Ability::trigger)
+            .flat_map(vellum_card::Trigger::events)
             .any(|trigger| {
                 matches!(
                     trigger.event,
@@ -191,6 +192,7 @@ fn ability_targets_heard<L: Layout>(t: &GameTable) -> bool {
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::BecomesTargetOfBackupAbility
                         | TriggerEvent::BecomesTargetOfAbilityOf(_)
+                        | TriggerEvent::YouBecomeTargetOfSpellOrAbility
                 )
             })
     })

@@ -87,6 +87,15 @@ pub enum MatchedEvent<L: Layout> {
         spell: Option<ObjectRef<L>>,
         place: L::Index,
     },
+    /// `player` became a target of a spell or ability `controller` controls: `spell` and `place`
+    /// say which, as in [`MatchedEvent::Targeted`]. Only from the rules, in a game with an ability
+    /// that listens for it ([`crate::Capability::WatchesPlayersTargeted`]).
+    PlayerTargeted {
+        player: Seat,
+        controller: Seat,
+        spell: Option<ObjectRef<L>>,
+        place: L::Index,
+    },
     Mutated {
         object: ObjectRef<L>,
         controller: Seat,
@@ -364,7 +373,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::Draw { .. } => EventKind::Draw,
-            Self::Targeted { .. } => EventKind::Targeted,
+            Self::Targeted { .. } | Self::PlayerTargeted { .. } => EventKind::Targeted,
             Self::Mutated { .. } => EventKind::Mutated,
             Self::TurnedFaceUp { .. } => EventKind::TurnedFaceUp,
             Self::Transformed { .. } => EventKind::Transformed,
