@@ -9,8 +9,8 @@ batch:
 2. `render`: the rules text matches the Oracle text, or differs only as the `card-text` check
    allows (card_text.py). A card that neither oracle confirms needs its exact text.
 3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, which also fails a
-   card whose emblem creates something the emblem does not list, and the check that a card's own
-   scenarios name only cards they may.
+   card whose emblem creates something the emblem does not list, or whose scenarios name a card
+   they may not.
 4. `oracles`: no scenario fails in XMage or Forge.
 5. `ui`: the moments play from both seats, and the recordings pass the interface rules in one
    desktop and one phone window. A fault in how a recording looks (`set_drafts.LOOKS`) is a debt,
@@ -79,9 +79,6 @@ SHOWN = 8
 # The signatures of a corpus with no recording, as `client corpus --snapshot` writes them:
 # compressed with no header. Every recording is then new, and the interface rules run the same.
 NO_SIGNATURES: bytes = b"\0"
-OWN_SCENARIOS: re.Pattern[str] = re.compile(
-    r"^\s*(?:pub )?(?:mod|const) scenarios\b", re.I | re.M
-)
 STEPS = ("build", "render", "play", "oracles", "ui")
 
 
@@ -238,13 +235,6 @@ def play(cards: list[driver.Card], found: Verdicts) -> None:
             if unproven := cast(list[str], line["unproven"]):
                 found.unproven[one.name] = unproven
                 found.owe(one.name, provisional.PROOF)
-    for one in cards:
-        if not OWN_SCENARIOS.search(one.path.read_text(encoding="utf-8")):
-            continue
-        done = card_check.command([*build.COMMAND_RUN, "run", "--card", one.name])
-        wrong = [x for x in done.stdout.splitlines() if x.startswith("fail names:")]
-        if wrong:
-            found.report.reject(one, "play", "\n".join(wrong), "play:names")
 
 
 class Oracles(oracles.Oracles):

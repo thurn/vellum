@@ -52,6 +52,8 @@ __all__ = ["commands", "sources"]  # fixtures
 LOSING = "Loose Bear"
 # Neither oracle plays any of its scenarios.
 LONELY = "Bare Bear"
+# A card file's own scenario that names a card it may not.
+STRAY = "pub mod scenarios {}\n"
 NAMES: list[str] = [KEPT, *BROKEN, WORDY, WEAK, FAILING, OLD, LOSING, LONELY]
 
 
@@ -62,23 +64,17 @@ class HandCommands(Commands):
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        if (
-            args[:1] != build.COMMAND_RUN
-            or len(args) < 2
-            or args[1] not in ("check", "run")
-        ):
+        if args[:2] != [*build.COMMAND_RUN, "check"]:
             return super().__call__(args, cwd, env)
         self.ran.append(args)
         names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
-        if args[1] == "run":
-            said = f"fail names: {names[0]} names Old Bear\n"
-            return subprocess.CompletedProcess[str](args, 1, said, "")
         out = "".join(
             json.dumps(
                 {
                     "card": n,
                     "outcome": "fail",
-                    "failures": ["life 18, not 20"] if n == LOSING else [],
+                    "failures": (["life 18, not 20"] if n == LOSING else [])
+                    + ([f"{n} names Old Bear"] if self.strays(n) else []),
                     "unproven": ["a mutant survives"] if n == WEAK else [],
                 }
             )
@@ -86,6 +82,11 @@ class HandCommands(Commands):
             for n in names
         )
         return subprocess.CompletedProcess[str](args, 1, out, "")
+
+    def strays(self, name: str) -> bool:
+        """Whether the card's file has a scenario that names a card it may not."""
+        path = self.path(name)
+        return path.is_file() and STRAY in path.read_text()
 
     @staticmethod
     def played(name: str, engine: str) -> list[card_store.Json]:
@@ -330,13 +331,30 @@ def test_the_digits_of_an_unread_file_outlive_an_edit() -> None:
     assert marker.split(cut)[1] == ""
 
 
-def test_a_cards_own_scenarios_may_name_only_cards_they_list(
+def test_each_card_is_played_once_a_run_and_an_edit_is_checked_again(
     sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path = tree.path(KEPT)
-    path.write_text(path.read_text() + "pub mod scenarios {}\n")
-    assert check(sources, KEPT, fast=True) == 1
-    assert "names Old Bear" in capsys.readouterr().out
+    repeated, changed = tree.path(KEPT), tree.path(OLD)
+    repeated.write_text(repeated.read_text() + "pub mod scenarios {}\n")
+
+    def playing() -> list[list[str]]:
+        """The commands that played the cards' scenarios, apart from the oracles."""
+        verbs = ([*build.COMMAND_RUN, "check"], [*build.COMMAND_RUN, "run"])
+        found = [args for args in tree.ran if args[:2] in verbs]
+        tree.ran.clear()
+        return found
+
+    once = [[*build.COMMAND_RUN, "check", "--card", KEPT, "--card", OLD]]
+    assert check(sources, KEPT, OLD) == 1
+    assert playing() == once, "a card with its own scenarios is not played again"
+    printed = capsys.readouterr().out
+    assert f"FAIL  {KEPT}" in printed and f"{KEPT} names Old Bear" in printed
+    assert f"pass  {OLD}" in printed
+
+    changed.write_text(changed.read_text() + STRAY)
+    assert check(sources, KEPT, OLD) == 1
+    assert playing() == once
+    assert f"FAIL  {OLD}" in capsys.readouterr().out
 
 
 def test_a_stopped_run_puts_every_file_back(
