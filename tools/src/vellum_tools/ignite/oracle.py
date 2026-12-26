@@ -282,7 +282,8 @@ def dump_command(repo: Path) -> list[str]:
 def _relay_progress(stream: IO[bytes], kept: list[str]) -> None:
     """Keep what the dump writes on its standard error for the message of a failure, and pass on
     its lines of progress as they come. The dump writes its first scenario only after it has
-    worked through every card, and Ignite ends a listing that is silent for 15 minutes."""
+    worked through every card, and Ignite ends a listing that is silent for 15 minutes.
+    """
     with stream:
         for raw in stream:
             line = raw.decode(errors="replace")
