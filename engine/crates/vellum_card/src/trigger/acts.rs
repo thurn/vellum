@@ -313,6 +313,15 @@ crate::bit_kinds! {
         ///
         /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
         Exerts,
+        /// A spell or ability a player controls counters a spell ([CR 701.6a]): "To counter a spell
+        /// or ability means to cancel it, removing it from the stack." The player is the
+        /// controller of the spell or ability that counters, a copy of one included. Raised once
+        /// for each spell countered, once it has left the stack. A countered ability is no such
+        /// act, nor is a spell that can't be countered, or one that doesn't resolve because its
+        /// targets are illegal (see CR 608.2b). Baral, Chief of Compliance's.
+        ///
+        /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+        CountersSpell,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -361,7 +370,8 @@ impl Act {
             | Act::Investigate
             | Act::ActivatesEmbalm
             | Act::ActivatesEternalize
-            | Act::Exerts => None,
+            | Act::Exerts
+            | Act::CountersSpell => None,
         }
     }
 
@@ -401,6 +411,7 @@ impl Acts {
         .or(Acts::of(Act::Foretells))
         .or(Acts::of(Act::Investigate))
         .or(Acts::of(Act::Exerts))
+        .or(Acts::of(Act::CountersSpell))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -540,6 +551,12 @@ impl Trigger {
     /// "Whenever [whose] exert a creature" ([`Act::Exerts`]).
     pub const fn exerts(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Exerts))
+    }
+
+    /// "Whenever a spell or ability [whose] control counters a spell" ([`Act::CountersSpell`]):
+    /// Baral, Chief of Compliance's.
+    pub const fn counters_a_spell(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::CountersSpell))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

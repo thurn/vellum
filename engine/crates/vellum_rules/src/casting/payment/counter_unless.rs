@@ -94,7 +94,7 @@ pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: Man
                 let Some(spell) = run.state().spell(spell) else {
                     break;
                 };
-                counter::counter(run.game(), spell, Zone::Graveyard)?;
+                counter::counter_by(run, spell, Zone::Graveyard)?;
             } else {
                 let table = run.game().table;
                 if rule_change::protects_abilities(run.state(), table, entry.controller) {
