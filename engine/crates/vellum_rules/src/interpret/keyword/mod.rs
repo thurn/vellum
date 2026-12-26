@@ -2,8 +2,9 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
+mod ante;
 mod attached;
 mod behold;
 mod blight;
@@ -30,6 +31,7 @@ mod renown;
 mod saddle;
 mod suspect;
 
+pub(super) use ante::antable;
 pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
 pub(super) use suspect::changing as changing_suspicion;
@@ -129,6 +131,7 @@ pub(crate) fn keyword<L: Layout>(
             Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)
         }
         KeywordEffect::NextTime(next) => Ok(next_time::instruction(run, next)?),
+        KeywordEffect::Ante(ante) => Ok(ante::instruction(run, ante)?),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::CollectEvidenceX(player) => {
             crate::casting::payment::may_collect_evidence_x(run, player)

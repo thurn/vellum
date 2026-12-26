@@ -32,6 +32,7 @@
 //! value of its expression type.
 
 mod amount;
+mod ante;
 mod asks;
 mod bring;
 pub mod build;
@@ -75,6 +76,7 @@ mod transformed_attached;
 mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
+pub use ante::AnteEffect;
 pub use bring::Bring;
 pub use by_choice::ByChoice;
 pub use card_grant::{CardGrant, gain_in_exile, grant_card_ability};

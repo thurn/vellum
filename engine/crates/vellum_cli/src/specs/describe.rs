@@ -81,13 +81,13 @@ pub(super) fn play_to_decision(
     play_to_decision_from(catalog, moment, view, None)
 }
 
-/// [`play_to_decision`], reusing a prebuilt starting `(table, state)` when the caller plays
+/// [`play_to_decision`], reusing a prebuilt starting position when the caller plays
 /// the same board from both seats.
 pub(super) fn play_to_decision_from(
     catalog: &'static Catalog,
     moment: &'static Moment,
     view: View,
-    position: Option<(vellum_engine::GameTable, vellum_engine::State)>,
+    position: Option<super::start::Position>,
 ) -> Result<Reached, Unreached> {
     let (sent, received) = std::sync::mpsc::channel();
     let told = sent.clone();

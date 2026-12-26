@@ -874,6 +874,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
     assert_eq!(BAD_DESIGNATION.check(), Err(Malformed::NeedsSource));
 }
 
+mod ante;
 mod bending;
 mod cast_memory;
 mod colored_reduction;

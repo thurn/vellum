@@ -4,13 +4,16 @@
 
 use std::sync::Arc;
 
-use vellum_engine::{DecisionKind, GameTable, State};
-use vellum_scenario::{Action, Pick};
+use vellum_engine::{DecisionKind, GameTable, Large, State};
+use vellum_scenario::{Action, Pick, Scenario};
 use vellum_search::GameAgent;
 use vellum_session::protocol::{
     Candidate, CandidateIndex, DecisionId, GameEvent, ObjectId, PlayerView, Side,
 };
-use vellum_session::{GameUpdate, Prepared, Seat, Sessions, Status, StopsSetting};
+use vellum_session::{
+    Deal, GameUpdate, Prepared, ReviewViews, Seat, SessionError, SessionId, Sessions, Status,
+    StopsSetting,
+};
 
 use super::auto::targets_left;
 use super::{Moment, View};
@@ -31,6 +34,53 @@ pub enum Phase {
 /// The scenarios whose moments' games panic on their session's thread once their first view
 /// is out: a test's stand-in for a script that breaks its checks.
 pub static FAULTS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+
+/// A board's starting position in the layout that holds it: Small, or Large where Small refuses
+/// the deal, as it does a game for ante.
+#[derive(Clone)]
+pub(super) enum Position {
+    Small(GameTable, Box<State>),
+    Large(GameTable, Box<State<Large>>),
+}
+
+impl Position {
+    pub(super) fn of(catalog: &'static Catalog, board: &Scenario) -> Result<Position, String> {
+        if let Ok((table, state)) = vellum_scenario::position(catalog.cards, board) {
+            return Ok(Position::Small(table, Box::new(state)));
+        }
+        vellum_scenario::position_in(catalog.cards, board)
+            .map(|(table, state)| Position::Large(table, Box::new(state)))
+            .map_err(|e| e.to_string())
+    }
+}
+
+/// A moment's game ready to start, in the layout its board needs.
+pub enum PreparedMoment {
+    Small(Box<Prepared>),
+    Large(Box<Prepared<Large>>),
+}
+
+impl PreparedMoment {
+    /// Starts it in `sessions` ([`Sessions::start_prepared`]).
+    ///
+    /// # Errors
+    ///
+    /// When the session refuses it.
+    pub fn start(self, sessions: &Sessions) -> Result<SessionId, SessionError> {
+        match self {
+            PreparedMoment::Small(prepared) => sessions.start_prepared(*prepared),
+            PreparedMoment::Large(prepared) => sessions.start_prepared(*prepared),
+        }
+    }
+
+    /// Starts it with both seats played by hand ([`Sessions::start_review`]).
+    fn review(self, sessions: &Sessions, emit: ReviewViews) -> Result<SessionId, SessionError> {
+        match self {
+            PreparedMoment::Small(prepared) => sessions.start_review(*prepared, emit),
+            PreparedMoment::Large(prepared) => sessions.start_review(*prepared, emit),
+        }
+    }
+}
 
 /// Starts `moment` in its own [`Sessions`], seen from `view`, each view sent to `emit` with the
 /// phase it was emitted in. Scripts that fail report to the view's phase as `Live` with the
@@ -55,14 +105,14 @@ pub fn start_guarded(
     start_guarded_from(catalog, moment, view, guard, None, emit)
 }
 
-/// [`start_guarded`], reusing a prebuilt starting `(table, state)` when the caller plays the
+/// [`start_guarded`], reusing a prebuilt starting position when the caller plays the
 /// same board from both seats.
 pub(super) fn start_guarded_from(
     catalog: &'static Catalog,
     moment: &'static Moment,
     view: View,
     guard: Option<crate::panics::Guard>,
-    position: Option<(GameTable, State)>,
+    position: Option<Position>,
     emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
 ) -> Result<(Sessions, Shared), String> {
     let (prepared, shown) = prepare_from(catalog, moment, view, guard, position)?;
@@ -72,9 +122,7 @@ pub(super) fn start_guarded_from(
         emit(update, phase);
     })
     .with_shortcuts(catalog.shortcuts);
-    sessions
-        .start_prepared(prepared)
-        .map_err(|e| e.to_string())?;
+    prepared.start(&sessions).map_err(|e| e.to_string())?;
     Ok((sessions, progress))
 }
 
@@ -148,7 +196,7 @@ pub fn prepare(
     moment: &'static Moment,
     view: View,
     guard: Option<crate::panics::Guard>,
-) -> Result<(Prepared, Shown), String> {
+) -> Result<(PreparedMoment, Shown), String> {
     prepare_from(catalog, moment, view, guard, None)
 }
 
@@ -157,8 +205,8 @@ fn prepare_from(
     moment: &'static Moment,
     view: View,
     guard: Option<crate::panics::Guard>,
-    position: Option<(GameTable, State)>,
-) -> Result<(Prepared, Shown), String> {
+    position: Option<Position>,
+) -> Result<(PreparedMoment, Shown), String> {
     let progress = Shared::default();
     // An `AdvanceTo` or a `Resolve` holds the scripts rather than being taken.
     let targets = setup_targets(catalog, moment, view.seat());
@@ -180,11 +228,9 @@ fn prepare_from(
     {
         boards::lock(&progress).until = Some(*turn);
     }
-    let (table, state) = match position {
-        Some(pos) => pos,
-        None => {
-            vellum_scenario::position(catalog.cards, &moment.board).map_err(|e| e.to_string())?
-        }
+    let position = match position {
+        Some(position) => position,
+        None => Position::of(catalog, &moment.board)?,
     };
     let actions = || {
         moment
@@ -194,29 +240,21 @@ fn prepare_from(
             .chain(moment.play)
             .chain(&targets)
     };
-    let agent = |seat: Seat, guard: Option<crate::panics::Guard>| {
-        let agent = Scripted::with_actions(actions(), seat, &table, Arc::clone(&progress))?;
-        let agent = match guard {
-            Some(guard) => agent.guarded(guard),
-            None => agent,
-        };
-        Ok::<_, String>(Box::new(agent) as Box<dyn GameAgent + Send>)
+    let actions: Vec<Action> = actions().copied().collect();
+    let set_up = SetUp {
+        moment,
+        actions: &actions,
+        view,
+        progress: &progress,
+        guard,
     };
-    let other = state
-        .opponents_of(view.seat())
-        .sole()
-        .ok_or("the viewer's seat has no opponent")?;
-    let handed = Arc::clone(&progress);
-    let prepared = Prepared {
-        rolls: moment.board.setup.rolls.to_vec(),
-        agents: Prepared::across(view.seat(), agent(other, guard)?),
-        stand_in: agent(view.seat(), None)?,
-        scripted: true,
-        hand_over: Some(Box::new(move || boards::lock(&handed).done())),
-        table,
-        state,
-        human: view.seat(),
-        stops: StopsSetting::SMART,
+    let prepared = match position {
+        Position::Small(table, state) => {
+            PreparedMoment::Small(Box::new(set_up.prepared(table, *state)?))
+        }
+        Position::Large(table, state) => {
+            PreparedMoment::Large(Box::new(set_up.prepared(table, *state)?))
+        }
     };
     let shown = Shown {
         progress,
@@ -225,6 +263,48 @@ fn prepare_from(
         name: moment.board.name,
     };
     Ok((prepared, shown))
+}
+
+/// What a moment's game is prepared from, whatever layout its board is dealt in.
+struct SetUp<'a> {
+    moment: &'a Moment,
+    /// The board's actions, the moment's own, and the targets a scenario takes silently.
+    actions: &'a [Action],
+    view: View,
+    progress: &'a Shared,
+    guard: Option<crate::panics::Guard>,
+}
+
+impl SetUp<'_> {
+    /// The game from `state`, a script in each seat.
+    fn prepared<L: Deal>(self, table: GameTable, state: State<L>) -> Result<Prepared<L>, String> {
+        let human = self.view.seat();
+        let agent = |seat: Seat, guard: Option<crate::panics::Guard>| {
+            let progress = Arc::clone(self.progress);
+            let agent = Scripted::with_actions(self.actions.iter(), seat, &table, progress)?;
+            let agent = match guard {
+                Some(guard) => agent.guarded(guard),
+                None => agent,
+            };
+            Ok::<_, String>(Box::new(agent) as Box<dyn GameAgent + Send>)
+        };
+        let other = state
+            .opponents_of(human)
+            .sole()
+            .ok_or("the viewer's seat has no opponent")?;
+        let handed = Arc::clone(self.progress);
+        Ok(Prepared {
+            rolls: self.moment.board.setup.rolls.to_vec(),
+            agents: vec![(other, agent(other, self.guard)?)],
+            stand_in: agent(human, None)?,
+            scripted: true,
+            hand_over: Some(Box::new(move || boards::lock(&handed).done())),
+            table,
+            state,
+            human,
+            stops: StopsSetting::SMART,
+        })
+    }
 }
 
 /// What turns each view a moment's game emits into the one its viewer is shown, with the
@@ -303,27 +383,26 @@ pub fn start_review(
     if let Some(Action::AdvanceTo { turn, .. }) = actions().last() {
         boards::lock(&progress).until = Some(*turn);
     }
-    let (table, state) =
-        vellum_scenario::position(catalog.cards, &moment.board).map_err(|e| e.to_string())?;
-    let agent = |seat| {
-        Scripted::with_actions(actions(), seat, &table, Arc::clone(&progress))
-            .map(|a| Box::new(a) as Box<dyn GameAgent + Send>)
+    let actions: Vec<Action> = actions().copied().collect();
+    let set_up = SetUp {
+        moment,
+        actions: &actions,
+        view: View::Yours,
+        progress: &progress,
+        guard: None,
     };
-    let watched = Arc::clone(&progress);
+    let prepared = match Position::of(catalog, &moment.board)? {
+        Position::Small(table, state) => {
+            PreparedMoment::Small(Box::new(set_up.prepared(table, *state)?))
+        }
+        Position::Large(table, state) => {
+            PreparedMoment::Large(Box::new(set_up.prepared(table, *state)?))
+        }
+    };
     let sessions = Sessions::new(catalog.cards, None, |_| {});
-    sessions
-        .start_review(
-            Prepared {
-                rolls: moment.board.setup.rolls.to_vec(),
-                agents: Prepared::across(Seat::P0, agent(Seat::P1)?),
-                stand_in: agent(Seat::P0)?,
-                scripted: true,
-                hand_over: Some(Box::new(move || boards::lock(&watched).done())),
-                table,
-                state,
-                human: Seat::P0,
-                stops: StopsSetting::SMART,
-            },
+    prepared
+        .review(
+            &sessions,
             Box::new(move |session, views| {
                 let mut p = boards::lock(&progress);
                 let live = p.done() && p.failure.is_none();

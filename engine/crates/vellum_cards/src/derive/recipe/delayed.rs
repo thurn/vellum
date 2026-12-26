@@ -1,13 +1,16 @@
 //! The step at which a delayed triggered ability an opening created can next trigger.
 
 use vellum_card::{CardDef, Objects, Players, TriggerEvent};
-use vellum_engine::{TurnStep, filter::is_for};
+use vellum_engine::{Layout, TurnStep, filter::is_for};
 use vellum_scenario::Live;
 
 /// Find the next step that could fire a delayed ability the opening actually created.
 /// Delays that wait for a game action, such as their source leaving, use that action's
 /// recipe instead.
-pub(in crate::derive) fn next_delayed_step(live: &Live, def: &CardDef) -> Option<(u16, TurnStep)> {
+pub(in crate::derive) fn next_delayed_step<L: Layout>(
+    live: &Live<L>,
+    def: &CardDef,
+) -> Option<(u16, TurnStep)> {
     let state = live.state();
     let table = live.table();
     let turn = state.turn();

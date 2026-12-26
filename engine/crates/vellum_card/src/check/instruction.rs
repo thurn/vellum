@@ -50,6 +50,7 @@ impl Scope<'_> {
                 super::created::sized_token(token)
             }
             Effect::Keyword(crate::KeywordEffect::ExtraTurn(extra)) => self.turn_with_rule(extra),
+            Effect::Keyword(crate::KeywordEffect::Ante(_)) => self.only_for_ante(),
             Effect::Keyword(crate::KeywordEffect::GainInExile(given)) => {
                 self.gained_in_exile(given)
             }

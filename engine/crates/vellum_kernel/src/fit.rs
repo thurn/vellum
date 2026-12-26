@@ -67,6 +67,9 @@ pub enum Misfit {
     /// The shared-deck format can't be played for ante in any layout, since a card in its
     /// library has no owner.
     AnteShared,
+    /// A game not for ante has a card in a deck or a sideboard that only a game for ante may
+    /// have ([`vellum_card::Ability::ONLY_FOR_ANTE`]). No layout deals it.
+    NeedsAnte,
     /// A numeric quantity (power, toughness, counters, damage, mana, life or a tracker count)
     /// is outside what the layout's numeric type can represent.
     ValueOutOfRange {
@@ -87,6 +90,9 @@ impl fmt::Display for Misfit {
             Misfit::Commanders => f.write_str("commanders require the Large layout"),
             Misfit::Ante => f.write_str("a game for ante requires the Large layout"),
             Misfit::AnteShared => f.write_str("a shared deck can't be played for ante"),
+            Misfit::NeedsAnte => {
+                f.write_str("a card of the game may be played only in a game for ante")
+            }
             Misfit::DeckTooLarge {
                 player,
                 cards,

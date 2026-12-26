@@ -97,18 +97,20 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
 
 /// The cheapest creature that passes `filter` and has keywords at most.
 fn keyword_creature(def: &CardDef, filter: &Filter) -> Option<&'static str> {
-    (CARDS.cards().iter().chain(CARDS.from_store()))
-        .filter(|card| {
-            let face = card.front();
-            card.name != def.name
-                && card.faces.len() == 1
-                && face.types.contains(Types::CREATURE)
-                && face.abilities.is_empty()
-                && face.power.is_some_and(|power| power > 0)
-                && matches_outside(filter, card, P0, &Words::NONE, 0)
-        })
-        .min_by_key(|card| (card.front().cost.mana_value(), card.name))
-        .map(|card| card.name)
+    (crate::derive::partner_cards()
+        .iter()
+        .chain(CARDS.from_store()))
+    .filter(|card| {
+        let face = card.front();
+        card.name != def.name
+            && card.faces.len() == 1
+            && face.types.contains(Types::CREATURE)
+            && face.abilities.is_empty()
+            && face.power.is_some_and(|power| power > 0)
+            && matches_outside(filter, card, P0, &Words::NONE, 0)
+    })
+    .min_by_key(|card| (card.front().cost.mana_value(), card.name))
+    .map(|card| card.name)
 }
 
 /// Creatures that tell protection from this quality from none and from a neighbouring quality.
@@ -312,17 +314,19 @@ fn member(def: &CardDef, class: &'static Filter) -> Option<&'static str> {
 /// The cheapest creature with no abilities whose printed characteristics pass `filter`, and whose
 /// damage could be prevented.
 fn vanilla(def: &CardDef, filter: &Filter) -> Option<&'static str> {
-    (CARDS.cards().iter().chain(CARDS.from_store()))
-        .filter(|card| {
-            let face = card.front();
-            card.name != def.name
-                && card.faces.len() == 1
-                && face.types.contains(Types::CREATURE)
-                && face.abilities.is_empty()
-                && face.keywords == vellum_card::Keywords::NONE
-                && face.power.is_some_and(|power| (1..=3).contains(&power))
-                && matches_outside(filter, card, P0, &Words::NONE, 0)
-        })
-        .min_by_key(|card| (card.front().cost.mana_value(), card.name))
-        .map(|card| card.name)
+    (crate::derive::partner_cards()
+        .iter()
+        .chain(CARDS.from_store()))
+    .filter(|card| {
+        let face = card.front();
+        card.name != def.name
+            && card.faces.len() == 1
+            && face.types.contains(Types::CREATURE)
+            && face.abilities.is_empty()
+            && face.keywords == vellum_card::Keywords::NONE
+            && face.power.is_some_and(|power| (1..=3).contains(&power))
+            && matches_outside(filter, card, P0, &Words::NONE, 0)
+    })
+    .min_by_key(|card| (card.front().cost.mana_value(), card.name))
+    .map(|card| card.name)
 }

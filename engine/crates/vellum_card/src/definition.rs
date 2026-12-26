@@ -434,6 +434,13 @@ impl CardDef {
         }
     }
 
+    /// Whether a face says that only a game for ante may have the card
+    /// ([`crate::Ability::ONLY_FOR_ANTE`]).
+    #[must_use]
+    pub fn is_only_for_ante(&self) -> bool {
+        (self.faces.iter()).any(|face| face.abilities.iter().any(crate::Ability::is_only_for_ante))
+    }
+
     /// The tokens and emblems the card can create ([`CardDef::tokens`]).
     #[must_use]
     pub const fn creating(self, tokens: &'static [&'static CardDef]) -> CardDef {

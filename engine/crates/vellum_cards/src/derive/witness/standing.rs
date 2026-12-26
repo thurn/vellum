@@ -247,8 +247,7 @@ fn keyword_given_later(def: &'static CardDef, place: Place, layer: &LayerSpec) -
         Modification::CantHaveKeywords(keywords) => Some(keywords),
         _ => None,
     })?;
-    let spell = CARDS
-        .cards()
+    let spell = crate::derive::partner_cards()
         .iter()
         .find(|card| card.name != def.name && only_gives_keyword(card, keywords))?;
     let mut opening = Opening::new(
@@ -497,7 +496,7 @@ fn place_face(def: &'static CardDef, place: Place) -> Option<&'static Face> {
 /// The plainest card other than `def` that `accepts` accepts.
 fn find_card(def: &CardDef, accepts: impl Fn(&CardDef) -> bool) -> Option<&'static str> {
     plain_cards()
-        .chain(CARDS.cards().iter().map(|card| card.name))
+        .chain(crate::derive::partner_cards().iter().map(|card| card.name))
         .filter(|&name| name != def.name)
         .find(|&name| CARDS.get(name).is_some_and(&accepts))
 }

@@ -148,6 +148,7 @@ impl Hasher {
             shared,
             day_night,
             rolls,
+            ante,
         } = *setup;
         self.u64(seed);
         self.u16(turn);
@@ -176,6 +177,7 @@ impl Hasher {
         });
         self.usize(rolls.len());
         self.0.update(rolls);
+        self.bool(ante);
     }
 
     fn player_setup(&mut self, player: &PlayerSetup) {
@@ -188,6 +190,7 @@ impl Hasher {
             permanents,
             graveyard,
             exile,
+            ante,
             sideboard,
             companion,
             library,
@@ -212,6 +215,7 @@ impl Hasher {
         }
         self.strs(graveyard);
         self.strs(exile);
+        self.strs(ante);
         self.strs(sideboard);
         self.opt_str(companion);
         self.strs(library);

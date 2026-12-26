@@ -45,6 +45,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }

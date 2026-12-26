@@ -321,8 +321,7 @@ fn classify_condition(cond: &Condition) -> Option<ActivatedCondition> {
 }
 
 fn snow_land_name(def: &CardDef) -> Option<&'static str> {
-    CARDS
-        .cards()
+    crate::derive::partner_cards()
         .iter()
         .copied()
         .find(|c| {
@@ -681,7 +680,7 @@ pub(super) fn sacrifice_token(
     matches: impl Fn(&CardDef) -> bool,
 ) -> Option<(Permanent, Option<&'static str>)> {
     std::iter::once(def)
-        .chain(CARDS.cards().iter().copied())
+        .chain(crate::derive::partner_cards().iter().copied())
         .find_map(|maker| {
             let token = maker.tokens.iter().find(|token| matches(token))?;
             Some((
@@ -701,7 +700,7 @@ fn sacrifice_fodder(def: &CardDef, filter: Filter) -> Option<(Permanent, Option<
         }),
         Filter::SubtypeWord(word) => {
             let subtype = word.read(&Words::NONE);
-            if let Some(card) = CARDS.cards().iter().copied().find(|c| {
+            if let Some(card) = crate::derive::partner_cards().iter().copied().find(|c| {
                 c.name != def.name
                     && c.front().subtypes.read(&Words::NONE).contains(subtype)
                     && c.front()

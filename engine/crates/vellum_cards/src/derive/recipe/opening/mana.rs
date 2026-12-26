@@ -323,8 +323,7 @@ fn spell_for_restriction(
             &'static str,
         > = crate::derive::searches::Searches::new();
         let sorted = SORTED.get_or_init(|| {
-            let mut single: Vec<_> = CARDS
-                .cards()
+            let mut single: Vec<_> = crate::derive::partner_cards()
                 .iter()
                 .copied()
                 .filter(|card| card.faces.len() == 1)
@@ -353,7 +352,7 @@ fn spell_for_restriction(
     cards
         .cards()
         .iter()
-        .chain(CARDS.cards())
+        .chain(crate::derive::partner_cards())
         .filter(|card| {
             card.name != def.name
                 && card.faces.len() == 1
@@ -407,25 +406,28 @@ pub(super) fn threshold_replacement(
     filter: Filter,
     minimum: u8,
 ) -> Option<Opening> {
-    let (land, ability) = CARDS.cards().iter().copied().find_map(|land| {
-        if land.name == def.name
-            || !land.front().types.contains(Types::LAND)
-            || !matches(filter, land, P0, Zone::Battlefield)
-        {
-            return None;
-        }
-        land.front()
-            .abilities
-            .iter()
-            .enumerate()
-            .find(|(_, ability)| {
-                battlefield_mana(ability)
-                    && ability.cost() == &Cost::TAP
-                    && ability.produces().amount >= minimum
-                    && ability.produces().colors.is_power_of_two()
-            })
-            .map(|(index, _)| (land.name, index))
-    })?;
+    let (land, ability) = crate::derive::partner_cards()
+        .iter()
+        .copied()
+        .find_map(|land| {
+            if land.name == def.name
+                || !land.front().types.contains(Types::LAND)
+                || !matches(filter, land, P0, Zone::Battlefield)
+            {
+                return None;
+            }
+            land.front()
+                .abilities
+                .iter()
+                .enumerate()
+                .find(|(_, ability)| {
+                    battlefield_mana(ability)
+                        && ability.cost() == &Cost::TAP
+                        && ability.produces().amount >= minimum
+                        && ability.produces().colors.is_power_of_two()
+                })
+                .map(|(index, _)| (land.name, index))
+        })?;
     let mut out = Opening::new(
         def,
         place,
@@ -691,6 +693,7 @@ pub(in crate::derive) fn restricted_card(
     (cards.cards().iter())
         .find(|card| {
             card.name != def.name
+                && !card.is_only_for_ante()
                 && card.faces.len() == 1
                 && card.front().cost == price
                 && !card.front().types.contains(Types::CREATURE)

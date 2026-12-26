@@ -228,7 +228,7 @@ fn battlefield_count_condition_openings(
         return;
     }
     let partner = plain_cards()
-        .chain(CARDS.cards().iter().map(|c| c.name))
+        .chain(crate::derive::partner_cards().iter().map(|c| c.name))
         .filter(|&name| name != def.name)
         .find(|&name| {
             CARDS

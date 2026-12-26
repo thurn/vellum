@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use vellum_card::{Amount, CardDef, Effect};
-use vellum_engine::{Outcome, REMEMBERED_MANA, StallReason};
+use vellum_engine::{Layout, Outcome, REMEMBERED_MANA, StallReason};
 use vellum_scenario::{Action, Assertion, Ending};
 
 use super::{Run, Walk};
@@ -45,7 +45,7 @@ fn overfills_the_pool(def: &CardDef) -> bool {
         })
 }
 
-impl Walk {
+impl<L: Layout> Walk<L> {
     /// The run, done: a script that ends the game says so, or the runner, which plays no
     /// further than its last action asks, would stop before the end. In a mana opening, keep
     /// the run when the card produced mana, even if its activation cost removed it.

@@ -386,8 +386,7 @@ impl Runner {
         scenario: &Scenario,
         slots: Slots,
     ) -> Result<Runner, Failure> {
-        let (t, s) = setup_shared(cards, scenario, slots)?;
-        Ok(Self::from_shared_position(t, s))
+        Self::deal(cards, scenario, slots)
     }
 }
 
@@ -403,6 +402,12 @@ impl<L: Layout> Runner<L> {
             comparison.set_chance(chance.clone());
         }
         self.events.set_chance(Some(chance));
+    }
+
+    /// The setup of `scenario` in layout `L`.
+    fn deal(cards: &'static CardTable, scenario: &Scenario, slots: Slots) -> Result<Self, Failure> {
+        let (t, s) = setup_shared(cards, scenario, slots)?;
+        Ok(Self::from_shared_position(t, s))
     }
 
     fn from_position(t: GameTable, s: State<L>) -> Self {

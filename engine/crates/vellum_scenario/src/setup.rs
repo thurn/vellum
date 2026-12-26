@@ -1,6 +1,7 @@
 //! A scenario's starting position (architecture §17.1): every card starts in its owner's
 //! library, in slots numbered as [`Slots`] says, and moves to its zone.
 
+mod ante;
 mod large;
 
 use vellum_engine::card::{CardShape, Colors, Effect, FaceIx, Modification};
@@ -48,37 +49,46 @@ impl Slots {
 
 /// A scenario's starting position and the table it is played on, for tests that drive the
 /// engine themselves from a hand-built position, such as the agents'. Its actions are not
-/// run.
+/// run. A setup that Small can't hold, such as one played for ante, is refused:
+/// [`position_in`] gives it in Large.
 pub fn position(
     cards: &'static CardTable,
     scenario: &Scenario,
 ) -> Result<(GameTable, State), Failure> {
+    position_in(cards, scenario)
+}
+
+/// [`position`] in layout `L`.
+pub fn position_in<L: Layout>(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+) -> Result<(GameTable, State<L>), Failure> {
     setup(cards, scenario, Slots::Dealt)
 }
 
 /// A scenario's starting position as [`position`] gives it, with its slots numbered as
 /// `slots` says.
-pub(crate) fn setup(
+pub(crate) fn setup<L: Layout>(
     cards: &'static CardTable,
     scenario: &Scenario,
     slots: Slots,
-) -> Result<(GameTable, State), Failure> {
+) -> Result<(GameTable, State<L>), Failure> {
     let t = table(cards, scenario)?;
-    let s = State::new(&t, scenario.setup.seed, Profile::EXACT)
+    let s = State::deal(&t, scenario.setup.seed, Profile::EXACT)
         .map_err(|error| setup_failure(scenario, error.to_string()))?;
     let s = arrange(&t, s, scenario, slots)?;
     Ok((t, s))
 }
 
-/// Like [`setup`], returning a shared [`GameTable`] cached per thread for identical constructed
+/// Like [`setup`], in layout `L` and returning a shared [`GameTable`] cached per thread for identical constructed
 /// decklists so repeated scenarios of one card do not rebuild the same table.
-pub(crate) fn setup_shared(
+pub(crate) fn setup_shared<L: Layout>(
     cards: &'static CardTable,
     scenario: &Scenario,
     slots: Slots,
-) -> Result<(std::sync::Arc<GameTable>, State), Failure> {
+) -> Result<(std::sync::Arc<GameTable>, State<L>), Failure> {
     let t = table_shared(cards, scenario)?;
-    let s = State::new(&t, scenario.setup.seed, Profile::EXACT)
+    let s = State::deal(&t, scenario.setup.seed, Profile::EXACT)
         .map_err(|error| setup_failure(scenario, error.to_string()))?;
     let s = arrange(&t, s, scenario, slots)?;
     Ok((t, s))
@@ -154,6 +164,7 @@ fn setup_failure(scenario: &Scenario, message: String) -> Failure {
 type TableCacheKey = (
     usize,
     bool,
+    bool,
     Vec<Vec<(u8, &'static str)>>,
     Vec<Vec<(u8, &'static str)>>,
 );
@@ -191,6 +202,7 @@ fn table_shared(
     let key = (
         std::ptr::from_ref(cards) as usize,
         counters,
+        scenario.setup.plays_for_ante(),
         decks,
         sideboards,
     );
@@ -207,13 +219,14 @@ fn table_shared(
     }) {
         return Ok(found);
     }
-    let deck_slices: Vec<&[(u8, &str)]> = key.2.iter().map(Vec::as_slice).collect();
-    let side_slices: Vec<&[(u8, &str)]> = key.3.iter().map(Vec::as_slice).collect();
+    let deck_slices: Vec<&[(u8, &str)]> = key.3.iter().map(Vec::as_slice).collect();
+    let side_slices: Vec<&[(u8, &str)]> = key.4.iter().map(Vec::as_slice).collect();
     let mut built = GameTable::for_seats(Format::CONSTRUCTED, cards, &deck_slices, &side_slices)
         .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
     if counters {
         built.enable_starting_player_counters();
     }
+    ante::play_for(&mut built, &scenario.setup);
     let arc = std::sync::Arc::new(built);
     TABLE_CACHE.with(|cell| {
         let mut cache = cell.borrow_mut();
@@ -274,6 +287,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
     if players.iter().any(|p| !p.counters.is_empty()) {
         table.enable_starting_player_counters();
     }
+    ante::play_for(&mut table, &scenario.setup);
     Ok(table)
 }
 
@@ -358,6 +372,7 @@ fn player_owned_cards(p: &PlayerSetup) -> impl Iterator<Item = &'static str> + '
         .chain(p.permanents.iter().filter(|b| !b.token).map(|b| &b.card))
         .chain(p.permanents.iter().flat_map(|b| b.exiled_with))
         .chain(p.exile)
+        .chain(p.ante)
         .copied()
 }
 
@@ -423,12 +438,12 @@ fn arrange<L: Layout>(
                 s.board().place(slot, Zone::Graveyard).map_err(full)?;
             }
         }
-        for &name in player.exile {
+        for (name, zone) in ante::exiled_and_anted(player) {
             let slot = library_slot(&s, t, p, name);
             if shared {
                 s.claim(slot, p);
             }
-            s.board().place(slot, Zone::Exile).map_err(full)?;
+            s.board().place(slot, zone).map_err(full)?;
         }
         if !shared {
             order_library_from(&mut s, t, p, player.library);

@@ -400,8 +400,7 @@ fn land_of_subtype(def: &CardDef, filter: Filter) -> Option<&'static str> {
     {
         return None;
     }
-    crate::CARDS
-        .cards()
+    crate::derive::partner_cards()
         .iter()
         .find(|card| card.name != def.name && recipe::matches_land(card, filter))
         .map(|card| card.name)

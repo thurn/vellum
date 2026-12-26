@@ -409,9 +409,9 @@ impl Sessions {
     }
 
     /// Starts a prepared game whose two seats are both played manually after setup.
-    pub fn start_review(
+    pub fn start_review<L: Deal + Send + 'static>(
         &self,
-        prepared: Prepared,
+        prepared: Prepared<L>,
         emit: crate::ReviewViews,
     ) -> Result<SessionId, SessionError> {
         self.launch(

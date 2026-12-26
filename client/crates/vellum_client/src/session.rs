@@ -42,7 +42,7 @@ use app_client::{Failure, Input};
 use vellum_host::{Class, Handle, Inbox, spawn_named};
 use vellum_protocol::AgentView;
 use vellum_session::bugs::PlaygroundExample;
-use vellum_session::{GameUpdate, Prepared, SessionId, Sessions, StartGame};
+use vellum_session::{GameUpdate, SessionId, Sessions, StartGame};
 use vellum_shell::Dirs;
 
 use crate::bugs::Job;
@@ -541,17 +541,21 @@ impl Live {
 
     /// Starts the card's playground variant in place of the game in progress (`start_prepared`).
     fn start_playground(&mut self, card: String, variant: String) -> Result<SessionId, String> {
-        let session = self.start_prepared(playground::prepared(&card, &variant)?)?;
+        let prepared = playground::prepared(&card, &variant)?;
+        let session = self.start_prepared(|sessions| sessions.start_prepared(prepared))?;
         self.playground = Some((session, PlaygroundExample { card, variant }));
         Ok(session)
     }
 
-    /// Starts `prepared` in place of the game in progress, its views giving the client the
+    /// Has `start` start a prepared game in place of the game in progress, its views giving the client the
     /// records of the cards they show: a prepared game has no decklist to give them from.
-    pub(crate) fn start_prepared(&mut self, prepared: Prepared) -> Result<SessionId, String> {
+    pub(crate) fn start_prepared(
+        &mut self,
+        start: impl FnOnce(&Sessions) -> Result<SessionId, vellum_session::SessionError>,
+    ) -> Result<SessionId, String> {
         // The game's face list starts again from its views, not from the last decklists.
         self.cards.forget();
-        (self.sessions.start_prepared(prepared)).map_err(|error| error.to_string())
+        start(&self.sessions).map_err(|error| error.to_string())
     }
 }
 

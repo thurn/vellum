@@ -20,7 +20,7 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
 use crate::derive::recipe::{self, Opening, source_name};
 use crate::derive::witness::trigger::descend_before_end_step;
-use crate::{CARDS, names, props};
+use crate::{names, props};
 
 pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
     let face = match place {
@@ -295,8 +295,7 @@ fn attack_unblockable(
                 return None;
             };
             // The ordinary openings play a basic land where one is enough.
-            let land = CARDS
-                .cards()
+            let land = crate::derive::partner_cards()
                 .iter()
                 .find(|card| card.name != def.name && recipe::matches_land(card, filter))?;
             let mut opening = Opening::new(def, place, format!("play {}", land.name));

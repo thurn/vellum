@@ -20,7 +20,7 @@ use std::sync::{Mutex, PoisonError};
 
 use vellum_card::CardDef;
 use vellum_card::definition::Shape;
-use vellum_engine::CardTable;
+use vellum_engine::{CardTable, Large};
 use vellum_scenario::{Action, Scenario, SharedSetup};
 
 use super::digest::Hasher;
@@ -133,6 +133,11 @@ impl Generator<'_> {
             plan.opening("discover", place, start, prelude, preamble);
             return Vec::new();
         }
+        if is_for_ante(self.cards, start) {
+            // The walk kept for the runs is one in Small.
+            self.base = None;
+            return openings::<Large>(self.cards, def, place, start, prelude, preamble).1;
+        }
         let (base, list) = openings(self.cards, def, place, start, prelude, preamble);
         self.base = base;
         list
@@ -181,6 +186,13 @@ pub fn unplanned(def: &'static CardDef, scenarios: &[Scenario]) -> Vec<String> {
     out
 }
 
+/// Whether the game of `scenario` is played for ante, which is dealt in Large alone: its setup
+/// says so, or a card it holds may be played in no other game.
+pub(crate) fn is_for_ante(cards: &'static CardTable, scenario: &Scenario) -> bool {
+    scenario.setup.plays_for_ante()
+        || names_in(scenario).any(|name| cards.get(name).is_some_and(CardDef::is_only_for_ante))
+}
+
 /// Every card `scenario`'s position holds.
 fn names_in(scenario: &Scenario) -> impl Iterator<Item = &'static str> {
     let shared = scenario.setup.shared.map(|shared| {
@@ -197,6 +209,7 @@ fn names_in(scenario: &Scenario) -> impl Iterator<Item = &'static str> {
                 player.battlefield,
                 player.graveyard,
                 player.exile,
+                player.ante,
                 player.sideboard,
                 player.library,
                 player.command,

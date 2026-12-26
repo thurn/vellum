@@ -92,6 +92,7 @@ pub use definition::{
     Join, ObjectAbility, Reference, ReferenceNoun, WordPlace, Wording, card, card_with_shape,
     is_face_down_face,
 };
+pub use effect::AnteEffect;
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
@@ -175,26 +176,26 @@ pub mod prelude {
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, ActionSet,
-        ActivationReduction, Acts, Added, AlsoPays, Amount, Army, Arrival, Assigns, Attacking,
-        BasicLandTypes, BlockedBy, Bring, ByType, CardDef, CastBudget, CastFace, CastNumber,
-        CastTerms, CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose, ChooseTotal,
-        Chosen, ChosenKind, CoinFlips, Colors, CombatSide, CommanderKeyword, Comparison, Condition,
-        CopyChange, CopyException, Cost, CostAction, CostPart, CostedAbilities, CounterKind,
-        CounteredTokens, CrewPower, DamageMatch, DeckCondition, DeckRule, Declared, Departure,
-        DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx,
-        ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed,
-        GrantIx, GraveyardPlay, HandSize, Join, KeywordEffect, Keywords, Kinds, LayerSpec, Lends,
-        Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor,
-        ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named,
-        NextTime, Objects, OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation,
-        PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
-        PutOnto, PutTo, Quality, Recipients, Reference, ReferenceNoun, Replacement, Revealed,
-        Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative,
-        ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep,
-        SizedTokens, Span, SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype,
-        Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term,
-        TextWord, TextWords, TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources,
-        TurnPhase, TurnPoint, TurnStep, TwoColorMana, Types, When, Wording, Zone, ZoneMoves,
-        ZoneSet, card, card_with_shape, mana,
+        ActivationReduction, Acts, Added, AlsoPays, Amount, AnteEffect, Army, Arrival, Assigns,
+        Attacking, BasicLandTypes, BlockedBy, Bring, ByType, CardDef, CastBudget, CastFace,
+        CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose,
+        ChooseTotal, Chosen, ChosenKind, CoinFlips, Colors, CombatSide, CommanderKeyword,
+        Comparison, Condition, CopyChange, CopyException, Cost, CostAction, CostPart,
+        CostedAbilities, CounterKind, CounteredTokens, CrewPower, DamageMatch, DeckCondition,
+        DeckRule, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnCast,
+        Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost,
+        FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join, KeywordEffect,
+        Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition,
+        LibraryRest, ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal,
+        Mode, ModeCount, Modification, Named, NextTime, Objects, OpeningHand, OptionKind,
+        PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules, Players, PreventSide,
+        Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients,
+        Reference, ReferenceNoun, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
+        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
+        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span, SparedAuras, SpellCost,
+        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
+        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
+        TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, TwoColorMana,
+        Types, When, Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
     };
 }

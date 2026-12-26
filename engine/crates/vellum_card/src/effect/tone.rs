@@ -4,7 +4,7 @@ mod counters;
 
 use counters::counter_tone;
 
-use super::{Effect, KeywordEffect, Objects, Players, Recipients};
+use super::{AnteEffect, Effect, KeywordEffect, Objects, Players, Recipients};
 use crate::Keywords;
 use crate::continuous::{Governed, Modification, PermanentRule, PtSigns, RuleChange, When};
 use crate::counter::CounterKind;
@@ -495,6 +495,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::CloakShuffled(objects)
         | KeywordEffect::CloakShuffledTapped(objects)
         | KeywordEffect::Detain(objects)
+        | KeywordEffect::Ante(&AnteEffect::Ante(objects))
         | KeywordEffect::Suspect(objects) => {
             tone_if(is_target_obj(objects, target), TargetTone::Harmful)
         }
@@ -522,7 +523,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
-        KeywordEffect::Bolster { .. }
+        KeywordEffect::Ante(&AnteEffect::ReturnFromAnte { .. })
+        | KeywordEffect::Bolster { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::Clash { .. }
         | KeywordEffect::Fabricate { .. }

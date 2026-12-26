@@ -125,6 +125,7 @@ impl Ctx {
             KeywordEffect::RemoveFromCombat(objects) => {
                 vec![format!("remove {} from combat", self.objects(objects))]
             }
+            KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()

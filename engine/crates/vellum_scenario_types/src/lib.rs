@@ -85,6 +85,9 @@ pub struct Setup {
     /// scenario fixes them as a seed fixes its coin flips, but by value. A roll past the last
     /// is the seed's.
     pub rolls: &'static [u8],
+    /// Whether the scenario says that its game is played for ante ([`Scenario::for_ante`]).
+    /// [`Setup::plays_for_ante`] also reads the cards that start in the ante zone.
+    pub ante: bool,
 }
 
 impl Setup {
@@ -96,6 +99,14 @@ impl Setup {
     /// The seats the game has, in seat order, each with its setup.
     pub fn seated(&self) -> impl Iterator<Item = (Seat, &PlayerSetup)> + '_ {
         Seat::ALL.into_iter().zip(self.players())
+    }
+
+    /// Whether the setup says that its game is played for ante (CR 407.1), by
+    /// [`Scenario::for_ante`] or a card that starts in the ante zone. The game is played for
+    /// ante too when a card of the setup may be played in no other
+    /// ([`vellum_card::Ability::ONLY_FOR_ANTE`]), which the table built from it says.
+    pub fn plays_for_ante(&self) -> bool {
+        self.ante || self.players().iter().any(|p| !p.ante.is_empty())
     }
 }
 
@@ -414,6 +425,7 @@ impl Scenario {
                 shared: None,
                 day_night: TimeOfDay::Neither,
                 rolls: &[],
+                ante: false,
             },
             actions: &[],
             interaction: &[],
@@ -599,6 +611,22 @@ impl Scenario {
     #[must_use]
     pub const fn exile(mut self, player: Seat, cards: &'static [&'static str]) -> Scenario {
         self.setup.players[self.seat(player)].exile = cards;
+        self
+    }
+
+    /// The game is played for ante (CR 407.1). One that starts in the middle of a game antes
+    /// nothing by itself, and one that starts at the mulligans ([`Scenario::pregame`]) antes the
+    /// top card of each library first.
+    #[must_use]
+    pub const fn for_ante(mut self) -> Scenario {
+        self.setup.ante = true;
+        self
+    }
+
+    /// The cards `player` owns that start in the ante zone. The game is played for ante.
+    #[must_use]
+    pub const fn ante(mut self, player: Seat, cards: &'static [&'static str]) -> Scenario {
+        self.setup.players[self.seat(player)].ante = cards;
         self
     }
 

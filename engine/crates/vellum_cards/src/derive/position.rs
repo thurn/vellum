@@ -550,7 +550,7 @@ pub(super) fn with_graveyard_payment(
                     .iter()
                     .map(|prop| prop.card)
                     .chain(LANDS.iter().copied())
-                    .chain(crate::CARDS.cards().iter().map(|card| card.name));
+                    .chain(crate::derive::partner_cards().iter().map(|card| card.name));
                 let mut added = 0;
                 for name in candidates {
                     if added == needed {

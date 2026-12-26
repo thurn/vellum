@@ -70,8 +70,7 @@ pub(super) fn find_safe_permanent(
             return Some(card.name);
         }
     }
-    CARDS
-        .cards()
+    crate::derive::partner_cards()
         .iter()
         .copied()
         .find(|c| c.name != def.name && c.faces.len() == 1 && is_safe_permanent(c) && pred(c))
@@ -268,7 +267,7 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
             continue;
         };
         let mut picks = Vec::new();
-        for card in CARDS.cards().iter().copied() {
+        for card in crate::derive::partner_cards().iter().copied() {
             if card.name != def.name
                 && card.faces.len() == 1
                 && matches(filter, card, P1, Zone::Hand)
@@ -324,7 +323,7 @@ fn push_any_of_hand_branches(
     out: &mut Vec<Opening>,
 ) {
     for (idx, &part) in parts.iter().enumerate() {
-        let Some(card) = CARDS.cards().iter().copied().find(|card| {
+        let Some(card) = crate::derive::partner_cards().iter().copied().find(|card| {
             card.name != def.name
                 && card.faces.len() == 1
                 && matches(part, card, P1, Zone::Hand)
@@ -480,7 +479,7 @@ fn storm_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     }
     if let Some(gy_target) = targets.iter().find(|t| t.kind == TargetKind::GraveyardCard) {
         let mut gy_cards = Vec::new();
-        for card in CARDS.cards().iter().copied() {
+        for card in crate::derive::partner_cards().iter().copied() {
             if card.name != def.name
                 && card.faces.len() == 1
                 && matches(gy_target.filter, card, P0, Zone::Graveyard)

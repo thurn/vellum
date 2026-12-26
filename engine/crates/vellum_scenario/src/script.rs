@@ -420,6 +420,9 @@ pub fn setup_source(scenario: &Scenario) -> String {
     if setup.format != GameFormat::Constructed {
         let _ = writeln!(text, "    .format(GameFormat::{:?})", setup.format);
     }
+    if setup.ante {
+        text.push_str("    .for_ante()\n");
+    }
     for (p, player) in setup.seated() {
         let p = p.get();
         if player.life != setup.format.starting_life() {
@@ -453,6 +456,7 @@ pub fn setup_source(scenario: &Scenario) -> String {
             ("hand", player.hand),
             ("graveyard", player.graveyard),
             ("exile", player.exile),
+            ("ante", player.ante),
             ("library", player.library),
             ("sideboard", player.sideboard),
         ] {

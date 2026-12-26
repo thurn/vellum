@@ -457,6 +457,8 @@ pub enum Malformed {
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.
     Suspend,
+    /// A [`crate::KeywordEffect::Ante`] on a face without [`Ability::ONLY_FOR_ANTE`].
+    Ante,
     /// An equip ability ([`Ability::equip_quality`]) whose target names more than one
     /// quality after "creature you control", or one other than a subtype or a supertype:
     /// none its "Equip [quality]" line can say (see CR 702.6c).

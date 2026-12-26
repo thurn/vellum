@@ -26,10 +26,11 @@
 //! compare (architecture §17.2). A card with a Rust body gets none: [`custom`] lists them.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
 use vellum_card::{Ability, Effect, TargetSpec};
-use vellum_engine::CardTable;
 use vellum_engine::card::{Behavior, CardDef};
+use vellum_engine::{CardTable, Large, Small};
 use vellum_scenario::{Counters, Scenario};
 
 use crate::CARDS;
@@ -49,6 +50,7 @@ mod unreached;
 mod witness;
 
 use plan::Plan;
+pub(crate) use plan::is_for_ante;
 use play::Walk;
 use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
@@ -199,13 +201,33 @@ pub fn malformed(def: &CardDef) -> Vec<String> {
         .collect()
 }
 
+/// Every card file's card that a generated scenario may add beside the card it is for: all but
+/// those that only a game for ante may have, which would make any other card's game one.
+pub(crate) fn partner_cards() -> &'static [&'static CardDef] {
+    static PARTNERS: LazyLock<Vec<&'static CardDef>> = LazyLock::new(|| {
+        (CARDS.cards().iter().copied())
+            .filter(|card| !card.is_only_for_ante())
+            .collect()
+    });
+    &PARTNERS
+}
+
+/// Whether a game can be dealt from `start`, in the layout it is played in.
+fn dealt(cards: &'static CardTable, start: &Scenario) -> Result<(), String> {
+    if is_for_ante(cards, start) {
+        Walk::<Large>::new(cards, start, &[]).map(|_| ())
+    } else {
+        Walk::<Small>::new(cards, start, &[]).map(|_| ())
+    }
+}
+
 pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     let (mut generated, _) = play_all(cards, def, None);
     // A card that no game can be dealt with has no openings to fail, so its own table says why it
     // has no scenarios.
     if generated.scenarios.is_empty()
         && generated.failures.is_empty()
-        && let Err(e) = Walk::new(cards, &start(def, Place::Hand, None), &[])
+        && let Err(e) = dealt(cards, &start(def, Place::Hand, None))
     {
         (generated.failures).push(format!("no game can be dealt with it: {e}"));
     }

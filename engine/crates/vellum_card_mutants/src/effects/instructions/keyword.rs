@@ -79,6 +79,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             }
         }
         KeywordEffect::ExtraTurn(extra) => super::turn::extra_turn_with_rule(extra, add),
+        KeywordEffect::Ante(ante) => super::ante::ante(*ante, add),
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),

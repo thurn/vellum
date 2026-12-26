@@ -82,11 +82,30 @@ impl Ability {
         }
     }
 
-    /// Whether the ability changes only how many copies a deck may hold, which no game reads.
-    pub const fn is_about_deck_copies(&self) -> bool {
+    /// "Remove this card from your deck before playing if you're not playing for ante."
+    /// ([CR 407.3]): "When not playing for ante, players can’t include these cards in their
+    /// decks or sideboards, and these cards can’t be brought into the game from outside the
+    /// game." It works in no zone: the table of a game not for ante that has such a card is
+    /// refused before the game begins. Demonic Attorney.
+    ///
+    /// [CR 407.3]: https://yawgatog.com/resources/magic-rules/#R4073
+    pub const ONLY_FOR_ANTE: Ability = Ability {
+        of_kind: OfKind::OnlyForAnte,
+        zones: ZoneSet::NONE,
+        ..Ability::of(AbilityKind::Static)
+    };
+
+    /// Whether this is [`Ability::ONLY_FOR_ANTE`].
+    pub const fn is_only_for_ante(&self) -> bool {
+        matches!(self.of_kind, OfKind::OnlyForAnte)
+    }
+
+    /// Whether the ability says only what a deck may hold, which nothing reads once a game has
+    /// begun.
+    pub const fn is_about_decks(&self) -> bool {
         matches!(
             self.of_kind,
-            OfKind::AnyNumberInDeck | OfKind::UpToInDeck(_)
+            OfKind::AnyNumberInDeck | OfKind::UpToInDeck(_) | OfKind::OnlyForAnte
         )
     }
 
@@ -143,6 +162,7 @@ impl Ability {
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
+            | OfKind::OnlyForAnte
             | OfKind::Reconfigure
             | OfKind::None
             | OfKind::CostLessBy(_)

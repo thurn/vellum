@@ -19,7 +19,7 @@ use super::Witness;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, partners};
 use crate::derive::recipe::{Opening, source_name};
-use crate::{CARDS, names};
+use crate::names;
 
 /// The top six cards of player 0's library, with `creatures` among lands.
 const fn top(words: &'static str, library: &'static [&'static str]) -> Witness {
@@ -335,8 +335,7 @@ fn stat_search_filter(ability: &Ability) -> Option<Filter> {
 }
 
 fn stat_search_partner(def: &CardDef, filter: Filter) -> Option<&'static str> {
-    CARDS
-        .cards()
+    crate::derive::partner_cards()
         .iter()
         .copied()
         .find(|c| {

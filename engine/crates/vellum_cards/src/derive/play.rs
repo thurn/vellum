@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use vellum_engine::card::{Ability, CardDef, FaceIx, TargetKind, TriggerEvent};
 
 use vellum_card::{Players, Purpose, Seat};
-use vellum_engine::{CardTable, Decision, DecisionKind, Opt, Step, TurnStep, Zone};
+use vellum_engine::{CardTable, Decision, DecisionKind, Layout, Opt, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, Pick, Scenario};
 
 use super::position::{LAST_TURN, Place, TURN};
@@ -187,20 +187,23 @@ fn main_phase(def: &CardDef, action: Action, preamble: &[Stimulus]) -> Stimulus 
     }
 }
 
+/// Openings, each a label and what is done from the position it starts in.
+pub(super) type Openings = Vec<(String, Vec<Stimulus>)>;
+
 /// Every opening of a scenario of `def` starting in `place`, labelled: each action naming the
 /// card its owner can take at the first priority in their main phase, each they can take in
 /// response to a spell of theirs that they could not take there, and each event a triggered
 /// ability of the card's waits for that the position can bring about. As mana, each spell
 /// its owner can cast.
 #[allow(clippy::too_many_lines)]
-pub(super) fn openings(
+pub(super) fn openings<L: Layout>(
     cards: &'static CardTable,
     def: &'static CardDef,
     place: Place,
     start: &Scenario,
     prelude: &[Action],
     preamble: &[Stimulus],
-) -> (Option<Walk>, Vec<(String, Vec<Stimulus>)>) {
+) -> (Option<Walk<L>>, Openings) {
     let main_phase = |def, action| main_phase(def, action, preamble);
     let with = |more: &[Stimulus]| preamble.iter().chain(more).copied().collect::<Vec<_>>();
     let wait = wait_for_step_trigger(def, place);
@@ -215,7 +218,7 @@ pub(super) fn openings(
     let targets_spells =
         targets(|kind| matches!(kind, TargetKind::Spell | TargetKind::SpellOrPermanent));
     let targets_abilities = targets(|kind| kind.abilities().is_some());
-    let mut out: Vec<(String, Vec<Stimulus>)> = Vec::new();
+    let mut out = Openings::new();
     let top = super::witness::library_top(def, start);
     let mut leads = leads(def, place, targets_abilities);
     // Build the starting walk once when no fixed rolls are consumed, and clone it for each
@@ -319,8 +322,8 @@ pub(super) fn openings(
 /// A run in progress: the game, what it did so far, and the index of the stimulus it is on.
 /// A copy goes on from the same position, as a run that answers a question otherwise does.
 #[derive(Clone)]
-pub(super) struct Walk {
-    pub(super) live: Live,
+pub(super) struct Walk<L: Layout = Small> {
+    pub(super) live: Live<L>,
     run: Run,
     next: usize,
     last_turn: u16,
@@ -329,15 +332,15 @@ pub(super) struct Walk {
     trigger_order: Vec<(&'static str, u8)>,
 }
 
-impl Walk {
+impl<L: Layout> Walk<L> {
     /// A walk from `start`, with player 0 having taken the actions of `prelude`: a witness's
     /// (`super::witness`), each question in it answered.
     pub(super) fn new(
         cards: &'static CardTable,
         start: &Scenario,
         prelude: &[Action],
-    ) -> Result<Walk, String> {
-        let mut live = Live::new(cards, start).map_err(|f| f.message)?;
+    ) -> Result<Walk<L>, String> {
+        let mut live = Live::deal(cards, start).map_err(|f| f.message)?;
         let ran = silent::prelude(&mut live, prelude)?;
         Ok(Walk {
             live,
@@ -354,7 +357,7 @@ impl Walk {
     }
 
     /// Carry out an action prescribed by a recipe when it applies to this decision.
-    fn try_stimulus(&mut self, pending: Option<Stimulus>, decision: &Decision) -> bool {
+    fn try_stimulus(&mut self, pending: Option<Stimulus>, decision: &Decision<L>) -> bool {
         let at_priority =
             decision.kind == DecisionKind::Priority && self.live.state().stack().is_empty();
         let action = match pending {
@@ -415,15 +418,15 @@ impl Walk {
 /// takes its first answer, and each of its other answers not yet in `taken` joins `taken`
 /// and goes to `branches` with a copy of the walk at that question, for a later run.
 #[allow(clippy::too_many_lines)]
-pub(super) fn walk(
+pub(super) fn walk<L: Layout>(
     def: &'static CardDef,
     stimuli: &[Stimulus],
-    mut walk: Walk,
+    mut walk: Walk<L>,
     mut first: Option<usize>,
     taken: &mut Answers,
-    branches: &mut Vec<(Walk, usize)>,
-) -> Result<Walk, String> {
-    let ours = |live: &Live| touch::ours(live, def);
+    branches: &mut Vec<(Walk<L>, usize)>,
+) -> Result<Walk<L>, String> {
+    let ours = |live: &Live<L>| touch::ours(live, def);
     let (mut ordered_by_name, retried) = (false, first.is_some());
     for _ in 0..MOST_ACTIONS {
         let s = walk.live.state();
@@ -679,7 +682,7 @@ pub(super) fn walk(
 
 /// The candidates of `d` that name an object, each with its controller and whether it is
 /// tapped: what tells apart the ones a script can't choose between by name.
-fn candidates(live: &Live, d: &Decision) -> String {
+fn candidates<L: Layout>(live: &Live<L>, d: &Decision<L>) -> String {
     let s = live.state();
     (0..d.len())
         .map(vellum_engine::Choice::at)
@@ -699,7 +702,7 @@ fn candidates(live: &Live, d: &Decision) -> String {
 }
 
 /// Whether resolving the top of the stack stops to ask something.
-fn resolving_asks(live: &Live) -> Result<bool, String> {
+fn resolving_asks<L: Layout>(live: &Live<L>) -> Result<bool, String> {
     if live.state().stack().is_empty() {
         return Ok(false);
     }
@@ -714,7 +717,11 @@ fn resolving_asks(live: &Live) -> Result<bool, String> {
 
 /// Runs `action`, adding it to `actions`, and whether the game is over after it: an action that ends the game ends
 /// the run, and is no failure.
-fn act(live: &mut Live, actions: &mut Vec<Action>, action: Action) -> Result<bool, String> {
+fn act<L: Layout>(
+    live: &mut Live<L>,
+    actions: &mut Vec<Action>,
+    action: Action,
+) -> Result<bool, String> {
     match live.act(action) {
         Ok(()) => {}
         Err(_) if live.state().outcome().is_some() => {}

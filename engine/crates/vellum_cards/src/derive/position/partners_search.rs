@@ -47,8 +47,7 @@ pub(in crate::derive) fn library_matches(
         .chain(narrowed(filter))
         .collect();
     let single_face = SINGLE_FACE_LIBRARY.get_or_init(|| {
-        let mut list: Vec<&'static CardDef> = CARDS
-            .cards()
+        let mut list: Vec<&'static CardDef> = crate::derive::partner_cards()
             .iter()
             .chain(CARDS.from_store())
             .copied()
@@ -143,8 +142,7 @@ pub(in crate::derive) fn search_near_misses(def: &CardDef, filter: Filter) -> Ve
         })
     };
     let find_card = |wanted: Filter, out: &[&'static str]| -> Option<&'static str> {
-        CARDS
-            .cards()
+        crate::derive::partner_cards()
             .iter()
             .chain(CARDS.from_store())
             .copied()
@@ -225,7 +223,7 @@ pub(in crate::derive) fn pick_unused_graveyard_target(
         props::ALL
             .iter()
             .filter_map(|prop| CARDS.get(prop.card))
-            .chain(CARDS.cards().iter().copied())
+            .chain(crate::derive::partner_cards().iter().copied())
             .collect()
     });
     let swapped = type_swapped(filter);

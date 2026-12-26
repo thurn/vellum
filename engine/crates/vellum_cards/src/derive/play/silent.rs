@@ -1,7 +1,8 @@
 //! Where a generated run may leave out an action: a target the runner chose without asking,
 //! and a cast that another answer to an earlier question takes away.
 
-use vellum_engine::{Choice, Decision, DecisionKind, Step};
+use vellum_engine::layout::Queue as _;
+use vellum_engine::{Choice, Decision, DecisionKind, Layout, Step};
 use vellum_scenario::{Action, Live};
 
 use super::{Walk, act};
@@ -12,7 +13,10 @@ use super::{Walk, act};
 pub(in crate::derive) const INTERRUPTED: &str = "the witness's prelude: unscripted decision";
 
 /// Plays `prelude` on `live` and returns the actions it ran.
-pub(super) fn prelude(live: &mut Live, prelude: &[Action]) -> Result<Vec<Action>, String> {
+pub(super) fn prelude<L: Layout>(
+    live: &mut Live<L>,
+    prelude: &[Action],
+) -> Result<Vec<Action>, String> {
     let mut ran = Vec::with_capacity(prelude.len());
     for &action in prelude {
         if chosen_silently(live, action) {
@@ -27,7 +31,7 @@ pub(super) fn prelude(live: &mut Live, prelude: &[Action]) -> Result<Vec<Action>
 
 /// Whether `action` names a target the runner already chose: the only legal one, so that a
 /// player now has priority in its place, as an opponent holding an instant does.
-fn chosen_silently(live: &mut Live, action: Action) -> bool {
+fn chosen_silently<L: Layout>(live: &mut Live<L>, action: Action) -> bool {
     matches!(
         action,
         Action::Answer {
@@ -43,7 +47,11 @@ fn chosen_silently(live: &mut Live, action: Action) -> bool {
 /// Takes `action` in `walk`, saying whether the walk ends there. A run that answers an
 /// earlier question another way (`retried`) may no longer be offered the cast its opening
 /// found: it is left out as unavailable, as a recipe's optional action is.
-pub(super) fn act_in_run(walk: &mut Walk, action: Action, retried: bool) -> Result<bool, String> {
+pub(super) fn act_in_run<L: Layout>(
+    walk: &mut Walk<L>,
+    action: Action,
+    retried: bool,
+) -> Result<bool, String> {
     match act(&mut walk.live, &mut walk.run.actions, action) {
         Err(_) if retried && matches!(action, Action::Cast { .. }) => {
             walk.run.unavailable = true;
@@ -58,7 +66,7 @@ pub(super) fn act_in_run(walk: &mut Walk, action: Action, retried: bool) -> Resu
 /// its action picks. Where either pick of a chosen object gives the same game, as with two like
 /// materials of a craft, an oracle that picks the other agrees and the run is kept. Else no script
 /// can say which is meant, and the run is left out.
-pub(super) fn one_of_alike(walk: &mut Walk, d: &Decision) -> Option<Action> {
+pub(super) fn one_of_alike<L: Layout>(walk: &mut Walk<L>, d: &Decision<L>) -> Option<Action> {
     let choices = || (0..d.len()).map(Choice::at);
     let mut names = choices().map(|c| walk.live.name_of(d, c));
     let first = names.next().flatten()?;

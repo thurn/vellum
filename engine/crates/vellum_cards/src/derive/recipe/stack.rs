@@ -446,7 +446,7 @@ fn pick_lead(
             return Some((seat, card));
         }
         let by_mv = LEADS_BY_MV.get_or_init(|| {
-            let mut list = CARDS.cards().to_vec();
+            let mut list = crate::derive::partner_cards().to_vec();
             list.sort_by_key(|c| (c.front().cost.mana_value(), c.name));
             list
         });

@@ -14,7 +14,7 @@ use vellum_engine::card::{
     AbilityKind, CostAction, Face, ObjectAbility, Subtype, Supertypes, TriggerEvent, Types,
 };
 use vellum_engine::rng::SplitMix64;
-use vellum_engine::{DecisionKind, Step, TurnStep, Zone, ZoneKey};
+use vellum_engine::{DecisionKind, Large, Layout, Small, Step, TurnStep, Zone, ZoneKey};
 use vellum_scenario::{Action, Live, P0, Permanent, Pick, PlayerSetup, Scenario};
 
 use crate::{CARDS, names};
@@ -175,9 +175,9 @@ enum Intent {
 /// when they are available, and keep the collapsed choices when they are the only card targets.
 /// Where `paid_before`, mana may have been paid earlier in the script, so an activation
 /// that taps a mana source is left out too ([`taps_a_mana_source`]).
-pub(crate) fn unambiguous(
-    live: &Live,
-    d: &vellum_engine::Decision,
+pub(crate) fn unambiguous<L: Layout>(
+    live: &Live<L>,
+    d: &vellum_engine::Decision<L>,
     paid_before: bool,
 ) -> Vec<Action> {
     let picks = live.picks(d);
@@ -214,7 +214,7 @@ pub(crate) fn unambiguous(
     picks
 }
 
-fn unique_on_battlefield(live: &Live, card: &str) -> bool {
+fn unique_on_battlefield<L: Layout>(live: &Live<L>, card: &str) -> bool {
     let state = live.state();
     let mut matching = state
         .battlefield()
@@ -230,7 +230,7 @@ fn unique_on_battlefield(live: &Live, card: &str) -> bool {
 /// whose ability a script activates by name, and of two may find another, as the Spara's
 /// Headquarters on the battlefield rather than the one cycled from a hand, or the Strip Mine
 /// it tapped for mana rather than the untapped one.
-fn alone(live: &Live, player: vellum_engine::Seat, card: &str) -> bool {
+fn alone<L: Layout>(live: &Live<L>, player: vellum_engine::Seat, card: &str) -> bool {
     let s = live.state();
     let named = |slot| live.name(slot) == card;
     let on_battlefield = s
@@ -248,8 +248,8 @@ fn alone(live: &Live, player: vellum_engine::Seat, card: &str) -> bool {
 /// Whether the ability `ability` of the permanent named `card` that `player` controls taps a
 /// permanent that also makes mana, as Strip Mine's does: an oracle pays a cost its own way, and
 /// may have tapped that permanent for mana before the script activates it.
-fn taps_a_mana_source(
-    live: &Live,
+fn taps_a_mana_source<L: Layout>(
+    live: &Live<L>,
     player: vellum_engine::Seat,
     card: &str,
     ability: ObjectAbility,
@@ -275,7 +275,7 @@ fn taps_a_mana_source(
 /// cards a player then draws is chance, and an oracle shuffles its own way: it may draw other
 /// cards, and with them have a spell to cast where Vellum had none, so the game stops for the
 /// final snapshot somewhere else, as in another turn.
-fn chance_in_library(live: &Live) -> bool {
+fn chance_in_library<L: Layout>(live: &Live<L>) -> bool {
     let s = live.state();
     [vellum_engine::Seat::P0, vellum_engine::Seat::P1]
         .into_iter()
@@ -340,7 +340,17 @@ fn one(pools: &Pools, seed: u64) -> Option<Scenario> {
         .seed(seed)
         .at(TURN, P0, TurnStep::PrecombatMain);
     setup.setup.players[..2].fill_with(|| player(&mut rng, pools));
-    let mut live = Live::new(&CARDS, &setup).ok()?;
+    // A game with a card that only a game for ante may have is dealt in Large.
+    if crate::derive::is_for_ante(&CARDS, &setup) {
+        play_out::<Large>(rng, &setup)
+    } else {
+        play_out::<Small>(rng, &setup)
+    }
+}
+
+/// The scenario of `setup` in layout `L`, its script chosen at random by `rng` ([`one`]).
+fn play_out<L: Layout>(mut rng: SplitMix64, setup: &Scenario) -> Option<Scenario> {
+    let mut live = Live::<L>::deal(&CARDS, setup).ok()?;
     let plays = 1 + rng.below(3);
     let combat = rng.below(3) == 0;
     let mut played = 0;
@@ -444,7 +454,7 @@ fn one(pools: &Pools, seed: u64) -> Option<Scenario> {
     }
     let scenario = Scenario {
         actions: leak(actions),
-        ..setup
+        ..*setup
     };
     vellum_scenario::run(&CARDS, &scenario).ok()?;
     Some(scenario)

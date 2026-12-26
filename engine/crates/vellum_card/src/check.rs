@@ -27,6 +27,7 @@ use crate::index::SpecIx;
 use crate::target::TargetKind;
 
 mod anchors;
+mod ante;
 mod casting;
 mod choices;
 mod coin_flips;

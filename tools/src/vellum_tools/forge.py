@@ -81,6 +81,7 @@ from .forge_casting import (
     resolves,
     splices_onto_cast,
 )
+from .forge_ante import ante_setup, listed
 from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
 
@@ -92,7 +93,7 @@ COUNTERS: Mapping[str, str] = forge_counters()
 # Vellum's Zone variants as Forge's ZoneType names.
 ZONES: Mapping[str, str] = {
     zone: zone
-    for zone in "Library Hand Battlefield Graveyard Exile Stack Command".split()
+    for zone in "Library Hand Battlefield Graveyard Exile Stack Command Ante".split()
 }
 
 # Vellum's ManaColor variants as the constants of Forge's forge.card.mana.ManaAtom.
@@ -187,7 +188,7 @@ def state_text(
             lines.append(f"p{seat}command={printed}")
         for zone in ("hand", "graveyard", "exile", "library"):
             # GameState lists every zone top first, as the dump does.
-            names = cast(list[str], player[zone])
+            names = listed(player, zone)
             printed = ";".join(marker.mark(cards.printed_name(n), n) for n in names)
             lines.append(f"p{seat}{zone}={printed}")
         sideboard = cast(list[str], player.get("sideboard", []))
@@ -801,6 +802,8 @@ def export(
             scenario["players"] = len(cast(list[JsonObject], setup["players"]))
             if (commander := commander_setup(setup)) is not None:
                 scenario["commander"] = commander
+            if (ante := ante_setup(setup, described.printed_name)) is not None:
+                scenario["ante"] = ante
             if (ring := ring_setup(setup)) is not None:
                 # GameState has no line for the Ring: the harness sets it after loading.
                 scenario["ring"] = ring

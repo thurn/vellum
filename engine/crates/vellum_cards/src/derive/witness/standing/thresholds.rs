@@ -365,7 +365,7 @@ impl Source {
         };
         let own = symbols(self.def.name);
         let Some(partner) = recipe::plain_cards()
-            .chain(CARDS.cards().iter().map(|card| card.name))
+            .chain(crate::derive::partner_cards().iter().map(|card| card.name))
             .find(|&name| {
                 name != self.def.name
                     && symbols(name) == 1
