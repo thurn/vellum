@@ -814,6 +814,8 @@ pub(crate) fn give_player_counters<L: Layout>(
         let change = Continuous::Rule(Subject::Player(player), id);
         (game.state).start_effect(card, change, Duration::EndOfTurn)?;
     }
+    // A static ability may compare the player's counters, and what triggers on these is read after.
+    together::refresh(game)?;
     if !count.is_zero() {
         let total = game.state.player_counters_of(player, kind);
         let got = replacement::event::Event::PlayerCounters {

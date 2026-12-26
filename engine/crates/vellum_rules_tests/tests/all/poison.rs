@@ -6,8 +6,9 @@
 use vellum_card::effect::build::{permanents, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Ability, CardDef, Cost, CounterKind, Effect, Face, Filter, GrantIx, Keywords, LayerSpec,
-    Modification, ObjectAbility, PreventSide, Prevention, Recipients, Types,
+    Ability, Amount, CardDef, Comparison, Condition, Cost, CounterKind, Effect, Face, Filter,
+    GrantIx, Keywords, LayerSpec, Modification, ObjectAbility, Players, PreventSide, Prevention,
+    Recipients, Types,
 };
 
 use super::{LAND, cast::Game};
@@ -89,6 +90,28 @@ static PUMPER: CardDef = card(
     },
 );
 
+/// "As long as an opponent has three or more poison counters, creatures you control with toxic
+/// have lifelink."
+static HIVE: CardDef = card(
+    "Test Toxic Hive",
+    &Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[creature_you_control(), Filter::WithToxic])),
+            condition: Some(Condition::Compare(
+                Amount::Most(
+                    Players::EachOpponent,
+                    &Amount::PlayerCounters(Players::You, POISON),
+                ),
+                Comparison::AtLeast,
+                Amount::Fixed(3),
+            )),
+            modifications: &[Modification::AddKeywords(Keywords::LIFELINK)],
+        })],
+        ..Face::EMPTY
+    },
+);
+
 /// "Creatures lose all abilities."
 static ERASER: CardDef = card(
     "Test Toxic Eraser",
@@ -138,6 +161,7 @@ static WALKER: CardDef = CardDef {
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &TOXIC_ONE, &TOXIC_TWO, &DOUBLE, &BEAR, &GRANTER, &WARD, &WALKER, &PUMPER, &ERASER,
+    &HIVE,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -150,6 +174,7 @@ const DECK: &Decklist = &[
     (2, "Test Walker"),
     (2, "Test Toxic Pumper"),
     (2, "Test Toxic Eraser"),
+    (2, "Test Toxic Hive"),
 ];
 
 fn game() -> Game {
@@ -299,6 +324,52 @@ fn a_static_ability_finds_creatures_with_toxic_after_layer_six() {
     assert_eq!(powers(&mut g), [(2, 0), (2, 0)]);
     g.give(g.me, GRANTER.name, Zone::Battlefield);
     assert_eq!(powers(&mut g), [(3, 1), (3, 1)]);
+}
+
+/// The Hive finds the creatures with toxic after each effect of layer 6 that gives or takes toxic,
+/// whichever entered first (see CR 613.8b).
+#[test]
+fn an_effect_of_layer_six_on_creatures_with_toxic_waits_for_those_that_change_toxic() {
+    let mut g = game();
+    let toxic = g.give(g.me, TOXIC_TWO.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let who = g.them;
+    give_poison(&mut g, who, 3);
+    let lifelink = |g: &mut Game| {
+        g.decide();
+        [toxic, bear].map(|slot| g.s.derived(slot).keywords.contains(Keywords::LIFELINK))
+    };
+    g.give(g.me, HIVE.name, Zone::Battlefield);
+    assert_eq!(lifelink(&mut g), [true, false]);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert_eq!(lifelink(&mut g), [true, true]);
+    g.give(g.me, ERASER.name, Zone::Battlefield);
+    assert_eq!(lifelink(&mut g), [false, false]);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert_eq!(lifelink(&mut g), [true, true]);
+}
+
+/// A player's counters mark the layer results stale only while a static ability compares them.
+#[test]
+fn a_players_counters_are_a_layer_input_only_while_an_ability_reads_them() {
+    let mut g = game();
+    let toxic = g.give(g.me, TOXIC_ONE.name, Zone::Battlefield);
+    let who = g.them;
+    g.decide();
+    give_poison(&mut g, who, 2);
+    assert!(!g.s.is_derived_stale());
+    g.give(g.me, HIVE.name, Zone::Battlefield);
+    g.decide();
+    let lifelink = |g: &Game| g.s.derived(toxic).keywords.contains(Keywords::LIFELINK);
+    assert!(!lifelink(&g));
+    give_poison(&mut g, who, 1);
+    assert!(g.s.is_derived_stale());
+    g.decide();
+    assert!(lifelink(&g));
+    g.s.remove_player_counters(who, POISON, 1);
+    assert!(g.s.is_derived_stale());
+    g.decide();
+    assert!(!lifelink(&g));
 }
 
 #[test]

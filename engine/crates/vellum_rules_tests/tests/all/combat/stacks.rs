@@ -41,6 +41,7 @@ static LAND: CardDef = CardDef {
     }],
     tokens: &[
         &SOLDIER,
+        &sources::MITE,
         &KNIGHT_TOKEN,
         &BLOCKER_3_3,
         &BIG_BLOCKER_4_4,

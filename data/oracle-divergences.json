@@ -6210,5 +6210,29 @@
       "player has the chance to cast spells or activate abilities between the ",
       "time combat damage is assigned and the time it's dealt.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skrelv's Hive",
+    "scenario": [
+      "Skrelv's Hive gives lifelink to a creature that gained toxic after it ",
+      "entered"
+    ],
+    "reason": [
+      "XMage applies Skrelv's Hive's lifelink before Necrogen Communion's ",
+      "toxic, in timestamp order, so the enchanted creature has toxic and no ",
+      "lifelink. Applying the Communion's effect changes what the Hive's ",
+      "applies to, so the Hive's depends on it and waits for it."
+    ],
+    "cr": [
+      "CR 613.8b (https://yawgatog.com/resources/magic-rules/#R6138b): \"An ",
+      "effect dependent on one or more other effects waits to apply until ",
+      "just after all of those effects have been applied. If multiple ",
+      "dependent effects would apply simultaneously in this way, they're ",
+      "applied in timestamp order relative to each other. If several ",
+      "dependent effects form a dependency loop, then this rule is ignored ",
+      "and the effects in the dependency loop are applied in timestamp ",
+      "order.\""
+    ]
   }
 ]

@@ -90,6 +90,7 @@ pub(crate) fn pay_player_counter_count<L: Layout>(
 ) -> Result<(), Full> {
     if !count.is_zero() {
         s.remove_player_counters(player, kind, count);
+        crate::continuous::layers::refresh(s, t, sink)?;
         if kind == CounterKind::Energy {
             s.count_by(t, Count::EnergyPaidOrLost, player, count)?;
         }

@@ -204,6 +204,9 @@ impl<L: Layout> State<L> {
             _ => true,
         });
         self.settle_ended(done);
+        // "As long as an opponent has three or more poison counters" no longer reads theirs,
+        // even if no permanent leaves with them.
+        self.flags.derived_dirty = true;
         // A turn they were controlling goes back to its player (see CR 800.4b: "If a player
         // would be controlled by a player who has left the game, they aren't.").
         if self.turn.controller == Some(player) {

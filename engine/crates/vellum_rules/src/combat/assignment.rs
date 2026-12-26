@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 510, CR 702.2c, CR 702.4, CR 702.19b, CR 702.19d
 
-use super::damage::Gathered;
+use super::damage::{Gathered, held_poison::HeldPoison};
 use super::{banding, damage, stacks};
 use super::{blockers_of, has, in_combat_now};
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -622,11 +622,15 @@ fn deal_keeping<L: Layout>(
     let shields = t.can(Capability::CounterReplacements);
     let mut prevented = Prevented::while_replacing(s);
     let mut parts = damage::excess_this_turn::asks(t).then(Vec::new);
+    let mut poison = HeldPoison::before(s, t, assigned.iter().map(|a| a.source));
     sink.together();
     let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
         tally.add(source, to, amount)?;
         if let Some(parts) = &mut parts {
             parts.push((source, to, amount));
+        }
+        if let Some(poison) = &mut poison {
+            poison.note(source, to, amount)?;
         }
         if let Some(controller) = lifelink {
             tally.lifelink(source, controller, amount)?;
@@ -669,6 +673,10 @@ fn deal_keeping<L: Layout>(
         })
     };
     let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink)));
+    let dealt = dealt.and_then(|()| match poison {
+        Some(poison) => poison.give(&mut Game::new(s, t, sink)),
+        None => Ok(()),
+    });
     sink.apart();
     dealt?;
     if let Some(parts) = parts {

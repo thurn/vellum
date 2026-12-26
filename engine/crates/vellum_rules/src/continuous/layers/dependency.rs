@@ -27,7 +27,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, Table};
 use crate::state::{BATTLEFIELD, Characteristics, Derived, LayerChange};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The static abilities that began in an earlier layer, with the sets they began on
 /// ([`Begun`]).
@@ -47,7 +47,11 @@ pub(super) fn may_depend<L: Layout>(
     segment: &[Apply<L>],
 ) -> bool {
     let written = (segment.iter()).fold(Characteristics::NONE, |w, a| w.union(a.change.writes()));
-    if !written.intersects(Characteristics::READABLE) {
+    // An ability given changes what another effect applies to only if that one asks for toxic.
+    if !(written.intersects(Characteristics::READABLE)
+        || written.intersects(Characteristics::ADDS_ABILITIES)
+            && t.can(Capability::ReadsToxicInLayer6))
+    {
         return false;
     }
     segment.iter().enumerate().any(|(i, a)| {

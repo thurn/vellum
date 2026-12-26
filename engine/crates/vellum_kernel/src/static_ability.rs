@@ -130,6 +130,10 @@ enum Settled {
     /// Those its own and later layers may still change: a filter of keywords would need the
     /// effects of layer 6 ordered by what they give each other.
     Some,
+    /// Every characteristic of layers 1 to 5: the effect begins in layer 6. It may ask for toxic
+    /// ([`Filter::WithToxic`]), because the layers order it after each effect of layer 6 that
+    /// changes which permanents have toxic (see CR 613.8a and [`reads_toxic_in_layer_6`]).
+    BeforeAbilities,
     /// Every keyword too: the effect begins in layer 7, after all of layer 6.
     Keywords,
 }
@@ -156,12 +160,47 @@ impl Settled {
                     | Modification::SwitchPt
             )
         };
+        let changes_abilities = |modification: &Modification| {
+            matches!(
+                modification,
+                Modification::AddKeywords(_)
+                    | Modification::AddProtection(_)
+                    | Modification::Grant(_)
+                    | Modification::LoseAllAbilities
+                    | Modification::LoseKeywords(_)
+                    | Modification::LoseProtection
+                    | Modification::LoseWard
+            )
+        };
+        let mut modifications = spec.modifications.iter();
         if spec.modifications.iter().all(changes_pt) {
             Settled::Keywords
+        } else if modifications.all(|m| changes_pt(m) || changes_abilities(m)) {
+            Settled::BeforeAbilities
         } else {
             Settled::Some
         }
     }
+}
+
+/// Whether the effect of `spec` begins in layer 6 and affects the permanents with toxic:
+/// "creatures you control with toxic have lifelink". Then an effect that gives an ability in
+/// that layer may change what this one applies to, so the layers must look for such a
+/// dependency (see [CR 613.8a]): "applying the other would change the text or the existence of the
+/// first effect, what it applies to, or what it does to any of the things it applies to".
+///
+/// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
+pub(crate) fn reads_toxic_in_layer_6(spec: &LayerSpec) -> bool {
+    let mut toxic = false;
+    spec.affected.walk(&mut |node| {
+        toxic |= matches!(node, vellum_card::Node::Filter(Filter::WithToxic));
+    });
+    toxic && Settled::before(spec) == Settled::BeforeAbilities
+}
+
+/// Whether the layers read the counters a player has as they apply `spec`.
+pub(crate) fn reads_player_counters(spec: &LayerSpec) -> bool {
+    Inputs::of_effect(spec).contains(Inputs::PLAYER_COUNTERS)
 }
 
 /// Whether the layers find the permanents a static ability affects
@@ -174,6 +213,10 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         Objects::This | Objects::AttachedTo | Objects::Pair | Objects::ChosenPermanent => true,
         // Everywhere: every permanent the filter accepts. The objects off the battlefield
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
+        // It reads no toxic there that an effect gives, so layer 6 asks for none.
+        Objects::Everywhere(filter) if settled == Settled::BeforeAbilities => {
+            read_by_the_layers(filter)
+        }
         Objects::Everywhere(filter) => read_when(filter, settled),
         Objects::All {
             zone: Zone::Battlefield,
@@ -592,7 +635,8 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::Keywords(_) | Filter::NoAbilities | Filter::WithToxic => settled == Settled::Keywords,
+        Filter::Keywords(_) | Filter::NoAbilities => settled == Settled::Keywords,
+        Filter::WithToxic => settled != Settled::Some,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

@@ -314,6 +314,15 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::LIFE,
         ),
         (
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::PlayerCounters(_) | Counted::MostOpposingCounters(_)
+                )
+            }),
+            Inputs::PLAYER_COUNTERS,
+        ),
+        (
             compared(|n| matches!(n, Counted::UnspentMana(_))),
             Inputs::UNSPENT_MANA,
         ),
@@ -633,6 +642,14 @@ fn read_amount<L: Layout>(
                 .min()
                 .unwrap_or(0)
         }
+        Some(Counted::PlayerCounters(kind)) => player_counters(s, results.you(), kind),
+        // Of several opponents, one alone must have that many.
+        Some(Counted::MostOpposingCounters(kind)) => {
+            (s.opponents_of(results.you()).in_seat_order())
+                .map(|p| player_counters(s, p, kind))
+                .max()
+                .unwrap_or(0)
+        }
         // See CR 106.4: "it can stay in the player's mana pool as unspent mana."
         Some(Counted::UnspentMana(players)) => {
             each_total(s, players, results, Player::unspent_mana)
@@ -645,6 +662,14 @@ fn read_amount<L: Layout>(
         Some(Counted::UnlockedDoors(filter)) => wide(results.unlocked_doors(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
+}
+
+/// How many counters of `kind` `player` has (see CR 122.1), out of line: few games read them.
+#[cold]
+#[inline(never)]
+fn player_counters<L: Layout>(s: &State<L>, player: crate::ids::Seat, kind: CounterKind) -> i64 {
+    use crate::layout::Number as _;
+    s.player_counters_of(player, kind).to_i64()
 }
 
 /// [`read_amount`] out of line, for the amount inside a sum, so that the compiler can still

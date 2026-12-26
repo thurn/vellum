@@ -120,10 +120,21 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             }
         });
     }
+    found |= (ability.layer()).map_or(Capabilities::NONE, facts_read_by_the_layers);
     let works_on_stack =
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| found |= facts_read_by_node(node, works_on_stack));
     found
+}
+
+/// What the layers read as they apply `spec` that few games have a card for.
+fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
+    use crate::static_ability::{reads_player_counters, reads_toxic_in_layer_6};
+    Capabilities::when(reads_toxic_in_layer_6(spec), Capability::ReadsToxicInLayer6)
+        | Capabilities::when(
+            reads_player_counters(spec),
+            Capability::LayersReadPlayerCounters,
+        )
 }
 
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature

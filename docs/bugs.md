@@ -92,6 +92,23 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules`' `engine.rs` that every decision has a candidate, which each
   generated scenario of a card with such a cost runs under.
 
+- In a game that keeps identical tokens as one stack (the `Large` layout), a
+  stack of tokens with toxic that hit a player gave the poison counters of one
+  token. The damage was multiplied by the size of the stack and the toxic value
+  was not. Now `toxic_total` in `engine/crates/vellum_rules/src/combat/damage.rs`
+  multiplies it. Guard:
+  `each_token_of_a_stack_with_toxic_gives_poison_counters` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/stacks/sources.rs`. No type
+  says which results of damage are for each token.
+- In a game of three or more, a player who left the game with no permanent on
+  the battlefield went on counting as an opponent for static abilities that ask
+  about "an opponent", such as "as long as an opponent has 10 or less life",
+  until something else applied the continuous effects again. Leaving the game
+  marked the layer results stale only through the permanents that left. Now
+  `State::end_effects_of_departed` always marks them. Guard: the scenario
+  "Apostle of Invasion loses double strike as the only corrupted opponent
+  leaves" in `engine/crates/vellum_cards/src/library/toxic.rs`, and the check
+  that every scenario makes of the layer results against a fresh recompute.
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as
