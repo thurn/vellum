@@ -23,6 +23,7 @@ was not found and fixed in the same session. Newest first.
   that a phased-in permanent has no last-known information, exercised by the
   generated Pooling Venom scenario with regeneration shields in
   `exhaust::every_scenario::part_44`.
+
 - The invariant check on granted abilities panicked on a static ability that
   leaves its own permanent out with a filter, `Not(OneOf(This))`: the layers
   granted nothing to the source and the reference calculation expected a grant.
