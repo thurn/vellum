@@ -117,6 +117,7 @@ was not found and fixed in the same session. Newest first.
   the damage of the event. Guard: the card check refuses a carried number on
   such an ability (`counts_damage` in `vellum_card`'s `check/trigger.rs`), so
   its number can only be the damage.
+
 - Orvar, the All-Form's discard trigger was lost in a shared-deck game when the
   discarded card was exiled instead of put into the graveyard. The rules looked
   for the discarder only among the players who put cards into the shared
@@ -131,15 +132,18 @@ was not found and fixed in the same session. Newest first.
   the types printed on the card. It now asks `Spelled::of`, as the rules about
   what spells cost do. Guard: the scenario in `realmwalker.rs`. Found and fixed
   in the session that added the permission.
-- A card with madness that its owner discarded and then chose not to cast was not
-  remembered as discarded, so nothing that asks "you discarded this turn" (mayhem,
-  Shadow of the Grave) found it in the graveyard. The engine noted a discard only
-  for a card that went straight from the hand to the graveyard, and madness exiles
-  the card first. CR 702.35c says that such effects can find the card. Madness's
-  triggered ability now notes the discard as it puts the card into the graveyard
-  (`remember_uncast` in `engine/crates/vellum_rules/src/keywords/madness.rs`).
-  Guard: the scenario "Shadow of the Grave returns a card whose madness was
-  declined" in `engine/crates/vellum_cards/src/library/discards_and_named_casts.rs`.
+
+- A card with madness that its owner discarded and then chose not to cast was
+  not remembered as discarded, so nothing that asks "you discarded this turn"
+  (mayhem, Shadow of the Grave) found it in the graveyard. The engine noted a
+  discard only for a card that went straight from the hand to the graveyard, and
+  madness exiles the card first. CR 702.35c says that such effects can find the
+  card. Madness's triggered ability now notes the discard as it puts the card
+  into the graveyard (`remember_uncast` in
+  `engine/crates/vellum_rules/src/keywords/madness.rs`). Guard: the scenario
+  "Shadow of the Grave returns a card whose madness was declined" in
+  `engine/crates/vellum_cards/src/library/discards_and_named_casts.rs`.
+
 - A card with madness that its owner discarded and then chose not to cast was
   not remembered as discarded, so nothing that asks "you discarded this turn"
   (mayhem, Shadow of the Grave) found it in the graveyard. The engine noted a
@@ -263,6 +267,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/bans_and_partial_prevention.rs`. No
   type stops the class, because the ban is on an event and a choice comes before
   it.
+
 - Squee, the Immortal exiled by Elite Spellbinder cost its owner {2} more, and
   casting it after Unlucky Witness exiled it used up the one play that the
   Witness allows. An effect's permission always came before the permission that
