@@ -7133,5 +7133,107 @@
     "card": "Blessing of Frost",
     "scenario": "A creature that reaches power 4 from the counters draws a card",
     "gap": "XMage asks for the creature to receive counters as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964238",
+    "gap": "Vellum pays Talonrend's {U/R} with Scene of the Crime, tapping Chief Engineer. The exporter scripts no tap for that mana ability, so XMage cannot pay the activation."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964238",
+    "gap": "Vellum pays Talonrend's {U/R} with Scene of the Crime, tapping Chief Engineer. The Forge script answers the choice of creature where Forge does not ask it, and the game ends before the first step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964248",
+    "gap": "Vellum pays Agent Bishop with mana from Clement, the Worrywort, which Clement grants to Frogs. Forge pays for itself and takes Cephalid Coliseum, which damages its controller, and leaves Clement untapped."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964265",
+    "gap": "The Forge script does not answer the land type Thran Portal asks for as it enters, so Forge chooses Island where Vellum's scenario chooses Swamp."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965096",
+    "gap": "Forge offers no tap ability on Mothdust Changeling at the second activation, when Changeling itself is the creature to tap. XMage plays the same board and matches Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964321",
+    "gap": "The setup puts Invasion of Amonkhet on the battlefield and the exporter queues an answer for its entry choice. XMage does not ask it, so the answer is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964853",
+    "gap": "XMage asks a choice while Eye of Ugin's search resolves although the library holds no card it could find. Vellum does not ask, so the script has no answer. Forge matches Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803964931",
+    "gap": "The exporter queues an opponent for Sazacap's Brew's gift. With one opponent XMage does not ask for it, so the next choice is refused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965045",
+    "gap": "Lotus Field has no single mana ability text, so the exporter does not tap it and XMage chooses the color left floating."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965161",
+    "gap": "The exporter answers the type of Reflecting Pool's mana. XMage does not ask when the lands can produce only one type, so the answer is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965212",
+    "gap": "Corrosive Gale's {G/P} is paid with life and X is 6. The script taps the six lands and XMage then refuses the cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965404",
+    "gap": "The exporter does not tap Transdimensional Bovine, so XMage pays for Ersatz Gnomes itself and takes a land that damages its controller. Forge matches Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965517",
+    "gap": "Circle of Protection: Black asks XMage for a source as it resolves. Vellum does not ask on this board, so the script has no answer. Forge matches Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965794",
+    "gap": "The exporter taps Mona Lisa for Worn Powerstone and no land, so XMage pays the rest itself and takes a land that damages its controller. Forge matches Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803966092",
+    "gap": "Vellum's payment plan sacrifices Blood Vassal for {B}{B}. The script does not sacrifice it, so XMage pays with its own sources and Blood Vassal stays out of the graveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Generated",
+    "scenario": "Generated 1456170803966092",
+    "gap": "Vellum's payment plan sacrifices Blood Vassal for {B}{B}. The script does not sacrifice it, so Forge pays with its own sources and Blood Vassal stays out of the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 4218670185185821",
+    "gap": "XMage asks a creature type for Metallic Mimic as the setup puts it onto the battlefield, and the exporter answers Brushwagg. Vellum's setup chooses no type, so only XMage's Mimic is a Brushwagg."
   }
 ]

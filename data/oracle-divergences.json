@@ -7582,5 +7582,56 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965488",
+    "reason": [
+      "XMage gives Roaring Furnace, with one door unlocked, the colors of ",
+      "both doors. The locked half has no mana cost, so it adds no color. ",
+      "Forge matches Vellum."
+    ],
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java",
+    "cr": [
+      "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
+      "long as this permanent doesn't have the 'right half unlocked' ",
+      "designation, it doesn't have the name, mana cost, or rules text of ",
+      "this object's right half\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965491",
+    "reason": [
+      "XMage gives Smoky Lounge, with one door unlocked, the colors of both ",
+      "doors. The locked half has no mana cost, so it adds no color. Forge ",
+      "matches Vellum."
+    ],
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java",
+    "cr": [
+      "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
+      "long as this permanent doesn't have the 'right half unlocked' ",
+      "designation, it doesn't have the name, mana cost, or rules text of ",
+      "this object's right half\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 1456170803965556",
+    "reason": [
+      "XMage resolves Sunspine Lynx's enters trigger and damages neither ",
+      "player, though each controls nonbasic lands. Forge matches Vellum."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SunspineLynx.java#SunspineLynxEffect.apply"
+    ],
+    "cr": [
+      "CR 120.3a (https://yawgatog.com/resources/magic-rules/#R1203a): ",
+      "\"Damage dealt to a player by a source without infect causes that ",
+      "player to lose that much life.\""
+    ]
   }
 ]
