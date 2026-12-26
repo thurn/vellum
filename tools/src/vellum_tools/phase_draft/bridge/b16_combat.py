@@ -35,7 +35,9 @@ ALONE: dict[frozenset[str], str] = {
     frozenset({"Attack", "Block"}): "attack or block",
 }
 TOUGHNESS_SAID = "combat damage equal to its toughness rather than its power"
-BAN_SAID: re.Pattern[str] = re.compile(r"can't attack you or planeswalkers you control\.$")
+BAN_SAID: re.Pattern[str] = re.compile(
+    r"can't attack you or planeswalkers you control\.$"
+)
 WAIVER = "CanAttackWithDefender"
 
 
@@ -137,7 +139,9 @@ def damage_static(
             continue
         text = str(original.fields.get("description") or "")
         if TOUGHNESS_SAID not in text:
-            raise refused("modification:AssignDamageFrom.wording", "unsupported wording")
+            raise refused(
+                "modification:AssignDamageFrom.wording", "unsupported wording"
+            )
         others = [part for part in parts if not assigns_toughness(part)]
         node = copied(original, build)
         node.take("mode")

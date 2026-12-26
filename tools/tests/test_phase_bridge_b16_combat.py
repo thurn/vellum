@@ -60,9 +60,7 @@ CREATURE = "Filter::Types(Types::CREATURE)"
 
 def test_attacking_and_blocking_alone_is_one_rule() -> None:
     assert read("bonded horncrest", b16_combat.alone) == [
-        rule(
-            "Governed::Alone { attack: true, block: true, creatures: Objects::This }"
-        )
+        rule("Governed::Alone { attack: true, block: true, creatures: Objects::This }")
     ]
 
 
