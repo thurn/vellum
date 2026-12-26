@@ -5,8 +5,8 @@ use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
     Ability, CardDef, Face, ManaCost, ObjectAbility, Players, Supertypes, Trigger, Types,
 };
-use vellum_cards::CARDS;
 use vellum_card_names::names;
+use vellum_cards::CARDS;
 use vellum_engine::ids::{Seat, Slot};
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, Format, GameTable, Opt, Profile, Replay, Scratch,
@@ -21,10 +21,11 @@ static HAND: CardDef = vellum_card::definition::card(
         .cost(ManaCost::NONE)
         .supertypes(Supertypes::LEGENDARY)
         .types(Types::ARTIFACT)
-        .abilities(&[
-            Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
-                .effect(&gain_life(you(), 1)),
-        ])],
+        .abilities(&[Ability::triggered(&Trigger::step(
+            TurnStep::BeginningOfCombat,
+            Players::You,
+        ))
+        .effect(&gain_life(you(), 1))])],
 );
 
 static CREATURE: CardDef = vellum_card::definition::card(
@@ -51,8 +52,9 @@ impl Game {
         let cards: &'static [&'static CardDef] = Box::leak(cards.into_boxed_slice());
         let cards: &'static CardTable = Box::leak(Box::new(CardTable::new(cards)));
         let deck: &'static [(u8, &'static str)] = Box::leak(names.to_vec().into_boxed_slice());
-        let table = GameTable::with_sideboards(Format::CONSTRUCTED, cards, [deck, deck], [&[], &[]])
-            .expect("the table builds");
+        let table =
+            GameTable::with_sideboards(Format::CONSTRUCTED, cards, [deck, deck], [&[], &[]])
+                .expect("the table builds");
         let state = State::deal(&table, 1, Profile::EXACT).expect("the game deals");
         let mut game = Game {
             table,
@@ -79,7 +81,13 @@ impl Game {
     }
 
     fn choose(&mut self, choice: Choice) {
-        apply(&mut self.state, &self.table, &mut self.scratch, &mut Replay, choice);
+        apply(
+            &mut self.state,
+            &self.table,
+            &mut self.scratch,
+            &mut Replay,
+            choice,
+        );
     }
 
     /// Moves a card of P0's from the library, or finds it where it already is.

@@ -29,8 +29,8 @@ use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Event, Reason};
 use crate::resolution::Resolution;
 use crate::state::{AttackTarget, State, Zone};
-use vellum_kernel::memos::Link;
 use crate::table::{Capability, GameTable};
+use vellum_kernel::memos::Link;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// How a token is created.
