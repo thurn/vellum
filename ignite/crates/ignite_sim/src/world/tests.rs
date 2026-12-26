@@ -191,16 +191,14 @@ fn two_equal_commands_in_one_class_run_one_after_the_other() {
 
 /// "A request that would start short of what it wants, while lower classes hold cores that
 /// shrink, waits up to `RECLAIM_SECONDS` for them", and the shrinking grant gives back one
-/// core on each step (`Ledger::shrink_below`). With no tip reserve a 12-core machine shares 10
-/// cores, so the agent build gets two thirds of them, 6. A landing asking for 6 arrives at 2 s
-/// with 4 free: it waits, and the build drops to 5 cores at once and to 4 at the next
+/// core on each step (`Ledger::shrink_below`). With no reserves a 10-core machine shares all
+/// 10 cores, so the agent build gets two thirds of them, 6. A landing asking for 6 arrives at
+/// 2 s with 4 free: it waits, and the build drops to 5 cores at once and to 4 at the next
 /// once-a-second step, at 3 s. At 4 s the landing gets its 6 and runs 24 CPU seconds in 4 s.
 /// The build did 12 + 5 + 4 = 21 of its 60 CPU seconds by 4 s and does the rest on 4 cores.
 #[test]
 fn a_landing_takes_cores_a_running_agent_build_gives_back() {
-    let mut scenario = Scenario::default();
-    scenario.tip.tip_build_cores = TipCores::Cores(0);
-    let mut h = Harness::new(&machine(12).build(), scenario);
+    let mut h = Harness::new(&cloud(10), Scenario::default());
     let mut build = spec(1, Class::Agent, 8, 60.0, 8.0);
     build.verb = Verb::Build;
     build.shrinks = true;
