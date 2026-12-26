@@ -35,6 +35,7 @@ mod without_you;
 pub(super) use kind::kind_of;
 use moved::cast_from_outside_the_hand;
 use turns::{first_of_turn, invert_comparison};
+use whole_zone::in_a_single_graveyard;
 use whole_zone::whole_zone;
 pub(super) use without_you::without_you;
 
@@ -295,6 +296,9 @@ impl Ctx {
             Condition::Not(inner) => self.negated(*inner),
             Condition::All(conditions) => self.all_conditions(conditions),
             Condition::Any(conditions) => {
+                if let Some(said) = in_a_single_graveyard(conditions) {
+                    return said;
+                }
                 if let Some(said) = self.controlled_or_token_destroyed(conditions) {
                     return said;
                 }

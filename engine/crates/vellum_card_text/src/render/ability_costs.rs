@@ -79,6 +79,7 @@ impl Ctx {
             CostedAbilities::Exhaust => Some("exhaust abilities"),
             CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),
             CostedAbilities::Boast => Some("boast abilities"),
+            CostedAbilities::Loyalty => Some("loyalty abilities"),
         };
         if let Some(kind) = kind {
             abilities = abilities
@@ -94,10 +95,13 @@ impl Ctx {
             };
             let _ = write!(abilities, " that target {target}");
         }
-        // An equip, ninjutsu or boast ability is no mana ability, so nothing is said of those.
+        // An equip, ninjutsu, boast or loyalty ability is no mana ability, so nothing is said of those.
         let never_mana = matches!(
             cost.only,
-            CostedAbilities::Equip | CostedAbilities::Ninjutsu | CostedAbilities::Boast
+            CostedAbilities::Equip
+                | CostedAbilities::Ninjutsu
+                | CostedAbilities::Boast
+                | CostedAbilities::Loyalty
         );
         if !cost.mana_abilities && !never_mana {
             abilities.push_str(" that aren't mana abilities");

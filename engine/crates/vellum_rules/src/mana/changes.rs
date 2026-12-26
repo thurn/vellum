@@ -647,6 +647,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
         | Kinds::CommanderIdentity
         | Kinds::ColorsOfMatchingInGraveyard(_)
         | Kinds::ColorsAmong(_)
+        | Kinds::DevotionColor
         | Kinds::Chosen => own_kinds(s, t, slot, term.kinds, &|| *words),
     }
 }
@@ -673,7 +674,8 @@ pub(super) fn own_kinds<L: Layout>(
         }
         Kinds::ColorsAmong(filter) => colors_among(s, t, s.controller(slot), filter, &words()),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
-        Kinds::CouldProduce(_) => 0,
+        // Which colors depends on the devotion, which a payment reads color by color.
+        Kinds::CouldProduce(_) | Kinds::DevotionColor => 0,
     }
 }
 

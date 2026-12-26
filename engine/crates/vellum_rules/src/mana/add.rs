@@ -169,8 +169,17 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 };
                 color
             }
+            vellum_card::Kinds::DevotionColor => chosen,
         };
-        let count = run.scene().amount(term.amount)?;
+        let amount = if term.kinds == vellum_card::Kinds::DevotionColor {
+            vellum_card::Amount::Devotion {
+                players: Players::You,
+                colors: vellum_card::Colors(1 << kind.index()),
+            }
+        } else {
+            term.amount
+        };
+        let count = run.scene().amount(amount)?;
         let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
         for player in run.in_turn_order(players) {
             add(run.game(), player, source, kind, amount)?;

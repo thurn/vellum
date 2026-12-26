@@ -340,7 +340,10 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
     // cost less too changes nothing.
     let never_of_mana = matches!(
         cost.only,
-        CostedAbilities::Ninjutsu | CostedAbilities::Foretell | CostedAbilities::Boast
+        CostedAbilities::Ninjutsu
+            | CostedAbilities::Foretell
+            | CostedAbilities::Boast
+            | CostedAbilities::Loyalty
     );
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
@@ -379,6 +382,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 (CostedAbilities::Any, "of every activated ability"),
                 (CostedAbilities::Equip, "of equip abilities alone"),
                 (CostedAbilities::Exhaust, "of exhaust abilities alone"),
+                (CostedAbilities::Loyalty, "of loyalty abilities alone"),
             ]
             .into_iter()
             // Plotting and foretelling are no activated abilities, so a change to its cost is none to theirs.

@@ -307,10 +307,19 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
         let (player, source) = (activation.of.controller.seat(), activation.of.source);
         let slot = source.filter(|&r| s.is_current(r)).map(|r| r.slot);
         for term in ability.product() {
+            // Devotion to the color chosen alone, not to all five.
+            let amount_read = if term.kinds == vellum_card::Kinds::DevotionColor {
+                vellum_card::Amount::Devotion {
+                    players: Players::You,
+                    colors: vellum_card::Colors(1 << color.index()),
+                }
+            } else {
+                term.amount
+            };
             let amount = if let vellum_card::Amount::Fixed(n) = term.amount {
                 u64::from(n)
             } else if let Some(sl) = slot {
-                counted_amount_through(s, t, sl, term.amount, words.unwrap_or_default())?.to_u64()
+                counted_amount_through(s, t, sl, amount_read, words.unwrap_or_default())?.to_u64()
             } else {
                 0
             };
@@ -329,7 +338,8 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsOfThis
                 | vellum_card::Kinds::CommanderIdentity
                 | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
-                | vellum_card::Kinds::ColorsAmong(_) => color,
+                | vellum_card::Kinds::ColorsAmong(_)
+                | vellum_card::Kinds::DevotionColor => color,
                 vellum_card::Kinds::IfExiledWithThis(color) => {
                     let linked = source.map_or(0, |source| {
                         crate::objects::linked::exiled_colors(s, t, source)

@@ -529,6 +529,10 @@ pub enum Kinds {
     ///
     /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
     ColorsAmong(&'static Filter),
+    /// One color that the player chooses as the ability resolves, as much of it as their
+    /// devotion to that color ([`Term::devotion_to_chosen`]): Nyx Lotus. The term's amount is
+    /// the devotion to all five colors, which is no smaller than to any one of them.
+    DevotionColor,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -701,6 +705,21 @@ impl Term {
             kinds: Kinds::Chosen,
             amount: Amount::Fixed(1),
             uniform: false,
+        }
+    }
+
+    /// "Choose a color. Add an amount of mana of that color equal to your devotion to that
+    /// color." ([`Kinds::DevotionColor`], see [CR 700.5]).
+    ///
+    /// [CR 700.5]: https://yawgatog.com/resources/magic-rules/#R7005
+    pub const fn devotion_to_chosen() -> Term {
+        Term {
+            kinds: Kinds::DevotionColor,
+            amount: Amount::Devotion {
+                players: crate::Players::You,
+                colors: Colors::ALL,
+            },
+            uniform: true,
         }
     }
 

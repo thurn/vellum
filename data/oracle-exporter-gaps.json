@@ -7730,5 +7730,23 @@
     "card": "Emergent Ultimatum",
     "scenario": "generated 49: search with 4 distinct matching cards in library from hand",
     "gap": "With more distinct names in the library than the three the search can find, XMage rejects the exporter's choice command for the search (\"Found wrong choice command\"), so the exporter does not end that pick the way XMage expects."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nyx Lotus",
+    "scenario": "Nyx Lotus pays for a spell of the color it is devoted to",
+    "gap": "The script pays for a spell through Forge's free mana abilities, and Forge does not count an ability that chooses its color as it resolves among them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nyx Lotus",
+    "scenario": "Paying with Nyx Lotus adds only the chosen color's devotion",
+    "gap": "XMage's player picks which of the sources to pay with by itself, and the script cannot say, so another source's mana is left floating."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nyx Lotus",
+    "scenario": "Paying with Nyx Lotus adds only the chosen color's devotion",
+    "gap": "The script pays for a spell through Forge's free mana abilities, and Forge does not count an ability that chooses its color as it resolves among them."
   }
 ]

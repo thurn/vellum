@@ -96,6 +96,8 @@ pub(super) fn reference_could_produce<L: Layout>(
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
                     }
                     Kinds::CouldProduce(_) => 0,
+                    // Any color: this bounds what the permanent could produce.
+                    Kinds::DevotionColor => 0b1_1111,
                 };
             }
         }

@@ -495,7 +495,14 @@ impl Ctx {
             return vec![self.each_monocolored_color(player)];
         }
         let text = self.product_text(terms.iter().copied());
-        vec![self.clause(player, ("add", "adds"), |_| text.clone())]
+        let add = self.clause(player, ("add", "adds"), |_| text.clone());
+        if terms
+            .iter()
+            .any(|term| term.kinds == crate::mana::Kinds::DevotionColor)
+        {
+            return vec!["choose a color".to_owned(), add];
+        }
+        vec![add]
     }
 
     /// "Your devotion to black", "your devotion to white and black" (CR 700.5).
@@ -603,6 +610,10 @@ impl Ctx {
                 return format!("{} if an exiled card is that color", symbol(color));
             }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
+            crate::mana::Kinds::DevotionColor => {
+                return "an amount of mana of that color equal to your devotion to that color"
+                    .to_owned();
+            }
         };
         let mut kinds: Vec<ManaColor> = ManaColor::ALL
             .into_iter()

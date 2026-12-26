@@ -46,6 +46,12 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.142a]: https://yawgatog.com/resources/magic-rules/#R702142a
     Boast,
+    /// Loyalty abilities ([CR 606.2]): "An activated ability with a loyalty symbol in its cost is
+    /// a loyalty ability." None of them is a mana ability, and the mana this adds is beside the
+    /// loyalty they cost.
+    ///
+    /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+    Loyalty,
     /// The first activated ability of an artifact that the player begins to activate each turn,
     /// whatever it is: the player's later ones cost what they say, even if the first cost no mana,
     /// was activated before the permanent that says this arrived, or was a mana ability. The
@@ -95,6 +101,9 @@ pub enum CostedAbilities {
 /// - Dragonkin Berserker's "Boast abilities you activate cost {1} less to activate for each Dragon
 ///   you control." is [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Boast`] and
 ///   the number of Dragons as the amount ([`RuleChange::ability_costs_less_by`]).
+/// - Eidolon of Obstruction's "Loyalty abilities of planeswalkers your opponents control cost {1}
+///   more to activate." is [`AbilitySources::Matching`] of those planeswalkers, for each player,
+///   with `only` [`CostedAbilities::Loyalty`].
 /// - Embalmer's Tools' "Activated abilities of creature cards in your graveyard cost {1} less to
 ///   activate." is [`AbilitySources::GraveyardMatching`] of creatures, for each player.
 /// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each

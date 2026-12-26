@@ -252,7 +252,10 @@ pub(in crate::reference) fn activation_on<L: Layout>(
         0
     };
     let mut result: Option<Activation> = None;
-    for removed in least..=most {
+    // One color of devotion is a way apart, by the color's bit.
+    let devotion = (a.product().iter()).any(|term| term.kinds == vellum_card::Kinds::DevotionColor);
+    let colors: &[u8] = if devotion { &[1, 2, 4, 8, 16] } else { &[0] };
+    for (removed, &color) in (least..=most).flat_map(|r| colors.iter().map(move |c| (r, c))) {
         let terms = product_terms(
             s,
             t,
@@ -260,6 +263,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             a,
             &words,
             (counted_removal(a).map(|_| removed), x),
+            color,
         )?;
         let made = changed_activation(price, &terms, a.spend().is_some(), changes)?;
         if let Some(all) = &mut result {
@@ -285,17 +289,26 @@ fn product_terms<L: Layout>(
     a: &crate::card::Ability,
     words: &Words,
     (removed, x): (Option<u8>, u8),
+    color: u8,
 ) -> Option<Vec<(u8, u8, bool)>> {
     let mut terms = Vec::new();
     for term in a.product() {
-        let n = if let Amount::Fixed(n) = term.amount {
+        let amount = if term.kinds == vellum_card::Kinds::DevotionColor {
+            Amount::Devotion {
+                players: vellum_card::Players::You,
+                colors: vellum_card::Colors(color),
+            }
+        } else {
+            term.amount
+        };
+        let n = if let Amount::Fixed(n) = amount {
             n
         } else if let Some(removed) = removed {
             removed
-        } else if let Amount::X = term.amount {
+        } else if let Amount::X = amount {
             x
         } else {
-            crate::interpret::amount_through(s, t, slot, term.amount, Some(*words)).ok()?
+            crate::interpret::amount_through(s, t, slot, amount, Some(*words)).ok()?
         };
         let kinds = match term.kinds {
             vellum_card::Kinds::Fixed(bits) => bits,
@@ -317,6 +330,7 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::Chosen => {
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }
+            vellum_card::Kinds::DevotionColor => color,
         };
         if kinds != 0 && n != 0 {
             terms.push((kinds, n, term.uniform));

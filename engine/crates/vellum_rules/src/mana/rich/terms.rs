@@ -570,7 +570,13 @@ fn eval_activation<L: Layout>(
     let mut terms = [(0, 0, false); 8];
     let mut count = 0;
     let words = || s.ability_words(t, slot, obj_ability);
+    // The one color of a devotion term is a way of activating apart, each with its amount.
+    let mut devotion = Vec::new();
     for term in a.product() {
+        if term.kinds == vellum_card::Kinds::DevotionColor {
+            devotion = super::super::devotion::alternatives(s, t, slot, words())?;
+            continue;
+        }
         let amount = if let Amount::Fixed(n) = term.amount {
             u64::from(n)
         } else if removal.is_some() {
@@ -599,6 +605,7 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::Chosen
             | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
             | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, &words),
+            vellum_card::Kinds::DevotionColor => unreachable!("read above"),
         };
         if kinds != 0 {
             *terms.get_mut(count).ok_or(Full::here())? = (kinds, amount, term.uniform);
@@ -606,7 +613,7 @@ fn eval_activation<L: Layout>(
         }
     }
     // An activation that makes no mana contributes no triggered additions (see CR 106.12a).
-    if count == 0 {
+    if count == 0 && devotion.is_empty() {
         return Ok(());
     }
     let player = s.controller(slot);
@@ -653,23 +660,27 @@ fn eval_activation<L: Layout>(
     } else {
         &no_changes
     };
-    let terms = &terms[..count];
-    let base = (changes.can_replace())
-        .then(|| (terms.iter()).fold(0u64, |total, &(_, n, _)| total.saturating_add(n)));
-    let replaced = base.map(|base| changes.products(base));
-    let plain = [Product {
-        mana: None,
-        multiplier: changes.multiplier,
-    }];
-    let products = replaced.as_deref().unwrap_or(&plain);
-    for (price, first) in prices.into_iter().flatten() {
-        let act = RichActivation {
-            price,
-            first,
-            ..act
-        };
-        for &product in products {
-            record_activation(act, terms, changes, base, product, activations)?;
+    for way in 0..devotion.len().max(1) {
+        let terms = devotion
+            .get(way)
+            .map_or(&terms[..count], std::slice::from_ref);
+        let base = (changes.can_replace())
+            .then(|| (terms.iter()).fold(0u64, |total, &(_, n, _)| total.saturating_add(n)));
+        let replaced = base.map(|base| changes.products(base));
+        let plain = [Product {
+            mana: None,
+            multiplier: changes.multiplier,
+        }];
+        let products = replaced.as_deref().unwrap_or(&plain);
+        for (price, first) in prices.into_iter().flatten() {
+            let act = RichActivation {
+                price,
+                first,
+                ..act
+            };
+            for &product in products {
+                record_activation(act, terms, changes, base, product, activations)?;
+            }
         }
     }
     Ok(())
@@ -712,8 +723,14 @@ pub(super) fn total_now<L: Layout>(
         },
         &mut now,
     )?;
+    // Each color of a devotion term makes its own amount, so only the planned color's counts.
+    let one_color = a
+        .product()
+        .iter()
+        .any(|term| term.kinds == vellum_card::Kinds::DevotionColor);
     Ok(now
         .iter()
+        .filter(|now| !one_color || now.terms[0].kinds == act.terms[0].kinds)
         .map(RichActivation::total_mana)
         .max()
         .unwrap_or(0))

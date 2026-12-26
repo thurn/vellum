@@ -239,7 +239,28 @@ pub(in crate::mana) fn manual_pay_extra<
     let x = x
         .or_else(|| of_ability.clone().map(|a| a.x).min())
         .unwrap_or(0);
-    let mut activations = of_ability.filter(|a| a.number == number && a.x == x);
+    // A devotion term is planned once for each color, so its player says which (see CR 106.4).
+    let color = if s
+        .abilities(t, slot)
+        .any(|(id, a)| id == ability && super::super::devotion::is_one_color(a))
+    {
+        let (mut all, mut paying) = (0, 0);
+        for act in of_ability.clone() {
+            all |= act.terms[0].kinds;
+            if payment(s, act)?.0 {
+                paying |= act.terms[0].kinds;
+            }
+        }
+        let offered = if paying == 0 { all } else { paying };
+        Some(super::super::devotion::ask(
+            s, t, sink, player, slot, offered,
+        )?)
+    } else {
+        None
+    };
+    let mut activations = of_ability.filter(move |a| {
+        a.number == number && a.x == x && color.is_none_or(|color| a.terms[0].kinds == color)
+    });
     let first = activations.next().expect("an offered extra mana ability");
     let (act, (price_spend, made, restricted_made)) = if let Some((base, _)) = first.replacement {
         let mut choices = Vec::new();

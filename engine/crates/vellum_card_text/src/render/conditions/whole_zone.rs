@@ -1,8 +1,40 @@
 //! Which objects are a whole zone of one player's, so that they are named by the zone alone.
 
-use crate::effect::{Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+
+/// "There are ten or more cards in a single graveyard" (see CR 404.1): you have that many in
+/// yours, or an opponent has that many in theirs.
+pub(super) fn in_a_single_graveyard(conditions: &[Condition]) -> Option<String> {
+    let [
+        Condition::Compare(yours, Comparison::AtLeast, Amount::Fixed(n)),
+        Condition::Compare(
+            Amount::Most(Players::EachOpponent, theirs),
+            Comparison::AtLeast,
+            Amount::Fixed(of_theirs),
+        ),
+    ] = *conditions
+    else {
+        return None;
+    };
+    let graveyard = |amount: Amount| {
+        matches!(
+            amount,
+            Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: &Players::You,
+                filter: Filter::Any,
+            })
+        )
+    };
+    (n == of_theirs && graveyard(yours) && graveyard(*theirs)).then(|| {
+        format!(
+            "there are {} or more cards in a single graveyard",
+            super::super::words::number(n)
+        )
+    })
+}
 
 /// The player and zone of objects that are a whole zone of one player's: "your library".
 pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {

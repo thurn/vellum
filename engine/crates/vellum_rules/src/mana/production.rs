@@ -412,6 +412,11 @@ fn product_amount<L: Layout>(
 ) -> Result<u64, Full> {
     let mut total = 0u64;
     for term in terms {
+        if term.kinds == Kinds::DevotionColor {
+            let most = super::devotion::most(s, t, source, player, words)?;
+            total = total.saturating_add(most);
+            continue;
+        }
         let kinds = match term.kinds {
             Kinds::Fixed(bits) => bits,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
@@ -428,6 +433,7 @@ fn product_amount<L: Layout>(
                 .then(|| super::chosen_color(s, source.slot))
                 .flatten()
                 .map_or(0, |c| 1 << c.index()),
+            Kinds::DevotionColor => unreachable!("counted above"),
         };
         if kinds != 0 {
             let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
@@ -452,6 +458,22 @@ fn continue_product<L: Layout>(
     let words = production.words;
     while let Some((term, later)) = production.terms.split_first() {
         production.terms = later;
+        if term.kinds == Kinds::DevotionColor {
+            let kinds = super::devotion::colors(s, t, source, player, words)?;
+            if kinds == 0 {
+                continue;
+            }
+            // How much each answer adds is found once the color is named: 0 says so.
+            s.ask(Pending::ManaType(ManaType {
+                source,
+                player,
+                kinds,
+                remaining: L::Mana::ONE,
+                per_choice: L::Mana::ZERO,
+                production: Some(production),
+            }));
+            return Ok(());
+        }
         let numbers = (production.x, removed);
         let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
         if amount.is_zero() {
@@ -473,6 +495,7 @@ fn continue_product<L: Layout>(
                 .then(|| super::chosen_color(s, source.slot))
                 .flatten()
                 .map_or(0, |c| 1 << c.index()),
+            Kinds::DevotionColor => unreachable!("asked above"),
         };
         if kinds == 0 {
             continue;
@@ -666,13 +689,24 @@ pub(crate) fn choose_mana_type<L: Layout>(
             ManaColor::ALL[lowest_kind(colors.0)]
         }
     };
+    let mut made = choice.per_choice;
+    if let Some(production) = choice.production
+        && made.is_zero()
+    {
+        let (source, player, words) = (choice.source, choice.player, production.words);
+        let devotion = super::devotion::to_color(s, t, source, player, color, words)?;
+        let scaled = devotion
+            .checked_mul(production.multiplier.to_u64())
+            .ok_or(Full::here())?;
+        made = L::Mana::try_from_u64(scaled).ok_or(Full::here())?;
+    }
     add(
         s,
         sink,
         choice.source,
         choice.player,
         color,
-        choice.per_choice,
+        made,
         (choice.production).map_or((None, 0), |p| (p.restricted, p.marks)),
     )?;
     if let Some(production) = &mut choice.production {
