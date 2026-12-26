@@ -199,6 +199,7 @@ const NUMBERED: &[&str] = &[
     "put-counter-on",
     "untap-cost",
     "search-different-powers",
+    "exiled-piles",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

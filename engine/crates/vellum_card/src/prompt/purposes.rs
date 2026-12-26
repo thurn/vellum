@@ -594,11 +594,6 @@ purposes! {
     /// whose cards the question is about, and 1 the face-up pile, the other cards of the
     /// prompt's count at the top of the library.
     ChoosePile = "choose-pile" => Mode,
-    /// Which of two piles exiled face down (see CR 406.3): first ([`Part::First`]) which one the
-    /// player turns face up, then ([`Part::Second`]) which one an opponent chooses, answered as
-    /// [`Purpose::ChoosePile`] is: 0 is the pile the question is about, and 1 the other cards of
-    /// the prompt's count that are exiled with what is resolving.
-    ExiledPiles = "exiled-piles" => Mode,
     /// The object a cost beholds ([CR 701.4a]): "Reveal a [quality] card from your hand or choose
     /// a [quality] permanent you control on the battlefield." One pick among both, with no way to
     /// decline. A card picked is shown to every player. Osseous Exhale asks it.
@@ -731,4 +726,9 @@ purposes! {
     UntapCost = "untap-cost" => Pick,
     /// Find cards that do not share a power with any previous pick.
     SearchDifferentPowers = "search-different-powers" => Pick,
+    /// Which of two piles exiled face down (see CR 406.3): first ([`Part::First`]) which one the
+    /// player turns face up, then ([`Part::Second`]) which one an opponent chooses, answered as
+    /// [`Purpose::ChoosePile`] is: 0 is the pile the question is about, and 1 the other cards of
+    /// the prompt's count that are exiled with what is resolving.
+    ExiledPiles = "exiled-piles" => Mode,
 }
