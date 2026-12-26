@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
 - "You may transform it" asked its question even when the permanent could not
   transform, such as one whose card has a single face. A player can't choose an
   impossible option (CR 608.2d), so `interpret/may.rs` now asks only about
@@ -144,6 +145,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A land card in a graveyard was marked as castable, and the client showed it
   beside the hand, while a permission to cast spells from the graveyard accepted
   something its face has (an artifact land under Noctis, Prince of Lucis, or a
