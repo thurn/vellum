@@ -306,10 +306,11 @@ fn settle<L: Layout>(
         super::super::entering_counters(s, t, sink, proposal, entering)
     };
     let entry = &mut m.entry;
-    for place in std::iter::once(&mut entry.counters).chain(&mut entry.additional) {
-        if let Some((kind, amount)) = place {
-            *amount = put(*kind, *amount)?;
-        }
+    for (kind, amount) in std::iter::once(&mut entry.counters)
+        .chain(&mut entry.additional)
+        .flatten()
+    {
+        *amount = put(*kind, *amount)?;
     }
     if entry.saga_lore > L::Count::default() {
         entry.saga_lore = put(CounterKind::Lore, entry.saga_lore)?;
