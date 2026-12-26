@@ -1,5 +1,7 @@
 //! A build product the checks of a family need.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::InputPattern;
@@ -27,6 +29,11 @@ pub struct Product {
     /// directories.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub programs: Vec<String>,
+    /// Program product to Cargo package whose integration tests build the same executable.
+    /// The repository guarantees that the features and profile match. Only a program actually
+    /// replaced by a successful test build can supply a snapshot of the named product.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub test_programs: BTreeMap<String, String>,
     /// A product with only path inputs that still writes compiled build outputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compiles: bool,

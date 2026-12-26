@@ -284,3 +284,123 @@ pub(crate) fn share(env: &[(String, String)]) -> Vec<File> {
         })
         .collect()
 }
+
+/// Cargo can leave a binary from an earlier build in place when a package has no enabled
+/// integration tests. Observe the live file on both sides of the command. If a replacement
+/// has the same size and timestamp the ordinary program build will check it instead.
+pub(super) struct TestProgram {
+    plan: Plan,
+    path: PathBuf,
+    before: Option<(u64, std::time::SystemTime)>,
+}
+
+fn stamp(path: &Path) -> io::Result<Option<(u64, std::time::SystemTime)>> {
+    match fs::metadata(path) {
+        Ok(file) => Ok(Some((file.len(), file.modified()?))),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// A new profile, feature switch or extra target on the standalone command must go
+/// through Cargo even if the tests still link a program of the same name.
+fn test_binary(build: &str, program: &str, package: &str) -> bool {
+    let mut words = build.split_whitespace();
+    if words.next() != Some("cargo") || words.next() != Some("build") {
+        return false;
+    }
+    let (mut owner, mut profile, mut binary) = (false, false, false);
+    while let Some(word) = words.next() {
+        match word {
+            "--locked" | "--quiet" | "--lib" => {}
+            "-p" | "--package" => owner |= words.next() == Some(package),
+            "--profile" if !profile && words.next() == Some("test") => profile = true,
+            "--bin"
+                if !binary
+                    && words.next() == Path::new(program).file_name().and_then(|n| n.to_str()) =>
+            {
+                binary = true;
+            }
+            _ => return false,
+        }
+    }
+    owner && profile && binary
+}
+
+impl super::BuildManager {
+    /// Plan each program before Cargo starts so an edit during compilation cannot give an
+    /// older executable the hash of newer sources. Never widen the test package selection.
+    pub(super) fn test_programs(&self, tests: &Plan) -> Vec<TestProgram> {
+        if tests.product.test_programs.is_empty()
+            || !super::coverage::test_build(&tests.product.build)
+            || !tests
+                .product
+                .build
+                .split_whitespace()
+                .any(|w| w == super::PACKAGES)
+        {
+            return Vec::new();
+        }
+        tests
+            .product
+            .test_programs
+            .iter()
+            .filter_map(|(name, package)| {
+                let selected = &tests.request.packages;
+                let included = if selected.is_empty() {
+                    !tests.exclude.contains(package)
+                } else {
+                    selected.contains(package)
+                };
+                if !included {
+                    return None;
+                }
+                let plan = self.plan(&tests.request.tree, name, &[]).ok()?;
+                let [program] = plan.product.programs.as_slice() else {
+                    return None;
+                };
+                if !test_binary(&plan.product.build, program, package)
+                    || plan.product.dir != tests.product.dir
+                    || plan.product.outputs != tests.product.outputs
+                    || plan.cargo_state != tests.cargo_state
+                    || self.is_current(&plan)
+                {
+                    return None;
+                }
+                let path = plan
+                    .path
+                    .join(format!("{program}{}", std::env::consts::EXE_SUFFIX));
+                let before = stamp(&path).ok()?;
+                Some(TestProgram { plan, path, before })
+            })
+            .collect()
+    }
+
+    /// Publish before waking any queued build. A missing program or failed copy leaves the
+    /// ordinary build responsible for the product, without failing the tests.
+    pub(super) fn publish_test_programs(&self, programs: Vec<TestProgram>) {
+        for TestProgram { plan, path, before } in programs {
+            let Ok(Some(after)) = stamp(&path) else {
+                continue;
+            };
+            if Some(after) == before {
+                continue;
+            }
+            let request = plan.request;
+            if publish(
+                &plan.path,
+                &request.product,
+                &plan.hash,
+                &plan.product.programs,
+            )
+            .is_err()
+            {
+                continue;
+            }
+            let mut state = super::lock(&self.state);
+            state.failed.remove(&request);
+            state.hold(request.clone(), plan.hash.clone());
+            self.store_change(&request, &plan.hash, &super::store::Change::Held);
+        }
+    }
+}

@@ -424,6 +424,11 @@ inputs = [
 # and Ignite runs one such build at a time instead of letting Cargo's lock on the directory hold
 # the others' cores.
 [product.rust-tests]
+# These packages have integration tests that use CARGO_BIN_EXE. When Cargo links the
+# regular binary for them, publish it under the corresponding product's own input hash.
+# Both products use the same features and test profile (tools/tests/test_cli_build.py).
+# A targeted test of another package never adds a package or links either program.
+test_programs = { engine-scenario = "vellum_cards", engine-cli = "vellum_cli_main" }
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
 dir = "engine"
 # Nextest selects every workspace member even when no dependency enables the frozen
@@ -497,7 +502,8 @@ outputs = ["engine/target/clippy"]
 # `vellum_scenario`. In one product, a card edit whose gate ran no script check still linked
 # `vellum_cli`. Both commands name the same packages, profile and `--lib`, so Cargo resolves the
 # same features and compiles each library once, whichever builds first; a gate that needs both
-# pays one more Cargo start. tools/tests/test_cli_build.py holds the two commands to that and to
+# pays one more Cargo start unless the tests already linked the programs.
+# tools/tests/test_cli_build.py holds the two commands to that and to
 # `CLI_BUILD` (tools/src/vellum_tools/paths.py), and the two input lists to each other. The
 # selected packages share the Rust test build's library artifacts while skipping unrelated
 # workspace libraries (`vellum_art`, `vellum_bench`, `vellum_exhaust`, `vellum_net`,

@@ -148,3 +148,83 @@ fn a_real_rebuild_leaves_the_bytes_of_an_older_snapshot() {
     }
     fs::remove_dir_all(&dir).unwrap();
 }
+
+fn integration_fixture(name: &str) -> Fixture {
+    let f = fixture(name, true);
+    fs::create_dir_all(f.dir.join("checks")).unwrap();
+    fs::write(
+        f.dir.join("checks/products.toml"),
+        r#"
+[product.tests]
+build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
+inputs = ["crate-closure"]
+outputs = ["target", "out"]
+test_programs = { programs = "b" }
+
+[product.programs]
+build = "cargo build --profile test -p b --lib --bin tool"
+inputs = ["crate-lib:b"]
+outputs = ["target", "out"]
+used_outputs = ["target"]
+programs = ["target/debug/tool"]
+"#,
+    )
+    .unwrap();
+    f
+}
+
+#[test]
+fn a_queued_program_uses_the_binary_linked_for_integration_tests() {
+    let f = integration_fixture("tests-link-program");
+    write_tool(&f.dir, "stale");
+    let manager = Arc::clone(&f.manager);
+    let tests = thread::spawn(move || manager.ensure(&tree(), "tests", &names(&["b"])));
+    f.launcher.wait_for(|s| s.active == 1);
+    let manager = Arc::clone(&f.manager);
+    let program = thread::spawn(move || manager.ensure(&tree(), "programs", &[]));
+    until_waiting(&f.manager, (0, 1));
+    write_tool(&f.dir, "integration build");
+    f.launcher.release_one();
+    f.launcher.release_one(); // Let a redundant build finish and fail the assertion.
+    assert!(matches!(tests.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(program.join().unwrap(), BuildResult::Current);
+    assert_eq!(f.launcher.builds().len(), 1);
+    assert!(f.manager.current(&tree(), "programs", &[]));
+    write_tool(&f.dir, "later replacement");
+    let _check = programs::enter(vec![hold(&f.dir).unwrap()]);
+    assert_eq!(read_tool(&told()[0]), "integration build");
+
+    f.git.set_object("b", oid('2'));
+    assert!(!f.manager.current(&tree(), "programs", &[]));
+}
+
+#[test]
+fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
+    for (name, packages, replace, fail, current) in [
+        ("whole", &[][..], true, false, true),
+        ("unrelated", &["a"][..], true, false, false),
+        ("stale", &["b"][..], false, false, false),
+        ("failure", &["b"][..], true, true, false),
+    ] {
+        let f = integration_fixture(&format!("test-program-{name}"));
+        write_tool(&f.dir, "old binary");
+        if fail {
+            f.launcher.with(|s| s.failing = Some((Some(101), false)));
+        }
+        let manager = Arc::clone(&f.manager);
+        let tests = thread::spawn(move || manager.ensure(&tree(), "tests", &names(packages)));
+        f.launcher.wait_for(|s| s.active == 1);
+        if replace {
+            write_tool(&f.dir, "linked");
+        }
+        f.launcher.release_one();
+        let result = tests.join().unwrap();
+        assert_eq!(matches!(result, BuildResult::Built { .. }), !fail, "{name}");
+        assert_eq!(
+            f.manager.current(&tree(), "programs", &[]),
+            current,
+            "{name}"
+        );
+        assert_eq!(hold(&f.dir).is_some(), current, "{name}");
+    }
+}

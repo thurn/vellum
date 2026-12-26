@@ -319,7 +319,14 @@ impl BuildManager {
                             false,
                         );
                     }
-                    self.run(plan, &guard, &mut prepared, cancelled)
+                    // Observe the actual package selection, including a combined build and
+                    // any separate retry after it fails, while we own the output directories.
+                    let programs = self.test_programs(plan);
+                    let outcome = self.run(plan, &guard, &mut prepared, cancelled);
+                    if matches!(outcome.0, BuildResult::Built { .. }) {
+                        self.publish_test_programs(programs);
+                    }
+                    outcome
                 };
                 super::pending::run_group(plan, group.as_mut(), run, cancelled)
             })

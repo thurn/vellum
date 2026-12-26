@@ -303,6 +303,7 @@ fn tests_in(dir: &str, exclude: &[&str]) -> Product {
         used_outputs: Vec::new(),
         cold_gb: None,
         programs: Vec::new(),
+        test_programs: std::collections::BTreeMap::new(),
         compiles: true,
         grows: false,
         exclude: names(exclude),

@@ -228,6 +228,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
         used_outputs: Vec::new(),
         cold_gb: None,
         programs: Vec::new(),
+        test_programs: std::collections::BTreeMap::new(),
         compiles: false,
         grows: false,
         exclude: Vec::new(),
