@@ -426,11 +426,12 @@ The verbs an agent uses while working:
   of the matching tests and the packages the branch changes, and that listing is
   not kept. A name without wildcards that reads as a test's is listed as a
   prefixed name is, above. A glob keeps the changed packages that could hold a
-  match or mention its pieces, and leaves out the others. Listing a Rust test family builds every test binary it lists: on
-  2026-11-19 `ignite test fork` after a one-line change to a card file
-  recompiled 35 crates (33 s alone, 77 s beside other builds) to run one test of
-  one package. A test added in a package the branch does not change, whose name
-  matches as well, is left out until the family is listed whole.
+  match or mention its pieces, and leaves out the others. Listing a Rust test
+  family builds every test binary it lists: on 2026-11-19 `ignite test fork`
+  after a one-line change to a card file recompiled 35 crates (33 s alone, 77 s
+  beside other builds) to run one test of one package. A test added in a package
+  the branch does not change, whose name matches as well, is left out until the
+  family is listed whole.
 
   A family whose listing needs a product build (its listing is not kept for the
   tree, its `list` needs a product, and it cannot be listed for some packages
