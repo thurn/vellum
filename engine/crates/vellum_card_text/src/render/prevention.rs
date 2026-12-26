@@ -2,6 +2,7 @@
 //! would be dealt to any target this turn", "the next time a red source of your choice would
 //! deal damage to you this turn, prevent that damage".
 
+pub(super) use self::recipient::prevented_for_a_counter;
 use super::Ctx;
 use super::another::another;
 use super::filters::Kind;
@@ -10,7 +11,6 @@ use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
-pub(super) use self::recipient::prevented_for_a_counter;
 use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
