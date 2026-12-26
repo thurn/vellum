@@ -36,10 +36,9 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
                 if let Some(mode_ix) = mode {
-                    opening.stimuli.push(Stimulus::Aim(ME.answers(
-                        DecisionKind::Mode,
-                        Pick::Number { n: mode_ix as u64 },
-                    )));
+                    opening.stimuli.push(Stimulus::Aim(
+                        ME.answers(DecisionKind::Mode, Pick::Number { n: mode_ix as u64 }),
+                    ));
                 }
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 attack(&mut opening);

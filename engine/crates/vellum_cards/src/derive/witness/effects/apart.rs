@@ -650,12 +650,13 @@ fn sacrifice_from_several(def: &'static CardDef, i: usize, ability: &Ability) ->
             opening.stimuli.push(Stimulus::Keep);
             return Some(opening);
         }
-        None => def
-            .tokens
-            .iter()
-            .copied()
-            .find(|t| matches(filter, t, P0, Zone::Battlefield))?
-            .name,
+        None => {
+            def.tokens
+                .iter()
+                .copied()
+                .find(|t| matches(filter, t, P0, Zone::Battlefield))?
+                .name
+        }
     };
     (count == 1)
         .then(|| sacrifice_created_token(def, ability, token, label))

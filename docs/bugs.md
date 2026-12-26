@@ -8529,4 +8529,5 @@ was not found and fixed in the same session. Newest first.
   source in `Zone::Command` before reaching `TriggerSources::ThisOrYourEmblem`.
   `said_to_trigger_again` now treats an emblem in `Zone::Command` as an emblem
   source `(None, false)`. Guard: the scenario in
-  `engine/crates/vellum_cards/src/library/again.rs` (`card-scenarios:cards_2025_h1/fin/the_masamune`).
+  `engine/crates/vellum_cards/src/library/again.rs`
+  (`card-scenarios:cards_2025_h1/fin/the_masamune`).
