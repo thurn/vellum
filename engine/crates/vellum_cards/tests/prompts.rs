@@ -185,6 +185,7 @@ struct CheckPrompt<'a> {
     // The card a yes/no asked about and how many events preceded the question.
     previous_card: Option<(usize, usize)>,
     prev_resolving: bool,
+    previous_step: Option<(u16, TurnStep)>,
 }
 
 impl CheckPrompt<'_> {
@@ -201,6 +202,7 @@ impl CheckPrompt<'_> {
             previous_hand,
             previous_card,
             prev_resolving,
+            previous_step,
             ..
         } = self;
         let mut scratch = Scratch::recording();
@@ -250,8 +252,11 @@ impl CheckPrompt<'_> {
         });
         let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
+        let step = (state.turn().number(), state.turn().step());
+        let same_step = previous_step.is_none_or(|prev| prev == step);
         if *prev_yes_no
             && same_player
+            && same_step
             && !asks_for_targets
             && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
@@ -265,6 +270,7 @@ impl CheckPrompt<'_> {
         *prev_yes_no = d.kind == DecisionKind::YesNo && d.prompt.shape() == Shape::YesNo;
         *prev_yes_no_mana = *prev_yes_no && !d.prompt.cost.is_zero();
         *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
+        *previous_step = (*prev_yes_no).then_some(step);
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
         *previous_card = if *prev_yes_no && *prev_resolving {
             d.about.sole().map(|slot| {
@@ -343,8 +349,9 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 "{at}"
             ),
         }
-        // A split names where its first cards go.
-        if shape == Shape::Split {
+        // A split names where its first cards go, except separating cards into two piles
+        // whose destinations the next choice decides.
+        if shape == Shape::Split && !d.prompt.purpose.separates() {
             assert_ne!(d.prompt.places[0], Place::None, "{at}");
         }
     }

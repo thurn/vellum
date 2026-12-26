@@ -4,7 +4,7 @@
 use vellum_card::{Amount, CostAction, CostPart, Measure, Replaced};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, Objects,
-    Players, Rewrite, TriggerEvent, Types,
+    Players, Rewrite, TargetKind, TriggerEvent, Types,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
@@ -409,10 +409,29 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         hand: leak(opponent_hand),
         permanents: leak(opponent),
         graveyard: leak(opponent_graveyard),
+        ante: opponent_ante(def),
         library: opponent_library,
         ..PlayerSetup::NEW
     };
     scenario
+}
+
+fn opponent_ante(def: &'static CardDef) -> &'static [&'static str] {
+    let targets_ante = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter())
+        .any(|ability| {
+            ability
+                .targets()
+                .iter()
+                .any(|target| target.kind == TargetKind::AnteCard)
+        });
+    if targets_ante {
+        leak(without(&[props::VANILLA.card], def.name))
+    } else {
+        &[]
+    }
 }
 
 /// Play the original openings as well as this board. Adding legal targets can
