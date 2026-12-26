@@ -67,7 +67,8 @@ impl<L: Layout> State<L> {
 
     /// The numbers that resolved effects on `object` began with, of the rule changes `among`
     /// that keep one ([`Continuous::RuleBy`]): the color, as a set of [`vellum_card::Colors`],
-    /// of each "it can't be blocked by creatures of that color this turn".
+    /// of each "it can't be blocked by creatures of that color this turn", or the seat of
+    /// each "it attacks that player this turn if able".
     ///
     /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
     #[cold]

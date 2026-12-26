@@ -145,6 +145,11 @@ was not found and fixed in the same session. Newest first.
   object set excludes its candidates.
   [Fix](https://github.com/thurn/vellum/commit/908fcaae4cda09aa65cce14f77a1e2deb0c1877d).
 
+- In a game with multiple opponents, an encore copy could attack an opponent
+  other than the one it was created for. Its attack requirement named every
+  opponent. The effect now records the opponent for each copy as it is made.
+  Guard: the scenario "Each encore copy attacks the opponent it was made for".
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first

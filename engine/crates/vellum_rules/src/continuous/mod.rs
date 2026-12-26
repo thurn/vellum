@@ -580,6 +580,12 @@ pub(crate) fn change_rule_instruction<L: Layout>(
                 chosen::unblockable_by_chosen_color(run, rule, permanent, duration)?;
                 continue;
             }
+            if matches!(rule.what, Governed::AttacksPlayerIfAble(_))
+                && rule.players == Players::ThatPlayer
+            {
+                combat_rules::must_attack_that_player(run, rule, permanent, duration)?;
+                continue;
+            }
             let (game, resolution) = run.resolving();
             change_rule_about(game, resolution, rule, permanent, duration)?;
         }

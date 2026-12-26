@@ -88,7 +88,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner.
         Governed::AttacksPlayerIfAble(_)
-            if matches!(rule.players, Players::EachOpponent | Players::EachPlayer) =>
+            if matches!(
+                rule.players,
+                Players::EachOpponent | Players::EachPlayer | Players::ThatPlayer
+            ) =>
         {
             Ok(RuleKind::MustAttack)
         }

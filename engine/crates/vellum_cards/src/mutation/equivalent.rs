@@ -169,12 +169,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          target is optional",
     ),
     (
-        "Trove Tracker",
-        "ability 1",
-        "Players::You",
-        "in a game of two \"for each opponent\" runs encore's steps once, as \"for you\" does, and no step reads that player: the copy's requirement names the opponents of its owner",
-    ),
-    (
         "Geralf's Messenger",
         "ability 2",
         "tapped true",

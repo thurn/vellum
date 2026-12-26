@@ -53,11 +53,18 @@ pub(crate) fn obeyed_by<L: Layout>(
     let mut obeyed = 0;
     for id in rules.common(t.rules_of(RuleKind::MustAttack)).iter() {
         let rule = t.rule(id);
-        if matches!(rule.what, Governed::AttacksPlayerIfAble(_))
-            && named(s, rule.players, owner).contains(player)
-        {
-            obeyed += 1;
+        if !matches!(rule.what, Governed::AttacksPlayerIfAble(_)) {
+            continue;
         }
+        let obeys = if rule.players == Players::ThatPlayer {
+            let object = s.object_ref(slot);
+            let defending = u32::try_from(player.index()).expect("a seat index fits in u32");
+            s.object_rule_numbers(object, Rules::NONE.with(id))
+                .any(|seat| seat == defending)
+        } else {
+            named(s, rule.players, owner).contains(player)
+        };
+        obeyed += u32::from(obeys);
     }
     obeyed
 }
