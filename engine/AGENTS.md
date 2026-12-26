@@ -301,6 +301,13 @@ no calibration, `just count-gate` counts the commit the work started from and
 this checkout on the host itself, and judges the change between them
 (`--relative` in `docs/benchmarking.md`).
 
+`ignite land` does not run this count. A daily run counts what has landed and
+files a ticket for a rise. So a `tier:light` or `tier:sonnet` ticket that leaves
+`engine/crates/vellum_kernel/` unchanged does not run it, even when its text asks
+for the count, and such a ticket is filed without that line. Across the
+`tier:sonnet` tickets of the week to December 26, 2026 that reported a count, no
+change broke the limit by itself.
+
 Run it as `ignite run --class batch -- just count-gate`. A count can wait its
 turn for the VM, and only a `batch` run stays in time past 45 minutes while it
 reports advances. Without `--class batch`, the run is counted as stuck. The last

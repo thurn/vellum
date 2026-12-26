@@ -337,10 +337,13 @@ wreck the game, such as paying life to death.
 
 > `just set check` is the only heavy command a card ticket runs. Never run
 > `just card check` in a loop, `just fuzz`, a full window matrix, `just count-gate`
-> or a whole check family for a card file. A ticket that changes the engine also
-> runs `just count-gate`, once, at the end. If it fails, `just count-gate --relative`
+> or a whole check family for a card file. A `tier:high` ticket that changes the
+> engine, or any ticket that changes `engine/crates/vellum_kernel/`, also runs
+> `just count-gate`, once, at the end. If it fails, `just count-gate --relative`
 > says how much of the excess is this change's own: only that part is yours to
-> remove. The random games, the full windows and the mutants have tickets of their own.
+> remove. A `tier:light` ticket that leaves the kernel alone does not run it, and
+> its acceptance criteria don't ask for it: a daily run counts what has landed.
+> The random games, the full windows and the mutants have tickets of their own.
 >
 > A ticket that changes code outside its card files runs that code's lints and
 > type checks once, after its last edit, before `ignite land`: `ignite test`
@@ -416,7 +419,7 @@ wreck the game, such as paying life to death.
 > 4. *Then build.* Run `just set check --fast` until each card compiles, renders and
 >    plays, then the tests of what you changed, then `just set check --mark`. Fix
 >    everything one run reports before the next run. Run `just count-gate` once, at
->    the end.
+>    the end, only if the section `common` says this ticket runs it.
 > 5. *Land this ticket alone, at once.* Never hold it to land with another ticket's
 >    clauses, and never add clauses to it that its body does not name. A clause that
 >    still fails after two rounds of repair gets a ticket of its own with its cards,

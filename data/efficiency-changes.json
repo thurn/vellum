@@ -4315,5 +4315,10 @@
     "label": "A build tree keeps the programs of its last two inputs, so a landing that builds its base to compare a failed check, and then checks its unchanged change again, no longer compiles the change's programs twice. On December 26, 2026, repeated `engine-scenario` builds were part of 61 minutes that landings spent building that product in two hours.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A `tier:light` or `tier:sonnet` ticket that leaves the kernel alone no longer runs `just count-gate`, and `set-epic` no longer asks it to. Those tickets ran it more than other tickets did (2.1 agent-hours in the week to December 26, 2026), and no change of theirs that reported a count broke the 1% limit by itself. The daily `counts` run judges what has landed.",
+    "metric": "repeated-command agent-hours a week for run just count-gate in tier:sonnet",
+    "expect": "down"
   }
 ]
