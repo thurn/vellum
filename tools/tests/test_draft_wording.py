@@ -123,3 +123,27 @@ def test_a_granted_ability_that_names_you_is_worded() -> None:
     )
     assert wordings([], 1, dagger) == ".wordings(&[Wording::of_grant(0).says_you()])"
     assert wordings([], 2, dagger) == ""
+
+
+def test_a_subject_said_by_name_is_still_an_instruction() -> None:
+    line = (
+        "Whenever a creature dealt damage by Axelrod Gunnarson this turn dies, you gain "
+        "1 life and Axelrod Gunnarson deals 1 damage to target player or planeswalker."
+    )
+    context = render_diff.context_of(
+        "Axelrod Gunnarson", ["Axelrod Gunnarson"], legendary=True
+    )
+    assert join_marks([line], context) == joins("And")
+    pronoun = (
+        "Whenever you cast a noncreature spell, put a +1/+1 counter on Machine Man and "
+        "he gains flying until end of turn."
+    )
+    assert join_marks([pronoun]) == joins("And")
+
+
+def test_putting_back_what_was_looked_at_is_no_join_of_its_own() -> None:
+    line = (
+        "Look at the top three cards of your library, then put them back in any order. "
+        "You may shuffle."
+    )
+    assert join_marks([line]) == joins("Stop")

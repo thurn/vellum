@@ -82,6 +82,9 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        if let Some(clause) = self.damage_to_target_player_first(to, amount) {
+            return vec![clause];
+        }
         let damage = if let Amount::Count(objects) = amount
             && !self.where_x
         {
@@ -146,6 +149,23 @@ impl Ctx {
             )];
         }
         vec![format!("{} deals {damage} to {to}", self.this_word())]
+    }
+
+    /// "Deals damage to target player equal to the number of cards in that player's hand":
+    /// the player is named where it is dealt the damage, before the count reads it.
+    fn damage_to_target_player_first(&mut self, to: Recipients, amount: Amount) -> Option<String> {
+        let (Amount::Count(objects), Recipients::Players(Players::Target(_))) = (amount, to) else {
+            return None;
+        };
+        if !self.recipient_first || self.where_x {
+            return None;
+        }
+        let to = self.recipients(to);
+        Some(format!(
+            "{} deals damage to {to} equal to the number of {}",
+            self.this_word(),
+            self.tallied(*objects)
+        ))
     }
 
     /// The clause of an [`crate::Effect::DealDamageSplit`]: "This deals 5 damage to target

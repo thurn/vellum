@@ -121,8 +121,16 @@ impl Ctx {
             Objects::Pair => "each of those creatures".to_owned(),
             Objects::ChosenPermanent => self.chosen_permanent(),
             // "This card and target land card".
+            // Three or more make a list: "target artifact, target creature, and target land".
             Objects::And(one, other) => {
-                format!("{} and {}", self.objects(*one), self.objects(*other))
+                let mut parts = vec![self.objects(*one)];
+                let mut rest = *other;
+                while let Objects::And(next, after) = rest {
+                    parts.push(self.objects(*next));
+                    rest = *after;
+                }
+                parts.push(self.objects(rest));
+                list(&parts, "and")
             }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
             Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),

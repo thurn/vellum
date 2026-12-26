@@ -76,7 +76,7 @@ impl Ctx {
             text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
-        let text = self.reworded(text);
+        let text = self.as_the_sentence_names(self.reworded(text));
         self.named_objects.replace(named);
         (self.wording, self.joins_written) = (wording, written);
         if let Some(this) = this {

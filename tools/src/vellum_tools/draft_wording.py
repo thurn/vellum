@@ -29,7 +29,7 @@ RECIPIENT_FIRST: re.Pattern[str] = re.compile(r"damage to .+ equal to ", re.IGNO
 
 # What starts an instruction: a verb, after its subject if the text names one.
 SUBJECT = (
-    r"(?:(?:you|that player|they|it|its controller|~|that creature|defending player|"
+    r"(?:(?:you|that player|they|it|he|she|its controller|that creature's controller|~|that creature|defending player|"
     r"target (?:player|opponent)|each (?:opponent|player|other player)|"
     r"creatures you control) )?(?:may )?"
 )
@@ -37,7 +37,7 @@ VERB = (
     r"(?:draws?|discards?|loses?|gains? (?=[^.]{0,40}?life\b)|gain control|puts?|creates?|scry|surveil|mills?|returns?|exiles?|"
     r"destroys?|sacrifices?|untaps?|taps?|shuffles?|attach|deals?|investigate|proliferate|"
     r"amass|venture|adds?|search|reveals?|chooses?|activate|transform|counters?|removes?|"
-    r"populate|incubate|manifest|blights?|takes? an extra|flips? a coin|gets?(?= (?:\{E|[+-]))|"
+    r"double|assigns?|return|populate|incubate|manifest|blights?|takes? an extra|flips? a coin|gets?(?= (?:\{E|[+-]))|"
     r"(?:\d+|X) damage)\b"
 )
 # The first words of a sentence that carries out a further instruction.
@@ -55,7 +55,7 @@ JOIN: re.Pattern[str] = re.compile(
     r"|(?P<shared> and (?=(?:a|an|one|two|three) (?:[+-]\d/[+-]\d|[a-z]+) counters? on\b))"
     # What a creature that the first instruction changed can or does next.
     r"|(?P<bare>(?<=until end of turn) and (?=(?:can't|must|can)\b))"
-    r"|(?P<also>,? and (?=(?:it|that creature) (?:gains|loses|can't)\b|it must\b|"
+    r"|(?P<also>,? and (?=(?:it|he|she|~|that creature) (?:gains|loses|can't)\b|it must\b|"
     r"you may choose new targets\b))",
     re.IGNORECASE,
 )
@@ -146,17 +146,23 @@ def body(line: str) -> str:
     return line[colon + 2 :]
 
 
-def join_marks(lines: Sequence[str]) -> str:
+def join_marks(lines: Sequence[str], context: render_diff.Context | None = None) -> str:
     """The `Wording::says_you` and `Wording::joined` marks that join and address the
     instructions of `lines` as they are written. A sentence break alone is recorded only
     before words that the renderer could otherwise run on."""
     text = "\n".join(body(line) for line in lines)
+    # "... and Axelrod Gunnarson deals 1 damage" says its subject by name.
+    if context:
+        text = render_diff.unify_self_reference(text, context)
     joins: list[str] = []
     bounds: list[tuple[int, int]] = []
     for found in JOIN.finditer(text):
         # "Search your library for a card, then shuffle" is one instruction.
         then_shuffles = text[found.end() :].lower().startswith("shuffle")
         if then_shuffles and "search" in text[: found.start()].lower():
+            continue
+        # "Look at the top three cards, then put them back in any order" is one too.
+        if re.match(r"put (?:it|them) back\b", text[found.end() :], re.IGNORECASE):
             continue
         kind = found.lastgroup or "stop"
         if kind == "shared":
@@ -274,7 +280,7 @@ def worded(
         marks += ".where_x()"
     if any(RECIPIENT_FIRST.search(line) for line in lines):
         marks += ".recipient_first()"
-    wording = join_marks(lines) + reference_marks(lines, context)
+    wording = join_marks(lines, context) + reference_marks(lines, context)
     return replace(ability, builder=ability.builder + marks, wording=wording)
 
 
@@ -293,7 +299,7 @@ def worded_apart(
         (
             ability
             if n == 0 or ability.builder == SPELL
-            else replace(ability, wording=join_marks(lines))
+            else replace(ability, wording=join_marks(lines, context))
         )
         for n, ability in enumerate(marked)
     ]

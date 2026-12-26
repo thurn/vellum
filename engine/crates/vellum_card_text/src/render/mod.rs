@@ -243,7 +243,7 @@ struct Ctx {
     by_kind: bool,
     /// Whether that instruction is damage.
     dealing: bool,
-    /// Whether this instant or sorcery has just had a type chosen, which it calls "that
+    /// Whether this instant, sorcery or triggered ability has just had a type chosen, which it calls "that
     /// type".
     chose_type: bool,
     /// The kind of value this ability's text last had a player choose, which a later sentence

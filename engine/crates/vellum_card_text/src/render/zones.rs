@@ -442,6 +442,8 @@ impl Ctx {
             || each_yours
         {
             "your library".to_owned()
+        } else if self.opponents_graveyard_target(objects) {
+            "their library".to_owned()
         } else {
             owners(plural, "library")
         };
@@ -615,6 +617,28 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
 }
 
 impl Ctx {
+    /// Whether `objects` is one target that must be a card in an opponent's graveyard.
+    pub(super) fn opponents_graveyard_target(&self, objects: Objects) -> bool {
+        let Objects::Target(n) = objects else {
+            return false;
+        };
+        let opponents = |filter: &crate::Filter| {
+            matches!(
+                *filter,
+                crate::Filter::Whose(&Players::EachOpponent)
+                    | crate::Filter::Owned(&Players::EachOpponent)
+            )
+        };
+        self.targets.get(n.index()).is_some_and(|spec| {
+            spec.kind == crate::TargetKind::GraveyardCard
+                && !spec.several()
+                && match spec.filter {
+                    crate::Filter::All(filters) => filters.iter().any(opponents),
+                    filter => opponents(&filter),
+                }
+        })
+    }
+
     /// Whether `objects` is a target that must be a card in its chooser's own graveyard.
     pub(super) fn own_graveyard_target(&self, objects: Objects) -> bool {
         if let Objects::And(first, then) = objects {
