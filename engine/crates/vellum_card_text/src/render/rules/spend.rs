@@ -3,10 +3,12 @@
 use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
+use super::super::replacements::additional;
 use super::super::words::duration_suffix;
 use crate::Types;
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::{Effect, Objects};
+use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
 use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
@@ -37,6 +39,11 @@ impl Ctx {
             Some(Rider::Triggers { ability, .. }) => Some(self.triggered_as_spent(ability)),
             // A paragraph of its own says what triggers ([`Ctx::whenever_cast_with_its_mana`]).
             Some(Rider::WheneverCast { .. }) => Some(String::new()),
+            Some(Rider::EntersWithCounters {
+                spells,
+                counter,
+                amount,
+            }) => Some(self.entering_as_spent(spells, counter, amount, made)),
             Some(Rider::Rule(_)) | None => None,
         };
         // Mana that pays for anything says only what it does to the spells its rider names.
@@ -79,6 +86,31 @@ impl Ctx {
             "that mana"
         };
         format!("If {mana} is spent on {spell}, {change}{lasts}.")
+    }
+
+    /// "If that mana is spent on a multicolored creature spell, that creature enters with an
+    /// additional +1/+1 counter on it."
+    fn entering_as_spent(
+        &mut self,
+        spells: Filter,
+        counter: CounterKind,
+        amount: u8,
+        made: &str,
+    ) -> String {
+        let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        // The permanent is named by what the spell is: "that creature".
+        let permanent = if spell.contains("creature") {
+            "that creature"
+        } else {
+            "that permanent"
+        };
+        let counters = additional(amount, counter);
+        let mana = if adds_several(made) {
+            "any of that mana"
+        } else {
+            "that mana"
+        };
+        format!("If {mana} is spent on {spell}, {permanent} enters with {counters} on it.")
     }
 
     /// "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you
@@ -165,7 +197,12 @@ impl Ctx {
                 ..
             })) => ", and that spell can't be countered",
             Some(Rider::Rule(_)) => ", and that spell is changed",
-            Some(Rider::Gains { .. } | Rider::Triggers { .. } | Rider::WheneverCast { .. })
+            Some(
+                Rider::Gains { .. }
+                | Rider::Triggers { .. }
+                | Rider::WheneverCast { .. }
+                | Rider::EntersWithCounters { .. },
+            )
             | None => "",
         };
         if let AlsoPays::AbilitiesOf(&abilities) = restriction.also

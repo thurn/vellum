@@ -438,6 +438,8 @@ vellum_card::bit_kinds! {
         DamageLifeFloor,
         /// A player searching a library (`vellum_card`'s `Replaced::SearchLibrary`).
         SearchLibrary,
+        /// A player surveiling (`vellum_card`'s `Replaced::Surveil`).
+        Surveil,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

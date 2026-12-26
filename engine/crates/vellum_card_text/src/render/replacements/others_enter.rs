@@ -214,7 +214,7 @@ impl Ctx {
 }
 
 /// "An additional +1/+1 counter", "two additional +1/+1 counters".
-fn additional(n: u8, kind: CounterKind) -> String {
+pub(in crate::render) fn additional(n: u8, kind: CounterKind) -> String {
     let name = kind.name();
     if n == 1 {
         format!("an additional {name} counter")

@@ -646,6 +646,22 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
+            // "Are created instead": which tokens have one of the types is asked of each.
+            (
+                Replaced::Tokens {
+                    players,
+                    of: Some(types),
+                    first_each_turn: false,
+                },
+                Rewrite::CreateInstead(_),
+            ) if !types.is_empty() => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Tokens;
+            }
+            (Replaced::Surveil(players), Rewrite::Plus(n)) if n > 0 => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Surveil;
+            }
             (Replaced::ModularCounters(_), Rewrite::Plus(n)) if n > 0 => {
                 mask = mask | ReplacementKind::Counters;
             }
@@ -732,6 +748,7 @@ fn kinds(
                 | Replaced::RollDie(_)
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
+                | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -792,6 +809,7 @@ fn kinds(
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty

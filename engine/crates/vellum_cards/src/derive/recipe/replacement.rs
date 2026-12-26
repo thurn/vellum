@@ -117,6 +117,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .iter()
             .map(|&player| Recipe::Act(player, Act::Proliferates))
             .collect(),
+        Replaced::Surveil(whose) => players(whose)
+            .iter()
+            .map(|&player| Recipe::Act(player, Act::Surveil))
+            .collect(),
         Replaced::SearchLibrary(whose) => players(whose)
             .iter()
             .map(|&player| Recipe::Act(player, Act::SearchOwnLibrary))

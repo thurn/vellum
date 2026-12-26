@@ -8095,5 +8095,17 @@
     "scenario": "Bolas exiles the first opponent's card and the second opponent's permanent together",
     "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
     "failure": "(Exile PlayerC) Card counts are not equal (Forest). expected:<1> but was:<0>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divine Visitation",
+    "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
+    "gap": "XMage asks two yes or no questions for Jinnie Fay, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Divine Visitation",
+    "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
+    "gap": "The script answers which replacement effect applies first, and Forge never asks that question, so its game ends before the answer is used."
   }
 ]

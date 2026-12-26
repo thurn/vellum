@@ -3,6 +3,7 @@
 
 mod as_enters;
 mod others_enter;
+pub(in crate::render) use others_enter::additional;
 mod put_into;
 mod turned_up;
 
@@ -101,8 +102,12 @@ impl Ctx {
             )
             | (
                 Replaced::Tokens { .. },
-                Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..) | Rewrite::MayCreateInstead(_),
+                Rewrite::PlusToken(_)
+                | Rewrite::PlusTokenTo(..)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::CreateInstead(_),
             )
+            | (Replaced::Surveil(_), Rewrite::Plus(_))
             | (Replaced::TokensOfSubtype { .. }, Rewrite::PlusToken(_))
             | (Replaced::Tokens { .. }, Rewrite::PlusTokenEach(_))
             | (Replaced::TokensOfSubtypes(_), Rewrite::ReplaceWithTokens(_))
@@ -544,6 +549,7 @@ impl Ctx {
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
+                | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
                 | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
@@ -582,6 +588,7 @@ impl Ctx {
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
@@ -763,6 +770,7 @@ impl Ctx {
             | Replaced::Explore(_)
             | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::Proliferate(_)
+            | Replaced::Surveil(_)
             | Replaced::SearchLibrary(_)
             | Replaced::RollDie(_)
             | Replaced::DamageToThis

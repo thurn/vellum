@@ -58,7 +58,10 @@ impl<L: Layout> Paying<L> {
     #[inline(never)]
     pub(in crate::mana) fn counts_riders(&self, s: &State<L>, t: &GameTable) -> bool {
         t.restrictions().iter().any(|&restriction| {
-            matches!(restriction.rider, Some(Rider::Triggers { .. }))
+            matches!(
+                restriction.rider,
+                Some(Rider::Triggers { .. } | Rider::EntersWithCounters { .. })
+            )
                 && (t.restriction_id(restriction)).is_some_and(|id| self.rides(s, t, id))
         })
     }
@@ -105,6 +108,14 @@ pub(super) fn ride<L: Layout>(
         // Of the permanent and not of the mana, so any mana it made has it trigger
         // ([`whenever_cast`]).
         Rider::WheneverCast { .. } => {}
+        // On the spell, which gives its permanent the counters as it enters. Each mana spent
+        // starts an effect of its own.
+        Rider::EntersWithCounters {
+            counter, amount, ..
+        } => {
+            let effect = Continuous::EntersWith(spell, counter, amount.into());
+            s.start_effect(source, effect, Duration::Indefinite)?;
+        }
     }
     Ok(())
 }
@@ -244,7 +255,10 @@ pub(super) fn asks_about(
     let (_, face) = def.face_ixs().zip(def.faces).find(|&(ix, _)| ix == face)?;
     face.abilities.iter().find_map(|a| match a.spend()?.rider? {
         Rider::WheneverCast { spells, ability } => Some((spells, ability)),
-        Rider::Rule(_) | Rider::Gains { .. } | Rider::Triggers { .. } => None,
+        Rider::Rule(_)
+        | Rider::Gains { .. }
+        | Rider::Triggers { .. }
+        | Rider::EntersWithCounters { .. } => None,
     })
 }
 

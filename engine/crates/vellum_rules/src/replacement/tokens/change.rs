@@ -1,0 +1,152 @@
+//! What a replacement effect of a number (tokens created, counters put) does to it.
+//!
+//! Implements: none. The module above applies them.
+
+use vellum_card::{AddedToken, Subtype, Types};
+use vellum_kernel::UnsignedNumber;
+
+use crate::card::Rewrite;
+use crate::fixed::Full;
+
+/// What a replacement effect of a number (tokens created, counters put) does to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(in crate::replacement) enum Change {
+    /// Multiplies the count by N.
+    Multiply(u8),
+    /// Transform the source and set its controller's life total. Which source matters
+    /// even if two replacements give the same number.
+    TransformAndSetLife(u8),
+    /// Multiplies by N the counts of the tokens with one of these types
+    /// ([`vellum_card::Replacement::multiplies_tokens_of`]).
+    MultiplyOf(u8, Types),
+    /// Adds N to the count.
+    Plus(u8),
+    /// Takes N from the count, which stops at zero ([`Rewrite::Minus`]), as compleated does from
+    /// loyalty counters ([`Rewrite::Compleated`]).
+    Minus(u8),
+    /// Halves the count, rounded down ([`Rewrite::HalveRoundedDown`]).
+    Halve,
+    /// Makes the count one ([`Rewrite::OneThenChangeRule`]).
+    One,
+    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
+    /// [`Rewrite::PlusTokenTo`]).
+    PlusToken(AddedToken),
+    /// Adds that many of a token of another kind beside every token counted
+    /// ([`Rewrite::PlusTokenEach`]).
+    PlusEach(AddedToken),
+    /// Makes that many of each of these tokens instead of the tokens with one of these
+    /// subtypes ([`Rewrite::ReplaceWithTokens`]).
+    Replace(&'static [Subtype], &'static [AddedToken]),
+    /// Offers that many of one of these tokens instead of all of them
+    /// ([`Rewrite::MayCreateInstead`]).
+    Instead(&'static [AddedToken]),
+    /// Makes that many of this token instead of the tokens with one of these types
+    /// ([`Rewrite::CreateInstead`]).
+    CreateInstead(AddedToken, Types),
+}
+
+impl Change {
+    /// `n` rewritten, or [`Full`] when the result does not fit in the layout.
+    pub(in crate::replacement) fn apply<N: UnsignedNumber>(self, n: N) -> Result<N, Full> {
+        match self {
+            Change::Multiply(m) | Change::MultiplyOf(m, _) => {
+                n.checked_mul(m.into()).ok_or(Full::here())
+            }
+            Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
+            Change::Minus(m) => Ok(n.saturating_sub(m.into())),
+            Change::Halve => N::try_from_u64(n.to_u64() / 2).ok_or(Full::here()),
+            Change::One => Ok(N::ONE),
+            Change::TransformAndSetLife(_)
+            | Change::PlusToken(_)
+            | Change::PlusEach(_)
+            | Change::Replace(..)
+            | Change::Instead(_)
+            | Change::CreateInstead(..) => Ok(n),
+        }
+    }
+
+    /// The change a rewrite of a number makes, if it is one.
+    pub(in crate::replacement) fn of(rewrite: Rewrite) -> Option<Change> {
+        match rewrite {
+            Rewrite::Multiply(n) => Some(Change::Multiply(n)),
+            Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::HalveRoundedDown => Some(Change::Halve),
+            Rewrite::Minus(n) => Some(Change::Minus(n)),
+            Rewrite::OneThenChangeRule => Some(Change::One),
+            Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
+                Some(Change::PlusToken(token))
+            }
+            Rewrite::MayCreateInstead(tokens) => Some(Change::Instead(tokens)),
+            Rewrite::PlusTokenEach(token) => Some(Change::PlusEach(token)),
+            Rewrite::PlusAmount(_)
+            | Rewrite::AtLeast(_)
+            | Rewrite::None
+            | Rewrite::ToZone(_)
+            | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
+            | Rewrite::EntersTapped
+            | Rewrite::EntersUntapped
+            | Rewrite::WinFlips
+            | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
+            // Read with the subtypes or types it replaces ([`super::counted`]).
+            | Rewrite::CreateInstead(_)
+            | Rewrite::ReplaceWithTokens(_)
+            | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithCounterChoice { .. }
+            | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::EntersPrepared
+            | Rewrite::BecomesDay
+            | Rewrite::Sunburst
+            | Rewrite::Compleated
+            | Rewrite::ForEach { .. }
+            | Rewrite::Tribute(_)
+            | Rewrite::EntersUnderChosenOpponent
+            | Rewrite::ChoosePermanent { .. }
+            | Rewrite::PutCounterOnControlled { .. }
+            | Rewrite::LookAtHand(_)
+            | Rewrite::MayAddCounter { .. }
+            | Rewrite::EntersTappedUnlessFewLands(_)
+            | Rewrite::EntersTappedUnlessYouControl(..)
+            | Rewrite::RevealOrControlCounter { .. }
+            | Rewrite::EntersTappedUnlessRevealOrControl(_)
+            | Rewrite::EntersTappedUnlessReveal(_)
+            | Rewrite::ReturnToBattlefield
+            | Rewrite::EntersTappedUnlessPayLife(_)
+            | Rewrite::EntersWithCounters(..)
+            | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
+            | Rewrite::Instead
+            | Rewrite::Also
+            | Rewrite::Dredge(_)
+            | Rewrite::Choose(..)
+            | Rewrite::ChooseRandomNumber { .. }
+            | Rewrite::Madness
+            | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::DealtTo(_)
+            | Rewrite::PreventAll
+            | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndPutCounter(_)
+            | Rewrite::PreventAndRemoveOneCounter(_)
+            | Rewrite::PreventAndRemoveCounters(..)
+            | Rewrite::PreventAndTrigger(_)
+            | Rewrite::PreventAndMill(_)
+            | Rewrite::PreventAndMillTimes { .. }
+            | Rewrite::PreventAndBothDrawHalf
+            | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::EnterAsCopyOf(_)
+            | Rewrite::DamageLifeFloor(_)
+            | Rewrite::AsCounters(_)
+            | Rewrite::SearchTop(_)
+            | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsForm(_)
+            | Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::MayCreateCopiesOf(_) => None,
+        }
+    }
+}

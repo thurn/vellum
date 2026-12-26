@@ -275,13 +275,17 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Distinct(..)
                 | Amount::Count(
                     Objects::All {
-                        zone: vellum_card::Zone::Battlefield,
+                        zone: vellum_card::Zone::Battlefield | vellum_card::Zone::Graveyard,
                         ..
                     }
                     | Objects::Other(Objects::All {
                         zone: vellum_card::Zone::Battlefield,
                         ..
-                    }),
+                    })
+                    | Objects::InZoneOf {
+                        zone: vellum_card::Zone::Graveyard,
+                        ..
+                    },
                 )),
             ) => {
                 let chosen =
@@ -393,6 +397,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)
+            | Rewrite::CreateInstead(_)
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty

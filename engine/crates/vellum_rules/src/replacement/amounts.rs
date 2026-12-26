@@ -1,6 +1,6 @@
 //! Replacement effects of how many cards a player mills, how much life a player gains or loses,
-//! how a player's coins come up, how many times a player proliferates and who scries before a
-//! permanent explores.
+//! how a player's coins come up, how many times a player proliferates, how many cards a player
+//! surveils and who scries before a permanent explores.
 //!
 //! Implements: none. Applies replacement effects to milling, life totals, coins, proliferating and exploring.
 
@@ -115,6 +115,7 @@ fn gained<L: Layout>(
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::CreateInstead(..)
             | Change::TransformAndSetLife(_) => Some(life),
         }
         .ok_or_else(Full::here)?;
@@ -154,6 +155,7 @@ pub(crate) fn life_to_gain<L: Layout>(
             | Change::PlusEach(_)
             | Change::Replace(..)
             | Change::Instead(_)
+            | Change::CreateInstead(..)
             | Change::TransformAndSetLife(_) => {}
         }
     }
@@ -387,6 +389,39 @@ pub(crate) fn times_proliferating<L: Layout>(
         pick,
         L::Count::ONE,
         |n, times| L::Count::try_from_i64(n.to_i64().checked_mul(times.into())?),
+    )
+}
+
+/// How many cards `player` surveils where an instruction has them surveil `n`, which is not zero
+/// ([`Replacement::surveils_more`]). Each effect applies once (see [CR 614.5]): "A replacement
+/// effect doesn’t invoke itself repeatedly; it gets only one opportunity to affect an event or
+/// any modified events that may replace that event." All of them add, so their order changes
+/// nothing. One AND in a game with no such card.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[inline]
+pub(crate) fn surveil_count<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    n: u32,
+) -> Result<u32, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::Surveil) {
+        return Ok(n);
+    }
+    let pick = |r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Surveil(players),
+            rewrite: Rewrite::Plus(more),
+        } => Some((players, more)),
+        _ => None,
+    };
+    changed(
+        game,
+        player,
+        ReplacementKind::Surveil,
+        pick,
+        n,
+        |n, more| n.checked_add(more.into()),
     )
 }
 

@@ -1,5 +1,5 @@
 //! A permanent replacing its own death ([`Replaced::ThisDies`]), or that of others
-//! ([`Replaced::Dies`]).
+//! ([`Replaced::Dies`]), and a card that redirects its own move from anywhere.
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::filter::Filter;
@@ -37,6 +37,34 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Dies(objects),
             rewrite: Rewrite::ToZone(instead),
+        }
+    }
+
+    /// "If [this card] would be put into [zone] from anywhere, reveal [this card] and shuffle
+    /// it into its owner's library instead" ([`Replaced::ThisPutInto`],
+    /// [`Rewrite::RevealAndShuffleIntoLibrary`]), as Darksteel Colossus, Blightsteel
+    /// Colossus, Progenitus, Legacy Weapon and Nexus of Fate say of a graveyard. "From
+    /// anywhere" names every zone ([CR 113.6b]): "An ability that states which zones it
+    /// functions in functions only from those zones." So a card writes
+    /// `Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere()`.
+    /// Nexus of Fate's ruling: it applies "if it would be put into a graveyard in any way,
+    /// including while it's resolving".
+    ///
+    /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+    pub const fn this_shuffled_instead(zone: Zone) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisPutInto(zone),
+            rewrite: Rewrite::RevealAndShuffleIntoLibrary,
+        }
+    }
+
+    /// "If [a permanent the filter accepts] would die, instead exile it and [do something]", with
+    /// what is done the ability's effect: `Ability::replacing(&Replacement::exiles_dying(..))
+    /// .effect(..)` ([`Rewrite::ExileLinked`]).
+    pub const fn exiles_dying(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileLinked,
         }
     }
 }
