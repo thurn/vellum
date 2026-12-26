@@ -13,15 +13,28 @@ import pytest
 from vellum_tools.client import counts, gpu, source
 
 
-def test_sources_lists_the_files_the_builds_read() -> None:
-    files = source.sources()
-    assert "Cargo.toml" in files and "Cargo.lock" in files
-    assert all(
-        f in ("Cargo.toml", "Cargo.lock")
-        or f.split("/")[0] in ("engine", "client", "data", "docs")
-        for f in files
+def test_sources_lists_the_files_the_builds_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tracked = ["Cargo.lock", "Cargo.toml", "engine/card/src/target/scaled.rs"]
+    untracked = ["client/main.rs", "data/settings.json", "docs/sample-decks/deck.txt"]
+    excluded = ["client/.DS_Store", "docs/notes.txt", "engine/target/output"]
+    for name in tracked + untracked + excluded:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    (tmp_path / ".gitignore").write_text("/engine/target/\n.DS_Store\n")
+
+    subprocess.run(["git", "init", "-q", "--template="], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "config", "core.excludesFile", str(tmp_path / "global-ignore")],
+        cwd=tmp_path,
+        check=True,
     )
-    assert not any("/target/" in f or f.endswith(".DS_Store") for f in files)
+    subprocess.run(["git", "add", "--", *tracked], cwd=tmp_path, check=True)
+    monkeypatch.setattr(source.repo_paths, "REPO", tmp_path)
+
+    assert set(source.sources()) == set(tracked + untracked)
 
 
 def test_both_gates_build_from_the_machines_copy_of_the_sources() -> None:
