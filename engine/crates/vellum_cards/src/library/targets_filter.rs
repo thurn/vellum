@@ -11,7 +11,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_scenario_types::{Action, Assertion, ME, Resolve, THEM, stack};
 
 use crate::{names, props};
 
@@ -238,9 +238,14 @@ pub const ACTIVATED: &[Scenario] = &[
         ]),
 ];
 
+/// "Spells your opponents cast that target this creature cost {2} more to cast."
+const BOREAL: &str = names::BOREAL_ELEMENTAL;
+const TRINISPHERE: &str = names::TRINISPHERE;
+
 /// Out of Air's "This spell costs {2} less to cast if it targets a creature spell." A spell
 /// is a creature spell on the stack, not a creature on the battlefield, and only a player who can
-/// pay for the targets chosen may choose them ([CR 601.2f]).
+/// pay for the targets chosen may choose them ([CR 601.2f]). The same rule puts what the
+/// targets change before a minimum such as Trinisphere's.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
@@ -283,6 +288,39 @@ pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
             Resolve,
             ME.life(17),
             ME.has(Zone::Hand, names::OUT_OF_AIR, 1),
+        ]),
+    // The reduction comes before Trinisphere's minimum, so the reduced cost is {1}{U}{U} and
+    // two Islands can't pay it.
+    Scenario::new("Out of Air can't be cast with two Islands under Trinisphere")
+        .interaction(&[TRINISPHERE])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::OUT_OF_AIR])
+        .battlefield(P1, &[TRINISPHERE, names::FOREST, names::FOREST])
+        .hand(P1, &[names::GRIZZLY_BEARS])
+        .actions(&[
+            THEM.casts(names::GRIZZLY_BEARS),
+            Action::Assert {
+                assertion: Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: names::OUT_OF_AIR,
+                    available: false,
+                },
+            },
+        ]),
+    // The increase comes before the minimum too: Lightning Bolt aimed at the Elemental costs
+    // {2}{R}, not the minimum's three mana and two more.
+    Scenario::new("Lightning Bolt pays three mana to target Boreal Elemental under Trinisphere")
+        .interaction(&[BOREAL, TRINISPHERE])
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .battlefield(P1, &[BOREAL, TRINISPHERE])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets(BOREAL),
+            Resolve,
+            ME.tapped(names::MOUNTAIN, 3),
         ]),
 ];
 
