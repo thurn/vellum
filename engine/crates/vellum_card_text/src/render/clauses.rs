@@ -234,6 +234,7 @@ impl Ctx {
         if let Some(clauses) = self
             .whole_shape(effects)
             .or_else(|| self.whole_passage(effects))
+            .or_else(|| self.return_after_last_counter(effects))
             .or_else(|| self.optional_cost(effects))
             .or_else(|| self.exile_from_hand_or_battlefield(effects))
             .or_else(|| Self::choose_exiled_to_play(effects))
@@ -245,6 +246,7 @@ impl Ctx {
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.bury_then_damage(effects))
             .or_else(|| self.draw_and_reveal(effects))
+            .or_else(|| super::revealed::chosen_to_hand(effects))
             .or_else(|| self.revealed_by_each(effects))
             .or_else(|| self.revealed_to_hand(effects))
             .or_else(|| self.revealed_and_sorted(effects))

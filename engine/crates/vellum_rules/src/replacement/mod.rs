@@ -29,7 +29,6 @@ use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::OneAtATime;
-use vellum_kernel::Number as _;
 use vellum_kernel::listener::replaces_own_damage;
 use vellum_kernel::reference::Spell;
 
@@ -191,14 +190,14 @@ enum Source<S> {
     Lasting,
 }
 
-/// The new destination, the counter the move itself puts on the object, whether it goes to the
+/// The new destination, the counters the move itself puts on the object, whether it goes to the
 /// bottom of a library rather than to its top, whether the object is revealed and its new zone, its owner's library, shuffled
 /// ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
 /// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Destination<S> {
     zone: Zone,
-    counter: Option<CounterKind>,
+    counter: Option<(CounterKind, u8)>,
     shuffle: bool,
     bottom: bool,
     then: Option<(S, ObjectAbility)>,
@@ -379,7 +378,7 @@ fn moving_with_replacements<L: Layout>(
             }
         }
         proposal.to = instead.zone;
-        proposal.entry.counters = instead.counter.map(|kind| (kind, L::Count::ONE));
+        proposal.entry.counters = instead.counter.map(|(kind, n)| (kind, n.into()));
         proposal.shuffle = instead.shuffle;
         proposal.bottom = instead.bottom;
         if let Some((permanent, ability)) = instead.then {

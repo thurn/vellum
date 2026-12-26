@@ -27,6 +27,7 @@ impl Count {
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped

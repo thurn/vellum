@@ -305,6 +305,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ToZoneWithCounters(..)
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)

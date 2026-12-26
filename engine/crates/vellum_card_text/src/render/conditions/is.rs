@@ -288,6 +288,14 @@ impl Ctx {
             let it = self.naming(objects, "it".to_owned());
             return format!("{it} was {}", crate::render::words::a_types(set));
         }
+        if let (
+            Objects::This,
+            Filter::All([Filter::InZone(Zone::Exile), Filter::WithCounter(Some(kind))]),
+        ) = (objects, filter)
+        {
+            let counter = super::super::arrival::render_counters(*kind, 1);
+            return format!("{} is exiled with {counter} on it", self.objects(objects));
+        }
         if let Filter::WithCounter(kind) = filter
             && let Some(said) = self.has_counter(objects, kind)
         {

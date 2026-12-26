@@ -57,7 +57,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Dies(filter) if filter.reads_damaged_by() => {
             vec![Recipe::Attack(P0), Recipe::Attack(P1)]
         }
-        Replaced::Dies(_) | Replaced::ThisDies | Replaced::Destroyed(_) => {
+        Replaced::Dies(_) | Replaced::Destroyed(_) => {
             vec![Recipe::Destroy(P0), Recipe::Destroy(P1)]
         }
         // The source itself put into a graveyard: removed from the battlefield, or discarded.
@@ -66,7 +66,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Recipe::Destroy(P0),
             Recipe::Discard(P0, Filter::Any),
         ],
-        Replaced::ThisPutInto(_) => vec![Recipe::RemoveSource],
+        Replaced::ThisDies | Replaced::ThisPutInto(_) => vec![Recipe::RemoveSource],
         Replaced::Enters { not_cast: true, .. } => vec![Recipe::ReturnCreature],
         Replaced::Enters {
             objects,

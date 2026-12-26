@@ -27,7 +27,7 @@ impl Ctx {
         objects: Filter,
         zone: Zone,
         instead: Zone,
-        counter: Option<CounterKind>,
+        counter: Option<(CounterKind, u8)>,
     ) -> String {
         // A card (not a token) owned by an opponent is put into "an opponent's graveyard", as the Leylines say.
         let opponents_graveyard = zone == Zone::Graveyard
@@ -126,8 +126,8 @@ impl Ctx {
             | Zone::Command) => with_article(zone_name(zone)),
         };
         let instead = match (instead, counter) {
-            (Zone::Exile, Some(kind)) => {
-                let counter = with_article(&format!("{} counter", kind.name()));
+            (Zone::Exile, Some((kind, count))) => {
+                let counter = super::super::arrival::render_counters(kind, count);
                 format!("instead exile it with {counter} on it")
             }
             (zone, _) => replacement_destination(zone),

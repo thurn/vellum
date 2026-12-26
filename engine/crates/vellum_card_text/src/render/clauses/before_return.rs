@@ -32,3 +32,43 @@ impl Ctx {
         Some(clauses)
     }
 }
+
+impl Ctx {
+    /// The counter is removed before the test. A return from exile puts the card under
+    /// its owner's control, which the text leaves implicit.
+    pub(super) fn return_after_last_counter(&self, effects: &[Effect]) -> Option<Vec<String>> {
+        use crate::{Amount, Comparison, ZoneSet};
+        let [
+            Effect::RemoveCounters {
+                objects: Objects::This,
+                kind: Some(kind),
+                count: Amount::Fixed(n),
+                up_to: false,
+            },
+            Effect::If {
+                condition:
+                    Condition::Compare(
+                        Amount::Counters(Objects::This, tested),
+                        Comparison::Equal,
+                        Amount::Fixed(0),
+                    ),
+                then: Effect::ReturnToBattlefield(Objects::This),
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if kind != tested || self.ability?.zones() != ZoneSet::EXILE {
+            return None;
+        }
+        let counters = super::super::arrival::render_counters(*kind, *n);
+        Some(vec![
+            format!("remove {counters} from it"),
+            format!(
+                "then if this card has no {} counters on it, return it to the battlefield",
+                kind.name()
+            ),
+        ])
+    }
+}

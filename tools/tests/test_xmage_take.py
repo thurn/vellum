@@ -78,3 +78,25 @@ def test_a_look_with_no_card_to_take_is_still_declined(
     spell: Any = SimpleNamespace(stack=[{"name": "Look", "controller": 0}])
     xmage_take.skip_absent_pick(exporter, spell)
     assert queue == lines
+
+
+def test_an_opponent_picks_from_the_library_and_the_controller_from_exile(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reveal: Json = {
+        "kind": "Choose",
+        "player": "EachOpponent",
+        "objects": "RevealedBy",
+    }
+    exile: Json = {"kind": "Choose", "player": "You", "exile_counter": "Silver"}
+    abilities = [{"instructions": [pick]} for pick in (reveal, exile)]
+    cards = Cards({"Source": {"faces": [{"name": "Source", "abilities": abilities}]}})
+    monkeypatch.setattr(
+        xmage_take.xmage_classes,
+        "uses",
+        lambda card, text: text == "opponent.chooseTarget(",
+    )
+    exporter: Any = SimpleNamespace(cards=cards)
+    p: Any = SimpleNamespace(purpose="choose", stack=[{"controller": 0}])
+    assert xmage_take.zone_pick(exporter, "Source", p, 2) == "addTarget"
+    assert xmage_take.zone_pick(exporter, "Source", p, 0) == "setChoice"

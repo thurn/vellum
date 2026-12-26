@@ -24,57 +24,69 @@ pub(super) fn static_destinations<'a, L: Layout>(
     from: Zone,
     to: Zone,
 ) -> impl Iterator<Item = (L::Slot, ObjectAbility, Destination<L::Slot>)> + 'a {
-    let put_into = move |p, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZone(instead),
-        } if a.kind() == AbilityKind::Replacement && zone == to => Some((objects, instead.into())),
-        Replacement {
-            replaces: Replaced::PutIntoNotCycled(objects, zone),
-            rewrite: Rewrite::ToZone(instead),
-        } if a.kind() == AbilityKind::Replacement
-            && zone == to
-            && !crate::casting::is_being_cycled(s, t, slot) =>
+    let put_into = move |p, a: &Ability, r: &Replacement| match (
+        r.replaces,
+        r.rewrite.explicit_counter_count(),
+    ) {
+        (Replaced::PutInto(objects, zone), Rewrite::ToZone(instead))
+            if a.kind() == AbilityKind::Replacement && zone == to =>
         {
             Some((objects, instead.into()))
         }
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZoneWithCounter(instead, counter),
-        } if a.kind() == AbilityKind::Replacement && zone == to => Some((
-            objects,
-            Destination {
-                zone: instead,
-                counter: Some(counter),
-                shuffle: false,
-                bottom: false,
-                then: None,
-            },
-        )),
-        Replacement {
-            replaces: Replaced::Dies(objects),
-            rewrite: Rewrite::ExileLinked,
-        } if from == Zone::Battlefield && to == Zone::Graveyard => {
+        (Replaced::PutIntoNotCycled(objects, zone), Rewrite::ToZone(instead))
+            if a.kind() == AbilityKind::Replacement
+                && zone == to
+                && !crate::casting::is_being_cycled(s, t, slot) =>
+        {
+            Some((objects, instead.into()))
+        }
+        // See CR 614.6: "A modified event occurs instead". The counters belong
+        // to the new object in exile (see CR 400.7), not to the dying permanent.
+        (replaces, Rewrite::ToZoneWithCounters(zone, kind, count))
+            if a.kind() == AbilityKind::Replacement =>
+        {
+            let objects = if let Replaced::PutInto(objects, original) = replaces
+                && original == to
+            {
+                objects
+            } else if replaces == Replaced::ThisDies
+                && p == slot
+                && from == Zone::Battlefield
+                && to == Zone::Graveyard
+            {
+                &Filter::Any
+            } else {
+                return None;
+            };
+            Some((
+                objects,
+                Destination {
+                    counter: Some((kind, count)),
+                    ..zone.into()
+                },
+            ))
+        }
+        (Replaced::Dies(objects), Rewrite::ExileLinked)
+            if from == Zone::Battlefield && to == Zone::Graveyard =>
+        {
             Some((objects, Zone::Exile.into()))
         }
-        Replacement {
-            replaces: Replaced::Dies(objects),
-            rewrite: Rewrite::ToZone(instead),
-        } if from == Zone::Battlefield && to == Zone::Graveyard => Some((objects, instead.into())),
-        Replacement {
-            replaces: Replaced::ThisDies,
-            rewrite: Rewrite::ToZone(instead),
-        } if p == slot
-            && a.kind() == AbilityKind::Replacement
-            && from == Zone::Battlefield
-            && to == Zone::Graveyard =>
+        (Replaced::Dies(objects), Rewrite::ToZone(instead))
+            if from == Zone::Battlefield && to == Zone::Graveyard =>
+        {
+            Some((objects, instead.into()))
+        }
+        (Replaced::ThisDies, Rewrite::ToZone(instead))
+            if p == slot
+                && a.kind() == AbilityKind::Replacement
+                && from == Zone::Battlefield
+                && to == Zone::Graveyard =>
         {
             Some((&Filter::Any, instead.into()))
         }
-        Replacement {
-            replaces: Replaced::ThisPutInto(zone),
-            rewrite: Rewrite::RevealAndShuffleIntoLibrary,
-        } if p == slot && a.kind() == AbilityKind::Replacement && zone == to => {
+        (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary)
+            if p == slot && a.kind() == AbilityKind::Replacement && zone == to =>
+        {
             Some((&Filter::Any, Destination::SHUFFLED_INTO_LIBRARY))
         }
         _ => None,

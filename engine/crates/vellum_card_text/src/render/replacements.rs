@@ -79,7 +79,7 @@ impl Ctx {
         let this = self.this.clone();
         let &Replacement { replaces, rewrite } =
             ability.replacement().unwrap_or(&Replacement::NONE);
-        let mut clauses = match (replaces, rewrite) {
+        let mut clauses = match (replaces, rewrite.explicit_counter_count()) {
             (Replaced::Enters { objects, .. }, Rewrite::EntersTapped) => {
                 let kind = Kind::Permanent;
                 vec![format!(
@@ -335,8 +335,14 @@ impl Ctx {
             (Replaced::PutIntoNotCycled(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into_not_cycled(objects, zone, instead)]
             }
-            (Replaced::PutInto(&objects, zone), Rewrite::ToZoneWithCounter(instead, kind)) => {
-                vec![self.replaced_put_into(objects, zone, instead, Some(kind))]
+            (Replaced::PutInto(&objects, zone), Rewrite::ToZoneWithCounters(instead, kind, n)) => {
+                vec![self.replaced_put_into(objects, zone, instead, Some((kind, n)))]
+            }
+            (Replaced::ThisDies, Rewrite::ToZoneWithCounters(Zone::Exile, kind, n)) => {
+                let counters = super::arrival::render_counters(kind, n);
+                vec![format!(
+                    "if {this} would die, instead exile it with {counters} on it"
+                )]
             }
             (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
                 vec![self.exiled_dying(objects, ability)]
@@ -552,6 +558,7 @@ impl Ctx {
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::RemoveCounterToUntap(_)

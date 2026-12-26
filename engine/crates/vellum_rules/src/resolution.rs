@@ -218,6 +218,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == crate::card::Purpose::Mana
             && crate::turn::stops::asks_payment(game.state, d.player);
+        let ask_lone = ask_lone || crate::turn::stops::asks_revealed_pick(game.state, d);
         self.answer_with_stop::<false>(game, d, ask_lone)
     }
 

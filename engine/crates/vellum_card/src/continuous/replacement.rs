@@ -458,6 +458,8 @@ pub enum Rewrite {
     ToZone(Zone),
     /// The object goes to this zone instead with one counter on it.
     ToZoneWithCounter(Zone, CounterKind),
+    /// The object goes to this zone instead with the stated number of counters on it.
+    ToZoneWithCounters(Zone, CounterKind, u8),
     /// The object is exiled instead, linked to the permanent with the ability as
     /// [`crate::Effect::ExileLinked`] links a card, so that another ability of it finds "the
     /// cards exiled with" it ([CR 607.2a]): "The second ability refers only

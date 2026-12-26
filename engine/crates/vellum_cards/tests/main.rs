@@ -12,6 +12,7 @@ mod damage_watch;
 mod dump;
 mod entering_visibility;
 mod exhaust;
+mod exile_counters;
 mod illegal_player;
 mod inspection;
 mod keyword_costs;

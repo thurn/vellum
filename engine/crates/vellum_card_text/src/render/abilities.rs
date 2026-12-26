@@ -68,6 +68,10 @@ impl Ctx {
             &mut self.wording,
             (self.recorded.take()).or_else(|| self.face?.wording_of(ability)),
         );
+        let full = self.wording.filter(|w| w.uses_short_name()).map(|_| {
+            let short = commander::short_name(&self.this).to_owned();
+            std::mem::replace(&mut self.this, short)
+        });
         let named = self.named_objects.take();
         let written = std::mem::take(&mut self.joins_written);
         self.instead = self.instead_place(ability);
@@ -82,6 +86,9 @@ impl Ctx {
         let text = self.as_the_sentence_names(self.reworded(text));
         self.named_objects.replace(named);
         (self.wording, self.joins_written) = (wording, written);
+        if let Some(full) = full {
+            self.this = full;
+        }
         if let Some(this) = this {
             (self.this, self.in_graveyard) = (this, false);
         }

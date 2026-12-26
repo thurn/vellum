@@ -68,3 +68,15 @@ impl Replacement {
         }
     }
 }
+
+impl Rewrite {
+    /// Gives the single-counter wording the same representation as any other count.
+    #[must_use]
+    pub const fn explicit_counter_count(self) -> Self {
+        if let Self::ToZoneWithCounter(zone, kind) = self {
+            Self::ToZoneWithCounters(zone, kind, 1)
+        } else {
+            self
+        }
+    }
+}

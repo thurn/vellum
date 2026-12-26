@@ -231,3 +231,57 @@ impl Ctx {
         format!("{players} exchange life totals")
     }
 }
+
+/// A card chosen for its owner's hand, either from a revealed pair or from exile.
+pub(super) fn chosen_to_hand(effects: &[Effect]) -> Option<Vec<String>> {
+    match effects {
+        [
+            Effect::Reveal(Objects::LibraryTop {
+                players: Players::You,
+                count: Amount::Fixed(2),
+            }),
+            Effect::Choose {
+                player: Players::EachOpponent,
+                among: Objects::RevealedBy(Players::You),
+                optional: false,
+                hidden: false,
+                prompt: crate::Prompt { most: 1, .. },
+            },
+            Effect::ReturnToHand(Objects::Those),
+            Effect::Exile(Objects::RevealedBy(Players::You)),
+            Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(n),
+            },
+        ] => {
+            let counters = super::arrival::render_counters(*kind, *n);
+            Some(vec![
+                "reveal the top two cards of your library".to_owned(),
+                "an opponent chooses one of them".to_owned(),
+                format!("put that card into your hand and exile the other with {counters} on it"),
+            ])
+        }
+        [
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: crate::Zone::Exile,
+                        filter:
+                            Filter::All([Filter::Owned(Players::You), Filter::WithCounter(Some(kind))]),
+                    },
+                optional: false,
+                hidden: false,
+                prompt: crate::Prompt { most: 1, .. },
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ] => {
+            let counter = super::arrival::render_counters(*kind, 1);
+            Some(vec![format!(
+                "put a card you own with {counter} on it from exile into your hand"
+            )])
+        }
+        _ => None,
+    }
+}

@@ -94,6 +94,7 @@ pub struct Wording {
     pub ability: FaceAbility,
     names_you: bool,
     duration_first: bool,
+    short_name: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -116,10 +117,24 @@ impl Wording {
             ability,
             names_you: false,
             duration_first: false,
+            short_name: false,
             you_at: &[],
             joins: &[],
             references: &[],
         }
+    }
+
+    /// This ability refers to its source by the first word of its name.
+    #[must_use]
+    pub const fn short_name(self) -> Wording {
+        Wording {
+            short_name: true,
+            ..self
+        }
+    }
+
+    pub const fn uses_short_name(self) -> bool {
+        self.short_name
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

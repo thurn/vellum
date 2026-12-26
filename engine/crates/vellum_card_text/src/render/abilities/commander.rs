@@ -61,7 +61,7 @@ pub(crate) fn says_the_next(ability: &Ability) -> bool {
 
 /// The name partner with's reminder text calls the other card by: its first word, as "Rory"
 /// of "Rory Williams" and "Pir" of "Pir, Imaginative Rascal".
-fn short_name(name: &str) -> &str {
+pub(super) fn short_name(name: &str) -> &str {
     let end = name.find([' ', ',']).unwrap_or(name.len());
     &name[..end]
 }

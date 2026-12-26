@@ -81,13 +81,14 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
     {
         return false;
     }
-    (profile.taps_mana.contains(d.player)
-        && (matches!(
-            d.prompt.purpose,
-            Purpose::Waterbend | Purpose::ReturnToHandCost
-        ) || matches!(d.prompt.part, Part::CostedMode)
-            || d.prompt.purpose == Purpose::Sacrifice
-                && matches!((s.pending(), s.stack().last()), (Pending::Casting(c), Some(entry))
+    asks_revealed_pick(s, d)
+        || (profile.taps_mana.contains(d.player)
+            && (matches!(
+                d.prompt.purpose,
+                Purpose::Waterbend | Purpose::ReturnToHandCost
+            ) || matches!(d.prompt.part, Part::CostedMode)
+                || d.prompt.purpose == Purpose::Sacrifice
+                    && matches!((s.pending(), s.stack().last()), (Pending::Casting(c), Some(entry))
                     if crate::casting::parts::pays_offered_sacrifice(t, entry, c))))
         || (profile.asks_payment.contains(s.decider(d.player))
             && d.kind == DecisionKind::PaymentPlan
@@ -116,6 +117,19 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 // A lone retarget is already answered inside the resolution. A paused
                 // lone target here belongs to a cast asking under this stop setting.
                 || matches!(s.pending(), Pending::Resolving(_)))
+}
+
+/// See CR 608.2d: "the player announces these while applying the effect." Keep the
+/// opponent's revealed-card picker open for a human even if only one card remained.
+pub(crate) fn asks_revealed_pick<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
+    d.prompt.purpose == Purpose::Choose
+        && d.prompt.places == [vellum_card::Place::Hand, vellum_card::Place::Exile]
+        && s.profile().asks_targets.contains(s.decider(d.player))
+        && matches!(d.candidates, Candidates::Objects(able)
+        if able.sole().is_some_and(|slot| {
+            let card = s.object(slot);
+            card.zone() == Zone::Library && card.owner() != Some(d.player)
+        }))
 }
 
 /// Whether `d`, a target of a triggered ability its controller is putting on the stack, is

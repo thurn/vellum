@@ -42,7 +42,6 @@ from .xmage_optional import (
     offered_card,
     optional_answer,
     pays_without_asking,
-    exiles_chosen_graveyard_card,
     optional_pick,
     pick_hand_put,
     skipped_zones,
@@ -81,6 +80,7 @@ from .xmage_take import (
     discards_together,
     exiles_one_looked_at,
     queue_discard,
+    zone_pick,
     look_take,
     pick_down_to_the_last,
     keep_by_power,
@@ -465,14 +465,9 @@ def queue_answer(
     elif (
         kind == "ChooseObject"
         and card is not None
-        and (
-            exporter.cards.chooses_exiled_card_with_counter(resolving)
-            or p.purpose == "choose"
-            and exiles_chosen_graveyard_card(exporter, resolving)
-        )
+        and (queue := zone_pick(exporter, resolving, p, action["player"]))
     ):
-        # XMage reads this resolution choice from the choice queue.
-        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+        exporter.emit(f"{queue}({who}, {java_string(p.object_name(card))});")
     elif kind == "ChooseUpTo" and (
         # A granted ability's scry is named for the card that grants it, whose own
         # abilities don't say it scries, so the decision's purpose says it too.

@@ -383,6 +383,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::Instead
             | Rewrite::Dredge(_)

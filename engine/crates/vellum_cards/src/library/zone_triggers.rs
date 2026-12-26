@@ -3,11 +3,12 @@
 //!
 //! [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 
-use vellum_engine::Zone;
 use vellum_engine::state::CounterKind;
-use vellum_scenario::{P0, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, stack};
+use vellum_engine::{TurnStep, Zone};
+use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props, tokens};
 
 const CAMELLIA: &str = names::CAMELLIA_THE_SEEDMISER;
@@ -158,7 +159,95 @@ const BOUNCED_ITSELF: &[Scenario] =
             ]),
     ];
 
+const DRAGON: &str = names::DARIGAAZ_REINCARNATED;
+const KARN: &str = names::KARN_SCION_OF_URZA;
+const ISLAND: &str = names::ISLAND;
+const SWAMP: &str = names::SWAMP;
+
+const EGGS: &[Scenario] = &[
+    Scenario::new("Darigaaz returns only on the third upkeep after it would die")
+        .interaction(&[names::MURDER])
+        .battlefield(P0, &[DRAGON, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::MURDER])
+        .library(P0, &[ISLAND; 5])
+        .library(P1, &[SWAMP; 5])
+        .actions(&[
+            ME.casts(names::MURDER),
+            Resolve,
+            ME.has(Zone::Graveyard, DRAGON, 0),
+            ME.has(Zone::Exile, DRAGON, 1),
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            ME.has(Zone::Exile, DRAGON, 1),
+            advance_to(5, TurnStep::Upkeep),
+            Resolve,
+            ME.has(Zone::Exile, DRAGON, 1),
+            advance_to(7, TurnStep::Upkeep),
+            Resolve,
+            ME.controls(DRAGON, 1),
+            ME.counters(DRAGON, CounterKind::Egg, 0),
+        ]),
+    Scenario::new("Darigaaz in exile without an egg counter does not trigger")
+        .exile(P0, &[DRAGON])
+        .at(2, P1, TurnStep::End)
+        .actions(&[
+            advance_to(3, TurnStep::Upkeep),
+            stack(0),
+            ME.has(Zone::Exile, DRAGON, 1),
+        ]),
+];
+
+const SILVER: &[Scenario] = &[
+    Scenario::new("Karn puts the opponent's choice in hand and retrieves the other card next turn")
+        .battlefield(P0, &[KARN])
+        .library(P0, &[ISLAND, SWAMP, names::FOREST])
+        .library(P1, &[ISLAND; 3])
+        .exile(P0, &[names::MOUNTAIN])
+        .actions(&[
+            ME.activates(KARN, 0),
+            Resolve,
+            THEM.picks(ISLAND),
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.has(Zone::Exile, SWAMP, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(KARN, 1),
+            Resolve,
+            ME.has(Zone::Hand, SWAMP, 1),
+            ME.has(Zone::Exile, names::MOUNTAIN, 1),
+        ]),
+    POD.titled("Karn lets only the chosen opponent pick from the revealed cards")
+        .interaction(&[ADELINE, URZA, REKI])
+        .battlefield(P0, &[KARN])
+        .library(P0, &[ISLAND, SWAMP])
+        .actions(&[
+            ME.activates(KARN, 0),
+            Resolve,
+            ME.chooses_player(Player(P2)),
+            Player(P2).picks(ISLAND),
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.has(Zone::Exile, SWAMP, 1),
+        ]),
+    Scenario::new("Karn puts the only card revealed in hand and exiles nothing")
+        .battlefield(P0, &[KARN])
+        .library(P0, &[ISLAND])
+        .actions(&[
+            ME.activates(KARN, 0),
+            Resolve,
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.has_cards(Zone::Exile, 0),
+        ]),
+    Scenario::new("Karn's Construct counts itself and does not count Karn")
+        .battlefield(P0, &[KARN])
+        .actions(&[
+            ME.activates(KARN, 2),
+            Resolve,
+            ME.token_pt("Construct Token", 1, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (DRAGON, EGGS),
+    (KARN, SILVER),
     (CAMELLIA, SACRIFICED),
     (BUILDER, ARTIFACT_ENTERS),
     (CARETAKER, TOKENS_ENTER),

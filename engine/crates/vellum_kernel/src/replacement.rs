@@ -220,7 +220,7 @@ fn kinds(
         let Some(&Replacement { replaces, rewrite }) = ability.replacement() else {
             continue;
         };
-        match (replaces, rewrite) {
+        match (replaces, rewrite.explicit_counter_count()) {
             // Its controller looks at one opponent's hand as it enters. A land being played asks
             // what it chooses before it moves (`Pending::EnterChoosing`), so a look made by the
             // move would come after the choice: no land has one.
@@ -444,8 +444,18 @@ fn kinds(
                     mask = mask | ReplacementKind::ExileLink | ReplacementKind::MoveChoice;
                 }
             }
-            (Replaced::PutInto(_, zone), Rewrite::ToZoneWithCounter(Zone::Exile, _))
-                if zone != Zone::Exile =>
+            // See CR 616.1e: "Any of the applicable replacement and/or prevention effects
+            // may be chosen." Exile with counters is a distinct choice from ordinary exile.
+            (
+                Replaced::ThisDies,
+                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..),
+            ) => {
+                mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
+            }
+            (
+                Replaced::PutInto(_, zone),
+                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..),
+            ) if zone != Zone::Exile =>
             {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
@@ -760,6 +770,7 @@ fn kinds(
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped

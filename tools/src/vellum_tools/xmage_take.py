@@ -14,6 +14,7 @@ from .xmage_costs import puts_hand_card_by_choice
 from .xmage_guards import is_random
 from .payment_trace import TAPPED_AS_COST
 from .xmage_java import java_string, permanent_target
+from .xmage_optional import exiles_chosen_graveyard_card
 from .xmage_trace import Position, cast_targets
 
 if TYPE_CHECKING:
@@ -381,6 +382,33 @@ def chooses_creature(source: str) -> bool:
     """Whether resolving `source` chooses a creature with XMage's `ChooseCreatureEffect` ("choose a
     creature an opponent controls"), which takes it from the target queue."""
     return bool(source) and xmage_classes.uses(source, "ChooseCreatureEffect")
+
+
+def zone_pick(
+    exporter: Exporter, source: str, p: Position, player: object
+) -> str | None:
+    """A single source can have its opponent choose a revealed card with
+    `chooseTarget` and its controller choose a card in exile with `choose`.
+    The latter uses XMage's choice queue even when both abilities are on the card."""
+    cards = exporter.cards
+    if (
+        p.purpose == "choose"
+        and p.stack
+        and player != p.stack[-1].get("controller")
+        and any(
+            i["kind"] == "Choose"
+            and i.get("player") == "EachOpponent"
+            and i.get("objects") == "RevealedBy"
+            for i in cards.instructions(source)
+        )
+        and xmage_classes.uses(source, "opponent.chooseTarget(")
+    ):
+        return "addTarget"
+    if cards.chooses_exiled_card_with_counter(source) or (
+        p.purpose == "choose" and exiles_chosen_graveyard_card(exporter, source)
+    ):
+        return "setChoice"
+    return None
 
 
 def choice_command(
