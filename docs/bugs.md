@@ -102,6 +102,7 @@ was not found and fixed in the same session. Newest first.
   without checking permission to look. The engine now records that permission
   separately from knowledge of the card. A test in `gained_in_exile.rs` checks
   the offer with two known cards and permission to look at only one.
+
 - A search could choose a guaranteed draw over a three-in-four chance to win
   because every visit to a fixed world repeated the same coin flips. The kernel
   now lets search replace the stream for flips, rolls and random picks without
@@ -109,11 +110,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
-- Previewing a Room unlock panicked when its cost needed mana from tapping
-  two creatures with Supportive Parents. The offer counted the mana, but the
-  payment could not ask which creatures to tap. Both the offer and the choice
-  of how much life to pay now count that mana only after the player activates
-  the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+- Previewing a Room unlock panicked when its cost needed mana from tapping two
+  creatures with Supportive Parents. The offer counted the mana, but the payment
+  could not ask which creatures to tap. Both the offer and the choice of how
+  much life to pay now count that mana only after the player activates the
+  ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+
 - Previewing a Room unlock panicked when its cost needed mana from tapping two
   creatures with Supportive Parents. The offer counted the mana, but the payment
   could not ask which creatures to tap. Both the offer and the choice of how
@@ -210,6 +212,7 @@ was not found and fixed in the same session. Newest first.
   definition a word of its own. Guard:
   `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
   `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
 - A modal instant or sorcery whose extra modes depend on a cost ("If this spell
   was kicked, choose …") would have been offered only its printed count, because
   `mode_bounds` read `Condition::Paid` as an ability does, and what the spell
