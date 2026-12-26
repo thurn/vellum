@@ -65,6 +65,7 @@ from .xmage_take import (
     activated_take,
     flush_look_take,
     settle_unfinished,
+    skip_absent_pick,
     take_leading_permanent,
     take_targets,
 )
@@ -491,6 +492,7 @@ class Exporter:
                     self.actions[: self.index],
                 )
             )
+            skip_absent_pick(self, p)
         elif kind == "PlayLand":
             who = self.player(action["player"])
             card = cast(str, action["card"])

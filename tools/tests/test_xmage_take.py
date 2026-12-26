@@ -53,3 +53,28 @@ def test_a_library_that_may_have_changed_is_refused() -> None:
     advance: Json = {"action": "AdvanceTo"}
     with pytest.raises(Unsupported):
         queued(["Oust", "Island"], ["Island"], [advance, *CAST])
+
+
+@pytest.mark.parametrize(
+    ("asked", "lines"),
+    [("Priority", ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]), ("ChooseUpTo", [])],
+)
+def test_a_look_with_no_card_to_take_is_still_declined(
+    monkeypatch: pytest.MonkeyPatch, asked: str, lines: list[str]
+) -> None:
+    take: Json = {"count": 1, "up_to": True}
+    look: Json = {"kind": "Dig", "count": 6, "take": take}
+    ability = {"index": "Own 0", "kind": "Spell", "instructions": [look]}
+    cards = Cards({"Look": {"faces": [{"name": "Look", "abilities": [ability]}]}})
+    monkeypatch.setattr(xmage_take.xmage_classes, "uses", lambda card, text: True)
+    queue: list[str] = []
+    exporter: Any = SimpleNamespace(
+        cards=cards,
+        trace=[SimpleNamespace(kind="Priority"), SimpleNamespace(kind=asked)],
+        emit=queue.append,
+        player=lambda seat: "playerA",
+        index=0,
+    )
+    spell: Any = SimpleNamespace(stack=[{"name": "Look", "controller": 0}])
+    xmage_take.skip_absent_pick(exporter, spell)
+    assert queue == lines

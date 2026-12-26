@@ -183,6 +183,28 @@ def discards_as_targets(card: str) -> bool:
     )
 
 
+def skip_absent_pick(exporter: Exporter, p: Position) -> None:
+    """Declines the card XMage asks for from a look that found none to take. A "you may reveal
+    a creature card from among them" that XMage writes itself (Break Out) asks even then,
+    where Vellum asks nothing."""
+    if not p.stack:
+        return
+    top = p.stack[-1]
+    name = cast(str, top["name"])
+    dig = exporter.cards.instruction(name, "Dig")
+    take = dig.get("take") if dig is not None else None
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if (
+        isinstance(take, dict)
+        and take.get("up_to")
+        and not (following and following[0].kind == "ChooseUpTo")
+        and xmage_classes.uses(name, "new TargetCard(0, 1, Zone.LIBRARY")
+        and xmage_classes.uses(name, "chooseTarget(outcome, cards, target,")
+    ):
+        who = exporter.player(top["controller"])
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
 CHOOSE_AS_TARGETS = ("Bolster", "Populate")
 
 
