@@ -143,9 +143,7 @@ impl<L: Layout> State<L> {
         self.memos
             .find(Kinds::COST_ATTACKED, card, |memo| match memo {
                 Memo::CostAttackedPlayer(player) => Some(AttackTarget::Player(player)),
-                Memo::CostAttackedPlaneswalker(link) => (link.is(self.object_ref(link.slot))
-                    && self.object(link.slot).zone == Zone::Battlefield)
-                    .then(|| self.attacked_permanent(link.slot)),
+                Memo::CostAttackedPlaneswalker(link) => self.linked_defender(link),
                 Memo::Paid(_)
                 | Memo::X(_)
                 | Memo::ExiledWith(_)
@@ -245,6 +243,12 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// A new permanent in the same slot is a different defender (see CR 400.7).
+    fn linked_defender(&self, link: Link<L>) -> Option<AttackTarget<L>> {
+        (link.is(self.object_ref(link.slot)) && self.object(link.slot).zone == Zone::Battlefield)
+            .then(|| self.attacked_permanent(link.slot))
+    }
+
     /// What attacking the permanent in `slot` is: a battle while it is one, and otherwise a
     /// planeswalker.
     #[inline]
