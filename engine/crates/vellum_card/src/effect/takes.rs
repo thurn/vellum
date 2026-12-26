@@ -17,6 +17,7 @@ impl Effect {
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
+            | Effect::Bring(super::Bring::ExileUntilLeaves { objects, .. })
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
             | Effect::ReturnToHand(objects)

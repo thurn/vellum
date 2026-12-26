@@ -225,6 +225,7 @@ impl Ctx {
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("{} cards", self.amount(other)),
         };

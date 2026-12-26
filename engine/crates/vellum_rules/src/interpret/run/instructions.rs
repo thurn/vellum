@@ -808,7 +808,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::Bring(Bring::SizedTokensArriving(..))
+            | Effect::Bring(Bring::SizedTokensArriving(..) | Bring::ExileUntilLeaves { .. })
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }

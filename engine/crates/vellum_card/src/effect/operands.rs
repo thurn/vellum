@@ -60,7 +60,7 @@ impl<'a> Operands<'a> {
         }
     }
 
-    const fn of_objects(objects: &'a Objects) -> Self {
+    pub(super) const fn of_objects(objects: &'a Objects) -> Self {
         Operands {
             objects: Some(objects),
             ..Operands::NONE

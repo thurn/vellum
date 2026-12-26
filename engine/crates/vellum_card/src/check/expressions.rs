@@ -305,6 +305,18 @@ impl Scope<'_> {
                     "Amount::ManaSpentOnEntrants outside a \"one or more ... enter\" trigger",
                 )),
             },
+            Amount::WereAttached(filter) => match self.ability.trigger() {
+                Some(Trigger {
+                    event: TriggerEvent::Dies,
+                    alternative: None,
+                    batched: false,
+                    delayed: false,
+                    ..
+                }) => self.attached_equipment(filter),
+                _ => Err(Malformed::NotYet(
+                    "Amount::WereAttached outside a \"dies\" trigger about one permanent at a time",
+                )),
+            },
             Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
             Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
             // Of the spell whose casting triggered the ability, the source's or another.

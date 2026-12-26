@@ -145,6 +145,12 @@ impl Ctx {
                 "{} for each opponent you attacked with a creature this combat",
                 super::super::words::with_article(singular),
             ),
+            // "Draw a card for each Aura you controlled that was attached to it."
+            Amount::WereAttached(&filter) => format!(
+                "{} for each {} that was attached to it",
+                super::super::words::with_article(singular),
+                self.was_attached(filter, false)
+            ),
             // Skullmulcher's "draw a card for each creature it devoured".
             Amount::Devoured(objects) => format!(
                 "{} for each creature {} devoured",

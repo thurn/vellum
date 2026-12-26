@@ -180,6 +180,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,

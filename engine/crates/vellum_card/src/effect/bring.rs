@@ -1,8 +1,8 @@
-//! What [`Effect::Bring`](super::Effect::Bring) holds: the instructions that bring cards or
+//! What [`Effect::Bring`](super::Effect::Bring) holds: the instructions that bring objects or
 //! tokens from one place to another in steps of their own.
 
 use super::operands::Operands;
-use super::{Arrival, Effect, Players, SizedTokens};
+use super::{Arrival, Effect, Objects, Players, SizedTokens};
 use crate::filter::Filter;
 
 /// A multi-step instruction that moves cards or makes tokens.
@@ -27,10 +27,13 @@ pub enum Bring {
     /// [`Effect::CreateSizedTokens`] whose tokens arrive as `arrival` says: "create a tapped and
     /// attacking X/X green Dinosaur creature token". Ghalta and Mavren.
     SizedTokensArriving(&'static SizedTokens, &'static Arrival),
+    /// "Exile [objects] until [anchor] leaves the battlefield", for an anchor other than the
+    /// ability's source ([`super::build::exile_until_leaves`]).
+    ExileUntilLeaves { objects: Objects, anchor: Objects },
 }
 
 impl Bring {
-    /// The players, amounts and filter the instruction reads.
+    /// The players, objects, amounts and filter the instruction reads.
     pub(super) const fn operands(&self) -> Operands<'_> {
         match self {
             Bring::SearchZonesOrOutside { filter } => {
@@ -42,6 +45,10 @@ impl Bring {
             Bring::SizedTokensArriving(sized, _) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
+            },
+            Bring::ExileUntilLeaves { objects, anchor } => Operands {
+                to: Some(anchor),
+                ..Operands::of_objects(objects)
             },
         }
     }

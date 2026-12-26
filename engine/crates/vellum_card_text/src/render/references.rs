@@ -538,13 +538,7 @@ impl Ctx {
                 super::words::symbol(color),
                 self.objects(objects)
             ),
-            Amount::ManaSpentFrom { objects, from } => {
-                let source = super::words::with_article(from.name());
-                format!(
-                    "the amount of mana from {source} spent to cast {}",
-                    self.cast_object(objects)
-                )
-            }
+            Amount::ManaSpentFrom { objects, from } => self.mana_from(objects, from),
             Amount::ManaSpentFromType { objects, from } => format!(
                 "the amount of mana from {} spent to cast {}",
                 super::words::plural_types(from),
@@ -560,6 +554,7 @@ impl Ctx {
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
+            Amount::WereAttached(&filter) => self.number_attached(filter),
             Amount::PlayersAttacked => {
                 "the number of opponents you attacked with a creature this combat".to_owned()
             }

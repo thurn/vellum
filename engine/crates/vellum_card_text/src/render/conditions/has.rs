@@ -112,6 +112,7 @@ impl Ctx {
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_) => None,
         }

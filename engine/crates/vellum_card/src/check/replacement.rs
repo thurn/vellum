@@ -14,6 +14,11 @@ impl Scope<'_> {
         reason = "one exhaustive match, a line per rewrite"
     )]
     pub(super) const fn rewrite(self) -> Checked {
+        if let Some(replacement) = self.ability.replacement()
+            && let Err(malformed) = damaged_by_this(replacement.replaces)
+        {
+            return Err(malformed);
+        }
         match self.ability.replacement() {
             Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
                 as_turned_up(replacement.rewrite)
@@ -237,4 +242,40 @@ const fn as_turned_up(rewrite: Rewrite) -> Checked {
     } else {
         Err(Malformed::EntersWith)
     }
+}
+
+/// Whether only "would die" asks what the permanent with the ability dealt damage to this turn
+/// ([`crate::Filter::DealtDamageByThisThisTurn`]). Its reader passes that permanent as X, so
+/// nothing else in the filter may read X.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other event has no filter of the objects it happens to"
+)]
+const fn damaged_by_this(replaces: Replaced) -> Checked {
+    let (filter, dies) = match replaces {
+        Replaced::Dies(filter) => (filter, true),
+        Replaced::PutInto(filter, _)
+        | Replaced::Enters {
+            objects: filter, ..
+        }
+        | Replaced::Counters {
+            objects: filter, ..
+        }
+        | Replaced::Explore(filter)
+        | Replaced::AllLoyaltyFromDamage(filter)
+        | Replaced::NextEnter(filter) => (filter, false),
+        _ => return Ok(()),
+    };
+    if filter.reads_damaged_by()
+        && (!dies
+            || filter.chosen_values() > 0
+            || filter.stat_values() > 0
+            || filter.reads_spell_targets()
+            || filter.reads_block())
+    {
+        return Err(Malformed::NotYet(
+            "a permanent dealt damage by this in a replacement of an event other than dying",
+        ));
+    }
+    Ok(())
 }

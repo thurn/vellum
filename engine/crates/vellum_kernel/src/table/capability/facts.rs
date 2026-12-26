@@ -252,6 +252,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::AsCast(_)) | Node::Amount(Amount::AsCast(_)) => {
             Capability::HeldAsCast.bit()
         }
+        Node::Amount(Amount::WereAttached(_)) => Capability::CountsFormerAttachments.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()

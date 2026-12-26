@@ -366,6 +366,7 @@ impl Ctx {
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
+            | Amount::WereAttached(_)
             | Amount::ManaSpentOnEntrants => None,
         }
     }

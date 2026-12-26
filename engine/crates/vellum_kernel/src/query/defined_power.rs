@@ -403,6 +403,7 @@ impl<L: Layout> State<L> {
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)

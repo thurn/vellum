@@ -710,6 +710,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Amount::Plus(1, &Amount::ManaSpentOnEntrants),
             ),
         ],
+        Amount::WereAttached(&filter) => filters_in(filter, Scope::Battlefield)
+            .into_iter()
+            .map(|(name, filter)| (name, Amount::WereAttached(leak(filter))))
+            .collect(),
         Amount::ModesChosen => vec![("one mode".to_owned(), Amount::Fixed(1))],
         Amount::ChosenNumber => vec![("fixed 1".to_owned(), Amount::Fixed(1))],
         Amount::Divided {

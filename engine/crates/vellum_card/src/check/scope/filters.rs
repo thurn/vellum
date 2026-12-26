@@ -90,15 +90,16 @@ impl Scope<'_> {
     }
 
     /// Checks what a [`Filter::EquippedWith`] asks of an attached Equipment, which the kernel and
-    /// the layers read with no resolution to name objects or evaluate an amount.
-    const fn attached_equipment(self, equipment: &Filter) -> Checked {
+    /// the layers read with no resolution to name objects or evaluate an amount, and what an
+    /// [`Amount::WereAttached`] asks of each permanent attached to a creature about to die.
+    pub(in crate::check) const fn attached_equipment(self, equipment: &Filter) -> Checked {
         if equipment.needs_a_resolution()
             || equipment.compares_names()
             || equipment.chosen_values() > 0
             || equipment.stat_values() > 0
         {
             Err(Malformed::NotYet(
-                "an attached Equipment that the resolution names or compares",
+                "an attached permanent that the resolution names or compares",
             ))
         } else {
             self.filter(equipment)
@@ -212,9 +213,10 @@ impl Scope<'_> {
             Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
                 "a Vehicle crewed by this outside a trigger's subject",
             )),
-            // Only the matcher of a "dies" trigger passes the source that dealt the damage.
+            // Only the readers of a "dies" trigger and of a replacement of dying pass the source that
+            // dealt the damage, and neither checks its filter here.
             Filter::DealtDamageByThisThisTurn => Err(Malformed::NotYet(
-                "a creature dealt damage by this outside the subject of a \"dies\" trigger",
+                "a creature dealt damage by this outside a \"dies\" trigger or replacement",
             )),
             Filter::Any
             | Filter::CrewedOrSaddledThisThisTurn

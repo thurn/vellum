@@ -10,7 +10,7 @@ use crate::relayout::slot;
 use vellum_card::ObjectAbility;
 use vellum_card::Zone;
 
-use super::{Bitboard, Full, Kinds, Layout, LinkKind, Memo, Queue, State};
+use super::{Bitboard, Full, Kinds, Layout, Memo, Queue, State};
 use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
 
@@ -427,8 +427,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn note_lore_put(&mut self, slot: L::Slot, by: Seat) -> Result<(), Full> {
         let saga = self.object_ref(slot);
-        let exiled =
-            self.linked(LinkKind::ExiledWith, saga) | self.linked(LinkKind::ExiledUntil, saga);
+        let exiled = self.exiled_by_abilities_of(saga);
         for object in std::iter::once(slot).chain(exiled.iter()) {
             self.remember_lore_put(object, by)?;
         }

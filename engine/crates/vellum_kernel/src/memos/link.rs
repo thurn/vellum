@@ -422,9 +422,35 @@ impl<L: Layout> crate::state::State<L> {
         card: L::Card,
         source: ObjectRef<L>,
     ) -> Bitboard<L::Slot> {
-        let linked =
-            self.linked(LinkKind::ExiledWith, source) | self.linked(LinkKind::ExiledUntil, source);
-        self.referred_to(t, card, linked)
+        self.referred_to(t, card, self.exiled_by_abilities_of(source))
+    }
+
+    /// The cards in exile that an ability of `source` exiled, for good or until `source` leaves
+    /// the battlefield. A card that another object's ability exiled until `source` leaves
+    /// ([`vellum_card::Bring::ExileUntilLeaves`]) is exiled with that object, whose memo it also
+    /// has, and not with `source` (see [CR 607.2a]).
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    #[inline]
+    pub(crate) fn exiled_by_abilities_of(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
+        let with = self.linked(LinkKind::ExiledWith, source);
+        let until = self.linked(LinkKind::ExiledUntil, source);
+        if until.is_empty() {
+            with
+        } else {
+            with | self.not_exiled_with_another(until)
+        }
+    }
+
+    /// Those of `until`, cards exiled until a permanent leaves, that say no object exiled them for
+    /// good or for another's leaving. Out of line: only a game with such a card comes here.
+    #[cold]
+    #[inline(never)]
+    fn not_exiled_with_another(&self, until: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        until.filter(|slot| {
+            !(self.memos.of(Kinds::EXILED_WITH).iter())
+                .any(|e| e.slot == slot && matches!(e.memo, Memo::ExiledWith(_)))
+        })
     }
 
     /// Those of `linked`, cards exiled with an object, that an ability of `card` refers to.

@@ -3,7 +3,8 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun, zone_name};
-use super::super::words::plural;
+use super::super::words::{plural, with_article};
+use crate::characteristics::Subtype;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -69,6 +70,33 @@ impl Ctx {
             counter.name(),
             self.each_of(on)
         )
+    }
+
+    /// "The number of Auras you controlled that were attached to it."
+    pub(super) fn number_attached(&mut self, filter: Filter) -> String {
+        let what = self.was_attached(filter, true);
+        format!("the number of {what} that were attached to it")
+    }
+
+    /// "The amount of mana from a Cave spent to cast it" ([`crate::Amount::ManaSpentFrom`]).
+    pub(super) fn mana_from(&mut self, objects: Objects, from: Subtype) -> String {
+        let source = with_article(from.name());
+        format!(
+            "the amount of mana from {source} spent to cast {}",
+            self.cast_object(objects)
+        )
+    }
+
+    /// "Aura you controlled", or "Auras you controlled" for `several`: what was attached to a
+    /// permanent as it died ([`crate::Amount::WereAttached`]), who controls it said of then.
+    pub(in crate::render) fn was_attached(&mut self, filter: Filter, several: bool) -> String {
+        let noun = self.noun(filter, Kind::Permanent);
+        let said = if several {
+            noun.plural(Kind::Permanent)
+        } else {
+            noun.singular_counted(Kind::Permanent)
+        };
+        said.replacen(" you control", " you controlled", 1)
     }
 
     /// One of the objects counted, without its article: "creature you control".

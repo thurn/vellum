@@ -402,11 +402,9 @@ pub enum Filter {
     /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
     CrewedOrSaddledThisThisTurn,
     /// "Dealt damage by [this] this turn": a permanent to which the ability's own source dealt
-    /// damage this turn, in combat or not. It is read only as the subject of a "dies" trigger
-    /// ([CR 603.10a]): "Some zone-change triggers look back in time." The trigger's matcher
-    /// passes the slot of the source plus one as X. Predator Ooze.
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// damage this turn, in combat or not. Read only by a "dies" trigger's subject and a replacement
+    /// of dying ([`crate::Replacement::dies_to`]), which pass the slot of the source plus one as X.
+    /// Predator Ooze, Incendiary Oracle.
     DealtDamageByThisThisTurn,
     /// "Dealt damage this turn by [a permanent]": a permanent to which a source the filter
     /// accepts dealt damage this turn, combat damage or any other ([CR 120.1]): "An object that

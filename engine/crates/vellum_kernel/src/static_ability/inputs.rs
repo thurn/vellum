@@ -422,6 +422,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
@@ -558,6 +559,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -632,6 +634,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -708,6 +711,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

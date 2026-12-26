@@ -306,6 +306,22 @@ impl Ability {
         reads
     }
 
+    /// Which of the permanents attached to the one whose death it triggers on its effect or its
+    /// intervening "if" counts ([`crate::Amount::WereAttached`]).
+    pub fn counts_attached(&self) -> Option<crate::Filter> {
+        let mut counted = None;
+        self.walk(&mut |node| {
+            if let crate::Node::Amount(&crate::Amount::WereAttached(&filter)) = node {
+                debug_assert!(
+                    counted.is_none_or(|other| other == filter),
+                    "an ability keeps one number, so it counts one kind of attached permanent"
+                );
+                counted = Some(filter);
+            }
+        });
+        counted
+    }
+
     fn names(&self, which: impl Fn(&Objects) -> bool) -> bool {
         let mut found = false;
         self.walk(&mut |node| {
