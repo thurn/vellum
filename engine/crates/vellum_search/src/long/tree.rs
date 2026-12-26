@@ -10,7 +10,7 @@ use crate::combat;
 use crate::eval::Values;
 use crate::mcts::smart;
 use crate::rollout::RolloutPolicy;
-use crate::trees::{advance_fixed_world, deal};
+use crate::trees::{advance_fixed_world, chance_seeds, deal, visit};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use vellum_engine::card::Purpose;
@@ -67,6 +67,7 @@ pub(super) struct Tree<L: Layout> {
     /// The slots the searcher knew at the first root, whose options key by slot.
     pub(super) known: Bitboard<L::Slot>,
     pub(super) rng: SplitMix64,
+    chance: SplitMix64,
     pub(super) x: Scratch<L>,
     /// Engine steps and iterations over the tree's life.
     pub(super) work: u64,
@@ -112,6 +113,7 @@ impl<L: Layout> Tree<L> {
             resample,
             known,
             rng: SplitMix64::new(0),
+            chance: chance_seeds(seed),
             x: Scratch::unchecked(),
             work: 0,
             iterations: 0,
@@ -295,16 +297,18 @@ impl<L: Layout> Tree<L> {
     /// Each iteration samples a world, walks to an unplayed action available in that world,
     /// scores its leaf, and records the score at every node along the way.
     fn iterate(&mut self, t: &GameTable, policy: &RolloutPolicy) {
-        let mut again = wide::Again::new(self.resample.then_some(self.rng));
-        let mut s = if self.resample {
+        let (mut s, world) = if self.resample {
+            let world = wide::World::Resample(self.rng);
             let mut rng = self.rng;
             let s = self.deal(t, &mut rng);
             self.rng = rng;
             self.extra.world();
-            s
+            (s, world)
         } else {
-            self.state.clone()
+            let seed = self.chance.next_u64();
+            (visit(&self.state, seed), wide::World::Fixed(seed))
         };
+        let mut again = wide::Again::new(world);
         self.x.counts.copied();
         self.extra.iteration();
         let mut path: [u32; 256] = [0; 256];

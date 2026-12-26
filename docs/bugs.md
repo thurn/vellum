@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A search could choose a guaranteed draw over a three-in-four chance to win
+  because every visit to a fixed world repeated the same coin flips. The
+  kernel now lets search replace the stream for flips, rolls and random picks
+  without changing the shuffle stream. The tests in
+  `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
+  outcomes within one tree, including when the game outgrows `Small`.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

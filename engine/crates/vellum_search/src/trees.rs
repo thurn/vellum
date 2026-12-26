@@ -12,6 +12,19 @@ use vellum_engine::{
 use crate::mcts::smart;
 use crate::{AgentDecision, Sight};
 
+/// The seeds for chance events during tree traversal. Start a separate stream
+/// so that sampling them never advances selection, dealing or rollout seeds.
+pub(crate) fn chance_seeds(tree_seed: u64) -> SplitMix64 {
+    SplitMix64::new(!tree_seed)
+}
+
+/// One visit to a fixed world, reproducible if the game needs a wider layout.
+pub(crate) fn visit<L: Layout>(root: &State<L>, seed: u64) -> State<L> {
+    let mut s = root.clone();
+    s.reseed_other(SplitMix64::new(seed));
+    s
+}
+
 /// The trees of a decision just answered, and what reusing them for the next one requires.
 #[derive(Debug)]
 pub(crate) struct Kept<L: Layout, T> {

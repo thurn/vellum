@@ -1,23 +1,31 @@
 //! A tree's iteration that ran out of `Small`'s room, played again until it ran out and on in
 //! `Large` ([`crate::wide`]).
 
-use crate::wide::{Rerun, charge, ran_out};
+use crate::trees::visit;
+use crate::wide::{Rerun, charge, ran_out, seed_replay};
 
 use super::{
     Choice, GameTable, Layout, RolloutPolicy, Scoring, SplitMix64, State, Tree, Values, value,
 };
 
-/// What an iteration of a tree needs to be played again: the tree's random stream before it
-/// dealt the iteration's world, for a tree that deals one each iteration; the choices it made
-/// from the root; and the stream before the leaf was scored, once it was.
+/// How to reproduce the iteration's starting state.
+#[derive(Clone, Copy)]
+pub(super) enum World {
+    /// The tree's stream before dealing a fresh world.
+    Resample(SplitMix64),
+    /// The seed for random events in the tree's fixed world.
+    Fixed(u64),
+}
+
+/// The world, the choices from the root and the stream before scoring the leaf.
 pub(super) struct Again {
-    pub(super) world: Option<SplitMix64>,
+    world: World,
     pub(super) choices: [Choice; 256],
     pub(super) leaf: Option<SplitMix64>,
 }
 
 impl Again {
-    pub(super) fn new(world: Option<SplitMix64>) -> Self {
+    pub(super) fn new(world: World) -> Self {
         Self {
             world,
             choices: [Choice(0); 256],
@@ -63,8 +71,8 @@ impl<L: Layout> Tree<L> {
     ) -> Option<Values> {
         let (world, choices, leaf) = (again.world, &again.choices[..depth], again.leaf);
         let world = match world {
-            Some(mut rng) => self.deal(t, &mut rng),
-            None => self.state.clone(),
+            World::Resample(mut rng) => self.deal(t, &mut rng),
+            World::Fixed(seed) => visit(&self.state, seed),
         };
         let mut game = Rerun::new(world, Some(&self.decision))?;
         for (depth, &c) in choices.iter().enumerate() {
@@ -90,7 +98,7 @@ impl<L: Layout> Tree<L> {
         }
         let (mut s, mut x) = game.into_large(&mut self.x);
         let mut rng = leaf.unwrap_or_else(|| SplitMix64::new(self.rng.next_u64()));
-        s.reseed(rng.next_u64());
+        seed_replay(&mut s, rng.next_u64(), leaf.is_some());
         let scoring = Scoring {
             leaf: self.family.leaf,
             bonus: self.family.options.bonus,
