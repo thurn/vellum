@@ -38,6 +38,22 @@ pub(super) fn untaps<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
 }
 
 impl<L: Layout> Spared<L> {
+    #[inline]
+    pub(super) fn for_casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Self {
+        let spared = if t.can(Capability::CardOutlet) {
+            Self::casting(s, t, slot, face)
+        } else if t.can(Capability::RemembersMana) {
+            Self::Card(slot)
+        } else {
+            Self::None
+        };
+        // The permanent whose sacrifice settles the spell's X is sacrificed after its mana.
+        let paid = (t.can(Capability::XTargets))
+            .then(|| crate::casting::spell_paid(s, t, slot))
+            .flatten();
+        paid.map_or(spared, |paid| Self::Moved(paid, paid))
+    }
+
     #[cold]
     #[inline(never)]
     #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]

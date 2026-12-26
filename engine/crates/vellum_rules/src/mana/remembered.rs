@@ -198,18 +198,7 @@ impl<L: Layout> Paying<L> {
     #[inline]
     #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
-        let spared = if t.can(Capability::CardOutlet) {
-            Spared::casting(s, t, slot, face)
-        } else if t.can(Capability::RemembersMana) {
-            Spared::Card(slot)
-        } else {
-            Spared::None
-        };
-        // The permanent whose sacrifice settles the spell's X is sacrificed after its mana.
-        let paid = (t.can(Capability::XTargets))
-            .then(|| crate::casting::spell_paid(s, t, slot))
-            .flatten();
-        let spared = paid.map_or(spared, |paid| Spared::Moved(paid, paid));
+        let spared = Spared::for_casting(s, t, slot, face);
         if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying {
                 spared,

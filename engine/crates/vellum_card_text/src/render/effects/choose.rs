@@ -163,6 +163,25 @@ impl Ctx {
         self.plural = false;
         vec![clause]
     }
+
+    pub(super) fn add_counter_of_choice(
+        &mut self,
+        objects: Objects,
+        kinds: &[crate::counter::CounterKind],
+    ) -> Vec<String> {
+        if kinds.is_empty() {
+            let permanent = self.each_of(objects);
+            return vec![
+                format!("choose a counter on {permanent}"),
+                "put an additional counter of that kind on that permanent".to_owned(),
+            ];
+        }
+        let names: Vec<String> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
+        let which = super::super::words::list(&names, "or");
+        vec![self.clause(Players::You, ("put", "puts"), |c| {
+            format!("a {which} counter on {}", c.each_of(objects))
+        })]
+    }
 }
 
 /// Whether `objects` are cards in the ability controller's own hand, library or graveyard.
