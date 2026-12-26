@@ -587,6 +587,9 @@ impl Scope<'_> {
 
     #[allow(clippy::too_many_lines, reason = "one arm per condition")]
     pub(super) const fn condition(self, condition: &Condition) -> Checked {
+        if let Err(malformed) = self.status_of_those(condition) {
+            return Err(malformed);
+        }
         match condition {
             Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)

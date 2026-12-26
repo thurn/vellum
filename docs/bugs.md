@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The card check accepted a definition that returned a creature to its owner's
+  hand and then asked `Condition::Is(those(), Filter::Tapped)`, which is always
+  false because a card in a hand is never tapped (CR 400.7). The check knew what
+  `those()` was after a sacrifice or a choice but not after another move. Guard:
+  `status_of_those` in `vellum_card`'s `check/those.rs` refuses a condition on a
+  permanent's status once `those()` has left the battlefield.
+
 - A creature that entered with two riot counters under Hardened Scales got 4
   +1/+1 counters instead of 3, as did one with a counter of its own and riot's.
   Each counter chosen as it entered (riot, unleash, devour, tribute) was put
@@ -14,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   and `settle_entering_counters` runs once per move, after every entry choice,
   so a choice can only add to the sum. Rules tests in `entry_choices_counters`
   enter creatures with two sources of counters under an addition and a doubler.
+
 - A cost that depends on what a spell targets was added to or taken from the
   total after a minimum such as Trinisphere's, instead of before it (CR 601.2f).
   Lightning Bolt aimed at Boreal Elemental under Trinisphere was priced at

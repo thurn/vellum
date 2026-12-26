@@ -224,36 +224,6 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
     }
 }
 
-/// What an instruction did to the objects that [`Objects::Those`] names after it.
-#[derive(Clone, Copy)]
-pub(super) enum Those {
-    Sacrificed,
-    /// What a player chose, which has not moved.
-    Chosen,
-    /// Anything else, or nothing yet.
-    Other,
-}
-
-impl Those {
-    /// After `effect`. What a branch of a condition in it did is not followed.
-    pub(super) const fn after(effect: &Effect) -> Those {
-        if let Effect::May { effect, .. } = effect {
-            Those::after(effect)
-        } else if let Effect::Sequence([.., last]) = effect {
-            Those::after(last)
-        } else if matches!(
-            effect,
-            Effect::Sacrifice(_) | Effect::SacrificeChosen { .. }
-        ) {
-            Those::Sacrificed
-        } else if matches!(effect, Effect::Choose { .. }) {
-            Those::Chosen
-        } else {
-            Those::Other
-        }
-    }
-}
-
 /// The objects named one at a time that the instructions before the one being read may have
 /// moved: a target by its place, the ability's source, what that is attached to, what the
 /// ability triggered on and what a delayed ability carries. A set named by what is in it ([`Objects::All`] and the like) is
