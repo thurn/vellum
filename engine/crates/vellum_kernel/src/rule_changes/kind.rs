@@ -464,12 +464,16 @@ pub enum RuleKind {
     /// Two loyalty abilities of the permanent this is on may be activated this turn (see
     /// CR 606.3). Only a resolving effect starts it.
     ActivatesLoyaltyTwice,
-    /// The players this applies to can't get counters of a kind (see CR 122.1). Asked as an effect
+    /// The players this applies to can't get counters of a kind, or any (see CR 122.1). Asked as an effect
     /// or damage would give them some.
     CantGetCounters,
     /// The permanents a filter accepts can't have counters of a kind put on them (see CR 122.1,
     /// see CR 122.6). Asked when counters are put on a permanent or it enters with them.
     PermanentCantGetCounters,
+    /// The permanent this is on can't have a counter of any kind put on it (see CR 122.1). Only a
+    /// resolving effect starts it. Asked where [`RuleKind::PermanentCantGetCounters`] is, except as
+    /// a permanent enters, since a new object has no such effect on it (see CR 400.7).
+    PermanentCantGetAnyCounters,
     /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
     /// it, and the untap step asks it of each phased-out permanent.
     CantPhaseIn,

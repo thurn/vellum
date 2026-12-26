@@ -13,13 +13,13 @@ use vellum_kernel::Number as _;
 use vellum_kernel::layout::UnsignedNumber;
 use vellum_kernel::trackers::Count;
 
-use super::rule_change::{maker_of, object_rules, own_condition_holds};
+use super::rule_change::{self, maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
 use crate::filter::{self, Evaluate};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, Rules, State};
+use crate::state::{CounterKind, RuleKind, Rules, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 /// When the player begins to activate the ability whose cost is read, among those of the turn: what
@@ -543,4 +543,27 @@ fn changed_mana<L: Layout>(
     let mana = rules.raised(mana);
     let less = reduction_of(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))
+}
+
+/// The least X of the "−X" loyalty ability `entry` of a permanent that can't have loyalty counters
+/// put on it: what is added to the cost (see CR 606.5), so that the total puts none there. Zero for
+/// any other.
+pub(crate) fn least_loyalty_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    entry: &StackEntry<L>,
+) -> u64 {
+    let (StackItem::Activated { .. }, Some(source)) = (entry.item, entry.object()) else {
+        return 0;
+    };
+    let is_loyalty = (entry.ability_in(t)).is_some_and(vellum_card::Ability::is_loyalty);
+    if is_loyalty
+        && rule_change::permanent_cant_get_counters(s, t, source.slot, CounterKind::Loyalty)
+    {
+        let added = loyalty_added(s, t, player, source.slot);
+        u64::try_from(added).unwrap_or(0)
+    } else {
+        0
+    }
 }

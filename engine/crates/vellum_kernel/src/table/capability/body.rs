@@ -4,7 +4,9 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Behavior, Effect, Governed, ManaRestriction, Objects, Rider, RuleChange};
+use vellum_card::{
+    Behavior, Effect, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
+};
 
 use super::keywords::keyword_grants;
 use super::rule_facts::facts_read_by_rule;
@@ -91,6 +93,9 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                 matches!(
                     instruction,
                     Effect::AddPlayerCounters { .. }
+                        | Effect::RemoveAllCountersFrom(
+                            Recipients::Players(_) | Recipients::Both(..)
+                        )
                         | Effect::Proliferate
                         | Effect::MayPayAnyLife { .. }
                         | Effect::MayPayAnyCounters { .. }

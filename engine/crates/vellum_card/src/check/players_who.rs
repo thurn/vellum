@@ -3,7 +3,7 @@
 
 use crate::effect::{Amount, Effect, Recipients};
 
-/// Whether `effect` deals or prevents damage in a way that does not read the condition of a
+/// Whether `effect` deals or prevents damage, or removes counters, in a way that does not read the condition of a
 /// [`Recipients::PlayersWho`] it names ([`super::Malformed::PlayersWho`]).
 pub(super) const fn unread(effect: &Effect) -> bool {
     if let Effect::DealDamageFrom {
@@ -13,7 +13,8 @@ pub(super) const fn unread(effect: &Effect) -> bool {
     | Effect::PreventDamage {
         to: Recipients::PlayersWho(..),
         ..
-    } = effect
+    }
+    | Effect::RemoveAllCountersFrom(Recipients::PlayersWho(..)) = effect
     {
         return true;
     }

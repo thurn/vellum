@@ -5,6 +5,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::continuous::rule_change::permanent_cant_get_counters;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::CounterKind;
@@ -36,7 +37,10 @@ pub(super) fn instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let (s, t) = (game.state(), game.table());
         let creatures = s.permanents().slots().filter(|slot| {
-            s.controller(slot) == player && s.types(t, slot).contains(Types::CREATURE)
+            s.controller(slot) == player
+                && s.types(t, slot).contains(Types::CREATURE)
+                // An impossible option can't be chosen (see CR 608.2d).
+                && !permanent_cant_get_counters(s, t, slot, CounterKind::MinusOne)
         });
         let slot = match creatures.sole() {
             Some(slot) => slot,

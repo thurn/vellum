@@ -152,8 +152,9 @@ impl RuleKind {
     /// Whether a resolving effect may start a change of this kind about a permanent
     /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`], [`RuleKind::CantAttack`],
     /// [`RuleKind::CantBlock`], [`RuleKind::StaysTapped`], which the untap step reads of
-    /// each permanent, [`RuleKind::CantPhaseIn`], and [`RuleKind::CantActivateOn`], which activating one of its abilities
-    /// reads). "Can't be attacked" is read of the planeswalker's own abilities alone, so
+    /// each permanent, [`RuleKind::CantPhaseIn`], [`RuleKind::PermanentCantGetAnyCounters`], which
+    /// putting a counter on it reads, and [`RuleKind::CantActivateOn`], which activating one of its
+    /// abilities reads). "Can't be attacked" is read of the planeswalker's own abilities alone, so
     /// only a static ability makes it.
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
@@ -163,6 +164,7 @@ impl RuleKind {
                 | RuleKind::CantBlock
                 | RuleKind::StaysTapped
                 | RuleKind::CantPhaseIn
+                | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn
                 | RuleKind::ActivatesLoyaltyTwice
         ) || (self.is_combat()

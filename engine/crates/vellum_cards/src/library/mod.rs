@@ -21,6 +21,7 @@ mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
 pub mod barred_attacks;
+mod barred_counters;
 mod barred_hands;
 pub mod base_power;
 mod battlefield_or_hand;
@@ -429,6 +430,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
+    barred_counters::BY_CARD,
     given_embalm::BY_CARD,
     pack_tactics::BY_CARD,
     given_unearth::BY_CARD,

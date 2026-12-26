@@ -12,7 +12,7 @@
 //!
 //! Implements: none. Removes counters as its parent module does (see CR 122.1).
 
-use vellum_card::{Amount, Objects, Players};
+use vellum_card::{Amount, Objects, Players, Recipients};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
@@ -331,4 +331,42 @@ pub(crate) fn remove_player_instruction<L: Layout>(
         Bitboard::EMPTY,
         L::Count::try_from_u64(total).ok_or(Full::here())?,
     ))
+}
+
+/// [`Effect::RemoveAllCountersFrom`](vellum_card::Effect::RemoveAllCountersFrom): every counter of
+/// every kind leaves each permanent ([`super::remove_all_instruction`]) and each player, in turn
+/// order, that `from` names (see [CR 122.1]): "A counter is a marker placed on an object or player".
+/// What a player has that is no counter, such as speed or the initiative, stays. Each kind a player
+/// loses is told with none left, as paying counters is. The outcome is the counters removed.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_all_from<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Recipients,
+) -> Result<Outcome<L>, Full> {
+    let (players, objects) = match from {
+        Recipients::Players(players) => (Some(players), None),
+        Recipients::Permanents(objects) => (None, Some(objects)),
+        Recipients::Both(players, objects) => (Some(players), Some(objects)),
+        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => {
+            unreachable!("the definition check refuses counters removed from these")
+        }
+    };
+    let mut outcome = Outcome::NOTHING;
+    if let Some(objects) = objects {
+        outcome = super::remove_all_instruction(run, objects)?;
+    }
+    if let Some(players) = players {
+        for player in run.in_turn_order(players) {
+            let held: Vec<(CounterKind, L::Count)> = run.state().player_counters(player).collect();
+            for (kind, count) in held {
+                let game = run.game();
+                pay_player_counter_count(game.state, game.table, game.sink, player, kind, count)?;
+                outcome = outcome.with(Outcome::of_count(Bitboard::EMPTY, count))?;
+            }
+        }
+    }
+    Ok(outcome)
 }

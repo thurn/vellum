@@ -169,6 +169,17 @@ fn shielded(who: Players) -> Neighbours<Players> {
     }
 }
 
+/// The neighbours of who loses every counter, found as those of who is dealt damage are.
+pub(super) fn all_counters(from: Recipients, add: &mut impl FnMut(Kind, String, Effect)) {
+    for (name, from) in recipients(from, operands::recipients, Effect::RemoveAllCountersFrom) {
+        add(
+            Kind::DamageRecipients,
+            name,
+            Effect::RemoveAllCountersFrom(from),
+        );
+    }
+}
+
 /// The neighbours of who is dealt damage: other players or objects, and for both, only the
 /// players or only the permanents of the two.
 fn recipients(

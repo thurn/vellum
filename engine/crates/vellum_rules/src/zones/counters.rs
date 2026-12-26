@@ -19,7 +19,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, UnsignedNumber};
 use crate::replacement;
 use crate::replacement::event::{self, CounterAction, Event, Sink};
-use crate::state::{CounterKind, Duration, ObjectRef, State, Zone};
+use crate::state::{CounterKind, Duration, ObjectRef, RuleKind, State, Zone};
 use crate::table::GameTable;
 
 pub(crate) mod any;
@@ -507,6 +507,11 @@ pub(crate) fn move_one<L: Layout>(
     let Some(kind) = kind else {
         return Ok(Outcome::NOTHING);
     };
+    // Putting it there isn't possible, so it isn't removed either.
+    let game = run.game();
+    if rule_change::permanent_cant_get_counters(game.state, game.table, onto.slot(), kind) {
+        return Ok(Outcome::NOTHING);
+    }
     let by = Putter::effect(run.you());
     remove(run.game(), source, kind, L::Count::ONE)?;
     add(run.game(), onto, kind, L::Count::ONE, by)?;
@@ -774,6 +779,10 @@ pub(crate) fn give_player_counters<L: Layout>(
     count: L::Count,
 ) -> Result<L::Count, Full> {
     debug_assert!(game.table.can(crate::table::Capability::PlayerCounters));
+    // An instruction before this one may have changed what the layers read.
+    if !(game.table.rules_of(RuleKind::CantGetCounters)).is_empty() {
+        together::refresh(game)?;
+    }
     // Nothing replaces what can't happen (see CR 614.17c).
     if rule_change::cant_get_counters(game.state, game.table, player, kind) {
         return Ok(L::Count::ZERO);

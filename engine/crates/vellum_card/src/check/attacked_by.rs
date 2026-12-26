@@ -55,7 +55,7 @@ const fn unread(effect: &Effect, ability: &Ability) -> bool {
         } | Effect::PreventDamage {
             to: Recipients::AttackedBy(_),
             ..
-        }
+        } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
     )
 }
 

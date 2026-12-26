@@ -172,6 +172,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::GetAnyCounters
         | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
@@ -732,6 +733,7 @@ impl RuleChange {
                 "with permanents whose entering causes some abilities not to trigger".to_owned()
             }
             (Governed::GetCounters(kind), _) => format!("unable to get {} counters", kind.name()),
+            (Governed::GetAnyCounters, _) => "unable to get counters".to_owned(),
             (Governed::OfPermanents { rule, .. }, _) => rule.words(),
             (
                 Governed::CastExiledWithThis { .. }

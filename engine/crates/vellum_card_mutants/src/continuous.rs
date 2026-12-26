@@ -729,6 +729,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)
+        | G::GetAnyCounters
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
         | G::CantSearchLibraryByOpponents

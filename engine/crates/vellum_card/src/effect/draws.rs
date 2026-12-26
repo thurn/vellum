@@ -199,6 +199,7 @@ impl Effect {
             | Effect::Reflexive { .. }
             | Effect::Regenerate(_)
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::Repeat { .. }

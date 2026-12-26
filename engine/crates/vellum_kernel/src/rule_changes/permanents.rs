@@ -72,6 +72,9 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
+        (PermanentRule::CantGetAnyCounters, Objects::Target(_) | Objects::Those) => {
+            Ok(RuleKind::PermanentCantGetAnyCounters)
+        }
         (
             PermanentRule::BoastTwice,
             Objects::All {
@@ -91,7 +94,8 @@ pub(super) fn of_permanents(
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
             | PermanentRule::BoastTwice
-            | PermanentRule::CantGetCounters(_),
+            | PermanentRule::CantGetCounters(_)
+            | PermanentRule::CantGetAnyCounters,
             _,
         ) => Err(Unchecked::Rule),
     }

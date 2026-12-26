@@ -6,7 +6,7 @@ use counters::counter_tone;
 
 use super::{Effect, KeywordEffect, Objects, Players, Recipients};
 use crate::Keywords;
-use crate::continuous::{Governed, Modification, PtSigns, RuleChange, When};
+use crate::continuous::{Governed, Modification, PermanentRule, PtSigns, RuleChange, When};
 use crate::counter::CounterKind;
 use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
@@ -423,6 +423,7 @@ impl Effect {
             | Effect::DoubleCounters { kind: None, .. }
             | Effect::MoveCounter { kind: None, .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::MarkAbilityUsed
@@ -666,7 +667,15 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         {
             ToneAcc::One(TargetTone::Beneficial)
         }
-        Governed::TakeStep(_) if restricting && matches_player(rule.players) => harmful,
+        Governed::OfPermanents {
+            permanents,
+            rule: PermanentRule::CantGetAnyCounters,
+        } if matches_obj(permanents) => harmful,
+        Governed::TakeStep(_) | Governed::GetAnyCounters
+            if restricting && matches_player(rule.players) =>
+        {
+            harmful
+        }
         Governed::Block(_)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
@@ -767,6 +776,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::GetAnyCounters
         | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }

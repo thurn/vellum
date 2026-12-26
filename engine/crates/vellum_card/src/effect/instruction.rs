@@ -516,16 +516,16 @@ pub enum Effect {
     },
     /// "Remove all counters from [objects]": every counter of every kind (CR 122.1).
     RemoveAllCounters(Objects),
-    /// "Double the number of [kind] counters on [objects]"
-    /// (see CR 701.10e): give each as many of those counters as it already has. With no kind,
-    /// "double the number of each kind of counter on [objects]": each kind on its own.
+    /// Remove every kind of counter from the selected objects or players (CR 122.1).
+    RemoveAllCountersFrom(Recipients),
+    /// "Double the number of [kind] counters on [objects]" (see CR 701.10e): give each as many as it
+    /// has. With no kind, "double the number of each kind of counter on [objects]", each on its own.
     DoubleCounters {
         objects: Objects,
         kind: Option<CounterKind>,
     },
-    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]). With no
-    /// kind, "move a counter", of a kind chosen as it resolves
-    /// ([`super::build::move_any_counter`]).
+    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]). With no kind,
+    /// "move a counter", of a kind chosen as it resolves ([`super::build::move_any_counter`]).
     MoveCounter {
         kind: Option<CounterKind>,
         from: Objects,

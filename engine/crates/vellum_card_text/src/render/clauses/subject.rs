@@ -65,6 +65,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::MayCastUpTo { player, .. }
         | Effect::UntapUpTo { player, .. }
         | Effect::AddPlayerCounters { player, .. }
+        | Effect::RemoveAllCountersFrom(crate::Recipients::Players(player))
         | Effect::MayPayAnyLife { player }
         | Effect::MayPayUpTo { player, .. }
         | Effect::MayPayAnyTimes { player, .. }
@@ -152,6 +153,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
+        | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::MoveOneOfEachMissingCounter { .. }

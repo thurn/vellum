@@ -366,7 +366,13 @@ impl RuleKind {
             (Governed::OfPermanents { permanents, rule }, When::AsUsual) => {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
-            (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
+            // A resolving effect may say it of the player it targets.
+            (Governed::GetCounters(_) | Governed::GetAnyCounters, When::Never) => {
+                if matches!(rule.players, Players::Target(_)) {
+                    return Ok(RuleKind::CantGetCounters);
+                }
+                for_players(RuleKind::CantGetCounters)
+            }
             (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (
                 Governed::CastExiledWithThis { .. }
@@ -727,6 +733,7 @@ impl RuleKind {
                 | Governed::EnteringCausesNoTriggersOf { .. }
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
+                | Governed::GetAnyCounters
                 | Governed::VentureCap(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
