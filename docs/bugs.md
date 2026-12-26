@@ -190,6 +190,7 @@ was not found and fixed in the same session. Newest first.
   the fallback read the Aura's card. A game with such a target now keeps the row
   of every ability source that leaves. Guard: the scenario "Weaver of Harmony
   can't copy a granted ability of a creature that has left".
+
 - A permanent that tried to destroy itself and survived (Nevinyrral's Disk under
   Darksteel Forge) kept the last-known information saved before the attempt. A
   later instruction could read stale power from it, and a debug check failed. An
