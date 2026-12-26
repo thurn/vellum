@@ -9338,5 +9338,21 @@
       "toughness",
       "type"
     ]
+  },
+  "Bloodstone Goblin": {
+    "reason": "wording",
+    "note": "\"Whenever you cast a kicked spell\" is the same trigger as \"whenever you cast a spell, if that spell was kicked\": whether a spell was kicked is settled as it is cast and can't change before the ability resolves.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Hallar, the Firefletcher": {
+    "reason": "wording",
+    "note": "\"Whenever you cast a kicked spell\" is the same trigger as \"whenever you cast a spell, if that spell was kicked\": whether a spell was kicked is settled as it is cast and can't change before the ability resolves.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
   }
 }

@@ -2055,5 +2055,24 @@
       "is a phrase that describes an object and/or player. The target(s) are ",
       "chosen as the ability is activated; see rule 602.2b.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elfhame Druid",
+    "scenario": "Elfhame Druid's two mana does not pay for an unkicked spell",
+    "kind": "harmless",
+    "reason": [
+      "XMage lists Gift of Growth as castable when the only mana that could ",
+      "pay its {1} is the Druid's, which may be spent only on a kicked spell, ",
+      "and the kicked cost is more than the Druid makes."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
   }
 ]

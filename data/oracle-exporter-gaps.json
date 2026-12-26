@@ -8535,5 +8535,35 @@
     "scenario": "generated 1: cast from hand",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage's ChooseCreatureEffect asks for as Dauntless Bodyguard enters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elfhame Druid",
+    "scenario": "generated 3: tap ability 1 for mana on the battlefield",
+    "gap": "Vellum names a mana activation at priority by the color it makes, so this scenario taps for the plain {G}. The exporter taps the restricted ability and adds {G}{G}."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elfhame Druid",
+    "scenario": "generated 3: tap ability 1 for mana on the battlefield",
+    "gap": "Vellum names a mana activation at priority by the color it makes, so this scenario taps for the plain {G}. The exporter taps the restricted ability and adds {G}{G}."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Torgaar, Famine Incarnate",
+    "scenario": "generated 22: cast from hand with the payer at exactly the life it pays",
+    "gap": "XMage asks for the optional sacrifice with choices of its own, where Vellum asks one question that ends when the player is done, and the exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Torgaar, Famine Incarnate",
+    "scenario": "generated 9: cast from hand with three creatures",
+    "gap": "XMage asks for the optional sacrifice with choices of its own, where Vellum asks one question that ends when the player is done, and the exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traxos, Scourge of Kroog",
+    "scenario": "generated 16: cast a matching spell before using the triggered effect on the battlefield",
+    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so Traxos starts tapped. The exporter does not untap it, and Vellum starts it untapped. Forge plays the scenario."
   }
 ]
