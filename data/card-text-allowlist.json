@@ -3248,9 +3248,9 @@
   },
   "Moment of Truth": {
     "reason": "wording",
-    "note": "With three cards looked at, putting \"the rest\" on the bottom in any order puts the one remaining card there.",
+    "note": "With three cards looked at, putting \"the rest\" on the bottom in any order puts the one remaining card there. \"One of them\" is one of those cards.",
     "missing": [
-      "1"
+      "among"
     ],
     "extra": [
       "any",
@@ -3260,11 +3260,14 @@
   },
   "Nahiri's Warcrafting": {
     "reason": "wording",
-    "note": "\"That card\" is the one card just exiled, which Oracle text calls the exiled card.",
+    "note": "\"That card\" is the one card just exiled, which Oracle text calls the exiled card. \"One of them\" is one of those cards.",
     "missing": [
+      "among",
       "exiled"
     ],
-    "extra": []
+    "extra": [
+      "1"
+    ]
   },
   "Realmbreaker, the Invasion Tree": {
     "reason": "wording",
