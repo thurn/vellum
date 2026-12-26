@@ -883,3 +883,12 @@ def test_the_main_phase_as_you_cast_is_casting_during_your_main_phase() -> None:
     assert card_words.spoken(
         "if it's your main phase as you cast ~, draw a card."
     ) == card_words.spoken("if you cast ~ during your main phase, draw a card.")
+
+
+def test_an_exile_trigger_and_the_life_of_the_damage_dealt_are_phrasing() -> None:
+    assert card_words.spoken(
+        "when ~ dies or is put into exile from the battlefield, draw a card."
+    ) == card_words.spoken("when ~ dies or is put into exile, draw a card.")
+    assert card_words.spoken(
+        "you gain life equal to the damage dealt this way."
+    ) == card_words.spoken("you gain that much life.")

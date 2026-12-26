@@ -42,6 +42,17 @@ pub const fn that_card_from_your_graveyard() -> Objects {
     Objects::TriggeredOnIn(Zone::Graveyard)
 }
 
+/// "It", the card a permanent that died or was exiled became, in whichever of the two zones it
+/// went to ([CR 400.7e](https://yawgatog.com/resources/magic-rules/#R4007e)): "can find the new
+/// object that it became in the zone it moved to when the ability triggered". At most one of
+/// the two holds it.
+pub const fn that_card_where_it_went() -> Objects {
+    Objects::And(
+        &Objects::TriggeredOnIn(Zone::Graveyard),
+        &Objects::TriggeredOnIn(Zone::Exile),
+    )
+}
+
 /// "This card", in its owner's graveyard: [`Objects::ThisIn`], for an Aura's "when enchanted
 /// creature dies, return this card to its owner's hand".
 pub const fn this_card_in_graveyard() -> Objects {

@@ -633,6 +633,7 @@ impl Ctx {
         });
         self.group = saved;
         // One player's pick is named again by its kind, as Oracle text says "that creature".
+        self.put_from_your_hand = *whose == Players::You && players.is_none();
         if players.is_none() && !several {
             self.put_from_hand = Some(self.noun(filter, Kind::Card(None)).that_permanent());
         }

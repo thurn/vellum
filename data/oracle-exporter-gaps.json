@@ -8018,5 +8018,11 @@
     "card": "Shed Weakness",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "XMage does not ask whether to remove a -1/-1 counter when the creature has none. Vellum asks, so XMage's test player has an answer left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ilharg, the Raze-Boar",
+    "scenario": "generated 32: attack a player with less life",
+    "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step."
   }
 ]
