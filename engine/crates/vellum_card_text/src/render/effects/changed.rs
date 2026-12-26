@@ -65,6 +65,15 @@ impl Ctx {
         {
             return vec![format!("until end of turn, {text}")];
         }
+        // "Until end of turn, Angels you control gain "{T}: ...": after a quoted ability the
+        // duration would read as part of the quotation.
+        if duration == Duration::EndOfTurn
+            && matches!(objects, Objects::All { .. })
+            && matches!(modifications, [Modification::Grant(_)])
+            && text.ends_with('"')
+        {
+            return vec![format!("until end of turn, {text}")];
+        }
         let after = self.duration_after(duration);
         vec![crate::render::modify::with_duration(
             &text,
