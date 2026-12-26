@@ -167,6 +167,7 @@ pub(crate) fn pay<L: Layout>(
     let copies = std::mem::take(&mut sink.copies);
     let exiled = std::mem::take(&mut sink.exiled);
     let permanents = std::mem::take(&mut sink.chosen_permanents);
+    let emblems = std::mem::take(&mut sink.emblems);
     let entered_once = std::mem::take(&mut sink.entered_once);
     let taker = sink.taker.take();
     sink.enter_source(|| s.object_ref(slot));
@@ -176,6 +177,7 @@ pub(crate) fn pay<L: Layout>(
     sink.copies = copies;
     sink.exiled = exiled;
     sink.chosen_permanents = permanents;
+    sink.emblems = emblems;
     sink.entered_once = entered_once;
     sink.taker = taker;
     paid
@@ -232,6 +234,7 @@ fn declined<L: Layout>(
     sink.chosen.retain(|&(p, _)| p != m.slot);
     sink.copies.retain(|copy| copy.copier != m.slot);
     sink.chosen_permanents.retain(|&(by, _)| by != m.slot);
+    sink.emblems.retain(|&(by, ..)| by != m.slot);
     if m.from == Zone::Graveyard {
         return Ok(None);
     }

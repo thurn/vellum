@@ -95,6 +95,8 @@ impl Ctx {
                 {
                     let from = c.objects(from);
                     format!("{} from among {from}", c.one_of_each_kind(kinds))
+                } else if limit == PickLimit::DifferentNames {
+                    format!("any number of {among} with different names")
                 } else if count == crate::Amount::Fixed(u8::MAX) {
                     // "Any number of other nonland permanents".
                     let among = match named {

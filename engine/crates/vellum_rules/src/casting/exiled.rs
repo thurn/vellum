@@ -99,7 +99,41 @@ fn any_number<L: Layout>(
             }
             Some((cards, terms))
         });
-    OneAtATime(linked.chain(playable(s, t, player)))
+    OneAtATime(
+        linked
+            .chain(of_emblems(s, t, player))
+            .chain(playable(s, t, player)),
+    )
+}
+
+/// The cards exiled with the permanent that gave `player` each of their emblems that lets them be
+/// played, with what the emblem says of casting them: "You may play cards exiled with [the
+/// planeswalker]" (see [CR 114.4]): "Abilities of emblems function in the command zone." The
+/// permanent may have left, and each emblem means the cards of the one that gave it alone.
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+fn of_emblems<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
+    let emblems = if t.can(Capability::LinksEmblems) {
+        s.emblems_of(player)
+    } else {
+        Bitboard::EMPTY
+    };
+    emblems
+        .sorted(|slot| slot)
+        .into_iter()
+        .filter_map(move |emblem| {
+            let rules = s.definition(emblem).rules(t);
+            let id = (rules
+                .common(t.rules_of(RuleKind::CastExiledWithThis))
+                .iter())
+            .next()?;
+            let terms = t.rule(id).what.exiled_casts()?;
+            Some((s.exiled_with_giver(emblem), terms))
+        })
 }
 
 /// The faces of the card in `slot` that can be cast as spells. A land card is never cast (see

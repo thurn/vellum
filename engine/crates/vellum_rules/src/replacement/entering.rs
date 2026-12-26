@@ -14,7 +14,7 @@
 //!
 //! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
-mod as_enters;
+pub(super) mod as_enters;
 mod choose;
 mod control;
 mod copying;

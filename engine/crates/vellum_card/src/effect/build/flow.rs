@@ -295,6 +295,19 @@ pub const fn choose_one_of_each(player: Players, among: Objects, prompt: Prompt)
     }
 }
 
+/// [`Effect::ChooseCards`] of any number of `among` with different names, none included
+/// ([`PickLimit::DifferentNames`]): "choose any number of artifact tokens and/or creature tokens
+/// you control with different names". What is chosen is [`Objects::Those`] to the next instruction.
+pub const fn choose_different_names(player: Players, among: Objects, prompt: Prompt) -> Effect {
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(u8::MAX),
+        limit: PickLimit::DifferentNames,
+        prompt,
+    }
+}
+
 /// [`Effect::ChooseValue`]: "[player] chooses [a card name]", "choose a color", remembered
 /// for the rest of the resolution.
 pub const fn choose_value(player: Players, kind: ChosenKind) -> Effect {

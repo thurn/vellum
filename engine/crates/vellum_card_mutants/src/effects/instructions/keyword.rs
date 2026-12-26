@@ -55,6 +55,29 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
+        KeywordEffect::WishOntoLibrary { filter } => {
+            // The card revealed into the hand instead, and no card at all.
+            add(
+                Kind::Destination,
+                "into the hand".to_owned(),
+                Effect::Wish { filter },
+            );
+            add(Kind::Keyword, "no wish".to_owned(), Effect::NOTHING);
+        }
+        KeywordEffect::ChooseRandomNumber { min, max } => {
+            // Always the least of the numbers, and always the greatest.
+            for only in [min, max] {
+                let changed = KeywordEffect::ChooseRandomNumber {
+                    min: only,
+                    max: only,
+                };
+                add(
+                    Kind::Amount,
+                    format!("always {only}"),
+                    Effect::Keyword(leak(changed)),
+                );
+            }
+        }
         KeywordEffect::ExtraTurn(extra) => super::turn::extra_turn_with_rule(extra, add),
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),

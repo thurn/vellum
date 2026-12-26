@@ -25,6 +25,7 @@ mod next_spell;
 mod next_time;
 mod pair;
 mod populate;
+mod random_number;
 mod renown;
 mod saddle;
 mod suspect;
@@ -118,6 +119,12 @@ pub(crate) fn keyword<L: Layout>(
             next_spell::costs_less(run, players, less)
         }
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
+        KeywordEffect::WishOntoLibrary { filter } => {
+            crate::zones::outside::wish_onto_library(run, filter)
+        }
+        KeywordEffect::ChooseRandomNumber { min, max } => {
+            Ok(random_number::instruction(run, min, max)?)
+        }
         KeywordEffect::ExtraTurn(extra) => {
             Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)
         }

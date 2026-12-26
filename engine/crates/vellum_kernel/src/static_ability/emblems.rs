@@ -97,6 +97,14 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
             }
             continue;
         }
+        // "You may play cards exiled with [the planeswalker that gave the emblem]", which the casting
+        // module reads from the emblems with the permanent each remembers.
+        if of_giver(rule) {
+            if ability.condition().is_some() {
+                return Err(Unapplied::EmblemCondition);
+            }
+            continue;
+        }
         // A rule for players, one about the creatures a filter accepts that the combat
         // declarations read from the emblems (the Ring's "Your Ring-bearer ... can't be blocked
         // by creatures with greater power"), or a spell-cost rule with no condition and a fixed
@@ -139,6 +147,17 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
         }
     }
     Ok(())
+}
+
+/// Whether `rule`, of an emblem, is about the cards exiled with the permanent that gave the emblem.
+const fn of_giver(rule: &vellum_card::RuleChange) -> bool {
+    matches!(rule.what, vellum_card::Governed::PlayExiledWithThis)
+}
+
+/// Whether an ability of `emblem` speaks of the permanent that gave the emblem.
+pub(crate) fn speaks_of_giver(emblem: &CardDef) -> bool {
+    (emblem.faces.iter().flat_map(|face| face.abilities))
+        .any(|ability| ability.rule().is_some_and(of_giver))
 }
 
 /// Whether the layers apply `m` for an ability of an emblem's `face` ([`check_emblem`]).

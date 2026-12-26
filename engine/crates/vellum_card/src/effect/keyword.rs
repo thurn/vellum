@@ -4,6 +4,8 @@
 //! Each walker of [`Effect`] has one arm for [`Effect::Keyword`], which calls a method here,
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
+mod created;
+
 use crate::CardDef;
 use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
@@ -350,6 +352,18 @@ pub enum KeywordEffect {
     ExtraTurn(super::ExtraTurn),
     /// What happens the next time a player or a permanent would do something ([`NextTime`]).
     NextTime(NextTime),
+    /// "You may put a [quality] card you own from outside the game on top of your library"
+    /// ([CR 400.11b]): "Some effects bring cards into a game from outside the game." It is
+    /// [`Effect::Wish`] with another destination, and the card is not revealed, since nothing says
+    /// so. The outcome is the card. The Raven's Warning.
+    ///
+    /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+    WishOntoLibrary { filter: Filter },
+    /// "Choose [min], ..., or [max] at random": each number is as likely as another, and no player
+    /// decides. The count of the outcome is the number, which the next instruction reads as
+    /// [`Amount::ThatMany`]. A permanent's own as it enters is
+    /// [`crate::Rewrite::ChooseRandomNumber`]. Tibalt's Trickery.
+    ChooseRandomNumber { min: u8, max: u8 },
 }
 
 impl KeywordEffect {
@@ -362,7 +376,7 @@ impl KeywordEffect {
             // Fabricate and endure: counters or tokens. Exploit: which creature to sacrifice. Populate:
             // which creature token to copy. Pair: whether and with which creature. A Role:
             // which of several created at once to keep, as Doubling Season can make. Behold: which
-            // card or permanent.
+            // card or permanent. A wish: which card, if any.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -376,6 +390,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => true,
             KeywordEffect::ExileFaceDown(_)
@@ -402,7 +417,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::NextTime(_) => false,
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::ChooseRandomNumber { .. } => false,
         }
     }
 
@@ -474,9 +490,15 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::Fabricate { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::Harness => Operands::NONE,
+            KeywordEffect::WishOntoLibrary { filter } => Operands {
+                players: Some(&Players::You),
+                filter: Some(filter),
+                ..Operands::NONE
+            },
             KeywordEffect::Behold { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
@@ -530,6 +552,8 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
@@ -575,6 +599,8 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
@@ -630,6 +656,8 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. }
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
@@ -704,8 +732,16 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::ChooseRandomNumber { min, max } => {
+                if *min <= *max {
+                    Ok(())
+                } else {
+                    Err(crate::Malformed::NotYet("a random choice among no numbers"))
+                }
+            }
             KeywordEffect::NextSpellHas(..) | KeywordEffect::NextSpellCostsLess(..) => {
                 if self.started_rule().is_some() {
                     Ok(())
@@ -757,87 +793,10 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
-        }
-    }
-
-    /// The predefined token it creates, which its card lists among what it creates
-    /// ([`CardDef::creates`]).
-    pub const fn token(&self) -> Option<&'static CardDef> {
-        match *self {
-            KeywordEffect::Incubate { token, .. }
-            | KeywordEffect::Investigate { token, .. }
-            | KeywordEffect::InvestigateTimes { token, .. }
-            | KeywordEffect::CreateAttached { token, .. }
-            | KeywordEffect::Fabricate { token, .. }
-            | KeywordEffect::Endure { token, .. } => Some(token),
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Blight { .. }
-            | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
-        }
-    }
-}
-
-impl Effect {
-    /// Who creates which token and how many, when the instruction creates tokens of one
-    /// definition: "create a Clue token" and "investigate" alike.
-    pub const fn created_tokens(&self) -> Option<(Players, &'static CardDef, Amount)> {
-        if let Effect::CreateTokens {
-            player,
-            token,
-            count,
-            ..
-        } = *self
-        {
-            Some((player, token, count))
-        } else if let Effect::Keyword(&KeywordEffect::Investigate {
-            player,
-            count,
-            token,
-        }) = *self
-        {
-            Some((player, token, Amount::Fixed(count)))
-        } else if let Effect::Keyword(&KeywordEffect::InvestigateTimes {
-            player,
-            times,
-            token,
-        }) = *self
-        {
-            Some((player, token, *times))
-        } else {
-            None
         }
     }
 }

@@ -42,6 +42,13 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             add(Kind::Amount, name, build(among, count, limit));
         }
     }
+    if limit == PickLimit::DifferentNames {
+        add(
+            Kind::Amount,
+            "names that may be the same".to_owned(),
+            build(among, count, PickLimit::UpTo),
+        );
+    }
     if limit == PickLimit::OneOfEach {
         add(
             Kind::Amount,

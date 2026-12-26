@@ -458,8 +458,9 @@ impl Ctx {
 
     /// "You get an emblem with "..."".
     pub(super) fn get_emblem(&mut self, player: Players, emblem: &'static CardDef) -> Vec<String> {
+        let this = self.this.clone();
         vec![self.stated(player, ("get", "gets"), |_| {
-            format!("an emblem with \"{}\"", emblem_text(emblem))
+            format!("an emblem with \"{}\"", emblem_text(emblem, &this))
         })]
     }
 
@@ -630,11 +631,18 @@ fn names_carried(effect: &Effect) -> bool {
 }
 
 /// The text of an emblem's abilities, as the quoted text of "an emblem with "..."".
-fn emblem_text(emblem: &'static CardDef) -> String {
+///
+/// An emblem that lets cards "exiled with this" be played speaks of `giver`, the permanent whose
+/// ability gives it, and any other calls itself "this emblem".
+fn emblem_text(emblem: &'static CardDef, giver: &str) -> String {
     let Some(face) = emblem.faces.first() else {
         return String::new();
     };
-    let mut ctx = Ctx::of_face(face, "this emblem");
+    let of_giver = (face.abilities.iter()).any(|ability| {
+        (ability.rule())
+            .is_some_and(|rule| matches!(rule.what, crate::Governed::PlayExiledWithThis))
+    });
+    let mut ctx = Ctx::of_face(face, if of_giver { giver } else { "this emblem" });
     let mut sentences: Vec<String> = Vec::new();
     let mut previous = None;
     for ability in face.abilities {

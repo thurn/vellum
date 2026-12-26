@@ -321,6 +321,21 @@ fn permission(replacement: Option<MoveReplacement>) -> Permission {
     }
 }
 
+/// "You may play lands from among those cards" lets no face of a card be cast, whatever it is.
+#[test]
+fn a_permission_to_play_lands_alone_casts_no_face() {
+    let terms = vellum_card::CastTerms::PLAIN.lands_alone();
+    let lands = Permission {
+        faces: super::FacesPermitted::of(&terms),
+        plays: Plays::lands_too(terms.played),
+        ..permission(None)
+    };
+    let sorcery = vellum_card::Face::EMPTY.types(vellum_card::Types::SORCERY);
+    assert!(lands.plays_land());
+    assert!(!lands.allows_face(vellum_card::FaceIx::FRONT, &sorcery));
+    assert!(permission(None).allows_face(vellum_card::FaceIx::FRONT, &sorcery));
+}
+
 #[test]
 fn a_permission_to_cast_ends_with_its_turn_or_with_its_card() {
     let t = GameTable::new(Format::CONSTRUCTED, &ONE_CARD, [&[(1, "Test Card")], &[]]).unwrap();

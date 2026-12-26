@@ -7,15 +7,22 @@ use crate::effect::CardGrant;
 use crate::trigger::TriggerEvent;
 
 impl Scope<'_> {
+    /// Whether the ability is one that a card has only while it is in exile.
+    pub(super) const fn works_in_exile_alone(self) -> bool {
+        let zones = self.ability.zones();
+        ZoneSet::EXILE.includes(zones) && !zones.is_empty()
+    }
+
     /// Whether the ability given to cards in exile is one of the face's grants and a kind that the rules match there: a triggered ability that works in exile
-    /// alone, on a step or on the last counter of a kind leaving its card.
+    /// alone, on a step, on a permanent a filter describes entering or on the last counter of a
+    /// kind leaving its card.
     pub(super) const fn gained_in_exile(self, given: &CardGrant) -> Checked {
         let (grants, grant) = (self.face.grants, given.grant.index());
         if grant < grants.len() && works_in_exile(&grants[grant]) {
             Ok(())
         } else {
             Err(Malformed::NotYet(
-                "an ability gained in exile that is not a trigger there on a step or a last counter",
+                "an ability gained in exile that is not a trigger there on a step, an entry or a last counter",
             ))
         }
     }
@@ -28,8 +35,11 @@ const fn works_in_exile(ability: &crate::Ability) -> bool {
     ZoneSet::EXILE.includes(ability.zones())
         && !ability.zones().is_empty()
         && !trigger.delayed
-        && matches!(
+        // The card is in exile, so what enters is another object.
+        && (matches!(
             trigger.event,
             TriggerEvent::Step(_) | TriggerEvent::LastCounterRemoved(_)
-        )
+        ) || matches!(trigger.event, TriggerEvent::Enters)
+            && !trigger.batched
+            && matches!(trigger.subject, crate::Subject::A(_)))
 }

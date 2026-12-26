@@ -16,7 +16,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::state::ObjectRef;
-use crate::state::Zone;
+use crate::state::{Zone, ZoneKey};
 use crate::table::Capability;
 use crate::{stack, zones};
 use vellum_kernel::reference::Library;
@@ -133,6 +133,12 @@ pub(crate) fn until_instruction<L: Layout>(
             let below = below.map(|below| run.scene().value(below)).transpose()?;
             let shared = (filter.shares_card_type_with())
                 .map(|objects| u32::from(run.scene().types_among(objects).0));
+            // Only the resolution knows the object that "a different name than that spell" compares
+            // with, so the cards of the library that pass are found before any of them moves.
+            let named = (shared.is_none() && filter.compares_names()).then(|| {
+                let library = run.state().zone(ZoneKey::Of(player, Zone::Library));
+                run.scene().passing(library, filter)
+            });
             let (game, resolving) = run.resolving();
             let words = resolving.words(game);
             let you = resolving.entry.controller();
@@ -143,7 +149,10 @@ pub(crate) fn until_instruction<L: Layout>(
                 below.is_none_or(|below| {
                     i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX)
                         < below
-                }) && filter.matches_x(game.state, game.table, slot, you, &words, x)
+                }) && named.map_or_else(
+                    || filter.matches_x(game.state, game.table, slot, you, &words, x),
+                    |named| named.contains(slot),
+                )
             })?
         }
         ExileMatch::SharesTypeWithTriggeringSpell => {

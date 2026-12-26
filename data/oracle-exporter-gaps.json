@@ -7133,5 +7133,17 @@
     "card": "Blessing of Frost",
     "scenario": "A creature that reaches power 4 from the counters draws a card",
     "gap": "XMage asks for the creature to receive counters as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tibalt's Trickery",
+    "scenario": "Tibalt's Trickery passes over a card with the name of the spell",
+    "gap": "Vellum and XMage use independent random number generators, so each chose its own number of 1, 2 and 3 for the controller to mill, and the graveyards hold different numbers of cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tibalt's Trickery",
+    "scenario": "generated 10: respond to Leonin Scimitar spell from hand",
+    "gap": "Vellum and XMage use independent random number generators, so each chose its own number of 1, 2 and 3 for the controller to mill, and the graveyards hold different numbers of cards."
   }
 ]

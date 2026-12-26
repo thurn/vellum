@@ -17,6 +17,7 @@ use crate::event::Sink;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId, SlotPlace};
 use crate::layout::{Layout, Queue as _, Table as _};
+use crate::memos::{Link, Memo};
 use crate::state::{Object, ObjectRef, State, Zone};
 use crate::zone::Place;
 
@@ -42,6 +43,29 @@ impl<L: Layout> State<L> {
     /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
     /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
     pub fn add_emblem(&mut self, player: Seat, card: L::Card) -> Result<(), Full> {
+        self.new_emblem(player, card).map(|_| ())
+    }
+
+    /// [`State::add_emblem`] of an emblem that `giver`, a permanent, gives as it enters, and which
+    /// speaks of the cards exiled with that permanent ([`State::exiled_with_giver`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`State::add_emblem`], and if the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn add_linked_emblem(
+        &mut self,
+        player: Seat,
+        card: L::Card,
+        giver: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        let slot = self.new_emblem(player, card)?;
+        self.remember(slot, Memo::EmblemOf(Link::to(giver)))
+    }
+
+    /// Puts the emblem into the command zone, and says in which slot.
+    fn new_emblem(&mut self, player: Seat, card: L::Card) -> Result<L::Slot, Full> {
         let slot = L::Slot::pool()
             .find(|&slot| {
                 let object = self.object(slot);
@@ -61,7 +85,7 @@ impl<L: Layout> State<L> {
         let timestamp = self.take_timestamp();
         self.object_mut(slot).timestamp = timestamp;
         self.flags.derived_dirty = true;
-        Ok(())
+        Ok(slot)
     }
 
     /// Replaces a player's emblem `from` with `to` in its place among their emblems, so the

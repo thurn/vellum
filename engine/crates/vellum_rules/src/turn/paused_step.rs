@@ -250,6 +250,7 @@ fn run<L: Layout>(
             sink.entered_once.clear();
             sink.exiled.clear();
             sink.chosen_permanents.clear();
+            sink.emblems.clear();
             Ok(stopped)
         }
         done => done.map(|()| None),

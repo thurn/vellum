@@ -4,11 +4,12 @@
 //!
 //! Implements: none. The search module declares the rules of searching (CR 701.23).
 
-use vellum_card::{Amount, Filter, Objects, PickLimit, Players};
+use vellum_card::{Amount, Filter, Objects, PickLimit, Players, Quality};
 
 use crate::actions::search::{each_fills_a_place, searched};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Stop};
+use crate::casting::targets::different::differ;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
@@ -86,7 +87,8 @@ pub(crate) fn cards_instruction<L: Layout>(
 /// With a total ([`PickLimit::UpToTotal`]), each pick offers only the candidates whose number still
 /// fits beside those picked, and with none left the player is asked no more. With one of each
 /// kind ([`PickLimit::OneOfEach`]), each pick offers only the candidates that leave every card
-/// picked a kind of its own.
+/// picked a kind of its own. With different names ([`PickLimit::DifferentNames`]), each pick offers
+/// only the named objects that share no name with one picked (see CR 201.2b).
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 fn any_number<L: Layout>(
@@ -108,8 +110,13 @@ fn any_number<L: Layout>(
     let prompt = prompt.most(shown);
     let mut picked = Vec::new();
     let mut left = candidates;
+    if limit == PickLimit::DifferentNames {
+        let (s, t) = (&*game.state, game.table);
+        left = left.filter(|slot| !s.copiable(slot).name(t).is_empty());
+    }
     let mut spent = 0_i64;
-    while (picked.len() as u64) < u64::from(most) {
+    // No question is asked while there is nothing to pick.
+    while !left.is_empty() && (picked.len() as u64) < u64::from(most) {
         if let PickLimit::UpToTotal(stat, total) = limit {
             let (s, t) = (&*game.state, game.table);
             left = left.filter(|slot| {
@@ -134,6 +141,10 @@ fn any_number<L: Layout>(
         }
         // A pick from a stack of tokens is a token split from it, and the stack is still there.
         left.remove(slot);
+        if limit == PickLimit::DifferentNames {
+            let (s, t) = (&*game.state, game.table);
+            left = left.filter(|other| differ(s, t, Quality::Name, slot, other));
+        }
         picked.push(slot);
     }
     let chosen = picked.iter().copied().collect();

@@ -157,6 +157,7 @@ impl<L: Layout> State<L> {
                 | Memo::Mounted(_)
                 | Memo::DamagedBy(_)
                 | Memo::SoleTarget(_)
+                | Memo::EmblemOf(_)
                 | Memo::WasBlocking(_)
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisCombat

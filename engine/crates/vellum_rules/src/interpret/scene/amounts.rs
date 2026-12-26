@@ -603,9 +603,7 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.counters_of(slot, kind).to_i64(),
                 |known| known.counters.get(kind).to_i64(),
             ) {
-                0 if objects == Objects::This => {
-                    self.departed_this(|row| row.counters.get(kind).to_i64())
-                }
+                0 if objects == Objects::This => self.departed_source_counters(kind),
                 0 if objects == Objects::TriggeredOn => {
                     self.departed_triggered_on(|row| row.counters.get(kind).to_i64())
                 }

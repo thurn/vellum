@@ -156,6 +156,7 @@ mod library_statics;
 pub mod life;
 mod life_for_colors;
 pub mod linked;
+pub mod linked_emblems_and_wishes;
 pub mod linked_search_and_attached;
 mod locked_and_returned;
 mod lose_hold_choose;
@@ -553,6 +554,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
+    linked_emblems_and_wishes::BY_CARD,
     linked_search_and_attached::BY_CARD,
     different_names_exiled::BY_CARD,
     tokens::BY_CARD,

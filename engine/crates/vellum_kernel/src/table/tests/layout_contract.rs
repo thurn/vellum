@@ -244,6 +244,7 @@ fn numbers() {
         (Memo::Mutated(1), 91),
         (Memo::PutIntoGraveyardThisCombat, 92),
         (Memo::BlockedThisTurn, 93),
+        (Memo::EmblemOf(link), 94),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

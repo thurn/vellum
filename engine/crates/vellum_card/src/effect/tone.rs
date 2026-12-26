@@ -1,6 +1,7 @@
 //! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
 
 mod counters;
+
 use counters::counter_tone;
 
 use super::{Effect, KeywordEffect, Objects, Players, Recipients};
@@ -538,6 +539,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextSpellCostsLess(..)
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
+        | KeywordEffect::WishOntoLibrary { .. }
+        | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::CollectEvidenceX(_)
         | KeywordEffect::ExileAndCollectEvidence { .. } => ToneAcc::None,
     }

@@ -13,14 +13,19 @@ use super::{Unmatched, listens_to};
 use crate::event::{EventKind, Listens};
 
 /// The kind of event that `ability` listens to as a card in exile has it, if the engine matches
-/// it there: a step, or the last counter of a kind leaving the card.
+/// it there: a step, a permanent entering, or the last counter of a kind leaving the card.
 #[inline]
 pub fn exiled_kind(ability: &Ability) -> Option<EventKind> {
     if ability.zones() != ZoneSet::EXILE {
         return None;
     }
     match listens_to(ability.trigger()?, ability.zones()) {
-        Ok(Some(kind)) if matches!(kind, EventKind::Step | EventKind::CountersRemoved) => {
+        Ok(Some(kind))
+            if matches!(
+                kind,
+                EventKind::Step | EventKind::Enters | EventKind::CountersRemoved
+            ) =>
+        {
             Some(kind)
         }
         Ok(_) | Err(_) => None,

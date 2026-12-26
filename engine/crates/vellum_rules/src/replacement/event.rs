@@ -729,6 +729,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !sink.chosen_permanents.is_empty() {
         super::entering::remember_permanents(s, t, sink)?;
     }
+    if !sink.emblems.is_empty() {
+        super::entering::as_enters::give_emblems(s, t, sink)?;
+    }
     if !sink.exiled.is_empty() {
         super::entry_choice::link_exiled(s, t, sink)?;
     }

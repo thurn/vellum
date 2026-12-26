@@ -664,6 +664,9 @@ impl Ctx {
         if let Some(gained) = Self::graveyard_cards_gain_cast(player, cards, duration, terms) {
             return vec![gained];
         }
+        if let Some(lands) = self.lands_from_among_them(player, cards, duration, terms) {
+            return vec![lands];
+        }
         if let Some(spells) = self.spells_from_among_them(cards, duration, terms) {
             return vec![self.clause(player, ("cast", "casts"), |_| spells)];
         }

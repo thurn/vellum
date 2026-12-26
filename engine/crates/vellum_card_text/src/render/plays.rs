@@ -44,6 +44,26 @@ pub(super) fn permitted_while_exiled(cards: Objects, what: String) -> (String, S
 }
 
 impl Ctx {
+    /// "You may play lands from among those cards for as long as they remain exiled."
+    pub(super) fn lands_from_among_them(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: crate::Duration,
+        terms: crate::CastTerms,
+    ) -> Option<String> {
+        if terms != crate::CastTerms::PLAIN.lands_alone()
+            || cards != Objects::Those
+            || duration != crate::Duration::Indefinite
+        {
+            return None;
+        }
+        self.may = true;
+        Some(self.clause(player, ("play", "plays"), |_| {
+            "lands from among those cards for as long as they remain exiled".to_owned()
+        }))
+    }
+
     /// "Once during each of your turns, you may play a land from your graveyard or cast a [spell]
     /// from your graveyard. If you do, it gains [abilities]"
     /// ([`Ability::play_from_graveyard_each_turn`]).

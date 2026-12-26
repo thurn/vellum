@@ -482,6 +482,7 @@ fn run_answered<L: Layout>(
             sink.entered_once.clear();
             sink.exiled.clear();
             sink.chosen_permanents.clear();
+            sink.emblems.clear();
             stopped.map_or(Err(full), |question| Ok(Some(question)))
         }
         ran => ran,

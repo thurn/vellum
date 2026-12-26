@@ -556,4 +556,8 @@ with_first_capabilities! {
     /// As [`Capability::CopiesReadManaSpent`], where a card asks which colors were spent
     /// ([`Condition::SpentMana`]), so such a spell records the mana of each color too.
     CopiesReadColorSpent = 262,
+    /// A permanent gives an emblem as it enters that speaks of the cards exiled with it
+    /// ([`crate::Memo::EmblemOf`]), so a card its ability exiles is linked to it though it has left,
+    /// and playing cards from exile looks at the emblems.
+    LinksEmblems = 263,
 }
