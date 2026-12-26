@@ -53,6 +53,7 @@ from .ignite import (
     hub_path,
     ignite_home,
     open_ignite_db,
+    price_usage,
     resets_text,
     sample_rows,
     save_imports,
@@ -280,6 +281,9 @@ class Usage(TokenSource):
 
     def save(self, db: sqlite3.Connection, rows: list[Row]) -> int:
         return save_usage(db, rows)
+
+    def finish(self, db: sqlite3.Connection) -> int:
+        return price_usage(db)
 
 
 class Metrics(TokenSource):

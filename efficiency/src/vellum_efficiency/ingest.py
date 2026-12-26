@@ -173,6 +173,11 @@ class TokenSource(ABC):
     def save(self, db: sqlite3.Connection, rows: list[Row]) -> int:
         return write(db, rows)
 
+    def finish(self, db: sqlite3.Connection) -> int:
+        """Derives what depends on more than the pages, after they are read, even when
+        none arrived. Returns how many rows changed."""
+        return 0
+
 
 Source = LineSource | FileSource | SnapshotSource | CursorSource | TokenSource
 
@@ -477,6 +482,8 @@ def ingest(db: sqlite3.Connection, sources: Sequence[Source], host: str) -> Summ
             read_cursor(db, source, tally)
         elif isinstance(source, TokenSource):
             read_tokens(db, source, tally)
+            with db:
+                tally.rows += source.finish(db)
         else:
             read_snapshot(db, source, tally)
     summary.wall_seconds = time.monotonic() - wall

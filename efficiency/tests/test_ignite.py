@@ -12,7 +12,17 @@ from pathlib import Path
 
 import pytest
 
-from vellum_efficiency import claude, cli, exchange, fleet, ignite, ingest, paths, store
+from vellum_efficiency import (
+    claude,
+    cli,
+    exchange,
+    fleet,
+    ignite,
+    ingest,
+    paths,
+    store,
+    tokens,
+)
 from tests.hub_server import TOKEN, FleetHub
 from tests.hub_server import record as fleet_record
 from tests.legacy_sources import Beads
@@ -271,6 +281,46 @@ def test_a_cloud_ticket_shows_the_tokens_its_sessions_reported(
         14.6,
         True,
     )
+
+
+def test_a_report_written_late_is_still_read(
+    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_request(hub, cloud_request("a", at(10, 5), "claude-sonnet-5-6"))
+    assert cli.main(["ingest"]) == 0
+    store_request(hub, cloud_request("slow", at(10, 4), "claude-sonnet-5-6"))
+    store_request(hub, cloud_request("b", at(10, 6), "claude-sonnet-5-6"))
+    assert cli.main(["ingest"]) == 0
+    found = query(capsys, "ticket", "p.1")["cloud"]
+    assert isinstance(found, dict)
+    assert found["requests"] == 3
+
+
+def test_a_price_change_reprices_stored_cloud_requests(
+    hub: sqlite3.Connection,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prices: Path = tmp_path / "prices.json"
+    monkeypatch.setattr(tokens, "table_path", lambda: prices)
+
+    def price(dollars: float) -> None:
+        classes = ("input", "cache_write", "cache_write_1h", "cache_read", "output")
+        table = {
+            "as_of": "2026-11-01",
+            "source": "https://example.invalid",
+            "models": {"claude-x": dict.fromkeys(classes, dollars)},
+        }
+        prices.write_text(json.dumps({"tables": [table]}), encoding="utf-8")
+        assert cli.main(["ingest"]) == 0
+
+    store_request(hub, cloud_request("a", at(10, 1), "claude-x"))
+    for dollars in (1.0, 2.0):
+        price(dollars)
+        found = query(capsys, "ticket", "p.1")["cloud"]
+        assert isinstance(found, dict)
+        assert found["dollars"] == 4 * dollars
 
 
 def test_fleet_ingest_reads_cloud_usage_once(fleet_hub: FleetHub, cache: Path) -> None:

@@ -117,6 +117,7 @@ class FleetHub:
             stored = sorted(str(u["stored_at"]) for u in self.usage)
             later = [s for s in stored if s > after]
             last = later[min(limit, len(later)) - 1] if later else after
+            # The real hub repeats the last 10 minutes; here, the last arrival.
             page = [u for u in self.usage if after <= str(u["stored_at"]) <= last]
             following = last if page else after
             return 200, {"requests": page, "next_after": following}

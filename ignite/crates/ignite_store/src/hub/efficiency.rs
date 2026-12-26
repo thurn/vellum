@@ -239,16 +239,18 @@ pub struct CloudRequest {
     pub stored_at: String,
 }
 
-/// The requests the hub stored at or after `after`, a `stored_at` it gave before (empty for
-/// all), in arrival order: every request stored at `after` itself, then about `limit` later
-/// ones. A page never ends inside one arrival time, so the last row's `stored_at` is where
-/// the next page starts.
+/// The requests after `after`, a `stored_at` the hub gave before (empty for all), in arrival
+/// order: about `limit` later ones, after those of the 10 minutes up to `after`. A report's
+/// `stored_at` is when the hub received it, so a slow one can be written after a later one was
+/// read; the repeated minutes pick it up. A page never ends inside one arrival time, so the
+/// last row's `stored_at` is where the next page starts.
 pub fn usage(conn: &Connection, after: &str, limit: i64) -> Result<Vec<CloudRequest>> {
     let mut statement = conn.prepare(
         "SELECT session, request, ticket, model, at, input_tokens, output_tokens,
                 cache_creation_input_tokens, cache_read_input_tokens, stored_at
            FROM cloud_usage
-          WHERE stored_at >= ?1 AND stored_at <= coalesce(
+          WHERE stored_at >= coalesce(strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-10 minutes'), '')
+            AND stored_at <= coalesce(
                 (SELECT stored_at FROM cloud_usage WHERE stored_at > ?1
                   ORDER BY stored_at LIMIT 1 OFFSET ?2 - 1), '~')
           ORDER BY stored_at, session, request",
