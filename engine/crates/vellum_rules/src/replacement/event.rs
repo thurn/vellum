@@ -114,6 +114,9 @@ pub struct Entry<L: Layout = Small> {
     /// How many creatures convoked its spell (see CR 702.51a), which the permanent remembers
     /// ([`Memo::ConvokedBy`]) before any of its enters abilities reads the number.
     pub convoked: L::Count,
+    /// The keywords of the creature cards its spell's delve exiled, which the permanent remembers
+    /// ([`Memo::DelvedKeywords`]) before the layers first apply to it.
+    pub delved: Keywords,
     /// The permanent this card was as craft exiled it, whose exiled cards are then exiled with
     /// this permanent (see CR 702.167c) before anything reads them. For a token, the permanent
     /// whose cost exiled the cards it takes abilities from, which it shares them with.
@@ -228,6 +231,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.convoked) {
         s.remember(slot, Memo::ConvokedBy(entry.convoked))?;
+    }
+    if !entry.delved.is_empty() {
+        s.remember_delved(slot, entry.delved)?;
     }
     if let Some(from) = entry.crafted {
         if s.object(slot).is_token() {

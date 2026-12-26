@@ -87,6 +87,7 @@ pub mod damage_and_life;
 pub mod damage_life_floors;
 mod damaged_by_carried;
 pub mod delayed_triggers;
+mod delved_keywords;
 pub mod departed_values;
 pub mod designations;
 mod detain_and_piles;
@@ -463,6 +464,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copies_of_graveyard_cards::BY_CARD,
     exiled_as_it_enters::BY_CARD,
     your_cards_exiled::BY_CARD,
+    delved_keywords::BY_CARD,
     exiled_by_type::BY_CARD,
     processing::BY_CARD,
     expend::BY_CARD,

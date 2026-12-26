@@ -41,6 +41,7 @@ mod attacks;
 mod blocks;
 mod combat;
 mod control;
+mod delved;
 mod designation;
 mod doors;
 mod face_down;

@@ -75,6 +75,8 @@ impl<L: Layout> State<L> {
                 | Memo::ColorSpent(_, _)
                 | Memo::ManaSpentFrom(_, _)
                 | Memo::ConvokedBy(_)
+                | Memo::DelvedKeywords(_)
+                | Memo::DelvedHexproof(_)
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)

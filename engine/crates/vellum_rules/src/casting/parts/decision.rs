@@ -347,6 +347,7 @@ pub(super) fn end_substitutes<L: Layout>(
         pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
         if paying.part == DELVE_PART {
             super::super::delve::link_exiled(s, t, sink, paying.chosen)?;
+            super::super::delve::remember_keywords(s, t, paying.chosen)?;
         }
         paying.chosen = Bitboard::EMPTY;
         c.step = CastStep::Objects(paying);

@@ -555,6 +555,13 @@ pub enum Memo<L: Layout = Small> {
     /// The permanent whose ability will return this spell's card if the replacement
     /// exiles it as it resolves (see CR 603.7e). Ends when the spell leaves the stack.
     ReturnSource(Link<L>),
+    /// The keywords, but for each "hexproof from [quality]", of the creature cards that the delve
+    /// of the spell exiled, or of the spell that became the permanent
+    /// ([`vellum_card::LentFrom::DelvePayment`]). Written only for a spell whose face reads them,
+    /// and packed so that an entry keeps its size ([`super::delved`]). Never empty.
+    DelvedKeywords([u8; 2]),
+    /// Each "hexproof from [quality]" of those cards, packed likewise. Never empty.
+    DelvedHexproof([u8; 2]),
 }
 
 impl<L: Layout> Memo<L> {
@@ -646,6 +653,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
             | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
@@ -702,6 +711,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
             | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_)

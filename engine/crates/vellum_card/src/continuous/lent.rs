@@ -2,6 +2,7 @@
 //! ([`super::Modification::Lend`]).
 
 use crate::Types;
+use crate::characteristics::Keywords;
 use crate::filter::Filter;
 
 impl super::Modification {
@@ -66,9 +67,35 @@ pub enum LentFrom {
     /// The permanent chosen as this entered, while it remains on the battlefield
     /// (see CR 607.2d). As with [`Self::Battlefield`], it lends on what it was itself lent.
     ChosenPermanent,
+    /// Creature keywords recorded when this spell paid by delving: "If a creature card with
+    /// flying was exiled with this creature's delve ability, this creature has flying", as
+    /// Soulflayer says. The permanent keeps what the cards printed as they were exiled, so a card
+    /// that leaves exile later changes nothing ([CR 400.7d]): "An ability of a permanent can
+    /// reference information about the spell that became that permanent as it resolved,
+    /// including what costs were paid to cast that spell". Only
+    /// [`super::Modification::BorrowKeywords`] takes from it, and only
+    /// [`Self::DELVE_KEYWORDS`].
+    ///
+    /// [CR 400.7d]: https://yawgatog.com/resources/magic-rules/#R4007d
+    DelvePayment,
 }
 
 impl LentFrom {
+    /// The keywords a spell can record of the creature cards its delve exiles
+    /// ([`Self::DelvePayment`]): the eleven Soulflayer names, with every "hexproof from
+    /// [quality]" (see CR 702.11e).
+    pub const DELVE_KEYWORDS: Keywords = Keywords::FLYING
+        .union(Keywords::FIRST_STRIKE)
+        .union(Keywords::DOUBLE_STRIKE)
+        .union(Keywords::DEATHTOUCH)
+        .union(Keywords::HASTE)
+        .union(Keywords::HEXPROOF_FAMILY)
+        .union(Keywords::INDESTRUCTIBLE)
+        .union(Keywords::LIFELINK)
+        .union(Keywords::REACH)
+        .union(Keywords::TRAMPLE)
+        .union(Keywords::VIGILANCE);
+
     /// Whether the effect takes the abilities that permanents have now, and so also those that
     /// other effects lent them (see CR 613.8a). Every other one takes those that cards print.
     pub const fn takes_from_permanents(self) -> bool {

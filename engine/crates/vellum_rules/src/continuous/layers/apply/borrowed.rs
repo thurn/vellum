@@ -38,6 +38,9 @@ fn lenders<L: Layout>(
         LentFrom::LibraryTop(_) => {
             unreachable!("the definition check refuses keywords borrowed from a library")
         }
+        LentFrom::DelvePayment => {
+            unreachable!("the permanent remembers the keywords, not the cards")
+        }
     };
     pool.filter(|slot| {
         !s.object(slot).face().is_face_down() && filter.matches(s, t, slot, by.you, &by.words)
@@ -57,23 +60,33 @@ pub(super) fn borrow_keywords<L: Layout>(
     from: LentFrom,
     by: Reader,
 ) -> Keywords {
+    if from == LentFrom::DelvePayment {
+        return by.at.map_or(Keywords::NONE, |at| {
+            asked_of(keywords, s.delved_keywords(s.battlefield()[at]))
+        });
+    }
     lenders(s, t, from, by).fold(Keywords::NONE, |borrowed, slot| {
         let Some(def) = s.card_def(t, slot) else {
             return borrowed;
         };
         let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
-        let mut matched = Keywords(card_keywords.0 & keywords.0);
-        // See CR 702.11f: an effect referring to "hexproof" refers to any hexproof ability,
-        // including "hexproof from [quality]". An ability that lists the qualities borrows each as
-        // it is.
-        if keywords.contains(Keywords::HEXPROOF)
-            && !keywords.hexproof_from_quality()
-            && card_keywords.hexproof_from_quality()
-        {
-            matched = matched.union(Keywords::HEXPROOF);
-        }
-        borrowed.union(matched)
+        borrowed.union(asked_of(keywords, card_keywords))
     })
+}
+
+/// Those of the keywords `asked` for that cards with the keywords `had` lend.
+fn asked_of(asked: Keywords, had: Keywords) -> Keywords {
+    let matched = Keywords(had.0 & asked.0);
+    // See CR 702.11f: an effect referring to "hexproof" refers to any hexproof ability,
+    // including "hexproof from [quality]". An ability that lists the qualities borrows each as
+    // it is.
+    if asked.contains(Keywords::HEXPROOF)
+        && !asked.hexproof_from_quality()
+        && had.hexproof_from_quality()
+    {
+        return matched.union(Keywords::HEXPROOF);
+    }
+    matched
 }
 
 /// The cards that `change`, a part of a static ability of `source`, borrows protection from, if it

@@ -22,6 +22,7 @@ impl Ctx {
                 | crate::LentFrom::Battlefield(_)
                 | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LibraryTop(_)
+                | crate::LentFrom::DelvePayment
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
                     which: crate::Lends::Activated,
                     ..*lent
@@ -62,6 +63,10 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+            crate::LentFrom::DelvePayment => format!(
+                "{which} of all creature cards exiled with {}'s delve ability",
+                self.this
+            ),
             crate::LentFrom::LibraryTop(filter) => {
                 let card = self.noun(filter, kind).singular(kind);
                 format!(
@@ -182,6 +187,43 @@ impl Ctx {
         ))
     }
 
+    /// "If a creature card with flying was exiled with this creature's delve ability, this creature
+    /// has flying. The same is true for ..." ([`crate::LentFrom::DelvePayment`]).
+    pub(super) fn keywords_delved(&mut self, layer: &crate::LayerSpec) -> Option<String> {
+        let [
+            crate::Modification::BorrowKeywords {
+                keywords,
+                from: crate::LentFrom::DelvePayment,
+            },
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if layer.condition.is_some() {
+            return None;
+        }
+        let names = borrowed_names(*keywords, false);
+        let (first, rest) = names.split_first()?;
+        let this = self.this.clone();
+        let has = if self.is_plural(layer.affected) {
+            "have"
+        } else {
+            "has"
+        };
+        let who = self.modified_objects(layer.affected);
+        let said = format!(
+            "if a creature card with {first} was exiled with {this}'s delve ability, {who} {has} {first}"
+        );
+        Some(if rest.is_empty() {
+            said
+        } else {
+            format!(
+                "{said}. The same is true for {}",
+                super::words::list(rest, "and")
+            )
+        })
+    }
+
     /// The cards that keywords are borrowed from: "a card exiled with it", with `this` as the name
     /// of the permanent that exiled them.
     fn borrowed_source(&mut self, from: &crate::LentFrom, this: &str) -> String {
@@ -201,6 +243,9 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => self.chosen_permanent(),
             crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
+            crate::LentFrom::DelvePayment => {
+                format!("a creature card exiled with {this}'s delve ability")
+            }
             crate::LentFrom::LibraryTop(_) => "the top card of your library".to_owned(),
         }
     }
