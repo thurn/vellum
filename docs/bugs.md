@@ -10,10 +10,10 @@ was not found and fixed in the same session. Newest first.
   +1/+1 counters instead of 3, as did one with a counter of its own and riot's.
   Each counter chosen as it entered (riot, unleash, devour, tribute) was put
   through the replacement effects of counters on its own, so "plus one" applied
-  once per choice (see CR 614.5). The counters of a kind are now summed first and
-  `settle_entering_counters` runs once per move, after every entry choice, so a
-  choice can only add to the sum. Rules tests in `entry_choices_counters` enter
-  creatures with two sources of counters under an addition and a doubler.
+  once per choice (see CR 614.5). The counters of a kind are now summed first
+  and `settle_entering_counters` runs once per move, after every entry choice,
+  so a choice can only add to the sum. Rules tests in `entry_choices_counters`
+  enter creatures with two sources of counters under an addition and a doubler.
 
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them

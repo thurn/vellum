@@ -383,7 +383,11 @@ fn a_doubler_and_an_addition_are_ordered_once_for_the_sum() {
         g.pick(Opt::Yes);
         let d = g.current();
         assert_eq!(d.prompt.purpose, Purpose::Replace, "{d:?}");
-        let pick = if first == DOUBLER.name { doubler } else { scales };
+        let pick = if first == DOUBLER.name {
+            doubler
+        } else {
+            scales
+        };
         g.pick(Opt::Object(pick));
         let d = g.current();
         assert_ne!(d.prompt.purpose, Purpose::Replace, "asked twice: {d:?}");

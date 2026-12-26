@@ -84,8 +84,9 @@ pub(crate) use enchant::{
     Attaches, Enchants, enchants, has_nothing_to_enchant, may_enter_attached,
     may_enter_attached_to, may_enter_enchanting,
 };
-pub(crate) use entering::{enters_with_additional, settle_entering_counters};
+pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
+pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
     choose_player, chosen_to_enter, controls_at_least, copy_question, entering_player,
     entering_values, few_other_lands, pay_life_to_enter, shown_with_face, told_to_enter_untapped,
