@@ -179,6 +179,32 @@ pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
     members
 }
 
+/// Whether `condition`, of an ability of an emblem of `you` that changes a rule, holds now:
+/// "As long as you control a Gideon planeswalker". An emblem is no permanent, so only what
+/// `you` control answers it.
+#[cold]
+#[inline(never)]
+pub(in crate::continuous::layers) fn holds_for_player<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    you: Seat,
+    condition: &vellum_card::Condition,
+) -> bool {
+    // The place of the ability's permanent, which it has none of and nothing here reads.
+    const NOWHERE: usize = usize::MAX;
+    let results = SoFar {
+        s,
+        t,
+        at: NOWHERE,
+        by: Reader {
+            you,
+            words: Words::NONE,
+            at: None,
+        },
+    };
+    static_ability::holds(s, NOWHERE, condition, &results)
+}
+
 /// Whether a static ability's "as long as" holds, for one that reads only what the layers
 /// start from ([`static_ability::reads_results`] says no): the same before and after they
 /// run, so read as the recompute lists the ability.

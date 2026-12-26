@@ -8635,5 +8635,32 @@
       "(including the newcomers) are checked for any enters-the-battlefield ",
       "triggers that match the event.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Watchers of the Dead",
+    "scenario": [
+      "generated 4: pay the whole cost of ability 0 on the battlefield"
+    ],
+    "reason": [
+      "Forge exiles every graveyard card not chosen, the activating player's ",
+      "own included, though only opponents' graveyards are affected."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/w/watchers_of_the_dead.txt",
+      "#SVar:ExileAllOthers"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

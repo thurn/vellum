@@ -26,6 +26,20 @@ impl Replacement {
         }
     }
 
+    /// "Prevent all damage that would be dealt to [recipients] by [sources]": the damage
+    /// `matching` accepts, each time it would be dealt ([CR 615.1]): "Some continuous effects
+    /// are prevention effects." A `source` of [`Filter::Chosen`] with
+    /// [`crate::ChosenKind::CardName`] is a source with the name the permanent chose as it
+    /// entered (Gideon's Intervention).
+    ///
+    /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+    pub const fn prevents_damage_matching(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAll,
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], prevent that damage and put that many
     /// [kind] counters on it." (Anti-Venom, Horrifying Healer)
     pub const fn prevents_damage_for_counters(kind: CounterKind) -> Replacement {

@@ -13,7 +13,7 @@ use crate::card::{AbilityIx, FaceIx};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer};
-use crate::state::{GrantSource, LayerChange, Rules, State};
+use crate::state::{GrantSource, LayerChange, Rules};
 use crate::table::GameTable;
 
 /// Lists among the effects to apply each continuous effect of a static ability of each
@@ -124,7 +124,8 @@ pub(super) fn members<L: Layout>(
 /// Adds to `rules` the rules the static abilities of each player's emblems change, for the
 /// players each names, "you" read as the emblem's holder (see [CR 613.11]): "Some continuous
 /// effects affect game rules rather than objects. For example, effects may modify a player's
-/// maximum hand size". An emblem never loses an ability, so each applies.
+/// maximum hand size". An emblem never loses an ability, so each applies while its "as long as"
+/// holds.
 ///
 /// Out of line, as [`list`] is.
 ///
@@ -132,7 +133,7 @@ pub(super) fn members<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn player_rules<L: Layout>(
-    s: &State<L>,
+    s: &Rederive<'_, L>,
     t: &GameTable,
     rules: &mut PerPlayer<L, Rules>,
 ) {
@@ -150,6 +151,12 @@ pub(super) fn player_rules<L: Layout>(
                 // A spell-cost rule is read from the emblems by `continuous::spell_cost`, not
                 // as a player rule here.
                 if matches!(rule.what, vellum_card::Governed::SpellCosts { .. }) {
+                    continue;
+                }
+                // See CR 611.3a: it "applies at any given moment to whatever its text indicates."
+                if (ability.condition())
+                    .is_some_and(|c| !apply::holds_for_player(s, t, holder, c))
+                {
                     continue;
                 }
                 crate::coverage::hit(ability);

@@ -27,8 +27,8 @@ use crate::{continuous, interpret::choices};
 use super::parts;
 
 /// [`Effect::PreventDamage`](vellum_card::Effect::PreventDamage): a prevention shield on each
-/// named player or permanent until end of turn, players in turn order and then permanents in the
-/// order they entered the battlefield ([CR 615.3]): "Such effects last until they're used up
+/// named player or permanent until end of turn (or until its controller's next turn), players
+/// in turn order and then permanents in the order they entered the battlefield ([CR 615.3]): "Such effects last until they're used up
 /// or their duration has expired." For "a [filter] source of your choice" the controller
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
@@ -77,8 +77,20 @@ pub(crate) fn prevent_instruction<L: Layout>(
             colors: resolution.words(game).color_changes(),
         }
     };
-    let duration = if prevention == Prevention::NextTimeThisCombat {
-        Duration::EndOfCombat
+    let duration = match prevention {
+        Prevention::NextTimeThisCombat => Duration::EndOfCombat,
+        Prevention::AllUntilYourNextTurn => {
+            Duration::until_your_next_turn(run.resolution().controller())
+        }
+        Prevention::All
+        | Prevention::AllFromSources
+        | Prevention::AllFromAnySource
+        | Prevention::NextTime
+        | Prevention::Next(_) => Duration::EndOfTurn,
+    };
+    // A shield on a player ends with the turn, unless it says how long it lasts.
+    let players_duration = if prevention == Prevention::AllUntilYourNextTurn {
+        duration
     } else {
         Duration::EndOfTurn
     };
@@ -113,7 +125,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
         for player in run.state().players_in_turn_order(players) {
             let (game, resolution) = run.resolving();
             let effect = Continuous::Prevent(Subject::Player(player), shield);
-            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+            continuous::start(game, resolution, effect, players_duration)?;
         }
         if let Some(then) = then {
             wait_for_prevention(run, then)?;
@@ -138,7 +150,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
         };
         let (game, resolution) = run.resolving();
         let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
-        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        continuous::start(game, resolution, effect, players_duration)?;
         return Ok(Outcome::acted_on(
             run.state(),
             run.permanents(objects).slots(),
@@ -157,9 +169,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
 /// How much damage a shield of `prevention` stops before it is used up.
 const fn limit_of(prevention: Prevention) -> ShieldLimit {
     match prevention {
-        Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
-            ShieldLimit::All
-        }
+        Prevention::All
+        | Prevention::AllFromSources
+        | Prevention::AllFromAnySource
+        | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
         Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n),
     }

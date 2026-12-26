@@ -604,6 +604,9 @@ impl Effect {
             ) => {
                 Operands::of_players(players).filter(Some(among))
             }
+            Effect::Choice(crate::ChoiceEffect::KeepInGraveyardExileRest { players, .. }) => {
+                Operands::of_players(players)
+            }
             Effect::Choice(crate::ChoiceEffect::EachPlayerChoosesCreatureType { among }) => {
                 Operands::NONE.filter(Some(among))
             }

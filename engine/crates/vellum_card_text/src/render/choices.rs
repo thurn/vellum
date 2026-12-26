@@ -126,6 +126,11 @@ impl Ctx {
                 "flip a coin until you lose a flip".to_owned()
             }
             &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
+            &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
+                let who = self.player(players);
+                let cards = self.count_of(Amount::Fixed(keep), "card", "cards");
+                format!("{who} chooses {cards} in their graveyard and exiles the rest")
+            }
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

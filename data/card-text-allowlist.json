@@ -22,6 +22,19 @@
     ],
     "extra": []
   },
+  "Bounty of the Luxa": {
+    "reason": "wording",
+    "note": "\"If you don't\" after removing the flood counters means that none were removed this way.",
+    "missing": [
+      "no",
+      "removed",
+      "were"
+    ],
+    "extra": [
+      "not",
+      "you"
+    ]
+  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
@@ -119,6 +132,22 @@
     "extra": [
       "owner"
     ]
+  },
+  "Gideon of the Trials": {
+    "reason": "wording",
+    "note": "Adding the creature type keeps him a planeswalker, which the renderer says as \"in addition to its other types\".",
+    "missing": [
+      "still"
+    ],
+    "extra": []
+  },
+  "Gideon's Intervention": {
+    "reason": "wording",
+    "note": "\"That name\" in the last sentence is the chosen name.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   },
   "Grow from the Ashes": {
     "reason": "wording",

@@ -29,6 +29,14 @@ impl Ctx {
         else {
             return Vec::new();
         };
+        // As many as there are of every kind is every counter of this one (see CR 609.3).
+        if let (Some(kind), false, Amount::AllCounters(&of)) = (kind, up_to, count)
+            && of == objects
+        {
+            let from = self.each_of(objects);
+            let rest = format!("all {} counters from {from}", kind.name());
+            return vec![self.clause(Players::You, ("remove", "removes"), |_| rest.clone())];
+        }
         if let (Some(kind), false) = (kind, up_to) {
             return self.counters(objects, kind, count, false);
         }

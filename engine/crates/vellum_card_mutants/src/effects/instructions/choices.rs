@@ -60,6 +60,23 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. } => {}
+        ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
+            let build = |players, keep| {
+                Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })
+            };
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, keep));
+            for near in [keep.saturating_sub(1), keep.saturating_add(1)] {
+                if near > 0 && near != keep {
+                    let name = format!("keep {near}");
+                    add(Kind::Amount, name, build(players, near));
+                }
+            }
+        }
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             let build =
                 |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among });

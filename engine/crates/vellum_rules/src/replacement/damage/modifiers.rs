@@ -18,7 +18,9 @@ use crate::state::{ObjectRef, RuleKind, State};
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Governed, Objects, Prompt, Recipients, Types, Words};
+use vellum_card::{
+    ChosenKind, DamageMatch, Filter, Governed, Objects, Prompt, Recipients, Types, Words,
+};
 use vellum_kernel::Number as _;
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
@@ -181,6 +183,14 @@ fn accepts<L: Layout>(
         if s.object(slot).attached_to() != Some(p.source.slot) || !s.is_current(p.source) {
             return false;
         }
+    } else if matching.source == Filter::Chosen(ChosenKind::CardName) {
+        // "Sources with the chosen name": the name the permanent with the ability chose as it
+        // entered (see CR 607.2d), which no filter read without a resolution knows. A source
+        // that has left is read as it last existed (see CR 608.2h).
+        let name = s.chosen(slot).and_then(|value| value.card_name(t));
+        if !name.is_some_and(|name| source_has_name(s, t, p.source, name)) {
+            return false;
+        }
     } else if matching.source != Filter::Any
         && !accepts_source_x(
             s,
@@ -219,6 +229,23 @@ fn accepts<L: Layout>(
             Recipient::Permanent(r),
         ) => s.is_current(r) && permanents(objects, r.slot),
         _ => false,
+    }
+}
+
+/// Whether the source of damage `source` has `name`: as it last existed where it has left and a
+/// row says how, and otherwise where it is now.
+fn source_has_name<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    name: &str,
+) -> bool {
+    match (!s.is_current(source))
+        .then(|| s.last_known(source))
+        .flatten()
+    {
+        Some(known) => known.copiable.has_name(t, name),
+        None => s.has_name(t, source.slot, name),
     }
 }
 

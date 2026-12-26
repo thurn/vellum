@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An emblem that changes a game rule applied it even when its "as long as"
+  did not hold: Gideon of the Trials's emblem would have kept its owner from
+  losing with no Gideon left. The card table accepts a condition on such a
+  rule, but `emblems::player_rules` never read it. Guard: the scenario in
+  Gideon of the Trials's card file that loses with no Gideon left.
+
 - Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis

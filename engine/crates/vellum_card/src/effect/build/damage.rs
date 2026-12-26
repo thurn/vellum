@@ -239,6 +239,23 @@ pub const fn prevent_all_damage_from(sources: &'static Filter, to: Recipients) -
     }
 }
 
+/// "Until your next turn, prevent all damage [permanent] would deal" (`side`
+/// [`PreventSide::By`]), or that would be dealt to it. The shield
+/// ([`Prevention::AllUntilYourNextTurn`], [CR 615.1]) outlasts both the turn and the ability's
+/// source.
+///
+/// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+pub const fn prevent_all_damage_until_your_next_turn(to: Recipients, side: PreventSide) -> Effect {
+    Effect::PreventDamage {
+        to,
+        prevention: Prevention::AllUntilYourNextTurn,
+        from: None,
+        side,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a
 /// player to gain life or lose life, that player's life total is adjusted accordingly."
 ///

@@ -15,6 +15,7 @@ use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
 mod colors;
+mod graveyard;
 mod kinds;
 
 use crate::actions::reveal::reveal;
@@ -88,6 +89,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)
+        }
+        ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
+            graveyard::keep_and_exile_rest(run, players, keep)
         }
     }
 }

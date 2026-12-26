@@ -25,6 +25,10 @@ pub enum Prevention {
     /// the stack included, and not of permanents alone
     /// ([`crate::effect::build::prevent_all_damage_from`]).
     AllFromAnySource,
+    /// As [`Prevention::All`], but the shield lasts until the next turn of the ability's
+    /// controller begins and not only for this turn (see CR 611.2a)
+    /// ([`crate::effect::build::prevent_all_damage_until_your_next_turn`]).
+    AllUntilYourNextTurn,
 }
 
 impl Prevention {

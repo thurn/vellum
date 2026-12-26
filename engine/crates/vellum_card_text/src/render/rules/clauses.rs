@@ -60,6 +60,10 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
             };
             format!("{who} can't cast spells with the same name as the exiled card")
         }
+        // "Your opponents can't cast spells with the chosen name" says who.
+        (Named::Chosen, When::Never) if rule.players == Players::EachOpponent => {
+            format!("your opponents can't cast {spells}")
+        }
         (Named::Chosen, When::Never) => format!("{spells} can't be cast"),
         (
             Named::Chosen,
