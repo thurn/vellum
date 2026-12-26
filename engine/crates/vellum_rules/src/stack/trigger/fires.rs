@@ -3,6 +3,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
+use vellum_card::Dealing;
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger};
 
@@ -226,13 +227,13 @@ pub(super) fn fires<L: Layout>(
             combat,
         } => {
             use vellum_kernel::UnsignedNumber as _;
-            let (taker, combat_only) =
-                if let ClassifiedTrigger::DealtDamage { to, combat } = classified {
-                    (to, combat)
+            let (taker, dealing) =
+                if let ClassifiedTrigger::DealtDamage { to, dealing } = classified {
+                    (to, dealing)
                 } else if let ClassifiedTrigger::DealtDamageAtLeast(n) = classified
                     && amount.to_u64() >= u64::from(n)
                 {
-                    (vellum_card::DamageTaker::Permanent, false)
+                    (vellum_card::DamageTaker::Permanent, Dealing::Any)
                 } else {
                     return Ok(None);
                 };
@@ -242,7 +243,7 @@ pub(super) fn fires<L: Layout>(
                 amount,
                 combat,
             };
-            damage::recipient_side(s, &subject, whose, taker, combat_only, dealt, words)
+            damage::recipient_side(s, &subject, whose, taker, dealing, dealt, words)
         }
         MatchedEvent::DealtTotal {
             source,

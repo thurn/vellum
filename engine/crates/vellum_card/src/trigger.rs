@@ -505,9 +505,8 @@ pub enum TriggerEvent {
     /// ([`Trigger::counters_removed`]): once for all of those removed at one time.
     CountersRemoved(CounterKind),
     /// "Is dealt damage" seen from the recipient ([`DamageTaker`]): a permanent or a player is
-    /// dealt damage, or a source deals damage to a player. `combat` limits it to combat damage
-    /// ("is dealt combat damage"). An ability triggers once for each occurrence an event holds
-    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs.
+    /// dealt damage, or a source deals damage to a player. `dealing` selects which damage counts.
+    /// An ability triggers once for each occurrence an event holds ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs.
     /// However, it can trigger repeatedly if one event contains multiple occurrences." All the
     /// combat damage of one step is one event ([CR 510.2]): "all combat damage that's been
     /// assigned is dealt simultaneously." Damage that was prevented was never dealt
@@ -517,7 +516,7 @@ pub enum TriggerEvent {
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
-    IsDealtDamage { to: DamageTaker, combat: bool },
+    IsDealtDamage { to: DamageTaker, dealing: Dealing },
     /// "Whenever [subject] is dealt N or more damage": a permanent the subject accepts is dealt at
     /// least this much damage at one time, combat damage or not. What several sources deal at once
     /// counts together, and what is dealt at different times does not ([CR 510.2]): "all combat

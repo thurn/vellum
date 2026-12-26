@@ -248,8 +248,8 @@ impl Ctx {
                 | Subject::AttackingYouOrYourPlaneswalkers
                 | Subject::ThisOr(_) => format!("whenever {} a card", player_verb("cycle")),
             },
-            TriggerEvent::IsDealtDamage { to, combat } => {
-                self.dealt_damage_text(trigger, to, combat)
+            TriggerEvent::IsDealtDamage { to, dealing } => {
+                self.dealt_damage_text(trigger, to, dealing)
             }
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 self.counters_put_text(trigger, kind)
@@ -769,8 +769,9 @@ impl Ctx {
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),
-            TriggerEvent::IsDealtDamage { combat: false, .. } => "is dealt damage".to_owned(),
-            TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
+            TriggerEvent::IsDealtDamage { dealing, .. } => {
+                format!("is dealt {}", damage::damage_phrase(dealing))
+            }
             TriggerEvent::IsDealtDamageAtLeast(n) => format!("is dealt {n} or more damage"),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
             TriggerEvent::Transforms if matches!(trigger.subject, Subject::A(_)) => {

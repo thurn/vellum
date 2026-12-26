@@ -145,23 +145,26 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Once for all the damage, or once for each source.
         Event::IsDealtDamage {
             to: DamageTaker::PermanentBySource,
-            combat,
+            dealing,
         } => Event::IsDealtDamage {
             to: DamageTaker::Permanent,
-            combat,
+            dealing,
         },
         // The player alone, without their permanents.
         Event::IsDealtDamage {
             to: DamageTaker::PlayerOrPermanentBySource,
-            combat,
+            dealing,
         } => Event::IsDealtDamage {
             to: DamageTaker::PlayerBySource,
-            combat,
+            dealing,
         },
-        // Any damage, or combat damage only.
-        Event::IsDealtDamage { to, combat } => Event::IsDealtDamage {
+        // Any damage, or only one kind of damage.
+        Event::IsDealtDamage { to, dealing } => Event::IsDealtDamage {
             to,
-            combat: !combat,
+            dealing: match dealing {
+                Dealing::Any => Dealing::Combat,
+                Dealing::Combat | Dealing::Noncombat => Dealing::Any,
+            },
         },
         // One damage more than the ability asks for.
         Event::IsDealtDamageAtLeast(n) => Event::IsDealtDamageAtLeast(n.saturating_add(1)),
@@ -307,7 +310,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // The other event about one permanent that says how much of something there was.
         Event::ManaAbilityResolves => Event::IsDealtDamage {
             to: vellum_card::DamageTaker::Permanent,
-            combat: false,
+            dealing: Dealing::Any,
         },
         // Control lost by the other side.
         Event::ControlChanges { from: Players::You } => Event::ControlChanges {

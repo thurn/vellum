@@ -524,7 +524,10 @@ fn every_form_classifies_as_dealt_damage() {
         DamageTaker::PermanentBySource,
         DamageTaker::PlayerOrPermanentBySource,
     ] {
-        let event = TriggerEvent::IsDealtDamage { to, combat: false };
+        let event = TriggerEvent::IsDealtDamage {
+            to,
+            dealing: vellum_card::Dealing::Any,
+        };
         assert_eq!(
             vellum_kernel::listener::ClassifiedTrigger::classify(event)
                 .unwrap()

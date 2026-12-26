@@ -8,7 +8,7 @@ use crate::effect::Players;
 use crate::effect::build::creature;
 use crate::filter::Filter;
 
-/// Which damage a source-side damage trigger ([`TriggerEvent::DealsDamage`]) counts.
+/// Which damage a trigger counts, from the source or the recipient.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Dealing {
     /// Combat damage or not ("whenever this creature deals damage").
@@ -18,6 +18,12 @@ pub enum Dealing {
     /// Noncombat damage only ("whenever a source you control deals noncombat damage to an
     /// opponent", Chandra's Incinerator's kin).
     Noncombat,
+}
+
+impl Dealing {
+    const fn from_combat_only(combat: bool) -> Self {
+        if combat { Self::Combat } else { Self::Any }
+    }
 }
 
 /// Whom the damage is dealt to, for [`TriggerEvent::DealsDamage`]. It also says what the
@@ -255,7 +261,7 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
-                combat,
+                dealing: Dealing::from_combat_only(combat),
             },
             subject,
         )
@@ -275,10 +281,16 @@ impl Trigger {
     /// "Whenever you're dealt damage, you may put that many charge counters on this artifact."
     /// and Lich's "Whenever you're dealt damage, sacrifice that many nontoken permanents."
     pub const fn player_dealt_damage(whose: Players, combat: bool) -> Trigger {
+        Trigger::player_dealt(whose, Dealing::from_combat_only(combat))
+    }
+
+    /// "Whenever [whose] is dealt [dealing] damage", once per player dealt damage in the
+    /// same event, with the total dealt to that player.
+    pub const fn player_dealt(whose: Players, dealing: Dealing) -> Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Player,
-                combat,
+                dealing,
             },
             Subject::A(crate::Filter::Any),
         )
@@ -316,7 +328,7 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerBySource,
-                combat,
+                dealing: Dealing::from_combat_only(combat),
             },
             source,
         )
@@ -336,7 +348,7 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PermanentBySource,
-                combat,
+                dealing: Dealing::from_combat_only(combat),
             },
             subject,
         )
@@ -357,7 +369,7 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PlayerOrPermanentBySource,
-                combat,
+                dealing: Dealing::from_combat_only(combat),
             },
             source,
         )

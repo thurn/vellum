@@ -7,6 +7,14 @@ use crate::continuous::Duration;
 use crate::effect::Players;
 use crate::trigger::{Dealing, DealtTo, Trigger, TriggerEvent};
 
+pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
+    match dealing {
+        Dealing::Any => "damage",
+        Dealing::Combat => "combat damage",
+        Dealing::Noncombat => "noncombat damage",
+    }
+}
+
 impl Ctx {
     /// What [`TriggerEvent::DealsDamage`] says the source does: "deals 4 or more damage", the
     /// total to every recipient at once, else [`Ctx::deals_damage_verb`]. "With the chosen name"
