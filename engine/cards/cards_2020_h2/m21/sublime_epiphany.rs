@@ -24,7 +24,10 @@ pub static CARD: CardDef = Printed::SublimeEpiphany
             ),
             Mode::new(
                 &create_copy(you(), target()),
-                &[TargetSpec::one(TargetKind::Permanent, creature_you_control())],
+                &[TargetSpec::one(
+                    TargetKind::Permanent,
+                    creature_you_control(),
+                )],
             ),
             Mode::new(
                 &Effect::Draw {

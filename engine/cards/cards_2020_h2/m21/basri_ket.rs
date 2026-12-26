@@ -22,11 +22,7 @@ pub static EMBLEM: CardDef = card(
     ))
     .effect(&sequence(&[
         create_tokens(you(), &SOLDIER, 1),
-        add_counters(
-            permanents(creature_you_control()),
-            CounterKind::PlusOne,
-            1,
-        ),
+        add_counters(permanents(creature_you_control()), CounterKind::PlusOne, 1),
     ]))])],
 )
 .creating(&[&SOLDIER]);
