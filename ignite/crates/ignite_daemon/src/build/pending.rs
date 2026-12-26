@@ -175,7 +175,7 @@ impl BuildManager {
             }
             plan.reserve = who.reserve;
             plan.sweep_cores = who.sweep();
-            if self.is_current(&plan) {
+            if self.is_current(&plan) || self.restores_programs(&plan) {
                 continue;
             }
             if programs::binary(&plan).is_some() {

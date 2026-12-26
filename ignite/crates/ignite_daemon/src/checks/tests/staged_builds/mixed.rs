@@ -233,3 +233,46 @@ outputs = ["target"]
         [vec!["cargo", "test", "--no-run", "-p", "core", "--lib"]]
     );
 }
+
+/// On December 26, 2026, a landing built the scenario runner for its change, then for its base
+/// in the same tree to compare a failed check, and then again for the unchanged change.
+#[test]
+fn a_change_checked_again_after_its_base_reuses_its_programs() {
+    let gates = super::programs::Gates::new(&super::programs::manifest());
+    let cards = |text: &str, version| {
+        change_file(
+            &gates.world,
+            "game/cards/src/lib.rs",
+            "game/cards",
+            text,
+            version,
+        );
+    };
+    let core = |text: &str, version| {
+        change_file(
+            &gates.world,
+            "game/core/src/lib.rs",
+            "game/core",
+            text,
+            version,
+        );
+    };
+    let (old_core, new_core) = ("pub fn core() {}\n", "pub fn core() { let _ = 2; }\n");
+
+    // The change edits a card. Its base has the old card and a different library.
+    cards(CARDS_CODE, 'c');
+    assert_eq!(gates.run(CARDS_CODE), 1);
+    cards(CARDS_V1, 'b');
+    core(new_core, 'd');
+    assert_eq!(gates.run(CARDS_V1), 1);
+    cards(CARDS_CODE, 'c');
+    core(old_core, 'a');
+    assert_eq!(gates.run(CARDS_CODE), 0);
+
+    // The same card on the changed library is a different input, and so is another card edit.
+    core(new_core, 'd');
+    assert_eq!(gates.run(CARDS_CODE), 1);
+    let edited = "//! The cards.\npub fn exile() { let _ = 3; }\n";
+    cards(edited, 'e');
+    assert_eq!(gates.run(edited), 1);
+}

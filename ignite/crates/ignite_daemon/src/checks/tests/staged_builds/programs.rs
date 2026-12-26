@@ -1,7 +1,7 @@
 //! A landing lists two families with programs and runs a third with one of them.
 use super::*;
 
-fn manifest() -> String {
+pub(super) fn manifest() -> String {
     let mut text = String::from(
         r#"
 [product.tests]
@@ -58,29 +58,48 @@ fn gate_reuses_both_programs_across_a_test_build_and_rebuilds_after_a_card_edit(
     assert_eq!(replay(&manifest()), [1, 1, 0, 1]);
 }
 
-/// Count Cargo commands for the first gate, the intervening test build, the
-/// unchanged gate and the gate after editing a card, in that order.
-fn replay(products: &str) -> [usize; 4] {
-    let (world, mut ctx, _, builds, compiler) = workspace(products);
-    let mut trees = workspace_trees_packages(&world, &["core", "cards"]);
-    trees.changed.push("game/cards/src/lib.rs".into());
-    let checks = daemon(
-        &world,
-        ignite_store::local::open_in_memory().unwrap(),
-        trees,
-    );
-    ctx.launcher = world.launcher.clone();
-    *world.launcher.listing.lock().unwrap() =
-        "{\"check\":\"play:a\"}\n{\"check\":\"cases:b\"}\n{\"check\":\"text:c\"}\n".into();
-    let tree = TreeId::new("tree-01").unwrap();
-    let options = RunOptions {
-        class: Class::Land,
-        verb: "land".into(),
-        stage: RunStage::Gate,
-        ..options(true)
-    };
-    let gate = |expected: &str| {
-        let gated = checks.gate(&ctx, &tree, &options);
+/// A tree whose landing gate runs every check of [`manifest`] again each time it is asked.
+pub(super) struct Gates {
+    pub(super) world: World,
+    ctx: Context,
+    checks: Arc<Checks>,
+    builds: Arc<BuildManager>,
+    compiler: Arc<DisjointLauncher>,
+}
+
+impl Gates {
+    pub(super) fn new(products: &str) -> Self {
+        let (world, mut ctx, _, builds, compiler) = workspace(products);
+        let mut trees = workspace_trees_packages(&world, &["core", "cards"]);
+        trees.changed.push("game/cards/src/lib.rs".into());
+        let checks = daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            trees,
+        );
+        ctx.launcher = world.launcher.clone();
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\":\"play:a\"}\n{\"check\":\"cases:b\"}\n{\"check\":\"text:c\"}\n".into();
+        Self {
+            world,
+            ctx,
+            checks,
+            builds,
+            compiler,
+        }
+    }
+
+    /// Runs the gate, whose three checks must pass on programs that hold `expected`. Returns
+    /// how many Cargo builds it ran.
+    pub(super) fn run(&self, expected: &str) -> usize {
+        let tree = TreeId::new("tree-01").unwrap();
+        let options = RunOptions {
+            class: Class::Land,
+            verb: "land".into(),
+            stage: RunStage::Gate,
+            ..options(true)
+        };
+        let gated = self.checks.gate(&self.ctx, &tree, &options);
         let run = &gated.run;
         assert!(run.passed(), "{gated:?}");
         for check in ["play:a", "cases:b", "text:c"] {
@@ -89,7 +108,7 @@ fn replay(products: &str) -> [usize; 4] {
                 "missing {check}: {gated:?}"
             );
         }
-        let mut runners = world.launcher.runs.lock().unwrap();
+        let mut runners = self.world.launcher.runs.lock().unwrap();
         let mut runs = 0;
         for spec in runners.drain(..).filter(|spec| spec.args[0] == "runner") {
             let bin = if spec.args[1] == "play:a" {
@@ -111,26 +130,30 @@ fn replay(products: &str) -> [usize; 4] {
             runs += 1;
         }
         assert_eq!(runs, 3);
-    };
-    let trace = || std::mem::take(&mut *compiler.builds.lock().unwrap());
-    let both = || {
-        let calls = trace();
+        let calls = std::mem::take(&mut *self.compiler.builds.lock().unwrap());
         let bins: BTreeSet<_> = calls
             .iter()
             .flat_map(|args| args.windows(2))
             .filter(|p| p[0] == "--bin")
             .map(|p| p[1].as_str())
             .collect();
-        assert_eq!(bins, BTreeSet::from(["player", "dump"]));
+        assert!(calls.is_empty() || bins == BTreeSet::from(["player", "dump"]));
         calls.len()
-    };
-    gate(CARDS_V1);
-    let first = both();
+    }
+}
+
+/// Count Cargo commands for the first gate, the intervening test build, the
+/// unchanged gate and the gate after editing a card, in that order.
+fn replay(products: &str) -> [usize; 4] {
+    let gates = Gates::new(products);
+    let world = &gates.world;
+    let first = gates.run(CARDS_V1);
+    let tree = TreeId::new("tree-01").unwrap();
     assert!(matches!(
-        builds.ensure(&tree, "tests", &[]),
+        gates.builds.ensure(&tree, "tests", &[]),
         ignite_core::traits::BuildResult::Built { .. }
     ));
-    let tests = trace().len();
+    let tests = std::mem::take(&mut *gates.compiler.builds.lock().unwrap()).len();
     for bin in ["player", "dump"] {
         let exe = format!("{bin}{}", std::env::consts::EXE_SUFFIX);
         let live = world.dir.join("target").join(exe);
@@ -140,15 +163,13 @@ fn replay(products: &str) -> [usize; 4] {
         replace_program(&live, "other build");
         assert_eq!(fs::read_to_string(linked).unwrap(), CARDS_V1);
     }
-    gate(CARDS_V1);
-    let recheck = trace().len();
+    let recheck = gates.run(CARDS_V1);
     change_file(
-        &world,
+        world,
         "game/cards/src/lib.rs",
         "game/cards",
         CARDS_CODE,
         'c',
     );
-    gate(CARDS_CODE);
-    [first, tests, recheck, both()]
+    [first, tests, recheck, gates.run(CARDS_CODE)]
 }

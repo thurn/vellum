@@ -11,9 +11,17 @@
 //! `.<tree>.programs/<product>/<input hash>-<n>/`, with every file at its path in the tree. The
 //! file `latest` in the product's directory names the newest one, and exists only while the
 //! tree's last build of the product succeeded. A command holds a shared lock on the snapshot's
-//! `in-use` file. A snapshot that nothing holds and that is not the newest is deleted when a
-//! newer one is published or its last holder lets go. One lock file for the tree orders these
-//! steps, so that a command never takes hold of a snapshot being deleted.
+//! `in-use` file. One lock file for the tree orders the steps that make, choose and delete
+//! snapshots, so that a command never takes hold of a snapshot being deleted.
+//!
+//! The file `previous` names the snapshot that was newest before. A landing whose check fails
+//! can run that check at its base in the same tree and then gate the unchanged change again.
+//! Building the base used to delete the change's programs, so on December 26, 2026, one landing
+//! compiled the scenario runner twice for the same inputs. A request whose input hash matches
+//! the previous snapshot now makes it the newest again without a build. Only a snapshot whose
+//! inputs still had its hash when its build ended is kept for this, which its file `verified`
+//! says: an edit during a build can put newer code under an older hash. Any other snapshot that
+//! nothing holds is deleted when a newer one is published or its last holder lets go.
 
 use std::cell::RefCell;
 use std::fs::{self, File, OpenOptions};
@@ -32,7 +40,9 @@ use super::Plan;
 pub(crate) const PROGRAMS_ENV: &str = "IGNITE_PROGRAMS";
 
 const LATEST: &str = "latest";
+const PREVIOUS: &str = "previous";
 const IN_USE: &str = "in-use";
+const VERIFIED: &str = "verified";
 
 fn beside(tree: &Path, suffix: &str) -> PathBuf {
     let name = tree.file_name().unwrap_or_default().to_string_lossy();
@@ -68,8 +78,9 @@ fn absent_is_ok(result: io::Result<()>) -> io::Result<()> {
     }
 }
 
-fn latest(product: &Path) -> io::Result<Option<String>> {
-    match fs::read_to_string(product.join(LATEST)) {
+/// The snapshot that `pointer` ([`LATEST`] or [`PREVIOUS`]) names in `product`.
+fn named(product: &Path, pointer: &str) -> io::Result<Option<String>> {
+    match fs::read_to_string(product.join(pointer)) {
         Ok(name) => Ok(Some(name)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error),
@@ -95,10 +106,21 @@ pub(super) fn copy(from: &Path, to: &Path, clones: bool) -> io::Result<()> {
         .set_modified(modified)
 }
 
-/// Deletes the snapshots in `product` that nothing holds, except the newest. The caller holds
-/// [`ordered`].
+/// Leaves `product` without a newest snapshot, and keeps the one it had as the previous one if
+/// its inputs were verified. The caller holds [`ordered`].
+fn set_aside(product: &Path) -> io::Result<()> {
+    if let Some(name) = named(product, LATEST)?
+        && product.join(&name).join(VERIFIED).exists()
+    {
+        fs::write(product.join(PREVIOUS), name)?;
+    }
+    absent_is_ok(fs::remove_file(product.join(LATEST)))
+}
+
+/// Deletes the snapshots in `product` that nothing holds, except the newest and the previous
+/// one. The caller holds [`ordered`].
 fn sweep(product: &Path) -> io::Result<()> {
-    let newest = latest(product)?;
+    let kept = [named(product, LATEST)?, named(product, PREVIOUS)?];
     let entries = match fs::read_dir(product) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
@@ -107,7 +129,10 @@ fn sweep(product: &Path) -> io::Result<()> {
     for entry in entries {
         let entry = entry?;
         if !entry.file_type()?.is_dir()
-            || newest.as_deref() == Some(&*entry.file_name().to_string_lossy())
+            || kept
+                .iter()
+                .flatten()
+                .any(|name| entry.file_name() == name.as_str())
         {
             continue;
         }
@@ -123,16 +148,19 @@ fn sweep(product: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Makes a snapshot of `programs` in `tree` the newest of `product`.
+/// Makes a snapshot of `programs` in `tree` the newest of `product`. `verified` says that the
+/// tree's inputs still have `hash` now that the build has ended.
 pub(crate) fn publish(
     tree: &Path,
     product: &str,
     hash: &InputHash,
     programs: &[String],
+    verified: bool,
 ) -> io::Result<()> {
     let _ordered = ordered(tree)?;
     let all = directory(tree).join(product);
     fs::create_dir_all(&all)?;
+    set_aside(&all)?;
     let clones = Native.copies_are_clones(&all.join(LATEST));
     let name = (0..=u32::MAX)
         .map(|n| format!("{hash}-{n}"))
@@ -147,6 +175,9 @@ pub(crate) fn publish(
             copy(&tree.join(&program), &to, clones)?;
         }
         File::create(snapshot.join(IN_USE))?;
+        if verified {
+            File::create(snapshot.join(VERIFIED))?;
+        }
         fs::write(all.join(LATEST), &name)
     })();
     if made.is_err() {
@@ -160,12 +191,12 @@ pub(crate) fn publish(
 /// Leaves `product` without a newest snapshot while it is built again. Commands that hold an
 /// older one keep it.
 fn retract(tree: &Path, product: &str) -> io::Result<()> {
-    let latest = directory(tree).join(product).join(LATEST);
-    if !latest.exists() {
+    let all = directory(tree).join(product);
+    if !all.join(LATEST).exists() {
         return Ok(());
     }
     let _ordered = ordered(tree)?;
-    absent_is_ok(fs::remove_file(latest))
+    set_aside(&all)
 }
 
 /// Before the build of `plan` starts. `Err` when an older snapshot could pass for its result.
@@ -176,19 +207,18 @@ pub(super) fn before_build(plan: &Plan) -> io::Result<()> {
     retract(&plan.path, &plan.request.product)
 }
 
-/// After a successful build, while its output directories are still locked. Commands fall back
-/// to those directories when this fails, so the build stands.
-pub(super) fn after_build(tree: &Path, product: &str, hash: &InputHash, programs: &[String]) {
-    if programs.is_empty() {
-        return;
-    }
-    if let Err(error) = publish(tree, product, hash, programs) {
-        eprintln!(
-            "ignite: checks will read {product} from its output directory in {}, because its \
-             programs could not be copied: {error}",
-            tree.display()
-        );
-    }
+/// The previous snapshot of `product` in `all`, when it holds every program built at `hash`.
+fn previous_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
+    let Some(name) = named(all, PREVIOUS)? else {
+        return Ok(None);
+    };
+    let snapshot = all.join(&name);
+    let matches = name
+        .rsplit_once('-')
+        .is_some_and(|(at, _)| at == hash.as_str())
+        && snapshot.join(IN_USE).exists()
+        && snapshot.join(VERIFIED).exists();
+    Ok(matches.then_some(name))
 }
 
 /// A hold on one snapshot, which keeps it from being deleted.
@@ -202,7 +232,7 @@ pub(crate) struct Snapshot {
 pub(crate) fn hold(tree: &Path, product: &str) -> io::Result<Option<Snapshot>> {
     let _ordered = ordered(tree)?;
     let all = directory(tree).join(product);
-    let Some(name) = latest(&all)? else {
+    let Some(name) = named(&all, LATEST)? else {
         return Ok(None);
     };
     let path = all.join(name);
@@ -328,6 +358,88 @@ fn test_binary(build: &str, program: &str, package: &str) -> bool {
 }
 
 impl super::BuildManager {
+    /// Whether the inputs of `request` still have `hash`.
+    fn unchanged(&self, request: &super::Request, hash: &InputHash) -> bool {
+        self.plan(&request.tree, &request.product, &request.packages)
+            .is_ok_and(|now| now.hash == *hash)
+    }
+
+    /// After a successful build, while its output directories are still locked. Commands fall
+    /// back to those directories when this fails, so the build stands.
+    pub(super) fn copy_built_programs(
+        &self,
+        tree: &Path,
+        request: &super::Request,
+        hash: &InputHash,
+        programs: &[String],
+    ) {
+        if programs.is_empty() {
+            return;
+        }
+        let product = &request.product;
+        let verified = self.unchanged(request, hash);
+        if let Err(error) = publish(tree, product, hash, programs, verified) {
+            eprintln!(
+                "ignite: checks will read {product} from its output directory in {}, because \
+                 its programs could not be copied: {error}",
+                tree.display()
+            );
+        }
+    }
+
+    /// Whether the tree holds the programs of `plan`, making the previous snapshot the newest
+    /// again when it was built from the same inputs. It waits for no build and holds its locks
+    /// only while it writes two small files, and an error or a busy tree only means that the product is built.
+    pub(super) fn restores_programs(&self, plan: &Plan) -> bool {
+        if plan.product.programs.is_empty() || plan.measurement.is_some() {
+            return false;
+        }
+        let all = directory(&plan.path).join(&plan.request.product);
+        // Most requests have no previous snapshot at their inputs, and they take no lock.
+        if !matches!(previous_at(&all, &plan.hash), Ok(Some(_))) {
+            return false;
+        }
+        self.restore_previous(plan, &all).unwrap_or_else(|error| {
+            eprintln!(
+                "ignite: cannot use the earlier programs of {} in {}: {error}",
+                plan.request.product, plan.request.tree
+            );
+            false
+        })
+    }
+
+    fn restore_previous(&self, plan: &Plan, all: &Path) -> io::Result<bool> {
+        // A cleanup holds this lock alone while it deletes the tree's snapshots.
+        let cleanup = crate::trees::command_lock(&plan.path)?;
+        if cleanup.try_lock_shared().is_err() {
+            return Ok(false);
+        }
+        let _ordered = ordered(&plan.path)?;
+        // The state stays locked, so that no build of the product starts, and sets the newest
+        // snapshot aside, before the tree is recorded as holding this one.
+        let mut state = super::lock(&self.state);
+        let request = &plan.request;
+        if state.held.get(request) == Some(&plan.hash) {
+            return Ok(true);
+        }
+        if state.flights.keys().any(|(other, _)| other == request) {
+            return Ok(false);
+        }
+        let Some(name) = previous_at(all, &plan.hash)? else {
+            return Ok(false);
+        };
+        // A daemon that stops between these steps must not find the replaced snapshot's hash
+        // recorded for this one.
+        state.held.remove(request);
+        self.store_change(request, &plan.hash, &super::store::Change::NotHeld);
+        set_aside(all)?;
+        fs::write(all.join(LATEST), name)?;
+        state.failed.remove(request);
+        state.hold(request.clone(), plan.hash.clone());
+        self.store_change(request, &plan.hash, &super::store::Change::Held);
+        Ok(true)
+    }
+
     /// Plan each program before Cargo starts so an edit during compilation cannot give an
     /// older executable the hash of newer sources. Never widen the test package selection.
     pub(super) fn test_programs(&self, tests: &Plan) -> Vec<TestProgram> {
@@ -399,6 +511,7 @@ impl super::BuildManager {
             &request.product,
             &plan.hash,
             &plan.product.programs,
+            self.unchanged(request, &plan.hash),
         )
         .is_err()
         {

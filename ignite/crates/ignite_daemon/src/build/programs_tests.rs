@@ -60,11 +60,69 @@ fn a_build_starts_while_a_check_runs_another_products_programs() {
     assert_eq!(told(), std::slice::from_ref(&first));
     drop(check);
     assert!(told().is_empty());
-    assert!(
-        !first.exists(),
-        "a newer snapshot exists and nothing holds it"
-    );
+    assert!(first.exists(), "the previous snapshot stays");
     assert!(second.exists(), "the newest snapshot stays");
+    write_tool(&f.dir, "third");
+    f.git.set_object("a", oid('3'));
+    f.manager.ensure(&tree(), "programs", &[]);
+    assert!(!first.exists(), "two newer snapshots exist");
+    assert!(second.exists());
+}
+
+/// A landing builds its change, then its base, then asks for its unchanged change again.
+#[test]
+fn a_return_to_the_previous_inputs_restores_their_programs() {
+    let f = fixture("programs-previous", false);
+    let ask = |version: char, live: &str| {
+        write_tool(&f.dir, live);
+        f.git.set_object("a", oid(version));
+        let built = f.manager.ensure(&tree(), "programs", &[]);
+        let _check = programs::enter(vec![hold(&f.dir).unwrap()]);
+        (
+            matches!(built, BuildResult::Built { .. }),
+            read_tool(&told()[0]),
+        )
+    };
+    assert_eq!(ask('2', "change"), (true, "change".into()));
+    assert_eq!(ask('3', "base"), (true, "base".into()));
+    // Each side stays available while the other is the newest.
+    assert_eq!(ask('2', "live"), (false, "change".into()));
+    assert_eq!(ask('3', "live"), (false, "base".into()));
+    assert_eq!(ask('4', "edited"), (true, "edited".into()));
+
+    // A failed build of other inputs leaves the last good programs for their own inputs only.
+    f.launcher.with(|s| s.failing = Some((Some(101), false)));
+    f.git.set_object("a", oid('5'));
+    let failed = f.manager.ensure(&tree(), "programs", &[]);
+    assert!(matches!(failed, BuildResult::Failed { .. }));
+    assert!(hold(&f.dir).is_none());
+    assert_eq!(ask('4', "live"), (false, "edited".into()));
+}
+
+/// Cargo may compile an edit made after its build was planned, so the programs can be newer
+/// than the inputs their hash names.
+#[test]
+fn programs_whose_inputs_changed_during_the_build_are_not_restored() {
+    let f = fixture("programs-edited", true);
+    let build = |edit: Option<char>| {
+        let before = f.launcher.builds().len();
+        let manager = Arc::clone(&f.manager);
+        let asked = thread::spawn(move || manager.ensure(&tree(), "programs", &[]));
+        f.launcher.wait_for(|s| s.active == 1);
+        if let Some(edit) = edit {
+            f.git.set_object("a", oid(edit));
+        }
+        f.launcher.release_one();
+        assert!(matches!(asked.join().unwrap(), BuildResult::Built { .. }));
+        assert_eq!(f.launcher.builds().len(), before + 1);
+    };
+    write_tool(&f.dir, "either");
+    f.git.set_object("a", oid('2'));
+    build(Some('3'));
+    build(None);
+    f.git.set_object("a", oid('2'));
+    assert!(!f.manager.current(&tree(), "programs", &[]));
+    build(None);
 }
 
 /// A failed build leaves no snapshot that could pass for its result.
@@ -86,7 +144,7 @@ fn a_failed_build_leaves_no_newest_snapshot() {
 fn a_supervisor_keeps_the_snapshot_after_the_daemon_lets_go() {
     let f = fixture("programs-supervised", false);
     let hash = hash_of(&[], &[]);
-    let publish = || programs::publish(&f.dir, "programs", &hash, &names(&[TOOL])).unwrap();
+    let publish = || programs::publish(&f.dir, "programs", &hash, &names(&[TOOL]), false).unwrap();
     write_tool(&f.dir, "first");
     publish();
     let daemon = programs::enter(vec![hold(&f.dir).unwrap()]);

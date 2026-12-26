@@ -193,13 +193,13 @@ impl BuildManager {
         (request, hash): &super::growth::FlightKey,
         result: &ignite_core::traits::BuildResult,
     ) {
-        let (tree, product) = (&request.tree, &request.product);
+        let tree = &request.tree;
         if matches!(result, ignite_core::traits::BuildResult::Built { .. })
             && let Some(path) = self.trees.path(tree)
             && let Ok(manifest) = self.manifest(tree)
-            && let Some(built) = manifest.products.get(product)
+            && let Some(built) = manifest.products.get(&request.product)
         {
-            super::programs::after_build(&path, product, hash, &built.programs);
+            self.copy_built_programs(&path, request, hash, &built.programs);
         }
     }
 
