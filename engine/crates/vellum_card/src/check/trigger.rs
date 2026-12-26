@@ -219,6 +219,13 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 && matches!(trigger.subject, Subject::A(_))))
 }
 
+/// Whether a delayed ability watches a carried object deal damage, as "whenever it deals combat
+/// damage to a player this turn" does. Its number is the damage, so it can carry no other.
+pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+        && matches!(trigger.subject, Subject::Carried(_))
+}
+
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage", the Aura or

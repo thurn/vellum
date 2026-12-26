@@ -35,6 +35,7 @@ mod any_counters;
 mod any_number_costs;
 mod any_target;
 mod any_type_mana;
+mod attach_each_token;
 mod attach_then_read;
 mod attached_durations;
 mod attack_keywords;

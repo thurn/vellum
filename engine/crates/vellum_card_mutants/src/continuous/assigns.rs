@@ -42,7 +42,7 @@ pub(super) fn stationing_neighbours(creatures: Objects, by: Assigns) -> Neighbou
 /// The neighbours of "crews Vehicles as though its power were 2 greater" and "crews Vehicles using
 /// its toughness": one more and one less, and the other way to count. The card table reads the
 /// rule only of the creature with the ability, so the creatures have no neighbour. A bonus to
-/// crewing alone also becomes one to saddling.
+/// crewing alone, or the toughness for crewing alone, also becomes one for saddling.
 pub(super) fn crewing_neighbours(creatures: Objects, by: CrewPower) -> Neighbours<Governed> {
     let others = match by {
         CrewPower::Plus(n) => vec![
@@ -56,6 +56,7 @@ pub(super) fn crewing_neighbours(creatures: Objects, by: CrewPower) -> Neighbour
             CrewPower::Plus(n),
         ],
         CrewPower::Toughness => vec![CrewPower::Plus(0)],
+        CrewPower::ToughnessToCrew => vec![CrewPower::Plus(0), CrewPower::Toughness],
     };
     (others.into_iter())
         .filter(|&other| other != by)

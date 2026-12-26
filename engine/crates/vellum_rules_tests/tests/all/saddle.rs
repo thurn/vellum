@@ -102,6 +102,22 @@ static CREWER: CardDef = card(
     }],
 );
 
+/// A 0/3 that crews, but does not saddle, with its toughness.
+static HAULER: CardDef = card(
+    "Test Hauler",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(3),
+        abilities: &[Ability::rule_change(&crews_with(
+            Objects::This,
+            CrewPower::ToughnessToCrew,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// A Vehicle with crew 3.
 static VEHICLE: CardDef = card(
     "Test Vehicle",
@@ -116,14 +132,16 @@ static VEHICLE: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[&LAND, &MOUNT, &OX, &CALF]);
-static PILOT_CARDS: CardTable =
-    CardTable::new(&[&LAND, &MOUNT, &WEAKLING, &STALWART, &CREWER, &VEHICLE]);
+static PILOT_CARDS: CardTable = CardTable::new(&[
+    &LAND, &MOUNT, &WEAKLING, &STALWART, &CREWER, &HAULER, &VEHICLE,
+]);
 const PILOT_DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Mount"),
     (4, "Test Weakling"),
     (4, "Test Stalwart"),
     (4, "Test Crewer"),
+    (1, "Test Hauler"),
     (1, "Test Vehicle"),
 ];
 const DECK: &Decklist = &[
@@ -331,4 +349,21 @@ fn crewing_with_toughness_and_a_bonus_adds_the_bonus_to_the_toughness() {
     assert!(offers(&mut g, saddle(mount)));
     saddles(&mut g, mount, &[stalwart]);
     assert!(saddled(&g, mount));
+}
+
+/// "Crews Vehicles using its toughness rather than its power" says nothing of Mounts (see
+/// CR 609.4): the 0/3 pays crew 3 alone, and saddles with its power of 0.
+#[test]
+fn a_toughness_for_crewing_alone_does_not_saddle() {
+    let mut g = Game::with(&PILOT_CARDS, PILOT_DECK, Profile::EXACT);
+    let me = g.me;
+    let mount = g.give(me, MOUNT.name, Zone::Battlefield);
+    let vehicle = g.give(me, VEHICLE.name, Zone::Battlefield);
+    g.give(me, HAULER.name, Zone::Battlefield);
+    let crew = Opt::Activate {
+        slot: vehicle,
+        ability: ObjectAbility::own(0),
+    };
+    assert!(offers(&mut g, crew));
+    assert!(!offers(&mut g, saddle(mount)));
 }

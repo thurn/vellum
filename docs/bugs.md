@@ -98,6 +98,21 @@ was not found and fixed in the same session. Newest first.
   a source deals at one time (`EventKind::DealtTotal`). Guard: the test
   `every_trigger_of_a_batch_deals_its_damage_at_its_own_time`. No type links an
   event kind to that list, so a new kind raised by damage must be added by hand.
+- In a game that keeps equal tokens as one stack (the `Large` layout), "for each
+  of those tokens" took one token off the stack at a time, and the token taken
+  off was no longer one of "those". An Equipment that the first token took was
+  therefore offered again for the second one. `Run::for_each_object` now adds
+  each token it takes off a stack to the objects of the instruction before.
+  Guard: `attach_each_token.rs` in `engine/crates/vellum_rules_tests` attaches
+  two Equipment to three such tokens. No type can find the class, because a slot
+  doesn't say which stack it was taken from.
+
+- "Whenever it deals combat damage to a player this turn, exile that many cards"
+  (Fire Giant's Fury) exiled none. A delayed ability that carries an object kept
+  the number it was made with, which is 0, in place of the damage. It now takes
+  the damage of the event. Guard: the card check refuses a carried number on
+  such an ability (`counts_damage` in `vellum_card`'s `check/trigger.rs`), so
+  its number can only be the damage.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in

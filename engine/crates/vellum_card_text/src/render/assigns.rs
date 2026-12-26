@@ -59,7 +59,8 @@ impl Ctx {
 
     /// "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." and
     /// "... using its toughness rather than its power." ([`crate::Governed::CrewsWith`]), or "This
-    /// creature crews Vehicles as though its power were 2 greater."
+    /// creature crews Vehicles as though its power were 2 greater." and "This creature crews
+    /// Vehicles using its toughness rather than its power."
     pub(super) fn crewing(&mut self, creatures: Objects, by: CrewPower) -> String {
         let creatures = self.one_at_a_time(creatures);
         let how = match by {
@@ -68,6 +69,11 @@ impl Ctx {
                 return format!("{creatures} crews Vehicles as though its power were {n} greater");
             }
             CrewPower::Toughness => "using its toughness rather than its power".to_owned(),
+            CrewPower::ToughnessToCrew => {
+                return format!(
+                    "{creatures} crews Vehicles using its toughness rather than its power"
+                );
+            }
         };
         format!("{creatures} saddles Mounts and crews Vehicles {how}")
     }

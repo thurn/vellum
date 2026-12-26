@@ -8613,5 +8613,12 @@
       "your"
     ],
     "extra": []
+  },
+  "Reckless Crew": {
+    "reason": "wording",
+    "note": "\"A number of tokens equal to\" is \"X, where X is\", and choosing an Equipment and attaching it is \"you may attach an Equipment\". The Equipment left out are those already attached to one of the tokens, which the ruling that they all become attached at the same time rules out too.",
+    "diff": [
+      "Reckless Crew: create [-X-] {+a number of+} 2/1 red Dwarf Berserker creature tokens [-, where X is-] {+equal to+} the number of Vehicles you control plus the number of Equipment you control . for each of those [-tokens-] {+cards+} , you may [-attach-] {+choose+} an Equipment you control {+that isn't a permanent attached+} to {+them . attach+} it {+to the card+} ."
+    ]
   }
 }

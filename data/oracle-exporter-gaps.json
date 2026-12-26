@@ -7584,5 +7584,23 @@
     "card": "Briarbridge Patrol",
     "scenario": "Briarbridge Patrol counts only its controller's Clues in another player's turn",
     "gap": "XMage asks twice whether to put a creature card onto the battlefield: once because its end step trigger is optional, and again from PutCardFromHandOntoBattlefieldEffect. The exporter answers yes once, so XMage puts nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reckless Crew",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "XMage's class offers an Equipment again for the second token after the first has taken it, though they all become attached at the same time (ruling of 2021-02-05). Vellum has none left to offer and asks nothing, so the script has no answer for XMage's extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reckless Crew",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "The script names the two equal Dwarf Berserker tokens by their position, and Forge attaches the Equipment to the other one. One token has the Equipment and one has none in both."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reckless Crew",
+    "scenario": "each of two Equipment is attached to a token of its own",
+    "gap": "The script names the two equal Dwarf Berserker tokens by their position, and Forge has them in the other order, so each Equipment is on the other token. XMage plays the scenario."
   }
 ]

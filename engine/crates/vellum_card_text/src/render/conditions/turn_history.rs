@@ -1,9 +1,11 @@
 //! Conditions that ask what happened earlier in the turn.
 
-use crate::{Amount, ColorWords, Colors, Condition, Filter, Objects, Players, Zone};
+use crate::{
+    Amount, ColorWords, Colors, Comparison, Condition, Filter, Objects, Players, Span, Tally, Zone,
+};
 
 use super::super::filters::Kind;
-use super::super::words::{colors as color_names, list};
+use super::super::words::{colors as color_names, list, ordinal};
 use super::Ctx;
 
 impl Ctx {
@@ -283,13 +285,24 @@ impl Ctx {
 
     /// "You controlled a Mount as you cast this spell" ([`crate::Condition::AsCast`]): the
     /// condition in the past tense, and when it was asked. A permanent asks "if you cast it during
-    /// your main phase".
+    /// your main phase", and "if it was the second spell you cast this turn", whose count holds the
+    /// spell itself.
     pub(super) fn as_cast(&mut self, condition: Condition, positive: bool) -> String {
         if let Condition::During { turn, point } = condition
             && !self.is_a_spell()
         {
             let cast = if positive { "cast" } else { "didn't cast" };
             return format!("you {cast} it {}", self.during(turn, point));
+        }
+        if let Condition::Compare(
+            Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),
+            Comparison::Equal,
+            Amount::Fixed(n),
+        ) = condition
+            && !self.is_a_spell()
+        {
+            let was = if positive { "was" } else { "wasn't" };
+            return format!("it {was} the {} spell you cast this turn", ordinal(n));
         }
         let then = if positive {
             self.condition(condition)

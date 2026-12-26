@@ -3,6 +3,7 @@
 use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
+use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
 use crate::TurnStep;
 use crate::ability::AbilityKind;
@@ -450,6 +451,7 @@ impl Scope<'_> {
                             trigger.delayed
                                 && !trigger.exact_turn
                                 && (!trigger.that_phase || carrying.is_none())
+                                && (carrying.is_none() || !counts_damage(trigger))
                                 // Nobody is remembered for it: `delay_about` does that.
                                 && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()

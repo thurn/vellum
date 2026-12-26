@@ -32,8 +32,8 @@ pub(crate) fn cant_crew<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 /// stated condition were true." Less than 0 counts as 0, once everything is added. Read from the
 /// layer results of now, so a creature that has lost its abilities crews with its power. `purpose`
 /// is what it is tapped for, [`Purpose::Crew`] or [`Purpose::Saddle`]: "crews Vehicles as though its
-/// power were 2 greater" says nothing of a saddle cost ([`CrewPower::PlusToCrew`]). One test while
-/// no card of the game says it.
+/// power were 2 greater" says nothing of a saddle cost ([`CrewPower::PlusToCrew`],
+/// [`CrewPower::ToughnessToCrew`]). One test while no card of the game says it.
 ///
 /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 #[inline]
@@ -81,6 +81,11 @@ fn raised_power<L: Layout>(
                 }
             }
             CrewPower::Toughness => base = known.toughness.to_i64(),
+            CrewPower::ToughnessToCrew => {
+                if purpose == Purpose::Crew {
+                    base = known.toughness.to_i64();
+                }
+            }
         }
     }
     base.saturating_add(plus)

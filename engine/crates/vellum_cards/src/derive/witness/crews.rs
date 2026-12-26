@@ -113,7 +113,7 @@ fn crews_as(face: &Face) -> Option<u8> {
             says = true;
             match by {
                 CrewPower::Plus(n) | CrewPower::PlusToCrew(n) => plus += n,
-                CrewPower::Toughness => base = face.toughness?,
+                CrewPower::Toughness | CrewPower::ToughnessToCrew => base = face.toughness?,
             }
         }
     }
@@ -128,7 +128,7 @@ fn crews_better_than_it_saddles(face: &Face) -> bool {
         matches!(
             ability.rule().map(|rule| rule.what),
             Some(Governed::CrewsWith {
-                by: CrewPower::PlusToCrew(_),
+                by: CrewPower::PlusToCrew(_) | CrewPower::ToughnessToCrew,
                 ..
             })
         )

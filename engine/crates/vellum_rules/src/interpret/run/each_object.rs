@@ -27,7 +27,7 @@ impl<L: Layout> Run<'_, '_, L> {
     /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]).
     #[inline(never)]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
-        let (before, outer) = (self.registers.outcome, self.registers.each);
+        let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();
         let mut left = self.scene().objects(objects);
         if by_controllers {
@@ -44,7 +44,16 @@ impl<L: Layout> Run<'_, '_, L> {
             };
             let each =
                 if split && self.state().has_stacks() && self.state().multiplicity(object) > 1 {
-                    crate::zones::tokens::stack::split_one(self.game.state, self.game.sink, object)?
+                    let one = crate::zones::tokens::stack::split_one(
+                        self.game.state,
+                        self.game.sink,
+                        object,
+                    )?;
+                    // A token taken off a stack that is among "those" is still one of them.
+                    if before.objects.contains(object) {
+                        before.objects.insert(one);
+                    }
+                    one
                 } else {
                     left.remove(object);
                     object

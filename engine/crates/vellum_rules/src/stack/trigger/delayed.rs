@@ -41,8 +41,9 @@ use crate::table::GameTable;
 /// can trigger repeatedly if one event contains multiple occurrences."
 ///
 /// An ability on damage about a carried object, "whenever that creature deals combat damage
-/// this turn", matches only damage whose source is that object. A permanent that left the
-/// battlefield and returned is a new object, so it is not watched (see CR 400.7). One about a
+/// this turn", matches only damage whose source is that object, and its amount is the damage
+/// dealt: "exile that many cards". A permanent that left the battlefield and returned is a new
+/// object, so it is not watched (see CR 400.7). One about a
 /// carried player, "whenever a creature you control deals combat damage to that player this
 /// turn", matches only damage dealt to them, and is about the event's object and player.
 ///
@@ -89,6 +90,7 @@ pub(super) fn match_delayed<L: Layout>(
             continue;
         };
         let about_a_player = is_about_a_player(trigger);
+        let of_the_damage = watches_damage(trigger, e);
         let trigger = &watched;
         let once = trigger.until.is_none();
         // The number a trigger "with the chosen name" carries is the name, which `named` reads,
@@ -159,7 +161,16 @@ pub(super) fn match_delayed<L: Layout>(
             && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))
             && (!trigger.chosen_type || of_type(s, t, d.info.amount, info.object))
         {
-            let mut info = if carried { d.info } else { info };
+            let mut info = if !carried {
+                info
+            } else if of_the_damage {
+                TriggerInfo {
+                    amount: info.amount,
+                    ..d.info
+                }
+            } else {
+                d.info
+            };
             // Each token of a stack that deals damage triggers it, with its own share, and so does
             // each token of a stack that is dealt damage.
             let stack = if let MatchedEvent::Damage { source, .. } = *e {
@@ -176,7 +187,10 @@ pub(super) fn match_delayed<L: Layout>(
             let members = stack
                 .filter(|&stack| !once && L::Multiplicity::SUPPORTED && s.is_current(stack))
                 .map_or(1, |stack| s.multiplicity(stack.slot));
-            if members > 1 && !carried && matches!(e, MatchedEvent::Damage { .. }) {
+            if members > 1
+                && (!carried || of_the_damage)
+                && matches!(e, MatchedEvent::Damage { .. })
+            {
                 info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
                     .ok_or_else(Full::here)?;
             }
@@ -236,6 +250,12 @@ fn of_another<L: Layout>(
 /// ability do.
 const fn is_about_a_player(trigger: &Trigger) -> bool {
     trigger.until.is_some() && matches!(trigger.whose, Players::ThatPlayer)
+}
+
+/// Whether `e` is damage that `trigger` watches a carried object deal. Such an ability carries no
+/// amount of its own ([`vellum_card::Effect::Delay`]), so "that much" is the damage.
+const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bool {
+    matches!(trigger.subject, Subject::Carried(_)) && matches!(e, MatchedEvent::Damage { .. })
 }
 
 /// `trigger` as it is matched against `e`, or `None` if `e` is damage from another source than

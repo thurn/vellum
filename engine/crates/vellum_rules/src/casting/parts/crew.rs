@@ -57,7 +57,8 @@ pub(in crate::casting) fn crewers<L: Layout>(
 /// Whether the creatures that can crew or saddle the permanent in `slot` have the power that its
 /// crew or saddle ability asks for: what [`super::payable_through`] asks of any cost, without the
 /// creatures that can't crew Vehicles, and for a saddle ability without what a creature only crews
-/// with ([`vellum_card::CrewPower::PlusToCrew`]). Of another ability it says nothing, and is true.
+/// with ([`vellum_card::CrewPower::PlusToCrew`], [`vellum_card::CrewPower::ToughnessToCrew`]). Of
+/// another ability it says nothing, and is true.
 /// Two tests while no card of the game says how a creature crews or that it can't.
 #[inline]
 pub(in crate::casting) fn has_crew<L: Layout>(

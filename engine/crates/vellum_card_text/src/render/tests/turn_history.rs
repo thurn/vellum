@@ -390,3 +390,20 @@ fn an_opponents_larger_hand_and_two_bans_are_each_said_once() {
          turn. Draw a card."
     );
 }
+
+/// Codespell Cleric's intervening "if", asked as its spell became cast.
+#[test]
+fn a_permanents_number_among_the_spells_cast_renders_as_oracle_text() {
+    const NUMBER: Condition = Condition::Compare(
+        Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),
+        Comparison::Equal,
+        Amount::Fixed(2),
+    );
+    static SECOND: Ability = Ability::triggered(&Trigger::ENTERS)
+        .only_if(&Condition::AsCast(&NUMBER))
+        .effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&SECOND),
+        "When this permanent enters, if it was the second spell you cast this turn, draw a card."
+    );
+}
