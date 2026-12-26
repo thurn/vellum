@@ -2753,6 +2753,8 @@ demonic-tutor/finds-nothing-from-an-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library-0
 demonic-tutor/searches-a-library-of-every-card-type
+demonic-vigor/returns-the-card-its-dead-creature-became
+demonic-vigor/returns-the-card-its-dead-creature-became-0
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing-ask-2
 deputized-protester/attacks-the-player-and-gets-11
