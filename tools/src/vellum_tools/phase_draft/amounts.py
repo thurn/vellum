@@ -14,7 +14,7 @@ import re
 from typing import cast
 
 from .build import Build, Target
-from .node import Json, Node, Unsupported, items, number
+from .node import Json, Node, Unsupported, items, number, tag
 from .registry import CONDITIONS, QUANTITIES, TARGETS, Reader
 from .target_counts import TargetCounts
 from .targets import filter_of, take_another
@@ -191,8 +191,21 @@ def variable(node: Node, build: Build) -> str:
     name = node.take("name")
     if name != "X":
         raise reject("qty:Variable", f"unsupported variable {name!r}")
+    text = build.description.lower()
+    if "where x is" in text:
+        raise reject("qty:Variable", "X is defined by the text")
     spell = build.is_spell and not build.trigger_mode and not build.cost_types
-    if not (build.cost_has_x or (build.has_x and spell)):
+    # A permanent's own "when you cast this spell" and "when this enters" read the X it
+    # was cast for.
+    own_trigger = (
+        build.has_x
+        and tag(build.trigger_card) == "SelfRef"
+        and (
+            (build.trigger_mode == "SpellCast" and "cast this spell" in text)
+            or (build.trigger_mode == "ChangesZone" and "enters" in text)
+        )
+    )
+    if not (build.cost_has_x or own_trigger or (build.has_x and spell)):
         raise reject("qty:Variable", "the cost has no {X}")
     return "Amount::X"
 
