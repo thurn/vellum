@@ -11,8 +11,8 @@ use vellum_card::{
     Effect, Filter, Governed, Keywords, Modification, Objects, Players, Subject, Subtype, Tally,
     TriggerEvent, Types, When,
 };
-use vellum_engine::TurnStep;
-use vellum_scenario::{Action, P0, P1};
+use vellum_engine::{DecisionKind, TurnStep};
+use vellum_scenario::{Action, P0, P1, Pick};
 use vellum_scenario_types::ME;
 
 use super::board;
@@ -31,9 +31,14 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         let Ok(index) = u8::try_from(i) else {
             continue;
         };
-        if bans_a_target_from_blocking(ability) {
+        if let Some(ban) = blocking_ban_mode(ability) {
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
+                if let BlockingBan::Mode(mode_idx) = ban {
+                    opening.stimuli.push(Stimulus::Aim(
+                        ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
+                    ));
+                }
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 attack(&mut opening);
                 out.push(opening);
@@ -90,12 +95,35 @@ fn attack(opening: &mut Opening) {
     ]);
 }
 
-/// Whether the ability says that its target can't block.
-fn bans_a_target_from_blocking(ability: &Ability) -> bool {
-    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+enum BlockingBan {
+    Direct,
+    Mode(usize),
+}
+
+fn effect_bans_target_from_blocking(effect: &Effect) -> bool {
+    effect.any(&|e| {
         matches!(e, Effect::ChangeRule { rule, .. }
             if rule.when == When::Never && matches!(rule.what, Governed::Block(Objects::Target(_))))
-    }))
+    })
+}
+
+/// Whether the ability says that its target can't block, and if modal, which mode says so.
+fn blocking_ban_mode(ability: &Ability) -> Option<BlockingBan> {
+    if matches!(ability.body(), Behavior::Data(effect) if effect_bans_target_from_blocking(effect))
+    {
+        return Some(BlockingBan::Direct);
+    }
+    ability
+        .modes()?
+        .modes
+        .iter()
+        .position(|mode| effect_bans_target_from_blocking(mode.effect))
+        .map(BlockingBan::Mode)
+}
+
+/// Whether the ability says that its target can't block.
+fn bans_a_target_from_blocking(ability: &Ability) -> bool {
+    blocking_ban_mode(ability).is_some()
 }
 
 /// Whether the ability says that a creature can't be blocked this turn.

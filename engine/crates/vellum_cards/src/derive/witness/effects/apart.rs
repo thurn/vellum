@@ -11,8 +11,8 @@ use std::cell::{Cell, RefCell};
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Effect, FaceIx, Filter,
-    KeywordEffect, LibraryRest, Node, Objects, Players, Recipients, Subject, Taken, Tally,
-    TargetKind, TriggerEvent, TurnStep, Types,
+    KeywordEffect, LibraryRest, Node, Objects, Players, Recipients, Subject, Supertypes, Taken,
+    Tally, TargetKind, TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -628,7 +628,12 @@ fn sacrifice_from_several(def: &'static CardDef, i: usize, ability: &Ability) ->
         _ => None,
     })?;
     let label = format!("sacrifice {count} of several");
-    let (_, permanent) = partners::candidate(def, filter, &|_| false)?;
+    let is_legendary = |name: &str| {
+        CARDS
+            .get(name)
+            .is_some_and(|c| c.front().supertypes.contains(Supertypes::LEGENDARY))
+    };
+    let (_, permanent) = partners::candidate(def, filter, &is_legendary)?;
     if permanent.token {
         return (count == 1)
             .then(|| sacrifice_created_token(def, ability, permanent.card, label))

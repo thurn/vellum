@@ -306,6 +306,56 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
         }
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
+        if let Filter::AnyOf(parts) = filter {
+            push_any_of_hand_branches(def, place, ability, action, parts, out);
+        }
+    }
+}
+
+/// For a `Filter::AnyOf` opponent-hand choice, give each branch an opening whose hand has one
+/// card matching only that branch (plus a non-matching Island), so dropping or swapping any
+/// branch leaves nothing to choose.
+fn push_any_of_hand_branches(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    action: Action,
+    parts: &[Filter],
+    out: &mut Vec<Opening>,
+) {
+    for (idx, &part) in parts.iter().enumerate() {
+        let Some(card) = CARDS.cards().iter().copied().find(|card| {
+            card.name != def.name
+                && card.faces.len() == 1
+                && matches(part, card, P1, Zone::Hand)
+                && parts
+                    .iter()
+                    .enumerate()
+                    .all(|(j, &other)| j == idx || !matches(other, card, P1, Zone::Hand))
+        }) else {
+            continue;
+        };
+        let mut branch = Opening::new(
+            def,
+            place,
+            format!("choose a card matching branch {idx} in opponent's hand"),
+        );
+        branch.start.setup.players[P1.index()].hand = Vec::leak(vec![card.name, names::ISLAND]);
+        branch.admit(def, card.name);
+        branch.stimuli.push(Stimulus::Try(action));
+        if ability
+            .targets()
+            .iter()
+            .any(|t| t.kind == TargetKind::Player)
+        {
+            branch.stimuli.push(Stimulus::Aim(Action::answer(
+                P0,
+                DecisionKind::Target,
+                Pick::Player { player: P1 },
+            )));
+        }
+        branch.stimuli.push(Stimulus::Keep);
+        out.push(branch);
     }
 }
 

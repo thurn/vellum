@@ -8,7 +8,7 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -221,6 +221,19 @@ pub const A_CREATURE_DYING: &[Scenario] = &[
             Resolve,
             THEM.life(19),
         ]),
+    Scenario::new("a non-dying trigger of the equipped creature triggers once")
+        .interaction(&[WARDEN])
+        .battlefield(P0, &[MASAMUNE, WARDEN, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(MASAMUNE, 3),
+            Resolve,
+            ME.casts(BEARS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.life(21),
+        ]),
 ];
 
 /// "As long as equipped creature is attacking, it has first strike and must be blocked if able."
@@ -237,6 +250,23 @@ pub const WHILE_IT_ATTACKS: &[Scenario] = &[
             ME.attacks_with(GOBLIN),
             advance_to(1, TurnStep::PostcombatMain),
             THEM.controls(LIONS, 0),
+            ME.controls(GOBLIN, 1),
+            THEM.life(20),
+        ]),
+    Scenario::new("an attacker with the Equipment only forces one of two blockers")
+        .interaction(&[GOBLIN, LIONS])
+        .battlefield(P0, &[MASAMUNE, GOBLIN, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[LIONS, BEARS])
+        .actions(&[
+            ME.activates(MASAMUNE, 3),
+            Resolve,
+            ME.passes(),
+            ME.attacks_with(GOBLIN),
+            THEM.chooses(DecisionKind::Blocker, LIONS),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.controls(LIONS, 0),
+            THEM.controls(BEARS, 1),
             ME.controls(GOBLIN, 1),
             THEM.life(20),
         ]),

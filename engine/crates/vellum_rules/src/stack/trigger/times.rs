@@ -443,13 +443,16 @@ fn said_to_trigger_again<L: Layout>(
     of: &AbilityRef<L, TriggeredAbility>,
     caused: Caused<L>,
 ) -> u64 {
-    // The source, a permanent or a spell: an ability of a card in another zone, such as a
-    // cycled one, is of neither.
+    // The source, a permanent, a spell or an emblem in the command zone: an ability of a card in
+    // another zone, such as a cycled one, is of none of these.
     let (source, is_spell) = match of.source {
         Some(source) if !s.is_current(source) => return 0,
         Some(source) => match s.object(source.slot).zone() {
             Zone::Battlefield => (Some(source.slot), false),
             Zone::Stack => (Some(source.slot), true),
+            // An emblem's object sits in the command zone, and is matched as an emblem below
+            // rather than as a permanent on the battlefield.
+            Zone::Command if s.is_emblem(source.slot) => (None, false),
             Zone::Library
             | Zone::Hand
             | Zone::Graveyard

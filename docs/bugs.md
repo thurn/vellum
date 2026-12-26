@@ -8566,3 +8566,14 @@ was not found and fixed in the same session. Newest first.
   color as one outcome that pays any of its colors, and stops at the first
   combination that pays. Guard: that card's own check, which did not finish in
   40 seconds before the fix and takes 2 seconds after it.
+
+- The Masamune's granted ability ("If a creature dying causes a triggered
+  ability of this creature or an emblem you own to trigger, that ability
+  triggers an additional time") stopped doubling emblem triggers once emblems
+  received command-zone objects (`State::emblem_object`), because
+  `said_to_trigger_again` in
+  `engine/crates/vellum_rules/src/stack/trigger/times.rs` returned `0` for any
+  source in `Zone::Command`. Emblems in `Zone::Command` (`State::is_emblem`) are
+  now routed to the emblem branch alongside sourceless abilities. Guard:
+  `a creature dying triggers the ability of your emblem twice` in
+  `engine/crates/vellum_cards/src/library/again.rs`.
