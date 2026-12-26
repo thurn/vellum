@@ -216,7 +216,7 @@ impl crate::render::Ctx {
             && (self.trigger).is_none_or(|t| match t.event {
                 crate::TriggerEvent::Enters => true,
                 crate::TriggerEvent::Attacks => {
-                    !matches!(filter, Filter::All(all) if all.contains(&Filter::Attacking))
+                    !matches!(filter, crate::Filter::All(all) if all.contains(&crate::Filter::Attacking))
                 }
                 _ => false,
             })
