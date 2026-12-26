@@ -537,7 +537,13 @@ fn face_down_line(ctx: &mut Ctx, keyword: &str, cost: Cost) -> String {
     if cost.parts().is_empty() {
         format!("{keyword} {}", mana_text(cost.mana))
     } else {
-        format!("{keyword}—{}.", capitalized(&ctx.cost_text(&cost)))
+        // "Reveal a white card in your hand", where a spell's cost says "from your hand".
+        let cost = ctx.cost_text(&cost);
+        let cost = match cost.strip_suffix(" from your hand") {
+            Some(revealed) if revealed.starts_with("Reveal ") => format!("{revealed} in your hand"),
+            _ => cost,
+        };
+        format!("{keyword}—{}.", capitalized(&cost))
     }
 }
 

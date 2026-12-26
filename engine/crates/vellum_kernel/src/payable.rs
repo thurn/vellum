@@ -672,6 +672,14 @@ fn optional_waterbend(option: &vellum_card::CastingOption, part: &CostPart) -> b
     )
 }
 
+/// Whether `part` is a morph cost's "Reveal a white card in your hand", of one card. Only the
+/// special action of turning a permanent face up pays it (see CR 702.37e).
+fn turns_up_by_reveal(option: &vellum_card::CastingOption, part: &CostPart) -> bool {
+    option.face_down_cast().is_some()
+        && matches!(part, CostPart::Chosen(CostAction::Reveal, chosen)
+            if chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1))
+}
+
 /// The first cost of a card's faces the engine cannot pay, among the abilities each face has
 /// and grants and the costs it is cast with.
 pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
@@ -693,9 +701,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             } else {
                 option.parts()
             };
-            parts
-                .iter()
-                .filter(move |part| !optional_waterbend(option, part))
+            parts.iter().filter(move |part| {
+                !optional_waterbend(option, part) && !turns_up_by_reveal(option, part)
+            })
         });
         if let Some(part) = face
             .additional_cost

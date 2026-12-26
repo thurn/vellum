@@ -5584,3 +5584,16 @@ def test_a_cast_offer_says_whose_card_it_takes_among_two_of_one_name() -> None:
     asked = "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "
     assert answer(None) == asked + '"Portable Hole");'
     assert answer(1) == asked + '"owned\\tplayerB\\tPortable Hole");'
+
+
+def test_a_morph_that_reveals_a_card_is_named_by_its_printed_cost() -> None:
+    reveal = {"action": "Reveal", "of": "Chosen", "zone": "Hand", "count": 1}
+    morph = {"bit": 0, "keyword": "Morph", "turn_up": {"parts": [reveal]}}
+    cards = card_facts.Cards(
+        {"Watcher": {"faces": [{"name": "Watcher", "casting": [morph]}]}},
+        {"Watcher": "Flying\nMorph—Reveal a white card in your hand. (Reminder.)"},
+    )
+    assert (
+        xmage_java.turn_face_up_rule(cards, "Watcher", "{2}{W}", morphed=True)
+        == "Reveal a white card in your hand: Turn"
+    )

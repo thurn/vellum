@@ -797,6 +797,12 @@ def activate_on_stack(at: str, who: str, text: str, spell: str | None) -> str:
     return f"activateAbility({args});"
 
 
+# "Morph—Reveal a white card in your hand."
+REVEAL_TO_TURN_UP: re.Pattern[str] = re.compile(
+    r"^Morph—(Reveal an? \w+ card in your hand)\.", re.M
+)
+
+
 def turn_face_up_rule(cards: Cards, card: str, printed: str, morphed: bool) -> str:
     """The special action XMage offers to turn a permanent face up."""
     if not morphed:
@@ -820,6 +826,15 @@ def turn_face_up_rule(cards: Cards, card: str, printed: str, morphed: bool) -> s
             }
         ):
             return "Discard a card: Turn"
+        # XMage names the ability with the cost as the card prints it.
+        revealed = REVEAL_TO_TURN_UP.search(cards.oracle.get(card, ""))
+        if (
+            revealed is not None
+            and len(parts) == 1
+            and "mana" not in cost
+            and parts[0].get("action") == "Reveal"
+        ):
+            return f"{revealed[1]}: Turn"
     raise Unsupported(f"paying {card}'s morph cost")
 
 
