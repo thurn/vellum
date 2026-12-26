@@ -1,0 +1,2605 @@
+{
+ "assaultron dominator": {
+  "name": "Assaultron Dominator",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Robot"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, you get {E}{E} (two energy counters).\nWhenever an artifact creature you control attacks, you may pay {E}. If you do, put your choice of a +1/+1, first strike, or trample counter on that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainEnergy",
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you get {E}{E} .",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "PayEnergy",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "TargetOnly",
+       "target": {
+        "type": "TriggeringSource"
+       }
+      },
+      "declares_chosen_group": 1,
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "ChooseOneOf",
+        "chooser": {
+         "type": "Controller"
+        },
+        "branches": [
+         {
+          "kind": "Spell",
+          "effect": {
+           "type": "PutCounter",
+           "counter_type": "P1P1",
+           "count": {
+            "type": "Fixed",
+            "value": 1
+           },
+           "target": {
+            "type": "ParentTarget"
+           }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": "put a +1/+1 counter",
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+         },
+         {
+          "kind": "Spell",
+          "effect": {
+           "type": "PutCounter",
+           "counter_type": "first strike",
+           "count": {
+            "type": "Fixed",
+            "value": 1
+           },
+           "target": {
+            "type": "ParentTarget"
+           }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": "put a first strike counter",
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+         },
+         {
+          "kind": "Spell",
+          "effect": {
+           "type": "PutCounter",
+           "counter_type": "trample",
+           "count": {
+            "type": "Fixed",
+            "value": 1
+           },
+           "target": {
+            "type": "ParentTarget"
+           }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": "put a trample counter",
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+         }
+        ]
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": "put your choice of counter",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact",
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever an artifact creature you control attacks, you may pay {E}. If you do, put your choice of a +1/+1, first strike, or trample counter on that creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "2c7818f4-a818-4603-9af1-05aee2d56ec8",
+  "metadata": {
+   "source_printing_ids": [
+    "4112fadb-da03-441a-beeb-1dc90425e3f3",
+    "56d663f6-c76c-42ee-b5aa-db8aa1aaf4c4",
+    "5fd3a6bb-5578-449f-864c-9923ba10c4e8",
+    "fc4ba2a5-102c-49b9-8c1d-e078a7c0d4c0"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PIP"
+  ],
+  "rulings": [
+   {
+    "date": "2024-03-08",
+    "text": "Energy counters are a kind of counter that a player may have. They\u2019re not associated with any specific permanents."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "Energy counters aren\u2019t mana. They don\u2019t go away as steps, phases, and turns end, and effects that add mana \u201cof any type\u201d can\u2019t give you energy counters."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "If a spell or ability with one or more targets states that you \u201cmay pay\u201d some amount of {E}, and each permanent that it targets has become an illegal target, the spell or ability won\u2019t resolve. You can\u2019t pay any {E} even if you want to."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "If an effect says you get one or more {E}, you get that many energy counters. To pay one or more {E}, you lose that many energy counters. You can\u2019t pay more energy counters than you have. Any effects that interact with counters a player gets, has, or loses can interact with energy counters."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "If multiple artifact creatures you control attack, Assaultron Dominator\u2019s last ability triggers for each of them."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "Keep track of how many energy counters each player has. Potential ways to track this include writing them down on paper or using dice, but any method that is clear and mutually agreeable is fine. (At higher levels of tournament play, dice may not be allowed for tracking counters that players have.)"
+   },
+   {
+    "date": "2024-03-08",
+    "text": "Some spells and abilities that give you {E} may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won\u2019t resolve. You won\u2019t get any {E}."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "Some triggered abilities state that you \u201cmay pay\u201d a certain amount of {E}. You can\u2019t pay that amount multiple times to multiply the effect. You simply choose whether or not to pay that amount of {E} as the ability resolves."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "Some triggered abilities that state that you \u201cmay pay\u201d a certain amount of {E} describe an effect that happens \u201cIf you do.\u201d In that case, no player may take actions to try to stop the ability\u2019s effect after you make your choice. If the payment is followed by the phrase \u201cWhen you do,\u201d then you\u2019ll choose any targets for that reflexive triggered ability and put it on the stack before players can take actions."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "{E} is the energy symbol. It represents one energy counter."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "walking sponge": {
+  "name": "Walking Sponge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Sponge"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Target creature loses your choice of flying, first strike, or trample until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChooseOneOf",
+      "chooser": {
+       "type": "Controller"
+      },
+      "branches": [
+       {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "RemoveKeyword",
+             "keyword": "Flying"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "lose Flying"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "lose Flying",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "RemoveKeyword",
+             "keyword": "FirstStrike"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "lose First Strike"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "lose First Strike",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "RemoveKeyword",
+             "keyword": "Trample"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "lose Trample"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "lose Trample",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target creature loses your choice of flying, first strike, or trample until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "000e5d65-96c3-498b-bd01-72b1a1991850",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ULG"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "The target loses just one of the listed abilities."
+   }
+  ]
+ },
+ "shaper parasite": {
+  "name": "Shaper Parasite",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Illusion"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, target creature gets +2/-2 or -2/+2 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Morph": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "TurnFaceUp",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChooseOneOf",
+       "chooser": {
+        "type": "Controller"
+       },
+       "branches": [
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "Pump",
+          "power": {
+           "type": "Fixed",
+           "value": 2
+          },
+          "toughness": {
+           "type": "Fixed",
+           "value": -2
+          },
+          "target": {
+           "type": "ParentTarget"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": "UntilEndOfTurn",
+         "description": "gets +2/-2",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        },
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "Pump",
+          "power": {
+           "type": "Fixed",
+           "value": -2
+          },
+          "toughness": {
+           "type": "Fixed",
+           "value": 2
+          },
+          "target": {
+           "type": "ParentTarget"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": "UntilEndOfTurn",
+         "description": "gets -2/+2",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        }
+       ]
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ is turned face up, target creature gets +2/-2 or -2/+2 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "0f5da28f-b97c-45d5-87d4-b8ba8638ca8f",
+  "metadata": {
+   "source_printing_ids": [
+    "4e311fa4-c854-45af-9353-5844216255fe",
+    "60c6d339-6a2b-41d1-b534-0e7daa3738df",
+    "d0bc15d7-9e3f-4293-978e-809a6a5b9aa0"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C14",
+   "PLC",
+   "PLST",
+   "TSR"
+  ],
+  "rulings": [
+   {
+    "date": "2007-02-01",
+    "text": "You choose whether the targeted creature gets +2/-2 or -2/+2 as the ability resolves."
+   }
+  ],
+  "rarities": [
+   "common",
+   "uncommon"
+  ]
+ },
+ "vedalken anatomist": {
+  "name": "Vedalken Anatomist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Vedalken",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}{U}, {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "M1M1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Blue"
+        ],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "declares_chosen_group": 1,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChooseOneOf",
+       "chooser": {
+        "type": "Controller"
+       },
+       "branches": [
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "SetTapState",
+          "target": {
+           "type": "ParentTarget"
+          },
+          "scope": {
+           "type": "Single"
+          },
+          "state": {
+           "type": "Tap"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": null,
+         "description": "tap",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        },
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "SetTapState",
+          "target": {
+           "type": "ParentTarget"
+          },
+          "scope": {
+           "type": "Single"
+          },
+          "state": {
+           "type": "Untap"
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": null,
+         "description": "untap",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        }
+       ]
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": "tap or untap",
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{2}{U}, {T}: Put a -1/-1 counter on target creature. You may tap or untap that creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "7719fd5d-c9dc-49b8-87b4-24f7d42af62f",
+  "metadata": {
+   "source_printing_ids": [
+    "0c13bb9b-c4e9-4b82-852a-dbd5602b1aa9"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MBS"
+  ],
+  "rulings": [
+   {
+    "date": "2011-06-01",
+    "text": "If the creature is an illegal target when the ability tries to resolve, it won\u2019t resolve. None of its effects happen."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "silence the believers": {
+  "name": "Silence the Believers",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Strive \u2014 This spell costs {2}{B} more to cast for each target beyond the first.\nExile any number of target creatures and all Auras attached to them.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZoneAll",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "ParentTarget"
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Aura"
+          }
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "AttachedTo",
+           "to": {
+            "type": "Host",
+            "filter": {
+             "type": "ParentTarget"
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Exile any number of target creatures and all Auras attached to them.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": null
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "3c2de008-5747-49c0-89c1-83331cb55896",
+  "strive_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 2
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "d6dc2bd1-a980-4eab-8bb3-1ce28c3f9ef4"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "JOU"
+  ],
+  "rulings": [
+   {
+    "date": "2014-04-26",
+    "text": "If a spell or ability allows you to cast a strive spell without paying its mana cost, you must pay the additional costs for any targets beyond the first."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "If all of the spell's targets are illegal when the spell tries to resolve, it won't resolve and none of its effects will happen. If one or more of its targets are legal when it tries to resolve, the spell will resolve and affect only those legal targets. It will have no effect on any illegal targets."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "If such a spell is copied, and the effect that copies the spell allows a player to choose new targets for the copy, the number of targets can't be changed. The player may change any number of the targets, including all of them or none of them. If, for one of the targets, the player can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "The creatures and Auras are exiled at the same time. Specifically, if an Aura is a permanent with bestow, it will be exiled. It won't stop being an Aura and remain on the battlefield."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "The mana cost and mana value of strive spells don't change no matter how many targets they have. Strive abilities affect only what you pay."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "You choose how many targets each spell with a strive ability has and what those targets are as you cast it. It's legal to cast such a spell with no targets, although this is rarely a good idea. You can't choose the same target more than once for a single strive spell."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "u.s.s. defiant, mirror migrant": {
+  "name": "U.S.S. Defiant, Mirror Migrant",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Spacecraft"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flash\nWhen U.S.S. Defiant enters, it and up to one target creature you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)\nStation\n8+ | Flying",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flash",
+   "Station"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PhaseOut",
+       "target": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "SelfRef"
+         },
+         {
+          "type": "ParentTarget"
+         }
+        ]
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, it and up to one target creature you control phase out.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Flying"
+     }
+    ],
+    "condition": {
+     "type": "HasCounters",
+     "counters": {
+      "type": "OfType",
+      "data": "charge"
+     },
+     "minimum": 8
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "8+ | Flying"
+   },
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddType",
+      "core_type": "Creature"
+     },
+     {
+      "type": "SetPower",
+      "value": 5
+     },
+     {
+      "type": "SetToughness",
+      "value": 5
+     }
+    ],
+    "condition": {
+     "type": "HasCounters",
+     "counters": {
+      "type": "OfType",
+      "data": "charge"
+     },
+     "minimum": 8
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "CR 721.2b: Spacecraft is an artifact creature at 8+"
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "c7c529c4-08eb-480b-a699-0d783215419b",
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "1ceaa12d-b249-42e8-ada1-ccadf3a36b61",
+    "6c347d57-4a92-42eb-b703-d4bec298e94b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TRC"
+  ],
+  "rulings": [
+   {
+    "date": "2026-10-07",
+    "text": "A station card is a card with the station keyword ability. The station keyword means \"Tap another untapped creature you control: Put a number of charge counters on this permanent equal to the tapped creature's power. Activate only as a sorcery.\""
+   },
+   {
+    "date": "2026-10-07",
+    "text": "An attacking or blocking creature that phases out is removed from combat."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Any continuous effects with a \"for as long as\" duration ignore phased-out objects. If ignoring those objects causes the effect's conditions to no longer be met, the duration will expire."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "As a permanent is phased out, Auras and Equipment attached to it also phase out at the same time. Those Auras and Equipment will phase in at the same time that permanent does, and they'll phase in still attached to that permanent."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Choices made for permanents as they entered the battlefield are remembered when they phase in."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Each station card has one or more striations in its text box. Each striation is preceded by a station symbol\u2014a circle surrounding a number and a plus sign."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Each station symbol represents an ability. A station symbol means \"As long as this permanent has N or more charge counters on it, it has [abilities],\" where N is the number inside the symbol and [abilities] are all the abilities found inside the same striation as that symbol."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Even if a permanent with station has equal or greater charge counters than the number in its last station symbol, you can still activate its station ability. Adding more charge counters won't give it additional abilities, but other effects or cards might make those extra counters relevant."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If a permanent with station becomes a creature, it will be able to attack if it's been under your control continuously since the turn began. That is, it doesn't matter how long it's been a creature, just how long it's been on the battlefield."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If a station card has a power and toughness box printed in one of the striations in its text box, it's not a creature unless it has the appropriate number of charge counters on it. That card also doesn't have that power and toughness in any zone other than the battlefield."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If an effect causes a permanent with station to become a creature by some means other than having the appropriate number of charge counters on it, it won't use any power and toughness values printed in its text box. Instead, it will use whatever base power and toughness was set by the effect that made it a creature."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If another permanent becomes a copy of a permanent represented by a station card, all of its printed abilities, including the ones represented by station symbols, are copied. Its current characteristics and the number of charge counters on it are not copied. The abilities (and in some cases, types, power, and toughness) are determined based on the number of charge counters on the copy."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If that station symbol is in the same striation as a power and toughness box, it instead means \"As long as this permanent has N or more charge counters on it, it has [abilities] and is a creature with base power and toughness [P/T] in addition to its other types.\""
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If the tapped creature has negative power, no charge counters are put onto or removed from the permanent with station."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Permanents phase back in during their controller's untap step, immediately before that player untaps their permanents. Creatures that phase in this way are able to attack and pay a cost of {T} during that turn. If a permanent had counters on it when it phased out, it will have those counters when it phases back in."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Phased-out permanents are treated as though they don't exist. They can't be the target of spells or abilities, their static abilities have no effect on the game, their triggered abilities can't trigger, they can't attack or block, and so on."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Phasing out doesn't cause permanents to leave or re-enter the battlefield, so no \"leaves the battlefield\" or \"enters\" abilities will trigger."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Spacecraft is an artifact type with no special meaning. It doesn't grant the artifact any intrinsic abilities. Other cards may care about which artifacts are Spacecraft."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "The abilities of a permanent with station are based on the number of charge counters it has. This means that if a permanent with station gets charge counters due to some other effect (such as proliferate) or loses charge counters somehow, its abilities change accordingly. The same is true for determining whether that permanent is a creature."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Use the tapped creature's power as the station ability resolves to determine how many charge counters to put on the permanent with station. If that creature isn't on the battlefield at that time, use its power as it last existed on the battlefield."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "You don't have to choose a target for U.S.S. Defiant's enters ability, but if you do, and that target is illegal as that ability tries to resolve, the ability won't resolve and none of its effects will happen. Nothing will phase out."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "curious herd": {
+  "name": "Curious Herd",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose target opponent. You create X 3/3 green Beast creature tokens, where X is the number of artifacts that player controls.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": "Opponent",
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Beast",
+      "power": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "types": [
+       "Creature",
+       "Beast"
+      ],
+      "colors": [
+       "Green"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ],
+         "controller": {
+          "DeclaredPlayer": {
+           "group": 0
+          }
+         },
+         "properties": []
+        }
+       }
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose target opponent. You create X 3/3 green Beast creature tokens, where X is the number of artifacts that player controls.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "e6f2e363-e361-4571-af37-6c63da04bdbf",
+  "metadata": {
+   "related_token_ids": [
+    "fab9eee6-9e4f-5d4a-b8ea-1b0cbb9bbee4"
+   ],
+   "source_printing_ids": [
+    "5a20acbc-6ca8-4b0c-ab7e-4bb8d429336b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C20"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "wellspring": {
+  "name": "Wellspring",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant land\nWhen this Aura enters, gain control of enchanted land until end of turn.\nAt the beginning of your upkeep, untap enchanted land. You gain control of that land until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainControl",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EnchantedBy"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "target_choice_timing": "Resolution",
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, gain control of enchanted land until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EnchantedBy"
+        }
+       ]
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainControl",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "target_choice_timing": "Resolution",
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, untap enchanted land. You gain control of that land until end of turn.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "White"
+  ],
+  "scryfall_oracle_id": "8650bd97-ecf6-420f-9b72-a749970afcd4",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MIR"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If Wellspring leaves the battlefield, the control effect still lasts until end of turn."
+   }
+  ]
+ },
+ "leyline phantom": {
+  "name": "Leyline Phantom",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Illusion"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature deals combat damage, return it to its owner's hand. (Return it only if it survived combat.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Bounce",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "destination": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "When ~ deals combat damage, return it to its owner's hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "af642b8d-a085-4a07-8a1d-ca385d4700f7",
+  "metadata": {
+   "source_printing_ids": [
+    "2bb3035b-3f13-4c1c-83a1-44c2750455ec",
+    "e0867865-d9eb-45d2-a359-064f0f61197b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDM",
+   "GTC"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "ghastly remains": {
+  "name": "Ghastly Remains",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Amplify 1 (As this creature enters, put a +1/+1 counter on it for each Zombie card you reveal in your hand.)\nAt the beginning of your upkeep, if this card is in your graveyard, you may pay {B}{B}{B}. If you do, return it to your hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Amplify": 1
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Black",
+         "Black",
+         "Black"
+        ],
+        "generic": 0
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Bounce",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "destination": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": "Upkeep",
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, if this card is in your graveyard, you may pay {B}{B}{B}. If you do, return it to your hand.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": {
+     "type": "SourceInZone",
+     "zone": "Graveyard"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Card"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Hand"
+          },
+          {
+           "type": "Another"
+          },
+          {
+           "type": "SharesQuality",
+           "quality": "CreatureType",
+           "reference": {
+            "type": "SelfRef"
+           }
+          }
+         ]
+        }
+       }
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "This permanent enters with 1 +1/+1 counter for each card in your hand that shares a creature type with it.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "CR 702.38a + CR 614.1c: Amplify 1 \u2014 as this creature enters, reveal any number of cards from your hand that share a creature type with it; it enters with 1 +1/+1 counter for each card revealed this way.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "0eafe734-19f2-492d-bfc2-d0c75ece45b2",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LGN"
+  ]
+ },
+ "ashling, the extinguisher": {
+  "name": "Ashling, the Extinguisher",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental",
+    "Shaman"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever Ashling deals combat damage to a player, choose target creature that player controls. The player sacrifices that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "TriggeringPlayer",
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals combat damage to a player, choose target creature that player controls. The player sacrifices that creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "e89e102f-e3bc-4c16-bb27-09db83cec5ec",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "350580d8-45db-4428-a292-cc4802bf1e4d"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "EVE"
+  ],
+  "rulings": [
+   {
+    "date": "2013-07-01",
+    "text": "The target of the ability is chosen when Ashling's ability is put on the stack. When the ability resolves, the player dealt combat damage by Ashling sacrifices that creature if they still control it. Neither regeneration nor indestructible can save a creature from being sacrificed."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "grimoire of the dead": {
+  "name": "Grimoire of the Dead",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Book"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{1}, {T}, Discard a card: Put a study counter on Grimoire of the Dead.\n{T}, Remove three study counters from Grimoire of the Dead and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "study",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}, {T}, Discard a card: Put a study counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZoneAll",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "enters_under": "You"
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 3,
+       "counter_type": {
+        "type": "OfType",
+        "data": "study"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddColor",
+          "color": "Black"
+         },
+         {
+          "type": "AddSubtype",
+          "subtype": "Zombie"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "are black Zombies in addition to their other colors and types"
+       }
+      ],
+      "duration": "Permanent",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "Permanent",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling",
+     "entry_onset": "WithEntry"
+    },
+    "duration": null,
+    "description": "{T}, Remove three study counters from ~ and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "922c6e1b-abcf-40e0-847e-9ebb7d0b6fd4",
+  "metadata": {
+   "source_printing_ids": [
+    "0d8aac24-564a-420f-bb05-c67c3b0e2187",
+    "b1faa0cd-3556-4664-90d3-76ae5c736f5b",
+    "d268d078-b854-47c1-bc7f-7698723405a2",
+    "df7e2cba-ec41-40c3-956f-3cefe0176888"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C19",
+   "ISD",
+   "PLST",
+   "SCD"
+  ],
+  "rulings": [
+   {
+    "date": "2011-09-22",
+    "text": "\u201cCreature cards\u201d includes each card with the type creature, even if it has additional types, such as artifact."
+   }
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "practiced offense": {
+  "name": "Practiced Offense",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Put a +1/+1 counter on each creature target player controls. Target creature gains your choice of double strike or lifelink until end of turn.\nFlashback {1}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Flashback": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 1
+     }
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PutCounterAll",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "TargetPlayer",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 1,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChooseOneOf",
+       "chooser": {
+        "type": "Controller"
+       },
+       "branches": [
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+           {
+            "mode": "Continuous",
+            "affected": {
+             "type": "ParentTarget"
+            },
+            "modifications": [
+             {
+              "type": "AddKeyword",
+              "keyword": "DoubleStrike"
+             }
+            ],
+            "condition": null,
+            "affected_zone": null,
+            "effect_zone": null,
+            "active_zones": [],
+            "characteristic_defining": false,
+            "description": "gain Double Strike"
+           }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": "UntilEndOfTurn",
+         "description": "gain Double Strike",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        },
+        {
+         "kind": "Spell",
+         "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+           {
+            "mode": "Continuous",
+            "affected": {
+             "type": "ParentTarget"
+            },
+            "modifications": [
+             {
+              "type": "AddKeyword",
+              "keyword": "Lifelink"
+             }
+            ],
+            "condition": null,
+            "affected_zone": null,
+            "effect_zone": null,
+            "active_zones": [],
+            "characteristic_defining": false,
+            "description": "gain Lifelink"
+           }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": "UntilEndOfTurn",
+         "description": "gain Lifelink",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        }
+       ]
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Put a +1/+1 counter on each creature target player controls. Target creature gains your choice of double strike or lifelink until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "99678cc9-59c8-4358-b847-8c38ffb4a050",
+  "metadata": {
+   "source_printing_ids": [
+    "79c7cf94-c0a1-432d-90d7-7f0599c2e7a8",
+    "e22c20cf-69c2-4225-8011-00cd27ac4103"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PSOS",
+   "SOS"
+  ],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "\"Flashback [cost]\" means \"You may cast this card from your graveyard if the resulting spell is an instant or sorcery spell by paying [cost] rather than paying its mana cost\" and \"If the flashback cost was paid, exile this card instead of putting it anywhere else any time it would leave the stack.\""
+   },
+   {
+    "date": "2026-03-20",
+    "text": "A spell cast using flashback will always be exiled afterward, whether it resolves, is countered, or leaves the stack in some other way."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If a card with flashback is put into your graveyard during your turn, you can cast it if it's legal to do so before any other player can take any actions."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "To determine the total cost of a spell, start with the mana cost or alternative cost (such as a flashback cost) you're paying, add any cost increases, then apply any cost reductions. The mana value of the spell is determined only by its mana cost, no matter what the total cost to cast the spell was."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "You can cast a spell using flashback even if it was somehow put into your graveyard without having been cast."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "You must still follow any timing restrictions and permissions, including those based on the card's type. For instance, you can cast a sorcery using flashback only when you could normally cast a sorcery."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}

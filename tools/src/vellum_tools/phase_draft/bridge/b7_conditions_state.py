@@ -317,6 +317,9 @@ def source_in_zone(node: Node, build: Build, expression: str) -> str:
             "expected the source in your graveyard", "gate:SourceInZone.zone"
         )
     node.finish()
+    # A trigger whose zone is the graveyard already says so.
+    if ".in_graveyard()" in expression:
+        return expression
     return f"{expression}.in_graveyard()"
 
 
