@@ -97,3 +97,52 @@ fn a_family_near_the_verdict_bound_runs_before_reused_and_platform_families() {
         [expensive.check, native.check, old.check]
     );
 }
+
+/// When the hub cannot answer for an overdue family's per-check history (for example, after a
+/// timeout on a large family), its measured verdict age still puts it ahead of recent families.
+#[test]
+fn an_overdue_family_without_check_history_still_runs_first() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    let now = fleet.world.clock.now();
+    let ago = |hours: f64| now.plus_seconds(-hours * 3600.);
+    {
+        let mut scoring = fleet.world.work.scoring.lock().unwrap();
+        let records = &mut scoring.as_mut().unwrap().checks;
+        // Drop `unit`'s history to simulate a hub timeout for that family, while `zeta` has
+        // history from 14 hours ago.
+        records.retain(|r| r.check != expensive.check);
+        let record = records.iter_mut().find(|r| r.check == old.check).unwrap();
+        record.last_result = Some(ago(14.));
+    }
+    let ages = VerdictAges {
+        measured_at: now,
+        families: vec![
+            FamilyVerdictAge {
+                family: expensive.family.clone(),
+                check: expensive.check.clone(),
+                newest: ago(26.),
+                checks: 1,
+            },
+            FamilyVerdictAge {
+                family: old.family.clone(),
+                check: old.check.clone(),
+                newest: ago(14.),
+                checks: 1,
+            },
+        ],
+    };
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT OR REPLACE INTO meta(key, value) VALUES ('family_verdict_ages', ?1)",
+            [serde_json::to_string(&ages).unwrap()],
+        )
+        .unwrap();
+    let before = fleet.world.work.runs().len();
+    round(&fleet, &mut verifier);
+    assert_eq!(ran_at(&fleet, CUT, before), [expensive.check, old.check]);
+}

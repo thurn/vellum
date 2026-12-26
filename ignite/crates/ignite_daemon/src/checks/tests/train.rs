@@ -521,6 +521,87 @@ fn an_optional_build_can_outlast_the_listing_deadline() {
     assert!(optional.unlisted.is_empty());
 }
 
+/// A `[train] helpers` machine on Linux sweeping `master` looks up the macOS canonical owner's
+/// kept listing of a portable family first, and lists the family locally when the hub has
+/// already evicted that listing (instead of dropping the family's checks from the sweep).
+#[test]
+fn a_helper_sweep_lists_a_portable_family_locally_when_the_owners_listing_was_evicted() {
+    let manifest = r#"
+[family.portable]
+stage = "gate"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister --portable"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let mut world = world(manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Linux);
+    world.ctx.config.machine.insert(
+        "mac".into(),
+        ignite_core::config::Machine {
+            os: Some(Os::Macos),
+            ..Default::default()
+        },
+    );
+    let mut settings = world.checks.settings.clone();
+    settings.os = Os::Linux;
+    let checks = world.checks.with_settings(settings);
+    world.hub.set_open_regressions(Vec::new());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"portable:a"}"#.into();
+    let tree = TreeId::new("tree-01").unwrap();
+    let edited = std::collections::BTreeMap::new();
+    let sweep = crate::tip::FamilyFilter::Edited(crate::tip::Narrowed {
+        edited: &edited,
+        required: false,
+    });
+
+    // Without being a helper, Linux leaves the portable family waiting for the macOS listing.
+    let without_helper = checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::All,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            sweep,
+        )
+        .unwrap();
+    assert!(without_helper.checks.is_empty());
+    assert!(world.launcher.commands("lister").is_empty());
+
+    // As a `[train] helpers` machine sweeping `master`, Linux falls back to listing the
+    // portable family locally when the hub no longer holds the macOS owner's listing.
+    world.ctx.config.train.helpers = vec!["local".into()];
+    let swept = checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::All,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            sweep,
+        )
+        .unwrap();
+    assert_eq!(
+        swept
+            .checks
+            .iter()
+            .map(|c| c.check.as_str())
+            .collect::<Vec<_>>(),
+        vec!["portable:a"]
+    );
+    assert!(swept.unlisted.is_empty());
+    assert!(
+        !world.launcher.commands("lister").is_empty(),
+        "expected local fallback listing when the hub holds no macOS listing"
+    );
+}
+
 /// With family shares on, a tip round ranks a family by its checks' costs and product catches
 /// and never reads their runs in each area. The record is then read without those counts, which
 /// were most of the 525 MB record of a family with 327,000 checks.

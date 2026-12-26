@@ -521,14 +521,29 @@ impl TipVerifier {
             .map(|age| (age.family.as_str(), age.newest))
             .collect();
         let half_bound = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
+        let has_history: HashSet<&str> = scores
+            .iter()
+            .flat_map(|scores| &scores.scoring.checks)
+            .filter(|record| record.last_result.is_some())
+            .map(|record| record.check.family())
+            .collect();
         checks.sort_by_cached_key(|check| {
-            let newest = scores
+            let since = match scores
                 .as_ref()
                 .and_then(|scores| scores.record(&check.check)?.last_result)
-                .unwrap_or(half_bound);
-            let since = measured
-                .get(check.family.as_str())
-                .map_or(newest, |&verdict| newest.max(verdict));
+            {
+                Some(newest) => measured
+                    .get(check.family.as_str())
+                    .map_or(newest, |&verdict| newest.max(verdict)),
+                // When the hub timed out answering for a family's history, fall back to the
+                // hub's measured verdict age for that family so an overdue family still runs
+                // first instead of being demoted behind recent families.
+                None if !has_history.contains(check.family.as_str()) => measured
+                    .get(check.family.as_str())
+                    .copied()
+                    .unwrap_or(half_bound),
+                None => half_bound,
+            };
             let turn = match check.key.platform {
                 _ if since < half_bound => 0,
                 Some(_) => 1,

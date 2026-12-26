@@ -434,19 +434,34 @@ fn stats_range(
 }
 
 /// Sets each of `checks`' `last_result` to when its newest result at any input hash was stored
-/// on `platform` (empty for portable checks), read from the result cache as it is now. Each
-/// lookup reads a prefix of the cache's primary key `(check_name, hash, platform)`.
+/// on `platform` (empty for portable checks), read from the result cache as it is now. Reads the
+/// page's name range in one scan of the cache's primary key `(check_name, hash, platform)`.
 pub fn fill_last_results(
     conn: &Connection,
     checks: &mut [CheckStats],
     platform: &str,
 ) -> Result<()> {
-    let mut select =
-        conn.prepare_cached("SELECT max(at) FROM results WHERE check_name = ?1 AND platform = ?2")?;
+    let (Some(first), Some(last)) = (
+        checks.iter().map(|c| c.check.as_str()).min(),
+        checks.iter().map(|c| c.check.as_str()).max(),
+    ) else {
+        return Ok(());
+    };
+    let mut select = conn.prepare_cached(
+        "SELECT check_name, max(at) FROM results
+         WHERE check_name >= ?1 AND check_name <= ?2 AND platform = ?3
+         GROUP BY check_name",
+    )?;
+    let mut newest = HashMap::new();
+    let rows = select.query_map(params![first, last, platform], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    for row in rows {
+        let (name, at) = row?;
+        newest.insert(name, parse("time", &at)?);
+    }
     for check in checks {
-        let at: Option<String> =
-            select.query_row(params![check.check.as_str(), platform], |row| row.get(0))?;
-        check.last_result = at.map(|at| parse("time", &at)).transpose()?;
+        check.last_result = newest.get(check.check.as_str()).copied();
     }
     Ok(())
 }
