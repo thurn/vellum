@@ -10,12 +10,11 @@
 use crate::prelude::*;
 
 static WIZARD: CardDef = Token::WizardToken
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}"),
-        &[CostPart::SACRIFICE],
-    ))
-    .target(&TargetSpec::one(TargetKind::Spell, noncreature()))
-    .effect(&unless_its_controller_pays(&counter(target()), mana("{1}")))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}"), &[CostPart::SACRIFICE]))
+            .target(&TargetSpec::one(TargetKind::Spell, noncreature()))
+            .effect(&unless_its_controller_pays(&counter(target()), mana("{1}"))),
+    ])
     .card();
 
 pub static CARD: CardDef = Printed::MagesAttendant

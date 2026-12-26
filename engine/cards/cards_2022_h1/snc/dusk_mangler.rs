@@ -20,7 +20,8 @@ pub static CARD: CardDef = Printed::DuskMangler
         sacrifice_chosen(each_opponent(), creature(), 1),
         discard(each_opponent(), 1),
         lose_life(each_opponent(), 4),
-    ]))
+    ]))])
+    .wordings(&[
+        Wording::of(0).joined(&[vellum_card::Join::AndShared, vellum_card::Join::AndShared])
     ])
-    .wordings(&[Wording::of(0).joined(&[vellum_card::Join::AndShared, vellum_card::Join::AndShared])])
     .card();
