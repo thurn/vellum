@@ -9,11 +9,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::IcebindPillar
-    .abilities(&[Ability::activated(Cost::of(mana("{S}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::Types(
-            Types::ARTIFACT.union(Types::CREATURE),
-        )))
-        .effect(&Effect::Tap(target()))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{S}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::Types(
+                Types::ARTIFACT.union(Types::CREATURE),
+            )))
+            .effect(&Effect::Tap(target()))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

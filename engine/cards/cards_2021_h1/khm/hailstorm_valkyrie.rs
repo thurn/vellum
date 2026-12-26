@@ -12,11 +12,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HailstormValkyrie
     .keywords(Keywords::FLYING.union(Keywords::TRAMPLE))
-    .abilities(&[Ability::activated(Cost::mana(mana("{S}{S}"))).effect(&modify(
-        this(),
-        &[Modification::ModifyPt(2, 2)],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{S}{S}"))).effect(&modify(
+            this(),
+            &[Modification::ModifyPt(2, 2)],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

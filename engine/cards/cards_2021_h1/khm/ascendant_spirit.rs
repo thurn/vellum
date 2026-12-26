@@ -47,7 +47,9 @@ pub static CARD: CardDef = Printed::AscendantSpirit
             ]),
         )),
     ])
-    .grants(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&draw(you(), 1))])
+    .grants(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&draw(you(), 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -11,8 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PilferingHawk
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::of(mana("{S}"), &[CostPart::TAP]))
-        .effect(&sequence(&[draw(you(), 1), discard(you(), 1)]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{S}"), &[CostPart::TAP]))
+            .effect(&sequence(&[draw(you(), 1), discard(you(), 1)]))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]
