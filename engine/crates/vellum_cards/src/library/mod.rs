@@ -135,6 +135,7 @@ pub mod expend;
 mod exploring;
 mod extended_instructions;
 pub mod face_down;
+pub mod face_up_costs;
 mod first_draw;
 pub mod first_of_turn;
 pub mod first_time;
@@ -486,6 +487,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     expend::BY_CARD,
     exploring::BY_CARD,
     face_down::BY_CARD,
+    face_up_costs::BY_CARD,
     cloaks_and_exiles::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,

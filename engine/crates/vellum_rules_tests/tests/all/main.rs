@@ -193,6 +193,7 @@ mod expend;
 mod exploring;
 mod face_down;
 mod face_down_effects;
+mod face_up_mana;
 mod fight;
 mod finality;
 mod firebending;

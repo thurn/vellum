@@ -316,7 +316,8 @@ fn one_color_mana_renders_fixed_and_variable_amounts() {
     );
 }
 
-/// Creeping Peeper's, Overgrown Zealot's, Smoky Lounge's and Tin Street Gossip's mana kept for special actions.
+/// Creeping Peeper's, Overgrown Zealot's, Smoky Lounge's, Tin Street Gossip's and Qarsi Deceiver's
+/// mana kept for special actions.
 #[test]
 fn mana_for_special_actions_renders_as_its_oracle_text() {
     use crate::prelude::{
@@ -341,6 +342,11 @@ fn mana_for_special_actions_renders_as_its_oracle_text() {
     static GOSSIP: ManaRestriction = ManaRestriction {
         cast: Filter::FaceDown,
         also: AlsoPays::SpecialActions(ActionSet::TURN_CREATURE_FACE_UP),
+        ..PEEPER
+    };
+    static DECEIVER: ManaRestriction = ManaRestriction {
+        cast: Filter::All(&[Filter::FaceDown, Filter::Types(Types::CREATURE)]),
+        also: AlsoPays::SpecialActions(ActionSet::MANIFEST_MANA_COST.union(ActionSet::MORPH_COST)),
         ..PEEPER
     };
     let renders = |amount, restriction, spent| {
@@ -368,6 +374,12 @@ fn mana_for_special_actions_renders_as_its_oracle_text() {
         2,
         &GOSSIP,
         "Spend this mana only to cast face-down spells or to turn creatures face up.",
+    );
+    renders(
+        1,
+        &DECEIVER,
+        "Spend this mana only to cast a face-down creature spell, pay a mana cost to turn a \
+         manifested creature face up, or pay a morph cost.",
     );
 }
 

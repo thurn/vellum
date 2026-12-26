@@ -8668,5 +8668,29 @@
     "card": "Cherished Hatchling",
     "scenario": "Two Hatchlings that died give the Dinosaur two fights",
     "gap": "The exporter names a waiting trigger by matching it to a paragraph of the Oracle text. The cast trigger shares one paragraph with the dies trigger, so the exporter can't tell Forge which of the two Hatchlings' cast triggers goes on the stack first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays no disguise cost",
+    "gap": "The scenario starts with a face-down Museum Nightwatch. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays no disguise cost",
+    "gap": "The scenario starts with a face-down Museum Nightwatch. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays the megamorph cost of a manifested creature",
+    "gap": "The scenario starts with a manifested Segmented Krotiq. XMage has no setup command that puts a named card onto the battlefield face down, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays the megamorph cost of a manifested creature",
+    "gap": "The scenario chooses between the mana cost and the megamorph cost of a manifested card. The Forge exporter always turns a card face up with Forge's \"Unmanifest\" ability and has no answer that chooses between the two costs."
   }
 ]
