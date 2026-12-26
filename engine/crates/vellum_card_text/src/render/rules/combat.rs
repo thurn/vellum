@@ -151,6 +151,7 @@ impl Ctx {
             | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
+            | Governed::GrantMadness(_)
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)

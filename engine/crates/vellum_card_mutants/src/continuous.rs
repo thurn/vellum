@@ -728,6 +728,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ForbidManaLifeAndNonlandSacrifice
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
+        G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.

@@ -31,6 +31,9 @@ pub enum GrantedKeyword {
     /// Foretell, its cost the mana cost of the face cast reduced by {2}, which an effect gives a
     /// card in a hand ([`crate::Ability::foretell_for_less`]).
     Foretell,
+    /// Madness, its cost the mana cost of the face cast, which [`crate::Governed::GrantMadness`]
+    /// gives some cards.
+    Madness,
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -62,11 +65,19 @@ impl KeyedGrant {
         parts: &[],
     };
 
+    /// Granted madness ([`GrantedKeyword::Madness`]). Its cost is read of the face cast.
+    pub const MADNESS: KeyedGrant = KeyedGrant {
+        keyword: GrantedKeyword::Madness,
+        cost: ManaCost::NONE,
+        parts: &[],
+    };
+
     /// The casting option that a cast of a face with the mana cost `printed` pays for this cost, as
     /// though the face listed it.
     pub const fn option(self, printed: ManaCost) -> CastingOption {
         match self.keyword {
             GrantedKeyword::Foretell => CastingOption::Foretell(foretell_cost_for_less(printed)),
+            GrantedKeyword::Madness => CastingOption::Madness(printed),
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
@@ -85,6 +96,7 @@ impl KeyedGrant {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
+            GrantedKeyword::Madness => Some(CastingKind::Madness),
             GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -98,6 +110,7 @@ impl KeyedGrant {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
             GrantedKeyword::Warp
             | GrantedKeyword::Foretell
+            | GrantedKeyword::Madness
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -132,7 +145,8 @@ impl KeyedGrant {
             GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_)
-            | GrantedKeyword::Foretell => [3, 1, 2, 0],
+            | GrantedKeyword::Foretell
+            | GrantedKeyword::Madness => [3, 1, 2, 0],
         }
     }
 }
@@ -308,6 +322,13 @@ impl KeyedGrants {
     pub fn foretell(&self) -> Option<u8> {
         self.iter()
             .find_map(|(number, grant)| (grant == KeyedGrant::FORETELL).then_some(number))
+    }
+
+    /// The number of [`KeyedGrant::MADNESS`], if this game has a card that grants madness.
+    #[inline]
+    pub fn madness(&self) -> Option<u8> {
+        self.iter()
+            .find_map(|(number, grant)| (grant == KeyedGrant::MADNESS).then_some(number))
     }
 
     /// The number of [`KeyedGrant::JUMP_START`], if this game has a card that grants jump-start.

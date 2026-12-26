@@ -128,6 +128,11 @@ impl RuleChanges {
         self.for_players.intersects(changes)
     }
 
+    /// Whether some card of the game gives cards madness ([`Governed::GrantMadness`]).
+    pub(crate) fn gives_madness(&self) -> bool {
+        !self.of_kind(RuleKind::GrantMadness).is_empty()
+    }
+
     /// Registers [`vellum_card::KeyedGrant::JUMP_START`] in the game's keyed grants when a card
     /// grants jump-start ([`vellum_card::Modification::GrantJumpStart`]).
     pub(crate) fn add_jump_start_grant(&mut self) -> Result<(), Unchecked> {

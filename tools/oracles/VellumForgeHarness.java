@@ -4825,6 +4825,20 @@ public final class VellumForgeHarness {
                 JsonObject pick = run.take(player, Set.of("ChooseObject"), "replacement among " + possibleReplacers);
                 if (pick != null && pick.has("card")) {
                     String first = pick.get("card").getAsString();
+                    // A madness that another card's static ability gives is hosted by the card discarded, as
+                    // its own is: Vellum names the giver for one and the card for the other.
+                    for (ReplacementEffect re : possibleReplacers) {
+                        if (re.isKeyword(Keyword.MADNESS) && re.getKeyword().getStatic() != null
+                                && Run.named(re.getKeyword().getStatic().getHostCard(), first)) {
+                            return re;
+                        }
+                    }
+                    for (ReplacementEffect re : possibleReplacers) {
+                        if (re.isKeyword(Keyword.MADNESS) && re.getKeyword().getStatic() == null
+                                && Run.named(re.getHostCard(), first)) {
+                            return re;
+                        }
+                    }
                     for (ReplacementEffect re : possibleReplacers) {
                         // A shield a spell made is hosted by an effect card of that spell's.
                         Card host = re.getHostCard();
@@ -6184,7 +6198,13 @@ public final class VellumForgeHarness {
             JsonObject pick = offered != null ? offered : run.take(player, Set.of("CastOffer", "YesNo"), "cast " + spell);
             offered = null;
             if (pick == null) {
-                if (run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"))) {
+                // The yes to a madness offer was taken before the card is played, and Vellum asks for
+                // the X of the madness cost next, before the spell's targets (CR 601.2b).
+                JsonObject x = run.takeFollowing(player, Set.of("X"));
+                if (x != null) {
+                    spell.setXManaCostPaid(x.get("n").getAsInt());
+                }
+                if (x != null || run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"))) {
                     // The card was chosen from several, which took the cast offer's answer, and
                     // the script goes on to choose the spell's targets.
                     spell.setActivatingPlayer(player);

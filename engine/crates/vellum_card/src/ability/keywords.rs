@@ -19,7 +19,7 @@ pub use growth::RENOWN_MOST;
 mod hideaway;
 pub use hideaway::HIDEAWAY_MOST;
 mod hand_casts;
-pub use hand_casts::MADNESS_CAST;
+pub use hand_casts::{GIVEN_MADNESS_CAST, MADNESS_CAST};
 mod craft;
 mod cycling;
 mod forecast;

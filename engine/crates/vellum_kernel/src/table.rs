@@ -470,6 +470,11 @@ impl GameTable {
         if replaces_any.replaces(ReplacementKind::Move) && capability::bottoms_spells(&defs) {
             replaces_any = replaces_any | ReplacementKind::MoveChoice;
         }
+        // A card may have a madness of its own and one that a rule change gives it, and its owner
+        // chooses which applies as it is discarded (see CR 616.1).
+        if rule_changes.gives_madness() {
+            replaces_any = replaces_any | ReplacementKind::MoveChoice;
+        }
         // A permanent may be granted a replacement of damage, whose order against another a
         // player chooses (see CR 616.1).
         if capabilities.contains(Capability::GrantsDamageReplacement) {

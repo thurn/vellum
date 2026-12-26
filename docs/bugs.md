@@ -87,6 +87,7 @@ was not found and fixed in the same session. Newest first.
   discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
   Baloth onto the battlefield is a nonland discard". No type can find the class,
   because both readings are lists of the same cards.
+
 - A Pathway land, such as Brightclimb Pathway, could be played only as its front
   face, so its other color of mana was out of reach. `Opt::PlayLand` named only
   the card, and `land_face` took the first face that is a land, on the
@@ -96,6 +97,18 @@ was not found and fixed in the same session. Newest first.
   front face of these cards without saying so. Guard: it now names the back
   face, so every card with two land faces is played both ways against XMage and
   Forge, and the rules tests in `land_faces.rs` cover a permission for one face.
+
+- With Falkenrath Gorger out, a Vampire that prints madness and was discarded to
+  pay a cost or to hand size was exiled by its printed madness without asking
+  its owner, who may choose either (CR 616.1). A replacement effect's choice is
+  asked only in a run that can stop, and only resolutions opened one, so the
+  first candidate was taken. Such a payment and the cleanup discard now run as
+  an action that can stop (`discard_may_ask` in
+  `engine/crates/vellum_rules/src/keywords/madness.rs`). Guard: the scenarios "A
+  discarded Vampire with two madness costs is cast for its mana cost" and "A
+  Vampire discarded to hand size with two madness costs asks which applies". No
+  check finds the class, because a run that no state could foresee asking takes
+  the first candidate on purpose.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

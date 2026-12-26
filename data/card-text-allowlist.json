@@ -9136,5 +9136,26 @@
       "time"
     ],
     "extra": []
+  },
+  "From Under the Floorboards": {
+    "reason": "wording",
+    "note": "The renderer says the madness case first and the other after \"otherwise\", and names the tokens in both. The spell makes exactly one of the two sets of tokens and life under the same condition as \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "2/2",
+      "otherwise"
+    ]
+  },
+  "Welcome to the Fold": {
+    "reason": "wording",
+    "note": "The renderer says the madness case first and the other after \"otherwise\". Exactly one of the two toughness limits applies, under the same condition as \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

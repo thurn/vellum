@@ -497,6 +497,7 @@ impl Ctx {
                 return super::paid::numeric_rule(rule.what, &who);
             }
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
+            Governed::GrantMadness(cards) => return self.granted_madness(cards),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);

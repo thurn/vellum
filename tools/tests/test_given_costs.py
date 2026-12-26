@@ -6,7 +6,12 @@ import pytest
 
 from vellum_tools import forge, xmage_java, xmage_payment
 from vellum_tools.card_facts import Cards, Unsupported
-from vellum_tools.casting_facts import GIVEN_COST, GIVEN_COST_FROM, GRANTED_RETRACE
+from vellum_tools.casting_facts import (
+    GIVEN_COST,
+    GIVEN_COST_FROM,
+    GRANTED_RETRACE,
+    KEYED,
+)
 from vellum_tools.given_costs import given_keyed
 
 FIVE = "{W}{U}{B}{R}{G}"
@@ -46,3 +51,14 @@ def test_forge_names_it_as_an_alternative_cost() -> None:
     assert forge.casting_option(cards(), "Spell", GIVEN_COST) == "Alternative"
     with pytest.raises(Unsupported):
         _ = forge.casting_option(cards(), "Spell", GIVEN_COST | 1)
+
+
+def test_a_given_madness_is_told_from_the_other_given_costs() -> None:
+    faces: dict[str, object] = {"Spell": {"faces": [{"name": "Spell"}]}}
+    for name, keyword in (("Gorger", "Madness"), ("Web", "WebSlinging")):
+        cost = {"keyword": keyword, "mana": ""}
+        faces[name] = {"faces": [{"name": name, "gives_keyed": [cost]}]}
+    both = Cards(faces, {})
+    assert given_keyed(both, "Spell", GIVEN_COST_FROM) == ("Madness", "")
+    # The code of web-slinging does not name madness too.
+    assert given_keyed(both, "Spell", KEYED) == ("WebSlinging", "")

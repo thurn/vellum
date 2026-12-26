@@ -7982,5 +7982,29 @@
     "card": "Unesh, Criosphinx Sovereign",
     "scenario": "generated 17: cast a matching spell on the battlefield",
     "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A Vampire discarded to hand size with two madness costs asks which applies",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A discarded Vampire with two madness costs is cast for its mana cost",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A discarded Vampire with two madness costs is cast for the one it prints",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "The madness chosen at the discard is the only one its trigger offers",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
   }
 ]

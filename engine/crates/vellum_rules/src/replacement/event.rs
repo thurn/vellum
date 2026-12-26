@@ -24,7 +24,7 @@ use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
-use crate::keywords::madness;
+use crate::keywords::madness::{self, Madness};
 use crate::layout::{Layout, Queue, Small};
 use crate::replacement::{self, discarded, entry_choice::Tribute};
 use crate::stack::trigger;
@@ -547,6 +547,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if to == Zone::Battlefield {
         prepare::reveal_entering(s, t, sink, ordered, entry);
     }
+    // The discarded cards that a madness a rule change gave them exiles. `None` rather than an
+    // empty set for the reason `shuffled` is.
+    let mut given_madness: Option<Bitboard<L::Slot>> = None;
     // Whether the game has an Aura, which may choose what it enchants as it enters and may be
     // attached to a card in a graveyard: a game with none asks neither below.
     let auras = t.subtypes().has(Subtype::Aura).possible();
@@ -571,9 +574,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             bottom: false,
         };
         if t.can(Capability::CastResolutionTriggers)
-            && madness::into_exile(s, t, slot, proposal.from, to, reasons.for_slot(slot))
+            && let Some(by) =
+                madness::into_exile(s, t, sink, slot, from, to, reasons.for_slot(slot))?
         {
             proposal.to = Zone::Exile;
+            if by == Madness::Given {
+                given_madness.get_or_insert(Bitboard::EMPTY).insert(slot);
+            }
         } else if discarded::may_replace(t, reasons.ordinary)
             && discarded::onto_battlefield(s, t, sink, slot, from, to)
         {
@@ -790,7 +797,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         if t.can(Capability::CastResolutionTriggers) {
             for &(slot, from, dest, _, _) in moves.iter() {
                 if from == Zone::Hand && dest == Zone::Exile {
-                    madness::trigger(s, t, slot)?;
+                    let given = given_madness.is_some_and(|given| given.contains(slot));
+                    madness::trigger(s, t, slot, given)?;
                 }
             }
         }

@@ -54,6 +54,9 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                         ..
                     } => out.extend([P0, P1].map(|player| boast(def, place, player, 2))),
                     Governed::UnlockCosts(_) => unlock_cost_openings(def, place, out),
+                    Governed::GrantMadness(cards) => {
+                        out.extend(super::super::opening::madness::given(def, place, cards));
+                    }
                     _ => {}
                 }
             }

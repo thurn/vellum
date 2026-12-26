@@ -32,6 +32,7 @@ from . import (
     xmage_rooms,
     xmage_waterbend,
 )
+from .given_costs import refuse_madness_choice
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
     discard_or_another,
@@ -664,6 +665,7 @@ def queue_answer(
         if card is not None:
             exporter.emit(f"setChoice({who}, {java_string(card)});")
     elif action.get("purpose", p.purpose) == "replace":
+        refuse_madness_choice(exporter.cards)
         # Dredge's yes or no (`chooseUse`); mandatory effects' order by source name.
         yes = "false" if card is None else "true"
         name = java_string(p.object_name(card)) if card else yes

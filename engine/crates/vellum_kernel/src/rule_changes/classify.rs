@@ -140,6 +140,12 @@ impl RuleKind {
                 }
                 for_players(RuleKind::GrantEmerge)
             }
+            (Governed::GrantMadness(cards), When::AsUsual) => {
+                if !of_a_spells_characteristics(cards) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::GrantMadness)
+            }
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
             (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
@@ -731,6 +737,7 @@ impl RuleKind {
                 | Governed::ForbidManaLifeAndNonlandSacrifice
                 | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
+                | Governed::GrantMadness(_)
                 | Governed::Player(_)
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)

@@ -193,7 +193,8 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::CostFrom(_)
                     | GrantedKeyword::FreeFrom(_)
                     | GrantedKeyword::Evidence(_)
-                    | GrantedKeyword::Foretell => variant(&grant.keyword),
+                    | GrantedKeyword::Foretell
+                    | GrantedKeyword::Madness => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
             })

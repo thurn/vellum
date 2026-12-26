@@ -30,6 +30,14 @@ def all_given(cards: Cards) -> set[tuple[str, str]]:
     }
 
 
+def refuse_madness_choice(cards: Cards) -> None:
+    """Refuses, for XMage, the pick of which of two madness abilities exiles a card. Vellum names
+    the card for its own and the giver for the other, where XMage lists both under the card's name,
+    and its TestPlayer takes no scripted pick of one."""
+    if any(keyword == "Madness" for keyword, _ in all_given(cards)):
+        raise Unsupported("a choice between two madness abilities")
+
+
 def printed_beside_given(cards: Cards, card: str, costs: int, face: int) -> str | None:
     """The mana of the keyword cost a Cast's `costs` pays where the card prints it and a rule of
     another card gives the same keyword for another cost, which the oracle may offer too.
@@ -58,16 +66,17 @@ def given_keyed(cards: Cards, card: str, costs: int) -> tuple[str, str] | None:
             raise Unsupported(f"a cost given to {card} with a granted retrace")
         named = {"Cost"}
     elif code == GIVEN_COST_FROM:
-        named = {"CostFrom"}
+        # A madness given for the card's mana cost takes the same place where no such cost is.
+        named = {"CostFrom", "Madness"}
     elif code & KEYED == KEYED:
         named = {
             keyword
             for keyword, _ in all_given(cards)
-            if keyword not in ("Warp", *UNNAMED)
+            if keyword not in ("Warp", "Madness", *UNNAMED)
         }
     else:
         return None
     given = {(k, mana) for k, mana in all_given(cards) if k in named}
-    if len(given) != 1 or costs != code and not named <= set(UNNAMED):
+    if len(given) != 1 or costs != code and not {k for k, _ in given} <= set(UNNAMED):
         raise Unsupported(f"a cost given to {card} with another cost")
     return given.pop()

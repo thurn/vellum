@@ -32,6 +32,9 @@ pub(in crate::casting) enum From {
 pub(in crate::casting) enum Only {
     /// The card's own, for miracle's or madness's triggered ability ([`only_sets`]).
     Option(OptionKind),
+    /// The card's mana cost, for the triggered ability of a madness that a rule change gave it
+    /// ([`vellum_card::Governed::GrantMadness`]).
+    GivenMadness,
     /// A discard rather than the mana cost, which the effect gives
     /// ([`Castings::DISCARD_INSTEAD`]); the cast is then free of its mana cost.
     Discard,
