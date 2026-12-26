@@ -1,7 +1,8 @@
 //! An exile of the permanent a cost is on, said together with others it takes, and the reveal
-//! of the card a cost is on.
+//! of the card a cost is on; and the cards opponents own that a cost puts from exile into their
+//! graveyards.
 
-use super::{CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
+use super::{Chosen, CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
 
 impl Ctx {
     /// "Exile this Vehicle and four other artifact creatures and/or Vehicles you control": the
@@ -59,4 +60,19 @@ pub(super) fn evidence_words(part: CostPart) -> Option<String> {
         );
     }
     part.evidence().map(|n| format!("collect evidence {n}"))
+}
+
+/// "put a card an opponent owns from exile into that player's graveyard", or for several "put two
+/// cards your opponents own from exile into their owners' graveyards".
+pub(super) fn process(chosen: Chosen) -> Option<String> {
+    match chosen.measure {
+        Measure::Count(1) => {
+            Some("put a card an opponent owns from exile into that player's graveyard".to_owned())
+        }
+        Measure::Count(n) => Some(format!(
+            "put {} cards your opponents own from exile into their owners' graveyards",
+            number(n)
+        )),
+        _ => None,
+    }
 }

@@ -332,6 +332,7 @@ mod preparation;
 mod prevented_for_a_counter;
 mod prevented_for_counters;
 mod prevented_some;
+mod processing;
 mod produced_mana;
 mod proliferate;
 mod pt_counters;

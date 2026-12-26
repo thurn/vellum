@@ -117,4 +117,8 @@ pub enum CostAction {
     ///
     /// [CR 701.3d]: https://yawgatog.com/resources/magic-rules/#R7013d
     Unattach,
+    /// "Put distinct exiled cards owned by opponents into their owners' graveyards"
+    /// ([`CostPart::process`]), which players call processing. The cards may be any opponent's,
+    /// whatever exiled them, and each goes to its own owner's graveyard. Processor Assault.
+    Process,
 }

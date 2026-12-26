@@ -24,6 +24,12 @@
       "at": "end+600ms",
       "shows": "button \"Forage\""
     },
+    "Processing cards from exile": {
+      "recording": "process-payment",
+      "at": "end",
+      "do": ["press card \"Counterspell\""],
+      "shows": "button \"Submit 1\""
+    },
     "Targets that share a creature type": {
       "recording": "targets-sharing-a-type",
       "at": "end",

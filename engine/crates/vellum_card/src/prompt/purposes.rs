@@ -733,4 +733,9 @@ purposes! {
     ExiledPiles = "exiled-piles" => Mode,
     /// Choose where to throw a card on the selected player's mat.
     Throw = "throw" => Throw,
+    /// The cards opponents own in exile that a cost puts into their owners' graveyards
+    /// ([`crate::CostPart::process`], see CR 601.2h), as many as [`Prompt::most`] says are left. A card
+    /// that lies face down and that the player may not look at stands for the pile it is in (see
+    /// CR 406.4).
+    Process = "process" => Pick,
 }

@@ -41,6 +41,7 @@ import forge.game.cost.Cost;
 import forge.game.cost.CostBlight;
 import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
+import forge.game.cost.CostExiledMoveToGrave;
 import forge.game.cost.CostForage;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
@@ -2028,6 +2029,7 @@ public final class VellumForgeHarness {
 
         SpellAbility withCostPayments(SpellAbility ability, JsonObject step) {
             boolean hasReturn = step.has("return-to-hand-cost");
+            boolean hasProcess = step.has("process");
             boolean hasSacrifice = step.has("sacrifice-cost");
             boolean hasStation = step.has("station");
             String crew = step.has("crew") ? "crew" : step.has("saddle") ? "saddle" : null;
@@ -2041,7 +2043,7 @@ public final class VellumForgeHarness {
             boolean hasDiscard = step.has("discard-cost");
             boolean hasChoice = step.has("choose-cost");
             boolean hasTapChosen = step.has("tap-chosen");
-            if (!hasTapChosen && !hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
+            if (!hasTapChosen && !hasReturn && !hasProcess && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -2050,6 +2052,13 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostReturn returning && !returning.payCostFromSource()
                         ? new ScriptedReturn(returning, picks) : part);
                 returnPayment = picks;
+            }
+            if (hasProcess) {
+                // "Put a card an opponent owns from exile into that player's graveyard": the AI
+                // would choose the card with the greatest power.
+                ArrayDeque<JsonObject> picks = costPicks(step, "process");
+                payment.getCostParts().replaceAll(part -> part instanceof CostExiledMoveToGrave moving
+                        ? new ScriptedProcess(moving, picks) : part);
             }
             if (hasSacrifice) {
                 ArrayDeque<JsonObject> picks = costPicks(step, "sacrifice-cost");
@@ -2256,6 +2265,33 @@ public final class VellumForgeHarness {
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        /** Replays the exiled cards that Vellum put into their owners' graveyards for a cost. */
+        private final class ScriptedProcess extends CostExiledMoveToGrave {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedProcess(CostExiledMoveToGrave cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    // The script's choice is applied when the cost is paid.
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getGame().getCardsIn(ZoneType.Exile),
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }

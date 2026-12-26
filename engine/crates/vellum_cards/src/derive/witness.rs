@@ -69,8 +69,8 @@ use keywords::{
     CHANGED_TOUGHNESS, MANA_TO_TRANSFORM, ONE_CREATURE_TOKEN, ROLE_ON_CREATURE, TIED_CREATURES,
     TWO_CREATURE_TOKENS,
 };
-pub(super) use own::with_exiled_choices;
 use own::{affects_own_creatures, sacrifices_a_creature_to_cast};
+pub(super) use own::{with_exiled_choices, with_opponents_exile};
 use regeneration::REGENERATION_SHIELDS;
 use targeting::{
     targets_a_creature_card, targets_a_creature_card_of_yours, targets_a_spirit_card_of_yours,

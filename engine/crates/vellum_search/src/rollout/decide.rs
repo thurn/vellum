@@ -191,6 +191,10 @@ impl RolloutPolicy {
                         Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::ForageCost => {
                             -p.in_hand(slot)
                         }
+                        // A card put into an opponent's graveyard may help them there, so the
+                        // least valuable goes, and one the seat can't see is worth nothing known.
+                        Purpose::Process if obs.knows(slot) => -p.in_hand(slot),
+                        Purpose::Process => 0,
                         _ if o.zone() == Zone::Hand && o.owner() == Some(p.me) => -p.in_hand(slot),
                         // Chosen for another player, as Mythos of Snapdax's caster chooses:
                         // what they keep is the least valuable.

@@ -1,5 +1,6 @@
-"""XMage's answers to what a cost beholds (CR 701.4a) or reveals, to a payment of a discard or
-mana as an ability resolves (CR 118.12), and to an anchor word (CR 614.12c)."""
+"""XMage's answers to what a cost beholds (CR 701.4a) or reveals, to the exiled card a cost puts
+into its owner's graveyard, to a payment of a discard or mana as an ability resolves (CR 118.12),
+and to an anchor word (CR 614.12c)."""
 
 from __future__ import annotations
 
@@ -62,6 +63,12 @@ def answered(
         if paid:
             way = java_string("Yes" if pick["n"] == 0 else "No")
             exporter.emit(f"setOptionalChoice({who}, {exporter.at(position)}, {way});")
+        return True
+    if purpose == "process" and pick["pick"] == "Card":
+        # XMage takes the exiled card with `chooseTarget` as the cost is paid, after the
+        # spell's own targets (`ExileOpponentsCardFromExileToGraveyardCost`).
+        name = java_string(position.object_name(cast(str, pick["card"])))
+        exporter.emit(f"addTarget({who}, {name});")
         return True
     if pick["pick"] == "Card" and (
         purpose == "behold" or purpose == "choose" and position.behold_hand

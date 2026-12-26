@@ -317,6 +317,10 @@ fn play_all(
                 witness::with_exiled_choices(def, place, &base),
                 "two exiled creatures",
             ),
+            (
+                witness::with_opponents_exile(def, place, &base),
+                "two cards an opponent owns in exile",
+            ),
         ] {
             if let Some(start) = start {
                 let mut seen = BTreeSet::new();

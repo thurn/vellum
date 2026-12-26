@@ -1390,6 +1390,38 @@ def test_return_to_hand_pick_is_attached_to_the_alternate_cast(forced: bool) -> 
 
 
 @pytest.mark.parametrize("forced", [False, True])
+def test_the_exiled_card_that_pays_is_attached_to_the_cast(forced: bool) -> None:
+    entry = dumped()[0]
+    entry["cards"] = {"Processor Assault": {"faces": [{"name": "Processor Assault"}]}}
+    spell: Json = {
+        "action": "Cast",
+        "player": 0,
+        "card": "Processor Assault",
+        "face": 0,
+        "costs": 0,
+    }
+    pick = {"pick": "Card", "card": "Grizzly Bears"}
+    answer: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "pick": pick,
+    }
+    paid: Json = {**answer, "purpose": "process"}
+    entry["actions"] = [spell, *([] if forced else [answer]), {"action": "Resolve"}]
+    entry["trace"] = [
+        {"kind": "Priority", "flips": []},
+        *([] if forced else [{**paid, "flips": []}]),
+        {"kind": "Priority", "flips": [], "forced": [paid] if forced else []},
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    cast_step, resolve = steps(scenarios[0])
+    assert cast_step["process"] == [pick]
+    assert resolve == {"op": "resolve"}
+
+
+@pytest.mark.parametrize("forced", [False, True])
 def test_sacrifice_pick_is_attached_to_the_cast(forced: bool) -> None:
     entry = dumped()[0]
     entry["cards"] = {

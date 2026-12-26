@@ -63,6 +63,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert
+        | CostAction::Process
         | CostAction::Unattach => false,
     }
 }
@@ -276,8 +277,9 @@ pub(super) fn pay_with_source<L: Layout>(
             let by = counters::Putter::other(top(s).controller());
             counters::add(&mut Game::new(s, t, sink), permanent, kind, n.into(), by)
         }
-        // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]).
-        CostAction::Choose | CostAction::Unattach => {
+        // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]), and only
+        // chosen cards in exile are processed.
+        CostAction::Choose | CostAction::Unattach | CostAction::Process => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }

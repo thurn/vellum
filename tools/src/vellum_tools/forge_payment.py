@@ -287,6 +287,7 @@ def record_payment_pick(
         "delve",
         "exile-cost",
         "exile-other-cost",
+        "process",
         "return-to-hand-cost",
         "remove-counters-among",
         "sacrifice",

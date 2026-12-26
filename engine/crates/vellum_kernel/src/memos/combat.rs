@@ -140,6 +140,7 @@ impl<L: Layout> State<L> {
     /// has left (see CR 508.4a).
     #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     #[inline]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub fn cost_attacked(&self, card: L::Slot) -> Option<AttackTarget<L>> {
         self.memos
             .find(Kinds::COST_ATTACKED, card, |memo| match memo {
@@ -164,6 +165,7 @@ impl<L: Layout> State<L> {
                 | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)
                 | Memo::ExiledFromPileOf(_)
+                | Memo::ExiledFaceDownWith(_)
                 | Memo::Morphed
                 | Memo::TurnsUpWhenUsed
                 | Memo::Holds(_)

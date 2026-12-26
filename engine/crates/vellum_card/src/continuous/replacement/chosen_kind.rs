@@ -174,6 +174,7 @@ impl ChosenKind {
             | Purpose::ManifestDread
             | Purpose::ExileCost
             | Purpose::ExileOtherCost
+            | Purpose::Process
             | Purpose::ReturnToHandCost
             | Purpose::CombatDamage
             | Purpose::AssignAsUnblocked

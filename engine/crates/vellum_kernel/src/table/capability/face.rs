@@ -688,6 +688,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
             .any(|part| part.evidence().is_some()),
         Capability::CollectsEvidence,
     );
+    found |= Capabilities::when(
+        (face.additional_cost.iter()).any(CostPart::processes),
+        Capability::ProcessesExiled,
+    );
     found |= timing_capabilities(face);
     found |= cost_choice_capabilities(face);
     // A spell's waterbend cost taps artifacts and creatures for generic mana, as improvise does
