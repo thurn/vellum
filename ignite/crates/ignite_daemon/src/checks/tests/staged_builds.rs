@@ -16,6 +16,16 @@ mod programs;
 const CARDS_V1: &str = "//! The cards.\npub fn exile() {}\n";
 const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
 
+/// Puts a new file in a program's place, as Cargo and the linkers do. Writing into the old file
+/// would also change a program snapshot that is a hard link to it, which is what a snapshot is
+/// on a Linux file system that cannot clone.
+fn replace_program(path: &Path, bytes: impl AsRef<[u8]>) {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => panic!("{error}"),
+        _ => fs::write(path, bytes).unwrap(),
+    }
+}
+
 pub(super) struct DisjointLauncher {
     dir: PathBuf,
     next: AtomicU64,
@@ -68,7 +78,7 @@ impl Launcher for DisjointLauncher {
             for pair in args.windows(2).filter(|pair| pair[0] == "--bin") {
                 let exe = format!("{}{}", pair[1], std::env::consts::EXE_SUFFIX);
                 let source = fs::read(self.dir.join("game/cards/src/lib.rs")).unwrap();
-                fs::write(self.dir.join("target").join(exe), source).unwrap();
+                replace_program(&self.dir.join("target").join(exe), source);
             }
             self.builds.lock().unwrap().push(args.clone());
             let failed = self

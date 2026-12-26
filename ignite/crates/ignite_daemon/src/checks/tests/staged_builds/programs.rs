@@ -133,7 +133,12 @@ fn replay(products: &str) -> [usize; 4] {
     let tests = trace().len();
     for bin in ["player", "dump"] {
         let exe = format!("{bin}{}", std::env::consts::EXE_SUFFIX);
-        fs::write(world.dir.join("target").join(exe), "other build").unwrap();
+        let live = world.dir.join("target").join(exe);
+        // A second name for the program, as a hard-linked snapshot is, on every host.
+        let linked = live.with_extension("linked");
+        fs::hard_link(&live, &linked).unwrap();
+        replace_program(&live, "other build");
+        assert_eq!(fs::read_to_string(linked).unwrap(), CARDS_V1);
     }
     gate(CARDS_V1);
     let recheck = trace().len();
