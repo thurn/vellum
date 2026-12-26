@@ -722,3 +722,29 @@ def test_nightly_streaming_skips_cached_middle_page_and_matches_single_page(
     assert resumed == expected
     calls = [json.loads(line) for line in log.read_text().splitlines()]
     assert [int(c[c.index("--pages") + 1]) for c in calls] == [0, 4]
+
+
+def test_a_listing_of_named_groups_dumps_and_exports_only_their_cards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    named = Fake(tmp_path / "named", monkeypatch, ENTRIES)
+    part = adapter.list_checks("oracle", named.repo, "author", ["Trinket+Mage"])
+    assert named.exported == ["Trinket Mage / finds an artifact"]
+    dumps = Path(f"{named.lines}.args").read_text().splitlines()
+    assert len(dumps) == 1 and "--cards" in json.loads(dumps[0])
+
+    whole = Fake(tmp_path / "whole", monkeypatch, ENTRIES)
+    full = adapter.list_checks("oracle", whole.repo, "author")
+    assert len(whole.exported) == len(ENTRIES)
+    assert part == [line for line in full if "Trinket+Mage" in str(line["check"])]
+
+
+def test_the_groups_name_each_card_and_each_front_face_as_checks_do(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cards = {"Fire // Ice": "a.rs", "Trinket Mage": "b.rs"}
+    monkeypatch.setattr(adapter, "card_paths", lambda _: cards)
+    assert adapter.group_names(tmp_path) == {
+        "groups": ["Fire", "Fire+%2F%2F+Ice", "Generated", "Trinket+Mage"],
+        "reserved": [],
+    }

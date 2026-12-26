@@ -129,6 +129,13 @@ cores = 2
 # while they run, so a listing that starts on one core uses the cores Ignite adds.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle --stage {stage}"
+# For `ignite test` of named checks to list only their cards' scenarios: a listing of the whole
+# family took over 20 minutes in a cloud container. Card names need Ignite's `group_scopes` to
+# accept capitals and `+` in a group name; a name it refuses lists the family whole.
+list_groups = [
+  "uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.ignite.oracle",
+  "groups", "oracle",
+]
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
@@ -436,6 +443,13 @@ cores = 2
 # The nightly listing uses the same parallel export for cache misses.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle list oracle-nightly --stage {stage}"
+# For `ignite test` of named checks to list only their cards' scenarios: a listing of the whole
+# family took over 20 minutes in a cloud container. Card names need Ignite's `group_scopes` to
+# accept capitals and `+` in a group name; a name it refuses lists the family whole.
+list_groups = [
+  "uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.ignite.oracle",
+  "groups", "oracle-nightly",
+]
 listing_ignores_comments = true
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",

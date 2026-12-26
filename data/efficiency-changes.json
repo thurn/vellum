@@ -4225,5 +4225,10 @@
     "label": "The `card-text` check family declares `digest_inputs = [\"engine/cards/*/*/*.rs\"]` and emits per-card digests plus allowlist-scoped inputs and digest for `card-text:allowlist`. Previously `card-text` inherited every card file from `engine-scenario`'s `crate-lib:vellum_cards`, so any card edit or landing invalidated every `card-text` check and forced `engine-scenario` to rebuild on rechecks (35 recheck builds and 38 `card-text` builds totaling 108 wall and 282 CPU minutes in two hours, plus `land:build-outputs` and `land:shared-build` waits). Unchanged cards now hit the result cache across unrelated card landings with zero `engine-scenario` builds, while binary input edits and broken cards still rebuild and fail. Judge it by `engine-scenario` recheck builds for `card-text` and `land:build-outputs` / `land:shared-build` waits in `ignite_records`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `oracle` and `oracle-nightly` listings can be narrowed to named cards (`list_groups`). In a cloud container, listing Mana Tithe's 4 scenarios this way took 0.4 s and gave the same lines as a whole listing that took 1,236 s. `ignite test` of named checks uses it only once Ignite accepts card names as group names.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

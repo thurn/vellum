@@ -7,7 +7,9 @@ Run from the repository's root as `python -m vellum_tools.ignite.oracle <verb> <
 - `list oracle` prints one JSON line per scenario and engine: `{"check":
   "oracle:Trinket+Mage/Trinket+Mage+finds+nothing/xmage", "digest": "<hex>"}`. The scenarios are
   those `vellum_scenario dump --generated 100` writes, today's regression set: every card's own,
-  those generated from card definitions, and the random ones of the first 100 seeds.
+  those generated from card definitions, and the random ones of the first 100 seeds. Groups
+  after the stage (`list oracle --stage author Trinket+Mage`) list only those cards' checks.
+- `groups <family>` prints the names that may follow, for `ignite test` of named checks.
 - `list oracle-generated` prints nothing, and `next oracle-generated` prints, in the same format, the random scenarios of a batch of seeds
   this machine has never yielded before: `{"check": "oracle-generated:1048577/forge", ...}`.
 - `run <family> <check>...` plays the checks named and writes one JSON line per check that
@@ -495,14 +497,31 @@ def scoped(
     return required + ranked[:limit], None
 
 
+def group_names(repo: Path) -> dict[str, list[str]]:
+    """The groups a listing can be narrowed to, as `list_groups` of
+    `ignite/checks/oracle.toml` reads them: each card's escaped name, as check names carry it,
+    and the random scenarios'. The dump names a card of two faces by its front face or by both,
+    so each is listed under either. A name missing here makes Ignite list the whole family.
+    """
+    cards = set(card_paths(repo))
+    cards |= {card.partition(" // ")[0] for card in cards}
+    cards.add(GENERATED)
+    return {
+        "groups": sorted(quote_plus(card, safe=SAFE) for card in cards),
+        "reserved": [],
+    }
+
+
 def list_checks(
-    family: str, repo: Path, stage: str = "legacy"
+    family: str, repo: Path, stage: str = "legacy", groups: Sequence[str] = ()
 ) -> list[dict[str, object]]:
     """The family's list lines. Each dumped line's digest comes from the export cache
     (`oracle_listing`) or, on a miss, from exporting it. A stage that wants every scenario
     reads a page of cards at a time, exports each page's misses, and resumes after the last
     page saved for the same build (`oracle_listing.nightly`); a scoped stage holds them until
-    it has chosen its scenarios, and exports only the chosen."""
+    it has chosen its scenarios, and exports only the chosen. With `groups` (`group_names`), the
+    dump writes only those cards' scenarios and every one of them is listed, whatever the
+    stage: a dump of the whole pool to find a few named checks took over 20 minutes."""
     if family == "oracle-generated":
         return []  # An exploration family's checks come from next.
     oracles.require_built()
@@ -510,7 +529,10 @@ def list_checks(
     files: dict[str, str] | None = None
     cards: list[str] | None = None
     generated = oracles.GENERATED
-    if stage == "gate":
+    if groups:
+        cards = sorted({unquote_plus(group) for group in groups})
+        generated = oracles.GENERATED if GENERATED in cards else 0
+    elif stage == "gate":
         from . import stage_history
 
         history = stage_history.read()
@@ -524,7 +546,7 @@ def list_checks(
             generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [o.commit for o in oracles.ORACLES])
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
-        if stage in {"author", "nightly", "legacy"}:
+        if not groups and stage in {"author", "nightly", "legacy"}:
             # Every scenario, a page of cards at a time: in one dump, minutes pass before the
             # first line, and a landing in a container of four cores was ended as hung.
             picked = oracle_listing.nightly(
@@ -544,7 +566,10 @@ def list_checks(
                 else dump_lines(repo, generated, None, None, cards)
             )
             found = oracle_listing.read(stream, cache, kept)
-            picked, files = scoped(family, found, repo, stage, history, files)
+            if groups:
+                picked = list(found)
+            else:
+                picked, files = scoped(family, found, repo, stage, history, files)
             oracle_listing.finish(picked, cache, exported)
         cache.prune()
         print(
@@ -563,7 +588,7 @@ def list_checks(
             exports,
             repo,
             files,
-            include_card_paths=stage == "gate",
+            include_card_paths=stage == "gate" and not groups,
         )
         if picked
         else []
@@ -791,7 +816,7 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
 
 def main(argv: Sequence[str]) -> int:
     repo = Path.cwd()
-    verbs = ("list", "next", "run")
+    verbs = ("groups", "list", "next", "run")
     if len(argv) < 2 or argv[0] not in verbs or argv[1] not in FAMILIES:
         print(__doc__, file=sys.stderr)
         return 1
@@ -802,9 +827,12 @@ def main(argv: Sequence[str]) -> int:
         if stage not in {"gate", "candidate", "author", "nightly", "legacy"}:
             return 1
     try:
+        if verb == "groups":
+            print(json.dumps(group_names(repo)))
+            return 0
         if verb in ("list", "next"):
             found = (
-                list_checks(family, repo, stage)
+                list_checks(family, repo, stage, rest)
                 if verb == "list"
                 else next_checks(
                     family, repo, state_path(), oracle_seeds.batch_seeds(os.environ)
