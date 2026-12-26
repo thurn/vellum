@@ -560,6 +560,7 @@ impl crate::RuleChange {
                 permanents: filter, ..
             }
             | Governed::EnteringCausesNoTriggers(filter)
+            | Governed::DyingCausesNoTriggers(filter)
             | Governed::SpendAnyTypeToCast(filter)
             | Governed::SpendAsAnyColorToCast(filter)
             | Governed::PlayFromExile { cards: filter, .. }

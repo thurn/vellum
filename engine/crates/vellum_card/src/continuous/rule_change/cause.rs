@@ -142,10 +142,12 @@ impl super::Governed {
     pub const fn asks_of_leaving(&self) -> bool {
         matches!(
             self,
-            super::Governed::TriggersAgain {
-                cause: TriggerCause::CreatureDying | TriggerCause::PermanentEnteringOrLeaving(_),
-                ..
-            }
+            super::Governed::DyingCausesNoTriggers(_)
+                | super::Governed::TriggersAgain {
+                    cause: TriggerCause::CreatureDying
+                        | TriggerCause::PermanentEnteringOrLeaving(_),
+                    ..
+                }
         )
     }
 }

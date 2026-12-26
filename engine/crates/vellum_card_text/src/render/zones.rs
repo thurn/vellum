@@ -737,10 +737,17 @@ impl Ctx {
     pub(super) fn put_into_your_graveyard(&self, objects: Objects) -> bool {
         objects == Objects::TriggeredOn
             && self.trigger.is_some_and(|trigger| {
-                matches!(trigger.event, crate::TriggerEvent::PutIntoGraveyard { .. })
-                    && trigger.whose == Players::You
+                graveyard_arrival(trigger.event) && trigger.whose == Players::You
             })
     }
+}
+
+/// Whether the trigger names a card being put into a graveyard.
+fn graveyard_arrival(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+    )
 }
 
 /// Whether every card `filter` accepts is yours: it says so, or each of its alternatives does.

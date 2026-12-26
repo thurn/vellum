@@ -8726,6 +8726,73 @@
       ]
     }
   ],
+  "Hushbringer": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "f0e47064bcff",
+      "scenario": [
+        "An artifact creature enters with counters but its death is silent"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "0329da0eb66c",
+      "scenario": [
+        "A creature's own trigger from the battlefield looks back at both deaths",
+        "Dying together suppresses both dies and leaves triggers"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "3103f287391d",
+      "scenario": [
+        "An opponent's Soul Warden misses the creature that silences entries",
+        "Dying together suppresses both dies and leaves triggers"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "2f9305517cad",
+      "scenario": [
+        "A card's own from-anywhere trigger works in the graveyard",
+        "A from-anywhere trigger checks whether the rule survived the death"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "dd03e0da6891",
+      "scenario": [
+        "An artifact creature enters with counters but its death is silent"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "86049edfc5d1",
+      "scenario": [
+        "Sacrificing a creature still causes a trigger when its death cannot"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "e69f263857ba",
+      "covered": "Governed::EnteringCausesNoTriggers"
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "9bad3c0e05a2",
+      "scenario": [
+        "Dying together suppresses both dies and leaves triggers"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "51336015387c",
+      "scenario": [
+        "An earthbent land stays in the graveyard when its death is silent",
+        "Exiling an earthbent land still triggers its return"
+      ]
+    }
+  ],
   "Hydroblast": [
     {
       "published_at": "2004-10-04",
@@ -15807,6 +15874,21 @@
       "published_at": "2024-01-12",
       "hash": "9f9a6b1a5f6a",
       "covered": "Ability::EXTORT"
+    }
+  ],
+  "Syr Konrad, the Grim": [
+    {
+      "published_at": "2019-10-04",
+      "hash": "5cef224cf140",
+      "scenario": [
+        "The dying source sees each other creature die with it",
+        "Both Soldier tokens die with the source and each causes one trigger"
+      ]
+    },
+    {
+      "published_at": "2019-10-04",
+      "hash": "0cd5ff383d79",
+      "untestable": "Vellum does not support Two-Headed Giant. The three-player scenario checks that each opponent takes damage."
     }
   ],
   "Taiga": [

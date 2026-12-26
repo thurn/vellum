@@ -6543,5 +6543,12 @@
     "card": "Quandrix Command",
     "scenario": "generated 115: respond to Ajani's Welcome spell from hand",
     "gap": "The script cannot drive Forge through this response: after the answer that targets Ajani's Welcome, Forge's game ends before step 6."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Syr Konrad, the Grim",
+    "scenario": "A countered copy of a creature spell is no creature card",
+    "failure": "Can't find ability to activate command: Cast Wash Away$target=NO_TARGET$spellOnStack=Grizzly Bears",
+    "gap": "The XMage script waits for Grizzly Bears by name. The original spell cast from hand already has that name, so it tries to cast Wash Away before Double Major makes the only legal target. Forge plays the scenario."
   }
 ]

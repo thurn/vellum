@@ -269,6 +269,11 @@ impl Trigger {
         Trigger::of(TriggerEvent::PutIntoGraveyard { from }, Subject::This).whose(whose)
     }
 
+    /// "Whenever [subject] is put into a graveyard from [zones]."
+    pub const fn put_into_graveyard_from(from: ZoneSet, subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::PutIntoGraveyardFrom(from), subject)
+    }
+
     /// "Whenever a card that `card` accepts leaves [whose] graveyard"
     /// ([`TriggerEvent::LeavesGraveyard`]).
     pub const fn leaves_graveyard(whose: Players, card: Filter) -> Trigger {

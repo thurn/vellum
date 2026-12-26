@@ -194,7 +194,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::LeavesWithoutDying
                 | TriggerEvent::ReturnedToHand
                 | TriggerEvent::Sacrifices
-                | TriggerEvent::PutIntoGraveyard { .. }
+                | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
                 | TriggerEvent::LeavesGraveyard
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }

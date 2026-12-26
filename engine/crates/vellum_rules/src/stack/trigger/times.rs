@@ -318,6 +318,59 @@ pub(super) fn entering_is_silent<L: Layout>(
             && (is_silent(s, t, object.slot) || is_silent_to(s, t, object.slot, of.source)))
 }
 
+/// A departure can cause a trigger by dying only if it goes to a graveyard (see [CR 700.4]):
+/// "The term dies means 'is put into a graveyard from the battlefield.'" For a trigger that
+/// looks back, both the dying permanent and the rule are read before the move (see CR 603.10a).
+///
+/// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+#[inline]
+pub(crate) fn death_is_silent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    to: Zone,
+) -> bool {
+    to == Zone::Graveyard
+        && !t.rules_of(RuleKind::DyingCausesNoTriggers).is_empty()
+        && silences_death(s, t, Caused::dying(slot))
+}
+
+/// "From anywhere" checks the rule after the move (see [CR 603.10]): "Normally, objects
+/// that exist immediately after an event are checked to see if the event matched any trigger
+/// conditions". The permanent that died is still judged by what it was. An ability of the
+/// graveyard card itself that triggers only on its own arrival sees the new card (see CR 400.7).
+///
+/// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
+#[inline]
+pub(super) fn arrival_is_silent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    from: Zone,
+    trigger: &Trigger,
+) -> bool {
+    from == Zone::Battlefield
+        && !t.rules_of(RuleKind::DyingCausesNoTriggers).is_empty()
+        && !(matches!(trigger.subject, Subject::This)
+            && matches!(
+                trigger.event,
+                TriggerEvent::PutIntoGraveyard { from: None }
+                    | TriggerEvent::PutIntoGraveyardFrom(vellum_card::ZoneSet::ALL)
+            ))
+        && silences_death(s, t, Caused::arrived(slot, from))
+}
+
+#[cold]
+#[inline(never)]
+fn silences_death<L: Layout>(s: &State<L>, t: &GameTable, cause: Caused<L>) -> bool {
+    makers(s, t, RuleKind::DyingCausesNoTriggers).any(|(maker, id, you)| {
+        let Governed::DyingCausesNoTriggers(filter) = &t.rule(id).what else {
+            unreachable!("a rule change that silences deaths");
+        };
+        cause.moves_a(s, t, filter, maker, you)
+    })
+}
+
 /// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
 /// ability to trigger by entering ([`Governed::EnteringCausesNoTriggers`]). Both are read as they
 /// are now, with everything that entered at once on the battlefield (see [CR 603.6a]): "Each time

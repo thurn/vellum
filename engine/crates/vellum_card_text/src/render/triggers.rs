@@ -368,9 +368,9 @@ impl Ctx {
                 "whenever one or more players discard one or more cards".to_owned()
             }
             TriggerEvent::Discards => self.discards_text(trigger, &player_verb("discard")),
-            TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::LeavesGraveyard => {
-                self.graveyard_trigger_text(trigger)
-            }
+            TriggerEvent::PutIntoGraveyard { .. }
+            | TriggerEvent::PutIntoGraveyardFrom(_)
+            | TriggerEvent::LeavesGraveyard => self.graveyard_trigger_text(trigger),
             TriggerEvent::PutIntoExile { from } => self.exile_trigger_text(trigger, from),
             TriggerEvent::PermanentOrCardPutIntoExile { from } => {
                 self.exile_of_either_text(trigger, from)
@@ -495,7 +495,7 @@ impl Ctx {
             | TriggerEvent::RolledDice
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::RolledNatural(_)
-            | TriggerEvent::PutIntoGraveyard { .. }
+            | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
@@ -811,6 +811,7 @@ impl Ctx {
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::PutIntoGraveyard { .. }
+            | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }

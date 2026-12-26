@@ -381,6 +381,18 @@ pub(in crate::derive) fn with_trigger_graveyard_targets(
     added.then_some(out.start)
 }
 
+/// Try each of the origin zones the trigger allows.
+pub(super) fn from_zones(
+    event: Trigger,
+    zones: vellum_card::ZoneSet,
+    filter: Filter,
+) -> Vec<Recipe> {
+    zones
+        .iter()
+        .flat_map(|zone| graveyard(event, Some(zone), filter))
+        .collect()
+}
+
 /// A graveyard arrival can follow a permanent dying, a discard, or a batch of cards milled.
 pub(super) fn graveyard(event: Trigger, from: Option<Zone>, filter: Filter) -> Vec<Recipe> {
     match from {

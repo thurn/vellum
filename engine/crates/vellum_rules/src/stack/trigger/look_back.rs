@@ -208,8 +208,13 @@ fn match_batched_leaving<L: Layout>(
                     controller,
                 };
                 look_back_kinds(to, reason).any(|happened| happened == kind)
+                    && (kind == EventKind::Sacrificed || !super::death_is_silent(s, t, slot, to))
                     && goes_there(trigger, to)
-                    && crate::filter::is_for(&trigger.whose, s.controller(slot), controller)
+                    && crate::filter::is_for(
+                        &trigger.whose,
+                        leaving_player(s, trigger, slot),
+                        controller,
+                    )
                     && subject.matches(s.object_ref(slot), || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })
@@ -226,9 +231,8 @@ fn match_batched_leaving<L: Layout>(
                 if !is_one(s, (slot, to, reason)) {
                     continue;
                 }
-                let player = s.controller(slot);
                 let object = s.object_ref(slot);
-                let info = TriggerInfo::new(Some(object), player, L::Count::ZERO);
+                let info = leaving_info(s, trigger, object, L::Count::ZERO);
                 // Of all it is about, any one may be what an effect asks of the cause.
                 let caused = if t.can(Capability::LeavingCausesAgain) {
                     let matching = leaving.clone().filter(|&one| is_one(s, one));
@@ -287,6 +291,35 @@ fn goes_there(trigger: &Trigger, to: Zone) -> bool {
     !matches!(trigger.event, TriggerEvent::LeavesWithoutDying) || to != Zone::Graveyard
 }
 
+/// "Your graveyard" asks for the owner (see CR 404.1), even when another player
+/// controls the permanent. A sacrifice instead asks for its controller (see CR 701.21a).
+fn leaving_player<L: Layout>(s: &State<L>, trigger: &Trigger, slot: L::Slot) -> crate::ids::Seat {
+    if trigger.event.to_graveyard_from_battlefield() {
+        s.object(slot).owner().expect("an owned permanent")
+    } else {
+        s.controller(slot)
+    }
+}
+
+/// "That card" refers to the new object in the graveyard (see [CR 400.7e]): "Abilities
+/// that trigger when an object moves from one zone to another ... can find the new object
+/// that it became in the zone it moved to when the ability triggered".
+///
+/// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
+fn leaving_info<L: Layout>(
+    s: &State<L>,
+    trigger: &Trigger,
+    left: ObjectRef<L>,
+    amount: L::Count,
+) -> TriggerInfo<L> {
+    let object = if trigger.event.to_graveyard_from_battlefield() {
+        s.moved_ref(left.slot)
+    } else {
+        left
+    };
+    TriggerInfo::new(Some(object), leaving_player(s, trigger, left.slot), amount)
+}
+
 /// Records the ability `of`, which looks back in time, if `left`, a permanent about to leave
 /// the battlefield, is its trigger's subject as it is now ([`MatchSubject`]; see CR 603.10a). `words`
 /// are those of its source. The trigger carries the permanent and the player who controls it,
@@ -306,17 +339,19 @@ pub(super) fn look_back<L: Layout>(
 ) -> Result<(), Full> {
     // An exploit trigger is indexed under the sacrifice event too, but matches through
     // `super::exploited`; a sacrifice trigger hears only the players its `whose` names.
-    let sacrificer_heard = trigger.event != TriggerEvent::Sacrifices
+    let checks_player =
+        trigger.event == TriggerEvent::Sacrifices || trigger.event.to_graveyard_from_battlefield();
+    let heard = !checks_player
         || crate::filter::is_for(
             &trigger.whose,
-            s.controller(left.slot),
+            leaving_player(s, trigger, left.slot),
             of.controller.seat(),
         );
     let exploit = matches!(
         trigger.event,
         TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_)
     );
-    if exploit || !sacrificer_heard || !goes_there(trigger, to) {
+    if exploit || !heard || !goes_there(trigger, to) {
         return Ok(());
     }
     let subject = MatchSubject {
@@ -326,7 +361,10 @@ pub(super) fn look_back<L: Layout>(
         source: of.source.map(|source| source.slot),
         controller: of.controller.seat(),
     };
-    if !subject.matches_dying(left, words) {
+    if !subject.matches_dying(left, words)
+        || (trigger.event != TriggerEvent::Sacrifices
+            && super::death_is_silent(s, t, left.slot, to))
+    {
         return Ok(());
     }
     let batch = if L::Batch::SUPPORTED {
@@ -353,7 +391,7 @@ pub(super) fn look_back<L: Layout>(
     } else {
         x
     };
-    let info = TriggerInfo::new(Some(left), s.controller(left.slot), x);
+    let info = leaving_info(s, trigger, left, x);
     let words = if granted {
         Some(s.capture_ability_words(*words)?)
     } else {

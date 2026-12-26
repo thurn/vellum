@@ -440,7 +440,10 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::PutIntoGraveyard { from: wanted } = classified else {
                 return Ok(None);
             };
-            if trigger.batched || !wanted.is_none_or(|zone| zone == from) {
+            if trigger.batched
+                || !wanted.contains(from)
+                || super::times::arrival_is_silent(s, t, object.slot, from, trigger)
+            {
                 return Ok(None);
             }
             graveyard::arrival(s, object, &trigger.whose, &subject, words)

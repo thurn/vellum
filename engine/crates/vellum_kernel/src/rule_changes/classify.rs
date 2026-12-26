@@ -348,6 +348,12 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::EnteringCausesNoTriggers)
             }
+            (Governed::DyingCausesNoTriggers(filter), When::AsUsual) => {
+                if !of_a_permanent(filter) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::DyingCausesNoTriggers)
+            }
             // "Permanents entering don't cause abilities of permanents your opponents control to
             // trigger.": of what entered and of the permanent with the triggered ability.
             (Governed::EnteringCausesNoTriggersOf { entering, sources }, When::AsUsual) => {
@@ -702,6 +708,7 @@ impl RuleKind {
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
                 | Governed::EnteringCausesNoTriggers(_)
+                | Governed::DyingCausesNoTriggers(_)
                 | Governed::EnteringCausesNoTriggersOf { .. }
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)

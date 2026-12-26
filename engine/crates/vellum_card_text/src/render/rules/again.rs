@@ -75,9 +75,9 @@ impl Ctx {
 
     /// "Artifacts and creatures entering don't cause abilities to trigger."
     /// ([`crate::Governed::EnteringCausesNoTriggers`]).
-    pub(super) fn entering_is_silent(&mut self, filter: Filter) -> String {
-        let entering = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-        format!("{entering} entering don't cause abilities to trigger")
+    pub(in crate::render) fn silent_event(&mut self, filter: Filter, event: &str) -> String {
+        let subject = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("{subject} {event} don't cause abilities to trigger")
     }
 
     /// "Permanents entering don't cause abilities of permanents your opponents control to trigger."

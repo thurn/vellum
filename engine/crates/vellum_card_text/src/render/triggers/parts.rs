@@ -484,10 +484,7 @@ impl Ctx {
     pub(super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {
         // "Whenever a land you control is put into a graveyard from the battlefield": what was a
         // permanent is named as one.
-        let kind = if let TriggerEvent::PutIntoGraveyard {
-            from: Some(Zone::Battlefield),
-        } = trigger.event
-        {
+        let kind = if trigger.event.to_graveyard_from_battlefield() {
             Kind::Permanent
         } else {
             Kind::Card(None)
@@ -508,23 +505,12 @@ impl Ctx {
             },
         };
         let graveyard = format!("{} graveyard", self.zone_owner(trigger.whose));
-        let TriggerEvent::PutIntoGraveyard { from } = trigger.event else {
-            let verb = if trigger.batched { "leave" } else { "leaves" };
-            return format!("{word} {card} {verb} {graveyard}");
-        };
-        let from = match from {
-            None => "anywhere".to_owned(),
-            Some(
-                zone @ (Zone::Battlefield
-                | Zone::Stack
-                | Zone::Merged
-                | Zone::Outside
-                | Zone::Command),
-            ) => {
+        let origin = |zone| match zone {
+            Zone::Battlefield | Zone::Stack | Zone::Merged | Zone::Outside | Zone::Command => {
                 format!("the {}", zone_name(zone))
             }
-            Some(zone @ (Zone::Exile | Zone::Nowhere)) => zone_name(zone).to_owned(),
-            Some(zone @ (Zone::Library | Zone::Hand | Zone::Graveyard)) => {
+            Zone::Exile | Zone::Nowhere => zone_name(zone).to_owned(),
+            Zone::Library | Zone::Hand | Zone::Graveyard => {
                 let whose = match trigger.whose {
                     Players::You => "your",
                     Players::EachPlayer => "a",
@@ -547,6 +533,23 @@ impl Ctx {
                     | Players::EachOther(_) => "their",
                 };
                 format!("{whose} {}", zone_name(zone))
+            }
+        };
+        let from = match trigger.event {
+            TriggerEvent::PutIntoGraveyard { from: Some(zone) } => origin(zone),
+            TriggerEvent::PutIntoGraveyard { from: None }
+            | TriggerEvent::PutIntoGraveyardFrom(ZoneSet::ALL) => "anywhere".to_owned(),
+            TriggerEvent::PutIntoGraveyardFrom(zones)
+                if zones == ZoneSet::ALL.without(ZoneSet::BATTLEFIELD) =>
+            {
+                "anywhere other than the battlefield".to_owned()
+            }
+            TriggerEvent::PutIntoGraveyardFrom(zones) => {
+                super::super::words::list(&zones.iter().map(origin).collect::<Vec<_>>(), "or")
+            }
+            _ => {
+                let verb = if trigger.batched { "leave" } else { "leaves" };
+                return format!("{word} {card} {verb} {graveyard}");
             }
         };
         let verb = if trigger.batched { "are" } else { "is" };

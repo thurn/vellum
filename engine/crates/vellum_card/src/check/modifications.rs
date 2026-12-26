@@ -165,7 +165,8 @@ impl Scope<'_> {
         | Governed::UntapAtMost {
             permanents: filter, ..
         }
-        | Governed::EnteringCausesNoTriggers(filter) = rule.what
+        | Governed::EnteringCausesNoTriggers(filter)
+        | Governed::DyingCausesNoTriggers(filter) = rule.what
         {
             return self.filter(&filter);
         }

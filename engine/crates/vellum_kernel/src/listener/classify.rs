@@ -155,7 +155,7 @@ pub enum ClassifiedTrigger {
     /// A player discards one or more cards ([`TriggerEvent::Discards`], batched).
     DiscardBatch,
     PutIntoGraveyard {
-        from: Option<Zone>,
+        from: ZoneSet,
     },
     LeavesGraveyard,
     /// Cards, or permanents and cards, go to exile from the zones of the set
@@ -383,7 +383,13 @@ impl ClassifiedTrigger {
                 Self::Cast(CastTrigger::CastsFromAmong(from))
             }
             TriggerEvent::Discards => Self::Discard,
-            TriggerEvent::PutIntoGraveyard { from } => Self::PutIntoGraveyard { from },
+            TriggerEvent::PutIntoGraveyard { from } => Self::PutIntoGraveyard {
+                from: match from {
+                    Some(zone) => ZoneSet::of(zone),
+                    None => ZoneSet::ALL,
+                },
+            },
+            TriggerEvent::PutIntoGraveyardFrom(from) => Self::PutIntoGraveyard { from },
             TriggerEvent::LeavesGraveyard => Self::LeavesGraveyard,
             TriggerEvent::PutIntoExile { from }
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
@@ -502,6 +508,13 @@ impl ClassifiedTrigger {
             Self::Cast(_) => EventKind::Cast,
             Self::Discard => EventKind::Discard,
             Self::DiscardBatch => EventKind::DiscardBatch,
+            // See CR 603.6c: "Leaves-the-battlefield abilities trigger when a permanent
+            // moves from the battlefield to another zone". When the battlefield is the only
+            // possible origin, the ability looks back as the permanent dies (see CR 603.10a).
+            Self::Dies
+            | Self::PutIntoGraveyard {
+                from: ZoneSet::BATTLEFIELD,
+            } => EventKind::Dies,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard => EventKind::LeavesGraveyard,
             Self::PutIntoExile { .. } => EventKind::PutIntoExile,
@@ -516,7 +529,6 @@ impl ClassifiedTrigger {
             Self::PhasesIn => EventKind::PhasesIn,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
-            Self::Dies => EventKind::Dies,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {
                 EventKind::Leaves
             }

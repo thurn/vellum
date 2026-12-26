@@ -20,7 +20,6 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
-use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "The owner of target creature or enchantment puts it into their library second from the
@@ -557,10 +556,7 @@ impl Ctx {
             && self
                 .ability
                 .and_then(|a| a.trigger())
-                .is_some_and(|trigger| {
-                    trigger.batched
-                        && matches!(trigger.event, TriggerEvent::PutIntoGraveyard { .. })
-                });
+                .is_some_and(|trigger| trigger.batched && super::graveyard_arrival(trigger.event));
         if batch && onto.under.is_none() {
             self.plural = true;
             return format!("put them onto the battlefield{tapped}");

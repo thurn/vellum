@@ -5,6 +5,7 @@
 mod agree;
 mod commander_decks;
 mod commander_returned;
+mod copied_cards;
 mod dump;
 mod entering_visibility;
 mod exhaust;

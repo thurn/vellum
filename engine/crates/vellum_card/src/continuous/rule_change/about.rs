@@ -207,6 +207,7 @@ impl Governed {
             | Governed::CastFromAnyGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::DyingCausesNoTriggers(_)
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::GetCounters(_)
             | Governed::VentureCap(_)

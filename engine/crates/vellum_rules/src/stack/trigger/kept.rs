@@ -350,7 +350,8 @@ fn keep_causes<L: Layout>(
     for (slot, to) in leaving {
         if to == Zone::Graveyard
             && let Some(permanent) = s.permanent_at(slot)
-            && super::times::Caused::dying(slot).is_asked_about(s, t)
+            && (super::times::Caused::dying(slot).is_asked_about(s, t)
+                || super::times::death_is_silent(s, t, slot, to))
         {
             s.record_last_known(permanent)?;
         }

@@ -127,6 +127,7 @@ pub mod granted_storm;
 pub mod grants_and_reveals;
 mod graveyard_mana;
 mod graveyard_plays;
+mod graveyard_triggers;
 pub mod group_bans;
 pub mod instructions;
 pub(crate) mod interactions;
@@ -410,6 +411,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     forage::BY_CARD,
     casting_permits::BY_CARD,
     graveyard_mana::BY_CARD,
+    graveyard_triggers::BY_CARD,
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,

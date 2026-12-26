@@ -363,22 +363,21 @@ pub enum TriggerEvent {
     /// makes the room's ability trigger, so no object listens for it.
     Room(&'static Room),
     /// "When [subject] is put into [whose] graveyard from [zone]", or "from anywhere" when
-    /// the zone is `None`: matched after the move, as most triggers are ([CR 603.10]):
+    /// the zone is `None`. From the battlefield alone it looks back (see CR 603.10a).
+    /// Otherwise it matches after the move, as most triggers do ([CR 603.10]):
     /// "Normally, objects that exist immediately after an event are checked to see if the
     /// event matched any trigger conditions". The player is the graveyard's owner. A card
-    /// discarded into a graveyard is put into it too. Only a card matches: a token that
-    /// reaches a graveyard is no card. "Put into your graveyard from your library" is
-    /// Narcomoeba's and Gaea's Blessing's, "put into a graveyard from anywhere" Emrakul, the
-    /// Aeons Torn's and Kozilek, Butcher of Truth's.
+    /// discarded into a graveyard is put into it too. Only a card matches after the move.
     ///
     /// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
     PutIntoGraveyard { from: Option<Zone> },
+    /// "Whenever [subject] is put into a graveyard from [zones]": as for
+    /// [`TriggerEvent::PutIntoGraveyard`] (CR 603.10), with a set of origin zones.
+    PutIntoGraveyardFrom(ZoneSet),
     /// "Whenever [subject] leaves [whose] graveyard", a card, for any zone: it looks back in
     /// time ([CR 603.10a]): "Some zone-change triggers look back in time. These are ...
     /// abilities that trigger when a card leaves a graveyard". So it is matched before the card
     /// moves, against the card as it is in the graveyard. The player is the graveyard's owner.
-    /// Murktide Regent's "whenever an instant or sorcery card leaves your graveyard", and Syr
-    /// Konrad, the Grim's "a creature card leaves your graveyard".
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesGraveyard,

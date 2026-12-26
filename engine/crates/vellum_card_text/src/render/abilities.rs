@@ -278,6 +278,7 @@ impl Ctx {
         {
             lead = both;
         } else {
+            let several = trigger.events().nth(2).is_some();
             for other in trigger.events().skip(1) {
                 let said = self.trigger_text(other);
                 // "Whenever you cast an instant or sorcery spell or activate an ability".
@@ -292,14 +293,16 @@ impl Ctx {
                 // library": two ways into a graveyard share one "whenever".
                 match said.strip_prefix("whenever ") {
                     Some(rest)
-                        if trigger.event == crate::TriggerEvent::Dies
+                        if trigger.event == TriggerEvent::Dies
                             && matches!(
                                 other.event,
-                                crate::TriggerEvent::PutIntoGraveyard { .. }
+                                TriggerEvent::PutIntoGraveyard { .. }
+                                    | TriggerEvent::PutIntoGraveyardFrom(_)
+                                    | TriggerEvent::LeavesGraveyard
                             )
                             && lead.starts_with("whenever ") =>
                     {
-                        lead.push_str(" or ");
+                        lead.push_str(if several { ", or " } else { " or " });
                         lead.push_str(rest);
                     }
                     _ => {

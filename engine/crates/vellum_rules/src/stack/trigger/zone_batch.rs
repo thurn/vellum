@@ -4,6 +4,7 @@
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
 use vellum_kernel::Number as _;
+use vellum_kernel::listener::ClassifiedTrigger;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::times::Caused;
@@ -44,7 +45,9 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             if !trigger.batched {
                 return Ok(());
             }
-            let TriggerEvent::PutIntoGraveyard { from: origin } = trigger.event else {
+            let Ok(ClassifiedTrigger::PutIntoGraveyard { from: origin }) =
+                ClassifiedTrigger::of(trigger)
+            else {
                 return Ok(());
             };
             // "Put them onto the battlefield" names every card of the batch that matched, not
@@ -55,7 +58,9 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             // What the trigger keeps of one card, if it is about it, and whether the player who put
             // the card into the shared graveyard has claimed it for the match.
             let arrival = |s: &mut State<L>, slot: L::Slot, from: Zone| {
-                if origin.is_some_and(|origin| origin != from) {
+                if !origin.contains(from)
+                    || super::times::arrival_is_silent(s, t, slot, from, trigger)
+                {
                     return (None, false);
                 }
                 let object = s.object_ref(slot);
@@ -148,7 +153,9 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
         trigger.batched
             && matches!(
                 trigger.event,
-                TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::Discards
+                TriggerEvent::PutIntoGraveyard { .. }
+                    | TriggerEvent::PutIntoGraveyardFrom(_)
+                    | TriggerEvent::Discards
             )
     });
     let mut names = false;

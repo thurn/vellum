@@ -399,6 +399,8 @@ pub enum RuleKind {
     ///
     /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
     EnteringCausesNoTriggers,
+    /// "Creatures dying don't cause abilities to trigger."
+    DyingCausesNoTriggers,
     /// The planeswalker with the ability can't be attacked (see [CR 508.1c]): "The active player
     /// checks each creature they control to see whether it's affected by any restrictions
     /// (effects that say a creature can't attack, or that it can't attack unless some condition

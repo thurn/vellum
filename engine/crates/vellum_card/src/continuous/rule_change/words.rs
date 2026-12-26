@@ -160,6 +160,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
+        | Governed::DyingCausesNoTriggers(_)
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
@@ -692,9 +693,8 @@ impl RuleChange {
             (Governed::TriggersAgain { .. }, _) => {
                 "with triggered abilities that trigger an additional time".to_owned()
             }
-            (Governed::EnteringCausesNoTriggers(_), _) => {
-                "with permanents whose entering causes no abilities to trigger".to_owned()
-            }
+            (Governed::EnteringCausesNoTriggers(_), _) => "silencing entry triggers".to_owned(),
+            (Governed::DyingCausesNoTriggers(_), _) => "silencing death triggers".to_owned(),
             (Governed::EnteringCausesNoTriggersOf { .. }, _) => {
                 "with permanents whose entering causes some abilities not to trigger".to_owned()
             }

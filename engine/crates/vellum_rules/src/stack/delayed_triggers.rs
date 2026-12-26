@@ -495,9 +495,10 @@ pub(crate) fn fire_on_leaving<L: Layout>(
 ) -> Result<(), Full> {
     for (left, to) in leaving {
         let object = s.object_ref(left);
+        let silent = trigger::death_is_silent(s, t, left, to);
         let earthbent =
             |d: &DelayedTrigger<L>| d.of.ability.is_earthbend() && d.info.object == Some(object);
-        if matches!(to, Zone::Graveyard | Zone::Exile) {
+        if !silent && matches!(to, Zone::Graveyard | Zone::Exile) {
             let card = s.moved_ref(left);
             s.fire_delayed_with(
                 |d| {
@@ -519,7 +520,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             s.retain_delayed(|d| !idle.contains(d));
         }
         let controller = s.controller(left);
-        s.fire_delayed(|d| {
+        let due = |d: &DelayedTrigger<L>| {
             if d.of.ability.is_earthbend() {
                 return false;
             }
@@ -542,7 +543,13 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             } else {
                 d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
             }
-        })?;
+        };
+        // A silenced ability cannot see this object leave again (see CR 400.7).
+        if silent {
+            s.retain_delayed(|d| !due(d));
+        } else {
+            s.fire_delayed(due)?;
+        }
     }
     Ok(())
 }

@@ -650,10 +650,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
     acc
 }
 
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, an arm per rule change"
-)]
+#[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     let matches_obj = |objects: Objects| match target {
         Some(spec) => is_target_obj(objects, spec),
@@ -783,6 +780,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
+        | Governed::DyingCausesNoTriggers(_)
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)

@@ -65,6 +65,14 @@ was not found and fixed in the same session. Newest first.
   self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
   type stops the class.
 
+- A permanent's own ability that said “put into a graveyard from the
+  battlefield” could miss its death. The engine looked for the ability after the
+  permanent had left. It now matches that wording with deaths, while “from
+  anywhere” still checks after the move. The `graveyard_triggers` scenarios
+  compare the two wordings with and without a creature that stops death
+  triggers. They also check that an earthbent land returns from exile but stays
+  in the graveyard when its death cannot cause a trigger.
+
 - A static ability that counts the cards you own in exile by a quality, such as
   "as long as you own a card in exile that has an Adventure", still counted a
   card that had just been exiled face down, though such a card has no

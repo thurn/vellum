@@ -1,7 +1,7 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
 use super::{DamageTaker, DealtTo, TriggerEvent};
-use crate::ids::Zone;
+use crate::ids::{Zone, ZoneSet};
 
 /// Which event caused a second ability to trigger.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -13,6 +13,17 @@ pub enum Cause {
 }
 
 impl TriggerEvent {
+    /// "Put into a graveyard from the battlefield" names the destination graveyard and
+    /// looks back at the departing permanent, unlike "from anywhere" (see CR 603.6c).
+    pub const fn to_graveyard_from_battlefield(self) -> bool {
+        matches!(
+            self,
+            Self::PutIntoGraveyard {
+                from: Some(Zone::Battlefield)
+            } | Self::PutIntoGraveyardFrom(ZoneSet::BATTLEFIELD)
+        )
+    }
+
     /// Whether this trigger listens for a player finishing the cast of a spell.
     pub const fn is_cast(self) -> bool {
         matches!(

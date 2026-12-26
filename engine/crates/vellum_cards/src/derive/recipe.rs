@@ -325,18 +325,14 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::CreatesTokens | TriggerEvent::CreatesTokenEach => {
             on(event, Recipe::CreateTokens)
         }
-        TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) => {
-            let count = event.cast_number.map_or(1, CastNumber::number);
-            on(event, |player| {
-                Recipe::Cast(player, filter, Zone::Stack, count)
-            })
-        }
-        TriggerEvent::CastsOrCopies => {
+        TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) | TriggerEvent::CastsOrCopies => {
             let count = event.cast_number.map_or(1, CastNumber::number);
             let mut recipes = on(event, |player| {
                 Recipe::Cast(player, filter, Zone::Stack, count)
             });
-            recipes.extend(on(event, Recipe::CopySpell));
+            if event.event == TriggerEvent::CastsOrCopies {
+                recipes.extend(on(event, Recipe::CopySpell));
+            }
             recipes
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
@@ -352,6 +348,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
+        TriggerEvent::PutIntoGraveyardFrom(zones) => graveyard::from_zones(event, zones, filter),
         // A draw outside the draw step reaches the second card of a turn, and an `n`th card
         // trigger it doesn't reach is a scenario in which nothing triggers.
         TriggerEvent::Draws(Draws::FirstInDrawStep) => {

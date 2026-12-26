@@ -579,10 +579,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromZone { .. } | G::PlayFromZone { .. } | G::EnterFromZone { .. } => {
             zone_governed(what)
         }
-        G::CastSpells(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::CastSpells(f)))
-            .collect(),
+        G::CastSpells(f) => filters_of(f, G::CastSpells),
         G::CastNamed(named) => vec![spells::another_named_ban(named)],
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
         G::ActivateAbilitiesOf(o) => objects_of(o, G::ActivateAbilitiesOf),
@@ -801,23 +798,12 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
                 })
                 .collect()
         }
-        G::SpendAsAnyColor(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::SpendAsAnyColor(f)))
-            .collect(),
-        G::EnteringCausesNoTriggers(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::EnteringCausesNoTriggers(f)))
-            .collect(),
+        G::SpendAsAnyColor(f) => filters_of(f, G::SpendAsAnyColor),
+        G::DyingCausesNoTriggers(f) => filters_of(f, G::DyingCausesNoTriggers),
+        G::EnteringCausesNoTriggers(f) => filters_of(f, G::EnteringCausesNoTriggers),
         G::EnteringCausesNoTriggersOf { .. } | G::OfPermanents { .. } => permanent_rules(what),
-        G::SpendAnyTypeToCast(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::SpendAnyTypeToCast(f)))
-            .collect(),
-        G::SpendAsAnyColorToCast(filter) => filters(filter)
-            .into_iter()
-            .map(|(name, f)| (name, G::SpendAsAnyColorToCast(f)))
-            .collect(),
+        G::SpendAnyTypeToCast(f) => filters_of(f, G::SpendAnyTypeToCast),
+        G::SpendAsAnyColorToCast(f) => filters_of(f, G::SpendAsAnyColorToCast),
         G::PlayFromExile { cards, any_mana } => exiled::played(cards, any_mana),
         G::CastFromExile {
             cards,
@@ -854,5 +840,12 @@ fn objects_of(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbou
     affected(objects)
         .into_iter()
         .map(|(name, objects)| (name, build(objects)))
+        .collect()
+}
+
+fn filters_of(filter: Filter, build: fn(Filter) -> Governed) -> Neighbours<Governed> {
+    filters(filter)
+        .into_iter()
+        .map(|(name, f)| (name, build(f)))
         .collect()
 }

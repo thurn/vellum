@@ -224,8 +224,6 @@ impl Ctx {
                 return self.in_others_steps(rule.what);
             }
             Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
-            // "If a triggered ability of an Ally you control triggers, that ability triggers an
-            // additional time."
             Governed::TriggersAgain {
                 sources,
                 cause,
@@ -234,7 +232,8 @@ impl Ctx {
             } => {
                 return self.triggers_again(sources, cause, spells, another);
             }
-            Governed::EnteringCausesNoTriggers(filter) => return self.entering_is_silent(filter),
+            Governed::EnteringCausesNoTriggers(f) => return self.silent_event(f, "entering"),
+            Governed::DyingCausesNoTriggers(f) => return self.silent_event(f, "dying"),
             Governed::EnteringCausesNoTriggersOf { .. } | Governed::OfPermanents { .. } => {
                 return self.permanent_rule(rule.what, &who);
             }
@@ -711,6 +710,7 @@ impl Ctx {
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::DyingCausesNoTriggers(_)
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
