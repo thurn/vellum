@@ -585,8 +585,8 @@ was not found and fixed in the same session. Newest first.
   replacement draw instead. The interpreter found the drawn cards by comparing
   the hand before and after the instruction. It now records the cards drawn by
   the original instruction as each draw happens. The rules scenario
-  `A replacement draw supplies no card to reveal` checks that replacing the
-  draw with two draws costs the planeswalker no loyalty.
+  `A replacement draw supplies no card to reveal` checks that replacing the draw
+  with two draws costs the planeswalker no loyalty.
 
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
