@@ -266,6 +266,7 @@ pub(crate) fn opening_hand_action<L: Layout>(
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
 pub(crate) fn mana_ability_multiplied<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
