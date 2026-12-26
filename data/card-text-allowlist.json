@@ -4323,5 +4323,41 @@
       "additional"
     ],
     "extra": []
+  },
+  "Kumano Faces Kakkazan // Etching of Kumano": {
+    "reason": "wording",
+    "note": "The renderer names the two simultaneous recipients of the 1 damage in the other order, and says \"permanent\" for the source filter, which accepts any source you controlled, spells included.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "The Fall of Lord Konda // Fragment of Konda": {
+    "reason": "wording",
+    "note": "Giving each permanent's owner control of it is the same as each player gaining control of all permanents they own, and a creature dies when it is put into a graveyard from the battlefield.",
+    "missing": [
+      "die",
+      "own",
+      "player"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard",
+      "owner"
+    ]
+  },
+  "The Long Reach of Night // Animus of Night's Reach": {
+    "reason": "wording",
+    "note": "Each opponent may discard a card and each who didn't sacrifices a creature, which is the same as sacrificing a creature unless they discard a card.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, discard -> discard, discard, sacrifice"
   }
 }
