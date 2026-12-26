@@ -132,6 +132,7 @@ impl Link {
             failed: Vec::new(),
             gate_notices: Vec::new(),
             gate: false,
+            uncovered: false,
         };
         Link {
             host,

@@ -82,6 +82,23 @@ fn keyed_inputs(prepared: &[Prepared]) -> Vec<(CheckName, Read)> {
 }
 
 impl ChecksGate {
+    /// Runs checks outside the gate and records their span under `phase`.
+    fn apart<T>(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        phase: &'static str,
+        run: impl FnOnce() -> T,
+    ) -> T {
+        let _covered = crate::steps::uncovered::covered();
+        let started = Stopwatch::start(ctx);
+        let ran = run();
+        self.checks
+            .record_apart(ctx, &tree.tree, options, phase, started);
+        ran
+    }
+
     /// [`LandGate::run_checks_and_families`], adding what the listed checks read to `reads`.
     #[allow(clippy::too_many_arguments)]
     fn run_noting_reads(
@@ -95,11 +112,17 @@ impl ChecksGate {
         reads: Option<&ReadPaths>,
     ) -> Vec<CheckVerdict> {
         let started = Stopwatch::start(ctx);
+        let _covered = crate::steps::uncovered::covered();
+        let phase = if reads.is_some() {
+            "replay"
+        } else {
+            "baseline"
+        };
         let (runner, open) = match self.checks.open(ctx, &tree.tree) {
             Ok(opened) => opened,
             Err(error) => {
                 self.checks
-                    .record_baseline(ctx, &tree.tree, options, started);
+                    .record_apart(ctx, &tree.tree, options, phase, started);
                 // A tree whose crate graph cannot be read, such as one whose replay left a
                 // `Cargo.toml` with a duplicate key, gives every check this reason, so the
                 // refusal says what to fix instead of only that the check did not complete.
@@ -199,7 +222,7 @@ impl ChecksGate {
                 verdicts.push(unfinished(&check, reason));
             }
         }
-        runner.record_baseline(ctx, &tree.tree, options, started);
+        runner.record_apart(ctx, &tree.tree, options, phase, started);
         verdicts
     }
 }
@@ -256,8 +279,10 @@ impl LandGate for ChecksGate {
         retire_families: &[String],
         options: &RunOptions,
     ) -> CheckRun {
-        self.checks
-            .verify_held(ctx, &tree.tree, checks, retire_families, options)
+        self.apart(ctx, tree, options, "held", || {
+            self.checks
+                .verify_held(ctx, &tree.tree, checks, retire_families, options)
+        })
     }
 
     fn began(&self, handle: &Handle) -> Option<Timestamp> {
@@ -271,7 +296,9 @@ impl LandGate for ChecksGate {
         checks: &[CheckName],
         options: &RunOptions,
     ) -> CheckRun {
-        self.checks.run_in_scope(ctx, &tree.tree, checks, options)
+        self.apart(ctx, tree, options, "recheck", || {
+            self.checks.run_in_scope(ctx, &tree.tree, checks, options)
+        })
     }
 
     fn tip_unknown(&self, checks: &[CheckName], options: &RunOptions) {

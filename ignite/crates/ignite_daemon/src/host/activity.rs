@@ -137,6 +137,7 @@ impl Host {
             activity.gate_notice(text);
         }
         activity.report_gate(call.gate);
+        activity.report_uncovered(call.uncovered);
         StopState {
             stop: activity.stop_requested(),
             daemon_started: Some(daemon_started()),

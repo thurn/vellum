@@ -44,6 +44,9 @@ type Results = (Vec<CheckVerdict>, CheckRun, f64);
 pub(in crate::land) const TREE_WAIT_S: f64 = 30.0 * 60.0;
 const TREE_POLL_S: f64 = 15.0;
 
+/// Every this many polls, the wait fetches the tip instead of reading this checkout's last fetch.
+const FETCH_EVERY: u32 = 2;
+
 impl Landing {
     /// Runs `recheck` at `commit`, the replayed commit or the `staging` commit under it, in a
     /// landing tree: the tree kept from the pass before, or one it waits for. A turn without a
@@ -81,15 +84,25 @@ impl Landing {
         let mut families = recheck.families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let ran = turns.limited(ctx, || {
+            let mut moved = None;
             let replay = self
-                .wait_for_tree(ctx, &holder, commit, &families, limit_s)
+                .wait_for_tree_at(ctx, &holder, &families, limit_s, |polls| {
+                    if heeds != Heeds::Nothing {
+                        moved = Self::moved_while_waiting(ctx, &candidate.onto, polls);
+                    }
+                    moved.as_ref().unwrap_or(commit).clone()
+                })
                 .map(|leased| {
                     let tree = leased?;
                     if let Some(kept) = kept {
                         kept.leased_again(&tree);
                     }
-                    let found = self.run_in(ctx, &tree, &candidate.onto, recheck, options, heeds);
-                    let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
+                    let at = moved.as_ref().unwrap_or(commit).clone();
+                    let found = match moved {
+                        Some(tip) => Err(Stale { tip, ran_s: None }),
+                        None => self.run_in(ctx, &tree, &candidate.onto, recheck, options, heeds),
+                    };
+                    let tree = KeptTree::new(self.trees.clone(), tree, at);
                     Some((found, tree))
                 });
             if steps::stop_requested() {
@@ -184,9 +197,42 @@ impl Landing {
         families: &[String],
         limit_s: f64,
     ) -> Result<Option<GateTree>, Error> {
+        self.wait_for_tree_at(ctx, holder, families, limit_s, |_| commit.clone())
+    }
+
+    /// The tip, if it has moved from `onto` by the poll numbered `polls` of the wait for a tree.
+    ///
+    /// A replay that had waited for a tree checked out its commit there, found that `staging` had
+    /// moved, and ran nothing: the next pass then checked out another commit in the same tree. So
+    /// the tree is taken at the new tip instead, where only the change itself is left to write.
+    fn moved_while_waiting(ctx: &Context, onto: &Commit, polls: u32) -> Option<Commit> {
+        // The pass read the tip just before its first try.
+        if polls == 0 {
+            return None;
+        }
+        let staging = &ctx.config.repository.staging;
+        let tip = if polls.is_multiple_of(FETCH_EVERY) {
+            ctx.git.tip(staging)
+        } else {
+            ctx.git.known_tip(staging)
+        };
+        tip.ok().filter(|tip| tip != onto)
+    }
+
+    /// [`Landing::wait_for_tree`] at the commit that `commit` names for each try, given how many
+    /// tries came before it.
+    fn wait_for_tree_at(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        families: &[String],
+        limit_s: f64,
+        mut commit: impl FnMut(u32) -> Commit,
+    ) -> Result<Option<GateTree>, Error> {
         let products = self.gate.family_products(families);
         let started = ctx.clock.now();
         let mut waiting = None;
+        let mut polls = 0;
         let mut guard = WaitGuard {
             trees: self.trees.as_ref(),
             holder,
@@ -198,7 +244,7 @@ impl Landing {
             }
             if let Some(tree) = self
                 .trees
-                .lease_landing_for_replay(holder, commit, &products)?
+                .lease_landing_for_replay(holder, &commit(polls), &products)?
             {
                 guard.active = false;
                 return Ok(Some(tree));
@@ -212,6 +258,7 @@ impl Landing {
             }
             waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
             (self.pause)(TREE_POLL_S);
+            polls += 1;
         }
     }
 

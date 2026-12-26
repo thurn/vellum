@@ -5,14 +5,21 @@ use std::collections::BTreeMap;
 use ignite_core::time::Timestamp;
 use ignite_store::local::rows::VerbWait;
 
-use super::{Activity, Handle, OTHER, Tally, lock};
+use super::{Activity, Handle, OTHER, STEP, Tally, lock};
 
 pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
 
 fn timed(cause: &str) -> Option<&'static str> {
-    ["hub", "cores", "shared-build"]
-        .into_iter()
-        .find(|name| *name == cause)
+    const CAUSES: &[&str] = &[
+        "hub",
+        "cores",
+        "shared-build",
+        "build-outputs",
+        "tree-copy",
+        "tree-cleanup",
+        STEP,
+    ];
+    CAUSES.iter().copied().find(|name| *name == cause)
 }
 
 /// The portion of a wait that was innermost, with its admission reason or build owner.

@@ -167,14 +167,17 @@ impl Checks {
         self.record_gate_spans(tree, options, Some((gate, outcome)), &run.stages);
     }
 
-    pub(crate) fn record_baseline(
+    /// Records checks that a landing runs outside its gate: a `baseline` comparison, or the
+    /// `replay` of its change on a newer tip.
+    pub(crate) fn record_apart(
         &self,
         ctx: &Context,
         tree: &TreeId,
         options: &RunOptions,
+        phase: &'static str,
         started: Stopwatch,
     ) {
-        let stage = started.ended("baseline", ctx.clock.now());
+        let stage = started.ended(phase, ctx.clock.now());
         self.record_gate_spans(tree, options, None, &[stage]);
     }
 
@@ -185,9 +188,13 @@ impl Checks {
         gate: Option<(&Stage, Outcome)>,
         stages: &[Stage],
     ) {
-        if !matches!(options.verb.as_str(), "land" | "check") {
-            return;
-        }
+        // A landing's replay runs its checks under a verb of its own, but its time is the
+        // landing's.
+        let verb = match options.verb.as_str() {
+            "land" | "replay" => "land",
+            "check" => "check",
+            _ => return,
+        };
         let ticket = options
             .ticket
             .clone()
@@ -210,7 +217,7 @@ impl Checks {
                     "session": options.session,
                     "tree": tree,
                     "operation_id": operation_id,
-                    "verb": options.verb,
+                    "verb": verb,
                     "phase": stage.name,
                     "outcome": outcome,
                     "wall_s": stage.seconds,

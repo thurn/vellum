@@ -10,6 +10,8 @@ use ignite_core::traits::Result;
 use super::TestGit;
 use crate::land::env::{GateTree, LandTrees, TicketTree};
 
+type CheckoutHook = Box<dyn Fn(&Commit) + Send>;
+
 /// Ticket trees in a map, and free landing trees in a list.
 #[derive(Default)]
 pub struct TestTrees {
@@ -22,6 +24,8 @@ pub struct TestTrees {
     /// The landing trees leased, by holder: a holder asking again gets its tree back, as a
     /// landing's handle does from the machine's trees.
     pub held: Mutex<Vec<(String, GateTree)>>,
+    /// Runs as each replay's lease checks its tree out, at the commit it is given.
+    pub on_replay_checkout: Mutex<Option<CheckoutHook>>,
     /// Live replays waiting for the next free landing tree.
     pub landing_waiters: Mutex<Vec<String>>,
     /// Every landing tree taken from the free list, in order.
@@ -219,6 +223,9 @@ impl LandTrees for TestTrees {
         if let Some(tree) = &tree {
             waiters.retain(|w| w != holder);
             drop(waiters);
+            if let Some(hook) = &*self.on_replay_checkout.lock().unwrap() {
+                hook(at);
+            }
             self.git.check_out(&tree.path, at);
         } else if !waiters.iter().any(|w| w == holder) {
             waiters.push(holder.to_owned());

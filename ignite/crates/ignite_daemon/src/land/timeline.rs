@@ -29,6 +29,7 @@ use crate::checks::verbs::render;
 use crate::claim::off_checks::Held;
 use crate::server::Context;
 use crate::steps;
+use crate::steps::uncovered::{STEP, longest_since};
 
 /// The passes a landing has run in this run, and when the landing began.
 pub(super) struct Timeline {
@@ -75,6 +76,24 @@ impl Mode {
             Mode::ByVerdict => "by verdict",
         }
     }
+}
+
+/// The longest steps of a landing, in seconds, that a reply names.
+const SHOWN_STEPS: usize = 3;
+
+/// The shortest step that a reply names.
+const SHOWN_STEP_S: f64 = 5.0;
+
+/// The longest steps since `from` that no check span or wait explains, such as `40 s taking a
+/// landing tree`. Empty when none was long.
+fn longest(from: Timestamp) -> String {
+    let steps = longest_since(from).into_iter();
+    let shown: Vec<_> = steps
+        .filter(|(_, seconds)| *seconds >= SHOWN_STEP_S)
+        .take(SHOWN_STEPS)
+        .map(|(step, seconds)| format!("{seconds:.0} s {step}"))
+        .collect();
+    shown.join("; ")
 }
 
 impl Timeline {
@@ -137,7 +156,7 @@ impl Timeline {
             }
             let seconds = now.seconds_since(began).max(0.0);
             self.ended.push((seconds, cause.to_owned()));
-            self.post(ctx, seconds, cause);
+            self.post(ctx, seconds, cause, &longest(began));
         }
         self.pass_began = Some(now);
         self.turn.clear();
@@ -166,7 +185,7 @@ impl Timeline {
 
     /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
     /// fleet machine's landing shows in `ignite status`, and a cloud session's does not.
-    fn post(&self, ctx: &Context, seconds: f64, cause: &str) {
+    fn post(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
         let Some(ticket) = self
             .ticket
             .as_ref()
@@ -180,9 +199,14 @@ impl Timeline {
         let pass = self.ended.len();
         let text = format!(
             "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
-             {cause}. Pass {} starts now.",
+             {cause}. {}Pass {} starts now.",
             self.mode.words(),
             self.turn,
+            if steps.is_empty() {
+                String::new()
+            } else {
+                format!("Its longest steps outside checks and waits: {steps}. ")
+            },
             pass + 1
         );
         let request = BatchRequest {
@@ -243,6 +267,10 @@ impl Timeline {
             "landing",
             format!("took {total:.0} s: {}", parts.join(", ")),
         ));
+        let steps = longest(self.began);
+        if !steps.is_empty() {
+            lines.push(line("steps", format!("outside checks and waits: {steps}")));
+        }
         lines
     }
 
@@ -257,6 +285,7 @@ impl Timeline {
             "hub_waits": waits.remove("hub").unwrap_or_default(),
             "core_waits": waits.remove("cores").unwrap_or_default(),
             "shared_build_waits": waits.remove("shared-build").unwrap_or_default(),
+            "step_times": waits.remove(STEP).unwrap_or_default(),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,

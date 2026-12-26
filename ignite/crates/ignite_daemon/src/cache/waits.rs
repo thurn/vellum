@@ -1,6 +1,7 @@
 //! The wait and disk records attached to a finished command.
 
 use super::{Record, ResultCache};
+use crate::steps::uncovered::{SHORTEST_S, STEP};
 
 impl ResultCache {
     pub(crate) fn record_waits_and_disk(
@@ -79,10 +80,16 @@ impl ResultCache {
         intervals: &[crate::steps::waited::WaitInterval],
         total: f64,
     ) {
+        let steps = cause == STEP;
         let mut remaining = total;
         let mut records = Vec::new();
         for wait in intervals {
             let wall_s = wait.at.seconds_since(wait.started);
+            // A landing passes through many steps of a few milliseconds.
+            if steps && wall_s < SHORTEST_S {
+                remaining -= wall_s;
+                continue;
+            }
             remaining -= wall_s;
             records.push(Record {
                 family: Some(format!("{verb}:{cause}")),

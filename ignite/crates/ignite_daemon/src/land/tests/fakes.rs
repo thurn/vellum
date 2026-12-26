@@ -595,6 +595,7 @@ impl LandGate for CacheGate {
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
+        let _covered = crate::steps::uncovered::covered();
         if let Some(listing) = self.on_replay_listing.lock().unwrap().take() {
             listing();
         }

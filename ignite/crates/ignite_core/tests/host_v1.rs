@@ -295,6 +295,7 @@ fn step_and_stop_files() -> Vec<String> {
             failed: Vec::new(),
             gate_notices: Vec::new(),
             gate: false,
+            uncovered: false,
         },
         &[(
             "",

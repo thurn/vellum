@@ -77,6 +77,7 @@ pub(crate) mod leave;
 mod own_stop;
 mod progress;
 pub(crate) mod timing;
+pub(crate) mod uncovered;
 mod view;
 pub mod waited;
 
@@ -150,6 +151,7 @@ struct State {
     /// Seconds spent in waits for cores that have ended.
     cores_waited_s: f64,
     waited: waited::Tally,
+    coverage: uncovered::Coverage,
     timing: Option<timing::Timing>,
     stop: Stop,
     /// How many [`critical`] guards are held.
@@ -201,6 +203,7 @@ impl Activity {
         adopted_from: Option<Timestamp>,
         disk_probe: Option<Arc<waited::DiskProbe>>,
     ) -> Activity {
+        let coverage = uncovered::Coverage::of(&kind, adopted_from.is_some());
         Activity {
             kind,
             started: adopted_from.unwrap_or_else(|| clock.now()),
@@ -215,6 +218,7 @@ impl Activity {
                 next_wait: 0,
                 cores_waited_s: 0.0,
                 waited: waited::Tally::default(),
+                coverage,
                 timing: None,
                 stop: Stop::Running,
                 critical: 0,
@@ -417,6 +421,7 @@ impl Activity {
         let mut state = lock(&self.state);
         self.sample_disk(&mut state);
         self.record_gate_stage(text);
+        state.charge_waits(self.clock.now());
         state.step = Some((text.to_owned(), self.clock.now()));
         state.observers.retain(|o| o.send(text.to_owned()).is_ok());
     }
@@ -428,6 +433,7 @@ impl Activity {
             self.record_gate_stage(text);
             state.observers.retain(|o| o.send(text.clone()).is_ok());
         }
+        state.charge_waits(self.clock.now());
         std::mem::replace(&mut state.step, step)
     }
 
@@ -492,6 +498,7 @@ impl Activity {
         let mut state = lock(&self.state);
         self.sample_disk(&mut state);
         let state = &mut *state;
+        state.charge_tally(now);
         let mut heard = Vec::new();
         match step {
             Some(text) if state.step.as_ref().is_some_and(|(old, _)| old == text) => {}
@@ -501,7 +508,6 @@ impl Activity {
             }
             None => state.step = None,
         }
-        state.waited.charge(&state.waits, now);
         let (mut old, local): (Vec<_>, Vec<_>) = std::mem::take(&mut state.waits)
             .into_iter()
             .partition(|wait| wait.mirrored);
@@ -623,6 +629,7 @@ impl Drop for During {
             {
                 activity.record_gate_stage(text);
             }
+            state.charge_waits(activity.clock.now());
             state.step = previous;
         }
     }

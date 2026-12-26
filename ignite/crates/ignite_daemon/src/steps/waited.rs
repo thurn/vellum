@@ -19,6 +19,7 @@ use ignite_core::protocol::host::RefuseStopReply;
 use ignite_core::protocol::hub::{DiskAdmission, DiskObservation, PackTaken};
 use ignite_core::time::Timestamp;
 
+use super::uncovered::STEP;
 use super::{Activity, Kind, State, Stop, Wait, Work, current, lock};
 use crate::build::BuildProgress;
 
@@ -83,7 +84,7 @@ impl ContainerUse {
 
 impl State {
     pub(super) fn charge_waits(&mut self, now: Timestamp) {
-        self.waited.charge(&self.waits, now);
+        self.charge_tally(now);
         if let Some(timing) = &mut self.timing {
             timing.charge(&self.waits, now);
         }
@@ -92,8 +93,8 @@ impl State {
 
 impl Tally {
     /// Charges the time since the last change to the innermost non-building wait in `waits`,
-    /// which are about to change. Call it before every change to an activity's waits.
-    pub(super) fn charge(&mut self, waits: &[Wait], now: Timestamp) {
+    /// which are about to change, or with no wait at all to the uncovered `step`.
+    pub(super) fn charge(&mut self, waits: &[Wait], step: Option<&str>, now: Timestamp) {
         if let (Some(since), Some(innermost)) = (
             self.since,
             waits
@@ -106,6 +107,10 @@ impl Tally {
             let reason = innermost.detail.as_deref().unwrap_or(&innermost.what);
             self.charge_interval(&innermost.cause, reason, since, now);
             self.details.charge(&innermost.cause, reason, seconds);
+        } else if let (Some(since), Some(step), true) = (self.since, step, waits.is_empty()) {
+            let seconds = now.seconds_since(since).max(0.0);
+            *self.by.entry(Cow::Borrowed(STEP)).or_default() += seconds;
+            self.charge_interval(STEP, step, since, now);
         }
         self.since = Some(now);
     }
@@ -237,7 +242,7 @@ pub(super) fn finished(activity: &Activity, state: &mut State) -> Option<Finishe
 
 fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb {
     let now = activity.clock.now();
-    state.waited.charge(&state.waits, now);
+    state.charge_tally(now);
     let by = std::mem::take(&mut state.waited.by)
         .into_iter()
         .filter(|(cause, s)| {

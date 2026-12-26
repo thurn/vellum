@@ -660,6 +660,7 @@ fn a_verb_sends_its_step_again_when_the_daemon_restarted_without_failing_a_call(
         failed: Vec::new(),
         gate_notices: Vec::new(),
         gate: false,
+        uncovered: false,
     };
     link.step(&update).unwrap();
     link.poll().unwrap();
@@ -699,6 +700,7 @@ fn a_verb_retries_reporting_its_step_after_a_restart_if_the_first_attempt_failed
         failed: Vec::new(),
         gate_notices: Vec::new(),
         gate: false,
+        uncovered: false,
     };
     link.step(&update).unwrap();
 

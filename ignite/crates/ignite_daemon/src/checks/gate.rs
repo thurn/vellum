@@ -220,6 +220,7 @@ impl Checks {
         history: &Arc<super::GateHistory>,
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
+        let _covered = crate::steps::uncovered::covered();
         let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree, excused);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused, history);

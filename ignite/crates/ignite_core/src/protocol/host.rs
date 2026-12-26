@@ -448,6 +448,11 @@ pub struct StepUpdate {
     /// process that does not know the field never sends it, and is stopped at once.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gate: bool,
+    /// Whether the landing's time outside waits belongs to its step, because no check span
+    /// records it. A verb process that does not know the field never sends it, and the daemon
+    /// then charges nothing to its steps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub uncovered: bool,
 }
 
 /// Whether someone has asked the verb to stop.

@@ -680,3 +680,87 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
     assert!(world.clock.now().seconds_since(started) < 1.0);
     assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
 }
+
+/// On December 26, 2026 the second pass of a landing took 1,721 seconds, and the records explained
+/// half a minute of it. Here `staging` moves while a replay waits for a tree, so its pass ends
+/// with nothing run. Resetting the tree takes 40 seconds and a wait inside that 20 more. Each is
+/// recorded once with its own times, in the lost pass as in the one that lands, and the checks
+/// that ran are charged to neither. The tree is never checked out at the replay that was lost.
+#[test]
+fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_replay() {
+    use ignite_core::fakes::FakeHub;
+    use ignite_core::ids::Commit;
+    use ignite_core::time::Timestamp;
+    use std::sync::{Arc, Mutex};
+
+    let mut world = overlapping_replay("unit:a");
+    queue_merged_file(&world);
+    let busy = world.trees.landing.lock().unwrap().pop();
+    let (trees, git, clock) = (world.trees.clone(), world.git.clone(), world.clock.clone());
+    let busy = Mutex::new(busy);
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        if let Some(tree) = busy.lock().unwrap().take() {
+            git.land_other(&[("b.txt", "landed meanwhile")]);
+            trees.landing.lock().unwrap().push(tree);
+        }
+    });
+    let checkouts: Arc<Mutex<Vec<Commit>>> = Arc::default();
+    let (seen, clock) = (checkouts.clone(), world.clock.clone());
+    *world.trees.on_replay_checkout.lock().unwrap() = Some(Box::new(move |at| {
+        seen.lock().unwrap().push(at.clone());
+        clock.advance(25.0);
+        {
+            let _copy = crate::steps::waiting("a build directory copy");
+            clock.advance(20.0);
+        }
+        clock.advance(15.0);
+    }));
+    let clock = world.clock.clone();
+    world.gate.during_recheck(move || clock.advance(100.0));
+    let began = world.clock.now();
+    let steps = crate::steps::Steps::new(world.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("land".to_owned()),
+        crate::steps::Work::default(),
+    );
+
+    let reply = {
+        let _entered = activity.enter();
+        world.land_as("tree-01", "local_a")
+    };
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.as_ref().unwrap()["passes"], 2);
+    let pushed = world.git.pushes()[0].1.clone();
+    let new_tip = world.git.parent_of(&pushed).unwrap();
+    assert_eq!(*checkouts.lock().unwrap(), [new_tip, pushed]);
+    assert!(
+        reply.text.contains("steps    outside checks and waits: 80 s checking replay")
+            || reply.text.contains("40 s checking replay"),
+        "{}",
+        reply.text
+    );
+
+    let hub = Arc::new(FakeHub::default());
+    let cache = crate::cache::ResultCache::new(
+        ignite_store::local::open_in_memory().unwrap(),
+        hub.clone(),
+        "m-1".parse().unwrap(),
+        world.clock.clone(),
+    );
+    cache.record_waits_and_disk(&activity.test_snapshot(), "version");
+    let since = |at: Timestamp| at.seconds_since(began);
+    let records = hub.stored_records();
+    let mut spans: Vec<_> = records
+        .iter()
+        .map(|r| (r.family.as_deref().unwrap(), since(r.at) - r.wall_s, since(r.at)))
+        .collect();
+    spans.sort_by(|a, b| a.1.total_cmp(&b.1));
+    assert_eq!(
+        spans,
+        [
+            ("land:other", 0.0, 0.0),
+        ]
+    );
+}
