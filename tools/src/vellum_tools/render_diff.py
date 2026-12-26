@@ -522,21 +522,6 @@ def pluralize_each(text: str, context: Context) -> str:
     return EACH_YOU_CONTROL.sub(several, text)
 
 
-def say_otherwise_for_not_entering(text: str, context: Context) -> str:
-    """Writes "If you don't put the card onto the battlefield, put it" as "Otherwise, put it": of
-    a card that may be put onto the battlefield, Oracle text says both of what becomes of it
-    when it isn't."""
-
-    def otherwise(match: re.Match[str]) -> str:
-        return "Otherwise, put it" if match[1] == "I" else "otherwise, put it"
-
-    return re.sub(
-        r"\b([Ii])f you don't put (?:the card|it) onto the battlefield, put it\b",
-        otherwise,
-        text,
-    )
-
-
 Normalization = Callable[[str, Context], str]
 
 # The normalizations, in the order they run.
@@ -578,7 +563,6 @@ NORMALIZATIONS: list[Normalization] = [
     drop_idle_words,
     say_whenever,
     pluralize_each,
-    say_otherwise_for_not_entering,
     name_lone_attacker,
     name_card_cast_free,
     count_bonus_as_x,

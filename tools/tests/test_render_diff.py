@@ -387,17 +387,6 @@ def test_pluralize_each_covers_the_permanents_you_control() -> None:
     assert several(opponents) == opponents
 
 
-def test_not_putting_a_card_onto_the_battlefield_is_otherwise() -> None:
-    printed = (
-        "You may put it onto the battlefield. If you don't put the card onto the"
-        " battlefield, put it into your hand."
-    )
-    rendered = "You may put it onto the battlefield. Otherwise, put it into your hand."
-    assert render_diff.compare(
-        "Elf", [Face("Elf", printed)], [Face("Elf", rendered)]
-    ).matches
-
-
 def test_compare_shows_each_differing_paragraph_as_a_word_diff() -> None:
     oracle = [Face("Elf", "Flying\nWhen this creature enters, you may play it.")]
     rendered = [Face("Elf", "Flying\nWhen this creature enters, you may cast it.")]
