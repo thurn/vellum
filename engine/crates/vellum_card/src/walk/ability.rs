@@ -243,7 +243,7 @@ impl Ability {
                     players.walk(visit);
                 }
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent { among: of, .. } => {
-                    of.walk(visit)
+                    of.walk(visit);
                 }
                 Rewrite::EnterAsCopyWithCounter {
                     of,

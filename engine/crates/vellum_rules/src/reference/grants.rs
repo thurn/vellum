@@ -345,7 +345,10 @@ fn lent_by_permanents<L: Layout>(
     let parts = match source {
         LentFrom::Battlefield(Filter::All(parts)) => parts,
         LentFrom::ChosenPermanent => &[],
-        _ => return None,
+        LentFrom::ExiledWithThis(_)
+        | LentFrom::Graveyards(_)
+        | LentFrom::Battlefield(_)
+        | LentFrom::LastChosen => return None,
     };
     for &donor in s.battlefield() {
         if source == LentFrom::ChosenPermanent && !s.chosen_as_entered(from).contains(donor) {
