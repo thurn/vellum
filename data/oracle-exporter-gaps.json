@@ -8198,5 +8198,29 @@
     "card": "String of Disappearances",
     "scenario": "The returned creature's controller pays to copy String of Disappearances and changes its target",
     "gap": "The harness skips the opponent's separate choice to copy and leaves the new target queued when the original caster is asked to pay. The AI answers that payment and the script never advances past the target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays no disguise cost",
+    "gap": "The scenario starts with a face-down Museum Nightwatch. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays no disguise cost",
+    "gap": "The scenario starts with a face-down Museum Nightwatch. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays the megamorph cost of a manifested creature",
+    "gap": "The scenario starts with a manifested Segmented Krotiq. XMage has no setup command that puts a named card onto the battlefield face down, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Qarsi Deceiver",
+    "scenario": "Qarsi Deceiver's mana pays the megamorph cost of a manifested creature",
+    "gap": "The scenario chooses between the mana cost and the megamorph cost of a manifested card. The Forge exporter always turns a card face up with Forge's \"Unmanifest\" ability and has no answer that chooses between the two costs."
   }
 ]

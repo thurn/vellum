@@ -506,6 +506,11 @@ fn other_uses(
                 "turning creatures face up",
             ),
             (ActionSet::FORETELL, "foretelling"),
+            (ActionSet::MORPH_COST, "paying morph costs"),
+            (
+                ActionSet::MANIFEST_MANA_COST,
+                "paying manifested creatures' mana costs",
+            ),
         ] {
             if actions != action {
                 out.push((

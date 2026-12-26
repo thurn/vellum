@@ -151,7 +151,8 @@ pub enum AlsoPays {
     /// mana only to pay a disturb cost or cast an instant or sorcery spell."
     Disturb,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
-    /// face-down permanent or creature face up, foretelling a card, or several of these. Smoky Lounge's "Spend this
+    /// face-down permanent or creature face up, whichever cost does so or only for a morph cost or a
+    /// manifested creature's mana cost, foretelling a card, or several of these. Smoky Lounge's "Spend this
     /// mana only to cast Room spells and unlock doors.", Tin Street Gossip's "Spend this mana
     /// only to cast face-down spells or to turn creatures face up." and Overgrown Zealot's "Spend
     /// this mana only to turn permanents face up.", whose `cast` accepts no spell.
@@ -191,6 +192,16 @@ impl ActionSet {
     /// casting the spell pays: "Spend this mana only to foretell cards or cast spells that have
     /// foretell." Karfell Harbinger and Niko Defies Destiny.
     pub const FORETELL: ActionSet = ActionSet(1 << 3);
+    /// Paying a morph cost to turn a face-down permanent face up: "or pay a morph cost" (Qarsi
+    /// Deceiver). A megamorph cost is one ([CR 702.37b]): "A megamorph cost is a morph cost." A
+    /// disguise cost is none, and neither is a mana cost that equals no morph cost.
+    ///
+    /// [CR 702.37b]: https://yawgatog.com/resources/magic-rules/#R70237b
+    pub const MORPH_COST: ActionSet = ActionSet(1 << 4);
+    /// Paying its card's mana cost to turn a manifested creature face up (see CR 701.40b), and
+    /// not a cloaked one: "pay a mana cost to turn a manifested creature face up" (Qarsi
+    /// Deceiver).
+    pub const MANIFEST_MANA_COST: ActionSet = ActionSet(1 << 5);
     /// No action: what a special action that no mana names answers to.
     pub const NONE: ActionSet = ActionSet(0);
 

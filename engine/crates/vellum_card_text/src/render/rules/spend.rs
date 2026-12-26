@@ -325,6 +325,26 @@ impl Ctx {
                  up{rider}."
             );
         }
+        let morph = actions.contains(ActionSet::MORPH_COST);
+        let manifest = actions.contains(ActionSet::MANIFEST_MANA_COST);
+        let ways = ActionSet::MORPH_COST.union(ActionSet::MANIFEST_MANA_COST);
+        if actions != ActionSet::NONE && ways.contains(actions) {
+            // "Spend this mana only to cast a face-down creature spell, pay a mana cost to turn a
+            // manifested creature face up, or pay a morph cost."
+            let uses: Vec<_> = [
+                (spells, format!("cast {spell}")),
+                (
+                    manifest,
+                    "pay a mana cost to turn a manifested creature face up".to_owned(),
+                ),
+                (morph, "pay a morph cost".to_owned()),
+            ]
+            .into_iter()
+            .filter_map(|(said, words)| said.then_some(words))
+            .collect();
+            let uses = super::super::words::list(&uses, "or");
+            return format!("Spend this mana only to {uses}{rider}.");
+        }
         let mut uses = Vec::new();
         if spells {
             let spells = self.noun(cast, Kind::Spell).plural(Kind::Spell);
@@ -341,6 +361,12 @@ impl Ctx {
         }
         if actions.contains(ActionSet::FORETELL) {
             uses.push("foretell cards".to_owned());
+        }
+        if manifest {
+            uses.push("pay mana costs to turn manifested creatures face up".to_owned());
+        }
+        if morph {
+            uses.push("pay morph costs".to_owned());
         }
         format!(
             "Spend this mana only to {}{rider}.",
