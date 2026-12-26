@@ -19,6 +19,12 @@ impl Ctx {
         who: &str,
         third: bool,
     ) -> String {
+        if acts.is_only(Act::CountersSpell) {
+            // The player controls what counters, and performs no verb: "whenever a spell or
+            // ability you control counters a spell".
+            let control = if third { "controls" } else { "control" };
+            return format!("whenever a spell or ability {who} {control} counters a spell");
+        }
         if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {

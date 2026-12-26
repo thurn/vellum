@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.6
 
-use vellum_card::Objects;
+use vellum_card::{Act, Objects};
 
 use crate::bitboard::Bitboard;
 use crate::casting;
@@ -11,7 +11,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::Reason;
+use crate::replacement::event::{EventKind, Reason};
 use crate::state::{ObjectRef, StackEntry, State, Zone};
 use vellum_kernel::reference::Spell;
 use vellum_kernel::stacks::TriggerBatch as _;
@@ -44,6 +44,27 @@ pub fn counter<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>, to: Zone) -> 
     let reason = Reason::Counter;
     casting::leave_stack(game.state, game.table, game.sink, &entry, to, reason)?;
     Ok(true)
+}
+
+/// [`counter`] by the spell or ability that `run` carries out. If the spell was countered, that
+/// spell's or ability's controller did it, which "whenever a spell or ability you control
+/// counters a spell" ([`Act::CountersSpell`]) triggers on once for each spell (see [CR 603.2c]):
+/// "An ability triggers only once each time its trigger event occurs." A game with no card that
+/// listens for acts pays one test for each spell countered.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+pub(crate) fn counter_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spell: Spell<L>,
+    to: Zone,
+) -> Result<bool, Full> {
+    let you = run.you();
+    let game = run.game();
+    let countered = counter(game, spell, to)?;
+    if countered && game.table.listens_anywhere().hears(EventKind::Acted) {
+        crate::stack::trigger::player_acted(game.state, game.table, you, Act::CountersSpell)?;
+    }
+    Ok(countered)
 }
 
 /// Counters the activated or triggered ability at `place` on the stack (CR 701.6a). Its
@@ -114,7 +135,7 @@ pub(crate) fn into_instruction<L: Layout>(
                 .state()
                 .spell(spell)
                 .expect("a spell entry's object is on the stack");
-            if counter(run.game(), spell, zone)? {
+            if counter_by(run, spell, zone)? {
                 countered.insert(spell.slot());
             }
         } else {

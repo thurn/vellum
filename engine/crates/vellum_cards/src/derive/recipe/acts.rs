@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 28] = [
+pub(super) const ALL: [Act; 29] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -43,6 +43,7 @@ pub(super) const ALL: [Act; 28] = [
     Act::PaysLife,
     Act::Foretells,
     Act::Investigate,
+    Act::CountersSpell,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -179,6 +180,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             out.stimuli.push(Stimulus::Keep);
             Some(out)
         }
+        Act::CountersSpell => Some(counter_a_spell(def, place, player)),
         // The rules library plays an exhaust mana ability, which a player floats by hand. What
         // hears any mana ability hears the other activations too, which have openings above.
         Act::ActivatesExhaustMana
@@ -205,6 +207,26 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Exerts
         | Act::ActivatesMana => None,
     }
+}
+
+/// `player` counters the Grizzly Bears that the other player casts, with Counterspell.
+fn counter_a_spell(def: &'static CardDef, place: Place, player: Seat) -> Opening {
+    let caster = if player == P0 { P1 } else { P0 };
+    let mut out = Opening::new(def, place, format!("counter a spell as {player}"));
+    out.own_turn(caster);
+    for _ in 0..2 {
+        out.permanent(caster, names::FOREST);
+        out.permanent(player, names::ISLAND);
+    }
+    out.hand(player, names::COUNTERSPELL);
+    out.admit(def, names::COUNTERSPELL);
+    out.cast(def, caster, names::GRIZZLY_BEARS);
+    out.stimuli.push(Stimulus::TryRespond(
+        player,
+        Action::cast(player, names::COUNTERSPELL),
+    ));
+    out.stimuli.push(Stimulus::Keep);
+    out
 }
 
 /// `player` attacks with Fearless Liberator and then activates its "Boast — {2}{R}: Create a 1/1 red

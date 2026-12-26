@@ -79,6 +79,7 @@ pub mod counted_counter_costs;
 pub mod counted_reductions;
 pub mod counter_clauses;
 pub mod counter_costs;
+mod countered_and_activated;
 pub mod counters;
 pub mod counters_and_shields;
 pub mod counters_of;
@@ -399,6 +400,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
     investigations::BY_CARD,
+    countered_and_activated::BY_CARD,
     choices::BY_CARD,
     chosen_blocks::BY_CARD,
     constrained_choices::BY_CARD,
