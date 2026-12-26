@@ -5322,7 +5322,10 @@ public final class VellumForgeHarness {
             // "You may cast any number of spells from among them" (`PlayEffect`): each offer of
             // Vellum's is one pick of a card, which Forge asks here and then casts in
             // `playSaFromPlayEffect`, or a pass. Vellum asks no more once nothing can be cast.
-            if (sa != null && sa.getApi() == ApiType.Play && isOptional && "All".equals(sa.getParam("Amount"))) {
+            // "You may cast a spell with mana value 3 or less from your hand" asks the same way:
+            // the offer's answer names both the card and the cast.
+            if (sa != null && sa.getApi() == ApiType.Play && isOptional && ("All".equals(sa.getParam("Amount"))
+                    || run.isAnswer(run.peekPastAsserts(), player, Set.of("CastOffer")))) {
                 JsonObject pick = run.take(player, Set.of("CastOffer"), "cast one of " + options);
                 if (pick == null || !pick.has("card")) {
                     return null;
