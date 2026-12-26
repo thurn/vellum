@@ -259,9 +259,13 @@ impl Timeline {
         }
         parts.push(format!(
             "{last:.0} s in pass {} ({gate_s:.0} s gating, {:.0} s in its other steps: \
-             rebasing, formatting, the lease, the push)",
+             {}rebasing, formatting, the lease, the push)",
             self.ended.len() + 1,
-            (last - gate_s).max(0.0)
+            (last - gate_s).max(0.0),
+            match self.mode {
+                Mode::ExactTip => "",
+                Mode::ByVerdict => "rechecking the replay, ",
+            }
         ));
         lines.push(line(
             "landing",
@@ -438,8 +442,8 @@ mod tests {
             timeline.lines(at(40.0), 31.0),
             [line(
                 "landing",
-                "took 40 s: 40 s in pass 1 (31 s gating, 9 s in its other steps: rebasing, \
-                 formatting, the lease, the push)"
+                "took 40 s: 40 s in pass 1 (31 s gating, 9 s in its other steps: rechecking \
+                 the replay, rebasing, formatting, the lease, the push)"
             )]
         );
     }
