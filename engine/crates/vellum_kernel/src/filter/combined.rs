@@ -188,6 +188,7 @@ pub(super) fn combined<L: Layout>(
         // player as "you".
         Filter::DealtDamageByMatchingThisTurn(by) => s.has_met(t, slot, Met::DamagedBy(by), you),
         Filter::BlockedOrBlockedByMatchingThisTurn(by) => s.has_met(t, slot, Met::Blocked(by), you),
+        Filter::BlockedThisTurn => s.has_met(t, slot, Met::DidBlock, you),
         Filter::DealtCombatDamageToYouThisTurn => s.combat_damaged(slot).contains(you),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
@@ -570,6 +571,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::BlockedThisTurn
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

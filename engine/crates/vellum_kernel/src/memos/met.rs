@@ -29,6 +29,9 @@ pub enum Met {
     /// It blocked, or was blocked by, a creature this filter accepts
     /// ([`Filter::BlockedOrBlockedByMatchingThisTurn`]).
     Blocked(&'static Filter),
+    /// It blocked a creature, whichever it was ([`Filter::BlockedThisTurn`]). The answer is the
+    /// same for every player as "you".
+    DidBlock,
 }
 
 impl Met {
@@ -38,6 +41,8 @@ impl Met {
             Met::DamagedBy(by)
         } else if let Filter::BlockedOrBlockedByMatchingThisTurn(by) = filter {
             Met::Blocked(by)
+        } else if filter == Filter::BlockedThisTurn {
+            Met::DidBlock
         } else {
             return;
         };

@@ -38,6 +38,7 @@ impl Filter {
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::WithCounter(_)
             | Filter::OwnedByController
             | Filter::Tapped

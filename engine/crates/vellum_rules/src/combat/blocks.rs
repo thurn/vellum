@@ -109,8 +109,9 @@ fn block_declaration_rules<L: Layout>(
 
 /// Has each creature in a declared block remember which of the kinds of creature a card asks about
 /// the other one was ([`vellum_card::Filter::BlockedOrBlockedByMatchingThisTurn`]), once banding
-/// has spread the blocks. What a creature is counts as the blocks are declared: it may leave or
-/// change afterward.
+/// has spread the blocks, and has each blocker remember that it blocked
+/// ([`vellum_card::Filter::BlockedThisTurn`]). What a creature is counts as the blocks are declared:
+/// it may leave or change afterward.
 #[cold]
 #[inline(never)]
 fn note_block_kinds<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
@@ -118,9 +119,10 @@ fn note_block_kinds<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Fu
         let blocker = s.battlefield()[i];
         for attacker in s.object(blocker).blocked_attackers().iter() {
             for (slot, other) in [(blocker, attacker), (attacker, blocker)] {
-                s.note_met(t, slot, &|s, met, you| {
-                    matches!(met, Met::Blocked(filter)
-                        if filter.matches(s, t, other, you, &Words::NONE))
+                s.note_met(t, slot, &|s, met, you| match met {
+                    Met::Blocked(filter) => filter.matches(s, t, other, you, &Words::NONE),
+                    Met::DidBlock => slot == blocker,
+                    Met::DamagedBy(_) => false,
                 })?;
             }
         }

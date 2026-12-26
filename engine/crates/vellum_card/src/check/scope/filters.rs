@@ -245,6 +245,7 @@ impl Scope<'_> {
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped
             | Filter::Token

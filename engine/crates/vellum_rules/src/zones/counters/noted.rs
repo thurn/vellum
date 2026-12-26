@@ -17,8 +17,10 @@ use crate::table::{Capability, GameTable};
 /// [`ObjectMarks::PLUS_ONE_PUT`]), and the counters are counted for its controller
 /// ([`Count::CountersPut`]). +1/+1 counters put on a creature are counted for the player who put
 /// them, too ([`Count::PlusOnePutOnCreatures`]): the permanent's controller, for a placement that
-/// names nobody (see CR 122.6a). Each is written only in a game with a card that asks. Nothing is
-/// noted of an object that has left the battlefield. Each token of a stack is given its amount.
+/// names nobody (see CR 122.6a). Those among them that the player put on a creature they control are
+/// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). Each is written only in a game with a
+/// card that asks. Nothing is noted of an object that has left the battlefield. Each token of a
+/// stack is given its amount.
 ///
 /// A count that a static ability reads makes the layer results stale, so every permanent is read
 /// before anything is counted. They are stale on return, then, in a game with such an ability.
@@ -42,6 +44,7 @@ pub(crate) fn note_put<L: Layout>(
     if asked(Count::CountersPut)
         || asked(Count::PlusOneCountersPut)
         || asked(Count::PlusOnePutOnCreatures)
+        || asked(Count::PlusOnePutOnOwnCreatures)
     {
         count_put(s, t, placed)?;
     }
@@ -72,6 +75,9 @@ fn count_put<L: Layout>(
             if s.derived(slot).types.contains(Types::CREATURE) {
                 let putter = by.unwrap_or(controller);
                 put.push((Count::PlusOnePutOnCreatures, putter, all));
+                if putter == controller {
+                    put.push((Count::PlusOnePutOnOwnCreatures, putter, all));
+                }
             }
         }
     }

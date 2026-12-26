@@ -329,6 +329,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander

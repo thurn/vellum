@@ -482,6 +482,17 @@ impl Ctx {
             };
             return format!("{text} if {condition}");
         }
+        // "This creature can't be blocked if you had another Cleric, Rogue, Warrior, or Wizard enter
+        // the battlefield under your control this turn" (Nimble Trapfinder).
+        if text.ends_with("can't be blocked")
+            && condition.starts_with("another ")
+            && let Some((what, rest)) =
+                condition.split_once(" entered the battlefield under your control ")
+        {
+            return format!(
+                "{text} if you had {what} enter the battlefield under your control {rest}"
+            );
+        }
         if condition.starts_with("any player controls ") {
             return format!("{text} as long as {condition}");
         }

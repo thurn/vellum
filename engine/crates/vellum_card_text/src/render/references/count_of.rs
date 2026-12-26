@@ -180,6 +180,14 @@ impl Ctx {
                 "{} for each card you've discarded this turn",
                 super::super::words::with_article(singular)
             ),
+            // Iridescent Hornbeetle's "create a ... token for each +1/+1 counter you've put on
+            // creatures under your control this turn".
+            Amount::Tally(Players::You, Tally::PlusOnePlacedOnOwnCreatures, Span::ThisTurn) => {
+                format!(
+                    "{} for each +1/+1 counter you've put on creatures under your control this turn",
+                    super::super::words::with_article(singular)
+                )
+            }
             // Season of Loss's "Draw a card for each creature that died under your control this
             // turn."
             Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn) => format!(

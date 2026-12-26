@@ -1,19 +1,38 @@
 //! What a card asks about earlier in the turn after the thing it asks about has gone: a
-//! permanent that entered, cards that left a graveyard, a Food that was sacrificed, and whether
+//! permanent that entered, the counters a player put on their creatures, cards that left a graveyard, a Food that was sacrificed, and whether
 //! a spell was the first of its kind ([CR 608.2i]): "Some effects look back in time and require
 //! information about previous game states and actions rather than considering the current game
 //! state."
 //!
 //! [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
 
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_engine::state::CounterKind::PlusOne;
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props, tokens};
 
 const VILLAGE: &str = names::LILYPAD_VILLAGE;
 const WARDEN: &str = names::WATERSPOUT_WARDEN;
+const TRAPFINDER: &str = names::NIMBLE_TRAPFINDER;
+const HORNBEETLE: &str = names::IRIDESCENT_HORNBEETLE;
+const INSECT: &str = tokens::INSECT_TOKEN;
+const GROWTH: &str = names::BATTLEGROWTH;
+/// A Human Wizard.
+const APPRENTICE: &str = names::DARING_APPRENTICE;
+/// A Merfolk Rogue.
+const LOOTER: &str = names::MERFOLK_LOOTER;
+/// A Goblin Warrior.
+const ELITE: &str = names::GOBLIN_ELITE_INFANTRY;
+/// A Human Cleric.
+const ATTENDANT: &str = names::SOULS_ATTENDANT;
+const FERVOR: &str = names::FERVOR;
+const COPTER: &str = names::SMUGGLERS_COPTER;
+const PROGRESS: &str = names::STEADY_PROGRESS;
+const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
 const OVERSEER: &str = names::BONECACHE_OVERSEER;
 const ALANIA: &str = names::ALANIA_DIVERGENT_STORM;
 const SAVOR: &str = names::SAVOR;
@@ -84,6 +103,163 @@ const ANOTHER: &[Scenario] = &[
     Scenario::new("Waterspout Warden does not trigger when nothing else entered")
         .battlefield(P0, &[WARDEN])
         .actions(&[ATTACKS[0], ATTACKS[1], ATTACKS[2], ATTACKS[3], stack(0)]),
+];
+
+/// "If you had another Cleric, Rogue, Warrior, or Wizard enter the battlefield under your control
+/// this turn", and the full party's trigger.
+const TRAPFINDERS: &[Scenario] = &[
+    Scenario::new("Nimble Trapfinder can be blocked when it alone entered")
+        .interaction(&[FERVOR])
+        .battlefield(P0, &[FERVOR, ISLAND, ISLAND])
+        .hand(P0, &[TRAPFINDER])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(TRAPFINDER),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(TRAPFINDER),
+            Action::choose(P1, DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+        ]),
+    Scenario::new("Nimble Trapfinder can't be blocked after a second Rogue entered")
+        .interaction(&[FERVOR, LOOTER])
+        .battlefield(P0, &[FERVOR, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[TRAPFINDER, LOOTER])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(TRAPFINDER),
+            Resolve,
+            ME.casts(LOOTER),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(TRAPFINDER),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+        ]),
+    Scenario::new("Nimble Trapfinder can't be blocked after a Wizard that entered has died")
+        .interaction(&[APPRENTICE, BOLT])
+        .battlefield(P0, &[TRAPFINDER, ISLAND, ISLAND, ISLAND, MOUNTAIN])
+        .hand(P0, &[APPRENTICE, BOLT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(APPRENTICE),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(APPRENTICE),
+            Resolve,
+            ME.controls(APPRENTICE, 0),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(TRAPFINDER),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+        ]),
+    Scenario::new("A full party has each of Nimble Trapfinder's creatures draw a card")
+        .interaction(&[APPRENTICE, ATTENDANT, ELITE])
+        .battlefield(P0, &[TRAPFINDER, ATTENDANT, ELITE, APPRENTICE])
+        .library(P0, &[FOREST, FOREST, FOREST])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            stack(1),
+            Resolve,
+            ME.passes(),
+            ME.attacks_with(TRAPFINDER),
+            ME.attacks_with(ELITE),
+            ME.done_attacking(),
+            ME.chooses(DecisionKind::TriggerOrder, TRAPFINDER),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(16),
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Three party roles are not a full party for Nimble Trapfinder")
+        .interaction(&[APPRENTICE, ELITE, LOOTER])
+        .battlefield(P0, &[TRAPFINDER, LOOTER, ELITE, APPRENTICE])
+        .actions(&[advance_to(1, TurnStep::BeginningOfCombat), stack(0)]),
+];
+
+/// "For each +1/+1 counter you've put on creatures under your control this turn".
+const COUNTED: &[Scenario] = &[
+    Scenario::new("Iridescent Hornbeetle counts counters and not the times they were put")
+        .interaction(&[GROWTH, names::ARCBOUND_WORKER, names::HARDENED_SCALES])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(
+            P0,
+            &[HORNBEETLE, names::HARDENED_SCALES, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[GROWTH, names::ARCBOUND_WORKER])
+        .actions(&[
+            // Two counters on the Hornbeetle, and two that the Worker enters with.
+            ME.casts(GROWTH),
+            Resolve,
+            ME.casts(names::ARCBOUND_WORKER),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(INSECT, 4),
+        ]),
+    Scenario::new("Iridescent Hornbeetle counts the counter of a creature that has died")
+        .interaction(&[BOLT, GROWTH])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[HORNBEETLE, BEARS, FOREST, MOUNTAIN])
+        .hand(P0, &[GROWTH, BOLT])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 0),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(INSECT, 1),
+        ]),
+    Scenario::new("Iridescent Hornbeetle counts no counter across the table either way")
+        .interaction(&[GROWTH])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[HORNBEETLE, FOREST])
+        .hand(P0, &[GROWTH])
+        .battlefield(P1, &[BEARS, FOREST])
+        .hand(P1, &[GROWTH])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            THEM.casts(GROWTH),
+            THEM.targets(HORNBEETLE),
+            Resolve,
+            ME.counters(HORNBEETLE, PlusOne, 1),
+            THEM.counters(BEARS, PlusOne, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(INSECT, 0),
+        ]),
+    Scenario::new("Iridescent Hornbeetle does not count a counter put on a noncreature")
+        .interaction(&[COPTER, PROGRESS])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[HORNBEETLE, ISLAND, ISLAND, ISLAND])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(BEARS).counters(PlusOne, 1),
+                Permanent::new(COPTER).counters(PlusOne, 1),
+            ],
+        )
+        .hand(P0, &[PROGRESS])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(PROGRESS),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.picks_up_to(COPTER),
+            ME.counters(COPTER, PlusOne, 2),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.controls(INSECT, 1),
+        ]),
 ];
 
 /// "Three or more cards left your graveyard this turn or if you've sacrificed a Food".
@@ -205,6 +381,8 @@ const FIRST: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VILLAGE, ENTERED),
     (WARDEN, ANOTHER),
+    (TRAPFINDER, TRAPFINDERS),
+    (HORNBEETLE, COUNTED),
     (OVERSEER, FED),
     (ALANIA, FIRST),
 ];

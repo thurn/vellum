@@ -52,6 +52,7 @@ mod spend;
 mod stations;
 mod suspicion;
 mod umbra;
+mod untap;
 mod zone;
 
 use composed::accepts_composed;
@@ -98,6 +99,8 @@ pub use spend::{SpendsToActivate, spends_to_activate};
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
+pub use untap::stays_tapped_in_untap;
+pub(crate) use untap::{static_untap_lock, untap_lock_apart};
 pub(crate) use zone::{
     prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
     prohibits_play_from_zone,
@@ -380,6 +383,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::BlockedThisTurn
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -750,38 +754,6 @@ pub(crate) fn own_rule_holds<L: Layout>(
     );
     let own = object_rules(s, t, slot).common(of_kind);
     own.iter().any(|id| own_condition_holds(s, t, slot, id))
-}
-
-/// Whether a static ability keeps the permanent in `slot` tapped during its controller's untap
-/// step (see CR 502.3): its own, or that of an Aura or Equipment attached to it, "Enchanted
-/// creature doesn't untap during its controller's untap step."
-pub(crate) fn static_untap_lock<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let of_kind = t.rules_of(RuleKind::StaysTapped);
-    let own = object_rules(s, t, slot).common(of_kind);
-    // An Aura's "Enchanted creature doesn't untap" is not of the Aura, and "Islands don't
-    // untap" is of whatever its filter accepts ([`untap_lock_apart`]).
-    own.iter().any(|id| {
-        t.rule(id).what.about() == Some(vellum_card::Objects::This)
-            && own_condition_holds(s, t, slot, id)
-    }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
-}
-
-/// Whether something other than [`static_untap_lock`] keeps the permanent in `slot` tapped during
-/// its controller's untap step: an effect started on it, or a rule of a set it is in, "Islands
-/// don't untap during their controllers' untap steps." ([`groups`]).
-pub(crate) fn untap_lock_apart<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    restricted_by_an_effect(s, slot, t.rules_of(RuleKind::StaysTapped))
-        || groups::includes(s, t, slot, RuleKind::StaysTapped)
-}
-
-/// Whether a static rule or an ongoing effect keeps a permanent tapped during its controller's
-/// untap step. The client uses this to mark a tapped permanent
-/// (see [CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "effects can keep one or
-/// more of a player's permanents from untapping."
-pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let kind = t.rules_of(RuleKind::StaysTapped);
-    crate::turn::lacks_counters_to_untap(s, t, slot)
-        || !kind.is_empty() && (static_untap_lock(s, t, slot) || untap_lock_apart(s, t, slot))
 }
 
 /// The rule changes the static abilities of the permanent in `slot` make: those of the face

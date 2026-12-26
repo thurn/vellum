@@ -103,6 +103,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::BlockedThisTurn
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -175,6 +176,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander

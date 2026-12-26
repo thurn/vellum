@@ -61,6 +61,7 @@ impl Ctx {
                     "that neither blocked nor was blocked by {by} this turn"
                 ));
             }
+            Filter::BlockedThisTurn => noun.suffix("that didn't block this turn".to_owned()),
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
             Filter::AttackedThisCombat => {
                 noun.suffix("that didn't attack this combat".to_owned());

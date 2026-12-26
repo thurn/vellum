@@ -417,6 +417,11 @@ kinds! {
         /// effects (`vellum_card`'s `Tally::NoncombatDamageTaken`). Chandra's Incinerator's "the
         /// total amount of noncombat damage dealt to your opponents this turn" reads it.
         NoncombatDamageTaken = "noncombat damage dealt to them this turn" => None,
+        /// The +1/+1 counters among [`Count::PlusOnePutOnCreatures`] that the player put on
+        /// creatures they controlled (`vellum_card`'s `Tally::PlusOnePlacedOnOwnCreatures`).
+        /// Iridescent Hornbeetle's "for each +1/+1 counter you've put on creatures under your
+        /// control this turn" reads it.
+        PlusOnePutOnOwnCreatures = "+1/+1 counters they put on their own creatures this turn" => None,
     }
 }
 

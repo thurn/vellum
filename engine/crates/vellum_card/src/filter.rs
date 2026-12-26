@@ -431,6 +431,12 @@ pub enum Filter {
     ///
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     BlockedOrBlockedByMatchingThisTurn(&'static Filter),
+    /// "This object blocked a creature this turn": it was declared as a blocker, whatever has
+    /// become of the attacker or of combat since ([CR 509.1g]). An attacker that was blocked did
+    /// not block, and one that left and returned is a new object (see CR 400.7). Sizzling Barrage.
+    ///
+    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    BlockedThisTurn,
     /// "That dealt combat damage to you this turn": a permanent that dealt combat damage this
     /// turn to the player this filter is read for ([CR 510.2]): "all combat damage that’s been
     /// assigned is dealt simultaneously." Damage to a planeswalker or battle is not dealt to the

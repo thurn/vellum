@@ -305,7 +305,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::DealtDamageByMatchingThisTurn(_)) => {
             Capability::ReadsDamagedByKinds.bit() | Capability::DamageTriggersReadSource.bit()
         }
-        Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(_)) => {
+        Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(_) | Filter::BlockedThisTurn) => {
             Capability::BlockDeclarationRules.bit()
         }
         Node::Amount(Amount::TimesResolvedThisTurn)

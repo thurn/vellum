@@ -423,6 +423,9 @@ impl Ctx {
             return self.is_condition(objects, Filter::Not(&Filter::Tapped));
         }
         let what = self.objects(objects);
+        if filter == Filter::BlockedThisTurn {
+            return format!("{what} didn't block this turn");
+        }
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");
         }

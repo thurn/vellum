@@ -308,6 +308,8 @@ fn blocked_this_turn(def: &'static CardDef) -> Option<Opening> {
             spec.filter.walk(&mut |node| {
                 if let Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(filter)) = node {
                     matching = Some(**filter);
+                } else if let Node::Filter(Filter::BlockedThisTurn) = node {
+                    matching = Some(Filter::Types(vellum_card::Types::CREATURE));
                 }
             });
         }

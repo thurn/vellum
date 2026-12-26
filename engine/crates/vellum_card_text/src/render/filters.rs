@@ -417,6 +417,7 @@ impl Ctx {
                 let by = self.met_earlier(*by);
                 noun.suffix(format!("that blocked or was blocked by {by} this turn"));
             }
+            Filter::BlockedThisTurn => noun.suffix("that blocked this turn".to_owned()),
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::AttackedThisCombat => noun.suffix("that attacked this combat".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),

@@ -268,6 +268,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::BlockedThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

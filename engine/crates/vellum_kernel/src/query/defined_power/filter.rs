@@ -5,6 +5,7 @@
 use vellum_card::{Filter, Players};
 
 /// Whether `filter` reads `you` (through a player reference other than `EachPlayer`).
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn depends_on_you(filter: Filter) -> bool {
     match filter {
         Filter::Whose(p)
@@ -51,6 +52,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander
