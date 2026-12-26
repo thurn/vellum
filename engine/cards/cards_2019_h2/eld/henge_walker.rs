@@ -10,12 +10,12 @@
 use crate::prelude::*;
 
 const ADAMANT: Condition = Condition::Any(&[
-        Condition::SpentMana(mana("{W}{W}{W}")),
-        Condition::SpentMana(mana("{U}{U}{U}")),
-        Condition::SpentMana(mana("{B}{B}{B}")),
-        Condition::SpentMana(mana("{R}{R}{R}")),
-        Condition::SpentMana(mana("{G}{G}{G}")),
-    ]);
+    Condition::SpentMana(mana("{W}{W}{W}")),
+    Condition::SpentMana(mana("{U}{U}{U}")),
+    Condition::SpentMana(mana("{B}{B}{B}")),
+    Condition::SpentMana(mana("{R}{R}{R}")),
+    Condition::SpentMana(mana("{G}{G}{G}")),
+]);
 
 pub static CARD: CardDef = Printed::HengeWalker
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(

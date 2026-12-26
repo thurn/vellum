@@ -842,6 +842,10 @@ def test_mana_of_the_same_color_is_any_of_the_five() -> None:
         f"at least three {color} mana was spent to cast it"
         for color in ("white", "blue", "black", "red")
     )
-    rendered = f"if {listed}, or at least three green mana was spent to cast it, draw a card."
-    printed = "if at least three mana of the same color was spent to cast it, draw a card."
+    rendered = (
+        f"if {listed}, or at least three green mana was spent to cast it, draw a card."
+    )
+    printed = (
+        "if at least three mana of the same color was spent to cast it, draw a card."
+    )
     assert card_words.spoken(rendered) == card_words.spoken(printed)
