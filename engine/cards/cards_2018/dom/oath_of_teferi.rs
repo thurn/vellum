@@ -14,19 +14,14 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::OathOfTeferi
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .target(
-                &TargetSpec::one(TargetKind::Permanent, Filter::Whose(&Players::You)).other(),
-            )
+            .target(&TargetSpec::one(TargetKind::Permanent, Filter::Whose(&Players::You)).other())
             .effect(&sequence(&[exile(target()), delay_with(1, those())])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_battlefield(carried_object())),
         Ability::rule_change(&RuleChange {
             players: Players::You,
             what: Governed::OfPermanents {
-                permanents: permanents(Filter::All(&[
-                    Filter::Types(Types::PLANESWALKER),
-                    yours(),
-                ])),
+                permanents: permanents(Filter::All(&[Filter::Types(Types::PLANESWALKER), yours()])),
                 rule: PermanentRule::ActivateLoyaltyTwice,
             },
             when: When::AsUsual,

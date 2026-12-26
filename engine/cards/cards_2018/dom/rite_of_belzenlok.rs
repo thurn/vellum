@@ -17,10 +17,7 @@ static DEMON: CardDef = Token::DemonToken
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
             sacrifice_another(you(), Filter::Types(Types::CREATURE)),
-            if_then(
-                Condition::Not(&Condition::Did),
-                &deal_damage_to(you(), 6),
-            ),
+            if_then(Condition::Not(&Condition::Did), &deal_damage_to(you(), 6)),
         ])),
     ])
     .card();
