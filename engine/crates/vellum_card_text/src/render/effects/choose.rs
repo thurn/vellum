@@ -87,6 +87,15 @@ impl Ctx {
         (limit, prompt): (PickLimit, crate::prompt::Prompt),
     ) -> Vec<String> {
         self.those_yours = own_cards(among);
+        if let (PickLimit::OneOfEachInOrder, Objects::Matching(&from, Filter::AnyOf(kinds))) =
+            (limit, among)
+        {
+            self.plural = true;
+            return vec![self.clause(player, ("choose", "chooses"), |c| {
+                let from = c.objects(from);
+                format!("{} from among {from}", c.one_of_each_kind(kinds, "then"))
+            })];
+        }
         if limit.is_up_to() {
             self.plural = true;
             return vec![self.clause(player, ("choose", "chooses"), |c| {
@@ -97,7 +106,7 @@ impl Ctx {
                     (limit, named)
                 {
                     let from = c.objects(from);
-                    format!("{} from among {from}", c.one_of_each_kind(kinds))
+                    format!("{} from among {from}", c.one_of_each_kind(kinds, "and/or"))
                 } else if limit == PickLimit::DifferentNames {
                     format!("any number of {among} with different names")
                 } else if count == crate::Amount::Fixed(u8::MAX) {

@@ -452,14 +452,18 @@ impl Ctx {
     }
 
     /// "A Saga card and/or a land card": one card of each of `kinds`.
-    pub(in crate::render) fn one_of_each_kind(&mut self, kinds: &[Filter]) -> String {
+    pub(in crate::render) fn one_of_each_kind(
+        &mut self,
+        kinds: &[Filter],
+        conjunction: &str,
+    ) -> String {
         let each: Vec<String> = (kinds.iter())
             .map(|&kind| {
                 let card = Kind::Card(None);
                 self.noun(kind, card).indefinite(card)
             })
             .collect();
-        words::list(&each, "and/or")
+        words::list(&each, conjunction)
     }
 
     /// "Mill that many cards. You may put a Saga card and/or a land card from among them onto
@@ -482,7 +486,7 @@ impl Ctx {
             return None;
         };
         let mut clauses = self.effect(&mill);
-        let cards = self.one_of_each_kind(kinds);
+        let cards = self.one_of_each_kind(kinds, "and/or");
         clauses.push(format!(
             "you may put {cards} from among them onto the battlefield"
         ));

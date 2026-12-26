@@ -82,6 +82,11 @@ pub(crate) fn cards_instruction<L: Layout>(
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    if let (PickLimit::OneOfEachInOrder, Objects::Matching(_, Filter::AnyOf(kinds))) =
+        (limit, among)
+    {
+        return one_of_each_in_order(run, player, candidates, kinds, prompt);
+    }
     if limit.is_up_to() {
         let kinds = match (limit, among) {
             (PickLimit::OneOfEach, Objects::Matching(_, Filter::AnyOf(kinds))) => kinds,
@@ -99,6 +104,36 @@ pub(crate) fn cards_instruction<L: Layout>(
     let prompt = prompt.most(u16::try_from(count).unwrap_or(u16::MAX));
     let found = choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?;
     Ok(Outcome::acted_on(run.state(), found))
+}
+
+/// For each kind, the player must pick one remaining candidate. See [CR 608.2c]: "The controller
+/// of the spell or ability follows its instructions in the order written." An empty kind is
+/// skipped (see [CR 609.3]): "it does only as much as possible." The run keeps all the picks
+/// for the next instruction to act on together.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+fn one_of_each_in_order<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    kinds: &[Filter],
+    prompt: Prompt,
+) -> Result<Outcome<L>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    let mut picked = Vec::new();
+    for &kind in kinds {
+        let left = run.scene().passing(candidates & !chosen, kind);
+        if left.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let slot = choices::pick(game, resolution, player, left, prompt.most(1))?;
+        chosen.insert(slot);
+        picked.push(slot);
+    }
+    run.picked(picked);
+    Ok(Outcome::acted_on(run.state(), chosen))
 }
 
 /// "Any number of [candidates]", up to `count`, none included (see [CR 107.1c]): `player` picks

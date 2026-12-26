@@ -20,7 +20,7 @@ const EACH_MANA_VALUE: Filter =
 
 pub static CARD: CardDef = Printed::GruesomeMenagerie
     .abilities(&[Ability::spell().effect(&sequence(&[
-        choose_one_of_each(
+        choose_one_of_each_in_order(
             you(),
             matching(
                 &cards_in(Zone::Graveyard, &Players::You, Filter::Any),
@@ -31,3 +31,36 @@ pub static CARD: CardDef = Printed::GruesomeMenagerie
         return_to_battlefield(those()),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Gruesome Menagerie requires a pick at each available mana value")
+                .battlefield(P0, &[Card::Swamp; 5])
+                .hand(P0, &[Card::GruesomeMenagerie])
+                .graveyard(
+                    P0,
+                    &[
+                        Prop::Artifact,
+                        Prop::Vanilla,
+                        Prop::GreenCreature,
+                        Prop::Flier,
+                        Prop::FlashCreature,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::GruesomeMenagerie),
+                    Resolve,
+                    ME.picks(Prop::Vanilla),
+                    ME.picks(Prop::Flier),
+                    ME.has(Zone::Battlefield, Prop::Vanilla, 1),
+                    ME.has(Zone::Battlefield, Prop::Flier, 1),
+                    ME.has(Zone::Graveyard, Prop::Artifact, 1),
+                    ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                    ME.has(Zone::Graveyard, Prop::FlashCreature, 1),
+                ]),
+        ];
+}

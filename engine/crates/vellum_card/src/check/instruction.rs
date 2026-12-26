@@ -304,6 +304,16 @@ impl Scope<'_> {
                 limit: PickLimit::OneOfEach,
                 ..
             } if !matches!(among, Objects::Matching(_, Filter::AnyOf(_))) => Err(Malformed::Chosen),
+            Effect::ChooseCards {
+                among,
+                count,
+                limit: PickLimit::OneOfEachInOrder,
+                ..
+            } if !matches!((among, count), (Objects::Matching(_, Filter::AnyOf(kinds)), Amount::Fixed(n))
+                if *n as usize == kinds.len()) =>
+            {
+                Err(Malformed::Chosen)
+            }
             Effect::MayCast {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..

@@ -44,11 +44,14 @@ pub enum PickLimit {
     ///
     /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
     DifferentNames,
+    /// One remaining object for each kind of the set's [`crate::Filter::AnyOf`], in filter
+    /// order. A kind with no remaining candidate is skipped.
+    OneOfEachInOrder,
 }
 
 impl PickLimit {
     /// Whether the player may pick fewer than the count, and none.
     pub const fn is_up_to(self) -> bool {
-        !matches!(self, PickLimit::Exactly)
+        !matches!(self, PickLimit::Exactly | PickLimit::OneOfEachInOrder)
     }
 }

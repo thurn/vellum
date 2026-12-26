@@ -10,6 +10,10 @@ was not found and fixed in the same session. Newest first.
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
   casts it with a nonzero X.
+- Gruesome Menagerie offered an end to the picks even when a mana value still
+  had a creature card to choose. It now requires a pick from each available
+  mana value in order before returning the cards together. The card's scenario
+  checks that an empty mana value is skipped and each later choice is mandatory.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy

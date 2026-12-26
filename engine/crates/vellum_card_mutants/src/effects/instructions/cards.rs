@@ -26,7 +26,18 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
         limit,
         prompt,
     };
-    if limit.is_up_to() {
+    if limit == PickLimit::OneOfEachInOrder {
+        add(
+            Kind::Amount,
+            "up to one of each kind".to_owned(),
+            build(among, count, PickLimit::OneOfEach),
+        );
+        add(
+            Kind::Amount,
+            "as many as there are".to_owned(),
+            build(among, count, PickLimit::Exactly),
+        );
+    } else if limit.is_up_to() {
         add(
             Kind::Amount,
             "up to one".to_owned(),
