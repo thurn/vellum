@@ -182,7 +182,7 @@ impl Scope<'_> {
     const fn affected(self, layer: &LayerSpec) -> Checked {
         match &layer.affected {
             Objects::Everywhere(filter) => {
-                if admits_everywhere(layer) {
+                if admits_everywhere(layer) && self.gives_spells_where_they_are(layer, filter) {
                     self.filter(filter)
                 } else {
                     Err(Malformed::Everywhere)

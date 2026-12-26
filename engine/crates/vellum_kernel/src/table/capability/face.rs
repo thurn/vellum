@@ -214,6 +214,9 @@ impl Capability {
                 // Beside a Treasure's own ability, which sacrifices it.
                 | Capability::SacrificeAlternative.bit();
         }
+        if (0..face.grants.len()).any(|i| crate::elsewhere::given_to_spells(face, i)) {
+            found |= Capability::GivesItsSpellTriggers.bit();
+        }
         for a in face.abilities.iter().chain(face.grants) {
             found |= super::targets::amounts(a);
             if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {

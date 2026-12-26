@@ -122,6 +122,7 @@ pub mod gift_targets;
 mod given_embalm;
 pub mod given_rules;
 mod given_unearth;
+pub mod granted_cascade;
 mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
@@ -256,6 +257,7 @@ pub mod turn_records;
 pub mod turn_totals;
 pub mod turned_and_cloaked;
 pub mod turned_up;
+mod unpreventable_instruction;
 mod used_modes;
 pub mod watched_player;
 pub mod x_costs;
@@ -394,6 +396,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     exile_for_life::BY_CARD,
+    unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,
     returned_as_creatures::BY_CARD,
     extended_instructions::BY_CARD,
@@ -424,6 +427,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     group_bans::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_prevention::BY_CARD,
+    granted_cascade::BY_CARD,
     granted_storm::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,

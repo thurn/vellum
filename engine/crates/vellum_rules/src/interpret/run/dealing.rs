@@ -12,12 +12,12 @@ impl<L: Layout> Run<'_, '_, L> {
     /// Before an instruction deals damage: in a game with an ability that asks who lost exactly so
     /// much life, has what each source deals be part of one total, which
     /// [`Run::match_life_lost`] matches ([`life_lost::sum`]).
-    pub(super) fn sum_life_lost(&mut self) -> Option<PerPlayer<L, L::Count>> {
+    pub(crate) fn sum_life_lost(&mut self) -> Option<PerPlayer<L, L::Count>> {
         life_lost::sum(self.game.state, self.game.table)
     }
 
     /// Ends what [`Run::sum_life_lost`] began, once all the damage is dealt.
-    pub(super) fn match_life_lost(
+    pub(crate) fn match_life_lost(
         &mut self,
         before: Option<PerPlayer<L, L::Count>>,
     ) -> Result<(), Full> {

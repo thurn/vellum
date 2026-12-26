@@ -152,13 +152,38 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let (dealt, to) = if let Some(gathered) = &mut self.gathered {
-            gathered.add(game, source, to, amount, 1)?
+            gathered.add(game, source, to, amount, 1, true)?
         } else if self.keeps {
-            self.deal_keeping(game, source, to, amount)?
+            self.deal_keeping(game, source, to, amount, true)?
         } else {
             let together = self.prevented.as_deref_mut();
             let (dealt, to, _) = dealt(game, source, to, amount, false, false, together)?;
             (dealt, to)
+        };
+        if let Some((from, total)) = &mut self.total {
+            *from = Some(source);
+            *total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        }
+        Ok((dealt, to))
+    }
+
+    /// [`OneGain::deal`] of damage that can't be prevented ([`Effect::DealDamageUnpreventable`]).
+    /// Its lifelink is always kept for [`OneGain::gain`].
+    ///
+    /// [`Effect::DealDamageUnpreventable`]: vellum_card::Effect::DealDamageUnpreventable
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn deal_unpreventable(
+        &mut self,
+        game: &mut Game<'_, L>,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+    ) -> Result<(L::Count, Recipient<L>), Full> {
+        let (dealt, to) = if let Some(gathered) = &mut self.gathered {
+            gathered.add(game, source, to, amount, 1, false)?
+        } else {
+            self.deal_keeping(game, source, to, amount, false)?
         };
         if let Some((from, total)) = &mut self.total {
             *from = Some(source);
@@ -175,10 +200,19 @@ impl<L: Layout> OneGain<L> {
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
+        preventable: bool,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let together = self.prevented.as_deref_mut();
-        let (dealt, to, _, lifelink) =
-            dealt_gaining::<L, false>(game, source, to, amount, false, false, together)?;
+        let (dealt, to, _, lifelink) = dealt_gaining::<L, false>(
+            game,
+            source,
+            to,
+            amount,
+            false,
+            preventable,
+            false,
+            together,
+        )?;
         if let Some(controller) = lifelink {
             let (_, total) = self.gain.get_or_insert((controller, L::Count::ZERO));
             *total = total.checked_add(dealt).ok_or_else(Full::here)?;

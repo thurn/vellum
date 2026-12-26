@@ -1,5 +1,6 @@
 //! The triggered abilities that effects gave cards in exile
-//! ([`vellum_card::KeywordEffect::GainInExile`]), which no face of the card lists.
+//! ([`vellum_card::KeywordEffect::GainInExile`]) and that static abilities give spells on the stack
+//! ([`vellum_card::Modification::GrantToCards`]), which no face of the card lists.
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
 
@@ -11,25 +12,36 @@ use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{AbilityController, AbilityRef, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::elsewhere::spell_kind;
 use vellum_kernel::listener::exiled_kind;
 
-/// The cards in exile that an effect gave an ability. A game with no such effect asks one
-/// capability.
+/// The cards in exile that an effect gave an ability, and the spells that a permanent gives one. A
+/// game with neither asks two capabilities.
 #[inline]
 pub(super) fn holders<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    let mut among = Bitboard::EMPTY;
     if t.can(Capability::GivesExiledTriggers) {
-        s.cards_given_abilities(t, s.in_zone(Zone::Exile))
-    } else {
-        Bitboard::EMPTY
+        among |= s.in_zone(Zone::Exile);
     }
+    if t.can(Capability::GivesItsSpellTriggers) {
+        among |= s.in_zone(Zone::Stack);
+    }
+    if among.is_empty() {
+        return among;
+    }
+    s.cards_given_abilities(t, among)
 }
 
-/// Visits the abilities that effects gave the card in `slot`, if it is in exile, that listen to
-/// events of kind `k`, in the order the card gained them. Each is the card's, as one it prints
+/// Visits the abilities that effects gave the card in `slot`, if it is in exile or a spell, that
+/// listen to events of kind `k`, in the order the card gained them. A spell has what the permanents
+/// on the battlefield give it as it becomes cast (see [CR 601.2i]): "Any abilities that trigger when
+/// a spell is cast or put onto the stack trigger at this time." The triggered ability then waits
+/// apart from the permanent that gave it. Each is the card's, as one it prints
 /// would be, and each instance triggers (see [CR 113.2c]): "If an object has multiple instances of
 /// the same ability, each instance functions independently."
 ///
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 #[cold]
 #[inline(never)]
 pub(super) fn visit<L: Layout>(
@@ -40,9 +52,18 @@ pub(super) fn visit<L: Layout>(
     controller: AbilityController<L>,
     visit: Visit<'_, L>,
 ) -> Result<(), Full> {
-    if s.object(slot).zone() != Zone::Exile {
-        return Ok(());
-    }
+    let listens_there = match s.object(slot).zone() {
+        Zone::Exile => exiled_kind,
+        Zone::Stack => spell_kind,
+        Zone::Library
+        | Zone::Hand
+        | Zone::Battlefield
+        | Zone::Graveyard
+        | Zone::Command
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Outside => return Ok(()),
+    };
     let source = Some(s.object_ref(slot));
     for i in 0u8.. {
         let Some(grant) = s.card_grant(t, slot, i) else {
@@ -51,7 +72,7 @@ pub(super) fn visit<L: Layout>(
         let ability = grant.ability(t);
         let Some(trigger) = ability
             .trigger()
-            .filter(|_| exiled_kind(ability) == Some(k))
+            .filter(|_| listens_there(ability) == Some(k))
         else {
             continue;
         };

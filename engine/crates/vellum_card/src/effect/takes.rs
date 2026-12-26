@@ -221,6 +221,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }

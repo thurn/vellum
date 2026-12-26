@@ -112,6 +112,7 @@ impl Effect {
             | Effect::OnStack(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::Delay { .. }
             | Effect::Destroy { .. }
             | Effect::Dig { .. }

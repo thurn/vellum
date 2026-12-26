@@ -403,11 +403,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.match_life_lost(lost)?;
                 dealt
             }
+            Effect::DealDamageUnpreventable { to, amount } => {
+                damage::split::unpreventable(self, to, amount)?
+            }
             Effect::DealDamageExcess { to, amount } => {
-                let lost = self.sum_life_lost();
-                let dealt = damage::split::excess_to_controller(self, to, amount)?;
-                self.match_life_lost(lost)?;
-                dealt
+                damage::split::excess_to_controller(self, to, amount)?
             }
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
@@ -805,6 +805,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Mill { .. }
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

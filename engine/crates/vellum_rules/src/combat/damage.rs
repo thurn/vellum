@@ -95,21 +95,24 @@ pub(crate) fn dealt<L: Layout>(
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<(L::Count, Recipient<L>, bool), Full> {
-    dealt_gaining::<L, true>(game, source, to, amount, combat, shielded, together)
+    dealt_gaining::<L, true>(game, source, to, amount, combat, true, shielded, together)
         .map(|(amount, to, shielded, _)| (amount, to, shielded))
 }
 
 /// [`dealt`], which also returns the player the damage's lifelink gives life to, and gives it
 /// to them only with `GAIN`. Without, the caller gains it later: combat damage does, so that one
 /// source with lifelink causes one life gain event, however many recipients it dealt damage to
-/// (see CR 702.15e).
+/// (see CR 702.15e). With `preventable` unset an effect says this damage can't be prevented
+/// ([`replacement::Damage::preventable`]).
 #[inline]
+#[allow(clippy::too_many_arguments, reason = "the parts of one damage event")]
 pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     to: Recipient<L>,
     amount: L::Count,
     combat: bool,
+    preventable: bool,
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
@@ -121,7 +124,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
         to,
         amount,
         combat,
-        preventable: true,
+        preventable,
         shielded,
     };
     let replacement::Damage {
@@ -163,7 +166,7 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
     let replaced = replaced_stacked(
-        game, source, to, per_token, mult, combat, shielded, together,
+        game, source, to, per_token, mult, combat, true, shielded, together,
     )?;
     if replaced.amount.is_zero() {
         return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
@@ -190,6 +193,7 @@ fn replaced_stacked<L: Layout>(
     per_token: L::Count,
     mult: u64,
     combat: bool,
+    preventable: bool,
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<replacement::Damage<L>, Full> {
@@ -204,7 +208,7 @@ fn replaced_stacked<L: Layout>(
             per_token
         },
         combat,
-        preventable: true,
+        preventable,
         shielded,
     };
     if proposal.amount.is_zero() {

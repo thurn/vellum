@@ -433,6 +433,24 @@ impl Scope<'_> {
         }
     }
 
+    /// Whether `grant` names an ability that a static ability may give spells: one of the face's
+    /// grants that works only on the stack and triggers as its spell is cast, as cascade does.
+    pub(super) const fn given_to_spells(self, grant: crate::GrantIx) -> bool {
+        let index = grant.index();
+        if index >= self.face.grants.len() {
+            return false;
+        }
+        let ability = &self.face.grants[index];
+        let zones = ability.zones();
+        let Some(trigger) = ability.trigger() else {
+            return false;
+        };
+        zones.includes(crate::ZoneSet::STACK)
+            && crate::ZoneSet::STACK.includes(zones)
+            && matches!(trigger.event, crate::TriggerEvent::Casts)
+            && matches!(trigger.subject, crate::Subject::This)
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one exhaustive match, an arm per modification"
@@ -546,7 +564,7 @@ impl Scope<'_> {
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::GrantToCards(grant) => {
                 let in_hand = crate::ZoneSet::HAND;
-                if self.given_to_cards(*grant, in_hand).is_ok() {
+                if self.given_to_cards(*grant, in_hand).is_ok() || self.given_to_spells(*grant) {
                     Ok(())
                 } else {
                     self.given_to_cards(*grant, crate::ZoneSet::GRAVEYARD)

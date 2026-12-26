@@ -79,13 +79,7 @@ impl Effect {
             | Effect::Counter(objects)
             | Effect::CounterInto {
                 spells: objects, ..
-            } => {
-                if is_target_obj(objects, target) {
-                    ToneAcc::One(TargetTone::Harmful)
-                } else {
-                    ToneAcc::None
-                }
-            }
+            } => tone_if(is_target_obj(objects, target), TargetTone::Harmful),
             Effect::ReturnToHand(objects) => {
                 if !is_target_obj(objects, target) {
                     ToneAcc::None
@@ -115,19 +109,11 @@ impl Effect {
             | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
             | Effect::Earthbend {
                 target: objects, ..
-            } => {
-                if is_target_obj(objects, target) {
-                    ToneAcc::One(TargetTone::Beneficial)
-                } else {
-                    ToneAcc::None
-                }
-            }
-            Effect::DealDamage { to, .. } | Effect::DealDamageExcess { to, .. } => {
-                if is_target_recipient(to, target) {
-                    ToneAcc::One(TargetTone::Harmful)
-                } else {
-                    ToneAcc::None
-                }
+            } => tone_if(is_target_obj(objects, target), TargetTone::Beneficial),
+            Effect::DealDamage { to, .. }
+            | Effect::DealDamageExcess { to, .. }
+            | Effect::DealDamageUnpreventable { to, .. } => {
+                tone_if(is_target_recipient(to, target), TargetTone::Harmful)
             }
             Effect::DealDamageSplit { parts, .. } => {
                 let mut i = 0;
@@ -140,11 +126,7 @@ impl Effect {
                 ToneAcc::None
             }
             Effect::PreventDamage { to, .. } => {
-                if is_target_recipient(to, target) {
-                    ToneAcc::One(TargetTone::Beneficial)
-                } else {
-                    ToneAcc::None
-                }
+                tone_if(is_target_recipient(to, target), TargetTone::Beneficial)
             }
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }
@@ -508,11 +490,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::CloakShuffledTapped(objects)
         | KeywordEffect::Detain(objects)
         | KeywordEffect::Suspect(objects) => {
-            if is_target_obj(objects, target) {
-                ToneAcc::One(TargetTone::Harmful)
-            } else {
-                ToneAcc::None
-            }
+            tone_if(is_target_obj(objects, target), TargetTone::Harmful)
         }
         KeywordEffect::Connive { objects, .. }
         | KeywordEffect::Endure { objects, .. }
@@ -796,5 +774,14 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
+    }
+}
+
+/// `tone` if the target is one that the instruction acts on, which `named` says.
+const fn tone_if(named: bool, tone: TargetTone) -> ToneAcc {
+    if named {
+        ToneAcc::One(tone)
+    } else {
+        ToneAcc::None
     }
 }

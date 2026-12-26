@@ -51,6 +51,14 @@ pub const fn deal_damage_to_any_target(amount: u8) -> Effect {
     }
 }
 
+/// "It deals [amount] damage to any target and the damage can't be prevented." (see CR 615.12).
+pub const fn deal_unpreventable_damage_to_any_target(amount: u8) -> Effect {
+    Effect::DealDamageUnpreventable {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: Amount::Fixed(amount),
+    }
+}
+
 /// [`Effect::DealDamageFrom`]: "[from] deals [amount] damage to [to]", each source dealing
 /// its own ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)): "Damage may be
 /// dealt as an effect of a spell or ability."

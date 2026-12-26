@@ -270,6 +270,10 @@ impl Effects {
                 to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
                 ..
             }
+            | Effect::DealDamageUnpreventable {
+                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
+                ..
+            }
             | Effect::DealDamageExcess {
                 to: Recipients::Permanents(objects),
                 ..

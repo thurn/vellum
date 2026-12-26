@@ -11,6 +11,39 @@ use crate::index::AbilityIx;
 use crate::prompt::Purpose;
 use crate::trigger::TriggerEvent;
 
+/// Whether the engine deals the damage of `effect` as it says. Excess damage goes to the controller
+/// of a permanent, so to no player's. Damage that can't be prevented is neither divided nor dealt to
+/// what a creature attacks, which only [`Effect::DealDamage`] reads.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "only these two instructions have a shape to check"
+)]
+pub(super) const fn damage(effect: &Effect) -> Checked {
+    match effect {
+        Effect::DealDamageUnpreventable {
+            amount: Amount::Divided { .. },
+            ..
+        }
+        | Effect::DealDamageUnpreventable {
+            to: Recipients::AttackedBy(_),
+            ..
+        } => Err(Malformed::NotYet(
+            "divided damage, or damage to what a creature attacks, that can't be prevented",
+        )),
+        Effect::DealDamageExcess {
+            to:
+                Recipients::Players(_)
+                | Recipients::Both(..)
+                | Recipients::PlayersWho(..)
+                | Recipients::AttackedBy(_),
+            ..
+        } => Err(Malformed::NotYet(
+            "excess damage dealt on to the controller of a player",
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]

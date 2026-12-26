@@ -11,6 +11,7 @@ const fn needs_source(effect: &Effect) -> bool {
         effect,
         Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageSplit {
                 from: Objects::This,
                 ..
@@ -57,6 +58,7 @@ impl Source {
                     effect,
                     Effect::DealDamage { .. }
                         | Effect::DealDamageExcess { .. }
+                        | Effect::DealDamageUnpreventable { .. }
                         | Effect::DealDamageSplit { .. }
                 ),
                 Self::Object | Self::ProposedSpell => false,
