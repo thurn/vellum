@@ -37,28 +37,26 @@ pub static CARD: CardDef = card_with_shape(
     Card::WanderingArchaic,
     PrintedShape::WanderingArchaic,
     &[
-        Printed::WanderingArchaic
-            .abilities(&[Ability::triggered(&Trigger::casts(
-                Players::EachOpponent,
-                instant_or_sorcery(),
-            ))
-            .effect(&unless_pays(
-                &may(you(), &copy_spell(Objects::TriggeredOn)),
-                that_player(),
-                mana("{2}"),
-            ))]),
-        Printed::ExploreTheVastlands
-            .abilities(&[Ability::spell().effect(&sequence(&[
-                Effect::Dig {
-                    player: each_player(),
-                    library: None,
-                    look: Amount::Fixed(5),
-                    take: Taken::ChooseThenRevealed(&LAND_CARD, &INSTANT_OR_SORCERY_CARD),
-                    top: 0,
-                    top_optional: false,
-                    rest: LibraryRest::Bottom(LibraryOrder::Random),
-                },
-                gain_life(each_player(), 3),
-            ]))]),
+        Printed::WanderingArchaic.abilities(&[Ability::triggered(&Trigger::casts(
+            Players::EachOpponent,
+            instant_or_sorcery(),
+        ))
+        .effect(&unless_pays(
+            &may(you(), &copy_spell(Objects::TriggeredOn)),
+            that_player(),
+            mana("{2}"),
+        ))]),
+        Printed::ExploreTheVastlands.abilities(&[Ability::spell().effect(&sequence(&[
+            Effect::Dig {
+                player: each_player(),
+                library: None,
+                look: Amount::Fixed(5),
+                take: Taken::ChooseThenRevealed(&LAND_CARD, &INSTANT_OR_SORCERY_CARD),
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Bottom(LibraryOrder::Random),
+            },
+            gain_life(each_player(), 3),
+        ]))]),
     ],
 );

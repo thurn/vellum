@@ -22,48 +22,46 @@ pub static CARD: CardDef = card_with_shape(
     Card::TorrentSculptor,
     PrintedShape::TorrentSculptor,
     &[
-        Printed::TorrentSculptor
-            .abilities(&[
-                Ability::ward(Cost::mana(mana("{2}"))),
-                when_enters(&sequence(&[
-                    choose(
-                        you(),
-                        cards_in(Zone::Graveyard, &you(), instant_or_sorcery()),
-                        Prompt::new(Purpose::Look)
-                            .most(1)
-                            .places(Place::Exile, Place::None),
-                    ),
-                    exile(those()),
-                    Effect::AddCounters {
-                        objects: this(),
-                        kind: CounterKind::PlusOne,
-                        count: Amount::Half {
-                            of: &Amount::ManaValue(Objects::Those),
-                            round_up: true,
-                        },
+        Printed::TorrentSculptor.abilities(&[
+            Ability::ward(Cost::mana(mana("{2}"))),
+            when_enters(&sequence(&[
+                choose(
+                    you(),
+                    cards_in(Zone::Graveyard, &you(), instant_or_sorcery()),
+                    Prompt::new(Purpose::Look)
+                        .most(1)
+                        .places(Place::Exile, Place::None),
+                ),
+                exile(those()),
+                Effect::AddCounters {
+                    objects: this(),
+                    kind: CounterKind::PlusOne,
+                    count: Amount::Half {
+                        of: &Amount::ManaValue(Objects::Those),
+                        round_up: true,
                     },
-                ])),
-            ]),
-        Printed::FlamethrowerSonata
-            .abilities(&[
-                Ability::spell().effect(&sequence(&[
-                    discard(you(), 1),
-                    draw(you(), 1),
-                    reflexive_carrying(
-                        Condition::Is(Objects::Discarded, instant_or_sorcery()),
-                        1,
-                        &Amount::ManaValue(Objects::Discarded),
-                    ),
-                ])),
-                Ability::triggered(&Trigger::REFLEXIVE)
-                    .target(&TargetSpec::permanent(Filter::All(&[
-                        Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)),
-                        Filter::Not(&yours()),
-                    ])))
-                    .effect(&Effect::DealDamage {
-                        to: Recipients::Permanents(target()),
-                        amount: Amount::Carried,
-                    }),
-            ]),
+                },
+            ])),
+        ]),
+        Printed::FlamethrowerSonata.abilities(&[
+            Ability::spell().effect(&sequence(&[
+                discard(you(), 1),
+                draw(you(), 1),
+                reflexive_carrying(
+                    Condition::Is(Objects::Discarded, instant_or_sorcery()),
+                    1,
+                    &Amount::ManaValue(Objects::Discarded),
+                ),
+            ])),
+            Ability::triggered(&Trigger::REFLEXIVE)
+                .target(&TargetSpec::permanent(Filter::All(&[
+                    Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)),
+                    Filter::Not(&yours()),
+                ])))
+                .effect(&Effect::DealDamage {
+                    to: Recipients::Permanents(target()),
+                    amount: Amount::Carried,
+                }),
+        ]),
     ],
 );

@@ -41,27 +41,27 @@ pub static CARD: CardDef = card_with_shape(
                     if_then(if_you_do(), &create_tokens(you(), &PEST, 1)),
                 ])),
             ]),
-        Printed::LisetteDeanOfTheRoot
-            .abilities(&[Ability::triggered(&Trigger::gains_life(Players::You)).effect(
+        Printed::LisetteDeanOfTheRoot.abilities(&[Ability::triggered(&Trigger::gains_life(
+            Players::You,
+        ))
+        .effect(&sequence(&[
+            may_pay(you(), mana("{1}")),
+            if_then(
+                if_you_do(),
                 &sequence(&[
-                    may_pay(you(), mana("{1}")),
-                    if_then(
-                        if_you_do(),
-                        &sequence(&[
-                            add_counters(
-                                permanents(Filter::All(&[creature(), yours()])),
-                                CounterKind::PlusOne,
-                                1,
-                            ),
-                            modify(
-                                those(),
-                                &[Modification::AddKeywords(Keywords::TRAMPLE)],
-                                Duration::EndOfTurn,
-                            ),
-                        ]),
+                    add_counters(
+                        permanents(Filter::All(&[creature(), yours()])),
+                        CounterKind::PlusOne,
+                        1,
+                    ),
+                    modify(
+                        those(),
+                        &[Modification::AddKeywords(Keywords::TRAMPLE)],
+                        Duration::EndOfTurn,
                     ),
                 ]),
-            )]),
+            ),
+        ]))]),
     ],
 )
 .creating(&[&PEST]);

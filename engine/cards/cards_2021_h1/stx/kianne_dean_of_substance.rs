@@ -25,54 +25,52 @@ const STUDIED: Filter = Filter::WithCounter(Some(CounterKind::Study));
 
 const STUDIED_NONLANDS: Objects = Objects::All {
     zone: Zone::Exile,
-    filter: Filter::All(&[
-        Filter::Not(&land()),
-        STUDIED,
-        Filter::Owned(&Players::You),
-    ]),
+    filter: Filter::All(&[Filter::Not(&land()), STUDIED, Filter::Owned(&Players::You)]),
 };
 
 pub static CARD: CardDef = card_with_shape(
     Card::KianneDeanOfSubstance,
     PrintedShape::KianneDeanOfSubstance,
     &[
-        Printed::KianneDeanOfSubstance
-            .abilities(&[
-                Ability::activated(Cost::TAP).effect(&sequence(&[
-                    exile(top_of_library(&Players::You, 1)),
-                    if_else(
-                        Condition::Is(those(), land()),
-                        &return_to_hand(those()),
-                        &add_counters(those(), CounterKind::Study, 1),
-                    ),
-                ])),
-                Ability::activated(Cost::mana(mana("{4}{G}"))).effect(&sequence(&[
-                    create_tokens(you(), &FRACTAL, 1),
-                    Effect::AddCounters {
-                        objects: those(),
-                        kind: CounterKind::PlusOne,
-                        count: Amount::Distinct(Quality::ManaValue, &STUDIED_NONLANDS),
-                    },
-                ])),
-            ]),
+        Printed::KianneDeanOfSubstance.abilities(&[
+            Ability::activated(Cost::TAP).effect(&sequence(&[
+                exile(top_of_library(&Players::You, 1)),
+                if_else(
+                    Condition::Is(those(), land()),
+                    &return_to_hand(those()),
+                    &add_counters(those(), CounterKind::Study, 1),
+                ),
+            ])),
+            Ability::activated(Cost::mana(mana("{4}{G}"))).effect(&sequence(&[
+                create_tokens(you(), &FRACTAL, 1),
+                Effect::AddCounters {
+                    objects: those(),
+                    kind: CounterKind::PlusOne,
+                    count: Amount::Distinct(Quality::ManaValue, &STUDIED_NONLANDS),
+                },
+            ])),
+        ]),
         Printed::ImbrahamDeanOfTheory
             .keywords(Keywords::FLYING)
-            .abilities(&[Ability::activated(Cost::of(mana("{X}{U}{U}"), &[CostPart::TAP]))
-                .effect(&sequence(&[
-                    exile(top_of_library_amount(&Players::You, &Amount::X)),
-                    add_counters(those(), CounterKind::Study, 1),
-                    may_choose(
-                        you(),
-                        Objects::All {
-                            zone: Zone::Exile,
-                            filter: Filter::All(&[STUDIED, Filter::Owned(&Players::You)]),
-                        },
-                        Prompt::new(Purpose::Look)
-                            .most(1)
-                            .places(Place::Hand, Place::None),
-                    ),
-                    if_then(Condition::Did, &return_to_hand(those())),
-                ]))]),
+            .abilities(&[
+                Ability::activated(Cost::of(mana("{X}{U}{U}"), &[CostPart::TAP])).effect(
+                    &sequence(&[
+                        exile(top_of_library_amount(&Players::You, &Amount::X)),
+                        add_counters(those(), CounterKind::Study, 1),
+                        may_choose(
+                            you(),
+                            Objects::All {
+                                zone: Zone::Exile,
+                                filter: Filter::All(&[STUDIED, Filter::Owned(&Players::You)]),
+                            },
+                            Prompt::new(Purpose::Look)
+                                .most(1)
+                                .places(Place::Hand, Place::None),
+                        ),
+                        if_then(Condition::Did, &return_to_hand(those())),
+                    ]),
+                ),
+            ]),
     ],
 )
 .creating(&[&FRACTAL]);
