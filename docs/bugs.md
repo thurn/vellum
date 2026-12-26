@@ -9260,3 +9260,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/tests/names_paid.rs` compares the answer with
   a walk of the whole effect, for every card, and the scenario of
   `engine/cards/cards_2021_h1/stx/dina_soul_steeper.rs` covers Dina.
+
+- Activating Astrolabe or Gemstone Mine's mana ability, or another that adds
+  mana of a color its player chooses and then does something else, crashed the
+  game with an index out of bounds when the ability was activated at priority
+  with a price (mana, or a counter). The loop that adds several fixed kinds of
+  mana before the later instructions also took a term with a choice of kinds.
+  Before that loop existed, the later instructions never ran on this path, so
+  Astrolabe drew no card. The later instructions now run, and then the player
+  is asked for the color. Guard: the scenario of
+  `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
+  checks the draw.

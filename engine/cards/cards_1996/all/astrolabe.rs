@@ -18,3 +18,25 @@ pub static CARD: CardDef = Printed::Astrolabe
         Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep)).effect(&draw(you(), 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ASTROLABE: &str = Card::Astrolabe;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Astrolabe makes the chosen color and draws at the next upkeep")
+                .battlefield(P0, &[ASTROLABE, Card::Mountain])
+                .hand(P0, &[Prop::Flier])
+                .library(P0, &[Card::Island])
+                .actions(&[
+                    ME.activates(ASTROLABE, 0),
+                    ME.chooses_color(Colors::WHITE),
+                    ME.controls(ASTROLABE, 0),
+                    advance_to(2, TurnStep::Draw),
+                    ME.has(Zone::Hand, Card::Island, 1),
+                ]),
+        ];
+}

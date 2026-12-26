@@ -166,7 +166,13 @@ pub(super) fn activate_product<L: Layout>(
             (restricted, marks),
         )?;
         (&[][..], mana.colors)
-    } else if printed.after_mana().is_empty() {
+    } else if printed.after_mana().is_empty()
+        || (terms.iter()).any(|term| certain_kinds(std::slice::from_ref(term)) == 0)
+    {
+        // A term that leaves its kind to the player is asked for by `continue_product`, below the
+        // instructions after the mana. They run first then, and none of them asks anything. "An
+        // activated mana ability doesn't go on the stack, so it can't be targeted, countered, or
+        // otherwise responded to." (see CR 605.3b), so no player acts between the two.
         (terms, 0)
     } else {
         // Every term is a fixed number of one kind ([`Ability::mana_of_then`]), so the mana is added
