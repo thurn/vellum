@@ -26,12 +26,14 @@ pub static CARD: CardDef = Printed::SvellaIceShaper
             &ICY_MANALITH,
             1,
         )),
-        Ability::activated(Cost::of(mana("{6}{R}{G}"), &[CostPart::TAP])).effect(&dig_may_cast_free_below(
-            you(),
-            Amount::Fixed(4),
-            &ANY_SPELL,
-            LibraryRest::Bottom(LibraryOrder::Random),
-        )),
+        Ability::activated(Cost::of(mana("{6}{R}{G}"), &[CostPart::TAP])).effect(
+            &dig_may_cast_free_below(
+                you(),
+                Amount::Fixed(4),
+                &ANY_SPELL,
+                LibraryRest::Bottom(LibraryOrder::Random),
+            ),
+        ),
     ])
     .card()
     .creating(&[&ICY_MANALITH]);

@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::AvalancheCaller
                 &[
                     Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
                     Modification::AddKeywords(Keywords::HEXPROOF),
-                        Modification::AddKeywords(Keywords::HASTE),
+                    Modification::AddKeywords(Keywords::HASTE),
                     Modification::AddTypes(Types::CREATURE),
                     Modification::AddSubtype(Subtype::Elemental),
                 ],
