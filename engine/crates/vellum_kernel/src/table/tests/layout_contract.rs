@@ -482,6 +482,7 @@ fn turn_trackers() {
         Count::AttackedPowerThisCombat,
         Count::Ventures,
         Count::NoncombatDamageTaken,
+        Count::CardsCycled,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

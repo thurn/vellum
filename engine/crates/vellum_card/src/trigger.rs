@@ -347,8 +347,8 @@ pub enum TriggerEvent {
     /// "Whenever one or more [subject] deal combat damage to [whose]": once for the creatures
     /// of one controller that dealt combat damage to one player at the same time, however
     /// many (see [CR 510.2]): "all combat damage that's been assigned is dealt
-    /// simultaneously." The player is the controller of those creatures, and the amount how
-    /// many of them did. [`Objects::Carried`] is those creatures.
+    /// simultaneously." The amount is the total damage those creatures dealt to that player.
+    /// [`Objects::Carried`] names the creatures that dealt it.
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     CombatDamageBatch,
