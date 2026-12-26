@@ -353,6 +353,9 @@ impl<L: Layout> State<L> {
         entry: &mut crate::state::StackEntry<L>,
     ) -> Result<(), super::Full> {
         use crate::state::StackItem;
+        if let StackItem::Activated { of, .. } = entry.item {
+            return self.count_activated_resolution(of);
+        }
         let StackItem::Triggered { of, info } = &mut entry.item else {
             return Ok(());
         };
@@ -376,8 +379,30 @@ impl<L: Layout> State<L> {
         if self.permanent(source).is_none() {
             return Ok(());
         }
+        self.set_resolutions(source.slot, key, n)
+    }
+
+    /// [`State::count_resolution`] of an activated ability, whose stack object carries no count:
+    /// the permanent remembers it, and it is read from there as the ability resolves. A source
+    /// that has left is a new object, which has resolved nothing.
+    fn count_activated_resolution(
+        &mut self,
+        of: crate::state::AbilityRef<L>,
+    ) -> Result<(), super::Full> {
+        let Some(source) = of.source.filter(|&source| self.permanent(source).is_some()) else {
+            return Ok(());
+        };
+        let key = crate::state::TriggeredAbility::of(of.ability).number();
+        let n = self
+            .resolutions(source.slot, key)
+            .checked_add(1.into())
+            .ok_or_else(super::Full::here)?;
+        self.set_resolutions(source.slot, key, n)
+    }
+
+    fn set_resolutions(&mut self, slot: L::Slot, key: u8, n: L::Count) -> Result<(), super::Full> {
         for e in self.memos.entries.as_mut_slice() {
-            if e.slot == source.slot
+            if e.slot == slot
                 && let Memo::Resolutions(k, count) = &mut e.memo
                 && *k == key
             {
@@ -385,7 +410,7 @@ impl<L: Layout> State<L> {
                 return Ok(());
             }
         }
-        self.remember(source.slot, Memo::Resolutions(key, n))
+        self.remember(slot, Memo::Resolutions(key, n))
     }
 
     /// Has the card in `slot`, which `by` just discarded into a graveyard, remember it

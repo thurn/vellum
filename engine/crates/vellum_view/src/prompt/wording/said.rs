@@ -571,7 +571,12 @@ impl Holes<'_> {
             Purpose::TapCost => Said::picks(Msg::prompt_tap_two_title()),
             // Composed: the permanents an effect offers to sacrifice, all of them or none.
             Purpose::MaySacrifice => {
-                Said::picks(Msg::prompt_may_sacrifice_title(i64::from(count))).declining()
+                // With mana as well, the whole cost is named before the pick.
+                let title = match self.cost {
+                    Some(cost) => Msg::prompt_may_sacrifice_pay(cost),
+                    None => Msg::prompt_may_sacrifice_title(i64::from(count)),
+                };
+                Said::picks(title).declining()
             }
             // An optional sacrifice, asked first (`Part::Whether`) and folded into the pick:
             // "Sacrifice a creature?" over Decline and Submit 0.

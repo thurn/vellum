@@ -36,7 +36,7 @@ impl Ctx {
             [CostPart::Chosen(CostAction::Tap, chosen)] => {
                 (("tap", "taps"), self.untapped_things(*chosen))
             }
-            [CostPart::Chosen(CostAction::Sacrifice, chosen)] => {
+            [CostPart::Chosen(CostAction::Sacrifice, chosen)] if cost.mana.is_zero() => {
                 let things = self.sacrificed_things(*chosen);
                 // "Target opponent may sacrifice two permanents of their choice."
                 let choice = if player == Players::You {
@@ -62,11 +62,13 @@ impl Ctx {
                     format!("{counters} from {}", self.this),
                 )
             }
-            // "You may pay {1} and discard a card".
-            [part @ CostPart::Chosen(CostAction::Discard, _)] if !cost.mana.is_zero() => {
+            // "You may pay {1} and discard a card" or "... and sacrifice an artifact".
+            [part @ CostPart::Chosen(CostAction::Discard | CostAction::Sacrifice, _)]
+                if !cost.mana.is_zero() =>
+            {
                 let mana = super::super::words::mana_text(cost.mana);
-                let discard = self.cost_part(*part).unwrap_or_default();
-                (("pay", "pays"), format!("{mana} and {discard}"))
+                let other = self.cost_part(*part).unwrap_or_default();
+                (("pay", "pays"), format!("{mana} and {other}"))
             }
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))

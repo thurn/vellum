@@ -30,6 +30,13 @@ impl Raise {
     /// No change.
     pub(crate) const NONE: Raise = Raise { mana: 0, life: 0 };
 
+    fn times(self, n: u32) -> Raise {
+        Raise {
+            mana: self.mana.saturating_mul(i64::from(n)),
+            life: self.life,
+        }
+    }
+
     fn plus(self, other: Raise) -> Raise {
         Raise {
             mana: self.mana.saturating_add(other.mana),
@@ -46,6 +53,8 @@ struct PricedRule<L: Layout> {
     you: Seat,
     /// What it adds, or takes away where its mana is negative.
     by: Raise,
+    /// Whether `by` is added once for each different target.
+    each_target: bool,
 }
 
 /// The rules that may change what casting one spell costs by what it targets, found once for
@@ -78,9 +87,15 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
     ) -> Result<Self, Full> {
         let mut rules = Vec::new();
         let spelled = spell.and_then(|spell| Spelled::of(s, t, player, spell, face, costs));
-        let mut add = |spells, source, you, change| -> Result<(), Full> {
+        let mut add = |spells, source, you, change: SpellCost| -> Result<(), Full> {
             let mut changes = CostChanges::default();
-            changes.add(change, count_of(s, t, source, you, player, change)?);
+            // A change for each target is priced for one, and multiplied as targets are tried.
+            let by = if change.counts_targets() {
+                1
+            } else {
+                count_of(s, t, source, you, player, change)?
+            };
+            changes.add(change, by);
             let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
             let by = Raise {
                 mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),
@@ -96,15 +111,17 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     source,
                     you,
                     by,
+                    each_target: change.counts_targets(),
                 });
             }
             Ok(())
         };
-        let may_apply = |spells: Filter, source: L::Slot, players: &Players, you| {
-            spells.reads_spell_targets()
-                && is_for_caster(s, source, players, player, you)
-                && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
-        };
+        let may_apply =
+            |spells: Filter, source: L::Slot, change: SpellCost, players: &Players, you| {
+                (spells.reads_spell_targets() || change.counts_targets())
+                    && is_for_caster(s, source, players, player, you)
+                    && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
+            };
         if t.can(Capability::SelfCostReduction)
             && let Some(spell) = spell
         {
@@ -112,14 +129,14 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 if let Some(rule) = ability.rule()
                     && let Governed::SpellCosts { spells, change, .. } = rule.what
                     && ability.is_static_on_the_stack()
-                    && may_apply(spells, spell, &rule.players, player)
+                    && may_apply(spells, spell, change, &rule.players, player)
                     && own::condition_holds(s, t, spell, player, face, costs, ability)
                 {
                     add(spells, spell, player, change)?;
                 }
             }
             if let Some((spells, change)) = own::by_permission(s, t, spell, player, face, increased)
-                && may_apply(spells, spell, &Players::You, player)
+                && may_apply(spells, spell, change, &Players::You, player)
             {
                 add(spells, spell, player, change)?;
             }
@@ -132,7 +149,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");
                 };
-                if may_apply(spells, slot, &rule.players, d.controller)
+                if may_apply(spells, slot, change, &rule.players, d.controller)
                     && cost_rule_holds(s, t, slot, id, lost)
                 {
                     add(spells, slot, d.controller, change)?;
@@ -154,6 +171,11 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         self.rules.is_empty()
     }
 
+    /// Whether any rule's change depends on how many targets there are.
+    pub(crate) fn counts_targets(&self) -> bool {
+        self.rules.iter().any(|rule| rule.each_target)
+    }
+
     /// How much the rules add to the generic mana of the spell, and in life, were its targets `targets`, less
     /// what they take away: what choosing them would change of the total cost being determined
     /// (see [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player
@@ -166,10 +188,12 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             let applies = self.verdict(rule, |what, only| {
                 Some(self.matches(rule, targets, what, only))
             });
-            if applies == Some(true) {
-                rule.by
-            } else {
+            if applies != Some(true) {
                 Raise::NONE
+            } else if rule.each_target {
+                rule.by.times(super::changes::different_targets(targets))
+            } else {
+                rule.by
             }
         })
     }
@@ -187,6 +211,15 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     self.matches(rule, targets, what, false).then_some(true)
                 }
             });
+            if rule.each_target && applies == Some(true) {
+                // More targets may be chosen, which only lowers a reduction further.
+                let more = if rule.by.mana < 0 {
+                    u32::try_from(crate::state::TARGETS).unwrap_or(u32::MAX)
+                } else {
+                    super::changes::different_targets(targets)
+                };
+                return rule.by.times(more);
+            }
             match applies {
                 Some(true) => rule.by,
                 Some(false) => Raise::NONE,
@@ -259,10 +292,13 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             return true;
         };
-        !spells.reads_spell_targets()
+        !(spells.reads_spell_targets() || change.counts_targets())
             || matches!(
                 change,
-                SpellCost::More(_) | SpellCost::MoreBy(_) | SpellCost::Life(_)
+                SpellCost::More(_)
+                    | SpellCost::MoreBy(_)
+                    | SpellCost::Life(_)
+                    | SpellCost::MorePerTarget(_)
             )
     })
 }

@@ -34,6 +34,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::PutOrRemoveCounter { .. }
         | ChoiceEffect::PutEachKindAmong { .. }
+        | ChoiceEffect::AdjustEachCounterKind { .. }
         | ChoiceEffect::SeparatePermanents { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => Ok(()),
         // With no coin to flip, or more flips to win than coins, a clause could never happen.

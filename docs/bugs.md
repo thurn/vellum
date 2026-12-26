@@ -43,6 +43,18 @@ was not found and fixed in the same session. Newest first.
   `a_stack_of_two_type_tokens_fills_two_places` in
   `engine/crates/vellum_rules_tests/tests/all/party.rs`.
 
+- While a cost for each target was being added, a target-count prompt could
+  offer a number whose total cost could not be paid: under "Spells your
+  opponents cast cost {1} more to cast for each target.", six mana offered three
+  targets for a spell that then cost seven, and no target could be picked. The
+  search for a payable choice tried at most two targets of those that cost
+  alike, which was enough while no price depended on how many there were.
+  `Completions::choose` in
+  `engine/crates/vellum_rules/src/casting/targets/completion.rs` now tries each
+  number where a price counts targets. Guard:
+  `a_tax_for_each_target_limits_the_targets_offered` in
+  `engine/crates/vellum_rules_tests/tests/all/target_costs.rs`.
+
 - A copy of a triggered ability with a target "that player controls" offered no
   new targets, for example when Strionic Resonator copied it, because the copy
   was asked for its targets without the player that the ability carries. The

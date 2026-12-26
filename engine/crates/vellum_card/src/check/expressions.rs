@@ -318,7 +318,12 @@ impl Scope<'_> {
                     "Amount::WereAttached outside a \"dies\" trigger about one permanent at a time",
                 )),
             },
-            Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
+            Amount::TimesResolvedThisTurn
+                if self.ability.trigger().is_some()
+                    || matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
+            {
+                Ok(())
+            }
             Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
             // Of the spell whose casting triggered the ability, the source's or another.
             Amount::SpellsCastBefore | Amount::YourInstantsAndSorceriesCastBefore => {

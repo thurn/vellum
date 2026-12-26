@@ -12,10 +12,12 @@ use vellum_card::{
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
+use vellum_kernel::reference::Permanent;
 
 use crate::actions::reveal::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::{StackEntry, Zone, ZoneKey};
@@ -56,6 +58,7 @@ pub(super) fn instruction<L: Layout>(
             counters::each_kind::instruction(run, among, onto)
         }
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
+        ChoiceEffect::AdjustEachCounterKind { on } => adjust_each_kind(run, on),
         ChoiceEffect::SeparatePermanents {
             separator,
             whose,
@@ -299,6 +302,47 @@ fn put_or_remove<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let about = Bitboard::single(permanent.slot());
+    put_or_remove_one(run, you, permanent, kind)?;
+    Ok(Outcome::acted_on(run.state(), about))
+}
+
+/// "For each kind of counter on target permanent, put another counter of that kind on it or
+/// remove one from it." The kinds are those it has as this applies, each asked about apart
+/// (see [CR 608.2d]; see [CR 122.1]).
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+fn adjust_each_kind<L: Layout>(run: &mut Run<'_, '_, L>, on: Objects) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let mut named = run.permanents(on);
+    let Some(permanent) = run.state().next_permanent(&mut named) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let kinds: Vec<CounterKind> = (CounterKind::ALL.iter().copied())
+        .filter(|&kind| !run.state().counters_of(permanent.slot(), kind).is_zero())
+        .collect();
+    if kinds.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    for kind in kinds {
+        put_or_remove_one(run, you, permanent, kind)?;
+    }
+    Ok(Outcome::acted_on(
+        run.state(),
+        Bitboard::single(permanent.slot()),
+    ))
+}
+
+/// Asks `you` whether to put a counter of `kind` on `permanent` or remove one, and does it.
+fn put_or_remove_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    you: Seat,
+    permanent: Permanent<L>,
+    kind: CounterKind,
+) -> Result<(), Stop> {
+    let about = Bitboard::single(permanent.slot());
     let has = !run.state().counters_of(permanent.slot(), kind).is_zero();
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::PutOrRemoveCounter).most(kind as u16);
@@ -307,7 +351,7 @@ fn put_or_remove<L: Layout>(
     } else {
         counters::remove(game, permanent, kind, L::Count::ONE)?;
     }
-    Ok(Outcome::acted_on(run.state(), about))
+    Ok(())
 }
 
 /// "Choose land or nonland. An opponent guesses whether the top card of your library is the
