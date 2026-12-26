@@ -3,6 +3,7 @@
 //! deal damage to you this turn, prevent that damage".
 
 use super::Ctx;
+use super::another::another;
 use super::filters::Kind;
 use super::words::{list, number, with_article};
 use crate::Zone;
@@ -661,22 +662,6 @@ fn asks_for_creatures(filter: Filter) -> bool {
                 .filter(|one| matches!(one, Filter::Types(_)))
                 .count()
                 == 1)
-}
-
-/// `said`, a source `filter` describes, with "another" where the filter leaves out the
-/// permanent with the ability: "another red source you control".
-fn another(filter: Filter, said: String) -> String {
-    let leaves_this_out = matches!(filter, Filter::All(parts)
-        if parts.contains(&Filter::Not(&Filter::OneOf(&Objects::This))));
-    if leaves_this_out
-        && let Some((source, _)) = said.split_once(" other than ")
-        && let Some(noun) = source
-            .strip_prefix("a ")
-            .or_else(|| source.strip_prefix("an "))
-    {
-        return format!("another {noun}");
-    }
-    said
 }
 
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
