@@ -1,5 +1,5 @@
 //! The creature types of a source that has left the battlefield before its ability resolves
-//! ([CR 608.2h]): the ability uses the object's last known information. Neither XMage nor Forge
+//! ([CR 608.2h]): the ability uses the object's last known information. Neither `XMage` nor Forge
 //! offers Tajuru Paragon's pick once it has left, so no oracle can play this.
 //!
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
