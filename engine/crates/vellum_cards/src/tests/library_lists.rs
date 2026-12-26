@@ -24,8 +24,9 @@ fn by_card(path: &Path) -> String {
     let Some(start) = text.find("static BY_CARD") else {
         return String::new();
     };
+    // The first `];` closes the list, whether `rustfmt` left it on one line or not.
     let end = text[start..]
-        .find("\n];")
+        .find("];")
         .map_or(text.len(), |end| start + end);
     text[start..end].to_owned()
 }

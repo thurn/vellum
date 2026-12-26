@@ -173,4 +173,4 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[(names::FEATHER_THE_REDEEMED, SCENARIOS)];
+pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[(names::FEATHER_THE_REDEEMED, SCENARIOS)];

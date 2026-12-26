@@ -151,4 +151,4 @@ pub const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[(names::NICOL_BOLAS_DRAGON_GOD, SCENARIOS)];
+pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[(names::NICOL_BOLAS_DRAGON_GOD, SCENARIOS)];

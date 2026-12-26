@@ -101,4 +101,4 @@ const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[(GOD, SCENARIOS)];
+pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[(GOD, SCENARIOS)];
