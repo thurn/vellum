@@ -849,7 +849,7 @@ pub(crate) fn answer<L: Layout>(
         return Ok(Choice(i.into()));
     }
     if asking.is_open() {
-        return Err(asking.stop(d.clone()));
+        return Err(asking.stop(d.clone().after_look(sink.looked)));
     }
     Ok(Choice(0))
 }

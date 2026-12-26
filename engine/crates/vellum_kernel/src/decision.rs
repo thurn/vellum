@@ -132,6 +132,10 @@ pub struct Decision<L: Layout = Small> {
     /// prompt takes cards a filter describes (a search, a look, a card put from a hand), so
     /// that the prompt can name them as the card does: "Search for an artifact card with
     /// mana value 1 or less." `None` where no filter narrower than "a card" chose them.
+    ///
+    /// On a choice made after a look at an opponent's hand, such as Sorcerous Spyglass's card
+    /// name, it says whose hand instead ([`FilterIx::looked_at`]): the viewer may know other
+    /// hands from earlier looks.
     pub filter: Option<FilterIx>,
 }
 
@@ -278,6 +282,18 @@ impl<L: Layout> Decision<L> {
     #[must_use]
     pub fn about(mut self, about: Bitboard<L::Slot>) -> Decision<L> {
         self.about = about;
+        self
+    }
+
+    /// This decision, saying whose hand was looked at where `looked` is a look made for the
+    /// permanent it is about ([`Decision::filter`]).
+    #[must_use]
+    pub fn after_look(mut self, looked: Option<(L::Slot, Seat)>) -> Decision<L> {
+        if let Some((slot, seat)) = looked
+            && self.about.sole() == Some(slot)
+        {
+            self.filter = Some(FilterIx::looked_at_hand_of(seat));
+        }
         self
     }
 

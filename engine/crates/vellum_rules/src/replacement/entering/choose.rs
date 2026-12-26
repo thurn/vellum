@@ -230,6 +230,7 @@ pub(super) fn look_at_hand<L: Layout>(
     if let Some(ChosenValue::Player(opponent)) = chosen {
         let hand = s.zone(ZoneKey::Of(opponent, Zone::Hand));
         s.look_and_record(sink, player, hand);
+        sink.looked = Some((slot, opponent));
     }
     Ok(())
 }
