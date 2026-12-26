@@ -5,7 +5,7 @@
 //! before it could clean the tree's build outputs recorded those minutes as listing a family,
 //! and the hub's records showed only a gap. Now each verb charges the time it spends waiting to
 //! the innermost wait at each moment, sorted into a few causes ([`cause`]), and when the verb
-//! finishes, the daemon sends one record per cause (per interval for the hub): verb `wait`,
+//! finishes, the daemon sends one record per cause or timed interval: verb `wait`,
 //! the cause as its family, and
 //! the seconds as its wall time, under the verb's ticket, session and tree.
 
@@ -32,7 +32,7 @@ pub(super) struct Tally {
     since: Option<Timestamp>,
     by: BTreeMap<Cow<'static, str>, f64>,
     details: details::Details,
-    hub: Vec<HubWait>,
+    intervals: Intervals,
     min_free_bytes: Option<u64>,
     container: ContainerUse,
     disk_admissions: Vec<DiskAdmission>,
@@ -103,11 +103,9 @@ impl Tally {
         ) {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause.clone()).or_default() += seconds;
-            if innermost.cause == "hub" {
-                self.charge_hub(&innermost.what, since, now);
-            } else {
-                self.details.charge(innermost, seconds);
-            }
+            let reason = innermost.detail.as_deref().unwrap_or(&innermost.what);
+            self.charge_interval(&innermost.cause, reason, since, now);
+            self.details.charge(&innermost.cause, reason, seconds);
         }
         self.since = Some(now);
     }
@@ -117,7 +115,7 @@ impl Tally {
 pub(crate) const OTHER: &str = "other";
 
 mod details;
-pub(crate) use details::HubWait;
+pub(crate) use details::{Intervals, WaitInterval};
 
 /// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
 /// holds one example of each.
@@ -204,7 +202,7 @@ pub struct FinishedVerb {
     pub by: Vec<(Cow<'static, str>, f64)>,
     /// The longest blockers within each cause, with their durations.
     pub details: BTreeMap<&'static str, String>,
-    pub(crate) hub: Vec<HubWait>,
+    pub(crate) intervals: Intervals,
     /// Outer None means disk sampling was disabled, inner None means every probe failed.
     pub disk_minimum: Option<Option<u64>>,
     pub disk_admissions: Vec<DiskAdmission>,
@@ -247,7 +245,7 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
         .collect();
     FinishedVerb {
         details: std::mem::take(&mut state.waited.details).summaries(),
-        hub: std::mem::take(&mut state.waited.hub),
+        intervals: std::mem::take(&mut state.waited.intervals),
         verb: verb.to_owned(),
         work: state.work.clone(),
         handle: state.handle.clone(),

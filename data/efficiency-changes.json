@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite makes released and lent cores available to builds while every queued request for a class floor is blocked on memory or a resource.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Edits to Ignite check declarations no longer rerun the release manifest tests after the test that read those declarations was removed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

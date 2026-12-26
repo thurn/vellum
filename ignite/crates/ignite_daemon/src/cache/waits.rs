@@ -27,8 +27,8 @@ impl ResultCache {
             )
         };
         for (cause, seconds) in &waited.by {
-            if cause == "hub" {
-                self.record_hub_waits(waited, &record, *seconds);
+            if let Some(intervals) = waited.intervals.get(cause.as_ref()) {
+                self.record_intervals(&record, &waited.verb, cause, intervals, *seconds);
                 continue;
             }
             let disk = (*cause == "disk-space" && !waited.disk_admissions.is_empty()).then(|| {
@@ -71,22 +71,28 @@ impl ResultCache {
 
     /// Stamp each interval at its own end. The threshold applies to the verb's total,
     /// but sending that total as well would count every request twice.
-    fn record_hub_waits(
+    fn record_intervals(
         &self,
-        waited: &crate::steps::waited::FinishedVerb,
         record: &Record,
+        verb: &str,
+        cause: &str,
+        intervals: &[crate::steps::waited::WaitInterval],
         total: f64,
     ) {
         let mut remaining = total;
         let mut records = Vec::new();
-        for wait in &waited.hub {
+        for wait in intervals {
             let wall_s = wait.at.seconds_since(wait.started);
             remaining -= wall_s;
             records.push(Record {
-                family: Some(format!("{}:hub", waited.verb)),
+                family: Some(format!("{verb}:{cause}")),
                 at: wait.at,
                 wall_s,
-                waiting_for: Some(wait.what.clone()),
+                waiting_for: Some(if cause == "hub" {
+                    wait.what.clone()
+                } else {
+                    format!("{wall_s:.0} s: {}", wait.what)
+                }),
                 ..record.clone()
             });
         }
@@ -94,7 +100,7 @@ impl ResultCache {
         // separate and identify it as undated.
         if remaining >= 0.0005 {
             records.push(Record {
-                family: Some(format!("{}:hub", waited.verb)),
+                family: Some(format!("{verb}:{cause}")),
                 wall_s: remaining,
                 waiting_for: Some("before daemon restart (interval unknown)".to_owned()),
                 ..record.clone()

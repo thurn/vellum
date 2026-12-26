@@ -248,10 +248,15 @@ impl Timeline {
 
     /// The same account as JSON.
     pub(super) fn json(&self, now: Timestamp) -> Value {
+        let mut waits = steps::current()
+            .map(|activity| activity.wait_intervals())
+            .unwrap_or_default();
         json!({
             "took_s": now.seconds_since(self.began).max(0.0),
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),
-            "hub_waits": steps::current().map(|activity| activity.hub_waits()).unwrap_or_default(),
+            "hub_waits": waits.remove("hub").unwrap_or_default(),
+            "core_waits": waits.remove("cores").unwrap_or_default(),
+            "shared_build_waits": waits.remove("shared-build").unwrap_or_default(),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,
@@ -348,7 +353,11 @@ mod tests {
             let _wait = waiting("the hub for check history");
             clock.advance(20.0);
         }
-        clock.advance(600.0);
+        {
+            let _cores = crate::steps::waiting_for_cores("4 cores");
+            clock.advance(10.0);
+        }
+        clock.advance(590.0);
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: None,
@@ -365,13 +374,21 @@ mod tests {
         let mut refused = Reply::text(Exit::CheckFailed, "failed".to_owned());
         refused.json = Some(json!({}));
         let reply = timeline.onto(at(622.0), refused, 2.0);
-        let waits = &reply.json.unwrap()["landing"]["hub_waits"];
+        let landing = &reply.json.unwrap()["landing"];
+        let cores = &landing["core_waits"];
+        assert_eq!(cores.as_array().unwrap().len(), 1);
+        assert_eq!(cores[0]["started"], json!(at(20.0)));
+        assert_eq!(cores[0]["at"], json!(at(30.0)));
+        let waits = &landing["hub_waits"];
         assert_eq!(waits.as_array().unwrap().len(), 2);
         assert_eq!(waits[0]["started"], json!(at(0.0)));
         assert_eq!(waits[0]["at"], json!(at(20.0)));
         assert_eq!(waits[1]["started"], json!(at(620.0)));
         assert_eq!(waits[1]["at"], json!(at(622.0)));
-        assert_eq!(land.test_snapshot().by, [("hub".into(), 22.0)]);
+        assert_eq!(
+            land.test_snapshot().by,
+            [("cores".into(), 10.0), ("hub".into(), 22.0)]
+        );
     }
 
     /// A landing that lands on its first pass, in its only run, has one line.

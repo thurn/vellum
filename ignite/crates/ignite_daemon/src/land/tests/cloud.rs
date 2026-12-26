@@ -289,9 +289,10 @@ fn a_refused_cloud_gate_keeps_its_hub_wait_and_does_not_push() {
     assert!(container.hub.hub.landings().is_empty());
     container.assert_back_on_branch(&head);
     let snapshot = land.test_snapshot();
-    assert_eq!(snapshot.hub.len(), 1);
-    assert_eq!(snapshot.hub[0].at, Timestamp::EPOCH.plus_seconds(20.0));
-    assert_eq!(snapshot.hub[0].started, Timestamp::EPOCH);
+    let waits = &snapshot.intervals["hub"];
+    assert_eq!(waits.len(), 1);
+    assert_eq!(waits[0].at, Timestamp::EPOCH.plus_seconds(20.0));
+    assert_eq!(waits[0].started, Timestamp::EPOCH);
 }
 
 /// The cloud parent owns the readings while its child pushes. A second delivery must still
