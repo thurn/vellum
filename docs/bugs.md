@@ -14,6 +14,15 @@ was not found and fixed in the same session. Newest first.
   "Bloodfeather Phoenix stays when a cycled card that is no spell does damage".
   No check catches the class, because the filter for a card type cannot tell
   whether the Oracle text says "spell" or "card".
+- A full `vellum_scenario dump`, the listing the `oracle` check plays, died
+  before writing any scenario on The World Tree: "player 0's deck has 102 cards,
+  more than the 100 this layout holds". The generator builds a library with one
+  more matching card than a search may find, and "any number of" is written as
+  255, so it put every implemented God into the library. That stayed under the
+  limit until enough Gods were implemented. Such a search now gets three
+  matches. Guard: the card's own `card-scenarios` check generates these
+  scenarios, but it runs only when the card or the generator changes, so a new
+  God alone cannot fail it any more.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
