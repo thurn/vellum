@@ -724,6 +724,29 @@ MIGRATIONS: tuple[str, ...] = (
     ALTER TABLE ignite_build_units ADD COLUMN rebuilt TEXT;
     DELETE FROM sources WHERE source IN ('ignite-build-units', 'ignite-fleet-units');
     """,
+    """
+    -- The tokens of each model request a cloud session reported to the hub (`cloud_usage`
+    -- there, which the hub deletes about a week after the session ends), priced from
+    -- `data/efficiency-prices.json`. `ticket` is stored as `requests.bead` is, `dollars` is
+    -- null for a model with no price and `priced_by` names the price file that priced it.
+    -- A request can also be in `requests`, from the transcript the session uploaded, so the
+    -- two are never added together.
+    CREATE TABLE ignite_cloud_usage (
+        session TEXT NOT NULL,
+        request TEXT NOT NULL,
+        ticket TEXT NOT NULL,
+        model TEXT NOT NULL,
+        at TEXT NOT NULL,
+        input_tokens INTEGER NOT NULL,
+        cache_write_tokens INTEGER NOT NULL,
+        cache_read_tokens INTEGER NOT NULL,
+        output_tokens INTEGER NOT NULL,
+        dollars REAL,
+        priced_by TEXT,
+        PRIMARY KEY (session, request)
+    );
+    CREATE INDEX ignite_cloud_usage_ticket ON ignite_cloud_usage(ticket);
+    """,
 )
 
 

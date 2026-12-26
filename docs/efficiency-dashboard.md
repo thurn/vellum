@@ -283,10 +283,16 @@ The sources use data that other tools already record.
   regressions (each failing check's repair ticket and the commits between which
   it broke) become `ignite_regressions` rows, which `failures` uses to find the
   failing tip run and the time behind.
+- **Cloud sessions' reported tokens**, the hub's `cloud_usage` rows, one per
+  model request, which the hub deletes about a week after a session ends. They
+  become `ignite_cloud_usage` rows, priced as the ledger prices them (cache
+  writes at the 5-minute rate). `bead` shows a ticket's sum on its own `cloud`
+  line and never adds it to `dollars`, because an uploaded transcript can hold
+  the same requests.
 - **The hub over the network**, on a machine without the hub database
   (`fleet.py`). The hub's private listener serves the same records, the rows
   other machines posted, and its tickets, tips, hand-offs, workers and
-  regressions to a registered machine. Ingest finds the hub from `[hub]` in
+  regressions, and the cloud sessions' tokens, to a registered machine. Ingest finds the hub from `[hub]` in
   `ignite.toml` and the machine's token where the `ignite` command finds it, and
   resumes each feed from the position it stored with the last page read. When
   the hub cannot be reached, those sources report an error and the local sources

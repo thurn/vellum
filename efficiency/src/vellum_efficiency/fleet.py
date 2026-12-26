@@ -12,6 +12,8 @@
   samples as `ignite.PlanSamples` does. The cursor is kept exactly as the hub sent it.
 - `GET /efficiency/units?after=<id>` pages through each build record's compile units, summed
   per record in ID order, and `next_id`. `Units` writes them as `ignite.BuildUnits` does.
+- `GET /efficiency/usage?after=<stored_at>` pages through the token use cloud sessions
+  reported, with `next_after`. `Usage` writes it as `ignite.CloudUsage` does.
 - `GET /efficiency/state` returns the hub's tickets, tips, hand-offs, workers and
   regressions, which `State` copies as `ignite.Hub` does.
 
@@ -56,8 +58,10 @@ from .ignite import (
     save_imports,
     save_records,
     save_samples,
+    save_usage,
     state_rows,
     units_row,
+    usage_rows,
 )
 from .ingest import (
     CursorSource,
@@ -252,6 +256,30 @@ class Units(CursorSource):
             except (KeyError, TypeError, ValueError):
                 skipped += 1
         return data, following, rows, skipped
+
+
+class Usage(TokenSource):
+    """The token use cloud sessions reported to the hub, after the latest arrival read."""
+
+    name = "ignite-fleet-usage"
+
+    def __init__(self, hub: Hub) -> None:
+        self.hub = hub
+
+    def page(self, token: str) -> tuple[bytes, str, list[Row], int]:
+        query = {"limit": str(PAGE)}
+        if token:
+            query["after"] = token
+        data, found = self.hub.get("usage", query)
+        requests = found.get("requests")
+        following = found.get("next_after")
+        if not isinstance(requests, list) or not isinstance(following, str):
+            raise SourceError("the hub's usage answer has no requests or next_after")
+        rows, skipped = usage_rows(requests)
+        return data, following, rows, skipped
+
+    def save(self, db: sqlite3.Connection, rows: list[Row]) -> int:
+        return save_usage(db, rows)
 
 
 class Metrics(TokenSource):
@@ -457,7 +485,13 @@ def sources(checkout: Path, cache: Path, local: str) -> Sequence[Source]:
     found: list[Source] = []
     hub = load(checkout)
     if hub is not None:
-        found += [State(hub), Records(hub, local), Units(hub), Metrics(hub, local)]
+        found += [
+            State(hub),
+            Records(hub, local),
+            Units(hub),
+            Metrics(hub, local),
+            Usage(hub),
+        ]
     daemon = ignite_home() / "daemon.db"
     if daemon.is_file():
         found += [DaemonPasses(daemon, local), DaemonMetrics(daemon, local)]
