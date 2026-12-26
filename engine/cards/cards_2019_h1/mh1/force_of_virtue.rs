@@ -21,6 +21,10 @@ pub static CARD: CardDef = Printed::ForceOfVirtue
     .casting(&[CastingOption::alternative_if(
         &Condition::Not(&Condition::TurnOf(Players::You)),
         ManaCost::NONE,
-        &[CostPart::exile(1, Zone::Hand, Filter::Colors(Colors::WHITE))],
+        &[CostPart::exile(
+            1,
+            Zone::Hand,
+            Filter::Colors(Colors::WHITE),
+        )],
     )])
     .card();
