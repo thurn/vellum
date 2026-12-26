@@ -193,7 +193,9 @@ impl<L: Layout> State<L> {
     ///
     /// Under [CR 728.2], "All Magic cards involved in the game that was restarted when it
     /// ended, including phased-out permanents and nontraditional Magic cards, are involved
-    /// in the new game". This includes cards admitted from a sideboard. Under [CR 728.5],
+    /// in the new game". This includes cards admitted from a sideboard. Each goes to its owner's
+    /// library, whichever deck it came from: "Ownership of cards in the new game doesn't change".
+    /// Under [CR 728.5],
     /// "These cards are not in their owner’s deck as the new game begins" if exempted.
     /// Under [CR 728.6], "If a Magic subgame (see rule 730) is restarted, the main game
     /// is unaffected."
@@ -216,12 +218,13 @@ impl<L: Layout> State<L> {
         next.rng = self.rng;
         next.sideboard_taken = self.sideboard_taken.clone();
         next.seating = self.seating.for_new_game();
+        next.keep_first_owners(self);
         for player in self.seated().in_seat_order() {
             next.players[player.index()] = new_player(table.format());
         }
         let shared = next.shares_zones();
         for player in self.players().in_seat_order() {
-            for slot in self.in_game_card_slots(table, player) {
+            for slot in self.owned_card_slots(table, player) {
                 let previous = self.object(slot);
                 if previous.zone == Zone::Nowhere || previous.is_token() {
                     continue;
@@ -292,15 +295,16 @@ impl<L: Layout> State<L> {
     /// ([`State::keep_departed_cards`]).
     #[cold]
     fn restart_commanders(&self, next: &mut Self, table: &GameTable, carried: Bitboard<L::Slot>) {
-        next.put_commanders(table, |slot| {
+        next.put_commanders(table, |dealt_to, slot| {
             let previous = self.object(slot);
-            if !previous.owner().is_some_and(|p| self.players().contains(p)) {
+            let zone = if !previous.owner().is_some_and(|p| self.players().contains(p)) {
                 Self::departed_zone(previous)
             } else if previous.zone == Zone::Exile && carried.contains(slot) {
                 Zone::Exile
             } else {
                 Zone::Command
-            }
+            };
+            (zone, previous.owner().unwrap_or(dealt_to))
         });
     }
 
@@ -317,7 +321,7 @@ impl<L: Layout> State<L> {
             if players.contains(player) {
                 continue;
             }
-            for slot in self.in_game_card_slots(table, player) {
+            for slot in self.owned_card_slots(table, player) {
                 let previous = self.object(slot);
                 if previous.owner() == Some(player) && !previous.is_token() {
                     let zone = Self::departed_zone(previous);

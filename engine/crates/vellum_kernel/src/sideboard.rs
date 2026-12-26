@@ -7,7 +7,7 @@ use vellum_card::{
 };
 
 use crate::fixed::Full;
-use crate::ids::{Seat, SlotId};
+use crate::ids::{Seat, SlotId, SlotPlace};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Small, Table};
 use crate::state::{State, Zone};
@@ -246,6 +246,9 @@ impl<L: Layout> State<L> {
     /// A subgame also keeps the pool slots of cards that entered through the parent's library.
     /// In the shared-deck format the first player's deck is the shared one, whose slots are
     /// [`SlotId::shared_deck`]'s, and the second player's is empty.
+    ///
+    /// Once a card has changed owner ([`State::owners_changed`]), a player's deck slots may hold
+    /// other players' cards: ask [`State::owned_card_slots`] then.
     pub(crate) fn in_game_card_slots(
         &self,
         table: &GameTable,
@@ -268,6 +271,29 @@ impl<L: Layout> State<L> {
             .flat_map(|()| L::Slot::pool())
             .filter(move |&slot| self.is_pool_card(player, slot));
         deck.chain(pool)
+    }
+
+    /// The active cards that `player` owns, whichever player's deck their slots were dealt to:
+    /// [`State::in_game_card_slots`], and once a card has changed owner
+    /// ([`State::set_card_owner`]), the cards of every deck and sideboard that are `player`'s now.
+    /// Commanders are not among them.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn owned_card_slots(&self, table: &GameTable, player: Seat) -> Vec<L::Slot> {
+        if !self.owners_changed() {
+            return self.in_game_card_slots(table, player).collect();
+        }
+        L::Slot::all()
+            .filter(|&slot| match slot.place() {
+                SlotPlace::Deck(..) => {
+                    let object = self.object(slot);
+                    object.owner == Some(player)
+                        && !self.is_commander(slot)
+                        && (!self.in_subgame() || object.zone != Zone::Nowhere)
+                }
+                SlotPlace::Pool(_) => self.is_pool_card(player, slot),
+            })
+            .collect()
     }
 
     fn is_pool_card(&self, player: Seat, slot: L::Slot) -> bool {
@@ -324,6 +350,9 @@ impl<L: Layout> State<L> {
                 None,
             );
         }
+        // A pool slot whose owner changed may belong to any player now.
+        let given = L::Slot::pool().filter(|&slot| self.given_slots().contains(slot));
+        let given = given.count();
         for player in self.players().in_seat_order() {
             let valid = (1 << table.sideboard::<L::Card>(player).len()) - 1;
             let taken = if valid == 0 {
@@ -339,7 +368,7 @@ impl<L: Layout> State<L> {
             // Direct state edits (`crate::edit::Edit::Create`) may place non-token cards in pool
             // slots without a sideboard admission, so `in_game` can exceed `taken`.
             check(
-                in_game >= taken.count_ones() as usize,
+                in_game + given >= taken.count_ones() as usize,
                 "pool cards disagree with sideboard admissions",
                 at,
             )?;

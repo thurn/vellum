@@ -178,6 +178,7 @@ impl<L: Layout> State<L> {
         }
         let mut seed = self.rng.other;
         inner.rng = Rng::new(seed.next_u64());
+        inner.keep_first_owners(self);
         let shared = self.shares_zones();
         debug_assert_eq!(shared, inner.shares_zones(), "a subgame of another format");
         for player in self.zone_owners(Zone::Library).in_seat_order() {
@@ -205,6 +206,7 @@ impl<L: Layout> State<L> {
             inner.shuffle_library(player)?;
         }
         self.deal_subgame_commanders(&mut inner);
+        inner.forget_first_owners_outside();
         Ok(inner)
     }
 

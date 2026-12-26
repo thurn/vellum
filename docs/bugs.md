@@ -9473,3 +9473,13 @@ was not found and fixed in the same session. Newest first.
   last-known row, which is kept for a source whose ability asks its owner.
   Guard: the scenarios of `SHUFFLES_A_DEPARTED_SOURCE`, in which Cosi's
   Trickster watches the shuffle.
+
+- When the AI sampled a hidden library in a game for ante, a card that had
+  changed owner lost its first owner to whatever card was dealt into its slot,
+  and the slot told the AI where the real card was. `redeal` in
+  `engine/crates/vellum_kernel/src/observation.rs` deals identities anew among
+  slots, and first owners are kept by slot. It now deals the first owners with
+  the cards. Guard: `the_first_owner_follows_the_card_through_shuffles` in
+  `engine/crates/vellum_rules_tests/tests/all/ante_owners.rs`, which covers the
+  shuffles, the arranging of a library and the sampling. No lint finds the
+  class, because a slot's card is also written where its identity stays.

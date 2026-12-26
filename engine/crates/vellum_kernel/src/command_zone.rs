@@ -17,7 +17,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::bitboard::Bitboard;
 use crate::fit::Misfit;
-use crate::ids::{Seat, SlotId};
+use crate::ids::{Seat, SlotId, SlotPlace};
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Table};
 use crate::object::Object;
@@ -280,16 +280,21 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The commander in `slot`'s owner, and its place among their commanders in slot order.
+    /// The player whose deck the commander in `slot` was dealt with, and its place among that
+    /// deck's commanders in slot order. Both stay as they are if the commander changes owner
+    /// ([`State::set_card_owner`]), so its casts and its damage stay its own.
     fn commander_place(&self, slot: L::Slot) -> Option<(Seat, usize)> {
         if !self.is_commander(slot) {
             return None;
         }
-        let owner = self.object(slot).owner()?;
-        let place = self
-            .commanders_of(owner)
-            .iter()
+        let dealt_to = |slot: L::Slot| match slot.place() {
+            SlotPlace::Deck(seat, _) => Some(seat),
+            SlotPlace::Pool(_) => None,
+        };
+        let owner = dealt_to(slot)?;
+        let place = (self.command.get()?.commanders.iter())
             .take_while(|&other| other != slot)
+            .filter(|&other| dealt_to(other) == Some(owner))
             .count();
         (place < COMMANDERS).then_some((owner, place))
     }
@@ -384,7 +389,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn deal_commanders(&mut self, t: &GameTable) {
-        self.put_commanders(t, |_| Zone::Command);
+        self.put_commanders(t, |owner, _| (Zone::Command, owner));
     }
 
     /// The slot of each of `player`'s commanders, the slots after their library, with its card.
@@ -447,7 +452,7 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Puts each seat's commanders where `zone` says, as the game is dealt or restarted: the
+    /// Puts each seat's commanders where `place` says, under the owner it names, as the game is dealt or restarted: the
     /// command zone, as [CR 903.6] does at the start of every game; exile, for a commander
     /// the restarting effect exempts from the restart and leaves there (see CR 728.5); or, for
     /// the commander of a player who has left the game, nowhere, or the ante zone if it is
@@ -460,10 +465,14 @@ impl<L: Layout> State<L> {
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
     #[cold]
     #[inline(never)]
-    pub(crate) fn put_commanders(&mut self, t: &GameTable, zone: impl Fn(L::Slot) -> Zone) {
-        for player in self.seated().in_seat_order() {
-            for (slot, card) in Self::commander_slots(t, player) {
-                let zone = zone(slot);
+    pub(crate) fn put_commanders(
+        &mut self,
+        t: &GameTable,
+        place: impl Fn(Seat, L::Slot) -> (Zone, Seat),
+    ) {
+        for dealt_to in self.seated().in_seat_order() {
+            for (slot, card) in Self::commander_slots(t, dealt_to) {
+                let (zone, player) = place(dealt_to, slot);
                 *self.object_mut(slot) = Object {
                     card,
                     zone,

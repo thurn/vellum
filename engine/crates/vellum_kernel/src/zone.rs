@@ -199,7 +199,7 @@ impl<L: Layout> State<L> {
             Zone::Stack => self.zones.stack.insert(slot),
             Zone::Hand => self.flags.derived_dirty |= self.layers_read_hands(),
             Zone::Command if Self::KEEPS_COMMAND_ZONE => self.enter_command_zone(slot),
-            Zone::Ante if Self::KEEPS_ANTE => self.enter_ante_zone(slot),
+            Zone::Ante | Zone::Nowhere if Self::KEEPS_ANTE => self.note_ante_move(slot, to),
             Zone::Exile => self.flags.derived_dirty |= self.layers_read_exile(),
             Zone::Nowhere | Zone::Merged | Zone::Command | Zone::Outside | Zone::Ante => {}
         }
@@ -386,6 +386,7 @@ impl<L: Layout> State<L> {
             o.card = identity;
             o.incarnation += 1;
         }
+        self.swap_first_owners(card, low);
         let pair = Bitboard::single(card) | Bitboard::single(low);
         self.forget_all_stored(pair);
         self.knowledge[owner.index()].insert(card);

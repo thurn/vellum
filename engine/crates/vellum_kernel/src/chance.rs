@@ -281,6 +281,7 @@ fn settle_but<L: Layout>(
                         let p = partner(s, slot, card, settled | sink.revealed)?;
                         s.object_mut(p).card = o.card;
                         s.object_mut(slot).card = card;
+                        s.swap_first_owners(slot, p);
                         Some(())
                     });
                     if traded.is_none() {
@@ -303,9 +304,11 @@ fn settle_but<L: Layout>(
 pub fn adopt_unknown<L: Layout>(s: &mut State<L>, run: &State<L>) {
     let known = s.known_to_someone();
     for p in s.zone_owners(Zone::Library).in_seat_order() {
-        for slot in (s.zone(ZoneKey::Of(p, Zone::Library)) & !known).iter() {
+        let unknown = s.zone(ZoneKey::Of(p, Zone::Library)) & !known;
+        for slot in unknown.iter() {
             s.object_mut(slot).card = run.object(slot).card;
         }
+        s.adopt_first_owners(unknown, run);
     }
 }
 

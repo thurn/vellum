@@ -129,7 +129,8 @@ impl<L: Layout> State<L> {
     }
 
     /// The owner of an object in the game: none for a card in a shared zone that nobody has
-    /// claimed (`unowned`), and otherwise one, the deck's owner for a card of a player's deck.
+    /// claimed (`unowned`), and otherwise one, the deck's owner for a card of a player's deck
+    /// unless the card's owner was changed ([`State::set_card_owner`]), when `deck_owner` is none.
     fn check_owner(
         o: &Object<L>,
         deck_owner: Option<Seat>,
@@ -159,6 +160,7 @@ impl<L: Layout> State<L> {
                 .map(L::Slot::shared_deck)
                 .collect()
         });
+        let given = self.given_slots();
         for slot in L::Slot::all() {
             let at = Some(At::Slot(slot.index()));
             let o = self.object(slot);
@@ -189,7 +191,7 @@ impl<L: Layout> State<L> {
             // A card remains unowned in a shared zone while an entry question is open. The
             // move claims it once the player answers and the entry can go ahead.
             let unowned = shared_deck.is_some() && is_shared(o.zone);
-            Self::check_owner(o, deck_owner, unowned, at)?;
+            Self::check_owner(o, deck_owner.filter(|_| !given.contains(slot)), unowned, at)?;
             check(o.card.index() < t.len(), "no such card", at)?;
             for link in o.names() {
                 check(

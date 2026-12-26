@@ -473,10 +473,12 @@ impl<L: Layout> Object<L> {
     ///
     /// `None` for a card in a shared library or graveyard (the shared-deck format), which has
     /// no owner, unless a player has claimed it to take it out ([`State::claim`]). Also `None`
-    /// for an empty slot. A caller decides what "its owner" means for such a card, usually
+    /// for an empty slot. In a game for ante a card may change owner ([`State::set_card_owner`]),
+    /// and this is who owns it now. A caller decides what "its owner" means for such a card, usually
     /// the player who performs the instruction.
     ///
     /// [`State::claim`]: crate::State::claim
+    /// [`State::set_card_owner`]: crate::State::set_card_owner
     #[inline]
     pub fn owner(&self) -> Option<Seat> {
         self.owner
