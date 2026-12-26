@@ -14,6 +14,7 @@ from .xmage_rooms import chosen_name
 from .xmage_take import (
     chooses_creature,
     chooses_to_counter,
+    returns_as_target,
     conditionally_takes,
     discards_together,
     queue_discard,
@@ -162,6 +163,10 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         and "card" in pick
         and (
             answer.get("purpose") in FORCED_TARGETS
+            or (
+                answer.get("purpose") == "choose"
+                and returns_as_target(top or resolved_last(exporter) or "")
+            )
             or (
                 answer.get("purpose") == "choose"
                 and chooses_to_counter(
