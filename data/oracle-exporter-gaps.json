@@ -7850,5 +7850,11 @@
     "card": "Neheb, Dreadhorde Champion",
     "scenario": "generated 35: attack with your creatures on the battlefield",
     "gap": "The exporter does not queue XMage's one pick of an any-number discard from Vellum's picks one at a time, so XMage discards nothing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Destined // Lead",
+    "scenario": "generated 23: cast back face with options 1 and on to the next upkeep from the graveyard with filter partners",
+    "gap": "The harness declares no block for creatures that must block when the script has no block answer, because Vellum declares the only legal blocks without asking. The attacker goes unblocked in Forge."
   }
 ]

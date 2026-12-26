@@ -9055,5 +9055,13 @@
     "extra": [
       "other"
     ]
+  },
+  "Rags // Riches": {
+    "reason": "wording",
+    "note": "\"You gain control of those creatures\" and the renderer's \"gain control of it\" give the spell's controller control of every creature the opponents chose.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
