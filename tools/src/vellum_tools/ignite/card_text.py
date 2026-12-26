@@ -61,7 +61,7 @@ def list_checks(selected: list[str] | None = None) -> list[Listed]:
 RENDER_ALL_LIMIT = 100
 
 # The last render of every card, which later commands on the same renderer reuse.
-RENDER_CACHE = paths.REPO / "engine/target/card-text-renders.json"
+RENDER_CACHE: Path = paths.REPO / "engine/target/card-text-renders.json"
 
 
 def _rendered_all(binary: Path) -> render_diff.Rendered | str:
