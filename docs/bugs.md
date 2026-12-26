@@ -7,9 +7,9 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - A search could choose a guaranteed draw over a three-in-four chance to win
-  because every visit to a fixed world repeated the same coin flips. The
-  kernel now lets search replace the stream for flips, rolls and random picks
-  without changing the shuffle stream. The tests in
+  because every visit to a fixed world repeated the same coin flips. The kernel
+  now lets search replace the stream for flips, rolls and random picks without
+  changing the shuffle stream. The tests in
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   `those()` was after a sacrifice or a choice but not after another move. Guard:
   `status_of_those` in `vellum_card`'s `check/those.rs` refuses a condition on a
   permanent's status once `those()` has left the battlefield.
+
 - A Mockingbird cast with {R}{R} that copied Vibrance triggered nothing, and a
   Clone that copied a Mockingbird was never offered Mockingbird's own "enter as
   a copy" choice, though it applies to the Clone (CR 616.1f). A spell recorded
@@ -138,17 +139,19 @@ was not found and fixed in the same session. Newest first.
   them. Guard: the scenario "Lavabrink Venturer reads a dead Clone by the mana
   value of what it copied". The match in `Qualities::pass` keeps its wildcard
   arm, so no type stops a quality that the table accepts and the match lacks.
-- A game in the `Small` layout offered the ability of Sustenance, an enchantment,
-  to a player whose only mana was from Slobad, Iron Goblin, which pays only for
-  artifacts. The check of an activation cost that takes a permanent ran out of
-  room for the mana Slobad would make, and answered "payable" without noting
-  that this was a guess. The note is what makes the engine move the game to
-  `Large` before it offers the decision, so the offer stood, and `Large` refused
-  the choice as out of range. `ActivationPayment::payable_with_funds` now answers
-  through `mana::assumed_payable`, which leaves the note. Guard:
-  `widened_decisions.rs` compares what both layouts offer in this position. No
-  type stops the class, because a payment check may still turn `Full` into
-  `true` by itself.
+
+- A game in the `Small` layout offered the ability of Sustenance, an
+  enchantment, to a player whose only mana was from Slobad, Iron Goblin, which
+  pays only for artifacts. The check of an activation cost that takes a
+  permanent ran out of room for the mana Slobad would make, and answered
+  "payable" without noting that this was a guess. The note is what makes the
+  engine move the game to `Large` before it offers the decision, so the offer
+  stood, and `Large` refused the choice as out of range.
+  `ActivationPayment::payable_with_funds` now answers through
+  `mana::assumed_payable`, which leaves the note. Guard: `widened_decisions.rs`
+  compares what both layouts offer in this position. No type stops the class,
+  because a payment check may still turn `Full` into `true` by itself.
+
 - A game in the `Small` layout offered the ability of Sustenance, an
   enchantment, to a player whose only mana was from Slobad, Iron Goblin, which
   pays only for artifacts. The check of an activation cost that takes a
@@ -231,6 +234,7 @@ was not found and fixed in the same session. Newest first.
   orders the effects a second time without the engine's table of grants, and the
   fuzzers compare the two. The chain and loop tests are in
   `engine/crates/vellum_rules_tests/tests/all/lent_by_permanents.rs`.
+
 - In a shared-deck game, activating Spurnmage Advocate, whose two graveyard
   targets must come from one graveyard, panicked. Target completion asked for
   the controller of each card, and a card in the shared graveyard has neither a
