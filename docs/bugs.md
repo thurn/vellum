@@ -9616,3 +9616,10 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/ante_owners.rs`, which covers the
   shuffles, the arranging of a library and the sampling. No lint finds the
   class, because a slot's card is also written where its identity stays.
+- Pyre Zombie, Gigapede, Ghastly Remains and Master of Death asked for their
+  cost after the card had left the graveyard in response, so a player could pay
+  and get nothing. `.in_graveyard()` only limits where an ability triggers, and
+  no condition was checked again on resolution (CR 603.4). The renderer added
+  "if this card is in your graveyard" from the zone alone, so the card text
+  still matched. Guard: the words now come only from the condition, so the card
+  text check fails on a definition without it.

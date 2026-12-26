@@ -8,6 +8,7 @@ use crate::continuous::Draws;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::{TurnStep, Zone, ZoneSet};
+use crate::render::abilities::BURIED;
 use crate::trigger::{DamageTaker, Dealing, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -786,6 +787,10 @@ impl Ctx {
             && condition == ANOTHER_SPELL_BESIDE_THIS
         {
             return "you've cast another spell this turn".to_owned();
+        }
+        // "If this card is in your graveyard": the card is there, not a count of it.
+        if condition == BURIED {
+            return format!("{} is in your graveyard", self.this);
         }
         self.condition(condition)
     }

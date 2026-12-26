@@ -302,7 +302,7 @@ struct Ctx {
     done_this_way: Option<&'static str>,
     /// Whether the cards last milled were your own.
     milled_by_you: bool,
-    /// Whether the trigger's lead has said that this card is in your graveyard.
+    /// Whether the trigger's condition says that this card is in your graveyard.
     said_buried: bool,
     /// Whether the card revealed before is the top card of your own library, which is put into
     /// your hand or graveyard rather than returned to its owner's.
