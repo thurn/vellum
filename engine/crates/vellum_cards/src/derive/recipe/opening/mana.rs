@@ -357,6 +357,7 @@ fn spell_for_restriction(
         .filter(|card| {
             card.name != def.name
                 && card.faces.len() == 1
+                && card.front().additional_cost.is_empty()
                 && card.front().cost == cost
                 && card.front().additional_cost.is_empty()
                 && restriction.is_none_or(|r| matches(r.cast, card, P0, Zone::Hand))

@@ -389,7 +389,7 @@ def add_verb(files: Files, _: argparse.Namespace) -> None:
     )
     files.insert(
         script / "timing" / "cases.rs",
-        "        Act::Lift { .. } | Act::Flip { .. }",
+        "        Act::Throw { .. } | Act::Lift { .. } | Act::Flip { .. }",
         f"        Act::{variant} {{ .. }} => None,\n",
     )
     index = verbs / "mod.rs"
