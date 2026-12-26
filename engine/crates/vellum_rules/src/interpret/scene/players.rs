@@ -274,7 +274,8 @@ impl<L: Layout> Scene<'_, L> {
         if self.s.is_current(source) {
             return self.s.players_attacked(source.slot);
         }
-        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.players_attacked())
+        (self.s.last_known(source))
+            .map_or(PlayerSet::NOBODY, crate::state::LastKnown::players_attacked)
     }
 
     /// "That player": the player an instruction is being done for, or the player the

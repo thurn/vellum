@@ -263,7 +263,7 @@ impl<L: Layout> Scene<'_, L> {
                     .of
                     .source
                     .and_then(|source| self.s.last_known(source))
-                    .is_some_and(|row| row.declared_this_combat())
+                    .is_some_and(crate::state::LastKnown::declared_this_combat)
             }
             Condition::AttackedOrBlockedThisCombat(names) => {
                 let objects = self.objects(names);
