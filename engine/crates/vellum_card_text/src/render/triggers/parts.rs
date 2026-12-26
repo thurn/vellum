@@ -176,6 +176,13 @@ impl Ctx {
         if let Some(zone) = from {
             let name = zone_name(zone);
             // "From your graveyard" for your own spells, but "from exile".
+            // A card in your graveyard is one you own, so "a spell from your graveyard" says
+            // both (CR 404.1).
+            let spell = if zone == Zone::Graveyard && trigger.whose == Players::You {
+                spell.replacen(" you own", "", 1)
+            } else {
+                spell
+            };
             if zone == Zone::Hand || zone == Zone::Graveyard && trigger.whose == Players::You {
                 let whose = if trigger.whose == Players::You {
                     "your"

@@ -55,7 +55,7 @@ impl Ctx {
         let mut clauses = self.dig_clauses(player, look, take, top, top_optional, rest);
         // "Look at the top X cards of your library ... put one of those cards into your
         // hand".
-        if matches!(look, Amount::Count(_)) {
+        if matches!(look, Amount::Count(_)) || matches!(look, Amount::Power(_)) && self.where_x {
             for clause in &mut clauses {
                 *clause = clause.replace(" of them ", " of those cards ");
             }
@@ -212,6 +212,23 @@ impl Ctx {
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
             Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),
+            // "Put all land cards revealed this way into your hand and the rest into your
+            // graveyard": a pick of every card that must be made takes them all.
+            Taken::ChooseRevealed(&choose)
+                if choose.count == u8::MAX
+                    && !choose.up_to
+                    && choose.to == PutTo::Hand { reveal: false }
+                    && top == 0 =>
+            {
+                let kind = Kind::Card(None);
+                let cards = self.noun(choose.filter, kind).plural(kind);
+                let library = self.possessive(player);
+                let rest = dig_rest_place(rest, &library);
+                let puts = format!(
+                    "put all {cards} revealed this way into {library} hand and the rest {rest}"
+                );
+                return vec![looks, puts];
+            }
             // "Put any number of Dinosaur creature cards from among them onto the battlefield
             // and the rest on the bottom of your library in a random order": any number is
             // already a choice, and one sentence moves every card.

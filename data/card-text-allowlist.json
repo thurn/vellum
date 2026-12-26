@@ -4007,14 +4007,6 @@
       "you"
     ]
   },
-  "Rivaz of the Claw": {
-    "reason": "wording",
-    "note": "A spell you cast from your graveyard is a card you own there.",
-    "missing": [],
-    "extra": [
-      "own"
-    ]
-  },
   "Rulik Mons, Warren Chief": {
     "reason": "wording",
     "note": "Looking at one card, you may put it onto the battlefield tapped if it is a land, and otherwise it stays on top; an order of the rest of one card changes nothing.",

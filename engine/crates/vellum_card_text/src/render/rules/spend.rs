@@ -7,7 +7,7 @@ use super::super::words::duration_suffix;
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
-use crate::ids::ZoneSet;
+use crate::ids::{Zone, ZoneSet};
 use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
 
 impl Ctx {
@@ -236,6 +236,10 @@ impl Ctx {
             // creature spells with {X} in their mana costs.": a plural noun for each group.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
             return format!("Spend this mana only to cast {spells}{rider}.");
+        }
+        // "Spend this mana only to cast a spell from your graveyard."
+        if restriction.from == ZoneSet::of(Zone::Graveyard) && restriction.cast == Filter::Any {
+            return format!("Spend this mana only to cast a spell from your graveyard{rider}.");
         }
         if restriction.from != ZoneSet::ALL {
             // "Spend this mana only to cast spells from exile.": the plural, before the zones.

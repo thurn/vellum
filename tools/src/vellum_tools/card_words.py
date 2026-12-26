@@ -386,6 +386,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\1 this turn, \2",
     ),
     (r"\bfrom among the milled cards\b", "from among them"),
+    # Up to a number includes none, so "you may" adds nothing.
+    (r"\byou may (put up to \w+)\b", r"\1"),
     # Any number includes none, so "you may" adds nothing, and a player sacrifices only
     # what they control.
     (r"\byou may sacrifice any number of\b", "sacrifice any number of"),

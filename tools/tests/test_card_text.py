@@ -800,3 +800,11 @@ def test_attacking_as_the_only_creature_of_yours_is_not_attacking_alone() -> Non
         "attacking creatures you control ."
     )
     assert not card_words.difference(compared(oracle, rendered)).same
+
+
+def test_you_may_before_up_to_is_phrasing() -> None:
+    oracle = (
+        "you may put up to two permanent cards from among them onto the battlefield ."
+    )
+    rendered = "put up to two permanent cards from among them onto the battlefield ."
+    assert card_words.difference(compared(oracle, rendered)).same
