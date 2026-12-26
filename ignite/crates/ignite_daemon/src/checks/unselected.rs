@@ -1,0 +1,100 @@
+//! Families the landing gate does not list, because nothing could make it run a check of theirs.
+//!
+//! A family whose `stage` is not `gate` is left to the next stage: the gate never chooses its
+//! checks by score, nor as a recent product catch (`ignite_core::gate`). Listing such a family
+//! still ran its adapter, and built what its listing needs, on every landing its inputs touched:
+//! the `doctests` and `allocations` families were listed only to hold all their checks back.
+//!
+//! The gate still lists such a family when anything could force one of its checks to run, or
+//! when only a listing can tell.
+
+use std::collections::BTreeSet;
+
+use ignite_core::manifest::{Family, Stage};
+use ignite_core::protocol::Class;
+
+use super::scope::GateChanges;
+use super::{CheckRun, Checks, OpenTree, RunOptions, plan};
+use crate::server::Context;
+
+impl Checks {
+    /// Takes out of `among` each family that this gate could run no check of, and names it in
+    /// `run`. A train's round selects its own families, and a tip run lists what it verifies.
+    pub(super) fn leave_unselectable<'a>(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        among: &mut Vec<(&'a str, &'a Family)>,
+        changes: &GateChanges<'_>,
+        catches: &plan::GateCatches,
+        options: &RunOptions,
+        run: &mut CheckRun,
+    ) {
+        if tree.train.is_some() || options.class == Class::Tip {
+            return;
+        }
+        // The first component of every path in the tree or the change.
+        let mut roots: Option<BTreeSet<&str>> = None;
+        among.retain(|&(name, family)| {
+            let roots = roots.get_or_insert_with(|| {
+                let paths = tree.tracked.iter().chain(changes.paths);
+                paths.filter_map(|p| p.split('/').next()).collect()
+            });
+            let may_run = family.stage == Stage::Gate
+                || family.always_for(changes.paths)
+                || family.forces_builds(changes.paths)
+                || !family.touched_gate_inputs(changes.paths).is_empty()
+                || family.own_inputs_run_in_gate
+                || family.digest_changes_run_in_gate
+                || changes.need_listing(name, family)
+                || changes.repairs(name)
+                || catches
+                    .regressions
+                    .iter()
+                    .any(|(check, ticket)| {
+                        check.family() == name && options.ticket.as_ref() == Some(ticket)
+                    })
+                || ctx.config.rules.protected.iter().any(|entry| {
+                    entry == name || entry.split_once(':').is_some_and(|(f, _)| f == name)
+                })
+                || self.may_hold_edited(name, changes.paths, roots);
+            if !may_run {
+                run.unselectable.push(name.to_owned());
+            }
+            may_run
+        });
+    }
+
+    /// Whether a check of `family` may be named after a file of `changed`, which forces it into
+    /// the gate. Only the family's newest listing can say how it names its checks: with none,
+    /// or with a name that starts like a path of the tree, a listing has to tell.
+    fn may_hold_edited(&self, family: &str, changed: &[String], roots: &BTreeSet<&str>) -> bool {
+        let Some(latest) = self.latest_listing(family) else {
+            return true;
+        };
+        let changed = ignite_core::inputs::ChangedPaths::new(changed);
+        latest.checks.iter().any(|listed| {
+            let check = &listed.check;
+            let name = check.as_str().split_once(':').map_or("", |(_, name)| name);
+            let root = name.split('/').next().unwrap_or(name);
+            plan::edited(check, &changed) || roots.contains(root)
+        })
+    }
+}
+
+impl CheckRun {
+    /// What a gate's reply says of the families it did not list for want of a check it could run.
+    pub(super) fn unselectable_line(&self) -> Option<(String, String)> {
+        let count = self.unselectable.len();
+        let word = if count == 1 { "family" } else { "families" };
+        (count > 0).then(|| {
+            (
+                "left".to_owned(),
+                format!(
+                    "{count} {word} not listed, as no gate runs their checks for this change: {}",
+                    self.unselectable.join(", ")
+                ),
+            )
+        })
+    }
+}

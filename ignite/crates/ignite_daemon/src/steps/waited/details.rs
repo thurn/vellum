@@ -93,6 +93,7 @@ fn detailed(cause: &str) -> Option<&'static str> {
         "build-outputs",
         "lease-build",
         "shared-build",
+        "listing",
     ];
     CAUSES.iter().copied().find(|name| *name == cause)
 }
@@ -244,7 +245,11 @@ mod tests {
             }
             {
                 let _l = waiting("listing check families");
-                clock.advance(list_s);
+                {
+                    let _f = crate::steps::listing_family("rust");
+                    clock.advance(list_s - 5.0);
+                }
+                clock.advance(5.0);
             }
             // A read that gives up returns early, past the end of its wait.
             let _ = (|| -> Option<()> {
@@ -280,7 +285,12 @@ mod tests {
                     10.0,
                     Some("the hub for check history (unit)".to_owned()),
                 ),
-                ("land:listing".to_owned(), 154_000, 75.0, None)
+                (
+                    "land:listing".to_owned(),
+                    154_000,
+                    75.0,
+                    Some("70 s: rust; 5 s: listing check families".to_owned())
+                )
             ]
         );
     }

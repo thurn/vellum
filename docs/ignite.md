@@ -3217,6 +3217,18 @@ spent in instructions:
   [Tip verification](#tip-verification)). Without it, `[tip] seconds` converts
   as below.
 
+A gate does not list a family whose `stage` is `"candidate"`, `"nightly"` or
+later when it could run no check of it, since listing runs the family's adapter
+and builds what its `list` needs. It does list the family when the change could
+force one of its checks (the always set, a check named after an edited file or
+named like a path of the tree, `own_inputs_run_in_gate`,
+`digest_changes_run_in_gate`, `gate_inputs`, a deleted input or an edited rule),
+when the landing fixes a regression of the family, when `[rules] protected`
+names it, and when this machine has no earlier listing of it to judge by. The
+gate's `left` line names the families it did not list. A landing that retires a
+deleted check still lists that check's family whole, and `ignite test` lists any
+family it is asked for.
+
 A landing that changes only Ignite runs no regression check before it lands. It
 runs the express commands instead, and tip verification runs the rest (see
 [Express landings](#express-landings)).
