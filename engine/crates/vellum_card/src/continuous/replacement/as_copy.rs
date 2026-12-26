@@ -32,6 +32,7 @@ impl Replacement {
             except,
             when_you_do: None,
             duration: Duration::Indefinite,
+            type_counters: &[],
         })
     }
 
@@ -55,6 +56,30 @@ impl Replacement {
             of,
             counter,
             if_copied,
+        })
+    }
+
+    /// [`Replacement::enter_as_copy`] "except it enters with an additional [kind] counter on it
+    /// if it's a [type]", one for each entry of `counters`: Spark Double's +1/+1 counter for a
+    /// creature and loyalty counter for a planeswalker. The types are those of the permanent
+    /// entering as the copy, as it would exist on the battlefield ([CR 614.12]), not those of
+    /// the permanent copied. The counters are no copiable values ([CR 707.9e]).
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    pub const fn enter_as_copy_with_type_counters(
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+        counters: &'static [(CounterKind, crate::Types)],
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopy {
+            of,
+            zone: Zone::Battlefield,
+            tapped: false,
+            except,
+            when_you_do: None,
+            duration: Duration::Indefinite,
+            type_counters: counters,
         })
     }
 
@@ -82,6 +107,7 @@ impl Replacement {
             except,
             when_you_do,
             duration: Duration::Indefinite,
+            type_counters: &[],
         })
     }
 
@@ -106,6 +132,7 @@ impl Replacement {
             except,
             when_you_do: None,
             duration,
+            type_counters: &[],
         })
     }
 
@@ -141,6 +168,7 @@ impl Replacement {
             except,
             when_you_do: None,
             duration: Duration::Indefinite,
+            type_counters: &[],
         })
     }
 }

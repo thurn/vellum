@@ -9315,5 +9315,13 @@
       "owner",
       "your"
     ]
+  },
+  "Bioessence Hydra": {
+    "reason": "wording",
+    "note": "\"Put on one or more planeswalkers you control\" and \"put on planeswalkers you control\" are the same event: both trigger once for all the loyalty counters put at once.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }

@@ -572,11 +572,9 @@ pub enum Rewrite {
     /// [CR 120.8]: https://yawgatog.com/resources/magic-rules/#R1208
     AtLeast(&'static Amount),
     /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]", with
-    /// the exception at `except` of the face's list ([`crate::Face::excepts`]) if it has one.
-    /// `tapped` is "enter tapped as a copy": it enters tapped only if it copies something.
-    /// `when_you_do` names the face's linked "When you do" ability
-    /// ([`Replacement::enter_as_copy`], [`Replacement::enter_as_copy_of_card`],
-    /// [`Replacement::enter_tapped_as_copy_of_card`]).
+    /// the face's exception at `except` ([`crate::Face::excepts`]) if it has one. `tapped` is
+    /// "enter tapped as a copy", only if it copies something. `when_you_do` names the face's
+    /// linked "When you do" ability ([`Replacement::enter_as_copy`] and its neighbours).
     EnterAsCopy {
         of: &'static Filter,
         zone: Zone,
@@ -586,6 +584,8 @@ pub enum Rewrite {
         /// How long it stays a copy: [`Duration::Indefinite`], or "until end of turn"
         /// ([`Replacement::become_copy_as_enters`]).
         duration: Duration,
+        /// [`Replacement::enter_as_copy_with_type_counters`].
+        type_counters: &'static [(CounterKind, crate::Types)],
     },
     /// "You may have this enter as a copy of any [permanent the filter accepts] on the battlefield,
     /// except it enters with a [`counter`] counter on it if [the permanent passes `if_copied`]"

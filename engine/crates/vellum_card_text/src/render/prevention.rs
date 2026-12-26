@@ -623,6 +623,14 @@ impl Ctx {
                     1,
                 );
             }
+            // "To you and permanents you control is dealt to the chosen permanent instead".
+            Rewrite::DealtTo(Objects::Those)
+                if matches!(matching.to, Some(Recipients::Both(..)))
+                    && duration == Duration::EndOfTurn =>
+            {
+                let clause = self.redirected_damage_to(*matching, "the chosen permanent");
+                return clause.replacen("would be dealt to", "would be dealt this turn to", 1);
+            }
             Rewrite::DealtTo(Objects::Those) => {
                 let clause = self.redirected_damage_to(*matching, "that creature");
                 let prefix = self.duration_prefix(duration);

@@ -8509,5 +8509,17 @@
     "card": "Geier Reach Bandit",
     "scenario": "Vildin-Pack Alpha transforms the Werewolf an opponent took",
     "gap": "After Act of Aggression resolves while the Alpha's trigger is on the stack, XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". The cause in the exported script was not found. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rescuer Sphinx",
+    "scenario": "Rescuer Sphinx may return nothing",
+    "gap": "XMage asks whether to return a permanent and then which one. Vellum asks one pick of up to one permanent, and the exporter has no answer to XMage's first question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rescuer Sphinx",
+    "scenario": "Rescuer Sphinx returns a permanent and enters with a counter",
+    "gap": "XMage asks whether to return a permanent and then which one. Vellum asks one pick of up to one permanent, and the exporter has no answer to XMage's first question."
   }
 ]

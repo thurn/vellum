@@ -21,6 +21,8 @@
 //! [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 
+mod moves;
+
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
@@ -34,6 +36,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
+use moves::{exile, return_to_hand, sacrifice};
 use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::LinkKind;
@@ -177,12 +180,16 @@ pub(crate) fn for_each<L: Layout>(
         EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromAnyGraveyard => {
             (Prompt::new(Purpose::ExileCost), Bitboard::single(m.slot))
         }
+        EntryAction::ReturnToHand => (
+            Prompt::new(Purpose::ReturnToHandCost),
+            Bitboard::single(m.slot),
+        ),
     };
     // How many it may choose in all.
     let limit = match action {
         EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
-        EntryAction::ExileOneFromAnyGraveyard => 1,
+        EntryAction::ExileOneFromAnyGraveyard | EntryAction::ReturnToHand => 1,
     };
     let mut picked = Bitboard::EMPTY;
     // The cards to reveal in the order they were picked.
@@ -231,6 +238,13 @@ pub(crate) fn for_each<L: Layout>(
     }
     let mut chosen = picked.count();
     match action {
+        // "If you do": only a permanent that left the battlefield was returned.
+        EntryAction::ReturnToHand => {
+            chosen = return_to_hand(s, t, sink, m.slot, picked)?;
+            if chosen == 0 {
+                return Ok(m);
+            }
+        }
         EntryAction::Sacrifice => {
             sacrifice(s, t, sink, m.slot, picked)?;
             m.entry.devoured = L::Count::try_from_u64(u64::from(chosen)).ok_or(Full::here())?;
@@ -419,6 +433,14 @@ fn candidates<L: Layout>(
                     && filter.matches_x(s, t, card, player, &words, this)
             })
         }
+        EntryAction::ReturnToHand => s
+            .battlefield()
+            .iter()
+            .copied()
+            .filter(|&p| {
+                p != slot && s.controller(p) == player && filter.matches(s, t, p, player, &words)
+            })
+            .collect(),
         EntryAction::ExileFromGraveyard => {
             let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
             graveyard.filter(|card| {
@@ -432,65 +454,6 @@ fn candidates<L: Layout>(
             })
         }
     }
-}
-
-/// Sacrifices `permanents` for the permanent in `slot` as it enters. The batch of moves under
-/// way keeps what its permanents chose until they move, so the sacrifice, a batch of its own,
-/// finds none of it.
-fn sacrifice<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    permanents: Bitboard<L::Slot>,
-) -> Result<(), Full> {
-    apart(s, t, sink, slot, |game| {
-        let permanents = game.state.permanents_in(permanents);
-        crate::actions::sacrifice::sacrifice_all(game, permanents)
-    })
-}
-
-/// Has `player` exile `cards` for the permanent in `slot` as it enters.
-fn exile<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-) -> Result<(), Full> {
-    apart(s, t, sink, slot, |game| {
-        crate::actions::exile::exile(game, player, cards)
-    })
-}
-
-/// Runs `act`, a batch of moves of its own that the entering of the permanent in `slot` causes,
-/// with what the batch under way keeps of its permanents' choices set aside.
-fn apart<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    act: impl FnOnce(&mut Game<'_, L>) -> Result<(), Full>,
-) -> Result<(), Full> {
-    let values = std::mem::take(&mut sink.chosen);
-    let copies = std::mem::take(&mut sink.copies);
-    let exiled = std::mem::take(&mut sink.exiled);
-    let permanents = std::mem::take(&mut sink.chosen_permanents);
-    let emblems = std::mem::take(&mut sink.emblems);
-    let entered_once = std::mem::take(&mut sink.entered_once);
-    let taker = sink.taker.take();
-    sink.enter_source(|| s.object_ref(slot));
-    let acted = act(&mut Game::new(s, t, sink));
-    sink.leave();
-    sink.chosen = values;
-    sink.copies = copies;
-    sink.exiled = exiled;
-    sink.chosen_permanents = permanents;
-    sink.emblems = emblems;
-    sink.entered_once = entered_once;
-    sink.taker = taker;
-    acted
 }
 
 /// Links the cards that the permanents of a batch exiled as they entered to those permanents,

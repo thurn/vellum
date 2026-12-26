@@ -515,7 +515,9 @@ fn for_each_rewrite(
         })
         .collect();
     let scope = match action {
-        vellum_card::EntryAction::Sacrifice => targets::Scope::Battlefield,
+        vellum_card::EntryAction::Sacrifice | vellum_card::EntryAction::ReturnToHand => {
+            targets::Scope::Battlefield
+        }
         vellum_card::EntryAction::RevealFromHand
         | vellum_card::EntryAction::ExileFromGraveyard
         | vellum_card::EntryAction::ExileOneFromAnyGraveyard => targets::Scope::Card,

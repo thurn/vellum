@@ -87,6 +87,11 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         if let Some((kind, n)) = chosen.counters {
             (proposal.entry).enters_with(kind, L::Count::from(n))?;
         }
+        for &(kind, types) in chosen.type_counters.0 {
+            if chosen.type_counters.1.intersects(types) {
+                (proposal.entry).enters_with(kind, L::Count::from(1))?;
+            }
+        }
         taken = Some(chosen.values);
         if !named {
             break;
@@ -318,7 +323,7 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     };
     crate::coverage::hit(offer.ability);
-    let (values, x, if_creature) = offer.values_of(s, t, slot, entry, copied)?;
+    let (values, x, if_creature, types) = offer.values_of(s, t, slot, entry, copied)?;
     // A choice made again, as when the move paused to ask, takes the earlier one's place.
     if applied.is_none() {
         sink.linked.retain(|linked| linked.copier != slot);
@@ -343,6 +348,7 @@ fn copy_to_enter<L: Layout>(
         counters: (offer.counter_with(s, t, copied, d.player))
             .map(|kind| (kind, 1))
             .or(if_creature),
+        type_counters: (offer.type_counters, types),
     }))
 }
 
@@ -403,6 +409,8 @@ struct Offer<L: Layout> {
     /// The counter it enters with if what it copies passes the filter
     /// ([`Rewrite::EnterAsCopyWithCounter`]).
     counter: Option<(CounterKind, &'static Filter)>,
+    /// One counter for each of these whose types the permanent entering as the copy would have.
+    type_counters: &'static [(CounterKind, Types)],
 }
 
 impl<L: Layout> Offer<L> {
@@ -431,6 +439,7 @@ impl<L: Layout> Offer<L> {
                 except,
                 when_you_do,
                 duration,
+                type_counters,
             } = rewrite
             {
                 Offer {
@@ -443,6 +452,7 @@ impl<L: Layout> Offer<L> {
                     when_you_do,
                     duration,
                     counter: None,
+                    type_counters,
                 }
             } else if let Rewrite::EnterAsCopyWithCounter {
                 of,
@@ -460,6 +470,7 @@ impl<L: Layout> Offer<L> {
                     when_you_do: None,
                     duration: vellum_card::Duration::Indefinite,
                     counter: Some((counter, if_copied)),
+                    type_counters: &[],
                 }
             } else {
                 return None;
@@ -559,13 +570,29 @@ impl<L: Layout> Offer<L> {
                 }
             }
         }
-        Ok((copy, x, counters))
+        let mut types = Types::NONE;
+        if !self.type_counters.is_empty() {
+            let mut entry = Entry {
+                controller: Some(entering_player(s, slot, entry.controller)),
+                ..entry
+            };
+            if !vellum_kernel::Number::is_zero(x) {
+                entry.x = x;
+            }
+            types = layers::entering::as_it_would_exist(s, t, slot, entry, Some(copy))?.types;
+        }
+        Ok((copy, x, counters, types))
     }
 }
 
 /// What [`Offer::values_of`] finds: the copiable values, their X, and the counters a creature
 /// enters with.
-type Copied<L> = (Copiable<L>, <L as Layout>::Count, Option<(CounterKind, u8)>);
+type Copied<L> = (
+    Copiable<L>,
+    <L as Layout>::Count,
+    Option<(CounterKind, u8)>,
+    Types,
+);
 
 /// The objects of `zone`, the battlefield or every graveyard, that the filter `of` lets the
 /// object in `slot` enter as a copy of, read for `player`, who chooses: never itself.
@@ -611,6 +638,8 @@ struct ChosenCopy<L: Layout> {
     /// The counters it enters with and how many, as an exception to the copy
     /// ([`Offer::counter_with`], [`CopyChange::IfCreature`]).
     counters: Option<(CounterKind, u8)>,
+    /// [`Offer::type_counters`], with the types the copy would have.
+    type_counters: (&'static [(CounterKind, Types)], Types),
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])

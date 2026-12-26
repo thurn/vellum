@@ -155,6 +155,7 @@ impl Ctx {
                 crate::EntryAction::ExileOneFromAnyGraveyard => {
                     self.exile_one_from_any_graveyard(&this, *filter)
                 }
+                crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),
             },
             (_, Rewrite::Tribute(n)) => {
                 self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)
@@ -308,9 +309,11 @@ impl Ctx {
                     except,
                     when_you_do,
                     duration,
+                    type_counters,
                 },
             ) => {
-                let mut clauses = vec![self.enter_as_copy(*of, zone, tapped, except, duration)];
+                let copy = self.enter_as_copy(*of, zone, tapped, except, duration);
+                let mut clauses = vec![super::copies::with_type_counters(copy, type_counters)];
                 if let Some(linked) = when_you_do {
                     clauses.extend(self.reflexive_after(None, linked, true));
                 }

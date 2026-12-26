@@ -15,6 +15,7 @@ use crate::index::{ExceptIx, GrantIx};
 mod conditional;
 mod spells;
 use conditional::given_supertypes;
+pub(in crate::render) use conditional::with_type_counters;
 
 /// What one of the forms a permanent may become as it enters is called where its controller
 /// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying".

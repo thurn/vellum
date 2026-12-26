@@ -327,6 +327,7 @@ impl Scope<'_> {
                         event:
                             TriggerEvent::Discards
                             | TriggerEvent::CountersPut(_)
+                            | TriggerEvent::CountersPutOnAny(_)
                             | TriggerEvent::CountersPutAnywhere
                             | TriggerEvent::UntapsInUntapStep
                             | TriggerEvent::DiesTotalingPower,
