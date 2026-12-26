@@ -6959,5 +6959,23 @@
     "card": "Glimpse of Tomorrow",
     "scenario": "generated 5: take its special action, then cast it later from hand",
     "gap": "Glimpse of Tomorrow shuffles all permanents you own into your library and reveals that many cards from the top, so which cards enter the battlefield depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gallia of the Endless Dance",
+    "scenario": "generated 51: attack with exactly 3 matching creatures on the battlefield",
+    "gap": "Vellum asks the optional random discard even with an empty hand, where nothing can be discarded and nothing is drawn. XMage does not ask then, so the exporter's answer goes unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rise to Glory",
+    "scenario": "generated 3: cast with choices for mode 1 from hand",
+    "gap": "The exporter gives XMage no answer for which creature the returned Aura enters attached to."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rise to Glory",
+    "scenario": "generated 3: cast with choices for mode 1 from hand",
+    "gap": "The script cannot tell Forge which creature the returned Aura enters attached to, so Forge picks a different one from Vellum."
   }
 ]

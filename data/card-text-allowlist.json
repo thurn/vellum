@@ -7257,5 +7257,57 @@
     "extra": [
       "not"
     ]
+  },
+  "Dawn Evangel": {
+    "reason": "wording",
+    "note": "An Aura you control being attached to the creature that died is the same as that creature having been enchanted by one.",
+    "missing": [
+      "attached",
+      "controlled",
+      "was"
+    ],
+    "extra": [
+      "control",
+      "enchanted"
+    ]
+  },
+  "Heliod's Punishment": {
+    "reason": "wording",
+    "note": "Destroying the Aura when it has no task counter and when it doesn't have a task counter are the same condition.",
+    "missing": [
+      "no"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Naiad of Hidden Coves": {
+    "reason": "wording",
+    "note": "Turns other than yours are exactly the times it isn't your turn.",
+    "missing": [
+      "during",
+      "other"
+    ],
+    "extra": [
+      "long",
+      "not"
+    ]
+  },
+  "Pharika's Spawn": {
+    "reason": "wording",
+    "note": "It enters this way exactly when it enters having escaped, which the enters trigger checks.",
+    "missing": [],
+    "extra": [
+      "escaped"
+    ]
+  },
+  "Underworld Sentinel": {
+    "reason": "wording",
+    "note": "All the cards exiled with it are returned, under the control of the player who puts them onto the battlefield.",
+    "missing": [],
+    "extra": [
+      "control",
+      "your"
+    ]
   }
 }
