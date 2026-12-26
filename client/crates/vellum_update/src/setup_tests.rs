@@ -249,7 +249,7 @@ fn a_release_published_between_the_manifest_and_its_signature_installs() {
     let machine = Machine::new(2, true);
     let (_, other) = sign_manifest(&SigningKey::from_bytes(&[7; 32]), [1; 8], b"next release");
     let http = Unreliable::new(&machine.http, |url, count, mut response| {
-        if count == 0 && url.ends_with(".sig") {
+        if count == 0 && url.contains("-setup.json.sig") {
             response.body = Box::new(io::Cursor::new(other.clone()));
         }
         response
