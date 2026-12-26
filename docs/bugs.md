@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   finds the class, and every test in
   `engine/crates/vellum_rules_tests/tests/all/crimes.rs` now plays with such a
   static ability in the game. No type stops the class.
+
 - An ability that costs "Unattach [this Equipment]" was offered when its mana
   could come only from sacrificing that Equipment or the creature it was on. The
   mana was paid first, nothing was left to unattach, and the ability resolved
@@ -118,6 +119,7 @@ was not found and fixed in the same session. Newest first.
   translator that drafts cards from Phase's data writes it on both. Guard: the
   definition check refuses a card whose faces disagree about disturb
   (`Malformed::Disturb`), so such a card file no longer compiles.
+
 - In a four-player Commander game, the kernel invariant reported "a stacked
   token is named by another object or target" after a player conceded. A
   creature still remembered blocking a token that had left
