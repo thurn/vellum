@@ -361,6 +361,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     }
     if matches!(place, Place::Hand | Place::Graveyard | Place::Exile) {
         partners::add_return_costs(def, &mut battlefield);
+        partners::add_counted_sacrifices(def, &mut battlefield);
         // See CR 205.4e: only a player with a legendary creature or planeswalker may cast it.
         if def.front().is_legendary_spell() {
             battlefield.push(Permanent::new(props::PLANESWALKER.card));

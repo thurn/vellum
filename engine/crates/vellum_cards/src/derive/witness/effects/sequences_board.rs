@@ -301,10 +301,17 @@ fn stolen_permanent_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         if !is_flicker && !uses_target_controller {
             continue;
         }
+        let mut opening = Opening::new(def, place, "target a permanent stolen from the opponent");
+        let mine = opening.start.setup.players[P0.index()].permanents;
+        let theirs = opening.start.setup.players[P1.index()].permanents;
+        // Both casts name the permanent. A second copy can leave that name ambiguous once
+        // Control Magic takes the first one and the two have different controllers.
         let stolen = [names::DRYAD_ARBOR, props::FLIER.card]
             .into_iter()
             .find(|&name| {
                 name != def.name
+                    && !mine.iter().any(|p| p.card == name)
+                    && theirs.iter().filter(|p| p.card == name).count() <= 1
                     && CARDS
                         .get(name)
                         .is_some_and(|c| matches(target.filter, c, P0, Zone::Battlefield))
@@ -312,8 +319,9 @@ fn stolen_permanent_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         let Some(stolen) = stolen else {
             continue;
         };
-        let mut opening = Opening::new(def, place, "target a permanent stolen from the opponent");
-        opening.permanent(P1, stolen);
+        if !theirs.iter().any(|p| p.card == stolen) {
+            opening.permanent(P1, stolen);
+        }
         opening.admit(def, stolen);
         for land in [names::ISLAND, names::ISLAND, names::PLAINS, names::PLAINS] {
             opening.permanent(P0, land);

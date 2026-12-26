@@ -1,11 +1,9 @@
 //! Choose starting permanents whose printed characteristics exercise a definition's filters.
 
-use std::collections::BTreeMap;
-
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CastingOption, Condition, CostAction, CostPart, CounterKind, Face, Filter, Node,
-    Objects, Players, Seat, Stat, StatValue, TargetKind, Types, Zone,
+    CardDef, CastingOption, Condition, CounterKind, Face, Filter, Node, Objects, Players, Seat,
+    Stat, StatValue, TargetKind, Types, Zone,
 };
 use vellum_scenario::{P0, P1, Permanent};
 
@@ -357,52 +355,6 @@ fn add_one(
         }
     }
     false
-}
-
-/// Give each return cost a payment that a name-based script can select. Copies of a basic
-/// land may stop being interchangeable after a lead spell taps one of them. A second name
-/// also lets the generator exercise different payments when the copies are interchangeable.
-pub(super) fn add_return_costs(def: &CardDef, board: &mut Vec<Permanent>) {
-    let parts = def.faces.iter().flat_map(|face| {
-        face.additional_cost
-            .iter()
-            .chain(face.casting.iter().flat_map(|option| option.parts()))
-    });
-    for part in parts {
-        let CostPart::Chosen(CostAction::ReturnToHand, chosen) = part else {
-            continue;
-        };
-        let eligible = |&(permanent, face): &(Permanent, &Face)| {
-            matches(chosen.filter, P0, &|part| {
-                printed(part, permanent, face, Zone::Battlefield)
-            }) == Some(true)
-        };
-        let mut counts = BTreeMap::new();
-        for &permanent in board.iter().filter(|p| p.card != def.name) {
-            if let Some(card) = permanent_card(def, permanent)
-                && eligible(&(permanent, card.face(permanent.face)))
-            {
-                *counts.entry(permanent.card).or_insert(0) += 1;
-            }
-        }
-        let needed = 2_usize
-            .saturating_sub(counts.len())
-            .max(usize::from(!counts.values().any(|&count| count == 1)));
-        for _ in 0..needed {
-            let used = |name: &str| board.iter().any(|p| p.card == name);
-            // A name the opponent's permanents share would leave a spell that targets either
-            // player's creature with no target a script can name.
-            let shared = |name: &str| {
-                used(name) || super::OPPONENT_PERMANENTS.iter().any(|p| p.card == name)
-            };
-            let Some((permanent, _)) =
-                pick(def, &shared, true, eligible).or_else(|| pick(def, &used, true, eligible))
-            else {
-                break;
-            };
-            board.push(permanent);
-        }
-    }
 }
 
 /// Reuse existing permanents and prefer a contrast of the same type. A creature
@@ -811,6 +763,10 @@ fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static Car
         CARDS.get(permanent.card)
     }
 }
+
+#[path = "partners_costs.rs"]
+mod casting_costs;
+pub(super) use casting_costs::{add_counted_sacrifices, add_return_costs};
 
 #[path = "partners_pick.rs"]
 mod pick;
