@@ -209,12 +209,10 @@ pub enum Effect {
     ReturnTransformedAttached(super::TransformedAttached),
     /// Turns a transforming permanent to its other face in place (CR 701.27a).
     Transform(Objects),
-    /// "Exile them, then meld them into [result]": exiles this permanent and one permanent the
-    /// filter accepts that its controller owns and controls and that has the name of the other
-    /// card of this card's meld pair ([`crate::definition::Shape::Meld`]), then puts the two
-    /// cards onto the battlefield as one permanent with the pair's combined back face up
-    /// ([CR 701.42a]). Objects that can't be melded stay in exile ([CR 701.42c]).
-    ///
+    /// "Exile them, then meld them into [result]": exiles this and one permanent `filter` accepts
+    /// owned and controlled by its controller with the other meld card's name
+    /// ([`crate::definition::Shape::Meld`]), putting both onto the battlefield with the combined
+    /// back face up ([CR 701.42a]); any that can't stay in exile ([CR 701.42c]).
     /// [CR 701.42a]: https://yawgatog.com/resources/magic-rules/#R70142a
     /// [CR 701.42c]: https://yawgatog.com/resources/magic-rules/#R70142c
     Meld(Filter),
