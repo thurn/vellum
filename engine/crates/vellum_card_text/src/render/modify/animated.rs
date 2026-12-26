@@ -17,9 +17,11 @@ impl Ctx {
     pub(in crate::render::modify) fn joined_creature_types(
         &self,
         modifications: &[Modification],
-    ) -> Option<(String, usize)> {
+    ) -> Option<(String, usize, usize)> {
+        let start =
+            (modifications.iter()).position(|m| matches!(m, Modification::SetSubtypeWord(_)))?;
         let mut words = Vec::new();
-        for (at, modification) in modifications.iter().enumerate() {
+        for (at, modification) in modifications[start..].iter().enumerate() {
             // The first replaces the creature types, and the rest are added to it.
             let word = if at == 0
                 && let Modification::SetSubtypeWord(word) = modification
@@ -49,7 +51,11 @@ impl Ctx {
                 words.insert(0, format!("{power}/{toughness}"));
             }
         }
-        Some((format!("becomes {}", with_article(&words.join(" "))), count))
+        Some((
+            format!("becomes {}", with_article(&words.join(" "))),
+            start,
+            count,
+        ))
     }
 
     /// A permanent that becomes a creature with a fixed power and toughness, said in one

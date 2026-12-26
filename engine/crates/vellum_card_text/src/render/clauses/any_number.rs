@@ -238,15 +238,34 @@ impl Ctx {
         let [
             choose @ Effect::ChooseCards { among, .. },
             sacrifice @ Effect::Sacrifice(Objects::Those),
-            search @ Effect::SearchZones { .. },
+            search @ (Effect::SearchZones { .. }
+            | Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::Search {
+                        count: Amount::ThatMany,
+                        ..
+                    },
+                otherwise: Some(Effect::Shuffle { .. }),
+            }),
         ] = effects
         else {
             return None;
         };
         let first = self.any_number_of(choose, sacrifice, false)?;
-        let sacrificed = self.several(*among, true);
-        self.paid_this_way = Some(format!("the number of {sacrificed} sacrificed this way"));
+        // A search for "up to that many" names the count itself.
+        if matches!(search, Effect::SearchZones { .. }) {
+            let sacrificed = self.several(*among, true);
+            self.paid_this_way = Some(format!("the number of {sacrificed} sacrificed this way"));
+        } else {
+            self.may = false;
+        }
         let mut clauses = vec![first];
+        // The shuffle for a sacrifice of nothing is part of the search the text names.
+        let search = match search {
+            Effect::If { then, .. } => *then,
+            other => other,
+        };
         clauses.extend(self.effect(search));
         Some(clauses)
     }

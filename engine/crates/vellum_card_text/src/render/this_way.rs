@@ -323,6 +323,18 @@ impl Ctx {
             None
         }
     }
+
+    /// Records `player`'s mill for the instructions that count what it put into a graveyard.
+    pub(super) fn note_milled(&mut self, player: Players) {
+        self.done_this_way = Some("milled");
+        self.milled_theirs = player != Players::You;
+    }
+
+    /// "Put into your graveyard this way", or "their" after another player's mill.
+    pub(super) fn put_into_graveyard_this_way(&self) -> String {
+        let whose = if self.milled_theirs { "their" } else { "your" };
+        format!("put into {whose} graveyard this way")
+    }
 }
 
 /// Says the reflexive ability's "that much damage" as "X damage", and what X is.

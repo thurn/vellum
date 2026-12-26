@@ -51,6 +51,13 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # "Round up each time" rounds up each of three halves. All three must say "rounded up", so
+    # that one that rounds down, or a fourth, still differs.
+    (
+        r"\bhalf ([^.]*?) ?, rounded up ?, then ([^.]*?\bhalf [^.]*?) ?, rounded up ?, then "
+        r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
+        r"half \1 , then \2 , then \3 . round up each time .",
+    ),
     # Discarding your hand discards every card in it.
     (r"\bdiscard all the cards in your hand\b", "discard your hand"),
     # One life per card in hand is life equal to the size of that hand.

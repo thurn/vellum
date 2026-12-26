@@ -8326,5 +8326,47 @@
     "card": "Geier Reach Bandit",
     "scenario": "Vildin-Pack Alpha transforms the Werewolf an opponent took",
     "gap": "After Act of Aggression resolves while the Alpha's trigger is on the stack, XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". The cause in the exported script was not found. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scapeshift",
+    "scenario": "Scapeshift finds as many lands as it sacrificed",
+    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scapeshift",
+    "scenario": "Scapeshift may sacrifice nothing and then finds nothing",
+    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scapeshift",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fraying Omnipotence",
+    "scenario": "generated 41: cast from hand with the payer at exactly the life it pays",
+    "gap": "XMage asks which creatures to sacrifice as a target choice, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fraying Omnipotence",
+    "scenario": "generated 60: cast from hand with contrasting creatures of your own",
+    "gap": "XMage asks which creatures to sacrifice as a target choice, which the exporter does not answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scapeshift",
+    "scenario": "Scapeshift shuffles though it sacrificed nothing",
+    "gap": "Forge does not shuffle for a Scapeshift that sacrificed no land, so nothing triggers. XMage cannot play the scenario, so no divergence can be verified."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scapeshift",
+    "scenario": "Scapeshift shuffles though it sacrificed nothing",
+    "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
   }
 ]

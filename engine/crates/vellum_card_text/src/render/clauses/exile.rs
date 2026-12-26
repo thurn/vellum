@@ -283,6 +283,31 @@ impl Ctx {
             ));
             return Some(clauses);
         }
+        // Chaos Wand's words: of the cards exiled, only the one offered can have been cast.
+        if let [
+            Effect::ExileUntil {
+                player: player @ Players::Target(_),
+                matching: matching @ ExileMatch::Card { .. },
+                when_found:
+                    when_found @ Effect::MayCast {
+                        card: Objects::Those,
+                        ..
+                    },
+            },
+            Effect::PutIntoLibrary {
+                objects: Objects::Those,
+                position: LibraryPosition::BottomRandom,
+            },
+        ] = effects
+        {
+            let mut clauses = self.exile_until_clauses(*player, *matching, when_found);
+            clauses.push(
+                "then put the exiled cards that weren't cast this way on the bottom of that \
+                 library in a random order"
+                    .to_owned(),
+            );
+            return Some(clauses);
+        }
         None
     }
 }

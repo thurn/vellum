@@ -80,6 +80,22 @@ impl Ctx {
         if matches!(take, Taken::None) && top == 0 && rest == LibraryRest::Top {
             return self.look_and_put_back(player, look);
         }
+        // "Look at the top card of your library. If it's a land card, you may reveal it and put
+        // it into your hand": a card that isn't taken stays where it was, so no rest is said.
+        if let Taken::Choose(choose) = take
+            && let (Players::You, None, Amount::Fixed(1)) = (player, library, look)
+            && (top, rest) == (0, LibraryRest::Top)
+            && choose.filter != Filter::Any
+            && choose.is_may_reveal_into_hand()
+        {
+            self.may = true;
+            let kind = Kind::Card(None);
+            let card = self.noun(choose.filter, kind).indefinite(kind);
+            return vec![
+                "look at the top card of your library".to_owned(),
+                format!("if it's {card}, you may reveal it and put it into your hand"),
+            ];
+        }
         if matches!(take, Taken::Alternate { .. }) {
             return self.dig_alternate(player, look);
         }

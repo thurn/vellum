@@ -103,6 +103,7 @@ impl Ctx {
     }
 
     /// One of the objects counted, without its article: "creature you control".
+    #[allow(clippy::too_many_lines, reason = "one arm for each kind of object")]
     pub(in crate::render) fn one_of_counted(&mut self, objects: Objects) -> String {
         match objects {
             Objects::All { zone, filter } => {
@@ -152,6 +153,15 @@ impl Ctx {
             // before moved that reached one.
             Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard)) => {
                 "card put into a graveyard this way".to_owned()
+            }
+            // "For each land card put into their graveyard this way", of the cards just milled.
+            Objects::Matching(
+                &Objects::Those,
+                Filter::All(&[filter, Filter::InZone(Zone::Graveyard)]),
+            ) if self.done_this_way == Some("milled") => {
+                let card = Kind::Card(None);
+                let noun = self.noun(filter, card).singular(card);
+                format!("{noun} {}", self.put_into_graveyard_this_way())
             }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
