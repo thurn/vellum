@@ -41,6 +41,19 @@ was not found and fixed in the same session. Newest first.
   `State::forget_links_to` share, so a new kind of link can't skip the check.
   The test `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot`
   in `vellum_kernel/src/stacks/tests.rs` covers it.
+- In a four-player Commander game, the kernel invariant reported "a stacked
+  token is named by another object or target" after a player conceded. A
+  creature still remembered blocking a token that had left
+  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
+  that token's pool slot. The invariant compared memos with stacks by slot
+  alone, though every reader of those memos checks the incarnation. The
+  invariant now ignores a link whose object has left (`State::named_by_memos`).
+  Targets, delayed triggers and carried objects had the same fault before.
+  Guard: `Memo::link` lists every memo that links to an object, in one
+  exhaustive match that the invariant and `State::forget_links_to` share, so a
+  new kind of link can't skip the check. The test
+  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs` covers it.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
