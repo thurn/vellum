@@ -125,10 +125,10 @@ impl Ctx {
                     format!("{}'s", self.would_draw(players))
                 };
                 let kind = Kind::Permanent;
-                let replaced = self.noun(Filter::Types(types), kind).singular(kind);
+                let noun = self.noun(Filter::Types(types), kind).singular(kind);
                 let tokens = self.tokens(token.0, Amount::ThatMany);
                 format!(
-                    "if one or more {replaced} tokens would be created under {under} control, \
+                    "if one or more {noun} tokens would be created under {under} control, \
                      {tokens} are created instead"
                 )
             }
