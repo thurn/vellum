@@ -522,15 +522,19 @@ def refuse_copied_changeling(exporter: Exporter, assertion: Json) -> None:
     """
     if not is_random(exporter) or cast(Json, assertion["state"])["all_creature_types"]:
         return
-    changelings = {
+    earlier = exporter.actions[: exporter.index]
+    candidates = {
         cast(str, permanent["card"])
         for player in cast(list[Json], exporter.setup["players"])
         for permanent in cast(list[Json], player["battlefield"])
-        if "Changeling" in exporter.cards.oracle.get(cast(str, permanent["card"]), "")
     }
+    candidates.update(cast(str, a["card"]) for a in earlier if a["action"] == "Cast")
+    changelings = any(
+        "Changeling" in exporter.cards.oracle.get(card, "") for card in candidates
+    )
     copied = any(
         instruction["kind"] == "BecomeCopy"
-        for action in exporter.actions[: exporter.index]
+        for action in earlier
         if action["action"] in ("Activate", "Cast")
         for ability in exporter.cards.abilities(cast(str, action["card"]))
         for instruction in cast(list[Json], ability.get("instructions", []))

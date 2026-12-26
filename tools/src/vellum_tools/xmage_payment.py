@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
 from .payment_mana import made_by
@@ -48,9 +49,7 @@ COMMANDER_IDENTITY = "in your commander's color identity"
 
 
 class Payments:
-    """The payments of one scenario, each player's in turn: XMage taps its own choice of
-    sources for a payment the commands leave to it, which later payments must allow for.
-    """
+    """Each player's scripted payments and whether XMage picked sources for them."""
 
     def __init__(
         self, cards: Cards, player_cards: dict[str, set[str]] | None = None
@@ -66,9 +65,14 @@ class Payments:
         # Where to float mana for a cast offered by this resolution.
         self.resolve_at: tuple[int, str, int] | None = None
 
-    def for_cast(self, who: str, payment: ObjectPayment) -> str:
+    def for_cast(
+        self,
+        who: str,
+        payment: ObjectPayment,
+        mana_text: Callable[[str, Json], str | None] | None = None,
+    ) -> str:
         """Attach exact source activations and any object picks to the preceding cast."""
-        cost = "mana payment" if payment.purpose == "mana" else "convoke or improvise"
+        cost = f"{payment.purpose} payment"
         if who in self.left_to_xmage:
             raise Unsupported(f"{cost} after XMage chose the mana sources")
         if self.cards.change_land_types() and payment.taps:
@@ -77,7 +81,7 @@ class Payments:
         sources: list[str] = []
         for name in payment.taps:
             made = made_by(name, mana)
-            text = self.cards.made_text(name, made)
+            text = (mana_text or self.cards.made_text)(name, made)
             if text is None and payment.purpose == "mana":
                 text = sacrifice_tap_text(self.cards.abilities(name), made)
             if text is None or made["restricted"]:
@@ -91,7 +95,11 @@ class Payments:
             raise Unsupported(f"{cost} with mana from outside the recorded taps")
         objects = [
             f"new ObjectTap({java_string(name)}, {java_string(color) if color else 'null'})"
-            for name, color in payment.objects
+            for name, color in (
+                [(card, None) for card in payment.delve]
+                if payment.purpose == "delve"
+                else payment.objects
+            )
         ]
         self.as_made = True
         return (

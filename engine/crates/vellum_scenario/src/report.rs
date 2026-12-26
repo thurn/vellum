@@ -146,7 +146,7 @@ pub struct Position {
     pub convoke_pair: Option<u8>,
     /// Whether the open decision chooses objects that pay a spell or ability cost.
     pub paying_objects: bool,
-    /// The source zone of the cast this position is about to take.
+    /// The source zone of the spell or land this position is about to play.
     #[serde(
         serialize_with = "json::optional_variant",
         skip_serializing_if = "Option::is_none"

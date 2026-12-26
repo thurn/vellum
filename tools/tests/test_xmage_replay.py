@@ -1,12 +1,13 @@
 """One test for each way the XMage exporter's script left XMage playing another game than
 Vellum's."""
 
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_classes, xmage_take
+from vellum_tools import xmage_classes, xmage_exile, xmage_recorded_mana, xmage_take
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import (
     cost_text,
@@ -18,7 +19,7 @@ from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import pays_without_asking
-from vellum_tools.xmage_guards import refuse_card_bugs
+from vellum_tools.xmage_guards import refuse_card_bugs, refuse_copied_changeling
 from vellum_tools.xmage_take import (
     automatic_take,
     exiles_one_looked_at,
@@ -30,7 +31,8 @@ from vellum_tools.payment_trace import payment_position
 from vellum_tools.xmage_costs import unasked_x, without_cost_taps
 from vellum_tools.xmage_java import Faces, entering_counters
 from vellum_tools.xmage_rule_text import attach_text, rule_text
-from vellum_tools.xmage_trace import Position
+from vellum_tools.xmage_payment import Payments
+from vellum_tools.xmage_trace import ObjectPayment, Position
 from vellum_tools.xmage_trample import trample_amount
 
 Json = dict[str, object]
@@ -332,3 +334,223 @@ def test_a_card_xmage_gets_wrong_is_refused_where_that_shows(
     else:
         with pytest.raises(Unsupported, match=refused):
             refuse_card_bugs(setup, actions)
+
+
+def test_delve_replays_the_chosen_graveyard_cards_and_recorded_mana() -> None:
+    swamp = facts(
+        "Swamp",
+        "",
+        [
+            {
+                "kind": "Mana",
+                "cost": {"parts": [TAP]},
+                "produces": {"colors": ["Black"], "amount": 1},
+            }
+        ],
+    )
+    before = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [],
+            "flips": [],
+            "forced": [],
+            "taps": [],
+        }
+    )
+    pick: Json = {
+        "action": "Answer",
+        "kind": "ChooseUpTo",
+        "pick": {"pick": "Card", "card": "Memnite"},
+    }
+    forced = {
+        **pick,
+        "pick": {"pick": "Card", "card": "Ornithopter"},
+        "purpose": "delve",
+    }
+    after = replace(
+        before,
+        taps=["Swamp"],
+        forced=[forced],
+        mana=[{"source": "Swamp", "color": "Black", "amount": 1, "restricted": False}],
+    )
+    script = ObjectPayment.after_cast(
+        [{"action": "Cast"}, pick, {"action": "Resolve"}],
+        [before, replace(before, purpose="delve"), after],
+        0,
+    )
+    assert script is not None
+    assert script.answers == [pick, forced]
+    assert Payments(swamp).for_cast("playerA", script) == (
+        'setCastPayment(playerA, "Delve", new ManaTap[] '
+        '{new ManaTap("Swamp", "{T}: Add {B}", "Black", 1)}, new ObjectTap[] '
+        '{new ObjectTap("Memnite", null), new ObjectTap("Ornithopter", null)});'
+    )
+
+
+def test_land_play_selects_exile_even_with_a_copy_in_hand() -> None:
+    ability: Json = {
+        "kind": "Triggered",
+        "instructions": [{"kind": "Exile"}, {"kind": "PermitCast"}],
+    }
+    cards = facts(
+        "Gwen Stacy",
+        "Exile the top card of your library. You may play that card.",
+        [ability],
+    )
+    position = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [{"name": "Gwen Stacy", "spell": False, "controller": 0}],
+            "flips": [],
+            "forced": [],
+            "taps": [],
+        }
+    )
+    fake = cast(
+        Exporter,
+        SimpleNamespace(
+            index=1,
+            trace=[position],
+            actions=[{"action": "Resolve"}],
+            cards=cards,
+        ),
+    )
+    land: Json = {"action": "PlayLand", "card": "Island", "player": 0}
+    assert (
+        xmage_exile.land_selector(
+            fake, land, replace(position, cast_from="Exile"), "Island"
+        )
+        == "Island\tEXILED"
+    )
+    assert (
+        xmage_exile.land_selector(
+            fake, land, replace(position, cast_from="Hand"), "Island"
+        )
+        == "Island\tHAND"
+    )
+    with pytest.raises(Unsupported, match="without a recorded land zone"):
+        xmage_exile.land_selector(fake, land, position, "Island")
+
+
+def test_a_cast_changeling_that_becomes_a_copy_hits_xmages_type_bug() -> None:
+    ability: Json = {"kind": "Activated", "instructions": [{"kind": "BecomeCopy"}]}
+    cards = facts("Shapesharer", "Changeling", [ability])
+    copied: Json = {"assert": "PermanentState", "state": {"all_creature_types": False}}
+    fake = cast(
+        Exporter,
+        SimpleNamespace(
+            index=2,
+            export=SimpleNamespace(card="Generated"),
+            cards=cards,
+            setup={"players": [{"battlefield": []}]},
+            actions=[
+                {"action": "Cast", "card": "Shapesharer"},
+                {"action": "Activate", "card": "Shapesharer"},
+            ],
+        ),
+    )
+    with pytest.raises(Unsupported, match="XMage leaves with every creature type"):
+        refuse_copied_changeling(fake, copied)
+
+
+@pytest.mark.parametrize(
+    ("cause", "recorded", "tapped"),
+    [
+        (
+            "floating",
+            ["Arcane Sanctum", "Foul Orchard"],
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 1)',
+        ),
+        (
+            "amplified",
+            ["Arcane Sanctum", "Foul Orchard"],
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 2)',
+        ),
+        (
+            "borrowed",
+            ["Necrotic Ooze", "Foul Orchard"],
+            'new ManaTap("Necrotic Ooze", "{T}: Add one mana of any color", "White", 1)',
+        ),
+    ],
+)
+def test_cast_uses_the_traces_sources_when_auto_payment_would_differ(
+    cause: str, recorded: list[str], tapped: str
+) -> None:
+    def mana(*colors: str) -> Json:
+        return {
+            "kind": "Mana",
+            "cost": {"parts": [TAP]},
+            "produces": {"colors": list(colors), "amount": 1},
+        }
+
+    cards = Cards(
+        {
+            name: {"faces": [{"name": name, "abilities": abilities}]}
+            for name, abilities in (
+                ("Arcane Sanctum", [mana("White", "Blue", "Black")]),
+                ("Foul Orchard", [mana("Black", "Green")]),
+                ("Lotus Guardian", [mana("White", "Blue", "Black", "Red", "Green")]),
+                ("Necrotic Ooze", []),
+                (
+                    "Mana Flare",
+                    [{"kind": "ManaChange"}] if cause == "amplified" else [],
+                ),
+            )
+        },
+        {
+            "Arcane Sanctum": "{T}: Add {W}, {U}, or {B}.",
+            "Foul Orchard": "{T}: Add {B} or {G}.",
+            "Lotus Guardian": "{T}: Add one mana of any color.",
+            "Necrotic Ooze": "It has all activated abilities of all creature cards in all graveyards.",
+            "Mana Flare": "That player adds one mana of any type that land produced.",
+        },
+    )
+    costs = {"floating": "{B}{G}", "amplified": "{2}{G}", "borrowed": "{1}{W}"}
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            cards=cards,
+            faces=SimpleNamespace(mana_cost={"Spell": costs[cause]}),
+            setup={"players": [{"graveyard": ["Lotus Guardian"]}]},
+            payments=Payments(cards),
+        ),
+    )
+    before = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [],
+            "flips": [],
+            "forced": [],
+            "taps": [],
+        }
+    )
+
+    def made(name: str, color: str, amount: int = 1) -> Json:
+        return {"source": name, "color": color, "amount": amount, "restricted": False}
+
+    if cause == "floating":
+        before.mana = [made("Crumbling Vestige", "Blue")]
+    units = 2 if cause == "amplified" else 1
+    color = "White" if cause == "borrowed" else "Black"
+    paid = replace(
+        before,
+        taps=recorded,
+        mana=[made(recorded[0], color, units), made(recorded[1], "Green", units)],
+    )
+    result = xmage_recorded_mana.for_cast(exporter, "playerA", before, paid, "Spell")
+    assert result is not None
+    assert 'setCastPayment(playerA, "Mana"' in result
+    assert tapped in result
+    assert "Crumbling Vestige" not in result

@@ -83,12 +83,15 @@ pub(super) fn cast_from<L: Layout>(
     d: &Decision<L>,
     action: &Action,
 ) -> Option<Zone> {
-    if matches!(action, Action::Cast { .. })
-        && let Some(Opt::Cast { slot, .. }) = d.candidates.option(answer(t, s, d, action)?)
-    {
-        return Some(s.object(slot).zone());
+    match action {
+        Action::Cast { .. } | Action::PlayLand { .. } => {
+            match d.candidates.option(answer(t, s, d, action)?)? {
+                Opt::Cast { slot, .. } | Opt::PlayLand(slot) => Some(s.object(slot).zone()),
+                _ => None,
+            }
+        }
+        _ => None,
     }
-    None
 }
 
 /// Whether `o` is the priority option `action` takes: playing, casting, activating or turning

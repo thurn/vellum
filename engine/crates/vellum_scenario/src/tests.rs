@@ -148,7 +148,8 @@ fn a_scenario_with_an_oversized_deck_runs_its_actions_in_large() {
     const WRONG: Scenario = LARGE.actions(&[count(P0, Zone::Library, 60)]);
     vellum_scenario::plays_alike_in_both_layouts(&CARDS, &LARGE).unwrap();
     for slots in vellum_scenario::Slots::ALL {
-        vellum_scenario::trace_with(&CARDS, &LARGE, slots).unwrap();
+        let trace = vellum_scenario::trace_with(&CARDS, &LARGE, slots).unwrap();
+        assert_eq!(trace[0].cast_from, Some(Zone::Hand));
     }
 
     let failure = vellum_scenario::plays_alike_in_both_layouts(&CARDS, &WRONG).unwrap_err();

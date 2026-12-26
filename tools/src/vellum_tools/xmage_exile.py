@@ -18,6 +18,31 @@ if TYPE_CHECKING:
     from .xmage_trace import ObjectPayment, Position
 
 
+def land_selector(ex: Exporter, action: Json, p: Position, name: str) -> str:
+    """Name the zone so XMage can distinguish playable copies of the same land."""
+    if p.cast_from is None:
+        # Old traces named the land but omitted its source zone. A resolved
+        # permission to play an exiled card can make both copies playable.
+        for earlier, before in zip(ex.actions[: ex.index], ex.trace[: ex.index]):
+            if earlier["action"] != "Resolve" or not before.stack:
+                continue
+            top = before.stack[-1]
+            if top["controller"] != action["player"]:
+                continue
+            card = cast(str, top["name"])
+            if "may play" in ex.cards.oracle.get(card, "").lower() and any(
+                {i["kind"] for i in cast(list[Json], a.get("instructions", []))}
+                >= {"Exile", "PermitCast"}
+                for a in ex.cards.abilities(card)
+            ):
+                raise Unsupported(
+                    f"playing {name} after an exile permission without a recorded land zone"
+                )
+        return name
+    zone = "EXILED" if p.cast_from == "Exile" else p.cast_from.upper()
+    return f"{name}\t{zone}"
+
+
 def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool:
     """Casts a card for an option XMage activates as an ability of its own — a foretold
     card's foretell cost, a harmonize cost, or a card's printed flashback cost — and says
