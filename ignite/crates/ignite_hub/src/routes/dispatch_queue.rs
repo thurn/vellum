@@ -432,6 +432,23 @@ impl Snapshot {
         })
     }
 
+    /// Apply repository rules before considering the last worker for a continuation.
+    fn effective_pins(&self, conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<Pins> {
+        let rules = &self.requirements.routing.provider_exclusions;
+        let mut excluded = Vec::new();
+        if !rules.is_empty() {
+            let text = format!("{}\n{}", ticket.body, ticket.acceptance);
+            let files = named_files(&text);
+            let saved = saved_files(ticket);
+            for (provider, rule) in rules {
+                if rule.matches(&ticket.labels, &text, &files, &saved) {
+                    excluded.push(provider.clone());
+                }
+            }
+        }
+        pins::effective(conn, ticket, &self.heard, now, &excluded)
+    }
+
     /// Builds a [`Budget`] for `free`, reserving one build slot when `master` is held back by a
     /// ticket that `free` can run. Ephemeral cloud containers hold one ticket each and have no
     /// shared machine build pool to reserve a slot in.
@@ -521,7 +538,7 @@ impl Snapshot {
             let Some(saved) = self.offerable_work(conn, &ticket, now) else {
                 return Ok(None);
             };
-            let mut pins = pins::effective(conn, &ticket, &self.heard, now)?;
+            let mut pins = self.effective_pins(conn, &ticket, now)?;
             let ahead_since = (ahead > 0 && self.urgent_outside_epics(id))
                 .then(|| pins::ready_since(conn, &ticket))
                 .transpose()?;

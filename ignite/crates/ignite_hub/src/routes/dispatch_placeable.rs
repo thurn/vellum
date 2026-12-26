@@ -127,7 +127,7 @@ impl Placement {
             return Ok(None);
         }
         pins::add_inherited_model_labels(conn, &mut ticket)?;
-        let pins = pins::effective(conn, &ticket, &self.snapshot.heard, now)?;
+        let pins = self.snapshot.effective_pins(conn, &ticket, now)?;
         let mut memo = HashMap::new();
         let mut ready =
             self.snapshot

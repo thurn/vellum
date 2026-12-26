@@ -33,6 +33,7 @@ pub(super) fn effective(
     ticket: &Ticket,
     heard: &HashSet<String>,
     now: Timestamp,
+    exclusions: &[String],
 ) -> Result<Pins> {
     if let Some(affinity) = crate::upkeep::culprit_affinity::affinity(ticket)
         && ticket.labels.contains(&affinity.machine_label)
@@ -42,6 +43,7 @@ pub(super) fn effective(
         let temporary_label =
             (reverted && affinity.added_label).then_some(affinity.machine_label.as_str());
         let mut pins = pins::of_excluding(conn, ticket.id.as_str(), temporary_label)?;
+        pins.excluded.extend_from_slice(exclusions);
         pins.refused = super::super::releasing::content_refusals(ticket);
         let live = heard.contains(&machine.to_ascii_lowercase())
             && (!(ticket.fallback || reverted)
@@ -56,7 +58,7 @@ pub(super) fn effective(
             }
             return Ok(pins);
         }
-        if live && !pins.refused_by(&affinity.landing.provider) {
+        if live && !pins.excludes_provider(&affinity.landing.provider) && !pins.refused_by(&affinity.landing.provider) {
             pins.machine = Some(machine.to_owned());
             pins.provider = Some(affinity.landing.provider);
         } else {
@@ -67,6 +69,7 @@ pub(super) fn effective(
         return Ok(pins);
     }
     let mut pins = pins::of(conn, ticket.id.as_str())?;
+    pins.excluded.extend_from_slice(exclusions);
     pins.refused = super::super::releasing::content_refusals(ticket);
     if ticket.fallback
         && let Some(name) = pins.machine.as_deref()

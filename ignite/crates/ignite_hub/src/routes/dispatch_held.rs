@@ -19,7 +19,7 @@ use ignite_store::hub::epic_queues::Weights;
 use ignite_store::hub::{candidate_round, capacity, emergency, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
-use super::{Snapshot, named_implementation_files, pins, resolved_files};
+use super::{Snapshot, named_implementation_files, resolved_files};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
 use crate::routes::dispatch::mix as dispatch_mix;
 use crate::upkeep::filing::BLOCKED_TIPS_KEY;
@@ -501,7 +501,7 @@ pub(super) fn stall_reserve_for(
         } else if incidents::parked(conn, &ticket, now)? {
             continue;
         }
-        let pins = pins::effective(conn, &ticket, &snapshot.heard, now)?;
+        let pins = snapshot.effective_pins(conn, &ticket, now)?;
         if !pins.admits_machine(name) || ticket.needs_os.is_some_and(|needed| needed != os) {
             continue;
         }

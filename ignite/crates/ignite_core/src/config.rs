@@ -141,6 +141,9 @@ pub struct Config {
     /// What machines offer and tickets need beyond check families; unset declares none.
     #[serde(default)]
     pub capabilities: Capabilities,
+    /// Ticket rules that restrict both local and cloud providers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub provider_exclusions: BTreeMap<String, crate::pins::ProviderExclusion>,
     /// How check commands share a tree's build outputs; unset locks them as before.
     #[serde(default, skip_serializing_if = "CheckOutputs::is_default")]
     pub checks: CheckOutputs,

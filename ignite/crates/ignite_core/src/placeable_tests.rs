@@ -186,3 +186,15 @@ fn the_cloud_takes_an_ordinary_ticket_unless_it_refuses_a_named_path() {
     );
     assert!(reason.contains("`mac-package` (macos only"), "{reason}");
 }
+
+#[test]
+fn provider_exclusions_can_leave_no_eligible_worker() {
+    let mut task = ticket(&[]);
+    task.pins.excluded.push("one".to_owned());
+    let providers = ["one".to_owned(), "two".to_owned()];
+    let single = DeclaredMachine { providers: &providers[..1], ..MAC };
+    let reason = unplaceable(&task, source, &fleet(&[single])).unwrap();
+    assert!(reason.contains("excludes every available provider"), "{reason}");
+    let both = DeclaredMachine { providers: &providers, ..MAC };
+    assert!(unplaceable(&task, source, &fleet(&[both])).is_none());
+}

@@ -8522,6 +8522,22 @@ Machine and Provider rows and marks inherited pins. The dropdowns list
 registered machines and known providers. Choosing None clears the ticket's own
 pin, so any pin from an ancestor applies again.
 
+To keep a ticket off one provider, use
+`ignite ticket update <id> --add-label no-provider:codex`. This excludes both
+local and cloud Codex workers, including manual cloud launches. Other providers
+remain eligible. Each `no-provider:<name>` label applies to the ticket and its
+descendants. Exclusions accumulate and take precedence over a positive pin.
+Remove a label where it was added with `--remove-label no-provider:codex`.
+Changing the ticket text does not clear the label.
+
+A repository can also set `[provider_exclusions.<name>]` in `ignite.toml`.
+Dispatch skips the provider when a ticket has any of the listed `labels`, its
+body or acceptance criteria contain any literal string in `text`, or a file on
+its saved branch matches any pattern in `paths`. A ticket that names files
+matches the path rule when every named file matches. This lets a UI ticket
+cite card definitions alongside the client files it changes. The rules apply
+to existing tickets the next time dispatch chooses a worker.
+
 Tickets are filed without a provider pin, so that the fleet settings decide
 which provider takes each one. Only the arms of a model trial carry one. When
 work needs one machine, file it with

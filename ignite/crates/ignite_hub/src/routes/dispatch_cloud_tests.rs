@@ -62,6 +62,7 @@ inputs = ["bench/**"]
     let names = ["arena", "bench", "fleet", "gpu", "person"]
         .map(|name| (name.to_owned(), format!("the {name}")));
     Routing {
+        provider_exclusions: BTreeMap::new(),
         capabilities: Capabilities {
             paths: BTreeMap::from([("ignite/**".to_owned(), "fleet".to_owned())]),
             names: names.into_iter().collect(),

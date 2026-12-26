@@ -153,7 +153,7 @@ impl Snapshot {
         if !self.enabled
             || t.pins.machine.is_some()
             || t.pins.provider.is_some()
-            || t.pins.refused_by(CloudProvider::Codex.as_str())
+            || !t.pins.admits_provider(CloudProvider::Codex.as_str())
             || t.saved_work != SavedWork::None
             || class(&t.files) != "cards"
             || self.blocked(t, Some(Os::Linux), true).is_some()

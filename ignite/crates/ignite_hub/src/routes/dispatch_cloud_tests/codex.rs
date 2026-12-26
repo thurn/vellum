@@ -645,3 +645,47 @@ fn a_manual_codex_launch_skips_a_full_or_disabled_claude_account() {
         assert_eq!(offered["provider"], "codex");
     }
 }
+
+#[test]
+fn provider_exclusions_apply_to_local_and_cloud_launches() {
+    for (labels, path) in [
+        (vec!["no-provider:codex"], "engine/src/a.rs"),
+        (vec![], "engine/src/a.rs` and run `import drafts"),
+        (vec!["special"], "engine/src/a.rs"),
+        (vec![], "engine/src/special/a.rs"),
+    ] {
+        let mut conn = hub_with_cloud();
+        add_codex(&mut conn, ignite_core::config::CODEX_CLIENT_VERSION);
+        let mut routing = Routing::load(&conn).unwrap();
+        routing.provider_exclusions.insert("codex".to_owned(), ignite_core::pins::ProviderExclusion {
+            text: vec!["import drafts".to_owned()],
+            labels: vec!["special".to_owned()],
+            paths: vec!["engine/src/special/**".to_owned()],
+        });
+        routing.publish(&conn).unwrap();
+        set_cloud_policy(&mut conn, true, 1, 1);
+        let excluded = ticket(&mut conn, "special work", &labels, path);
+        let (status, reply) = private_call(
+            &mut conn,
+            "/fleet/cloud/launch",
+            &json!({"ticket": excluded, "provider": "codex"}),
+            at(1.0),
+        );
+        assert_eq!(status, 409, "{reply}");
+        assert!(reply["error"].as_str().unwrap().contains("excludes provider codex"), "{reply}");
+        let mut local = free("m-2", &["local_codex"]);
+        local["room"] = json!({"start": 1, "providers": [{"name": "codex", "tiers": ["light"]}], "memory_pressed": false});
+        let (status, reply) = post(&mut conn, "/next", &local, at(1.5));
+        assert_eq!(status, 200, "{reply}");
+        assert!(reply["ticket"].is_null(), "{reply}");
+        let skipped = ask_offering(&mut conn, &["codex"], at(2.0));
+        assert!(skipped["ticket"].is_null(), "{skipped}");
+        let claude = ask_offering(&mut conn, &["claude"], at(3.0));
+        assert_eq!(claude["ticket"], excluded.as_str(), "{claude}");
+
+        // Referencing a special file alongside ordinary work does not classify the ticket.
+        let ordinary = ticket(&mut conn, "ordinary work", &[], "engine/src/b.rs` and inspect `engine/src/special/a.rs");
+        let codex = ask_offering(&mut conn, &["codex"], at(4.0));
+        assert_eq!(codex["ticket"], ordinary.as_str(), "{codex}");
+    }
+}

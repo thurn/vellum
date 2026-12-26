@@ -164,6 +164,11 @@ fn machine_refusal(
             .collect();
         return Some(format!("does not run {}", describe(&unfit, source)));
     }
+    if !machine.providers.is_empty()
+        && machine.providers.iter().all(|provider| ticket.pins.excludes_provider(provider))
+    {
+        return Some("the ticket excludes every available provider".to_owned());
+    }
     if let Some(provider) = &ticket.pins.provider
         && !machine.providers.is_empty()
         && !machine
@@ -184,6 +189,11 @@ fn cloud_refusal(
     cloud: &CloudCapability<'_>,
     source: &impl Fn(&str) -> String,
 ) -> Option<String> {
+    if !cloud.providers.is_empty()
+        && cloud.providers.iter().all(|provider| ticket.pins.excludes_provider(provider))
+    {
+        return Some("the ticket excludes every available provider".to_owned());
+    }
     if let Some(provider) = &ticket.pins.provider
         && !cloud
             .providers

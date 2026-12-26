@@ -25,7 +25,9 @@ pub fn of_excluding(conn: &Connection, ticket: &str, label: Option<&str>) -> Res
         let own = from_labels(&labels);
         pins.machine = pins.machine.take().or(own.machine);
         pins.provider = pins.provider.take().or(own.provider);
-        pins.machine.is_some() && pins.provider.is_some()
+        // A more distant ancestor may exclude a provider even after both pins are known.
+        pins.excluded.extend(own.excluded);
+        false
     })?;
     Ok(pins)
 }
@@ -111,5 +113,19 @@ mod tests {
         let own = model_labels(&conn, "T.1.2").unwrap();
         assert_eq!(own.tier.as_deref(), Some("light"));
         assert_eq!(own.effort.as_deref(), Some("medium"));
+    }
+
+    #[test]
+    fn exclusions_accumulate_even_above_both_pins() {
+        let conn = open_in_memory().unwrap();
+        conn.execute_batch(r#"
+            INSERT INTO tickets (id, parent, title, created_at, created_by, updated_at, version, labels)
+            VALUES ('T', NULL, 'parent', 'now', 'test', 'now', 0, '["no-provider:one","no-provider:two"]'),
+                   ('T.1', 'T', 'child', 'now', 'test', 'now', 0, '["machine:host","provider:one","no-provider:three"]');
+        "#).unwrap();
+        let pins = of(&conn, "T.1").unwrap();
+        for provider in ["one", "two", "three"] {
+            assert!(pins.excludes_provider(provider));
+        }
     }
 }

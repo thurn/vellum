@@ -2,7 +2,7 @@
 //! (see [`ignite_core::needs`]).
 //!
 //! The hub's private listener publishes the parts of `ignite.toml` this needs when it starts:
-//! `[capabilities]`, each machine's `lacks`, and `[pool.cloud]`. Dispatch reads them back in its
+//! `[capabilities]`, `[provider_exclusions]`, each machine's `lacks`, and `[pool.cloud]`. Dispatch reads them back in its
 //! own transaction, as it reads the published check families (`dispatch_families.rs`), so a
 //! request never depends on the process that answers it.
 
@@ -26,6 +26,8 @@ pub const CLOUD_MACHINE: &str = "cloud";
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Routing {
     pub capabilities: Capabilities,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub provider_exclusions: BTreeMap<String, ignite_core::pins::ProviderExclusion>,
     /// Each `[machine]` table's `lacks`, by the machine's name in lower case.
     #[serde(default)]
     pub lacks: BTreeMap<String, Vec<String>>,
@@ -37,6 +39,7 @@ impl Routing {
     pub fn from_config(config: &Config) -> Self {
         Self {
             capabilities: config.capabilities.clone(),
+            provider_exclusions: config.provider_exclusions.clone(),
             lacks: config
                 .machine
                 .iter()

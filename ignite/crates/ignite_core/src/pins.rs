@@ -1,8 +1,29 @@
 //! The machine and provider labels that constrain where a ticket can run, and the tier and
 //! effort labels that choose the model it runs on. Each kind is inherited separately: a ticket
 //! takes it from its own labels or else from its nearest ancestor that has one.
+//! Provider exclusions accumulate instead, so a child cannot override an excluded provider.
 
 use serde::{Deserialize, Serialize};
+
+/// One provider's routing rules. A mixed file list often includes references for a
+/// different task. A saved change is direct evidence that the ticket edits a file.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ProviderExclusion {
+    pub labels: Vec<String>,
+    pub text: Vec<String>,
+    pub paths: Vec<String>,
+}
+
+impl ProviderExclusion {
+    pub fn matches(&self, labels: &[String], text: &str, files: &[String], saved: &[String]) -> bool {
+        let excluded = |path: &String| self.paths.iter().any(|pattern| crate::inputs::path_matches(pattern, path));
+        labels.iter().any(|label| self.labels.contains(label))
+            || self.text.iter().any(|needle| !needle.is_empty() && text.contains(needle))
+            || saved.iter().any(excluded)
+            || (!files.is_empty() && files.iter().all(excluded))
+    }
+}
 
 /// Ticket metadata listing the providers that refused the ticket's current text.
 pub const CONTENT_REFUSALS: &str = "content_refusals";
@@ -11,6 +32,8 @@ pub const CONTENT_REFUSALS: &str = "content_refusals";
 pub struct Pins {
     pub machine: Option<String>,
     pub provider: Option<String>,
+    /// Explicit exclusions accumulate across the ticket and its ancestors.
+    pub excluded: Vec<String>,
     /// A refusal applies only to this ticket. Children do not inherit it.
     pub refused: Vec<String>,
 }
@@ -28,8 +51,13 @@ impl Pins {
             .any(|name| name.eq_ignore_ascii_case(provider))
     }
 
+    pub fn excludes_provider(&self, provider: &str) -> bool {
+        self.excluded.iter().any(|name| name.eq_ignore_ascii_case(provider))
+    }
+
     pub fn admits_provider(&self, provider: &str) -> bool {
-        !self.refused_by(provider)
+        !self.excludes_provider(provider)
+            && !self.refused_by(provider)
             && self
                 .provider
                 .as_deref()
@@ -93,11 +121,16 @@ pub fn machine_label(name: &str) -> String {
     format!("machine:{}", name.to_ascii_lowercase())
 }
 
-/// Reads the first nonempty pin of each kind, in the ticket's label order.
+/// Reads the first nonempty pin of each kind and all provider exclusions.
 pub fn from_labels(labels: &[String]) -> Pins {
     Pins {
         machine: first_value(labels, "machine:"),
         provider: first_value(labels, "provider:"),
+        excluded: labels.iter()
+            .filter_map(|label| label.strip_prefix("no-provider:"))
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .collect(),
         ..Pins::default()
     }
 }
@@ -125,6 +158,14 @@ mod tests {
             }
         );
         assert_eq!(from_labels(&["tier:opus".to_owned()]), Pins::default());
+    }
+
+    #[test]
+    fn provider_exclusions_match_saved_changes_even_with_mixed_references() {
+        let rule = ProviderExclusion { paths: vec!["special/**".into()], ..ProviderExclusion::default() };
+        let files = ["special/a.rs".to_owned(), "other/b.rs".to_owned()];
+        assert!(!rule.matches(&[], "", &files, &[]));
+        assert!(rule.matches(&[], "", &files, &files));
     }
 
     #[test]

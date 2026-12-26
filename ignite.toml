@@ -1090,6 +1090,14 @@ sql = ["select", "with"]
 [pool.cloud.runs]
 capability = "fleet"
 
+# Codex workers have returned card implementation tickets before writing any code.
+# Set epics mark card batches, mechanics and renderer work with these labels. Ingestion
+# tickets can name only the command. UI tickets often cite cards alongside client files.
+[provider_exclusions.codex]
+labels = ["design:cards", "design:drafting", "design:wordings"]
+paths = ["engine/cards/**"]
+text = ["just card ingest"]
+
 # What a machine may offer and a ticket may need beyond check families. A fleet machine offers
 # every capability unless its `[machine.<name>]` table lists it in `lacks`, so every machine
 # lists `person` there: a ticket that needs a person, by its own label or an ancestor's, goes to

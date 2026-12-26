@@ -72,6 +72,9 @@ fn blocker(
     pins: &Pins,
 ) -> Option<String> {
     let name = &load.name;
+    if pins.excludes_provider(name) {
+        return Some(format!("{name} is excluded by ticket routing"));
+    }
     if pins.refused_by(name) {
         return Some(format!("{name} refused this ticket's content"));
     }
@@ -154,6 +157,16 @@ mod tests {
 
         let loads = [load("api", true, true), load("plan", false, true)];
         assert!(choose(&loads, &offers, Some("light"), &Pins::default()).is_err());
+    }
+
+    #[test]
+    fn excluded_providers_do_not_take_work_even_when_pinned() {
+        let offers = [offer("api"), offer("plan")];
+        let loads = [load("api", true, false), load("plan", false, false)];
+        let mut pins = crate::pins::from_labels(&["no-provider:PLAN".to_owned()]);
+        assert_eq!(choose(&loads, &offers, None, &pins), Ok("api"));
+        pins.provider = Some("plan".to_owned());
+        assert!(choose(&loads, &offers, None, &pins).is_err());
     }
 
     #[test]

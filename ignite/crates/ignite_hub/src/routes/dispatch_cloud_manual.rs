@@ -227,6 +227,9 @@ pub(super) fn ready_refusal(
     {
         return Some(format!("{ticket} is pinned to machine {pin}"));
     }
+    if ready.pins.excludes_provider(provider) {
+        return Some(format!("{ticket} excludes provider {provider}"));
+    }
     if ready.pins.refused_by(provider) {
         return Some(format!("{provider} refused the content of {ticket}"));
     }

@@ -279,12 +279,10 @@ pub(in crate::routes::dispatch) fn reserve_codex(
     let Some(row) = tickets::load(conn, ticket.as_str())? else {
         return Ok(None);
     };
-    if !settings
-        .provider(CloudProvider::Codex.as_str())
-        .takes_ticket(
-            ignite_store::hub::pins::of(conn, ticket.as_str())?
-                .pinned_to_provider(CloudProvider::Codex.as_str()),
-        )
+    let provider = CloudProvider::Codex.as_str();
+    let pins = ignite_store::hub::pins::of(conn, ticket.as_str())?;
+    if !pins.admits_provider(provider)
+        || !settings.provider(provider).takes_ticket(pins.pinned_to_provider(provider))
     {
         return Ok(None);
     }
