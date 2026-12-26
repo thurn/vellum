@@ -8613,5 +8613,18 @@
     "card": "Vivien's Invocation",
     "scenario": "Vivien's Invocation deals no damage when its controller takes nothing",
     "gap": "XMage's class asks for the creature card with a choice of exactly one, so the exporter has no way to say that its controller takes none. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gaea's Blessing",
+    "scenario": "generated 3: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the answer XMage wants for the optional cards in the target player's graveyard. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "The First Eruption",
+    "scenario": "generated 5: reach chapter 2 on the battlefield",
+    "gap": "Forge's harness finds nothing on the stack when the script resolves chapter II, whose only effect is adding mana. Why was not found. XMage plays the scenario."
   }
 ]

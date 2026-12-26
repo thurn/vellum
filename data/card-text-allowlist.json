@@ -9354,5 +9354,55 @@
       "was"
     ],
     "extra": []
+  },
+  "Rite of Belzenlok": {
+    "reason": "wording",
+    "note": "The Demon's sacrifice is mandatory, so not having done it is exactly not being able to.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Rona, Disciple of Gix": {
+    "reason": "wording",
+    "note": "Casting a card exiled with Rona is casting a spell from among those cards, and the permission does not let a land be played.",
+    "missing": [
+      "among",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Triumph of Gerrard": {
+    "reason": "wording",
+    "note": "\"The greatest power\" among creatures you control is what the renderer spells out as the greatest among the creatures that player controls, on a target that must be yours.",
+    "missing": [],
+    "extra": [
+      "among",
+      "player"
+    ]
+  },
+  "Urgoros, the Empty One": {
+    "reason": "wording",
+    "note": "The random discard is mandatory, so the card is drawn exactly when that player discarded nothing because they couldn't.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Urza's Tome": {
+    "reason": "wording",
+    "note": "\"Discard a card unless you exile a historic card\" is the offer to exile one, followed by the discard only if none was exiled.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "draw, discard, exile -> draw, exile, discard"
   }
 }
