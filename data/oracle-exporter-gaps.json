@@ -5501,5 +5501,11 @@
     "card": "Reservoir Kraken",
     "scenario": "generated 93: target the source with exactly the ward cost of ability 0 on the battlefield",
     "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Witness the Future",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The exporter queues the graveyard card as a target of XMage's card-in-target-player's-graveyard choice, and XMage does not take it, so the run ends with an unused target."
   }
 ]

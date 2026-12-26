@@ -4653,5 +4653,42 @@
       "permanent"
     ],
     "extra": []
+  },
+  "Crawling Infestation": {
+    "reason": "wording",
+    "note": "A creature card is a creature that isn't a token, and the definition says so to keep a token's death from counting.",
+    "missing": [],
+    "extra": [
+      "nontoken"
+    ]
+  },
+  "Dorothea, Vengeful Victim // Dorothea's Retribution": {
+    "reason": "wording",
+    "note": "\"Sacrifice that token\" is said to the player who controls the ability, and the definition has the token's controller sacrifice it at end of combat.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Gift of Fangs": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is written as a second static ability that applies while the enchanted creature isn't a Vampire.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "card",
+      "not"
+    ]
+  },
+  "Sorin the Mirthless": {
+    "reason": "wording",
+    "note": "Returning the looked-at card to its owner's hand is putting it into your hand, and the life is lost only when you choose to, which is \"if you do\".",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
