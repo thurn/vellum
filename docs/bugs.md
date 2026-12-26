@@ -10070,6 +10070,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/tests/source_that_stays.rs`. It is a Rust test
   because XMage and Forge both allow the sacrifice. Other cards that use
   `sacrifice(this())` are not covered.
+
 - Fraying Omnipotence had each player discard half their hand one player at a
   time, so a later player chose after seeing what an earlier one had discarded
   (CR 101.4). `Effect::Discard` read one count for all its players, so a count
