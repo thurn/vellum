@@ -162,7 +162,9 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
         "vellum_tools.ignite.rust",
         "clippy",
         "build",
-        *cloud_builds.side_scope(REPO, "engine"),
+        *cloud_builds.side_scope(
+            REPO, "engine", ("vellum_link_iroh", "vellum_test_relay")
+        ),
     ]
     assert "profile.dev.debug=0" in rust.clippy_command()
     # A container runs the client families, so the pack holds their builds.
