@@ -753,3 +753,22 @@ fn other(seat: Seat) -> Seat {
         Seat::P2 | Seat::P3 | Seat::P4 | Seat::P5 => panic!("two-player only"),
     }
 }
+
+/// Spurnmage Advocate says "{T}: Return two target cards from an opponent's graveyard to their
+/// hand. Destroy target attacking creature." The two cards must come from one graveyard, and a
+/// card in the shared one has no controller to tell them apart by.
+#[test]
+fn an_ability_targets_two_cards_of_the_shared_graveyard_together() {
+    use names::{GRIZZLY_BEARS, MOUNTAIN, SPURNMAGE_ADVOCATE};
+    let deck = [(1, SPURNMAGE_ADVOCATE), (1, GRIZZLY_BEARS), (8, MOUNTAIN)];
+    let mut g = Game::new(&deck, Seat::P1);
+    let advocate = g.put(SPURNMAGE_ADVOCATE, Seat::P0, Zone::Battlefield);
+    let bears = g.put(GRIZZLY_BEARS, Seat::P1, Zone::Battlefield);
+    let cards = [0, 1].map(|_| g.put(MOUNTAIN, Seat::P0, Zone::Graveyard));
+    let activates = |o: Opt| matches!(o, Opt::Activate { slot, .. } if slot == advocate);
+    g.play(
+        |_, d| d.candidates.options().find(|&o| activates(o)),
+        |s| s.object(bears).zone() == Zone::Graveyard,
+    );
+    assert!((cards.iter()).all(|&card| g.s.object(card).zone() == Zone::Hand));
+}

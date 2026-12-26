@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a shared-deck game, activating Spurnmage Advocate, whose two graveyard
+  targets must come from one graveyard, panicked. Target completion asked for the
+  controller of each card, and a card in the shared graveyard has neither a
+  controller nor an owner. It now reads `controller_or_owner`. Guard:
+  `an_ability_targets_two_cards_of_the_shared_graveyard_together` in
+  `engine/crates/vellum_cards/tests/shared_zones.rs`; the fuzzers' assertion in
+  `State::controller` finds the class, and no type stops it.
+
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
   controllers for the remaining permanents. The engine now refreshes the
