@@ -245,6 +245,7 @@ was not found and fixed in the same session. Newest first.
   every other zone's list does. Guard: its `itself` argument, which each caller
   must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/processing.rs`.
+
 - A throw could hit a whole batch of identical tokens in one cell because the
   large game layout stored the batch in a single slot. A game with a throw that
   can hit tokens now keeps them in separate slots. A rules test checks that two
