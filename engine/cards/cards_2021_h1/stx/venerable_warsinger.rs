@@ -25,8 +25,10 @@ const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
 
 pub static CARD: CardDef = Printed::VenerableWarsinger
     .keywords(Keywords::TRAMPLE.union(Keywords::VIGILANCE))
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .where_x()
-        .target(&RETURNED)
-        .effect(&may(you(), &return_to_battlefield(target())))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .where_x()
+            .target(&RETURNED)
+            .effect(&may(you(), &return_to_battlefield(target()))),
+    ])
     .card();
