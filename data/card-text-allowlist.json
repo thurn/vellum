@@ -8892,5 +8892,22 @@
       "owner",
       "you"
     ]
+  },
+  "Bounty Agent": {
+    "reason": "wording",
+    "note": "A legendary artifact, legendary creature or legendary enchantment is exactly a legendary permanent that's an artifact, creature or enchantment.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Blood Operative": {
+    "reason": "wording",
+    "note": "The condition counts this card in your graveyard and asks for at least one, which is the card's \"if this card is in your graveyard\".",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
   }
 }
