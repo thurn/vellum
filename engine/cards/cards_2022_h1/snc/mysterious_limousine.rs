@@ -11,8 +11,7 @@
 
 use crate::prelude::*;
 
-const OTHER_CREATURE: TargetSpec =
-    TargetSpec::up_to_one(TargetKind::Permanent, creature()).other();
+const OTHER_CREATURE: TargetSpec = TargetSpec::up_to_one(TargetKind::Permanent, creature()).other();
 
 static TAKE_ABOARD: Effect = sequence(&[
     exile_until_this_leaves(target()),
