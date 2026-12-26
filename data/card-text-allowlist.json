@@ -40,6 +40,16 @@
       "among"
     ]
   },
+  "Coiling Stalker": {
+    "reason": "wording",
+    "note": "\"With no +1/+1 counters on it\" and \"that doesn't have a +1/+1 counter on it\" accept the same creatures.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
@@ -82,6 +92,16 @@
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
   },
+  "Dokuchi Silencer": {
+    "reason": "wording",
+    "note": "Choosing a creature card in your hand and discarding it is how you may discard a creature card; choosing none discards nothing and triggers nothing.",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
+  },
   "Don't Make a Sound": {
     "reason": "wording",
     "note": "\"If they do, surveil 2\" tells the spell's controller to surveil; the renderer names that player as \"you\".",
@@ -110,6 +130,16 @@
     ],
     "extra": []
   },
+  "Futurist Operative": {
+    "reason": "wording",
+    "note": "The definition sets the creature type to Human and then adds Citizen, so it is a Human Citizen and no longer a Ninja while tapped.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
@@ -127,6 +157,13 @@
     "extra": [
       "up"
     ]
+  },
+  "Hidetsugu, Devouring Chaos": {
+    "reason": "wording",
+    "note": "The reflexive trigger fires when a nonland card is exiled by this ability, and \"that card\" is the exiled card.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, play, exile, deal -> exile, play, deal"
   },
   "Inspiring Call": {
     "reason": "wording",
@@ -228,6 +265,18 @@
     ],
     "extra": []
   },
+  "Moon-Circuit Hacker": {
+    "reason": "wording",
+    "note": "\"If it didn't enter this turn, discard a card\" and \"discard a card unless it entered this turn\" are the same instruction.",
+    "missing": [
+      "entered",
+      "unless"
+    ],
+    "extra": [
+      "enter",
+      "not"
+    ]
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -316,6 +365,14 @@
     ],
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
+  },
+  "Thousand-Faced Shadow": {
+    "reason": "wording",
+    "note": "A creature can only enter from its controller's own hand through ninjutsu or a cast, and the token arrives tapped and attacking in the same instruction.",
+    "missing": [
+      "your"
+    ],
+    "extra": []
   },
   "Time Spiral": {
     "reason": "wording",

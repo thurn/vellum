@@ -5285,5 +5285,17 @@
     "card": "Jinnie Fay, Jetmir's Second",
     "scenario": "the token another effect adds first becomes a Cat too",
     "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 11: attack on the battlefield with regeneration shields",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 34: attack on the battlefield with filter partners",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
   }
 ]
