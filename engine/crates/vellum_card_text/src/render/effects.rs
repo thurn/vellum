@@ -594,7 +594,7 @@ impl Ctx {
                 cards,
                 terms,
                 max,
-            } => vec![self.cast_up_to(player, cards, *terms, max)],
+            } => self.cast_up_to(player, cards, *terms, max),
             Effect::AddPlayerCounters {
                 player,
                 kind,

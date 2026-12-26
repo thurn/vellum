@@ -15,8 +15,8 @@ use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Attacking, Choose, Defenders, Effect, Found, LibraryRest, Objects, Players, PutOnto,
-    PutTo, Quality, Revealed,
+    Amount, Attacking, Choose, ChooseTotal, Defenders, Effect, Found, LibraryRest, Objects,
+    Players, PutOnto, PutTo, Quality, Revealed,
 };
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -87,6 +87,29 @@ impl Ctx {
         self.plural = plural;
         self.other_subject |= spec.is_some_and(|spec| !spec.optional);
         clauses
+    }
+
+    /// "Put any number of nonland permanent cards with total mana value 4 or less from among
+    /// them onto the battlefield" ([`crate::Taken::ChooseTotal`]).
+    pub(in crate::render) fn dig_choose_total(
+        &mut self,
+        player: Players,
+        choose: ChooseTotal,
+    ) -> String {
+        let any = Choose {
+            count: u8::MAX,
+            up_to: true,
+            filter: choose.filter,
+            to: choose.to,
+            different: None,
+        };
+        let total = format!(
+            " with total {} {} or less from among them",
+            choose.stat.name(),
+            choose.total
+        );
+        self.dig_choose(player, any)
+            .replacen(" from among them", &total, 1)
     }
 
     /// The pick of a [`crate::Taken::Choose`] that no older wording covers: "put up to two

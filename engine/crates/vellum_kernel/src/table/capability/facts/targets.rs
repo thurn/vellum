@@ -1,0 +1,41 @@
+//! What the targets of an ability need kept of one that has left.
+//!
+//! Implements: none. Reads target specs; the parent module owns the rules.
+
+use vellum_card::{Filter, Quality, TargetSpec};
+
+use super::super::{Capabilities, Capability};
+
+/// What an ability with these targets needs kept.
+pub(super) fn kept_target_facts(targets: &[TargetSpec]) -> Capabilities {
+    let sharing = Capabilities::when(
+        targets.iter().any(compares_kept_targets),
+        Capability::SharingTargets,
+    );
+    // "From an enchantment source" reads the card types of the source of an ability on the
+    // stack, which may have left since (see CR 608.2h).
+    sharing
+        | Capabilities::when(
+            targets.iter().any(reads_source_types),
+            Capability::ReadsSourceStats,
+        )
+}
+
+/// Whether `spec` compares its targets in a way that still reads one that has left: by creature
+/// type or by controller.
+fn compares_kept_targets(spec: &TargetSpec) -> bool {
+    spec.sharing.is_some()
+        || spec.different == Some(Quality::Controller)
+        // "That player" is read of a first target that has left.
+        || spec.controlled_by_target.is_some()
+}
+
+/// Whether `spec` targets an ability by the card types of its source.
+fn reads_source_types(spec: &TargetSpec) -> bool {
+    let parts = if let Filter::All(parts) = spec.filter {
+        parts
+    } else {
+        core::slice::from_ref(&spec.filter)
+    };
+    spec.kind.abilities().is_some() && parts.iter().any(|part| matches!(part, Filter::Types(_)))
+}

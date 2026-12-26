@@ -188,6 +188,7 @@ impl Ctx {
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
+            Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),
             // "Put any number of Dinosaur creature cards from among them onto the battlefield
             // and the rest on the bottom of your library in a random order": any number is
             // already a choice, and one sentence moves every card.

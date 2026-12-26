@@ -631,6 +631,7 @@ impl Effect {
                     | Taken::ChooseThen(..)
                     | Taken::ChooseThenRevealed(..)
                     | Taken::ChooseElse(..)
+                    | Taken::ChooseTotal(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::MayCastFreeBelow(_)
                     | Taken::OneOfEach(..)

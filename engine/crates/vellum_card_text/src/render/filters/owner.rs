@@ -1,7 +1,10 @@
 //! Who controls what a noun names, and whose zone it is in.
 
 use super::super::Ctx;
+use super::super::words::with_article;
+use super::{Kind, Noun};
 use crate::effect::Players;
+use crate::filter::Filter;
 
 impl Ctx {
     /// "You control", "an opponent controls", and with `does` false, "you don't control".
@@ -58,5 +61,12 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => self.possessive(other),
         }
+    }
+
+    /// "Ability you control from an enchantment source": an ability has no card types of its
+    /// own, so the ones `filter` names are its source's.
+    pub(super) fn of_source(&mut self, noun: &mut Noun, filter: Filter) {
+        let source = self.noun(filter, Kind::Source).singular(Kind::Source);
+        noun.suffix(format!("from {}", with_article(&source)));
     }
 }

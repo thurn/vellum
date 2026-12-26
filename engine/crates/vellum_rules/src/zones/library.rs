@@ -239,6 +239,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   ([`choices::may_pick`]), and the card taken is revealed
 ///   (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
 ///   show that card to all players for a brief time."
+/// - [`Taken::ChooseTotal`]: picks that may end at any time, among the cards that still fit
+///   under its total.
 /// - [`Taken::ChooseRevealed`]: reveal all the cards, then the picks of a [`Taken::Choose`]. A
 ///   card picked that can't enter the battlefield stays in the library, and goes with the rest.
 /// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
@@ -313,6 +315,9 @@ pub fn dig<L: Layout>(
                     run, player, looked, top_count, rest_place, choose, may_enter,
                 )?;
             }
+        }
+        Taken::ChooseTotal(&choose) => {
+            taken = put::choose_total(run, player, looked, choose)?;
         }
         Taken::ChooseRevealed(&choose) => {
             revealed::reveal_dig(run.resolving().0, player, looked)?;

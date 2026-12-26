@@ -50,6 +50,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ChooseElse(Choose { filter, .. }, _)
         | Taken::MayTakeRevealed(filter) => Some(filter),
         Taken::OneOfEach(filter, _) => Some(filter),
+        Taken::ChooseTotal(choose) => Some(&choose.filter),
     }
 }
 

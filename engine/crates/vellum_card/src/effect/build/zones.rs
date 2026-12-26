@@ -1,6 +1,7 @@
 //! Builders for instructions that move objects between zones, or search, draw, discard,
 //! mill and otherwise look through a library.
 
+use crate::ChooseTotal;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Replacement};
 use crate::effect::{
@@ -394,6 +395,26 @@ pub const fn dig_choose(
         library: None,
         look: Amount::Fixed(look),
         take: Taken::Choose(choose),
+        top: 0,
+        top_optional: false,
+        rest,
+    }
+}
+
+/// [`Effect::Dig`] with a [`Taken::ChooseTotal`]: "[player] looks at the top [look] cards of
+/// their library. Put any number of [choose] from among them [somewhere]. Put the rest [rest]".
+/// Ao, the Dawn Sky.
+pub const fn dig_choose_total(
+    player: Players,
+    look: u8,
+    choose: &'static ChooseTotal,
+    rest: LibraryRest,
+) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look: Amount::Fixed(look),
+        take: Taken::ChooseTotal(choose),
         top: 0,
         top_optional: false,
         rest,

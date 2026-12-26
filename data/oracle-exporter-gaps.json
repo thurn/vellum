@@ -6015,5 +6015,35 @@
     "card": "Jack-o'-Lantern",
     "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
     "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ao, the Dawn Sky",
+    "scenario": "An Aura Ao picks with nothing to enchant goes to the bottom with the rest",
+    "gap": "XMage asks which cards Ao's look takes with a total-mana-value target of its own, which the exporter has no answer to ('Missing CHOICE def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ao, the Dawn Sky",
+    "scenario": "generated 12: destroy a creature on the battlefield",
+    "gap": "XMage asks which cards Ao's look takes with a total-mana-value target of its own, which the exporter has no answer to ('Missing CHOICE def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Weaver of Harmony",
+    "scenario": "Weaver of Harmony can't copy a granted ability of a creature that has left",
+    "gap": "The exporter names a granted ability on the stack after the card that grants it, Hermetic Study, where XMage names it after the creature that has it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Weaver of Harmony",
+    "scenario": "Weaver of Harmony can't copy a granted ability of a creature that has left",
+    "gap": "The exporter names a granted ability on the stack after the card that grants it, Hermetic Study, where Forge names it after the creature that has it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ao, the Dawn Sky",
+    "scenario": "An Aura Ao picks with nothing to enchant goes to the bottom with the rest",
+    "gap": "Forge leaves the picked Aura that could not enter on top of the library, apart from the rest that goes to the bottom. XMage can't be driven through this choice, so no divergence entry can be backed."
   }
 ]

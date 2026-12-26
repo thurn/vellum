@@ -29,6 +29,10 @@ pub enum Found {
     DifferentNamesOntoBattlefieldTapped,
     /// The following instruction handles the shuffle, even if the search found nothing.
     OntoBattlefieldTappedWithoutShuffle,
+    /// "Put that card onto the battlefield attached to [this], then shuffle", as Light-Paws,
+    /// Emperor's Voice does with an Aura. An Aura that can't be attached to the source, or a
+    /// source that has left the battlefield, leaves the card where it is (see CR 303.4i).
+    OntoBattlefieldAttachedToThis,
     /// "Put that card into your hand", without revealing it
     /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
     /// contains the search instruction doesn't also contain instructions to reveal the found
@@ -149,6 +153,7 @@ impl Found {
         matches!(
             self,
             Found::OntoBattlefield
+                | Found::OntoBattlefieldAttachedToThis
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped
                 | Found::TappedWithCounters { .. }

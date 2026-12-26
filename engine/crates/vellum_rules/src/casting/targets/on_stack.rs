@@ -9,7 +9,9 @@ use crate::card::{Abilities, TargetSpec};
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{StackEntry, StackItem, State};
+use crate::state::{StackEntry, StackItem, State, Zone};
+use crate::table::GameTable;
+use vellum_card::Types;
 
 /// What a spec that targets abilities of `kinds` chooses from, for `itself`: out of line, so
 /// that a game without such a spec runs the object and player paths as before.
@@ -17,6 +19,7 @@ use crate::state::{StackEntry, StackItem, State};
 #[inline(never)]
 pub(super) fn ability_domain<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     spec: &TargetSpec,
     you: Seat,
     itself: Itself<L>,
@@ -24,13 +27,26 @@ pub(super) fn ability_domain<L: Layout>(
     let kinds = spec.kind.abilities().expect("an ability");
     let below = s.stack().len() - usize::from(itself.on_stack);
     let mut abilities = abilities(s, kinds, below);
-    // "Target activated or triggered ability you control": its controller is the player who
-    // put it on the stack (see CR 113.8).
-    if let Filter::Whose(players) = spec.filter {
-        for (place, entry) in s.stack().iter().enumerate().take(64) {
-            if !filter::is_for(players, entry.controller(), you) {
-                abilities &= !(1 << place);
+    let parts = if let Filter::All(parts) = spec.filter {
+        parts
+    } else {
+        core::slice::from_ref(&spec.filter)
+    };
+    for (place, entry) in s.stack().iter().enumerate().take(64) {
+        let admitted = parts.iter().all(|&part| {
+            // "Target activated or triggered ability you control": its controller is the
+            // player who put it on the stack (see CR 113.8).
+            if let Filter::Whose(players) = part {
+                filter::is_for(players, entry.controller(), you)
+            } else if let Filter::Types(types) = part {
+                // "From an enchantment source".
+                source_types(s, t, entry).intersects(types)
+            } else {
+                true
             }
+        });
+        if !admitted {
+            abilities &= !(1 << place);
         }
     }
     TargetSet {
@@ -38,6 +54,29 @@ pub(super) fn ability_domain<L: Layout>(
         players: PlayerSet::NOBODY,
         abilities,
     }
+}
+
+/// The card types of the source of the ability `entry`, as it is now, or as it last was where
+/// it has left its zone (see CR 608.2h): "if it's no longer in that zone ... the effect uses
+/// the object's last known information." A source that left with nothing kept of it, such as a
+/// card discarded to channel it, has the types its card prints. An emblem's ability has no
+/// source, so it has none.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed face of a source that has left and kept nothing"
+)]
+fn source_types<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Types {
+    let Some(source) = entry.source() else {
+        return Types::NONE;
+    };
+    let object = s.object(source.slot);
+    if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out() {
+        return s.types(t, source.slot);
+    }
+    s.last_known(source).map_or_else(
+        || t.def(entry.card()).face(entry.face()).types,
+        |row| row.derived.types,
+    )
 }
 
 /// The activated and triggered abilities of `kinds` on the stack below `below`, by place

@@ -79,6 +79,30 @@ was not found and fixed in the same session. Newest first.
   type links an amount the layers read to the memo behind it. Guard: the
   scenario "the first attack counts at once, and the next turn begins with none"
   in `engine/crates/vellum_cards/src/library/attack_history.rs`.
+- "Whenever an Aura you control enters, if you cast it" did nothing when the
+  Aura had left the battlefield before the trigger resolved, and The Sibsig
+
+- "Whenever an Aura you control enters, if you cast it" did nothing when the
+  Aura had left the battlefield before the trigger resolved, and The Sibsig
+  Ceremony's "if you cast it" made no token for a creature that had left. The
+  condition asked the object the ability triggered on, which was gone. It now
+  reads that object's last known information, and the game keeps it
+  (`Condition::Cast(Objects::TriggeredOn)` in `conditions.rs`, `kept.rs` and the
+  capability facts). Guard: the scenario "Light-Paws still searches when the
+  Aura that triggered it has been destroyed".
+
+- A look that takes cards up to a total mana value left a picked Aura with
+  nothing to enchant on top of the library, apart from "the rest" that went to
+  the bottom. The pick counted it as taken although it never moved. The pick now
+  returns only the cards that left the library. Guard: the scenario "An Aura Ao
+  picks with nothing to enchant goes to the bottom with the rest".
+
+- "Ability from an enchantment source" could read the wrong card types for a
+  source that had left: a creature destroyed with an ability an Aura gave it
+  passed as an enchantment, because nothing kept its last known information and
+  the fallback read the Aura's card. A game with such a target now keeps the row
+  of every ability source that leaves. Guard: the scenario "Weaver of Harmony
+  can't copy a granted ability of a creature that has left".
 
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its

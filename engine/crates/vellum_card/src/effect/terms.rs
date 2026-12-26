@@ -32,7 +32,7 @@ pub use copy_change::CopyChange;
 
 pub use attacking::{Attacking, Defenders};
 pub(crate) use put::INTO_HAND;
-pub use put::{Choose, PutTo, Revealed};
+pub use put::{Choose, ChooseTotal, PutTo, Revealed};
 pub use substitute::CastSubstitute;
 
 /// Whether it is day or night, or neither ([CR 732.1]): "Day and night are designations that
@@ -586,6 +586,9 @@ pub enum Taken {
     /// controller of the spell or ability follows its instructions in the order written."
     /// Planar Genesis.
     ChooseElse(&'static Choose, &'static Choose),
+    /// "Put any number of [cards] with total mana value N or less from among them
+    /// [somewhere]". See [`ChooseTotal`].
+    ChooseTotal(&'static ChooseTotal),
     /// Put `base` cards into hand, or `instead` if the condition holds before taking any.
     PutIf {
         base: u8,

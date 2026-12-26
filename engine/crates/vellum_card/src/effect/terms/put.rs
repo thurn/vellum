@@ -4,7 +4,7 @@
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{FaceDownWay, LibraryRest, Quality};
-use crate::filter::Filter;
+use crate::filter::{Filter, Stat};
 
 /// Where chosen cards go. Onto the battlefield, they enter under the control of the player
 /// who chose them ([CR 110.2a]): "If an effect instructs a player to put an object onto the
@@ -91,6 +91,19 @@ pub struct Choose {
     /// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)): "Characteristic-defining
     /// abilities function in all zones." Only a choice of "up to" or "any number of" has it.
     pub different: Option<Quality>,
+}
+
+/// "Put any number of [filter] cards with total mana value [total] or less from among them
+/// [to]", of the cards an [`crate::Effect::Dig`] looks at ([`crate::Taken::ChooseTotal`]). The
+/// player picks them one at a time, and only a card that still fits beside those picked is
+/// offered, as [`crate::PickLimit::UpToTotal`] does of other choices (see CR 608.2d). The cards
+/// picked go there together. Ao, the Dawn Sky.
+#[derive(Clone, Copy, Debug)]
+pub struct ChooseTotal {
+    pub filter: Filter,
+    pub to: PutTo,
+    pub stat: Stat,
+    pub total: u8,
 }
 
 impl PutTo {

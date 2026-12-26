@@ -30,9 +30,12 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked;
 use crate::replacement::event::{self, Entry, EntryChange, Reason};
+use crate::replacement::may_enter_attached_to;
+use crate::resolution::Resolution;
 use crate::stack;
 use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zone::Place;
+use vellum_kernel::Attachment;
 use vellum_kernel::memos::LinkKind;
 
 pub use face_down::exile_face_down_by;
@@ -369,6 +372,44 @@ pub fn put_onto_battlefield_by<L: Layout>(
     let (to, reason) = (Zone::Battlefield, Reason::Effect);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     event::move_batch_by(s, t, sink, player, cards, to, reason, Entry::default())
+}
+
+/// `player` puts each of `cards` onto the battlefield attached to the source of the resolving
+/// ability, under its owner's control. A card that can't be attached to it, and every card once
+/// the source has left the battlefield, stays where it is (see CR 303.4i).
+#[cold]
+#[inline(never)]
+pub(crate) fn put_onto_battlefield_attached_to_source<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let Some(source) = resolution.source() else {
+        return Ok(());
+    };
+    let object = game.state.object(source.slot);
+    if !game.state.is_current(source)
+        || object.zone() != Zone::Battlefield
+        || object.is_phased_out()
+    {
+        return Ok(());
+    }
+    for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+        let entry = Entry {
+            attach: Some(Attachment::Object(source.slot)),
+            ..Entry::default()
+        };
+        let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+        let host = Some(Attachment::Object(source.slot));
+        let (_, attaches) = may_enter_attached_to(s, t, sink, slot, entry, host)?;
+        if attaches {
+            let (to, reason) = (Zone::Battlefield, Reason::Effect);
+            let card = Bitboard::single(slot);
+            event::move_batch_by(s, t, sink, player, card, to, reason, entry)?;
+        }
+    }
+    Ok(())
 }
 
 /// `player` puts cards onto the battlefield tapped, each under its owner's control,

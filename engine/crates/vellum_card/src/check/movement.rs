@@ -511,6 +511,16 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             | Taken::ChooseLooked(_),
             _,
         ) if *top > 0 => Err(Malformed::Dig),
+        // Cards up to a total go to one place where nothing more is asked, none kept on top.
+        (Taken::ChooseTotal(choose), _)
+            if *top > 0
+                || !matches!(
+                    choose.to,
+                    PutTo::Battlefield { .. } | PutTo::Hand { reveal: false }
+                ) =>
+        {
+            Err(Malformed::Dig)
+        }
         // One card for each of two or more kinds, all to one place where nothing more is asked.
         (Taken::OneOfEach(filter, to), _) => {
             let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));

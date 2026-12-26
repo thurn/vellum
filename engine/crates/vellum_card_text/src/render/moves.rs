@@ -670,6 +670,10 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{put} {it} onto the battlefield tapped")
                 }
+                Found::OntoBattlefieldAttachedToThis => {
+                    let this = c.objects(Objects::This);
+                    format!("{put} {that} onto the battlefield attached to {this}")
+                }
                 Found::DifferentNamesExileWithThis => {
                     let exile = verb("exile", "exiles");
                     return format!("{library} library for {cards} that have different names, {exile} {it}, then {shuffle}");
