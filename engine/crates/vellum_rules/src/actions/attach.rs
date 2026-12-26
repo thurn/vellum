@@ -95,7 +95,14 @@ pub(crate) fn may_enchant_player<L: Layout>(
         )
         && may_enchant_host(s, t, aura, |_, spec| {
             !spec.with_this
-                && crate::casting::player_matches(spec, player, s.controller(aura), None)
+                && crate::casting::player_matches(
+                    s,
+                    Some(s.object_ref(aura)),
+                    spec,
+                    player,
+                    s.controller(aura),
+                    None,
+                )
         })
 }
 

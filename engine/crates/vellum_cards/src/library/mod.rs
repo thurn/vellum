@@ -262,6 +262,7 @@ pub mod turned_and_cloaked;
 pub mod turned_up;
 mod unpreventable_instruction;
 mod used_modes;
+mod vehicle_history;
 pub mod watched_player;
 pub mod x_costs;
 mod x_counters;
@@ -455,6 +456,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked::BY_CARD,
     locked_and_returned::BY_CARD,
     memory::BY_CARD,
+    vehicle_history::BY_CARD,
     met_this_turn::BY_CARD,
     mana::BY_CARD,
     mana_priced_riders::BY_CARD,

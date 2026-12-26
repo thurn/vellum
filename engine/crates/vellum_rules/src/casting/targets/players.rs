@@ -11,7 +11,9 @@ use crate::ids::Seat;
 /// `carried` is the player a triggered ability carries, whom "target players other than that
 /// player" leaves out. With no such player that spec chooses nobody.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
-pub(crate) fn player_matches(
+pub(crate) fn player_matches<L: crate::layout::Layout>(
+    s: &crate::state::State<L>,
+    source: Option<crate::state::ObjectRef<L>>,
     spec: &TargetSpec,
     player: Seat,
     you: Seat,
@@ -22,6 +24,11 @@ pub(crate) fn player_matches(
             Filter::Any => true,
             Filter::Whose(Players::EachOther(Players::ThatPlayer)) => {
                 carried.is_some_and(|that| that != player)
+            }
+            // See CR 608.2b. Check the original source again even if paying the cost
+            // moved it to another zone (see CR 608.2h).
+            Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => {
+                source.is_some_and(|source| s.combat_damaged_by(source).contains(player))
             }
             Filter::Whose(players) => filter::is_for(players, player, you),
             Filter::Types(_)

@@ -257,10 +257,7 @@ impl<L: Layout> Scene<'_, L> {
         let Some(source) = self.subject.of.source else {
             return PlayerSet::NOBODY;
         };
-        if self.s.is_current(source) {
-            return self.s.combat_damaged(source.slot);
-        }
-        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.combat_damaged)
+        self.s.combat_damaged_by(source)
     }
 
     /// The players the ability's source attacked this turn, read as [`Self::damaged_by_source`]
@@ -275,7 +272,7 @@ impl<L: Layout> Scene<'_, L> {
         if self.s.is_current(source) {
             return self.s.players_attacked(source.slot);
         }
-        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.players_attacked)
+        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.players_attacked())
     }
 
     /// "That player": the player an instruction is being done for, or the player the

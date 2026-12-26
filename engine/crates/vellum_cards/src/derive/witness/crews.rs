@@ -31,6 +31,33 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {
         if let Place::Battlefield(ix) = place
+            && def.face(ix).abilities.iter().any(|a| {
+                matches!(
+                    a.condition(),
+                    Some(vellum_card::Condition::AttackedOrBlockedThisCombat(_))
+                )
+            })
+            && let Some(index) = def.face(ix).abilities.iter().position(Ability::is_crew)
+            && let Ok(index) = u8::try_from(index)
+        {
+            let mut opening =
+                Opening::new(def, place, "crew and attack to trigger at end of combat");
+            opening.start.setup.players[P0.index()].permanents = Vec::leak(vec![
+                Permanent::new(def.name),
+                Permanent::new(names::GRIZZLY_BEARS),
+            ]);
+            opening.admit(def, names::GRIZZLY_BEARS);
+            opening.stimuli = vec![
+                Stimulus::Try(Action::activate(P0, def.name, index)),
+                Stimulus::PassUntil(
+                    crate::derive::position::TURN,
+                    vellum_engine::TurnStep::PostcombatMain,
+                ),
+                Stimulus::Keep,
+            ];
+            out.push(opening);
+        }
+        if let Place::Battlefield(ix) = place
             && let Some(counts_as) = crews_as(def.face(ix))
         {
             by_itself(def, place, counts_as, &mut out);

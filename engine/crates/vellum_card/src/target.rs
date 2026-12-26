@@ -666,6 +666,14 @@ impl TargetSpec {
         TargetSpec::one(TargetKind::Player, Filter::Any)
     }
 
+    /// "Target player dealt combat damage by this source this turn".
+    pub const fn player_damaged_by_this() -> TargetSpec {
+        TargetSpec::one(
+            TargetKind::Player,
+            Filter::Whose(&Players::DealtCombatDamageByThisThisTurn),
+        )
+    }
+
     /// "Target opponent".
     pub const fn opponent() -> TargetSpec {
         TargetSpec::one(TargetKind::Player, Filter::Whose(&Players::EachOpponent))

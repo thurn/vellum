@@ -113,7 +113,13 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
-            let filter = if matches!(
+            let filter = if matches!(targets[i].kind, TargetKind::Player)
+                && matches!(
+                    targets[i].filter,
+                    Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
+                ) {
+                Ok(())
+            } else if matches!(
                 targets[i].kind,
                 TargetKind::Spell | TargetKind::SpellOrAbility
             ) {
@@ -735,6 +741,7 @@ impl Scope<'_> {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Paired(objects)

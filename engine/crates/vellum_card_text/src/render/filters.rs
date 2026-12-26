@@ -605,9 +605,13 @@ impl Ctx {
     fn add_whose(&mut self, noun: &mut Noun, players: Players, kind: Kind) {
         if players == Players::DealtCombatDamageByThisThisTurn {
             let this = self.this_word();
-            noun.suffix(format!(
-                "whose controller was dealt combat damage by {this} this turn"
-            ));
+            if kind == Kind::Player {
+                noun.suffix(format!("who was dealt combat damage by {this} this turn"));
+            } else {
+                noun.suffix(format!(
+                    "whose controller was dealt combat damage by {this} this turn"
+                ));
+            }
             return;
         }
         match kind {

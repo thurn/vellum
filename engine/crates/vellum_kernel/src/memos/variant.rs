@@ -99,6 +99,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Doors(_)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
@@ -263,6 +264,7 @@ impl<L: Layout> Memo<L> {
             Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),
             Memo::PutIntoGraveyardThisCombat => Memo::PutIntoGraveyardThisCombat,
             Memo::BlockedThisTurn => Memo::BlockedThisTurn,
+            Memo::DeclaredThisCombat => Memo::DeclaredThisCombat,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),

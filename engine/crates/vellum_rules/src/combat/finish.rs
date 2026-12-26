@@ -159,6 +159,14 @@ pub(super) fn announce_attack<L: Layout>(
         layers::refresh(s, t, sink)?;
         s.note_attacked_power(t, s.turn().active(), attackers)?;
     }
+    if t.can(Capability::CombatDeclarations) {
+        for i in 0..s.battlefield().len() {
+            let slot = s.battlefield()[i];
+            if attackers.contains(slot) {
+                s.remember_declaration(slot)?;
+            }
+        }
+    }
     if t.can(Capability::AttackedBattle) {
         note_attacks_on_battles(s, attackers)?;
     }

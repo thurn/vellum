@@ -87,6 +87,9 @@ impl<L: Layout> State<L> {
     /// whose cards do not ask it costs four loads of the table.
     #[inline]
     pub fn forget_combat_attackers(&mut self, t: &GameTable) {
+        if t.can(Capability::CombatDeclarations) {
+            self.forget_declarations();
+        }
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
         }

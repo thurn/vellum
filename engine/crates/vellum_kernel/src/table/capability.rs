@@ -542,4 +542,6 @@ with_first_capabilities! {
     /// A card reads the colors of mana spent on any spell, not only its own, as Void Mirror
     /// does, so each cast records them.
     ColorsSpentOnAnySpell = 258,
+    /// A condition asks which objects attacked or blocked this combat.
+    CombatDeclarations = 259,
 }

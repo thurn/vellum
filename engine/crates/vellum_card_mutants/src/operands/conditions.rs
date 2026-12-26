@@ -147,6 +147,12 @@ fn parts_with(
         Condition::AttackingAlone(which) => {
             object_condition(which, Condition::AttackingAlone, rebuild, valid)
         }
+        Condition::AttackedOrBlockedThisCombat(which) => object_condition(
+            which,
+            Condition::AttackedOrBlockedThisCombat,
+            rebuild,
+            valid,
+        ),
         Condition::AttackedBattleThisTurn(which) => {
             object_condition(which, Condition::AttackedBattleThisTurn, rebuild, valid)
         }

@@ -127,8 +127,8 @@ impl Scope<'_> {
     /// [`Scope::filter`] where the reader passes the ability's source, which
     /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
     /// ability names. The players the source damaged
-    /// ([`Players::DealtCombatDamageByThisThisTurn`]) are known only to a resolution's scene, so
-    /// only [`Scope::set_filter`] accepts them.
+    /// ([`Players::DealtCombatDamageByThisThisTurn`]) are available to a resolution's scene and
+    /// to the dedicated player target checked separately in [`Scope`].
     pub(in crate::check) const fn sourced_filter(self, filter: &Filter) -> Checked {
         if filter.reads_damaged_players() {
             return Err(DAMAGED_PLAYERS);

@@ -535,6 +535,8 @@ pub enum Memo<L: Layout = Small> {
     /// and ended as the next turn begins. It is no [`crate::trackers::Tracker`], since each of
     /// those makes the state of every game larger.
     BlockedThisTurn,
+    /// This object attacked or blocked by declaration this combat. A zone change ends the memo.
+    DeclaredThisCombat,
 }
 
 impl<L: Layout> Memo<L> {
@@ -593,6 +595,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
@@ -701,6 +704,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
@@ -821,6 +825,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)

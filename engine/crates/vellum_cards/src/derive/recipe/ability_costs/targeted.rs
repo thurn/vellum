@@ -68,6 +68,21 @@ fn append_for_ability(
     let Some(lands) = lands_for_mana_spent(fixed, ManaCost::NONE) else {
         return;
     };
+    if matches!(place, Place::Battlefield(_))
+        && ability
+            .targets()
+            .contains(&vellum_card::TargetSpec::player_damaged_by_this())
+    {
+        let mut opening = Opening::new(def, place, "activate after dealing combat damage");
+        opening.fund(def, &lands);
+        opening.start.setup.players[P1.index()].permanents = &[];
+        opening.stimuli = vec![
+            Stimulus::PassUntil(TURN, TurnStep::PostcombatMain),
+            Stimulus::Try(Action::activate(P0, source, index)),
+        ];
+        openings.push(opening);
+        return;
+    }
     let self_sac = ability.cost().does(CostAction::Sacrifice);
     let taps = ability.cost().does(CostAction::Tap);
     let pay_counters = ability.cost().parts().iter().find_map(|part| match *part {
