@@ -76,7 +76,8 @@ impl Ctx {
 
     /// "You may remove a counter from another target permanent or opponent": the removals from a
     /// permanent and from a player that one target may be, each of up to one counter of any kind,
-    /// are one instruction.
+    /// are one instruction. Of more than one, "remove up to five counters from target artifact,
+    /// creature, planeswalker, or opponent".
     pub(super) fn remove_from_either(
         &mut self,
         permanent: &Effect,
@@ -86,21 +87,25 @@ impl Ctx {
             &Effect::RemoveCounters {
                 objects: Objects::Target(target),
                 kind,
-                count: Amount::Fixed(1),
+                count: Amount::Fixed(count),
                 up_to: true,
             },
             &Effect::RemovePlayerCounters {
                 player: Players::Target(same),
                 kind: same_kind,
-                count: Amount::Fixed(1),
+                count: Amount::Fixed(same_count),
                 up_to: true,
             },
         ) = (permanent, player)
         else {
             return None;
         };
-        if target != same || kind != same_kind {
+        if target != same || kind != same_kind || count != same_count {
             return None;
+        }
+        if count != 1 {
+            let from = self.each_of(Objects::Target(target));
+            return Some(self.removed_from(kind, Amount::Fixed(count), true, &from));
         }
         let counter = kind.map_or_else(
             || "a counter".to_owned(),

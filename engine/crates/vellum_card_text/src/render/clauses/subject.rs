@@ -182,6 +182,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
+        | Effect::DealDamageToThemselves(_)
         | Effect::BecomeCopy { .. }
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)

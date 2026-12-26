@@ -97,8 +97,8 @@ pub(super) fn preventing(
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::NextTimeThisCombat => Vec::new(),
         // For this turn only is the near miss.
-        Prevention::AllUntilYourNextTurn => vec![("this turn".to_owned(), Prevention::All)],
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],
+        Prevention::AllUntilYourNextTurn => vec![("this turn".to_owned(), Prevention::All)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
         Prevention::Next(n) => {
             let mut near = vec![
@@ -118,7 +118,7 @@ pub(super) fn preventing(
             prevent(to, prevention, from, side, combat_only),
         );
     }
-    if prevention == Prevention::All {
+    if let Prevention::All | Prevention::AllUntilYourNextTurn = prevention {
         if side == PreventSide::ToAndBy {
             for (name, side) in [
                 ("damage dealt to".to_owned(), PreventSide::To),

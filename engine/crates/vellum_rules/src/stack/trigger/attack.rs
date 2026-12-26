@@ -377,7 +377,7 @@ pub(super) fn fire_each<L: Layout>(
 
 /// Matches a declaration of attackers against a trigger that counts them separately for each
 /// player attacked ([`Declared::per_player`]), and for each planeswalker attacked if it says so
-/// ([`Declared::per_planeswalker`]) ([CR 508.3e]): "triggers if one or more creatures the first
+/// ([`Declared::per_planeswalker`]), or for each planeswalker alone ([CR 508.3e]): "triggers if one or more creatures the first
 /// player controls are declared as attackers attacking the second player." The players come in seat
 /// order and the planeswalkers in battlefield order, so the triggers wait in the same order every
 /// run.
@@ -393,7 +393,12 @@ pub(super) fn fire_each_defender<L: Layout>(
     (player, attackers): (Seat, Bitboard<L::Slot>),
     words: Option<Words>,
 ) -> Result<(), Full> {
-    for defender in s.players().in_seat_order() {
+    let players = if declared.per_player() {
+        s.players()
+    } else {
+        PlayerSet::NOBODY
+    };
+    for defender in players.in_seat_order() {
         let group = attackers
             .filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(defender)));
         fire_group(s, t, trigger, of, (player, group), words)?;

@@ -238,7 +238,8 @@ with_first_capabilities! {
     /// a flag of each player's for the turn ([`crate::trackers::Count::TokensCreated`]).
     FirstTokensEachTurn = 155,
     /// An effect names the cards its destroying put into a graveyard after other
-    /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
+    /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), or counts what they destroyed
+    /// (`vellum_card`'s `Amount::DestroyedThisWay`), so a resolution keeps
     /// them.
     ReadsDestroyed = 156,
     /// An effect names what it tapped or milled after other instructions (`vellum_card`'s
@@ -608,4 +609,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::SacrificedWhileCasting`]), so the state says that a spell is
     /// being cast even when its caster is asked nothing.
     WatchesCastSacrifices = 278,
+    /// An ability that triggers on combat damage says "defending player"
+    /// ([`vellum_card::Ability::names_defender_of_damage`]), so it carries the player its creature
+    /// attacks in place of the player dealt the damage.
+    NamesDefenderOfDamage = 279,
 }

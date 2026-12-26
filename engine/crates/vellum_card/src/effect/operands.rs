@@ -350,7 +350,8 @@ impl Effect {
             | Effect::AddRandomMissingCounter { objects, .. }
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
-            | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
+            | Effect::DoubleCounters { objects, .. }
+            | Effect::DealDamageToThemselves(objects) => Operands::of_objects(objects),
             // "For as long as that Aura is attached to it" names the attachment too.
             Effect::Modify {
                 objects, duration, ..

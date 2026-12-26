@@ -313,6 +313,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Power(_)

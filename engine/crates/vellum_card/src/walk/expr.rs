@@ -266,6 +266,7 @@ impl Amount {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

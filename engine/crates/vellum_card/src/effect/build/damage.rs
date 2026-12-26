@@ -66,6 +66,14 @@ pub const fn damage_from(from: Objects, to: &'static Recipients, amount: Amount)
     Effect::DealDamageFrom { from, to, amount }
 }
 
+/// [`Effect::DealDamageToThemselves`]: "each [permanent] deals damage to itself equal to its power"
+/// (see CR 120.2b). Every power is read before any of the damage is dealt, and all of it is dealt at
+/// once, so life that one creature's lifelink gains changes neither the damage of another nor
+/// whether another has lifelink. Solar Blaze.
+pub const fn damage_to_themselves(objects: Objects) -> Effect {
+    Effect::DealDamageToThemselves(objects)
+}
+
 /// [`Effect::PreventDamage`] with nothing that follows when damage is prevented: the shield
 /// that "prevent [damage] that would be dealt [side] [recipients] this turn" makes
 /// ([CR 615.1](https://yawgatog.com/resources/magic-rules/#R6151)): "Some continuous effects

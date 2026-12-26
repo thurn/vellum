@@ -256,6 +256,11 @@
       "at": "end",
       "shows": "text \"Choose which enters first.\""
     },
+    "Ordering the copies of several spells": {
+      "recording": "choice-copy-order",
+      "at": "end",
+      "shows": "text \"Choose which to copy next.\""
+    },
     "Arranging a melded or merged permanent's cards": {
       "recording": "choice-pile-order",
       "at": "end",

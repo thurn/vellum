@@ -20,6 +20,16 @@ impl Ctx {
         } else {
             format!("{who} attack")
         };
+        // "Whenever an opponent attacks one or more planeswalkers you control", or once for each,
+        // "attacks a planeswalker you control with one or more creatures".
+        if declared.is_at_your_planeswalkers() {
+            let what = if declared.per_planeswalker() {
+                "a planeswalker you control with one or more creatures"
+            } else {
+                "one or more planeswalkers you control"
+            };
+            return format!("whenever {attack} {what}");
+        }
         let attack = if declared.per_planeswalker() {
             format!("{attack} a player or planeswalker")
         } else if declared.per_player() {
@@ -27,10 +37,6 @@ impl Ctx {
         } else {
             attack
         };
-        // "Whenever an opponent attacks one or more planeswalkers you control".
-        if declared.is_at_your_planeswalkers() {
-            return format!("whenever {attack} one or more planeswalkers you control");
-        }
         if declared.is_at_you() {
             return self.attack_you_text(trigger, declared, &who);
         }

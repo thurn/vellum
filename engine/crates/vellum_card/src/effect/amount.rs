@@ -83,6 +83,10 @@ pub enum Amount {
     ///
     /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
     KeptOnTop,
+    /// "For each planeswalker destroyed this way": how many permanents this resolution's
+    /// instructions to destroy have destroyed, however many have followed. A token counts, and one
+    /// that indestructible or regeneration kept does not (see CR 701.8a). The Elderspell.
+    DestroyedThisWay,
     /// "That much", or "that spell's mana value" of a spell long gone, in a delayed triggered
     /// ability: the number it carries from the effect that made it ([`crate::Effect::Delay`]),
     /// settled as that effect was applied (CR 608.2h). A damage trigger can also carry the
@@ -647,6 +651,7 @@ impl Amount {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::TimesResolvedThisTurn
@@ -739,6 +744,7 @@ impl Amount {
             | Amount::ThatMany
             | Amount::CountersPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

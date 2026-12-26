@@ -217,7 +217,7 @@ pub(super) fn fires<L: Layout>(
                 amount,
                 combat,
             };
-            damage::source_side(
+            let info = damage::source_side(
                 s,
                 &subject,
                 &trigger.whose,
@@ -226,7 +226,14 @@ pub(super) fn fires<L: Layout>(
                 trigger.event,
                 dealt,
                 words,
-            )
+            );
+            if t.can(Capability::NamesDefenderOfDamage)
+                && super::ability(t, of).names_defender_of_damage()
+            {
+                info.and_then(|info| damage::with_defender(s, source, info))
+            } else {
+                info
+            }
         }
         MatchedEvent::DealtDamage {
             source,

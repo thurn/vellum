@@ -11,6 +11,7 @@ use crate::combat::damage;
 use crate::combat::damage::excess::Excess;
 use crate::combat::damage::{Gathered, OneGain};
 use crate::fixed::Full;
+use crate::game::life;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
@@ -170,6 +171,129 @@ fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
     L::Count::try_from_i64(amount).ok_or(Full::here())
 }
 
+/// The damage that permanents deal by [`vellum_card::Effect::DealDamageFrom`] ([`deal_from`]) or
+/// [`vellum_card::Effect::DealDamageToThemselves`] ([`deal_to_themselves`]).
+pub(crate) fn deal<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &vellum_card::Effect,
+) -> Result<Outcome<L>, Full> {
+    if let vellum_card::Effect::DealDamageToThemselves(objects) = *effect {
+        return deal_to_themselves(run, objects);
+    }
+    let &vellum_card::Effect::DealDamageFrom { from, to, amount } = effect else {
+        return Ok(Outcome::NOTHING);
+    };
+    deal_from(run, from, to, amount)
+}
+
+/// "Each creature deals damage to itself equal to its power" (see [CR 120.2b]): "The spell or
+/// ability will specify which object deals that damage." Each of `objects` on the battlefield is
+/// the source of damage to itself alone. The powers are all read before any damage is dealt, and
+/// the life that lifelink gives is gained once all of it is: a creature whose power or lifelink
+/// depends on its controller's life deals its damage as it was before.
+///
+/// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+#[cold]
+#[inline(never)]
+fn deal_to_themselves<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    damage::keep_counters(game.state, game.sink);
+    let done = deal_each_to_itself(run, objects);
+    damage::put_kept_counters(run.game(), done)
+}
+
+/// [`deal_to_themselves`], but for the counters that infect and wither put, which it keeps.
+fn deal_each_to_itself<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    use crate::layout::Queue;
+    let mut hits = L::Queue::<_, 8>::default();
+    let mut sources = run.permanents(objects);
+    while let Some(source) = run.state().next_permanent(&mut sources) {
+        let power = run.state().derived(source.slot()).power.to_i64().max(0);
+        hits.push((ObjectRef::from(source), count::<L>(power)?))?;
+    }
+    let mut damaged = Bitboard::EMPTY;
+    let mut total = L::Count::default();
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut at_once = begin_at_once(run, hits.as_slice().len());
+    let mut gathered = gathered(run);
+    let mut totals = Vec::new();
+    // Each source with lifelink, how many tokens it stands for, who gains its life, and how much.
+    let mut gains = Vec::new();
+    for &(source, n) in hits.as_slice() {
+        let itself = Recipient::Permanent(source);
+        let game = run.game();
+        let (dealt, to) = if let Some(gathered) = &mut gathered {
+            // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
+            gathered.add(game, source, itself, n, 1, true)?
+        } else {
+            at_once.before(game.state, game.table, source, itself);
+            let together = prevented.as_mut();
+            let (dealt, to, _, lifelink) = damage::dealt_gaining::<L, false>(
+                game, source, itself, n, false, true, false, together,
+            )?;
+            let game = run.game();
+            at_once.add(game.state, game.table, source, to, dealt)?;
+            if let Some(controller) = lifelink {
+                gains.push((controller, dealt, damage::tokens_of(game.state, source)));
+            }
+            (dealt, to)
+        };
+        let mut of_source = SourceTotal::new(source);
+        of_source.add(to, dealt)?;
+        totals.push(of_source);
+        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        if let Recipient::Permanent(permanent) = to
+            && !dealt.is_zero()
+        {
+            damaged.insert(permanent.slot);
+        }
+    }
+    if let Some(mut gathered) = gathered {
+        let noted = std::cell::RefCell::new(&mut at_once);
+        gathered.deal(
+            run.game(),
+            |game, row| {
+                (noted.borrow_mut()).before(game.state(), game.table(), row.source, row.to);
+            },
+            |game, row, lifelink, ()| {
+                (noted.borrow_mut()).add(game.state, game.table, row.source, row.to, row.amount)?;
+                if let Some(controller) = lifelink {
+                    let tokens = damage::tokens_of(game.state, row.source);
+                    gains.push((controller, row.amount, tokens));
+                }
+                Ok(())
+            },
+        )?;
+    }
+    for total in totals {
+        damage::dealt_in_all(run.game(), total)?;
+    }
+    // See CR 702.15e: each source with lifelink, and each token of a stack, is a life gain event of
+    // its own.
+    for (controller, dealt, tokens) in gains {
+        let events = L::Count::try_from_u64(tokens).ok_or_else(Full::here)?;
+        let life = vellum_kernel::Number::checked_mul(dealt, events)
+            .and_then(L::Count::to_layout)
+            .ok_or_else(Full::here)?;
+        if tokens > 1 {
+            life::gain_apart(run.game(), controller, life, events)?;
+        } else {
+            life::gain(run.game(), controller, life)?;
+        }
+    }
+    if let Some(prevented) = prevented {
+        prevented.put(run.game())?;
+    }
+    offer_at_once(run, at_once)?;
+    Ok(Outcome::of_count(damaged, total))
+}
+
 /// The instruction names the sources (see [CR 120.2b]): "The spell or ability will
 /// specify which object deals that damage." Read their powers before applying any
 /// damage. The instruction groups the events just as it does for a fight, but only
@@ -181,7 +305,7 @@ fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
 /// ability." One permanent alone is the bite most cards print.
 ///
 /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
-pub(crate) fn deal_from<L: Layout>(
+fn deal_from<L: Layout>(
     run: &mut Run<'_, '_, L>,
     from: Objects,
     to: &'static Recipients,

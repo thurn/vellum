@@ -94,7 +94,11 @@ impl Scope<'_> {
                 _ => Err(Malformed::ThatPlayer),
             },
             Players::DefendingPlayer => match (self.ability.trigger(), self.ability.rule()) {
-                (Some(trigger), _) if trigger.records_defending_player() => Ok(()),
+                (Some(trigger), _)
+                    if trigger.records_defending_player() || trigger.finds_defending_player() =>
+                {
+                    Ok(())
+                }
                 // "Can't be blocked as long as defending player controls an artifact": only the
                 // condition is read for the player this creature attacks.
                 (None, Some(rule))
@@ -195,6 +199,7 @@ impl Scope<'_> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::CreatureTypesOf(Objects::Those) => Ok(()),

@@ -30,6 +30,13 @@ impl Ctx {
         )
     }
 
+    /// "Each creature deals damage to itself equal to its power"
+    /// ([`Effect::DealDamageToThemselves`]).
+    pub(super) fn damage_to_themselves(&mut self, objects: Objects) -> String {
+        let each = self.each_of(objects);
+        format!("{each} deals damage to itself equal to its power")
+    }
+
     /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
     /// "A spell or ability may instruct a creature to fight another creature").
     pub(super) fn fight_named_before(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

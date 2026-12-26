@@ -577,7 +577,10 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),
         Effect::SkipNextUntap(_) => out.push(&TAPPED_CREATURE),
-        Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) => {
+        Effect::DealDamageFromExcess { .. }
+        | Effect::DealDamageFrom { .. }
+        | Effect::Fight(..)
+        | Effect::DealDamageToThemselves(_) => {
             out.push(&FIGHT_PAIR);
         }
         Effect::Keyword(KeywordEffect::Bolster { .. }) => {

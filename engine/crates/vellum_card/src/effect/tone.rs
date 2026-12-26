@@ -398,6 +398,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::DealDamageToThemselves(_)
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)

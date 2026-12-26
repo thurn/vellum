@@ -370,6 +370,10 @@ prompt-enter-order =
 prompt-pile-order =
     .title = Choose the bottom card.
 
+# Composed: each copy goes on the stack over the one before, so the last resolves first.
+prompt-copy-order =
+    .title = Choose which to copy next.
+
 # Composed: Arena has no card with dredge.
 prompt-replace =
     .title = Choose an effect to apply.

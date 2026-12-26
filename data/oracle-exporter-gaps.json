@@ -8455,5 +8455,23 @@
     "card": "Axis of Mortality",
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "gap": "XMage asks whether to exchange life totals even when they are equal, where Vellum does not ask. The exporter's later yes answers that earlier question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Finale of Promise",
+    "scenario": "the Finale casts an instant and a sorcery, which are exiled",
+    "gap": "XMage asks which of the two cards to cast first before it offers either, a question Vellum has no answer for, so XMage's test player gives it the answer to the first offer and one of the two casts is never made."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Finale of Promise",
+    "scenario": "the copies of two spells go on the stack in the order their player chooses",
+    "gap": "XMage asks which of the two cards to cast first before it offers either, a question Vellum has no answer for, so XMage's test player gives it the answer to the first offer and one of the two casts is never made."
+  },
+  {
+    "oracle": "forge",
+    "card": "Finale of Promise",
+    "scenario": "the copies of two spells go on the stack in the order their player chooses",
+    "gap": "Forge copies all of one spell and then all of the other and asks for no order, so the harness has no question for Vellum's \"copy-order\" answers (see CR 405.3)."
   }
 ]

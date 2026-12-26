@@ -184,9 +184,9 @@ impl Ctx {
                     self.recipients(*to)
                 )]
             }
+            Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
             Effect::Fight(first, second) => {
-                // A target an earlier "choose" clause named is "that creature"; inside a "may",
-                // "[player] may have" goes before the bare verb.
+                // "That creature", named by an earlier "choose"; "may have [first] fight" is bare.
                 let named = matches!(second, Objects::Target(n) if self.mentioned.get(n.index()) == Some(&true));
                 let second = if named {
                     "that creature".to_owned()

@@ -39,7 +39,8 @@ use super::parts;
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]).
-/// A shield for "this combat" ends as the combat phase does.
+/// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
+/// turn begins.
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a

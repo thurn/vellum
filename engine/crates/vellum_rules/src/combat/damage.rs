@@ -506,7 +506,7 @@ fn toxic_total<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> 
 }
 
 /// How many creatures `source` is: 1, or the number of tokens in a stack.
-fn tokens_of<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u64 {
+pub(crate) fn tokens_of<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u64 {
     if L::Multiplicity::SUPPORTED && s.is_current(source) {
         s.multiplicity(source.slot)
     } else {

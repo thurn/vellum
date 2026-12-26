@@ -46,6 +46,7 @@ use crate::table::Capability;
 use crate::table::GameTable;
 
 mod countered;
+mod order;
 mod targeting;
 pub(crate) use countered::instruction as countered_instruction;
 pub(crate) use targeting::{could_target, instruction as targeting_instruction};
@@ -56,19 +57,18 @@ pub(crate) use targeting::{could_target, instruction as targeting_instruction};
 const TARGETED_BATCH_CAP: u64 = 64;
 
 /// [`Effect::CopySpell`](vellum_card::Effect::CopySpell): "Copy [spells] [count] times[, except
-/// ...]. You may choose new targets for the copies" (CR 707.10). Each spell still on the stack
-/// is copied `count` times, the spells in the order their entries are on the stack, from the
-/// bottom. The ability's own spell that has left the stack, as a storm trigger's countered
-/// spell has, the spell that made the ability trigger, and the ability it triggered on the
-/// activation of are copied as they last existed there ([`State::departed_spell`],
-/// [`State::departed_ability`]), since the ability exists independently of them (see [CR 113.7a])
-/// and uses its last known information
-/// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
-/// information." The player `controller` names puts the copies on the stack, so controls and
-/// owns them and chooses their new targets ([CR 707.10]): "A copy of a spell is owned by the
-/// player under whose control it was put on the stack." That is the ability's controller but
-/// for demonstrate's opponent (see CR 702.144a), and with no such player, as when no opponent
-/// was chosen, nothing is copied. The outcome is the copies.
+/// ...]. You may choose new targets for the copies" (CR 707.10). Each spell still on the stack is
+/// copied `count` times, those of several spells in an order the player chooses ([`order::make`]).
+/// The ability's own spell that has left the stack, as a storm trigger's countered spell has, the
+/// spell that made the ability trigger, and the ability it triggered on the activation of are
+/// copied as they last existed there ([`State::departed_spell`], [`State::departed_ability`]),
+/// since the ability exists independently of them (see [CR 113.7a]) and uses its last known
+/// information (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's
+/// last known information." The player `controller` names puts the copies on the stack, so controls
+/// and owns them and chooses their new targets ([CR 707.10]): "A copy of a spell is owned by the
+/// player under whose control it was put on the stack." That is the ability's controller but for
+/// demonstrate's opponent (see CR 702.144a), and with no such player, as when no opponent was
+/// chosen, nothing is copied. The outcome is the copies.
 ///
 /// [`State::departed_spell`]: crate::state::State::departed_spell
 /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
@@ -117,6 +117,7 @@ pub(crate) fn instruction<L: Layout>(
         new_targets,
     };
     let mut made = Bitboard::EMPTY;
+    let mut several = Vec::new();
     let divides = table.can(Capability::DividesDamage);
     // The copies go on above the entries there now, whose places stay as they are.
     for place in 0..run.state().stack().len() {
@@ -151,8 +152,13 @@ pub(crate) fn instruction<L: Layout>(
         } else {
             Shares::default()
         };
-        copies.make(run, &original, what, modes, &shares, &mut made)?;
+        if chosen.sole().is_some() {
+            copies.make(run, &original, what, modes, &shares, &mut made)?;
+        } else {
+            several.push(order::Original::new(original, what, modes, shares));
+        }
     }
+    order::make(run, &copies, several, &mut made)?;
     // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
     // or ability and all decisions made for it". The resolving spell is still in the stack
     // zone, but resolution holds its entry and damage division until its instructions finish.

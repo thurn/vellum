@@ -182,6 +182,9 @@ impl Ctx {
         terms: CastTerms,
         most: CastBudget,
     ) -> Vec<String> {
+        if let Some(clauses) = self.cast_two_targets(player, cards, terms, most) {
+            return clauses;
+        }
         self.may = true;
         let cast = self.clause(player, ("cast", "casts"), |c| {
             let free = if terms.free {
@@ -221,6 +224,48 @@ impl Ctx {
             ));
         }
         clauses
+    }
+
+    /// "You may cast up to one target instant card and/or up to one target sorcery card from your
+    /// graveyard each with mana value X or less without paying their mana costs. If a spell cast
+    /// this way would be put into your graveyard, exile it instead": a cast of each of two optional
+    /// targets that say the same of their cards but for the card type.
+    fn cast_two_targets(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+        most: CastBudget,
+    ) -> Option<Vec<String>> {
+        let Objects::And(&first @ Objects::Target(_), &second @ Objects::Target(_)) = cards else {
+            return None;
+        };
+        if most.spells != 2 || most.total_mana_value.is_some() || !terms.free {
+            return None;
+        }
+        let (first, second) = (self.objects(first), self.objects(second));
+        let (first, quality) = first.split_once(" card")?;
+        let (second, same) = second.split_once(" card")?;
+        let quality = quality.strip_suffix(" in your graveyard")?;
+        if same.strip_suffix(" in your graveyard") != Some(quality) {
+            return None;
+        }
+        let each = if quality.is_empty() { "" } else { " each" };
+        self.may = true;
+        let cast = self.clause(player, ("cast", "casts"), |_| {
+            format!(
+                "{first} card and/or {second} card from your graveyard{each}{quality} without \
+                 paying their mana costs"
+            )
+        });
+        let mut clauses = vec![cast];
+        if terms.exiled_instead {
+            clauses.push(
+                "if a spell cast this way would be put into your graveyard, exile it instead"
+                    .to_owned(),
+            );
+        }
+        Some(clauses)
     }
 
     /// "Copy them. You may cast any number of the copies": copies of several cards, offered one

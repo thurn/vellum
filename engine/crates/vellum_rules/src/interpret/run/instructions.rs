@@ -603,11 +603,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.match_life_lost(lost)?;
                 dealt
             }
-            Effect::DealDamageFrom { from, to, amount } => {
+            Effect::DealDamageFrom { .. } | Effect::DealDamageToThemselves(_) => {
                 let lost = self.sum_life_lost();
-                let game = self.game();
-                counters::at_once::begin(game.table, game.sink);
-                let dealt = fight::deal_from(self, from, to, amount);
+                counters::at_once::begin(self.game.table, self.game.sink);
+                let dealt = fight::deal(self, effect);
                 let dealt = counters::at_once::finish(self.game(), dealt)?;
                 self.match_life_lost(lost)?;
                 dealt
@@ -807,6 +806,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::DealDamageToThemselves(_)
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::LoseLifeUnlessEach { .. }
