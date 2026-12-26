@@ -56,7 +56,6 @@ pub mod scenarios {
             .library(P0, &[Card::Forest])
             .actions(&[
                 ME.casts(Card::StealArtifact),
-                ME.targets(Card::JeweledBird),
                 Resolve,
                 ME.activates(Card::JeweledBird, 1),
                 Resolve,
