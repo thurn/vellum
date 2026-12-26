@@ -50,6 +50,14 @@ impl Ctx {
         format!("flip a coin for each {each}")
     }
 
+    /// "Each opponent chooses two cards in their graveyard and exiles the rest"
+    /// ([`ChoiceEffect::KeepInGraveyardExileRest`]).
+    fn keeps(&mut self, players: Players, keep: u8) -> String {
+        let who = self.player(players);
+        let cards = self.count_of(Amount::Fixed(keep), "card", "cards");
+        format!("{who} chooses {cards} in their graveyard and exiles the rest")
+    }
+
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
     /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
     /// or a Food token".
@@ -126,6 +134,7 @@ impl Ctx {
                 "flip a coin until you lose a flip".to_owned()
             }
             &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
+            &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => self.keeps(players, keep),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

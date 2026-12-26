@@ -236,6 +236,20 @@ pub const fn remove_counters(objects: Objects, kind: CounterKind, count: u8) -> 
     }
 }
 
+/// [`Effect::RemoveCounters`] of every counter of one kind: "remove all [kind] counters from
+/// this". It removes as many as there are counters of all kinds, and so every counter of
+/// `kind` ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect
+/// attempts to do something impossible, it does only as much as possible." The outcome is the
+/// counters removed, so [`crate::Condition::Did`] says whether any were.
+pub const fn remove_all_counters_of_kind_from_this(kind: CounterKind) -> Effect {
+    Effect::RemoveCounters {
+        objects: Objects::This,
+        kind: Some(kind),
+        count: Amount::AllCounters(&Objects::This),
+        up_to: false,
+    }
+}
+
 /// [`Effect::RemoveCounters`] of any kinds: "remove [count] counters from [objects]", the
 /// kinds chosen one counter at a time as Loch Mare's and Flitterwing Nuisance's are.
 pub const fn remove_any_counters(objects: Objects, count: u8) -> Effect {

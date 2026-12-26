@@ -43,6 +43,14 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. } => Ok(()),
+        // Keeping no card would be "exile all graveyards".
+        ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
+            if *keep > 0 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // With no coin to flip, or more flips to win than coins, a clause could never happen.
         ChoiceEffect::FlipCoinsRange(flips) => match flips.if_all_won {
             _ if flips.min == 0 || flips.min > flips.max => Err(Malformed::Chosen),

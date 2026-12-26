@@ -197,4 +197,12 @@ pub enum ChoiceEffect {
     /// The next instruction acts on those whose coin came up tails, at once, as
     /// [`Objects::Those`](super::Objects::Those). Rakdos, the Showstopper.
     FlipCoinForEach { among: Objects },
+    /// "Each opponent chooses two cards in their graveyard and exiles the rest": each of
+    /// `players`, in turn order from the active player ([CR 101.4]), chooses `keep` cards in
+    /// their own graveyard, and then every other card in those graveyards is exiled at once. A
+    /// player with `keep` cards or fewer keeps them all and is asked nothing. These are no
+    /// targets. Watchers of the Dead.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    KeepInGraveyardExileRest { players: Players, keep: u8 },
 }

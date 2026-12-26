@@ -28,6 +28,10 @@ pub enum Prevention {
     /// Recheck sources and protected controllers on each damage event. The shield covers
     /// you and your permanents. Its rider remembers the spell's single creature target.
     AllFromOthersToYouAndYours,
+    /// As [`Prevention::All`], but the shield lasts until the next turn of the ability's
+    /// controller begins and not only for this turn (see CR 611.2a)
+    /// ([`crate::effect::build::prevent_all_damage_until_your_next_turn`]).
+    AllUntilYourNextTurn,
 }
 
 impl Prevention {

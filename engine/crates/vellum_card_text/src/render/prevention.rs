@@ -330,9 +330,11 @@ impl Ctx {
             return "prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control".to_owned();
         }
         let subject = match (prevention, to) {
-            (Prevention::All, Recipients::Permanents(Objects::Target(n)))
-                if let Some(spec) = self.targets.get(n.index()).copied()
-                    && !spec.several() =>
+            (
+                Prevention::All | Prevention::AllUntilYourNextTurn,
+                Recipients::Permanents(Objects::Target(n)),
+            ) if let Some(spec) = self.targets.get(n.index()).copied()
+                && !spec.several() =>
             {
                 self.target(n)
                     .unwrap_or_else(|| self.noun(spec.filter, Kind::Permanent).that_permanent())
@@ -397,6 +399,13 @@ impl Ctx {
             | Prevention::AllFromAnySource
             | Prevention::AllFromOthersToYouAndYours => {
                 format!("prevent all {damage} that {event} this turn")
+            }
+            // "Until your next turn, prevent all damage target permanent would deal."
+            Prevention::AllUntilYourNextTurn if side == PreventSide::By && source.is_none() => {
+                format!("until your next turn, prevent all {damage} {subject} would deal")
+            }
+            Prevention::AllUntilYourNextTurn => {
+                format!("until your next turn, prevent all {damage} that {event}")
             }
             Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),
             Prevention::NextTime if side == PreventSide::To => {

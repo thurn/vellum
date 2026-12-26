@@ -76,6 +76,17 @@ static ARTIFACT: CardDef = vellum_card::definition::card(
         .abilities(&[Ability::activated(vellum_card::Cost::TAP).effect(&gain_life(you(), 1))])],
 );
 
+/// A zero-mana planeswalker of the type an emblem's "as long as you control a [type]
+/// planeswalker" asks for, so that such an ability applies.
+static PLANESWALKER: CardDef = vellum_card::definition::card(
+    "Sourceless Test Planeswalker",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::PLANESWALKER)
+        .subtypes(Subtypes::of(&[Subtype::Gideon]))
+        .loyalty(5)],
+);
+
 /// A test game with the helper cards plus `extra`, started at P0's precombat main phase.
 struct Harness {
     table: GameTable,
@@ -95,16 +106,21 @@ impl Harness {
         all_cards.extend_from_slice(extra_cards);
         let cards: &'static [&'static CardDef] = Box::leak(all_cards.into_boxed_slice());
         let card_table: &'static CardTable = Box::leak(Box::new(CardTable::new(cards)));
-        let deck: &'static [(u8, &'static str)] = Box::leak(
-            vec![
-                (16, BASIC_LAND.name),
-                (16, CREATURE.name),
-                (8, INSTANT.name),
-                (4, ARTIFACT.name),
-                (12, driver.name),
-            ]
-            .into_boxed_slice(),
-        );
+        let mut deck = vec![
+            (16, BASIC_LAND.name),
+            (16, CREATURE.name),
+            (8, INSTANT.name),
+            (4, ARTIFACT.name),
+            (12, driver.name),
+        ];
+        // The planeswalker is in a deck only where asked for, so other games deal as before.
+        if extra_cards
+            .iter()
+            .any(|card| card.name == PLANESWALKER.name)
+        {
+            deck.push((4, PLANESWALKER.name));
+        }
+        let deck: &'static [(u8, &'static str)] = Box::leak(deck.into_boxed_slice());
         let sb: Vec<(u8, &'static str)> = sideboard.iter().map(|&n| (1, n)).collect();
         let table = GameTable::with_sideboards(
             Format::CONSTRUCTED,
@@ -228,6 +244,13 @@ impl Harness {
 
     /// Cast `card_name` from `seat`'s hand (moving a copy from library to hand if needed) and
     /// resolve the resulting stack completely.
+    /// P0 casts each of `cards`.
+    fn cast_each(&mut self, cards: &[&'static CardDef]) {
+        for card in cards {
+            self.cast_and_resolve(Seat::P0, card.name, None);
+        }
+    }
+
     fn cast_and_resolve(&mut self, seat: Seat, card_name: &str, next_room: Option<u8>) {
         let already_in_hand = self
             .state
@@ -509,6 +532,15 @@ fn every_room_of_every_dungeon_resolves_without_a_source() {
     }
 }
 
+/// The permanents `emblem` needs beside it: a rule it changes "as long as" something holds is
+/// exercised only while that does.
+fn needed_by(emblem: &CardDef) -> &'static [&'static CardDef] {
+    static NEEDED: [&CardDef; 1] = [&PLANESWALKER];
+    let conditional = (emblem.front().abilities.iter())
+        .any(|ability| ability.rule().is_some() && ability.condition().is_some());
+    if conditional { &NEEDED } else { &[] }
+}
+
 #[test]
 fn every_emblem_ability_resolves() {
     let mut seen: BTreeSet<usize> = BTreeSet::new();
@@ -543,8 +575,9 @@ fn every_emblem_ability_resolves() {
             vellum_card::definition::card("Sourceless Test Emblem", faces).creating(creating),
         ));
 
+        let extra = needed_by(emblem);
         coverage::start();
-        let mut harness = Harness::new(driver, &[], &[]);
+        let mut harness = Harness::new(driver, extra, &[]);
         // Give P0 extra cards in hand so cleanup exercises NO_MAXIMUM_HAND_SIZE rule changes.
         for _ in 0..4 {
             harness.give(Seat::P0, BASIC_LAND.name, Zone::Hand);
@@ -552,6 +585,7 @@ fn every_emblem_ability_resolves() {
         rederive(&mut harness.state, &harness.table).expect("rederive hand");
         harness.cast_and_resolve(Seat::P0, driver.name, None);
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
+        harness.cast_each(extra);
         // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
         let bearer = harness
             .state
