@@ -225,6 +225,10 @@ fn number_for(
                             spells: Filter::Chosen(_),
                             ..
                         }
+                )
+                || matches!(
+                    rule.what,
+                    Governed::CastSpells(filter) if filter.is_of_chosen_mana_value()
                 ) =>
         {
             Err(Unchecked::Rule)

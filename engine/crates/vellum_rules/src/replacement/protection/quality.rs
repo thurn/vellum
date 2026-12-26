@@ -21,7 +21,8 @@ use vellum_kernel::subtypes::GameSubtypes;
 /// What a source is where protection asks: a permanent after the layers, a spell on the stack or
 /// about to go there, a card elsewhere, or a permanent that has left, as it last was.
 #[derive(Clone, Copy)]
-pub(super) struct Qualities {
+pub(super) struct Qualities<L: Layout> {
+    source: Source<L>,
     types: Types,
     supertypes: Supertypes,
     subtypes: GameSubtypes,
@@ -45,14 +46,15 @@ pub(super) struct Reader<L: Layout> {
     pub(super) chosen: Option<ChosenValue<L>>,
 }
 
-impl Qualities {
-    pub(super) fn of<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>) -> Qualities {
+impl<L: Layout> Qualities<L> {
+    pub(super) fn of(s: &State<L>, t: &GameTable, source: Source<L>) -> Self {
         let slot = source.slot;
         let is_spell = source.is_spell(s);
         let cast_this_turn = source.is_permanent_cast_this_turn(s);
         if let Some(face) = source.face {
             let spell = s.spell_characteristics(t, slot, face);
             return Qualities {
+                source,
                 types: spell.types,
                 supertypes: spell.supertypes,
                 subtypes: spell.subtypes,
@@ -68,6 +70,7 @@ impl Qualities {
         if let Some(known) = left.and_then(|object| s.last_known(object)) {
             let row = known.derived;
             return Qualities {
+                source,
                 types: row.types,
                 supertypes: row.supertypes,
                 subtypes: row.subtypes,
@@ -79,6 +82,7 @@ impl Qualities {
             };
         }
         Qualities {
+            source,
             types: s.types(t, slot),
             supertypes: s.supertypes(t, slot),
             subtypes: s.subtypes_now(t, slot),
@@ -91,7 +95,7 @@ impl Qualities {
     }
 
     /// Whether `from`, read by `reader`, is protection from this source.
-    pub(super) fn are_in<L: Layout>(
+    pub(super) fn are_in(
         &self,
         s: &State<L>,
         t: &GameTable,
@@ -106,7 +110,7 @@ impl Qualities {
             // A resolving effect settles it to colors or colorless as it begins
             // ([`crate::continuous`]'s `settled_protection`), and no static ability has it.
             Protection::ColorlessOrChosenColor => false,
-            Protection::From(filter) => self.pass(t, filter, reader),
+            Protection::From(filter) => self.pass(s, t, filter, reader),
             Protection::PermanentsCastThisTurn => self.cast_this_turn,
             Protection::ColorsOf(objects) => {
                 self.colors.intersects(colors_among(s, t, *objects, reader))
@@ -121,7 +125,7 @@ impl Qualities {
         clippy::wildcard_enum_match_arm,
         reason = "the card table refuses protection from any other filter"
     )]
-    fn pass<L: Layout>(&self, t: &GameTable, filter: &Filter, reader: &Reader<L>) -> bool {
+    fn pass(&self, s: &State<L>, t: &GameTable, filter: &Filter, reader: &Reader<L>) -> bool {
         match *filter {
             Filter::Any => true,
             Filter::Types(types) => self.types.intersects(types),
@@ -136,6 +140,7 @@ impl Qualities {
             Filter::Colored => !self.colors.is_empty(),
             Filter::Multicolored => self.colors.is_multicolored(),
             Filter::InZone(Zone::Stack) => self.is_spell,
+            Filter::WithCounter(Some(kind)) => self.source.is_permanent_with(s, kind),
             Filter::Whose(players) => self.is_of(players, reader),
             Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType) => (reader.chosen)
                 .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),
@@ -165,14 +170,14 @@ impl Qualities {
                     Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => false,
                 })
             }
-            Filter::Not(filter) => !self.pass(t, filter, reader),
-            Filter::All(filters) => filters.iter().all(|f| self.pass(t, f, reader)),
-            Filter::AnyOf(filters) => filters.iter().any(|f| self.pass(t, f, reader)),
+            Filter::Not(filter) => !self.pass(s, t, filter, reader),
+            Filter::All(filters) => filters.iter().all(|f| self.pass(s, t, f, reader)),
+            Filter::AnyOf(filters) => filters.iter().any(|f| self.pass(s, t, f, reader)),
             _ => false,
         }
     }
 
-    fn is_of<L: Layout>(&self, players: &Players, reader: &Reader<L>) -> bool {
+    fn is_of(&self, players: &Players, reader: &Reader<L>) -> bool {
         self.player
             .is_some_and(|player| names(players, player, reader))
     }

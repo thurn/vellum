@@ -152,6 +152,21 @@ impl<L: Layout> State<L> {
             .unwrap_or(0)
     }
 
+    /// The colors of mana spent to cast the spell in `slot`, or the spell that became the
+    /// permanent there, a bit per color: a permanent remembers how much of each color was spent
+    /// ([`Memo::ColorSpent`]) in a game with an ability that counts them as it enters
+    /// ([`vellum_card::Ability::counts_colors_as_it_enters`]).
+    pub fn colors_spent_on(&self, slot: L::Slot) -> u8 {
+        let colors = self.colors_spent(slot);
+        if colors != 0 {
+            return colors;
+        }
+        (ManaColor::ALL.iter().enumerate())
+            .filter(|&(_, &color)| color != ManaColor::Colorless)
+            .filter(|&(_, &color)| self.color_spent(slot, color) != 0)
+            .fold(0, |colors, (k, _)| colors | 1 << k)
+    }
+
     /// How many Phyrexian symbols of the cost of the spell in `slot` its player paid life for as
     /// they cast it ([`Memo::PhyrexianLife`]); 0 for a copy, which was not cast (see CR 707.10),
     /// and for an object that is no spell.

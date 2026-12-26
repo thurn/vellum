@@ -110,6 +110,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::Parity => "odd or even".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
         ChosenKind::Anchor => "an anchor word".to_owned(),
+        ChosenKind::A_NUMBER => "a number".to_owned(),
         ChosenKind::Number { min, max } => format!("a number between {min} and {max}"),
     }
 }

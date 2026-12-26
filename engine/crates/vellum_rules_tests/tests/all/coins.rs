@@ -80,12 +80,32 @@ static WATCHER: CardDef = card(
             .effect(&gain_life(you(), 10))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &COSTLY, &FLIPPER, &ONE_COIN, &WATCHER]);
+/// "{0}: Flip three coins. For each flip you win, draw a card."
+static THREE_COINS: CardDef = card(
+    "Test Three Coins",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::flip_coins(
+            &CoinFlips::exactly(
+                3,
+                &Effect::Draw {
+                    player: you(),
+                    count: Amount::ThatMany,
+                },
+            ),
+        ))])],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &COSTLY, &FLIPPER, &ONE_COIN, &THREE_COINS, &WATCHER]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
     (1, COSTLY.name),
     (1, FLIPPER.name),
     (1, ONE_COIN.name),
+    (1, THREE_COINS.name),
     (3, WATCHER.name),
 ];
 
@@ -210,6 +230,24 @@ fn a_flip_of_one_coin_triggers_only_for_the_winner() {
         settle_triggers(&mut game);
         assert_eq!(life(&game) - before.0, gained, "won {won}, mine {mine}");
         assert_eq!(game.s.player(game.them).life(), before.1);
+    }
+}
+
+/// "Flip three coins" asks nobody for a number, and does what it says once for each flip won.
+#[test]
+fn a_fixed_number_of_coins_is_flipped_without_a_question() {
+    for (flips, drawn) in [([true, false, true], 2), ([false; 3], 0), ([true; 3], 3)] {
+        let (mut game, flipper) = game(THREE_COINS.name, &flips);
+        let before = (hand_size(&game), life(&game));
+        activate(&mut game, flipper);
+        assert_ne!(
+            game.current().kind,
+            DecisionKind::Mode,
+            "no number is asked"
+        );
+        assert_eq!(happened(&mut game).0, flips);
+        assert_eq!(hand_size(&game) - before.0, drawn, "{flips:?}");
+        assert_eq!(life(&game), before.1);
     }
 }
 

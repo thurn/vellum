@@ -66,7 +66,7 @@ pub(crate) fn instruction<L: Layout>(
 }
 
 /// "Choose a number between [min] and [max]. Flip that many coins", then what is done for each
-/// flip won and each flip lost ([`CoinFlips`]). The controller chooses the number as the
+/// flip won and each flip lost ([`CoinFlips`]), or "flip [n] coins", which asks nobody. The controller chooses the number as the
 /// instruction is reached (see CR 608.2d) and flips the coins one after another, each of them won
 /// or lost on its own ([CR 705.2]) and each a win for "whenever you win a coin flip". Only then is
 /// anything done about them, once for the flips won and once for those lost. The outcome is the
@@ -86,9 +86,13 @@ pub(crate) fn flip_chosen<L: Layout>(
     let Some(player) = run.one(Players::You) else {
         return Ok(Outcome::NOTHING);
     };
-    let CoinFlips { min, max, .. } = *flips;
-    named::instruction(run, Players::You, ChosenKind::Number { min, max }, None)?;
-    let coins = u32::from(run.scene().byte_amount(Amount::ChosenNumber)?);
+    let coins = if let Some(coins) = flips.fixed() {
+        u32::from(coins)
+    } else {
+        let CoinFlips { min, max, .. } = *flips;
+        named::instruction(run, Players::You, ChosenKind::Number { min, max }, None)?;
+        u32::from(run.scene().byte_amount(Amount::ChosenNumber)?)
+    };
     let wins = crate::replacement::wins_flips(run.game(), player)?;
     let mut won = 0;
     for _ in 0..coins {

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature became summoning sick when an effect gave control of it to the
+  player who already controlled it, so it could not attack that turn. Geyadrone
+  Dihada's last ability does this to each of its controller's own permanents
+  with a corruption counter. `give_control` treated every control effect as a
+  change of controller, and now compares the controllers first. Guard: the
+  scenario "the last ability leaves your own creature able to attack" in
+  `engine/cards/cards_2021_h1/mh2/geyadrone_dihada.rs`. No type stops the class,
+  because an effect that repeats what is already so is legal.
+
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
   Apothecary) was on the battlefield, in a game with a static ability that reads

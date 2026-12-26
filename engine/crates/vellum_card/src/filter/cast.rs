@@ -4,9 +4,11 @@ use super::{Filter, Stat, StatValue};
 
 impl Filter {
     /// Whether this filter includes a comparison that can rule out values of the X of a spell
-    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`]).
+    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`],
+    /// [`Filter::is_of_chosen_mana_value`]).
     pub fn has_cast_mana_value_limit(&self) -> bool {
         self.is_mana_value_of_that_spell()
+            || self.is_of_chosen_mana_value()
             || matches!(
                 self,
                 Filter::Stat {
@@ -20,6 +22,18 @@ impl Filter {
             } else {
                 false
             }
+    }
+
+    /// Whether this is "with mana value equal to the chosen number", itself or in a
+    /// conjunction: [`Filter::ChosenNumberIs`] of the mana value alone, which a rule change that
+    /// stops spells being cast compares with the mana value a spell would have
+    /// ([`crate::Governed::CastSpells`] with [`crate::When::Never`]).
+    pub fn is_of_chosen_mana_value(&self) -> bool {
+        if let Filter::All(filters) = self {
+            filters.iter().any(Self::is_of_chosen_mana_value)
+        } else {
+            matches!(self, Filter::ChosenNumberIs([Stat::ManaValue]))
+        }
     }
 
     /// Visits each zone a spell may be cast from to pass this, as "spells you cast from your

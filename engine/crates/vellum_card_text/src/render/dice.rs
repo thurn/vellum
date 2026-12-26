@@ -29,11 +29,16 @@ impl Ctx {
     pub(super) fn flip_coins(&mut self, flips: &CoinFlips) -> String {
         let CoinFlips { min, max, .. } = *flips;
         let won = self.for_each_flip(flips.per_win);
-        let lost = self.for_each_flip(flips.per_lose);
-        let mut text = format!(
-            "choose a number between {min} and {max}. Flip that many coins. For each flip you win, \
-             {won}. For each flip you lose, {lost}"
-        );
+        let mut text = match flips.fixed() {
+            Some(n) => format!("flip {} coins", super::words::number(n)),
+            None => format!("choose a number between {min} and {max}. Flip that many coins"),
+        };
+        text.push_str(". For each flip you win, ");
+        text.push_str(&won);
+        if !matches!(flips.per_lose, Effect::Sequence([])) {
+            text.push_str(". For each flip you lose, ");
+            text.push_str(&self.for_each_flip(flips.per_lose));
+        }
         if let Some((n, effect)) = flips.if_all_won {
             let then = self.effect(effect).join(". ");
             let n = super::words::number(n);
@@ -54,6 +59,17 @@ impl Ctx {
             Effect::DealDamage { to, amount } => Effect::DealDamage {
                 to,
                 amount: for_one(amount),
+            },
+            Effect::CreateTokens {
+                player,
+                token,
+                count,
+                arrival,
+            } => Effect::CreateTokens {
+                player,
+                token,
+                count: for_one(count),
+                arrival,
             },
             other => other,
         };

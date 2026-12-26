@@ -82,6 +82,8 @@ pub(super) fn of_casting(
     let supported_filter = if when == When::Never && filter.is_mana_value_of_that_spell() {
         // The number is kept with the rule as the effect begins (see CR 608.2h).
         true
+    } else if when == When::Never && filter.is_of_chosen_mana_value() {
+        of_chosen_mana_value(filter)
     } else if when == When::Never && filter.has_cast_mana_value_limit() {
         of_cast_prohibition(filter)
     } else {
@@ -99,6 +101,17 @@ pub(super) fn of_casting(
         When::Never => RuleKind::CantCast,
         When::AsUsual | When::Optionally => return Err(Unchecked::Rule),
     })
+}
+
+/// "Noncreature spells with mana value equal to the chosen number": the number, which the
+/// permanent that makes the change chose, and otherwise only what a spell is by its own
+/// characteristics (the rules' `rule_change::cast_limit`).
+fn of_chosen_mana_value(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().copied().all(of_chosen_mana_value)
+    } else {
+        filter.is_of_chosen_mana_value() || of_spell_characteristics(filter, ManaValues::None)
+    }
 }
 
 /// An upper limit must stay violated as X grows. A negated upper limit or a second

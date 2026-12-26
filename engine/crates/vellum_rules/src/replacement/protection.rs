@@ -194,6 +194,22 @@ impl<L: Layout> Source<L> {
         self.casting || s.object(self.slot).zone() == Zone::Stack
     }
 
+    /// Whether it is a permanent with a counter of `kind` on it, or was one as it left (see
+    /// [CR 608.2h]): "the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    fn is_permanent_with(self, s: &State<L>, kind: vellum_card::CounterKind) -> bool {
+        let none = L::Count::default();
+        if let Some(object) = self.object
+            && !s.is_current(object)
+        {
+            return (s.last_known(object)).is_some_and(|known| known.counters.get(kind) != none);
+        }
+        !self.casting
+            && s.permanent_at(self.slot).is_some()
+            && s.counters_of(self.slot, kind) != none
+    }
+
     /// Whether it is a permanent that was cast this turn, or was one as it left. A spell never
     /// stays on the stack into another turn, so a permanent that was cast and entered this turn
     /// was cast this turn.

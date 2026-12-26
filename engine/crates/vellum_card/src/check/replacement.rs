@@ -96,6 +96,8 @@ impl Scope<'_> {
                         crate::Span::ThisTurn,
                     )
                     | Amount::ManaSpent(Objects::This)
+                    // "A +1/+1 counter on it for each color of mana spent to cast it".
+                    | Amount::ColorsSpent
                     // "Three +1/+1 counters on it for each {G}{G} spent to cast it".
                     | Amount::DividedBy {
                         of: Amount::ColorSpent(Objects::This, _),
@@ -105,6 +107,7 @@ impl Scope<'_> {
                         _,
                         // "Two +1/+1 counters for each creature that convoked it" (CR 702.51a).
                         Amount::Count(Objects::Convoked)
+                        | Amount::ColorsSpent
                         | Amount::DividedBy {
                             of: Amount::ColorSpent(Objects::This, _),
                             by: 1..,
