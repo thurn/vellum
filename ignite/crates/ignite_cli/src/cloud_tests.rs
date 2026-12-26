@@ -454,7 +454,7 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
         text.starts_with("cloud: cloud landings, last 24 h"),
         "{text}"
     );
-    assert!(text.contains(&format!("{id:8} landed ")), "{text}");
+    assert!(text.contains(&format!("{id:8} claude landed ")), "{text}");
     assert!(
         text.contains("gate 40.0 min  building 0.0 min, testing 0.0 min, queued for cores 0.0 min  peak disk 60.0 GB, memory 6.0 GB  fresh pack none"),
         "{text}"
