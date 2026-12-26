@@ -8024,5 +8024,11 @@
     "card": "Scrabbling Claws",
     "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks the target player which card to exile even when only one can be chosen. Vellum takes it without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ilharg, the Raze-Boar",
+    "scenario": "generated 32: attack a player with less life",
+    "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step."
   }
 ]

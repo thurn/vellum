@@ -505,6 +505,17 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # card" keeps its words.
     (r"\b(?:elves|elf creatures)\b", "elf"),
     (r"\b(cleric|soldier) creatures\b", r"\1"),
+    # A permanent only dies, or is exiled by this trigger, from the battlefield (CR 700.4), which
+    # the God-Eternals say and the renderer does not.
+    (
+        r"\bdies or is put into exile from the battlefield\b",
+        "dies or is put into exile",
+    ),
+    # The life gained is what the instruction before dealt (Enter the God-Eternals).
+    (
+        r"\byou gain life equal to the damage dealt this way\b",
+        "you gain that much life",
+    ),
     # "Mana of the same color" is any one of the five colors, which the renderer lists.
     (
         r"\bat least three white mana was spent to cast (?:~|it) ?, at least three blue mana"

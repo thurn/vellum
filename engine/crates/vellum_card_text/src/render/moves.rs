@@ -336,6 +336,9 @@ impl Ctx {
         {
             return vec![said];
         }
+        if objects == Objects::Carried && self.put_from_your_hand {
+            return vec![self.acts(("return", "returns"), objects, " to your hand")];
+        }
         // "Return this card from your graveyard to your hand": a card goes to its
         // owner's graveyard (CR 404.1), so "your" names the card's owner.
         // "If this card is in your graveyard, ... return this card to your hand": the trigger

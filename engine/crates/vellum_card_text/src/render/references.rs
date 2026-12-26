@@ -66,6 +66,8 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     fn objects_named(&mut self, objects: Objects) -> String {
         match objects {
+            // The one card a permanent that died or was exiled became.
+            Objects::And(&Objects::TriggeredOnIn(_), &Objects::TriggeredOnIn(_)) => "it".to_owned(),
             Objects::This => {
                 // "It" no longer means the discarded card once this object is named.
                 self.those_named = self.those_named.or(self.discarded);
@@ -352,7 +354,10 @@ impl Ctx {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
             // "That permanent": one target ability has one source.
-            Objects::CounteredSources | Objects::Matching(&Objects::CounteredSources, _) => false,
+            // Nor does the one card in either of two zones.
+            Objects::CounteredSources
+            | Objects::Matching(&Objects::CounteredSources, _)
+            | Objects::And(&Objects::TriggeredOnIn(_), &Objects::TriggeredOnIn(_)) => false,
             Objects::Carried
                 if self.carried_exiled
                     || self.carried_milled

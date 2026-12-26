@@ -152,10 +152,11 @@ impl Ctx {
         let clause = self.clause(Players::You, ("return", "returns"), |ctx| {
             let kind = Kind::Card(None);
             let noun = ctx.noun(filter, kind);
+            // Several cards of either of two types are "instant and/or sorcery cards".
             let cards = if count == 1 {
                 noun.singular(kind)
             } else {
-                noun.plural(kind)
+                noun.some_of_each(kind)
             };
             format!(
                 "up to {} {cards} from your graveyard to your hand",

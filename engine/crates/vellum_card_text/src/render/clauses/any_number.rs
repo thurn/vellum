@@ -137,7 +137,17 @@ impl Ctx {
         else {
             return None;
         };
-        self.kinds_listed(*among)?;
+        // "Sacrifice any number of other permanents, then draw that many cards" says no
+        // "may" either.
+        if !matches!(
+            *among,
+            Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            })
+        ) {
+            self.kinds_listed(*among)?;
+        }
         match *rest {
             [
                 draw @ Effect::Draw {

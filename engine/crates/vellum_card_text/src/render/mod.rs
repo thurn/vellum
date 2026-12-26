@@ -298,6 +298,9 @@ struct Ctx {
     /// ([`Ctx::hidden_put`]), when a later instruction refers to it: "that creature" in "That
     /// creature gains haste. Sacrifice that creature at the beginning of the next end step."
     put_from_hand: Option<String>,
+    /// Whether the controller put cards from their own hand onto the battlefield, so that a
+    /// delayed return of them is to "your hand": a card is only in its owner's hand (CR 400.3).
+    put_from_your_hand: bool,
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
@@ -571,6 +574,7 @@ impl Ctx {
             carried_left_out: None,
             carried_the_tokens: false,
             put_from_hand: None,
+            put_from_your_hand: false,
             done_this_way: None,
             said_buried: false,
             revealed_yours: false,
