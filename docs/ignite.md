@@ -2047,7 +2047,10 @@ Rules for cores:
   seconds and over the last 5. So a grant lends slowly and takes its cores back
   within seconds when its use rises, and `idle` work is stopped first if the
   machine is then over. A grant that grows counts all its cores again until its
-  use at the new size is known. Over an hour on 2026-11-18, before this rule,
+  use at the new size is known. A command that uses less than half of its cores
+  by the same measure, such as a build that waits for another command's lock,
+  does not grow and keeps no lower class waiting, until its use rises. Over an
+  hour on 2026-11-18, before this rule,
   every core was granted while the machine stayed half idle and requests queued:
   Ignite's commands used about one core on average. `ignite status` shows the
   cores granted, used and counted.

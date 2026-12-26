@@ -30,7 +30,8 @@
 //!   included, not only its grants' commands (see `Ledger::observe`).
 //! - A grant whose command has used well below its cores for [`LEND_WINDOW_SECONDS`] lends the
 //!   idle ones to waiting requests, and counts them again within [`RECENT_SECONDS`] of its use
-//!   rising; `idle` work is stopped first when the machine is then over.
+//!   rising; `idle` work is stopped first when the machine is then over. One that uses under
+//!   half of its cores does not grow, nor count as a waiter, until its use rises.
 //! - While OS memory pressure is active, swap grows fast or free memory runs out, existing
 //!   grants drain before more work starts.
 //! - `idle` work starts only while the machine is under 70% busy, and is the first thing stopped

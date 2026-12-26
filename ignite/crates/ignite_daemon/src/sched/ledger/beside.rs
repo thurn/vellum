@@ -51,6 +51,7 @@ impl Ledger {
             || self.held.values().any(|h| {
                 lint_of(h.beside.as_ref(), tree)
                     && !h.stopping
+                    && !h.usage.idle(h.cores)
                     && h.grows_to.is_some_and(|to| h.cores < to)
             })
     }
@@ -78,8 +79,16 @@ impl Ledger {
         })
     }
 
-    /// The cores `held` lacks and may grow by.
+    /// The cores `held` lacks and may grow by. A command that leaves most of its cores idle
+    /// ([`GrantUse::idle`](super::GrantUse::idle)) lacks none. On December 25, 2026, commands
+    /// that used 0.04 to 0.13 cores held grants for over half an hour while landings waited up
+    /// to 58 minutes for cores. Such a command lends its idle cores. While it still counted as
+    /// short of what it had asked for, it could grow into them again, and a landing's build
+    /// that did so also kept every lower class from starting.
     pub(super) fn missing(&self, held: &Held) -> u32 {
+        if held.usage.idle(held.cores) {
+            return 0;
+        }
         let missing = held
             .grows_to
             .map_or(0, |most| most.saturating_sub(held.cores));

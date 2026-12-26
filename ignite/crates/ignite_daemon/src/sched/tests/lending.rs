@@ -1,10 +1,20 @@
 //! Grants that lend the cores their commands leave idle, the outside load measured against
 //! what Ignite's commands use, and memory pressure.
 
+use ignite_core::ids::TreeId;
 use ignite_core::protocol::Class;
 
 use super::{T0, ask, at, limits};
-use crate::sched::{LEND_WINDOW_SECONDS, Ledger};
+use crate::sched::{Beside, GrantRequest, LEND_WINDOW_SECONDS, Ledger};
+
+/// A landing's build, whose grant grows to the `cores` it asked for.
+fn growing(cores: u32) -> GrantRequest {
+    GrantRequest {
+        cores_file: Some("cores".into()),
+        shrinks: true,
+        ..ask(Class::Land, cores)
+    }
+}
 
 /// Records that grant `id`'s command has used `cores` cores on average from `from` to `to`
 /// seconds after `T0`, one reading a second, starting from `cpu_s` CPU seconds. Returns the
@@ -135,4 +145,63 @@ fn nothing_new_starts_while_free_memory_runs_out_unless_nothing_runs() {
     assert_eq!(ledger.step(T0).granted[0].id, first);
     ledger.enqueue(ask(Class::Land, 4), T0);
     assert!(ledger.step(at(1.0)).granted.is_empty());
+}
+
+/// A landing's build that waits for a lock another build holds uses no CPU. It lent its cores
+/// but still counted as short of the ones it had asked for, so the scheduler grew it into the
+/// cores it had just lent, and no agent command could start behind it. It now asks for nothing
+/// while it is idle, and grows as before once it compiles.
+#[test]
+fn a_blocked_build_wants_no_more_cores_until_it_runs_again() {
+    let mut ledger = Ledger::new(limits());
+    let running = ledger.enqueue(ask(Class::Land, 16), T0);
+    let blocked = ledger.enqueue(growing(16), T0);
+    let step = ledger.step(T0);
+    let sizes: Vec<_> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(sizes, [(running, 16), (blocked, 8)]);
+
+    let window = LEND_WINDOW_SECONDS;
+    run_at(&mut ledger, running, 16.0, 0.0, window, 0.0);
+    let cpu = run_at(&mut ledger, blocked, 0.01, 0.0, window, 0.0);
+    let agent = ledger.enqueue(ask(Class::Agent, 4), at(window));
+    let step = ledger.step(at(window));
+    assert_eq!(step.resized, []);
+    let sizes: Vec<_> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(sizes, [(agent, 4)]);
+    let status = ledger.status();
+    assert!(status.committed <= status.cores, "{status:?}");
+
+    // The lock is free: the build compiles on its 8 cores, and with the other landing gone it
+    // grows to the 16 it asked for.
+    ledger.release(running);
+    let resumed = window + 1.0;
+    run_at(&mut ledger, blocked, 8.0, resumed, resumed + 6.0, cpu + 8.0);
+    let step = ledger.step(at(resumed + 6.0));
+    assert_eq!(step.resized, [(blocked, 16)]);
+}
+
+/// The same landing's listing gives cores to a lint check that is short of them. A lint check
+/// that is blocked uses none, so the listing keeps its cores and grows.
+#[test]
+fn a_blocked_lint_check_leaves_the_listing_its_cores() {
+    let part = |lint, cores| GrantRequest {
+        beside: Some(Beside {
+            tree: TreeId::new("tree-01").unwrap(),
+            lint,
+        }),
+        ..growing(cores)
+    };
+    let mut ledger = Ledger::new(limits());
+    let other = ledger.enqueue(ask(Class::Land, 16), T0);
+    let lint = ledger.enqueue(part(true, 16), T0);
+    let step = ledger.step(T0);
+    let sizes: Vec<_> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(sizes, [(other, 16), (lint, 8)]);
+
+    let window = LEND_WINDOW_SECONDS;
+    run_at(&mut ledger, lint, 0.01, 0.0, window, 0.0);
+    let listing = ledger.enqueue(part(false, 4), at(window));
+    let step = ledger.step(at(window));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (listing, 4));
+    assert_eq!(ledger.step(at(window + 1.0)).resized, []);
 }

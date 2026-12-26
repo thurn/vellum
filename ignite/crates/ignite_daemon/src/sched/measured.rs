@@ -75,15 +75,12 @@ impl GrantUse {
         (n >= 2).then(|| rate(self.readings[n - 2], self.readings[n - 1]))
     }
 
-    /// The cores the grant counts as using for admission, at most `cores`: its measured use
-    /// plus [`LEND_MARGIN`], rounded up, and at least one. A grant measured for less than
-    /// [`LEND_WINDOW_SECONDS`] counts all its cores.
-    pub fn lendable(&self, cores: u32) -> u32 {
-        let (Some(&first), Some(&last)) = (self.readings.front(), self.readings.back()) else {
-            return cores;
-        };
+    /// The larger of the recent and the long-run use, or `None` until the command has been
+    /// measured for [`LEND_WINDOW_SECONDS`].
+    fn measured(&self) -> Option<f64> {
+        let (&first, &last) = (self.readings.front()?, self.readings.back()?);
         if last.0.seconds_since(first.0) < LEND_WINDOW_SECONDS {
-            return cores;
+            return None;
         }
         let recent = self
             .readings
@@ -91,7 +88,24 @@ impl GrantUse {
             .rev()
             .find(|(at, _)| last.0.seconds_since(*at) >= RECENT_SECONDS)
             .map_or(0.0, |&reading| rate(reading, last));
-        let used = rate(first, last).max(recent);
+        Some(rate(first, last).max(recent))
+    }
+
+    /// Whether the command uses less than half of its `cores`, so that more would stand idle
+    /// too: it waits for a lock another command holds, or runs one job. A command that starts
+    /// to use its cores stops counting as idle within [`RECENT_SECONDS`].
+    pub fn idle(&self, cores: u32) -> bool {
+        self.measured()
+            .is_some_and(|used| used < f64::from(cores) / 2.0)
+    }
+
+    /// The cores the grant counts as using for admission, at most `cores`: its measured use
+    /// plus [`LEND_MARGIN`], rounded up, and at least one. A grant measured for less than
+    /// [`LEND_WINDOW_SECONDS`] counts all its cores.
+    pub fn lendable(&self, cores: u32) -> u32 {
+        let Some(used) = self.measured() else {
+            return cores;
+        };
         let counted = (used + LEND_MARGIN).ceil().max(1.0);
         if counted >= f64::from(cores) {
             cores

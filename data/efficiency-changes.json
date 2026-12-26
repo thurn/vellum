@@ -1,5 +1,10 @@
 [
   {
+    "label": "A command that has used less than half of its cores for 30 seconds, such as a build blocked on a lock, no longer grows into the cores it lends or keeps lower classes from starting. Judge it by the hours of `land:cores` in `ignite_records` for each hour, which were 3.69 in the three hours to 10:42 PM Pacific on December 25, 2026, with 22.3 landings an hour.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Ignite keeps urgent builds within the ticket limit, shares available cores among landing builds and lets a second landing borrow an idle core after two minutes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
