@@ -499,6 +499,10 @@ class Exporter:
             xmage_guards.refuse_tapped_land_under_type_change(self, name)
             xmage_guards.order_entering_untapped(self, action["player"], name)
             self.emit(f"playLand({self.at(p)}, {who}, {java_string(name)});")
+            following = self.actions[self.index + 1 : self.index + 2]
+            if not following or following[0].get("kind") != "ChooseUpTo":
+                for line in xmage_start.reveal_skip(name, who):
+                    self.emit(line)
         elif kind == "Cast":
             self.cast(action, p)
         elif kind == "Activate":

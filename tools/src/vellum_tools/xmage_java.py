@@ -636,6 +636,9 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
+    from . import xmage_start  # It reads this module's names.
+
+    lines += xmage_start.reveal_skip(name, who)
     oracle = cards.oracle.get(name, "")
     if "enters, look at an opponent's hand" in oracle:
         # XMage asks which opponent, then for an OK once their hand is seen.
