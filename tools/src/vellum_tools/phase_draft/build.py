@@ -120,6 +120,11 @@ def stat(value: str) -> str:
     return spelled or "X"
 
 
+# The target kinds that one target word fills with a permanent or a player, so damage to
+# them goes to the target itself.
+ANY_RECIPIENT = ("Any", "PermanentOrPlayer", "PermanentOrOpponent")
+
+
 @dataclass(frozen=True)
 class Target:
     """What an effect's `target` field names: a `TargetSpec` to add to the ability when
