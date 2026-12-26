@@ -25,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+
 - A stack of tokens with lifelink that blocked gained life as fewer events than
   it had tokens when some of them died to the same combat damage. With "you gain
   that much life plus 1 instead", its controller missed 1 life for each token
