@@ -70,7 +70,6 @@ use super::costs::{Payability, total_cost, total_cost_raised};
 use super::outlets::simulate;
 use super::parts;
 use super::steps::top;
-use super::targets::costs as target_costs;
 
 /// A reduced cost: its keyword and the part that chooses its object.
 pub(super) type Reduced = (ReducingKeyword, &'static Chosen);
