@@ -21,7 +21,6 @@ impl Client {
             && self.menu_location().is_none()
             && !self.console_open()
             && !self.bug_open()
-            && !self.features.layer_open
             && self.features.throw_open()
     }
 
