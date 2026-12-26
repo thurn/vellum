@@ -59,6 +59,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Kicker",
     "Offspring",
     "Impending",
+    "Awaken",
     "Overload",
     "Evoke",
     "Alternative",

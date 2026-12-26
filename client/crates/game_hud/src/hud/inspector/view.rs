@@ -693,6 +693,7 @@ fn paid_word(cost: &PaidCost) -> Option<Msg> {
     Some(match cost {
         PaidCost::Kicker => Msg::hud_inspector_paid_kicker(),
         PaidCost::Offspring => Msg::hud_inspector_paid_offspring(),
+        PaidCost::Awaken => Msg::hud_inspector_paid_awaken(),
         PaidCost::Impending => Msg::hud_inspector_paid_impending(),
         PaidCost::Overload => Msg::hud_inspector_paid_overload(),
         PaidCost::Evoke => Msg::hud_inspector_paid_evoke(),

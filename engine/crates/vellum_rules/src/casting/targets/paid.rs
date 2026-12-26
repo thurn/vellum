@@ -3,7 +3,7 @@
 //! discards two cards" says. No player is asked for a target the spell does not have, and the
 //! spell can be cast with no legal choice for it.
 //!
-//! Implements: CR 702.33g
+//! Implements: CR 702.33g, CR 702.113b
 
 use vellum_card::{CastingKinds, TargetSpec};
 
@@ -24,6 +24,10 @@ use super::Itself;
 /// A promised gift says the same (see CR 702.174m): "If part of a spell's ability has its
 /// effect only if its gift was promised, and that part of the ability includes any targets,
 /// the spell's controller chooses those targets only if the gift was promised."
+///
+/// [CR 702.113b](https://yawgatog.com/resources/magic-rules/#R702113b): "The controller of a
+/// spell with awaken chooses the target of the awaken spell ability only if that player chose
+/// to pay the spell’s awaken cost. Otherwise the spell is cast as if it didn’t have that target."
 ///
 /// [CR 702.33g]: https://yawgatog.com/resources/magic-rules/#R70233g
 #[inline]

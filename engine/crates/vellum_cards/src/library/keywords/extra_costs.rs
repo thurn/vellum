@@ -9,6 +9,95 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+const DISCOVERY: &str = names::COASTAL_DISCOVERY;
+const AWAKEN_CAST: Action = Action::Cast {
+    player: P0,
+    card: DISCOVERY,
+    face: FaceIx::FRONT,
+    costs: Castings::only(0),
+};
+
+/// Awaken ([CR 702.113](https://yawgatog.com/resources/magic-rules/#R702113)).
+pub const AWAKEN: &[Scenario] = &[
+    Scenario::new("Coastal Discovery draws two without asking for a land at its ordinary price")
+        .hand(P0, &[DISCOVERY])
+        .library(P0, &[names::FOREST; 3])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .actions(&[
+            ME.casts(DISCOVERY),
+            Resolve,
+            ME.has(Zone::Hand, names::FOREST, 2),
+            ME.creature(names::ISLAND, false),
+        ]),
+    Scenario::new("Coastal Discovery draws two and awakens a tapped Forest")
+        .hand(P0, &[DISCOVERY])
+        .library(P0, &[names::PLAINS; 3])
+        .battlefield(P0, &[names::ISLAND; 6])
+        .permanents(P0, &[Permanent::new(names::FOREST).tapped()])
+        .actions(&[
+            AWAKEN_CAST,
+            ME.targets(names::FOREST),
+            Resolve,
+            ME.has(Zone::Hand, names::PLAINS, 2),
+            ME.tapped(names::FOREST, 1),
+            ME.counters(names::FOREST, CounterKind::PlusOne, 4),
+            ME.pt(names::FOREST, 4, 4),
+            ME.has_subtype(names::FOREST, vellum_engine::card::Subtype::Elemental, true),
+            ME.has_subtype(names::FOREST, vellum_engine::card::Subtype::Forest, true),
+        ]),
+    Scenario::new("Coastal Discovery draws two and awakens a tapped Dryad Arbor")
+        .interaction(&[names::DRYAD_ARBOR])
+        .hand(P0, &[DISCOVERY])
+        .library(P0, &[names::PLAINS; 3])
+        .battlefield(P0, &[names::ISLAND; 6])
+        .permanents(P0, &[Permanent::new(names::DRYAD_ARBOR).tapped()])
+        .actions(&[
+            AWAKEN_CAST,
+            ME.targets(names::DRYAD_ARBOR),
+            Resolve,
+            ME.has(Zone::Hand, names::PLAINS, 2),
+            ME.tapped(names::DRYAD_ARBOR, 1),
+            ME.counters(names::DRYAD_ARBOR, CounterKind::PlusOne, 4),
+            ME.has_subtype(
+                names::DRYAD_ARBOR,
+                vellum_engine::card::Subtype::Dryad,
+                true,
+            ),
+            ME.pt(names::DRYAD_ARBOR, 4, 4),
+            ME.has_subtype(
+                names::DRYAD_ARBOR,
+                vellum_engine::card::Subtype::Elemental,
+                true,
+            ),
+            ME.has_subtype(
+                names::DRYAD_ARBOR,
+                vellum_engine::card::Subtype::Forest,
+                true,
+            ),
+        ]),
+    Scenario::new("A land paying for awaken leaves before Coastal Discovery resolves")
+        .interaction(&[names::BOOMERANG])
+        .hand(P0, &[DISCOVERY])
+        .library(P0, &[names::PLAINS; 3])
+        .battlefield(P0, &[names::ISLAND; 5])
+        .permanents(P0, &[Permanent::new(names::FOREST)])
+        .hand(P1, &[names::BOOMERANG])
+        .battlefield(P1, &[names::ISLAND; 2])
+        .actions(&[
+            AWAKEN_CAST,
+            ME.targets(names::FOREST),
+            ME.tapped(names::FOREST, 1),
+            THEM.casts(names::BOOMERANG),
+            THEM.targets(names::FOREST),
+            // Boomerang resolves, and Coastal Discovery then leaves with no legal target
+            // (see CR 608.2b).
+            Resolve,
+            ME.has(Zone::Hand, names::FOREST, 1),
+            ME.has(Zone::Hand, names::PLAINS, 0),
+            ME.has(Zone::Graveyard, DISCOVERY, 1),
+        ]),
+];
+
 /// Splice onto Arcane ([CR 702.47](https://yawgatog.com/resources/magic-rules/#R70247)):
 /// revealing Through the Breach from hand and paying {2}{R}{R} as Glacial Ray is cast adds
 /// its text to Glacial Ray while keeping Through the Breach in hand.
@@ -382,6 +471,7 @@ pub const CASUALTY: &[Scenario] =
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::COASTAL_DISCOVERY, AWAKEN),
     (names::THROUGH_THE_BREACH, SPLICE),
     (
         names::CONSUMING_VORTEX,

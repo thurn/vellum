@@ -121,6 +121,7 @@ const fn keyword(option: OptionKind) -> &'static str {
     match option {
         OptionKind::Kicker => "kicker",
         OptionKind::Offspring => "offspring",
+        OptionKind::Awaken => "awaken",
         OptionKind::Impending => "impending",
         OptionKind::Rewritten(RewritingKeyword::Overload) => "overload",
         OptionKind::Rewritten(RewritingKeyword::Cleave) => "cleave",

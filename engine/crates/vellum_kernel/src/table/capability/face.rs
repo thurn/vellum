@@ -793,6 +793,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Impending { .. }
+                | CastingOption::Awaken { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Alternative { .. }

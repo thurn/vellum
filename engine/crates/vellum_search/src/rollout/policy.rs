@@ -376,8 +376,10 @@ impl<L: Layout> Policy<'_, L> {
         for option in costs.paid(f, self.t.keyed_grants()) {
             v += match option {
                 // Escape and flashback: a card back from the graveyard, for its cost. Buyback: the
-                // card back in hand. Mutate: a cheaper creature, and its mutate trigger.
+                // card back in hand. Mutate: a cheaper creature, and its mutate trigger. Awaken:
+                // everything the spell does, and a land creature besides.
                 CastingOption::Kicker { .. }
+                | CastingOption::Awaken { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Replicate { .. }

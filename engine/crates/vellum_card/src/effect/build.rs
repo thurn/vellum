@@ -7,6 +7,7 @@
 //! to the battlefield under your control, then uses [`Effect::LoseLife`](crate::Effect::LoseLife)
 //! with [`Amount::ManaValue`](crate::Amount::ManaValue) to lose life equal to its mana value.
 
+mod awaken;
 mod casting;
 mod control;
 mod counters;
@@ -19,6 +20,7 @@ mod tokens;
 mod turn;
 mod zones;
 
+pub use awaken::awaken_land;
 pub use casting::*;
 pub use control::*;
 pub use counters::*;

@@ -77,6 +77,7 @@ fn x_range_with_costs(
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. }
                 | CastingOption::Impending { .. }
+                | CastingOption::Awaken { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)

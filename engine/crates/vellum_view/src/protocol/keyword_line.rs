@@ -40,6 +40,7 @@ impl Offer {
             },
             CastingName::Kicker
             | CastingName::Offspring
+            | CastingName::Awaken
             | CastingName::Impending
             | CastingName::Evoke
             | CastingName::Dash

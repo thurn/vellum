@@ -182,6 +182,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     Msg::prompt_candidate_with_warp(whole_cost(cost, parts))
                 }
                 CastingOption::Miracle(cost) => Msg::prompt_candidate_with_miracle(mana(cost)),
+                CastingOption::Awaken { cost, .. } => Msg::prompt_candidate_with_awaken(mana(cost)),
                 CastingOption::Impending { cost, counters } => {
                     Msg::prompt_candidate_with_impending(Arg::Number(counters.into()), mana(cost))
                 }

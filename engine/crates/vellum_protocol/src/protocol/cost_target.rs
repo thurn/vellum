@@ -14,6 +14,7 @@ pub enum PaidCost {
     Kicker,
     Offspring,
     Impending,
+    Awaken,
     Overload,
     Evoke,
     /// Cast from a graveyard for its flashback cost

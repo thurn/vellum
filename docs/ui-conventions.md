@@ -2610,6 +2610,9 @@ recordings do not show them.
   creatures attacking you or your planeswalkers, so only those are marked.
   Opponents who block declare one after another in turn order, each with the
   two-player block's motion.
+- **Awaken.** Choose One shows Cast With above Awaken and the alternative price.
+  Only that cast asks for a land you control. Use the existing target arc,
+  counter update and land animation on the same permanent.
 - **Banding.** When an attacker can start or join a band, the choice uses the
   existing option buttons. Attacking bands carry no extra mark on the table.
   Assign Damage uses the number control to assign a share to each creature in

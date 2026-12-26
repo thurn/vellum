@@ -693,6 +693,7 @@ def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str
 SPELL_SUFFIX = {
     "Escape": " with Escape",
     "Overload": " with overload",
+    "Awaken": " with awaken",
     "Emerge": " with emerge",
     "Mutate": " using Mutate",
     "Prototype": " using Prototype",

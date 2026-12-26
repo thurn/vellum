@@ -31,6 +31,9 @@ pub enum CastingOption {
     /// cost,' 'If you chose to pay this permanent's impending cost, it enters with N time
     /// counters on it,'".
     Impending { cost: ManaCost, counters: u8 },
+    /// Pay this alternative cost to add the land target and awaken it after the ordinary
+    /// instructions (see CR 702.113a–b).
+    Awaken { cost: ManaCost, counters: u8 },
     /// A cost paid rather than the mana cost that changes the spell's text: overload or cleave
     /// ([`RewritingKeyword`]). The changed text is the face's spell ability at index `ability`,
     /// which the face lists after its own.
@@ -524,6 +527,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
+            | CastingOption::Awaken { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
@@ -594,6 +598,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
+            | CastingOption::Awaken { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
@@ -656,6 +661,7 @@ impl CastingOption {
             CastingOption::Offspring(_) => CastingKind::Offspring,
             CastingOption::Replicate { .. } => CastingKind::Replicate,
             CastingOption::Impending { .. } => CastingKind::Impending,
+            CastingOption::Awaken { .. } => CastingKind::Awaken,
             CastingOption::Rewritten { keyword, .. } => return keyword.kind(),
             CastingOption::Evoke { .. } => CastingKind::Evoke,
             CastingOption::Dash(_) => CastingKind::Dash,
@@ -731,6 +737,7 @@ impl CastingOption {
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
+            | CastingOption::Awaken { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
@@ -780,6 +787,7 @@ impl CastingOption {
         matches!(
             self,
             CastingOption::Impending { .. }
+                | CastingOption::Awaken { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)

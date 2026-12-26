@@ -140,6 +140,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }
+                | CastingOption::Awaken { cost: c, .. }
                 | CastingOption::FromGraveyardAlt { cost: c, .. }
                 | CastingOption::FromGraveyardAltExiled { cost: c, .. }
                 | CastingOption::Rewritten { cost: c, .. }

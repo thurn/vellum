@@ -67,11 +67,13 @@ pub enum CastingKind {
     /// Freerunning, as "its freerunning cost was paid" asks. An alternative cost kept as a code
     /// of the second byte.
     Freerunning,
+    /// The spell was cast for its awaken cost.
+    Awaken,
 }
 
 impl CastingKind {
     /// Every kind, in the order of the list.
-    pub const ALL: [CastingKind; 27] = [
+    pub const ALL: [CastingKind; 28] = [
         CastingKind::Kicker,
         CastingKind::SecondKicker,
         CastingKind::Offspring,
@@ -99,6 +101,7 @@ impl CastingKind {
         CastingKind::Additional,
         CastingKind::Mayhem,
         CastingKind::Freerunning,
+        CastingKind::Awaken,
     ];
 
     /// This kind's position in the list of remembered casting costs.
@@ -150,6 +153,7 @@ const fn encoding(kind: CastingKind) -> Encoding {
         CastingKind::WebSlinging => Encoding::ExtraAlternative(4),
         CastingKind::Sneak => Encoding::ExtraAlternative(8),
         CastingKind::Freerunning => Encoding::ExtraAlternative(3),
+        CastingKind::Awaken => Encoding::ExtraAlternative(5),
         CastingKind::Evidence => Encoding::Extra(6),
         CastingKind::Additional => Encoding::Extra(7),
     }
@@ -201,9 +205,9 @@ const LARGEST_CODE: u8 = {
 /// paid, if any (see CR 118.9a): "Only one alternative cost can be applied to any one spell
 /// as it's being cast." The second byte holds the later kinds: bit 0 is bargain, 1 gift, 6 evidence
 /// and 7 an additional cost no keyword names, and bits 2 to 5 hold one code for the later
-/// alternative costs: 1 spectacle, 2 surge, 3 freerunning, 4 web-slinging and 8 sneak. Codes 1,
-/// 2, 4 and 8 are the bits those kinds had when each had a bit of its own, so no saved value
-/// changed. Casting, not this encoding, lets a spell use only one alternative cost
+/// alternative costs: 1 spectacle, 2 surge, 3 freerunning, 4 web-slinging, 5 awaken and
+/// 8 sneak. Codes 1, 2, 4 and 8 are the bits those kinds had when each had a bit of its own, so no
+/// saved value changed. Casting, not this encoding, lets a spell use only one alternative cost
 /// ([`CastingOption::is_alternative`]). Alternative code 15 is never used: with the additional bits set, it would reach
 /// the code `vellum_kernel`'s `AbilityController` keeps for a transformed source.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -277,7 +281,7 @@ impl CastingKinds {
     }
 
     /// Whether a kind of the second byte is among them: bargain, gift, spectacle, surge,
-    /// freerunning, web-slinging, sneak, evidence or an additional cost no keyword names.
+    /// freerunning, web-slinging, awaken, sneak, evidence or an additional cost no keyword names.
     #[inline]
     pub const fn has_second_byte(self) -> bool {
         self.0[1] != 0
@@ -382,12 +386,13 @@ mod tests {
 
     /// The alternative costs of the second byte, of which a spell has at most one, and the value
     /// of that byte for each alone.
-    const LATER_ALTERNATIVES: [(CastingKind, u8); 5] = [
+    const LATER_ALTERNATIVES: [(CastingKind, u8); 6] = [
         (CastingKind::Spectacle, 1 << 2),
         (CastingKind::Surge, 1 << 3),
         (CastingKind::Freerunning, 0b11 << 2),
         (CastingKind::WebSlinging, 1 << 4),
         (CastingKind::Sneak, 1 << 5),
+        (CastingKind::Awaken, 5 << 2),
     ];
 
     #[test]

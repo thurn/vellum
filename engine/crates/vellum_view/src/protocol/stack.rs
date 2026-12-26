@@ -39,6 +39,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             }),
             CastingOption::Offspring(_) => Some(PaidCost::Offspring),
             CastingOption::Impending { .. } => Some(PaidCost::Impending),
+            CastingOption::Awaken { .. } => Some(PaidCost::Awaken),
             CastingOption::Rewritten { keyword, .. } => Some(match keyword {
                 RewritingKeyword::Overload => PaidCost::Overload,
                 RewritingKeyword::Cleave => PaidCost::Cleave,

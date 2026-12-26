@@ -80,6 +80,16 @@ pub(super) fn casting_line(
             let each = format!("{} tapped", given_up(filter));
             (true, reducing_line(&tapped, less, &each))
         }
+        CastingOption::Awaken { cost, counters } => {
+            let price = mana_text(cost);
+            let count = super::super::words::counted(counters, "+1/+1 counter", "+1/+1 counters");
+            (
+                false,
+                format!(
+                    "Awaken {counters}—{price} (If you cast this spell for {price}, also put {count} on target land you control and it becomes a 0/0 Elemental creature with haste. It's still a land.)"
+                ),
+            )
+        }
         CastingOption::Impending { cost, counters } => (
             true,
             format!("Impending {counters}\u{2014}{}", mana_text(cost)),

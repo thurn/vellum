@@ -712,6 +712,7 @@ def cast_answers(
         if keyword in REPEATED_KEYWORDS or keyword in (
             "Escape",
             "Overload",
+            "Awaken",
             "Emerge",
             "Mutate",
             "Fuse",
