@@ -107,8 +107,7 @@ fn held_world(changed: &[&str], listed_before: &str) -> World {
 }
 
 fn lists(world: &World) -> usize {
-    let commands = world.launcher.commands.lock().unwrap();
-    commands.iter().filter(|c| c[0] == "lister").count()
+    world.launcher.commands("lister").len()
 }
 
 /// Landings listed the `doctests` and `allocations` families only to hold every check of
