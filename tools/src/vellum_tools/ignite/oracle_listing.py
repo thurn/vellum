@@ -299,12 +299,11 @@ class Cache:
                 yield from lines
             return
         buffer = io.BytesIO()
-        packer = gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=1)
-        for line in dump():
-            if buffer.tell() <= PAGE_BYTES:
-                packer.write(line)
-            yield line
-        packer.close()
+        with gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=1) as packer:
+            for line in dump():
+                if buffer.tell() <= PAGE_BYTES:
+                    packer.write(line)
+                yield line
         if buffer.tell() <= PAGE_BYTES:
             with self.db:
                 self.db.execute(
