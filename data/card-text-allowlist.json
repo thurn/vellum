@@ -8919,5 +8919,86 @@
     "extra": [
       "can't"
     ]
+  },
+  "Devouring Hellion": {
+    "reason": "wording",
+    "note": "The renderer names the whole sentence by its keyword, devour creature or planeswalker 2, which means the same optional sacrifice and two +1/+1 counters for each permanent.",
+    "missing": [
+      "+1/+1",
+      "any",
+      "counter",
+      "enter",
+      "if-done",
+      "many",
+      "sacrifice",
+      "twice"
+    ],
+    "extra": [
+      "2",
+      "devour"
+    ],
+    "order": "sacrifice -> "
+  },
+  "Dreadhorde Arcanist": {
+    "reason": "wording",
+    "note": "\"Mana value X or less, where X is its power\" is the same limit as \"less than or equal to its power\".",
+    "missing": [
+      "most"
+    ],
+    "extra": [
+      "less"
+    ]
+  },
+  "Fblthp, the Lost": {
+    "reason": "wording",
+    "note": "The definition is two enters triggers with opposite conditions, so exactly one triggers: one card unless it entered or was cast from your library, and two cards if it did.",
+    "missing": [
+      "instead",
+      "was"
+    ],
+    "extra": [
+      "not",
+      "you"
+    ]
+  },
+  "God-Eternal Rhonas": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"from the battlefield\", the only way the permanent with the ability leaves like this, and names the card in both zones it can have gone to, of which it is in one.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "graveyard",
+      "your"
+    ],
+    "order": "double, exile -> double, exile, exile"
+  },
+  "Mowu, Loyal Companion": {
+    "reason": "wording",
+    "note": "\"A permanent among\" this creature is this creature itself.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Neheb, Dreadhorde Champion": {
+    "reason": "wording",
+    "note": "\"Add an amount of {R} equal to that many\" is the same as \"add that much {R}\".",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Vivien's Grizzly": {
+    "reason": "wording",
+    "note": "The renderer spells out the same look, optional reveal to hand, and otherwise put on the bottom, naming the card among the one looked at.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

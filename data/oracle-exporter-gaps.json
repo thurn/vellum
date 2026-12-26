@@ -7838,5 +7838,17 @@
     "card": "Outlaws' Merriment",
     "scenario": "generated 17: wait for a step twice on the battlefield",
     "gap": "Outlaws' Merriment chooses its mode at random. Vellum and XMage use independent random number generators, so they make different tokens, and XMage's Rogue asks for a target that the script has no answer for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Devouring Hellion",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "The exporter queues XMage's devour answers only for a card whose Oracle text says devour, and Devouring Hellion's spells the sacrifice out, so XMage sacrifices nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neheb, Dreadhorde Champion",
+    "scenario": "generated 35: attack with your creatures on the battlefield",
+    "gap": "The exporter does not queue XMage's one pick of an any-number discard from Vellum's picks one at a time, so XMage discards nothing."
   }
 ]
