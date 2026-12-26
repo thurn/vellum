@@ -28,6 +28,7 @@ use crate::replacement::event::Sink;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
+mod blocking;
 mod cast_limit;
 mod composed;
 mod conditions;
@@ -58,6 +59,7 @@ use composed::accepts_composed;
 use conditions::own_condition_holds_against;
 pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition_holds};
 
+pub(crate) use blocking::{can_block_any_number, cant_block};
 pub(crate) use cast_limit::{
     CastProbe, least_allowed_x, prohibited_x_values, prohibits_cast_at_x, raised_least_x,
 };
@@ -346,6 +348,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
 /// announced X for a spell on the stack, including while probing the cost of a cast. The
 /// card table admits only these filters (`vellum_kernel`'s `rule_changes::RuleKind::of`).
 #[inline]
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
     match filter {
         Filter::Any => true,
@@ -369,6 +372,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -380,6 +384,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -472,47 +477,6 @@ pub(crate) fn accepts_spelled(
 #[inline]
 pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     own_rule_holds(s, t, slot, RuleKind::LoyaltyAsInstant)
-}
-
-/// Whether the creature in `slot` can't block, as "This creature can't block." and
-/// "Enchanted creature can't attack or block." say (see [CR 509.1a]): "The defending player
-/// chooses which creatures they control, if any, will block." A prohibition beats a
-/// permission (see [CR 101.2]): "When a rule or effect allows or directs something to happen,
-/// and another effect states that it can't happen, the "can't" effect takes precedence."
-/// Made by a static ability of its own about itself, or of an Aura or Equipment attached to
-/// it about the creature it is attached to ([`super::combat_rules::attached_ban`]), whose
-/// condition holds; or started on the creature by a resolved effect, "Target creature can't
-/// block this turn." ([`restricted_by_an_effect`]); or of a set it is in, "Creatures without
-/// flying can't block this turn." ([`groups`]).
-///
-/// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
-/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-#[inline]
-pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let of_kind = t.rules_of(RuleKind::CantBlock);
-    if of_kind.is_empty() {
-        return false;
-    }
-    let own = object_rules(s, t, slot).common(of_kind);
-    own.iter().any(|id| {
-        t.rule(id).what.about() == Some(vellum_card::Objects::This)
-            && own_condition_holds(s, t, slot, id)
-    }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
-        || restricted_by_an_effect(s, slot, of_kind)
-        || groups::includes(s, t, slot, RuleKind::CantBlock)
-}
-
-/// Whether the creature's static ability lets it block more than one attacker (see CR 509.1a).
-#[cold]
-pub(crate) fn can_block_any_number<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let of_kind = t.rules_of(RuleKind::BlockAnyNumber);
-    if of_kind.is_empty() {
-        return false;
-    }
-    object_rules(s, t, slot).common(of_kind).iter().any(|id| {
-        (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
-            && own_condition_holds(s, t, slot, id)
-    })
 }
 
 /// Whether the creature in `slot` can't attack, because it can attack no defending player and

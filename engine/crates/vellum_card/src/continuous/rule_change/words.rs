@@ -1,5 +1,6 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
+use super::another_cost::alternative_cost_words;
 use super::spell_cost::cost_words;
 use super::{
     Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PlayerRules, RuleChange,
@@ -8,18 +9,6 @@ use super::{
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
 use crate::mana::ManaColor;
-
-/// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
-pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {
-    let mut words = format!("casting {spells} for an alternative cost");
-    if let Some(n) = nth {
-        words = format!("{words}, for number {n} of them each turn");
-    }
-    if own_turn {
-        words.push_str(", on their own turn");
-    }
-    words
-}
 
 /// [`RuleChange::words`] of the rules that apply to the player directly.
 pub(super) fn player_words(changes: PlayerRules) -> String {
@@ -313,6 +302,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -324,6 +314,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

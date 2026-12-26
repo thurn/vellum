@@ -84,6 +84,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Tapped
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -128,6 +129,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::Blocking
         | Filter::Blocked

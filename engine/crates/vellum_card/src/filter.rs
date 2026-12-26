@@ -73,6 +73,10 @@ pub enum Filter {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedThisTurn,
+    /// Was declared as a blocker this turn, even if it has left combat since ([CR 509.1g]).
+    ///
+    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    BlockedThisTurn,
     /// Was declared as an attacker in the combat phase in progress, and is the same object still
     /// ([CR 508.4]). A creature put onto the battlefield attacking never attacked. It stays true of
     /// one removed from combat, and is false again once the combat phase ends. Tolsimir,
@@ -313,6 +317,9 @@ pub enum Filter {
     PutIntoGraveyardThisTurn {
         from: Option<Zone>,
     },
+    /// Is a card that was put into the graveyard it is in, from anywhere, in the combat phase in
+    /// progress. It is false again once that phase ends. Storrev, Devkarin Lich.
+    PutIntoGraveyardThisCombat,
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
     /// than to act as a marker that the renown ability and other spells and abilities can
     /// identify." Only a permanent can be, as Enshrouding Mist's "If it's renowned" and

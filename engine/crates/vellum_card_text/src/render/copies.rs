@@ -666,7 +666,7 @@ impl Ctx {
     ) -> String {
         let this = self.this.clone();
         let (kind, place) = if zone == Zone::Graveyard {
-            let card = if of.put_there_from().is_some() {
+            let card = if of.says_put_there() {
                 Kind::Card(Some(zone))
             } else {
                 Kind::Card(None)

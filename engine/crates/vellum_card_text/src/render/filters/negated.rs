@@ -3,6 +3,7 @@
 use super::{Ctx, Kind, Noun, alternatives, combat};
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::render::words::{colors, keywords, list, supertypes, types, with_article};
 
 impl Ctx {
@@ -62,10 +63,17 @@ impl Ctx {
                 ));
             }
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
+            Filter::BlockedThisTurn => noun.suffix("that didn't block this turn".to_owned()),
             Filter::AttackedThisCombat => {
                 noun.suffix("that didn't attack this combat".to_owned());
             }
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
+            // "That wasn't put there this combat" is said after the graveyard
+            // ([`super::super::zone_moves::put_there`]).
+            Filter::PutIntoGraveyardThisCombat if kind == Kind::Card(Some(Zone::Graveyard)) => {}
+            Filter::PutIntoGraveyardThisCombat => {
+                noun.suffix("that wasn't put into a graveyard this combat".to_owned());
+            }
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());
             }

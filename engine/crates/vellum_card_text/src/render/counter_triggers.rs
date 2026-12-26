@@ -1,6 +1,6 @@
 //! The wording of counters-put triggers: "whenever one or more +1/+1 counters are put on this
 //! creature", "whenever a counter is put on another creature you control", "whenever you put one
-//! or more +1/+1 counters on a creature".
+//! or more +1/+1 counters on a creature". And of those on counters removed.
 
 use super::Ctx;
 use super::filters::Kind;
@@ -10,6 +10,35 @@ use crate::effect::Players;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "When the last time counter is removed from it" ([`TriggerEvent::LastCounterRemoved`]) and
+    /// "whenever one or more loyalty counters are removed from Chandra"
+    /// ([`TriggerEvent::CountersRemoved`]).
+    pub(super) fn counters_removed_text(&mut self, trigger: &Trigger, kind: CounterKind) -> String {
+        let last = matches!(trigger.event, TriggerEvent::LastCounterRemoved(_));
+        let object = match trigger.subject {
+            Subject::AttachedTo => self.attached_to(),
+            Subject::A(filter) if !last => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            Subject::Another(filter) if !last => format!(
+                "another {}",
+                self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+            ),
+            Subject::This
+            | Subject::A(_)
+            | Subject::Another(_)
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::ThisOr(_) => self.this.clone(),
+        };
+        let kind = kind.name();
+        if last {
+            format!("when the last {kind} counter is removed from {object}")
+        } else {
+            format!("whenever one or more {kind} counters are removed from {object}")
+        }
+    }
+
     /// [`crate::TriggerEvent::CountersPut`]: the batched form says "one or more", the other
     /// one counter.
     pub(super) fn counters_put_text(

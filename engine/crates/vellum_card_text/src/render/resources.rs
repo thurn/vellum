@@ -9,6 +9,7 @@ mod exiled;
 mod halves;
 mod tokens;
 
+use amount_if::instead_condition;
 use halves::half_of_theirs;
 
 use super::Ctx;
@@ -108,7 +109,11 @@ impl Ctx {
                 // "A creature of their choice for each creature put into your graveyard".
                 match chosen.split_once(" for each ") {
                     Some((one, each)) => format!("{one} of their choice for each {each}"),
-                    None => format!("{chosen} of their choice"),
+                    // "A creature of their choice that attacked or blocked this turn".
+                    None => match chosen.split_once(" that attacked ") {
+                        Some((one, when)) => format!("{one} of their choice that attacked {when}"),
+                        None => format!("{chosen} of their choice"),
+                    },
                 }
             }
         })]
@@ -756,98 +761,6 @@ impl Ctx {
             format!("up to {many} {}", c.counted_objects(permanents))
         })]
     }
-}
-
-/// The one condition of a product whose terms' amounts are each fixed or one of two fixed
-/// amounts under it ([`Amount::If`]); `None` for any other product.
-fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
-    let mut found = None;
-    for term in terms {
-        match term.amount {
-            Amount::If {
-                condition,
-                then: Amount::Fixed(_),
-                otherwise: Amount::Fixed(_),
-            } => match found {
-                None => found = Some(*condition),
-                Some(seen) if seen == *condition => {}
-                Some(_) => return None,
-            },
-            Amount::Fixed(_) => {}
-            Amount::X
-            | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
-            | Amount::KeptOnTop
-            | Amount::Carried
-            | Amount::ThoseOf(_)
-            | Amount::Count(_)
-            | Amount::Times(..)
-            | Amount::Plus(..)
-            | Amount::Difference(..)
-            | Amount::Sum(..)
-            | Amount::DividedBy { .. }
-            | Amount::Half { .. }
-            | Amount::Greatest(..)
-            | Amount::Distinct(..)
-            | Amount::Party(_)
-            | Amount::Power(_)
-            | Amount::Toughness(_)
-            | Amount::Devoured(_)
-            | Amount::TimesMutated(_)
-            | Amount::Divided { .. }
-            | Amount::PlayersAttacked
-            | Amount::UnspentMana(_)
-            | Amount::ExcessDamage(_)
-            | Amount::GreatestSharingCreatureType(_)
-            | Amount::UnlockedDoors(_)
-            | Amount::ManaValue(_)
-            | Amount::TotalToxic(_)
-            | Amount::ColorsOf(_)
-            | Amount::CreatureTypesOf(_)
-            | Amount::AtMost(..)
-            | Amount::Counters(..)
-            | Amount::AllCounters(_)
-            | Amount::BasePower(_)
-            | Amount::OfEach(_)
-            | Amount::Life(_)
-            | Amount::Most(..)
-            | Amount::Fewest(..)
-            | Amount::Speed(_)
-            | Amount::CompletedDungeonsDistinct(_)
-            | Amount::PlayerCount(_)
-            | Amount::NotedLifeTotal(_)
-            | Amount::StartingLife(_)
-            | Amount::Tally(..)
-            | Amount::TimesResolvedThisTurn
-            | Amount::SpellsCastBefore
-            | Amount::YourInstantsAndSorceriesCastBefore
-            | Amount::ModesChosen
-            | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::TimesKicked
-            | Amount::DamageTakenThisTurn(_)
-            | Amount::AttacksThisTurn(_)
-            | Amount::DamageDealtByThisToPlayerThisTurn(_)
-            | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ActivationColorsSpent
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::ManaSpentOnEntrants
-            | Amount::WereAttached(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
-            | Amount::PlayerCounters(..)
-            | Amount::PlayersWithMore(..)
-            | Amount::PlayersWho(..)
-            | Amount::Devotion { .. }
-            | Amount::If { .. } => return None,
-        }
-    }
-    found
 }
 
 /// What [`crate::mana::Kinds::CommanderIdentity`] says after its count.

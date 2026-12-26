@@ -8,16 +8,18 @@ use vellum_card::{
     StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+mod tallies;
 mod targets;
 mod triggers;
 
+use tallies::{read_this_turn, tally_reader};
 use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
 use super::rule_facts::facts_read_by_rule;
-use super::turn_facts::{facts_of_the_turn, tally_capabilities};
+use super::turn_facts::{combat_history, facts_of_the_turn, tally_capabilities};
 use super::{Capabilities, Capability};
 use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::memos::Met;
@@ -449,9 +451,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Condition(condition) => facts_of_the_turn(condition),
-        Node::Filter(_) | Node::Amount(_) | Node::Objects(_) | Node::Players(_) => {
-            Capabilities::NONE
-        }
+        Node::Filter(filter) => combat_history(filter),
+        Node::Amount(_) | Node::Objects(_) | Node::Players(_) => Capabilities::NONE,
     }
 }
 
@@ -699,13 +700,6 @@ fn questions_as_cast(defs: &[&CardDef]) -> Result<Vec<AsCast>, TableError> {
     Ok(asked)
 }
 
-/// Adds the count of this turn to `reads`, once.
-fn read_this_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
-    if !reads.contains(&(count, Span::ThisTurn)) {
-        reads.push((count, Span::ThisTurn));
-    }
-}
-
 /// The filter of each trigger on the nth matching spell ([`CastNumber::ByCasterMatching`]),
 /// each tally of matching spells ([`Tally::SpellsCastMatching`]), and each filtered
 /// [`Governed::SpellCap`] counted by filter, each once (at most
@@ -764,89 +758,6 @@ pub(in crate::table) fn entered_filters(
         }
     }
     Ok(filters)
-}
-
-/// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
-/// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
-/// damage ([`Count::CombatDamagerKinds`], [`Count::CombatDamageDealtKinds`]), skipping the tally of a comparison read
-/// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
-fn tally_reader<'a>(
-    reads: &'a mut Vec<(Count, Span)>,
-    seen: &'a mut bool,
-) -> impl FnMut(Node<'_>) + 'a {
-    let mut flagged: Option<*const Amount> = None;
-    move |node| {
-        if let Node::Condition(Condition::Compare(
-            left @ Amount::Tally(_, tally, span),
-            cmp,
-            Amount::Fixed(n),
-        )) = node
-            && tally.reads_flag(*span, *cmp, i64::from(*n)).is_some()
-        {
-            *seen = true;
-            flagged = Some(core::ptr::from_ref(left));
-        } else if matches!(node, Node::Condition(Condition::CastSpellThisTurn(..))) {
-            // A static ability's "as long as you've cast" may begin to apply with the cast.
-            *seen = true;
-            let read = (Count::SpellKindsCast, Span::ThisTurn);
-            if !reads.contains(&read) {
-                reads.push(read);
-            }
-        } else if let Node::Condition(Condition::AttackedWith(..)) = node {
-            let read = (Count::AttackerKinds, Span::ThisTurn);
-            if !reads.contains(&read) {
-                reads.push(read);
-            }
-        } else if let Node::Condition(&Condition::EnteredThisTurnUnder { another, .. }) = node {
-            read_this_turn(reads, Count::EnteredKinds);
-            if another {
-                read_this_turn(reads, Count::EnteredKindsAgain);
-            }
-        } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
-            read_this_turn(reads, Count::AttackerKindsThisCombat);
-        } else if let Node::Condition(Condition::AttackedWithTotalPower(..)) = node {
-            read_this_turn(reads, Count::AttackedPowerThisCombat);
-        } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
-            read_this_turn(reads, Count::SacrificedKinds);
-        } else if let Node::Condition(Condition::DealtExcessDamage(_)) = node {
-            read_this_turn(reads, Count::ExcessDamaged);
-        } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
-            read_this_turn(reads, Count::SpellKindsCast);
-            if besides_this {
-                read_this_turn(reads, Count::SpellKindsCastAgain);
-            }
-        } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
-            read_this_turn(reads, Count::CombatDamagerKinds);
-        } else if let Node::Condition(Condition::DealtCombatDamageWith { .. }) = node {
-            read_this_turn(reads, Count::CombatDamageDealtKinds);
-        } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
-            *seen = true;
-            read_this_turn(reads, Count::AttackedPlayers);
-        } else if let Node::Condition(Condition::AttackedPlayerThisTurn { .. }) = node {
-            *seen = true;
-            read_this_turn(reads, Count::AttackedPlayersThemselves);
-        } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
-            read_this_turn(reads, Count::FaceDownPlays);
-        } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {
-            read_this_turn(reads, Count::InstantsAndSorceriesCast);
-        } else if let Node::Condition(Condition::BentAll(_)) = node {
-            if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
-                reads.push((Count::Bends, Span::ThisTurn));
-            }
-        } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
-            *seen = true;
-            // A count of its own, which the turns between leave as it is.
-            if *span == Span::SinceYourLastTurn {
-                read_this_turn(reads, Count::CombatDamageSinceOwnTurn);
-            } else if flagged != Some(core::ptr::from_ref(amount))
-                && let Some(count) = Count::of_tally(*tally)
-                && *span != Span::ThisGame
-                && !reads.contains(&(count, *span))
-            {
-                reads.push((count, *span));
-            }
-        }
-    }
 }
 
 pub(super) fn is_counter_payment(part: &CostPart) -> bool {

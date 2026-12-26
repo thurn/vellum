@@ -203,6 +203,9 @@ pub enum ClassifiedTrigger {
         last: u8,
     },
     Blocked(BlockedTrigger),
+    /// The last counter of this kind is removed ([`TriggerEvent::LastCounterRemoved`]).
+    LastCounterRemoved(CounterKind),
+    /// Any number of counters of this kind are removed ([`TriggerEvent::CountersRemoved`]).
     CountersRemoved(CounterKind),
     /// A permanent or player is dealt damage, or a source deals damage to a player, seen from
     /// the recipient ([`TriggerEvent::IsDealtDamage`]).
@@ -422,7 +425,8 @@ impl ClassifiedTrigger {
                 Self::Blocked(BlockedTrigger::BlocksOrBecomesBlocked { by })
             }
             TriggerEvent::AttacksAndIsntBlocked => Self::Blocked(BlockedTrigger::Unblocked),
-            TriggerEvent::LastCounterRemoved(kind) => Self::CountersRemoved(kind),
+            TriggerEvent::LastCounterRemoved(kind) => Self::LastCounterRemoved(kind),
+            TriggerEvent::CountersRemoved(kind) => Self::CountersRemoved(kind),
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => Self::Exploits,
@@ -516,7 +520,7 @@ impl ClassifiedTrigger {
             Self::State(_) => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,
-            Self::CountersRemoved(_) => EventKind::CountersRemoved,
+            Self::LastCounterRemoved(_) | Self::CountersRemoved(_) => EventKind::CountersRemoved,
             Self::DealtDamage { .. } | Self::DealtDamageAtLeast(_) => EventKind::DealtDamage,
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
             Self::Tapped | Self::TappedNotAttacking | Self::Taps => EventKind::Tapped,

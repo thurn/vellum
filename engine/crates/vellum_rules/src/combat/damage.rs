@@ -33,6 +33,7 @@ mod gathered;
 pub(crate) mod held_poison;
 mod in_combat;
 mod life_floor;
+pub(crate) mod loyalty_lost;
 mod one_gain;
 mod one_loyalty;
 mod records;
@@ -240,6 +241,7 @@ fn replaced_stacked<L: Layout>(
 /// Returns how much was dealt and to what, none to a permanent that has left the battlefield,
 /// and without `GAIN` the player its lifelink gives life to, which the caller gains.
 #[inline]
+#[allow(clippy::too_many_lines, reason = "the steps of one damage event")]
 fn apply<L: Layout, const GAIN: bool>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
@@ -263,6 +265,8 @@ fn apply<L: Layout, const GAIN: bool>(
     let mut counters_on = None;
     // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
+    // A planeswalker's loyalty before noncombat damage, in a game with a trigger on losing it.
+    let mut loyalty = None;
     let mut battle = false; // whether a permanent dealt damage may be a battle
     // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
     let mut taker = to;
@@ -284,7 +288,8 @@ fn apply<L: Layout, const GAIN: bool>(
                 && game.state.multiplicity(permanent.slot()) > 1;
             note_permanent(game, source, permanent.slot(), amount, combat, stacked)?;
             battle = game.table.can(Capability::Battles);
-            // Read before the damage, which removes the loyalty counters.
+            // Both read before the damage, which removes the loyalty counters.
+            loyalty = loyalty_lost::before_one(game.state, game.table, permanent, combat);
             let leaves_one = game.table.can(Capability::LeavesOneLoyalty)
                 && one_loyalty::is_left(game.state, game.table, permanent.slot(), amount);
             let e = if stacked {
@@ -329,6 +334,9 @@ fn apply<L: Layout, const GAIN: bool>(
         dealer::record(game, source, player)?;
     }
     game.settle(e)?;
+    if let Some(had) = loyalty {
+        loyalty_lost::announce(game.state, game.table, &[had])?;
+    }
     if battle {
         super::battles::damaged(game, to, amount)?;
     }

@@ -260,6 +260,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -271,6 +272,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

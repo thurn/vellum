@@ -98,11 +98,28 @@ fn block_declaration_rules<L: Layout>(
     if !t.tallies().met().is_empty() {
         note_block_kinds(s, t)?;
     }
+    if t.can(Capability::ReadsBlockedThisTurn) {
+        note_blockers(s)?;
+    }
     if t.listens_anywhere().hears(EventKind::Block) {
         match_blocks(s, t)?;
     }
     if t.listens_anywhere().hears(EventKind::Blocked) {
         raise_blocked_pairs(s, t)?;
+    }
+    Ok(())
+}
+
+/// Has each declared blocker remember for the turn that it blocked
+/// ([`vellum_card::Filter::BlockedThisTurn`]).
+#[cold]
+#[inline(never)]
+fn note_blockers<L: Layout>(s: &mut State<L>) -> Result<(), Full> {
+    for i in 0..s.battlefield().len() {
+        let slot = s.battlefield()[i];
+        if s.object(slot).is_blocking() {
+            s.remember_blocked(slot)?;
+        }
     }
     Ok(())
 }

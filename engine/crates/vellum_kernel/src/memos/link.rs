@@ -240,6 +240,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)

@@ -606,7 +606,9 @@ fn region_key(fitted: bool, side: Side, row: RowName) -> &'static str {
 /// about that, `spacing` card widths apart, in the creatures' row only. `line` is a point
 /// on the row's line at the height its cards rest at. A blocker
 /// whose attacker has no resting place yet faces nothing; `place_zones` lays such a row out
-/// again once every row has been placed.
+/// again once every row has been placed. Nor does one whose attacker has died: the blocker's
+/// record names that attacker until combat ends, and its card rests in a graveyard, toward which
+/// the blocker must not slide.
 fn faces(
     cards: &[&ObjectView],
     placement: &Placement,
@@ -631,7 +633,9 @@ fn faces(
         let Some(blocked) = attacker(card) else {
             continue;
         };
-        let Some(rest) = placement.get(blocked) else {
+        let on_battlefield =
+            |rest: &&Rest| matches!(Group::at(rest.place), Some(Group::Row { .. }));
+        let Some(rest) = placement.get(blocked).filter(on_battlefield) else {
             continue;
         };
         if across.abs() < f32::EPSILON || faces.iter().any(|(slot, _)| *slot == card.slot) {

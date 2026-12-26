@@ -1,7 +1,16 @@
-//! What a trigger event says about the spell or player it happens to.
+//! What a trigger event says about the spell or player it happens to, and which event caused another.
 
 use super::{DamageTaker, DealtTo, TriggerEvent};
 use crate::ids::Zone;
+
+/// Which event caused a second ability to trigger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Cause {
+    /// A creature attacking caused its own ability to trigger.
+    Attacking,
+    /// A permanent entering caused an ability of any object to trigger.
+    Entering,
+}
 
 impl TriggerEvent {
     /// Whether this trigger listens for a player finishing the cast of a spell.

@@ -515,6 +515,31 @@ fn a_blockers_crescent_is_in_the_tables_band() {
     );
 }
 
+/// A blocker's record names its attacker until combat ends, and the attacker's card may be in a
+/// graveyard by then. The blocker rests where one that faces nothing does, and not near that card.
+#[test]
+fn a_blocker_does_not_slide_toward_its_dead_attacker() {
+    let cards = |dead: bool| -> Vec<Vec3> {
+        let mut view = ViewBuilder::new();
+        let attacker = view
+            .card(ZoneName::Graveyard, Side::YOU, "Grizzly Bears")
+            .slot;
+        let blocker = view.card(ZoneName::Battlefield, Side::OPPONENT, "Serra Angel");
+        blocker.types = vec![CardType::Creature];
+        blocker.combat = Some(Combat::Blocking {
+            attacker: dead.then_some(attacker),
+        });
+        let frame = show(&mut client(), &view, 0);
+        (frame.draws.iter())
+            .filter(|draw| draw.material == Material::Card as u8 && !draw.is_edge_only())
+            .map(|draw| transform(draw).translation.into())
+            .collect()
+    };
+    let resting = cards(false);
+    assert!(resting.len() >= 2, "the blocker and the graveyard's card");
+    assert_eq!(cards(true), resting);
+}
+
 #[test]
 fn the_wedge_fades_in_and_stays_then_goes_with_the_attack() {
     let mut client = client();

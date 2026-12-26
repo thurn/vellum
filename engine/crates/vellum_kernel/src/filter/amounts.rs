@@ -4,11 +4,11 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Ability, Behavior, CardDef, Effect, Governed, Objects};
+use vellum_card::{Ability, Behavior, CardDef, Comparison, Effect, Governed, Objects, StatValue};
 
 #[cfg(doc)]
-use super::{Evaluate, Filter};
-use super::{direct_equals_amount, equals_amount};
+use super::Evaluate;
+use super::Filter;
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
 /// trigger's subject filter, of the filter of a search, or of the set a "destroy each" instruction
@@ -102,4 +102,126 @@ fn instructions_for_amount(ability: &Ability) -> usize {
         modal.modes.iter().for_each(|mode| count(mode.effect));
     }
     found.get()
+}
+
+/// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
+/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search and a
+/// destroyed set evaluate.
+const fn equals_amount(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Stat {
+            cmp: Comparison::Equal,
+            value: StatValue::Amount(_),
+            ..
+        }
+    )
+}
+
+/// How many [`Filter::Stat`] terms "equal to" an amount ([`equals_amount`]) appear directly in `filter`'s boolean structure,
+/// without descending into an amount or object expression inside it.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
+fn direct_equals_amount(filter: &Filter) -> usize {
+    match filter {
+        Filter::Stat { .. } => usize::from(equals_amount(filter)),
+        Filter::Not(inner) => direct_equals_amount(inner),
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            filters.iter().map(direct_equals_amount).sum()
+        }
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::Historic
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::OwnedByController
+        | Filter::Tapped
+        | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayer(_)
+        | Filter::ProtectedBy(_)
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
+        | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
+        | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::AttackedThisCombat
+        | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Chosen(_)
+        | Filter::ChosenNumberIs(_)
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
+        | Filter::InCombatWith(..)
+        | Filter::OneOf(_)
+        | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
+        | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::WasKicked
+        | Filter::Warped
+        | Filter::Renowned
+        | Filter::Suspected
+        | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
+        | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
+        | Filter::SharesLandTypeWith(_)
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Transformed
+        | Filter::Nameless
+        | Filter::Saddled
+        | Filter::HasFlashback
+        | Filter::HasFreerunning
+        | Filter::HasDisguise
+        | Filter::HasDisturb
+        | Filter::HasUnearth
+        | Filter::HasAdventure
+        | Filter::DoubleFaced
+        | Filter::Modal
+        | Filter::CastFromOwnersHand
+        | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::EquippedWith(_)
+        | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
+        | Filter::Multicolored
+        | Filter::ColorCount(_)
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
+        | Filter::HasManaAbility
+        | Filter::WithToxic
+        | Filter::NoAbilities
+        | Filter::Targets { .. }
+        | Filter::InZone(_) => 0,
+    }
 }

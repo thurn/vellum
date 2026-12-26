@@ -345,3 +345,15 @@ impl RuleChange {
         }
     }
 }
+
+/// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
+pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {
+    let mut words = format!("casting {spells} for an alternative cost");
+    if let Some(n) = nth {
+        words = format!("{words}, for number {n} of them each turn");
+    }
+    if own_turn {
+        words.push_str(", on their own turn");
+    }
+    words
+}

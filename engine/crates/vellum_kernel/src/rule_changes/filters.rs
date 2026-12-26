@@ -59,6 +59,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::HasWarp
         | Filter::WasKicked
@@ -104,6 +105,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -131,6 +133,7 @@ pub(super) fn of_a_permanent_or_the_chosen_type(filter: Filter) -> bool {
 
 /// Whether a block filter needs the controller (see CR 109.5) or rules text (see CR 612.1)
 /// of the object that makes it. A rule on another object keeps only its number.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
     match filter {
         Filter::SubtypeWord(_)
@@ -163,6 +166,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -171,6 +175,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

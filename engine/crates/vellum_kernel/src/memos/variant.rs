@@ -97,6 +97,8 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::Doors(_)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
@@ -211,6 +213,7 @@ impl<L: Layout> Memo<L> {
     }
 
     /// The memo in layout `M`: a slot it names at the same number.
+    #[allow(clippy::too_many_lines, reason = "one arm per memo")]
     pub(super) fn relayout<M: Layout>(self) -> Memo<M> {
         match self {
             Memo::Paid(paid) => Memo::Paid(paid),
@@ -253,6 +256,8 @@ impl<L: Layout> Memo<L> {
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
             Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),
+            Memo::PutIntoGraveyardThisCombat => Memo::PutIntoGraveyardThisCombat,
+            Memo::BlockedThisTurn => Memo::BlockedThisTurn,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),

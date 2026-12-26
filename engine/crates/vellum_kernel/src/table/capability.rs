@@ -516,4 +516,12 @@ with_first_capabilities! {
     /// ([`vellum_card::LentFrom::LibraryTop`]), so a spell cast from there is offered without the
     /// mana those abilities make, and the casting is noted before anything is paid for it.
     LendsLibraryTop = 250,
+    /// A card asks whether a creature blocked this turn ([`crate::Memo::BlockedThisTurn`]).
+    ReadsBlockedThisTurn = 253,
+    /// A card asks whether a card was put into a graveyard this combat
+    /// ([`crate::Memo::PutIntoGraveyardThisCombat`]).
+    ReadsCombatArrivals = 251,
+    /// An ability triggers on loyalty counters being removed, which damage does without an event
+    /// of its own, so the loyalty of each planeswalker is compared before and after damage.
+    WatchesLoyaltyLost = 252,
 }

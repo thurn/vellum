@@ -257,39 +257,6 @@ impl Ctx {
         noun
     }
 
-    /// The creatures matching a filter, including when it names no card type.
-    pub(super) fn creatures_matching(&mut self, filter: Filter) -> String {
-        let kind = Kind::Permanent;
-        let mut noun = self.noun(Filter::Types(Types::CREATURE), kind);
-        self.add(&mut noun, filter, kind);
-        noun.plural(kind)
-    }
-
-    /// The noun of a filter with its `Filter::Whose(Players::You)` stripped, when it has one
-    /// (including `Filter::All` with three or more parts, such as "a creature with power 4 or
-    /// greater").
-    pub(super) fn noun_without_you(&mut self, filter: Filter, kind: Kind) -> Option<Noun> {
-        if matches!(filter, Filter::Whose(Players::You)) {
-            return Some(self.noun(Filter::Any, kind));
-        }
-        let Filter::All(parts) = filter else {
-            return None;
-        };
-        if !parts
-            .iter()
-            .any(|p| matches!(p, Filter::Whose(Players::You)))
-        {
-            return None;
-        }
-        let mut noun = Noun::default();
-        for &part in parts {
-            if !matches!(part, Filter::Whose(Players::You)) {
-                self.add(&mut noun, part, kind);
-            }
-        }
-        Some(noun)
-    }
-
     /// Adds what `filter` says to `noun`: each entry's template.
     #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
@@ -416,16 +383,18 @@ impl Ctx {
                 let by = self.met_earlier(*by);
                 noun.suffix(format!("that blocked or was blocked by {by} this turn"));
             }
-            Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
-            Filter::AttackedThisCombat => noun.suffix("that attacked this combat".to_owned()),
-            Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
             // "Creature card in your graveyard that was put there from anywhere this turn" says it
             // after the graveyard ([`super::zone_moves::put_there`]).
-            Filter::PutIntoGraveyardThisTurn { .. }
+            Filter::PutIntoGraveyardThisTurn { .. } | Filter::PutIntoGraveyardThisCombat
                 if kind == Kind::Card(Some(Zone::Graveyard)) => {}
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that was put into a graveyard this turn".to_owned());
             }
+            Filter::AttackedThisTurn
+            | Filter::BlockedThisTurn
+            | Filter::AttackedThisCombat
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(

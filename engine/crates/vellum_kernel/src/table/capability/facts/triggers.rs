@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Finds the state a game's triggers read.
 
-use vellum_card::{Act, CastNumber, DamageTaker, Draws, Filter, Subject, Trigger, TriggerEvent};
+use vellum_card::{
+    Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Subject, Trigger, TriggerEvent,
+};
 
 use crate::table::capability::{Capabilities, Capability};
 
@@ -60,8 +62,14 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
 }
 
 /// What an ability that triggers on other abilities reads: that they trigger, or that a player
-/// activates them.
+/// activates them. And what one that triggers on loyalty counters being removed reads, since damage
+/// removes them too.
 pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
+    let loyalty = matches!(
+        event,
+        TriggerEvent::CountersRemoved(CounterKind::Loyalty)
+            | TriggerEvent::LastCounterRemoved(CounterKind::Loyalty)
+    );
     let activations = matches!(event, TriggerEvent::Acts(acts)
         if acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesLoyalty));
     Capabilities::when(
@@ -72,6 +80,7 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::PaysLife)),
             Capability::WatchesLifePaid,
         )
+        | Capabilities::when(loyalty, Capability::WatchesLoyaltyLost)
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its

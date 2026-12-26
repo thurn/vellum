@@ -522,6 +522,16 @@ pub enum Memo<L: Layout = Small> {
     /// How many times a mutating creature spell has merged with this permanent
     /// ([`State::times_mutated`]). Never 0. A token that is a copy of it has none.
     Mutated(L::Count),
+    /// The card was put into the graveyard it is in during the combat phase in progress
+    /// ([`vellum_card::Filter::PutIntoGraveyardThisCombat`]). It ends as the card leaves the
+    /// graveyard, after which it is a new object (see CR 400.7), or as that phase ends. Written
+    /// only in a game with a card that asks ([`crate::Capability::ReadsCombatArrivals`]).
+    PutIntoGraveyardThisCombat,
+    /// The creature was declared as a blocker this turn ([`vellum_card::Filter::BlockedThisTurn`]).
+    /// Written only in a game with a card that asks ([`crate::Capability::ReadsBlockedThisTurn`]),
+    /// and ended as the next turn begins. It is no [`crate::trackers::Tracker`], since each of
+    /// those makes the state of every game larger.
+    BlockedThisTurn,
 }
 
 impl<L: Layout> Memo<L> {
@@ -578,6 +588,8 @@ impl<L: Layout> Memo<L> {
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
@@ -684,6 +696,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
+            | Memo::BlockedThisTurn
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
@@ -694,9 +707,10 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(_)
             | Memo::CraftMaterial => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
-            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) | Memo::PutIntoGraveyardThisTurn(_) => {
-                Zone::Graveyard
-            }
+            Memo::DiscardedOn { .. }
+            | Memo::BuriedWith(_)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::PutIntoGraveyardThisTurn(_) => Zone::Graveyard,
             Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
@@ -802,6 +816,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)

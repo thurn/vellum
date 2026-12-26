@@ -40,13 +40,13 @@ impl Ctx {
                 zone: Zone::Graveyard,
                 players: Players::You,
                 filter,
-            } if filter.put_there_from().is_some() => {
+            } if filter.says_put_there() => {
                 format!("all {}", self.objects(objects))
             }
             Objects::Target(spec)
                 if self.own_graveyard_target(objects)
                     && (self.targets.get(spec.index()))
-                        .is_some_and(|target| target.filter.put_there_from().is_some()) =>
+                        .is_some_and(|target| target.filter.says_put_there()) =>
             {
                 self.objects(objects)
             }
@@ -67,7 +67,7 @@ impl Ctx {
             && onto.attacking.is_none()
             && onto.counters.is_empty()
             && onto.changed.is_empty();
-        if !plain || filter.put_there_from().is_none() {
+        if !plain || !filter.says_put_there() {
             return None;
         }
         let control = self.possessive(player);
@@ -202,9 +202,16 @@ impl Ctx {
 
 /// "That was put there from the battlefield this turn", or "that were" of several, after the
 /// graveyard the cards `filter` accepts are in, where it says so
-/// ([`Filter::PutIntoGraveyardThisTurn`]).
+/// ([`Filter::PutIntoGraveyardThisTurn`]). Or "that wasn't put there this combat"
+/// ([`Filter::PutIntoGraveyardThisCombat`]).
 pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
     let were = if several { "were" } else { "was" };
+    if filter.requires(Filter::Not(&Filter::PutIntoGraveyardThisCombat)) {
+        return Some(format!("that {were}n't put there this combat"));
+    }
+    if filter.requires(Filter::PutIntoGraveyardThisCombat) {
+        return Some(format!("that {were} put there this combat"));
+    }
     let from = match filter.put_there_from()? {
         // The graveyard before it says whose library it was.
         Some(Zone::Library) => "their library",

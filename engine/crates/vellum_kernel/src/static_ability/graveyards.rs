@@ -236,6 +236,7 @@ fn negates(filter: Filter) -> bool {
 /// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read
 /// of a card in a graveyard or in exile from its own type line, where it has no layer results, and
 /// for an Adventure, which is on the card itself.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub fn reads_printed(filter: Filter) -> bool {
     match filter {
         Filter::Any
@@ -267,9 +268,11 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn

@@ -88,6 +88,7 @@ pub(super) fn not_parts(
             Filter::Tapped
                 | Filter::Token
                 | Filter::EnteredThisTurn
+                | Filter::PutIntoGraveyardThisCombat
                 | Filter::PutIntoGraveyardThisTurn { .. }
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
@@ -97,6 +98,7 @@ pub(super) fn not_parts(
                 | Filter::DealtCombatDamageToYouThisTurn
                 | Filter::AttackedThisCombat
                 | Filter::ActivatedThisTurn
+                | Filter::BlockedThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
                 | Filter::Transformed

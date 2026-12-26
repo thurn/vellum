@@ -7,6 +7,7 @@ use crate::filter::Filter;
 
 /// Whether `filter` requires the Basic supertype: a basic land never chooses as it enters
 /// and is never an Aura.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn requires_basic(filter: Filter) -> bool {
     match filter {
         Filter::Supertypes(s) => s.contains(Supertypes::BASIC),
@@ -30,6 +31,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
@@ -41,6 +43,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
