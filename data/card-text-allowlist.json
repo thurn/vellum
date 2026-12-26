@@ -9151,5 +9151,16 @@
       "control",
       "owner"
     ]
+  },
+  "Apex of Power": {
+    "reason": "wording",
+    "note": "\"You may cast those cards this turn\" and \"until end of turn, you may cast spells from among them\" give the same permission over the same exiled cards for the same duration, and only a nonland card can be cast.",
+    "missing": [
+      "among",
+      "end",
+      "spell",
+      "until"
+    ],
+    "extra": []
   }
 }

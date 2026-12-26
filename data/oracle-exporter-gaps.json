@@ -8101,5 +8101,17 @@
     "card": "Nissa's Encouragement",
     "scenario": "One card of each name is found in the library and the graveyard",
     "gap": "XMage picks the library's cards in one search of up to three and then asks about each name still missing in the graveyard. Vellum picks them one at a time from both zones, and the exporter cannot end XMage's library search after two."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Djinn of Wishes",
+    "scenario": "generated 2: activate ability 1 on the battlefield",
+    "gap": "XMage's Djinn of Wishes asks a yes/no whether to play the revealed card. The exporter treats a played offer as hideaway's and answers with the card or a skip, so XMage leaves the skip unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Djinn of Wishes",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "XMage's Djinn of Wishes asks a yes/no whether to play the revealed card. The exporter treats a played offer as hideaway's and answers with the card or a skip, so XMage reads the card's name as no and exiles it."
   }
 ]
