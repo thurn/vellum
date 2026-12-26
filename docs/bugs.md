@@ -65,6 +65,7 @@ was not found and fixed in the same session. Newest first.
   without checking permission to look. The engine now records that permission
   separately from knowledge of the card. A test in `gained_in_exile.rs` checks
   the offer with two known cards and permission to look at only one.
+
 - A search could choose a guaranteed draw over a three-in-four chance to win
   because every visit to a fixed world repeated the same coin flips. The kernel
   now lets search replace the stream for flips, rolls and random picks without
@@ -72,11 +73,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
-- Previewing a Room unlock panicked when its cost needed mana from tapping
-  two creatures with Supportive Parents. The offer counted the mana, but the
-  payment could not ask which creatures to tap. Both the offer and the choice
-  of how much life to pay now count that mana only after the player activates
-  the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+- Previewing a Room unlock panicked when its cost needed mana from tapping two
+  creatures with Supportive Parents. The offer counted the mana, but the payment
+  could not ask which creatures to tap. Both the offer and the choice of how
+  much life to pay now count that mana only after the player activates the
+  ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+
 - Previewing a Room unlock panicked when its cost needed mana from tapping two
   creatures with Supportive Parents. The offer counted the mana, but the payment
   could not ask which creatures to tap. Both the offer and the choice of how
@@ -90,6 +92,7 @@ was not found and fixed in the same session. Newest first.
   already knew it. It now also keeps the face visible to the player who controls
   that turn. The shared-library test in `entering_visibility.rs` checks both
   players' knowledge against a fresh layer calculation.
+
 - Several identical triggered abilities that each dealt 1 damage could trigger
   "whenever this deals 2 or more damage" in a `Large` game. The engine resolves
   such a stack of abilities as one, unless something in the game tells the
@@ -98,6 +101,7 @@ was not found and fixed in the same session. Newest first.
   a source deals at one time (`EventKind::DealtTotal`). Guard: the test
   `every_trigger_of_a_batch_deals_its_damage_at_its_own_time`. No type links an
   event kind to that list, so a new kind raised by damage must be added by hand.
+
 - In a game that keeps equal tokens as one stack (the `Large` layout), "for each
   of those tokens" took one token off the stack at a time, and the token taken
   off was no longer one of "those". An Equipment that the first token took was
@@ -127,6 +131,7 @@ was not found and fixed in the same session. Newest first.
   the types printed on the card. It now asks `Spelled::of`, as the rules about
   what spells cost do. Guard: the scenario in `realmwalker.rs`. Found and fixed
   in the session that added the permission.
+
 - An opponent who had seen a player's hand still knew which of its cards was
   cloaked or manifested from it (Vannifar, Evolved Enigma), though the card went
   down without being shown. `manifest_together` in
