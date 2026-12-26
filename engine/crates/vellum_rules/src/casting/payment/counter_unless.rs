@@ -1,8 +1,7 @@
 //! "For each spell and ability your opponents control, counter it unless its controller pays
 //! [cost]" ([`StackEffect::CounterOpponentsUnlessPaid`]).
 //!
-//! Implements: none. It asks for the cost of an effect, as its parent module does, and
-//! counters as the counter module does.
+//! Implements: none. Asks for an effect's cost and counters, under its callers' rules.
 //!
 //! [`StackEffect::CounterOpponentsUnlessPaid`]: vellum_card::StackEffect::CounterOpponentsUnlessPaid
 
