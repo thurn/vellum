@@ -5,10 +5,12 @@
 //! None of them opens a database connection, so a session's read that waits for a result holds
 //! only a request thread.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde_json::json;
 
+use ignite_core::config::Delegate;
 use ignite_core::protocol::delegation::{
     DELEGATIONS_ROUTE, DelegationAsk, DelegationQueued, DelegationRequest, MAX_PROGRESS_BYTES,
     MAX_RESULT_BYTES, MAX_WAIT_S, NEXT_ROUTE, PROGRESS_SUFFIX, decode,
@@ -85,7 +87,12 @@ pub fn cloud(
 /// `POST /delegations/next`, `PUT /delegations/<id>` and a fleet run's
 /// `PUT /delegations/<id>/progress` on the private listener, which need a machine's token.
 /// `None` for any other path.
-pub fn private(delegations: &Delegations, request: &Request, now: Timestamp) -> Option<Response> {
+pub fn private(
+    delegations: &Delegations,
+    delegates: Option<&BTreeMap<String, Delegate>>,
+    request: &Request,
+    now: Timestamp,
+) -> Option<Response> {
     if !is_delegation(&request.path) || request.path == DELEGATIONS_ROUTE {
         return None;
     }
@@ -96,8 +103,8 @@ pub fn private(delegations: &Delegations, request: &Request, now: Timestamp) -> 
     Some(match (request.method.as_str(), request.path.as_str()) {
         ("POST", NEXT_ROUTE) => match serde_json::from_slice::<DelegationAsk>(&request.body) {
             Ok(ask) => {
-                delegations.note_ask(&ask.names, machine, now);
-                Response::json(200, &json!(delegations.take(&ask.names, machine, now)))
+                let job = delegations.ask(&ask.names, delegates, machine, now);
+                Response::json(200, &json!(job))
             }
             Err(error) => failure(400, &format!("invalid ask: {error}")),
         },

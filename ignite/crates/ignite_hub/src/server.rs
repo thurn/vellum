@@ -833,7 +833,13 @@ fn api_route(
         .or_else(|| {
             private
                 .then(|| {
-                    routes::cloud::cloud_delegation::private(&shared.delegations, request, now)
+                    let cloud = shared.worker_pool.cloud.as_ref();
+                    routes::cloud::cloud_delegation::private(
+                        &shared.delegations,
+                        cloud.map(|cloud| &cloud.delegates),
+                        request,
+                        now,
+                    )
                 })
                 .flatten()
         })

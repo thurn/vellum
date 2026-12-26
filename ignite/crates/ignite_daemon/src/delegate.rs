@@ -41,7 +41,8 @@ pub trait DelegateHub {
     fn finish(&self, id: &str, body: &[u8]) -> Result<()>;
 }
 
-/// The delegates the machine `hostname` runs: those whose capability it offers.
+/// The delegates the machine `hostname` runs: those whose capability it offers and that are not
+/// pinned to another machine.
 pub fn served(config: &Config, hostname: &str) -> Vec<String> {
     let Some(cloud) = &config.pool.cloud else {
         return Vec::new();
@@ -51,6 +52,7 @@ pub fn served(config: &Config, hostname: &str) -> Vec<String> {
         .delegates
         .iter()
         .filter(|(_, delegate)| offers.contains(delegate.capability.as_str()))
+        .filter(|(_, delegate)| delegate.runs_on(hostname))
         .map(|(name, _)| name.clone())
         .collect()
 }

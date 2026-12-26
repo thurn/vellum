@@ -83,6 +83,16 @@ fn a_machine_runs_only_the_delegates_whose_capability_it_offers() {
 }
 
 #[test]
+fn a_delegate_pinned_to_a_machine_is_served_by_no_other() {
+    let dir = ignite_core::test_files::temp_dir();
+    let mut config = config(&["true".to_owned()], &dir);
+    let cloud = config.pool.cloud.as_mut().unwrap();
+    cloud.delegates.get_mut("video").unwrap().machine = Some("mac".to_owned());
+    assert_eq!(served(&config, "MAC"), vec!["video".to_owned()]);
+    assert!(served(&config, "mac2").is_empty());
+}
+
+#[test]
 fn arguments_outside_the_allowlist_are_refused_before_anything_runs() {
     let dir = tempdir("refused");
     let marker = dir.join("ran");
