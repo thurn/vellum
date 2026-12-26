@@ -6285,5 +6285,32 @@
       "1",
       "exiled"
     ]
+  },
+  "Calibrated Blast": {
+    "reason": "wording",
+    "note": "The one nonland card revealed is named as the nonland cards among those put on the bottom, which all belong to you, and the trigger deals damage equal to its mana value.",
+    "missing": [
+      "mana",
+      "revealed",
+      "value"
+    ],
+    "extra": [
+      "among",
+      "much",
+      "owner"
+    ],
+    "order": "reveal, reveal, reveal, deal -> reveal, reveal, deal"
+  },
+  "Galvanic Relay": {
+    "reason": "wording",
+    "note": "A permission until the end of your next turn that starts on a later turn and works only on your turns is a permission during your next turn.",
+    "missing": [
+      "during"
+    ],
+    "extra": [
+      "end",
+      "later",
+      "until"
+    ]
   }
 }

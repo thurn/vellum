@@ -6429,5 +6429,23 @@
     "card": "Sorin, Imperious Bloodlord",
     "scenario": "generated 65: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
     "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unbounded Potential",
+    "scenario": "generated 10: cast with options 1 from hand",
+    "gap": "XMage's test player has no target definition when the entwined spell's first mode takes one of up to two target creatures, so the script stops at the cast."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unbounded Potential",
+    "scenario": "generated 10: cast with options 1 from hand",
+    "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the first mode of the entwined spell, so the game ends before the first step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unbounded Potential",
+    "scenario": "Entwined Unbounded Potential proliferates the counter it just put",
+    "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the first mode of the entwined spell, so the game ends before the first step."
   }
 ]
