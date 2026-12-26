@@ -6,9 +6,9 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Fortified Beachhead asked its controller to reveal a Soldier card in hand
-  but identified the entering land as the object of that choice. The offered
-  cards now identify the hand. The scenario check
+- Fortified Beachhead asked its controller to reveal a Soldier card in hand but
+  identified the entering land as the object of that choice. The offered cards
+  now identify the hand. The scenario check
   `every_decision_says_a_prompt_its_shape_and_part_allow` rejects a pick whose
   object set excludes its candidates.
   [Fix](https://github.com/thurn/vellum/commit/27510f36825061924441ba7019b3445028947aa9).
@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+
 - A two-player Doomsday game allocated on the heap once, where the search's
   games must allocate nothing. A batch of more than 20 cards is put in order
   with the rules crates' shared sort, `vellum_kernel::sorting`, which built a

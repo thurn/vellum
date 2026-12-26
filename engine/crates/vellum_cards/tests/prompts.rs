@@ -262,9 +262,12 @@ impl DecisionVisitor for CheckPrompt<'_> {
         *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
         *previous_card = if *prev_yes_no && *prev_resolving {
-            d.about
-                .sole()
-                .map(|slot| (slot.index(), paused_events(state, table, &mut scratch).len()))
+            d.about.sole().map(|slot| {
+                (
+                    slot.index(),
+                    paused_events(state, table, &mut scratch).len(),
+                )
+            })
         } else {
             None
         };
