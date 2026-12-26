@@ -251,7 +251,7 @@ def any_of(options: list[list[str]]) -> str:
     first, *others = options
     if (
         others
-        and len(first) > 1
+        and "Filter::DealtDamageThisTurn" in first[1:]
         and all(option[1:] == first[1:] for option in others)
         and all(option[0].startswith("Filter::Types(") for option in options)
     ):
