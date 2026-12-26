@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   scenario "Shiva returns as Jill to the player who controlled chapter III". No
   check catches the class, because the card text renders the same whether or not
   Oracle text names the owner.
+
 - "As long as another Knight entered the battlefield under your control this
   turn" (Swordsworn Cavalier, Saddled Rimestag) did not begin to apply as the
   Knight entered, but only when something else made the layers apply again. An
@@ -9355,6 +9356,7 @@ was not found and fixed in the same session. Newest first.
   asked for the color. Guard: the scenario of
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw.
+
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
   be paid for. `beyond_need` in
