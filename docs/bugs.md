@@ -31,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   Surveillance's ability can't target the enchanted player" in
   `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
   whose copy must be offered another player.
+
 - A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
   though the Signet's mana pays {1} and the snow land {S}. A payment that
   activates mana abilities in sequence chose which mana to spend by color alone,
@@ -40,6 +41,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
   reference that counts snow mana does not cover games with priced mana
   abilities, so no random game looks for this class.
+
 - With mana floating that can't pay generic mana costs (Jegantha, the
   Wellspring's), a convoke spell for {5} was offered and could not be paid for.
   The check of convoke payments counted every floating mana that the payment
@@ -237,6 +239,7 @@ was not found and fixed in the same session. Newest first.
   check that moves nothing. Guard:
   `a_completion_is_heard_from_where_cards_are_after_the_same_state_based_actions`
   in `engine/crates/vellum_rules_tests/tests/all/dungeon_completion.rs`.
+
 - Two unblocked attackers could deal lethal damage together and leave the
   defending player below 3 life after a replacement set their life to 3. Each
   source applied the replacement separately. The damage step now combines the
