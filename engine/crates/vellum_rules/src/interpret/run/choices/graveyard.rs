@@ -1,8 +1,7 @@
 //! "Each opponent chooses two cards in their graveyard and exiles the rest"
 //! ([`vellum_card::ChoiceEffect::KeepInGraveyardExileRest`]).
 //!
-//! Implements: none. The rules on choices made on resolution and on exile belong to other
-//! modules.
+//! Implements: none. The rules on these choices and on exile belong to other modules.
 
 use vellum_card::{Players, Prompt, Purpose};
 
