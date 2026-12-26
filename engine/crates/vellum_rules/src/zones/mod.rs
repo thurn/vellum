@@ -623,22 +623,64 @@ fn library_cards_into_graveyard<L: Layout>(
         .collect())
 }
 
+/// Moves cards that are in their owners' libraries already to `place` there, as a card just
+/// revealed from the top of a library goes to its bottom, and says so to the other players. They
+/// change no zone, so each stays the object it was, and they keep their order among themselves.
+#[cold]
+#[inline(never)]
+fn put_within_library<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    place: Place,
+) -> Result<(), Full> {
+    let taker = run.taker();
+    let cards = run.in_game_order(cards)?;
+    let game = run.game();
+    let mut put = |slot: L::Slot| {
+        let object = game.state.object_ref(slot);
+        let owner = game.state.object(slot).owner().unwrap_or(taker);
+        library::put_into(game, owner, object, place)?;
+        if place == Place::Bottom {
+            game.sink.note(event::Event::TopOrBottom {
+                player: owner,
+                from_top: None,
+            });
+        }
+        Ok(())
+    };
+    // Each card put on top, or at one place under it, goes above the one put there before it.
+    if place == Place::Bottom {
+        cards.iter().try_for_each(|&slot| put(slot))
+    } else {
+        cards.iter().rev().try_for_each(|&slot| put(slot))
+    }
+}
+
 /// Puts the objects `objects` names into their owners' hands or libraries, at `place` in a
 /// library (CR 400.3): the arm of [`return_to_hand_instruction`] and of
 /// [`library::put_instruction`](crate::zones::library::put_instruction). A spell among them leaves
-/// the stack without resolving. The outcome is the cards that are there.
+/// the stack without resolving. A card that is in its library already moves within it. The outcome
+/// is the cards that are there.
 pub(crate) fn put_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     to: Zone,
     place: Place,
 ) -> Result<Outcome<L>, Full> {
+    let named = run.scene().objects(objects);
     let objects = run.elsewhere_than(objects, to);
+    if to == Zone::Library && named != objects {
+        put_within_library(run, named & !objects, place)?;
+    }
     if objects.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return Ok(if to == Zone::Library && !named.is_empty() {
+            run.now_in(named, to)
+        } else {
+            Outcome::NOTHING
+        });
     }
     run.remember(objects)?;
-    let found = run.with_piles(objects);
+    let found = run.with_piles(objects) | named;
     // "Its owner's hand" of a card in a shared zone is the hand of the player who performs the
     // instruction, who takes it.
     let taker = run.taker();

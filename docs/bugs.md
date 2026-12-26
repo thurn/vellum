@@ -42,6 +42,32 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+- "You may put that card on the bottom of your library" asked its question when
+  the library was empty and no card had been revealed, so a yes did nothing. CR
+  608.2d says that a player can't choose an impossible option. `may.rs` skipped
+  the question for a reveal and an exile of nothing, but not for a card put into
+  a library. It now skips that one too. Guard: the scenario "An empty library
+  reveals nothing and asks nothing" in
+  `engine/crates/vellum_cards/src/library/revealed_copies.rs`. No lint can find
+  the class, because an instruction that names nothing is legal on its own.
+
+- "Put it on the bottom of your library" left the top card where it was for
+  Vivien's Grizzly, Cabaretti Ascendancy, Bucolic Ranch and Ajani, Sleeper
+  Agent. The instruction acted only on objects outside the library, so a card
+  just revealed or looked at there was skipped. `zones::put_instruction` now
+  moves such a card within its library. Guard: the scenarios of Deceiver of Form
+  in `engine/crates/vellum_cards/src/library/revealed_copies.rs`, which look at
+  the library afterwards. The four cards passed their checks because no scenario
+  of theirs does, which their `proof` debt says. No lint can find the class,
+  because leaving an object in its zone is right for every other zone.
+
+- A creature whose base toughness became that of one that had died as a 3/-1 got
+  toughness 0. `settle_base` read its amount as a count, which is never below
+  zero, but CR 107.1b keeps a negative number where an effect sets a power or
+  toughness. It now reads the signed value. Guard: the scenario "A creature that
+  died in response lends the negative toughness it had" in
+  `engine/crates/vellum_cards/src/library/revealed_copies.rs`. No lint can tell
+  a count from a power, because both are an `Amount`.
 
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
@@ -9719,6 +9745,7 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw.
+  color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

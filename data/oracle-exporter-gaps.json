@@ -8149,5 +8149,11 @@
     "card": "Psychic Rebuttal",
     "scenario": "Each target of the copy may be kept or changed",
     "gap": "Forge's script for Psychic Rebuttal copies the countered card's own spell ability, which has no targets, so it never asks for the new target that the script answers. The card's other scenarios list this as Forge's rules bug, which can't be done here because XMage's exporter can't play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Eldrazi Mimic",
+    "scenario": "Two arrivals at once each offer their own power and toughness",
+    "gap": "The answer that orders the two abilities names only their source, which is the one Eldrazi Mimic for both. Forge's harness takes the other ability first, so the offers come in the other order."
   }
 ]

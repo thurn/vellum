@@ -6,7 +6,7 @@ use super::super::clauses::prefix;
 use crate::Found;
 use crate::continuous::{Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart, Removed};
-use crate::effect::{Amount, Condition, Effect, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -111,6 +111,22 @@ impl Ctx {
         let [Modification::SetBasePt(power, toughness)] = modifications else {
             return None;
         };
+        // "Become equal to that creature's power and toughness": each number is the same one of
+        // the other creature's.
+        if let (Amount::Power(of), Amount::Toughness(same)) = (**power, **toughness)
+            && of == same
+        {
+            let who = self.objects(objects);
+            let whose = if objects == Objects::This {
+                format!("{who}'s base power and toughness")
+            } else {
+                format!("the base power and toughness of {who}")
+            };
+            let amount = self.amount(**power);
+            return Some(format!(
+                "you may have {whose} become equal to {amount} and toughness until end of turn"
+            ));
+        }
         if **power != **toughness || matches!(**power, Amount::Fixed(_) | Amount::X) {
             return None;
         }

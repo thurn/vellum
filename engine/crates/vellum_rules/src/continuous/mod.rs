@@ -194,11 +194,16 @@ fn settle_pt_by<L: Layout>(
 /// A base power or toughness of a resolving effect, settled as the effect begins
 /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "If an effect requires
 /// information from the game (such as the number of creatures on the battlefield), the answer
-/// is determined only once, when the effect is applied." [`Full`] for a number past the power
-/// and toughness `L` holds.
+/// is determined only once, when the effect is applied." It may be negative, as that of a creature
+/// that a -3 to its toughness killed is (see [CR 107.1b]): "zero is used instead, unless that
+/// effect doubles, triples, or sets to a specific value a player’s life total or the power and/or
+/// toughness of a creature or creature card." [`Full`] for a number past the power and toughness
+/// `L` holds.
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 fn settle_base<L: Layout>(run: &mut Run<'_, '_, L>, amount: &Amount) -> Result<L::Pt, Stop> {
     use vellum_kernel::Number as _;
-    let amount = run.scene().amount(*amount)?.to_i64();
+    let amount = run.scene().value(*amount)?;
     Ok(L::Pt::try_from_i64(amount).ok_or(Full::here())?)
 }
 

@@ -5076,14 +5076,6 @@
       "x"
     ]
   },
-  "Tanazir Quandrix": {
-    "reason": "wording",
-    "note": "Setting each other creature's base power and toughness to this creature's power and toughness is what \"become equal to\" says.",
-    "missing": [
-      "become"
-    ],
-    "extra": []
-  },
   "Emergent Sequence": {
     "reason": "wording",
     "note": "\"In addition to its other types\" keeps it a land, and the lands that entered under your control this turn are the lands you had enter the battlefield.",
@@ -8041,14 +8033,6 @@
     "note": "The renderer says \"choose that creature\" for each counter, and the choice is among the creatures the spell returned, which is what \"either of them\" offers.",
     "missing": [
       "either"
-    ],
-    "extra": []
-  },
-  "Exuberant Wolfbear": {
-    "reason": "wording",
-    "note": "Setting the target's base power and toughness to this creature's is what having them \"become equal to\" means.",
-    "missing": [
-      "become"
     ],
     "extra": []
   },

@@ -1,5 +1,5 @@
 //! Optional effects ([`Effect::May`]). The effect determines what the question describes,
-//! and the interpreter skips a draw, exile, mill, reveal, or sacrifice question when that
+//! and the interpreter skips a draw, exile, library, mill, reveal, or sacrifice question when that
 //! instruction would do nothing or is impossible. [`yes_no`] records the player's answer.
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
@@ -339,6 +339,11 @@ pub(super) fn instruction<L: Layout>(
                 return run.carry_out_or_nothing(None);
             }
             (MAY, copies)
+        }
+        // Nor about a card to put into a library when there is none: "you may put that card on the
+        // bottom of your library" after an empty library revealed no card (see CR 608.2d).
+        Effect::PutIntoLibrary { objects, .. } if run.scene().objects(objects).is_empty() => {
+            return run.carry_out_or_nothing(None);
         }
         // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): with
         // nothing to behold there is no question.

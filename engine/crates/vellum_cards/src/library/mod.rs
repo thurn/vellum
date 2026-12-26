@@ -238,6 +238,7 @@ pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod retarget;
 mod returned_as_creatures;
+mod revealed_copies;
 pub mod ring_triggers;
 pub mod roles;
 pub mod rooms;
@@ -355,6 +356,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     barred_attacks::BY_CARD,
     barred_hands::BY_CARD,
     base_power::BY_CARD,
+    revealed_copies::BY_CARD,
     battlefield_or_hand::BY_CARD,
     zones_colors_and_counters::BY_CARD,
     chosen_counters_and_x_sacrifices::BY_CARD,

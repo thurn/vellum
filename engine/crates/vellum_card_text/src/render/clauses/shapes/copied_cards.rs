@@ -5,7 +5,7 @@ use super::super::super::filters::Kind;
 use super::super::super::while_attached::kept_by;
 use crate::Zone;
 use crate::continuous::Duration;
-use crate::effect::{Condition, Effect, Objects, Players};
+use crate::effect::{Condition, Effect, LibraryPosition, Objects, Players};
 
 impl Ctx {
     /// "For as long as this Equipment remains attached to it, that creature becomes a copy of a
@@ -93,6 +93,62 @@ impl Ctx {
             "if {exiled} was exiled this way, you may have {this} become a copy of that \
              card{lasting}"
         ));
+        Some(clauses)
+    }
+
+    /// "Reveal the top card of your library. If a creature card is revealed this way, you may have
+    /// creatures you control other than this creature become copies of that card until end of turn.
+    /// You may put that card on the bottom of your library."
+    pub(super) fn copies_of_card_just_revealed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::Reveal(_),
+            Effect::If {
+                condition: Condition::Is(Objects::Those, revealed),
+                then:
+                    Effect::May {
+                        player: Players::You,
+                        effect:
+                            Effect::BecomeCopy {
+                                objects:
+                                    Objects::Other(Objects::All {
+                                        zone: Zone::Battlefield,
+                                        filter,
+                                    }),
+                                of: Objects::Those,
+                                except: None,
+                                duration,
+                            },
+                    },
+                otherwise: None,
+            },
+            Effect::May {
+                player: Players::You,
+                effect:
+                    Effect::PutIntoLibrary {
+                        objects: Objects::RevealedBy(Players::You),
+                        position: LibraryPosition::Bottom,
+                    },
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(reveal);
+        let card = Kind::Card(None);
+        let revealed = self.noun(*revealed, card).indefinite(card);
+        let others = self
+            .noun(*filter, Kind::Permanent)
+            .every(Kind::Permanent, true);
+        let lasting = self.duration_after(*duration);
+        clauses.push(format!(
+            "if {revealed} is revealed this way, you may have {others} other than {} become \
+             copies of that card{lasting}",
+            self.this
+        ));
+        clauses.push("you may put that card on the bottom of your library".to_owned());
         Some(clauses)
     }
 }
