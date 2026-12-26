@@ -112,6 +112,11 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
+- A spell could ask its caster to reveal a card that they had to exile for
+  mana, or one that lost the required subtype when they sacrificed a permanent
+  for mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios
+  cover exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The

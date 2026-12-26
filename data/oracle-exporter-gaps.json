@@ -8210,5 +8210,31 @@
     "card": "Boneyard Parley",
     "scenario": "Boneyard Parley returns the chosen pile and buries the other",
     "gap": "XMage lets the opponent pick up to every exiled card for the first pile and waits for them to say they are done. The exporter has no answer that ends this pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Daring Buccaneer",
+    "scenario": "A Pirate on the battlefield cannot pay Daring Buccaneer's additional cost",
+    "failure": "Daring Buccaneer cast available from HAND expected:<false> but was:<true>",
+    "gap": "The harness tests membership in getPlayable without attempting payment. It lists the Buccaneer even though the other Pirate is on the battlefield and the caster has only two Mountains."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Daring Buccaneer",
+    "scenario": "Sacrificing Maskwood Nexus for red mana leaves no Pirate to reveal",
+    "failure": "Daring Buccaneer cast available from HAND expected:<false> but was:<true>",
+    "gap": "The harness reads getPlayable before mana abilities resolve. It lists the Buccaneer while Maskwood Nexus grants the subtype, but sacrificing the Nexus for two red mana leaves neither a Pirate in hand nor the third mana."
+  },
+  {
+    "oracle": "forge",
+    "card": "Daring Buccaneer",
+    "scenario": "A Pirate on the battlefield cannot pay Daring Buccaneer's additional cost",
+    "gap": "The harness checks canPayCost on the basic spell without selecting an additional cost as it does for an actual cast. Two Mountains pay for the basic spell, but the other Pirate is on the battlefield and the mana alternative needs three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Daring Buccaneer",
+    "scenario": "Daring Buccaneer cannot reveal a card exiled for its red mana",
+    "gap": "The harness checks canPayCost without executing the mana plan. It counts Simian Spirit Guide as a source of red mana while that same card is the only Pirate available to reveal."
   }
 ]

@@ -277,13 +277,11 @@ impl<L: Layout> PermanentCost<L> {
     }
 }
 
-/// Whether casting `face` with `costs` discards or exiles chosen cards from the hand in a
-/// game with a card that makes mana there ([`Capability::HandMana`]): a plan may exile the only
-/// one left.
+/// A mana ability can exile the only card the caster could discard, exile or reveal from
+/// their hand, including for one alternative of a choice of costs (see CR 601.2g, CR 601.2h).
 pub(super) fn takes_from_hand(t: &GameTable, face: &Face, costs: Castings) -> bool {
     t.can(Capability::HandMana)
-        && (face.cost_parts(costs, t.keyed_grants()))
-            .any(|part| matches!(part, CostPart::Chosen(_, chosen) if chosen.zone == Zone::Hand))
+        && (face.cost_parts(costs, t.keyed_grants())).any(|part| part.takes_from(Zone::Hand))
 }
 
 /// Whether casting `face` with `costs` takes cards from a graveyard or a hand, which a mana ability

@@ -253,3 +253,34 @@ fn both_players_see_the_side_a_siege_took() {
         assert!(!given.contains("Sultai"));
     }
 }
+
+#[test]
+fn cancelling_a_reveal_cost_keeps_both_matching_cards_hidden() {
+    use vellum_cards::names::{CHAMPION_OF_DUSK, MISTWALKER, SADISTIC_SKYMARCHER};
+
+    let board = Scenario::new("Cancel a reveal before paying the additional cost")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SWAMP; 4])
+        .hand(P0, &[SADISTIC_SKYMARCHER, CHAMPION_OF_DUSK, MISTWALKER])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&board);
+    let spell = play.named(SADISTIC_SKYMARCHER, ZoneName::Hand, Side::YOU)[0];
+    let hidden = |play: &mut Play| {
+        let view = play.game.opponent_view();
+        let hand = view
+            .objects
+            .iter()
+            .filter(|o| o.zone == ZoneName::Hand && o.owner == Side::OPPONENT && o.name.is_none());
+        hand.count()
+    };
+    play.on(spell);
+    assert!(play.decision().prompt.is(Purpose::CostChoice));
+    play.press(ButtonId::Option { index: 0 });
+    assert!(play.decision().prompt.is(Purpose::Choose));
+    assert_eq!(play.decision().candidates.len(), 2);
+    assert_eq!(hidden(&mut play), 2);
+    play.view = play.game.cancel().unwrap();
+    assert!(play.view.stack.is_empty());
+    assert_eq!(hidden(&mut play), 3);
+}

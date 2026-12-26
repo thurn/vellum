@@ -76,15 +76,23 @@ impl Cost {
 }
 
 impl CostPart {
-    /// Whether a spell must still have a permanent to tap, move or put counters on after
-    /// activating mana abilities, as a mana ability that sacrifices a creature could leave
-    /// none to blight, or no Dragon to behold. A choice of costs requires one where any of its
-    /// alternatives does.
+    /// Whether losing a permanent to a mana ability can make this part impossible to pay.
+    /// A creature sacrificed for mana can no longer be blighted or beheld. A permanent can
+    /// also grant a card in hand the subtype needed to reveal it. A choice of costs depends
+    /// on a permanent where any of its alternatives does.
     pub const fn requires_permanent(&self) -> bool {
         match self {
             Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
             // A Dragon may be sacrificed for mana, and then no longer be there to behold.
             Self::Behold(_)
+            | Self::Chosen(
+                CostAction::Reveal,
+                Chosen {
+                    zone: Zone::Hand,
+                    measure: Measure::Count(1),
+                    ..
+                },
+            )
             | Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
             | Self::Chosen(
                 _,

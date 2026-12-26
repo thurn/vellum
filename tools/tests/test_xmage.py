@@ -4961,12 +4961,13 @@ def test_a_sacrifice_taken_without_asking_as_a_cost_says_yes_to_xmage(
 
 
 @pytest.mark.parametrize(("purposes", "yes"), [([], True), (["cost-choice"], False)])
-def test_a_card_beheld_without_asking_as_a_cost_says_yes_if_xmage_asks(
-    purposes: list[str], yes: bool
+@pytest.mark.parametrize("first", ["Behold", "Reveal"])
+def test_a_behold_or_reveal_cost_says_yes_only_if_xmage_alone_asks(
+    purposes: list[str], yes: bool, first: str
 ) -> None:
     lines: list[str] = []
     exporter = SimpleNamespace(
-        cards=SimpleNamespace(first_cost=lambda *_: "Behold"),
+        cards=SimpleNamespace(first_cost=lambda *_: first),
         index=0,
         actions=[{}] + [{"action": "Answer"}] * len(purposes),
         trace=[None] + [position(kind="Mode", purpose=p) for p in purposes],
