@@ -253,5 +253,9 @@ fn cloud_launch_e2e_a_claude_timeout_names_no_turn_status() {
     rig.clock.advance(1800.0);
     rig.launcher.round().unwrap();
     let released = rig.released();
-    assert!(!released[0].reason.contains("Codex"), "{}", released[0].reason);
+    assert!(
+        !released[0].reason.contains("Codex"),
+        "{}",
+        released[0].reason
+    );
 }

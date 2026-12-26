@@ -207,9 +207,10 @@ fn launched_unclaimed(name: &str) -> Rig {
     rig.reserve();
     rig.launcher.round().unwrap();
     rig.open();
-    let open = &mut lock(&rig.hub.status).sessions[0];
-    open.session = None;
-    open.last_post = None;
+    let mut status = lock(&rig.hub.status);
+    status.sessions[0].session = None;
+    status.sessions[0].last_post = None;
+    drop(status);
     rig
 }
 
@@ -267,7 +268,12 @@ fn a_timeout_reports_the_last_verified_stage_and_the_turns_status() {
             "listed no turn",
             "prompt delivery",
         ),
-        ("timeout-unread", None, "could not be read", "prompt delivery"),
+        (
+            "timeout-unread",
+            None,
+            "could not be read",
+            "prompt delivery",
+        ),
     ];
     for (name, turn, status, stage) in cases {
         let rig = launched_unclaimed(name);
