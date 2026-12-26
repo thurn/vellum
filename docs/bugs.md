@@ -126,6 +126,7 @@ was not found and fixed in the same session. Newest first.
   the scenario "An ability removed for want of a target leaves the next one
   taxed once"; a place on the stack is a number, so no type tells an old one
   from a new one.
+
 - A land with an added basic land type tapped for that type's mana at its normal
   cost, though a static ability made the land's mana abilities cost more. Found
   while adding Thran Portal, whose mana takes 1 life: a player with 1 life and

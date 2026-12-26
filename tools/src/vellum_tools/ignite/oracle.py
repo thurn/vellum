@@ -471,8 +471,9 @@ def list_checks(
 ) -> list[dict[str, object]]:
     """The family's list lines. Each dumped line's digest comes from the export cache
     (`oracle_listing`) or, on a miss, from exporting it. A stage that wants every scenario
-    exports misses as the dump streams; a scoped stage holds them until it has chosen its
-    scenarios, and exports only the chosen."""
+    reads a page of cards at a time, exports each page's misses, and resumes after the last
+    page saved for the same build (`oracle_listing.nightly`); a scoped stage holds them until
+    it has chosen its scenarios, and exports only the chosen."""
     if family == "oracle-generated":
         return []  # An exploration family's checks come from next.
     oracles.require_built()
@@ -494,7 +495,9 @@ def list_checks(
             generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
-        if family == "oracle-nightly" and stage == "nightly":
+        if stage in {"author", "nightly", "legacy"}:
+            # Every scenario, a page of cards at a time: in one dump, minutes pass before the
+            # first line, and a landing in a container of four cores was ended as hung.
             picked = oracle_listing.nightly(
                 oracle_listing.page_key(binary(repo), generated, key),
                 lambda start: dump_lines(repo, generated, page=start),
@@ -508,12 +511,9 @@ def list_checks(
                 if cards is None
                 else dump_lines(repo, generated, None, None, cards)
             )
-            if stage in {"author", "nightly", "legacy"}:
-                picked = oracle_listing.full(stream, cache, kept, exported)
-            else:
-                found = oracle_listing.read(stream, cache, kept)
-                picked, files = scoped(family, found, repo, stage, history, files)
-                oracle_listing.finish(picked, cache, exported)
+            found = oracle_listing.read(stream, cache, kept)
+            picked, files = scoped(family, found, repo, stage, history, files)
+            oracle_listing.finish(picked, cache, exported)
         cache.prune()
         print(
             f"oracle: listed {cache.listed} scenarios, exported {cache.exported}",
