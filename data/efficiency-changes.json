@@ -1,5 +1,10 @@
 [
   {
+    "label": "Landing rechecks reuse discovery history for families with unchanged listing inputs.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Edits to Ignite check declarations no longer rerun the release manifest tests after the test that read those declarations was removed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

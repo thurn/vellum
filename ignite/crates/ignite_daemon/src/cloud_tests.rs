@@ -595,6 +595,71 @@ fn large_cloud_result_lookups_go_in_chunks_and_respect_the_budget() {
 }
 
 #[test]
+fn cloud_rechecks_share_discovery_history_until_listing_inputs_change() {
+    use crate::checks::GateHistory;
+    use crate::checks::sources::CheckHistory as _;
+    use crate::cloud_hub::CloudHistory;
+    use ignite_core::ids::InputHash;
+    use ignite_core::traits::Hub;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let fail_required = Arc::new(AtomicBool::new(false));
+    let fail_discovery = Arc::new(AtomicBool::new(false));
+    let required = Arc::clone(&fail_required);
+    let discovery = Arc::clone(&fail_discovery);
+    let hub = FakeHttpHub::start(move |_, url, _| {
+        if url == "/cloud/v1/emergency" {
+            return if required.load(Ordering::SeqCst) {
+                (503, "{}".into())
+            } else {
+                (200, r#"{"emergency":null}"#.into())
+            };
+        }
+        assert!(url.starts_with("/cloud/v1/checks/stats?family="));
+        assert!(url.ends_with("&stage_history=1"));
+        if discovery.load(Ordering::SeqCst) {
+            (503, "{}".into())
+        } else {
+            (
+                200,
+                r#"{"failed_30d":["unit:a"],"scores":{"unit:a":1.0}}"#.into(),
+            )
+        }
+    });
+    let cloud = Arc::new(cloud_hub(hub.port));
+    let history = CloudHistory(Arc::clone(&cloud));
+    let landing = GateHistory::default();
+    let families = ["unit", "script", "integration", "client"];
+    let inputs = InputHash::new("a".repeat(64)).unwrap();
+    let changed = InputHash::new("b".repeat(64)).unwrap();
+    let read_count = || hub.seen.lock().unwrap().len();
+
+    let before: Vec<_> = (0..3)
+        .flat_map(|_| families.map(|family| history.stage_history(family)))
+        .collect();
+    assert_eq!(read_count(), 12);
+    assert!(before.iter().all(Option::is_some));
+
+    let after: Vec<_> = (0..3)
+        .flat_map(|_| families.map(|family| landing.stage_history(&history, family, &inputs)))
+        .collect();
+    assert_eq!(before, after);
+    assert_eq!(read_count(), 16, "three passes share four requests");
+
+    fail_discovery.store(true, Ordering::SeqCst);
+    assert!(landing.stage_history(&history, "unit", &changed).is_none());
+    assert_eq!(read_count(), 17, "changed inputs require a fresh read");
+    fail_discovery.store(false, Ordering::SeqCst);
+    assert_eq!(landing.stage_history(&history, "unit", &changed), before[0]);
+    assert_eq!(read_count(), 18, "a failed optional read is retried");
+
+    assert!(cloud.emergency_in_force().unwrap().is_none());
+    fail_required.store(true, Ordering::SeqCst);
+    assert!(cloud.emergency_in_force().is_err());
+    assert_eq!(read_count(), 20, "required reads go to the hub every time");
+}
+
+#[test]
 fn cloud_check_history_stops_paginating_when_its_budget_runs_out() {
     use crate::checks::sources::CheckHistory as _;
     use crate::cloud_hub::CloudHistory;

@@ -193,6 +193,7 @@ impl Checks {
         match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
                 tree.train = self.begin_for_train(ctx, &tree.id, options);
+                tree.signals.history = Some(Arc::clone(history));
                 let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused, history);
                 self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
                 gated.opened(ctx, opening);
