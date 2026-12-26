@@ -4,7 +4,9 @@
 //! still filed with their original commit and replay so confirmed failures keep an owner;
 //! each ticket requires reproducing the finding on the current commit before changing
 //! product behavior. A finding [`STALE_LANDINGS`] or more landed commits behind `master` files
-//! nothing once its family has a ticket.
+//! nothing once its family has a ticket. Nor does one whose family waits on a ticket that already
+//! holds as many findings as a ticket takes ([`filing::Change::Full`]): the hub counts it in
+//! `dropped_finds`, and a fault that outlasts that ticket is found again by a later batch.
 //!
 //! Not every close with nothing to land means the alert was wrong. On 2026-12-17 a
 //! `client-autoplay-explore` seed at f7f42f85, then the newest `master`, ended in a soft lock
@@ -69,7 +71,7 @@ use crate::routes::dispatch::{Routing, finding_route, serial_families};
 use super::filing::{self, Author, Filed, Filing};
 use super::regressions::OUTPUT_LINES;
 use super::signature::Signature;
-use super::tail;
+use super::{tail, tail_bytes};
 
 /// A finding at a commit that `master` has since moved this many landed commits past files no
 /// new ticket while the family has an earlier one to answer with. About 280 commits land on a
@@ -83,6 +85,10 @@ use super::tail;
 /// fault that old has usually been fixed, and one that survives is found again: a sweep that
 /// reports is next assigned the newest `master`, and every exploration batch runs at it.
 pub(super) const STALE_LANDINGS: u32 = 100;
+
+/// The most bytes of a finding's output a ticket holds. [`OUTPUT_LINES`] limits the lines, not how
+/// long each one is.
+const OUTPUT_BYTES: usize = 16 * 1024;
 
 /// Files `find` as [`find`] does, unless the reporting machine played it again at a newer commit
 /// and it passed there. Such a finding files nothing: it is recorded in `dropped_finds` with its
@@ -98,24 +104,36 @@ pub fn report(
         outcome: Outcome::Pass,
     }) = &found.recheck
     {
-        ignite_store::hub::findings::drop_find(
-            conn,
-            &ignite_store::hub::rows::DroppedFind {
-                check_name: found.check.as_str().to_owned(),
-                family: found.check.family().to_owned(),
-                commit_sha: found.commit.as_str().to_owned(),
-                recheck_commit: commit.as_str().to_owned(),
-                machine: found.machine.as_str().to_owned(),
-                reason: format!(
-                    "failed at {} and passed when played again at {commit}",
-                    found.commit
-                ),
-                dropped_at: now.to_string(),
-            },
-        )?;
+        let reason = format!(
+            "failed at {} and passed when played again at {commit}",
+            found.commit
+        );
+        drop_find(conn, found, commit, reason, now)?;
         return Ok(None);
     }
     find(conn, author, found, now).map(Some)
+}
+
+/// Records in `dropped_finds` that `found`, last played at `newest`, files nothing.
+fn drop_find(
+    conn: &Connection,
+    found: &ExplorationFind,
+    newest: &Commit,
+    reason: String,
+    now: Timestamp,
+) -> Result<()> {
+    ignite_store::hub::findings::drop_find(
+        conn,
+        &ignite_store::hub::rows::DroppedFind {
+            check_name: found.check.as_str().to_owned(),
+            family: found.check.family().to_owned(),
+            commit_sha: found.commit.as_str().to_owned(),
+            recheck_commit: newest.as_str().to_owned(),
+            machine: found.machine.as_str().to_owned(),
+            reason,
+            dropped_at: now.to_string(),
+        },
+    )
 }
 
 /// Files `find` in its family's ticket, whatever its recheck says.
@@ -144,7 +162,7 @@ pub fn find(
         find.commit,
         find.host,
         find.replay,
-        tail(&find.output, OUTPUT_LINES)
+        tail_bytes(&tail(&find.output, OUTPUT_LINES), OUTPUT_BYTES)
     );
     let signature = Signature::of_finding(family, &find.output, &find.host);
     let held = match claimed_at_commit(conn, &family_label, &find.commit)? {
@@ -208,6 +226,15 @@ pub fn find(
         any_machine: true,
     };
     let filed = filing::file(conn, author, &filing, now)?;
+    if filed.change == filing::Change::Full {
+        let newest = find.recheck.as_ref().map_or(&find.commit, |r| &r.commit);
+        let reason = format!(
+            "{} already holds as many findings as it takes",
+            filed.ticket
+        );
+        drop_find(conn, find, newest, reason, now)?;
+        return Ok(filed);
+    }
     if ignite_store::hub::audits::policy(conn)?.enabled() {
         ignite_store::hub::findings::discovered(conn, &filed.ticket, &find.check, now)?;
     }

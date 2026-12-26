@@ -44,7 +44,14 @@ pub(super) fn plan(
                 change: Change::Unchanged,
             })));
         }
-        unclaimed_exploration(&matches, label)
+        let open = unclaimed_exploration(&matches, label);
+        if let Some(full) = open.filter(|ticket| ticket.full()) {
+            return Ok(Break(Some(Filed {
+                ticket: full.id.clone(),
+                change: Change::Full,
+            })));
+        }
+        open
     } else {
         matches = matching(conn, &key)?;
         let live = matches.iter().find(|m| !m.closed);

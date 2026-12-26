@@ -160,6 +160,47 @@ fn open_exploration_ticket_batches_until_claimed_then_blocks_next_batch() {
     assert_eq!(blocked_by, vec![first.ticket]);
 }
 
+/// One ticket that waited unclaimed took 2,098 findings, each a comment, and every machine's
+/// mirror stored the whole ticket again at each.
+#[test]
+fn a_full_exploration_ticket_takes_no_more_findings_and_holds_no_slot() {
+    let now = start().now();
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut file = |family: &str, scenario: usize, output: &str| {
+        let found = finding(family, &scenario.to_string(), output);
+        find(&mut conn, UPKEEP, &found, now).unwrap()
+    };
+    let long = "x".repeat(1 << 20);
+    let first = file("fuzz", 0, &long).ticket;
+    for scenario in 1..50 {
+        let filed = file("fuzz", scenario, &long);
+        assert_eq!(
+            (filed.ticket, filed.change),
+            (first.clone(), Change::Commented)
+        );
+    }
+    for scenario in 50..60 {
+        let filed = file("fuzz", scenario, &long);
+        assert_eq!((filed.ticket, filed.change), (first.clone(), Change::Full));
+    }
+    // A finding the ticket holds is still recognized.
+    assert_eq!(file("fuzz", 49, &long).change, Change::Unchanged);
+    // Three other families still get a ticket each, and a fourth joins one that has room.
+    for family in ["drift", "oracle", "simulation"] {
+        assert_eq!(file(family, 1, "failed").change, Change::Created);
+    }
+    let joined = file("replay", 1, "failed");
+    assert_eq!(joined.change, Change::Commented);
+    assert_ne!(joined.ticket, first);
+
+    let comments = tickets::comments(&conn, &first).unwrap();
+    assert_eq!(comments.len(), 49);
+    assert!(comments.iter().all(|comment| comment.text.len() < 20_000));
+    let dropped = hub::findings::dropped_finds(&conn, "fuzz", "").unwrap();
+    assert_eq!(dropped.len(), 10);
+    assert!(dropped[0].reason.contains(&first), "{}", dropped[0].reason);
+}
+
 #[test]
 fn stale_commit_and_lagging_master_findings_are_filed_and_deduplicated() {
     use crate::upkeep::master_lag::MASTER_LAG_SECONDS;

@@ -403,6 +403,7 @@ dependencies = [
  "serde_json",
  "tiny_http",
  "ureq",
+ "zstd",
 ]
 
 [[package]]
@@ -465,6 +466,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "zstd",
 ]
 
 [[package]]

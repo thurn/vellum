@@ -77,10 +77,11 @@ impl Rig {
             .prepare("SELECT whole_json FROM versions WHERE ticket = ?1 ORDER BY id")
             .unwrap();
         statement
-            .query_map([id], |row| row.get::<_, String>(0))
+            .query_map([id], |row| row.get::<_, Vec<u8>>(0))
             .unwrap()
-            .map(|json| {
-                serde_json::from_str::<WholeTicket>(&json.unwrap())
+            .map(|frame| {
+                let json = zstd::decode_all(frame.unwrap().as_slice()).unwrap();
+                serde_json::from_slice::<WholeTicket>(&json)
                     .unwrap()
                     .ticket
                     .title

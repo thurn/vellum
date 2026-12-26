@@ -871,8 +871,9 @@ crate::tables! {
         prior_gate: Option<i64>, prior_candidate: Option<i64>, prior_seconds: Option<f64>,
     }
 
-    /// An exploration finding filed as nothing because it passed at a newer commit (see
-    /// `findings::drop_find`).
+    /// An exploration finding filed as nothing because it passed at a newer commit or its
+    /// family's ticket was full (see `findings::drop_find`). `recheck_commit` is `commit_sha`
+    /// when the finding was not played again.
     DroppedFind = "dropped_finds" {
         check_name: String, family: String, commit_sha: String, recheck_commit: String,
         machine: String, reason: String, dropped_at: String,

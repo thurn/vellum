@@ -11,7 +11,7 @@
 //!    `ticket` change names with `GET /export?id=...`, and stores it.
 //! 3. **Append only.** A ticket is stored only when it differs from its newest stored version,
 //!    leaving aside `version`, the hub's feed position of its last change. Nothing stored is
-//!    changed or removed (the store's triggers refuse it).
+//!    changed or removed (the store's triggers refuse it). The store compresses each version.
 //! 4. **A restored hub.** When the hub's feed position drops below the mirror's, or the hub
 //!    says the mirror's position is older than its journal, the mirror keeps every version it
 //!    has and copies the hub again from the start, adding versions only where they differ.

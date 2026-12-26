@@ -147,7 +147,10 @@ pub(crate) fn allocation_source(
     })
 }
 
-/// How many sightings a ticket remembers.
+/// How many sightings a ticket remembers, and how many findings an exploration ticket takes. Each
+/// finding is a comment, and each machine's mirror stores the whole ticket again at every change,
+/// so a ticket without a limit costs disk in proportion to the square of its findings: one that
+/// waited unclaimed until it held 2,098 comments took 23 GiB and filled a machine's disk.
 const SIGHTINGS_KEPT: usize = 50;
 
 /// How many exploration tickets may wait for approval across all check families.
@@ -224,6 +227,8 @@ pub enum Change {
     Updated,
     /// The ticket already held this sighting.
     Unchanged,
+    /// The ticket holds [`SIGHTINGS_KEPT`] exploration findings, so this one was not added.
+    Full,
     /// The ticket was closed within [`REOPEN_SECONDS`], and the fault came back with new
     /// evidence.
     Reopened,

@@ -360,13 +360,25 @@ impl SupervisedLauncher {
 }
 
 impl SupervisedLauncher {
-    /// [`ignite_core::traits::Launcher::run`], with the command ended when `cancelled`, if given, turns true.
+    /// [`Self::try_run_with`], with a supervisor that could not be started logged.
     fn run_with(
         &self,
         spec: &CommandSpec,
         cancelled: Option<&(dyn Fn() -> bool + Sync)>,
         output: Option<&dyn Fn(&Path)>,
     ) -> RunResult {
+        self.try_run_with(spec, cancelled, output)
+            .unwrap_or_else(|error| not_started(spec, &error))
+    }
+
+    /// [`ignite_core::traits::Launcher::try_run`], with the command ended when `cancelled`, if
+    /// given, turns true.
+    fn try_run_with(
+        &self,
+        spec: &CommandSpec,
+        cancelled: Option<&(dyn Fn() -> bool + Sync)>,
+        output: Option<&dyn Fn(&Path)>,
+    ) -> io::Result<RunResult> {
         // The work this command is part of (see `crate::steps`). Once someone asks that work to
         // stop, or its owner finishes, its commands are ended and no new one starts, except that
         // a build goes on for another request that waits for it (see `crate::steps::leave`).
@@ -375,7 +387,7 @@ impl SupervisedLauncher {
         let either = || cancelled.is_some_and(|c| c()) || unwanted();
         let cancelled: Option<&(dyn Fn() -> bool + Sync)> = watched.then_some(&either);
         if either() {
-            return stopped(spec);
+            return Ok(stopped(spec));
         }
         let result = match self.launch(spec, None, &either) {
             Launch::Started(started, held) => {
@@ -397,11 +409,14 @@ impl SupervisedLauncher {
                 drop(held);
                 result
             }
-            Launch::Cancelled => return stopped(spec),
-            Launch::Failed(error) => not_started(spec, &error),
+            Launch::Cancelled => return Ok(stopped(spec)),
+            Launch::Failed(error) => {
+                self.prune_now_and_then();
+                return Err(error);
+            }
         };
         self.finished(&spec.args, &result);
-        result
+        Ok(result)
     }
 }
 

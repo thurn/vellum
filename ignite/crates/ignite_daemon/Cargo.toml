@@ -26,6 +26,8 @@ ureq.workspace = true
 tiny_http.workspace = true
 # A stand-in hub behind TLS for the cloud client's certificate tests.
 rustls.workspace = true
+# Reads back the versions a ticket mirror stored.
+zstd.workspace = true
 
 [lints]
 workspace = true

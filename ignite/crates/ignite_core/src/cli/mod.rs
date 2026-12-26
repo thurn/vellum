@@ -188,6 +188,9 @@ pub enum HoldReason {
     ProgramMissing,
     /// The program exited before printing its first line.
     NoFirstLine,
+    /// The operating system refused to start the turn, as when the disk is full. The program
+    /// never ran, so nothing is known about it.
+    StartFailed,
     /// An API error such as a 5xx answer, an overloaded service or a network failure. A stored
     /// hold that names no reason reads as this one, the mildest: it ends when a probe succeeds.
     #[default]
@@ -204,6 +207,7 @@ impl HoldReason {
             HoldReason::InsufficientCredits => "insufficient_credits",
             HoldReason::ProgramMissing => "program_missing",
             HoldReason::NoFirstLine => "no_first_line",
+            HoldReason::StartFailed => "start_failed",
             HoldReason::ApiError => "api_error",
         }
     }
@@ -217,6 +221,7 @@ impl HoldReason {
             HoldReason::InsufficientCredits,
             HoldReason::ProgramMissing,
             HoldReason::NoFirstLine,
+            HoldReason::StartFailed,
             HoldReason::ApiError,
         ]
         .into_iter()
@@ -452,6 +457,7 @@ mod tests {
             HoldReason::InsufficientCredits,
             HoldReason::ProgramMissing,
             HoldReason::NoFirstLine,
+            HoldReason::StartFailed,
             HoldReason::ApiError,
         ] {
             assert_eq!(HoldReason::parse(reason.as_str()), Some(reason));

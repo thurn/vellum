@@ -2,7 +2,8 @@
 //!
 //! - A CLI hold (a row of `cli_holds`) means the app's turns fail for a reason that is not the
 //!   session's own: the CLI is not logged in, refuses the model, is missing, exits before its
-//!   first line, meets an API error or reaches a plan limit outside the Claude dialect.
+//!   first line, cannot be started (as when the machine's disk is full), meets an API error or
+//!   reaches a plan limit outside the Claude dialect.
 //!   A hold blocks new turns ([`Health::may_start`]) and hand-offs ([`Health::offers`]). Slots
 //!   blocked from starting their next turn are parked with their tickets held.
 //! - Each hold posts one desktop notification when it starts and sends one justiciar report,
@@ -596,6 +597,11 @@ impl Health {
     /// The report of a CLI hold that a justiciar session may be able to end, filed as a
     /// justiciar ticket that only this machine can work.
     fn hold_report(&self, ctx: &Context, hold: &Hold) -> JusticiarReport {
+        let look = if hold.reason == HoldReason::StartFailed {
+            "the CLI never ran, so look for what the error names on that machine, such as a full disk"
+        } else {
+            "run the CLI by hand there to see the error"
+        };
         JusticiarReport {
             subject: format!("{CLI_HOLD_SUBJECT}{}", hold.app),
             title: format!(
@@ -608,8 +614,7 @@ impl Health {
                 "Since {} no {app} turn starts on {host}, because a turn failed for a reason \
                  that is not its session's: {} ({}){}. The slots it stopped are parked with \
                  their tickets held. The daemon runs a one-word probe turn every 5 minutes \
-                 and resumes them when one passes. `ignite pool list` shows the hold; run \
-                 the CLI by hand on {host} to see the error.",
+                 and resumes them when one passes. `ignite pool list` shows the hold; {look}.",
                 hold.since,
                 hold.message,
                 hold.reason.as_str(),

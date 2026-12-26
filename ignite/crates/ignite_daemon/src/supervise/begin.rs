@@ -69,6 +69,10 @@ impl Launcher for SupervisedLauncher {
         self.run_with(spec, None, None)
     }
 
+    fn try_run(&self, spec: &CommandSpec) -> io::Result<RunResult> {
+        self.try_run_with(spec, None, None)
+    }
+
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
         self.run_with(spec, None, Some(output))
     }
@@ -85,12 +89,39 @@ pub struct Unscheduled(pub Arc<SupervisedLauncher>);
 
 impl Launcher for Unscheduled {
     fn run(&self, spec: &CommandSpec) -> RunResult {
-        let result = match self.0.start(spec, Vec::new(), 0.0) {
-            Ok(started) => started.wait(),
-            Err(error) => super::not_started(spec, &error),
+        self.run_now(spec).map_or_else(
+            |error| super::not_started(spec, &error),
+            |(_, result)| result,
+        )
+    }
+
+    fn try_run(&self, spec: &CommandSpec) -> io::Result<RunResult> {
+        let (run, result) = self.run_now(spec)?;
+        // A supervisor takes the run's lock before it starts the command, and leaves the file.
+        if !run.dir().join(super::LOCK).exists() {
+            let log = fs::read_to_string(run.dir().join(super::SUPERVISOR_LOG)).unwrap_or_default();
+            return Err(io::Error::other(match log.trim() {
+                "" => "the supervisor exited before it started the command",
+                said => said,
+            }));
+        }
+        Ok(result)
+    }
+}
+
+impl Unscheduled {
+    fn run_now(&self, spec: &CommandSpec) -> io::Result<(Run, RunResult)> {
+        let started = match self.0.start(spec, Vec::new(), 0.0) {
+            Ok(started) => started,
+            Err(error) => {
+                self.0.prune_now_and_then();
+                return Err(error);
+            }
         };
+        let run = started.run().clone();
+        let result = started.wait();
         self.0.finished(&spec.args, &result);
-        result
+        Ok((run, result))
     }
 }
 

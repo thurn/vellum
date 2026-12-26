@@ -7224,7 +7224,9 @@ work.
   already pending, a new family joins the ticket with the fewest recorded
   findings. Each ticket carries a `found-by:<family>` label for every family it
   covers. The description and comments record the individual findings and replay
-  steps. Approving a ticket makes room for another pending ticket and fixes the
+  steps. A ticket takes 50 findings. After that, further findings of its families
+  file nothing until a worker claims it, the hub records each in `dropped_finds`,
+  and the ticket no longer counts toward the three. Approving a ticket makes room for another pending ticket and fixes the
   set of findings for its worker.
 - When `master` has moved past a nightly exploration batch's commit, the batch
   plays each of its failures again at the remote `master` before it reports
@@ -7654,7 +7656,9 @@ in `mirror.db` beside its own database.
   and check records can be rebuilt from the machines' own records.
 - A version is stored only when the ticket's content differs from its newest
   stored version, and a stored version is never changed or removed (the
-  database's triggers refuse it). A bad edit made through the hub's API reaches
+  database's triggers refuse it). Each version is the whole ticket with its
+  comments and history, compressed with zstd. Versions stored before the mirror
+  compressed them stay as plain JSON, and a restore reads both. A bad edit made through the hub's API reaches
   every mirror at once, and the earlier versions are what a rollback restores.
 - When the hub's feed position drops below the mirror's, as when the hub is
   restored from an older snapshot, the mirror keeps everything it has and copies
@@ -8160,8 +8164,9 @@ What follows a turn's end:
 4. The plan limit was reached: the ticket is released, and a 100% sample of that
    window starts the usage hold.
 5. The failure is not the session's: not logged in, a refused model, a program
-   that disappeared since the daemon started or fails before its first line, or
-   an API error. The slot is parked with its ticket held and the app goes on a
+   that disappeared since the daemon started or fails before its first line, a
+   probe turn the operating system refused to start (`start_failed`, which names
+   the error, such as a full disk), or an API error. The slot is parked with its ticket held and the app goes on a
    CLI hold. During a hold no turn starts for that app on this machine, and the
    daemon runs the probe turn every 5 minutes; the first success resumes every
    parked slot. A hold posts one notification when it starts. It files one

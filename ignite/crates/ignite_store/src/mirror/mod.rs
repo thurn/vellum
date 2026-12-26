@@ -3,18 +3,22 @@
 //! database is the only live copy of the tickets, and its own backups sit on the same disk, so
 //! each machine keeps this copy to restore from (`ignite hub restore --from-mirror`).
 //!
+//! Each version holds the whole ticket, comments and history included, so it is stored as a zstd
+//! frame. Versions stored before the mirror compressed them are plain text, and read the same.
+//!
 //! The daemon decides what to store (see the daemon's `mirror` module); this module only
 //! appends versions, reads them back as of a moment, and keeps the follower's state.
 
 use std::path::Path;
 
+use rusqlite::types::{Type, ValueRef};
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::Result;
 use crate::migrate::{self, Migration};
+use crate::{Result, StoreError};
 
 crate::tables! {
-    /// One version of one ticket, as received.
+    /// One version of one ticket, as received. `whole_json` is the text, already decompressed.
     Version = "versions" {
         id: i64,
         ticket: String,
@@ -31,11 +35,22 @@ crate::tables! {
 }
 
 /// The mirror's schema, oldest step first. A later change appends a step; it never edits one.
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("schema.sql"),
-    code: None,
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("schema.sql"),
+        code: None,
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("compressed.sql"),
+        code: None,
+    },
+];
+
+/// The zstd level of a stored version. The daemon compresses a ticket at each of its changes, so
+/// speed matters more than the last percent of size.
+const LEVEL: i32 = 3;
 
 pub fn open(path: &Path) -> Result<Connection> {
     migrate::open(path, MIGRATIONS)
@@ -57,7 +72,7 @@ pub fn latest(conn: &Connection, ticket: &str) -> Result<Option<Version>> {
         .optional()?)
 }
 
-/// Appends a version of `ticket`.
+/// Appends a version of `ticket`, compressing `whole_json`.
 pub fn append(
     conn: &Connection,
     ticket: &str,
@@ -65,13 +80,15 @@ pub fn append(
     seq: u64,
     whole_json: &str,
 ) -> Result<()> {
+    let compressed = zstd::encode_all(whole_json.as_bytes(), LEVEL)
+        .map_err(|e| StoreError::Invalid(format!("{ticket} was not compressed: {e}")))?;
     conn.execute(
         "INSERT INTO versions (ticket, received_at, seq, whole_json) VALUES (?1, ?2, ?3, ?4)",
         params![
             ticket,
             received_at,
             i64::try_from(seq).unwrap_or(i64::MAX),
-            whole_json
+            compressed
         ],
     )?;
     Ok(())
@@ -131,8 +148,23 @@ fn version_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Version> {
         ticket: row.get(1)?,
         received_at: row.get(2)?,
         seq: row.get(3)?,
-        whole_json: row.get(4)?,
+        whole_json: whole_json(row, 4)?,
     })
+}
+
+/// The JSON in `column`: a zstd frame, or plain text in a version stored before the mirror
+/// compressed them.
+fn whole_json(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<String> {
+    match row.get_ref(column)? {
+        ValueRef::Blob(frame) => {
+            let unreadable = |error: Box<dyn std::error::Error + Send + Sync>| {
+                rusqlite::Error::FromSqlConversionFailure(column, Type::Blob, error)
+            };
+            let bytes = zstd::decode_all(frame).map_err(|e| unreadable(e.into()))?;
+            String::from_utf8(bytes).map_err(|e| unreadable(e.into()))
+        }
+        _ => row.get(column),
+    }
 }
 
 #[cfg(test)]
@@ -159,6 +191,39 @@ mod tests {
             assert!(error.contains("append-only"), "{sql}: {error}");
         }
         assert_eq!(counts(&conn).unwrap(), (1, 1));
+    }
+
+    #[test]
+    fn versions_from_before_compression_are_read_beside_compressed_ones() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate::apply(&mut conn, &MIGRATIONS[..1]).unwrap();
+        let plain = "INSERT INTO versions (ticket, received_at, seq, whole_json)
+                     VALUES (?1, '2026-01-01T00:00:00.000Z', 1, ?2)";
+        conn.execute(plain, ["T.1", "old 1"]).unwrap();
+        conn.execute(plain, ["T.2", "old 2"]).unwrap();
+        migrate::apply(&mut conn, MIGRATIONS).unwrap();
+
+        let long = "the same comment again ".repeat(10_000);
+        append(&conn, "T.1", "2026-01-02T00:00:00.000Z", 2, &long).unwrap();
+        assert_eq!(latest(&conn, "T.1").unwrap().unwrap().whole_json, long);
+        assert_eq!(latest(&conn, "T.2").unwrap().unwrap().whole_json, "old 2");
+        let read = |at| -> Vec<String> {
+            let versions = as_of(&conn, at).unwrap();
+            versions.into_iter().map(|v| v.whole_json).collect()
+        };
+        assert_eq!(read(Some("2026-01-01T12:00:00.000Z")), ["old 1", "old 2"]);
+        assert_eq!(read(None), [long.as_str(), "old 2"]);
+
+        let stored: i64 = conn
+            .query_row(
+                "SELECT max(id), length(whole_json) FROM versions",
+                [],
+                |row| row.get(1),
+            )
+            .unwrap();
+        assert!(stored < 1_000, "{stored} bytes for {}", long.len());
+        // Nothing can add a plain version any more.
+        assert!(conn.execute(plain, ["T.3", "new"]).is_err());
     }
 
     #[test]

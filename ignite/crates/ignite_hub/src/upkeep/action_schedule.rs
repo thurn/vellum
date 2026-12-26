@@ -49,6 +49,7 @@ use super::clearing_kinds::Verdict;
 use super::filing::{self, Filed, Filing, UPKEEP};
 use super::schedules::SCHEDULE;
 use super::signature::Signature;
+use super::tail_bytes;
 
 /// The signature category of a failed scheduled run's ticket, whose subject is the action's ID.
 pub const CATEGORY: &str = "scheduled-action";
@@ -193,7 +194,7 @@ fn failure_filing(actions: &Actions, run: &ActionRun, log: Option<&str>) -> Fili
         .finished_at
         .map_or_else(|| "an unknown time".to_owned(), |at| at.to_string());
     let message = run.message.as_deref().unwrap_or("no message");
-    let output = match log.map(tail) {
+    let output = match log.map(|log| tail_bytes(log, LOG_TAIL)) {
         Some(text) if !text.trim().is_empty() => format!(
             "The end of its output:\n\n~~~~text\n{}\n~~~~",
             text.trim_end()
@@ -229,15 +230,6 @@ fn failure_filing(actions: &Actions, run: &ActionRun, log: Option<&str>) -> Fili
         person: false,
         any_machine: false,
     }
-}
-
-/// The last [`LOG_TAIL`] bytes of `log`, starting at a character boundary.
-fn tail(log: &str) -> &str {
-    let mut start = log.len().saturating_sub(LOG_TAIL);
-    while !log.is_char_boundary(start) {
-        start += 1;
-    }
-    &log[start..]
 }
 
 /// Whether action `id` still fails, for its ticket whose newest sighting was at `sighted`: it

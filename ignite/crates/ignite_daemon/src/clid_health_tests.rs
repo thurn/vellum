@@ -1097,7 +1097,10 @@ fn a_probe_on_a_machine_whose_cores_are_all_granted_starts_at_once() {
         .with_probe_launcher(Arc::new(crate::supervise::Unscheduled(supervised)));
     health.tick(&rig.ctx, &[("fake", &rig.app)]);
     assert_eq!(fs::read_dir(&runs).unwrap().count(), 1, "the probe started");
-    assert!(health.hold("fake").is_some());
+    // The hold says what the operating system refused, not that the CLI printed nothing.
+    let hold = health.hold("fake").unwrap();
+    assert_eq!(hold.reason, HoldReason::StartFailed);
+    assert!(hold.message.contains("os error"), "{}", hold.message);
     drop(build);
 }
 

@@ -14,8 +14,8 @@ use ignite_store::{Result, StoreError};
 
 use super::{
     AUTO_CLOSED_KEY, Author, BLOCKED_TIPS_KEY, CHECKS_KEY, CLEARED_SINCE_KEY, FILERS_KEY, Filing,
-    PENDING_EXPLORATION_LIMIT, RETURNS_KEY, SIGHTINGS_KEY, SIGNATURE_KEY, STATUS_BEFORE_KEY,
-    UPKEEP, new_blocked_tips, new_wait_scope, sighting_meta, strings,
+    PENDING_EXPLORATION_LIMIT, RETURNS_KEY, SIGHTINGS_KEPT, SIGHTINGS_KEY, SIGNATURE_KEY,
+    STATUS_BEFORE_KEY, UPKEEP, new_blocked_tips, new_wait_scope, sighting_meta, strings,
 };
 use crate::upkeep::clearing::{CLEAR_DEFERRED_KEY, NOTED_KEY};
 use crate::upkeep::clearing_kinds::{BUILD_FAILED_CATEGORY, settle_until};
@@ -36,6 +36,11 @@ pub(in crate::upkeep) struct Match {
 }
 
 impl Match {
+    /// Whether an exploration ticket takes no more findings.
+    pub(super) fn full(&self) -> bool {
+        self.sightings.len() >= SIGHTINGS_KEPT
+    }
+
     /// Upkeep must carry forward a declared fleet requirement when it reuses a repair.
     pub(super) fn new_fleet_need(&self, filing: &Filing) -> Option<String> {
         let label = "needs:fleet";
@@ -175,6 +180,10 @@ pub(super) fn saw_exploration(ticket: &Match, evidence: &str, key: &str) -> bool
 /// ticket for the same family is still waiting. Once a worker claims a ticket (`in_progress`),
 /// its scope stays fixed. When all slots are occupied, put a new family on the unclaimed ticket
 /// with the fewest recorded sightings.
+///
+/// A full ticket ([`Match::full`]) is returned only for a family it covers, when no other
+/// unclaimed ticket covers it: the family's worker has enough to start from. It counts for no
+/// slot, so another family still gets a ticket. A family therefore has at most one full ticket.
 pub(super) fn unclaimed_exploration<'a>(
     matches: &'a [Match],
     family_label: &str,
@@ -182,10 +191,12 @@ pub(super) fn unclaimed_exploration<'a>(
     let unclaimed = matches.iter().filter(|ticket| ticket.unclaimed);
     unclaimed
         .clone()
-        .find(|ticket| ticket.labels.iter().any(|label| label == family_label))
+        .filter(|ticket| ticket.labels.iter().any(|label| label == family_label))
+        .min_by_key(|ticket| ticket.full())
         .or_else(|| {
-            (unclaimed.clone().count() >= PENDING_EXPLORATION_LIMIT)
-                .then(|| unclaimed.min_by_key(|ticket| ticket.sightings.len()))
+            let room = unclaimed.filter(|ticket| !ticket.full());
+            (room.clone().count() >= PENDING_EXPLORATION_LIMIT)
+                .then(|| room.min_by_key(|ticket| ticket.sightings.len()))
                 .flatten()
         })
 }

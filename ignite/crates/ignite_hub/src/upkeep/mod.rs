@@ -783,4 +783,4 @@ fn note(report: &mut UpkeepReport, filed: Vec<filing::Filed>) {
 }
 
 mod strings;
-use strings::{hex, parse_time, tail};
+use strings::{hex, parse_time, tail, tail_bytes};

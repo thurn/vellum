@@ -27,7 +27,8 @@ toml = "1.2.0"
 serde_ignored = "0.1.14"
 # SHA-256 for input hashes; replaces shelling out to `shasum`.
 sha2 = "0.10.9"
-# Streams hub backups into Zstandard archives; replaces storing full SQLite copies.
+# Streams hub backups into Zstandard archives and compresses the versions in each machine's ticket
+# mirror; replaces storing full SQLite copies and plain JSON.
 zstd = { version = "0.14.4", default-features = false }
 # Compresses the hub's ticket export for HTTP clients that accept gzip; replaces sending pages of
 # up to 20 MB as plain text. Already in the lock file through ureq, which decompresses them.

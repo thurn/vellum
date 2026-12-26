@@ -171,13 +171,13 @@ impl Health {
         let cwd = self.home.join("probe");
         if let Err(error) = std::fs::create_dir_all(&cwd) {
             return failed(
-                HoldReason::ProgramMissing,
+                HoldReason::StartFailed,
                 format!("{} could not be made: {error}", cwd.display()),
             );
         }
         let started = ctx.clock.now();
         let launcher = self.probe_launcher.as_ref().unwrap_or(&ctx.launcher);
-        let result = launcher.run(&CommandSpec {
+        let result = match launcher.try_run(&CommandSpec {
             args: app.command(&spec),
             cwd,
             env: crate::clid::browser::no_browser_env(&self.home)
@@ -192,7 +192,15 @@ impl Health {
             ticket: None,
             hang_limit_s: Some(PROBE_HANG_S),
             reserve: None,
-        });
+        }) {
+            Ok(result) => result,
+            Err(error) => {
+                return failed(
+                    HoldReason::StartFailed,
+                    format!("the supervisor of a probe turn could not start: {error}"),
+                );
+            }
+        };
         let output = std::fs::read_to_string(&result.output).unwrap_or_default();
         let events = app.read(&output);
         let end = if result.hung {

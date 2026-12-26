@@ -20,6 +20,15 @@ pub(super) fn tail(text: &str, lines: usize) -> String {
     all[all.len().saturating_sub(lines)..].join("\n")
 }
 
+/// The last `bytes` bytes of `text`, starting at a character boundary.
+pub(super) fn tail_bytes(text: &str, bytes: usize) -> &str {
+    let mut start = text.len().saturating_sub(bytes);
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    &text[start..]
+}
+
 /// Parses a time stored in the hub's database.
 pub(super) fn parse_time(text: &str) -> Result<Timestamp> {
     Timestamp::parse(text)

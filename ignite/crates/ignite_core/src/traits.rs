@@ -57,6 +57,13 @@ pub trait Launcher: Send + Sync {
     /// Runs one command under a supervisor and waits for it.
     fn run(&self, spec: &CommandSpec) -> RunResult;
 
+    /// [`Launcher::run`], except that a supervisor that could not be started is an error, which
+    /// says why (such as a full disk). `run` gives such a command the same result as one a signal
+    /// ended. A launcher that starts no supervisor never fails.
+    fn try_run(&self, spec: &CommandSpec) -> std::io::Result<RunResult> {
+        Ok(self.run(spec))
+    }
+
     /// [`Launcher::run`], reporting the live output file when the supervisor starts it.
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
         let _ = output;
