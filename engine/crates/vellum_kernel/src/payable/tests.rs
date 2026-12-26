@@ -1,6 +1,6 @@
 use vellum_card::{
-    Amount, Cost, CounterKind, Effect, Face, Filter, ManaColor, ManaCost, ManaSet, Objects,
-    Players, Types,
+    Amount, CastingOption, Cost, CounterKind, Effect, Face, Filter, ManaColor, ManaCost, ManaSet,
+    Objects, Players, Types,
 };
 
 use super::*;
@@ -616,6 +616,16 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     // These steps can exile cards from a player's hand or graveyard.
     assert!(!activation(&CostPart::This(CostAction::Exile)));
     assert!(activation(&CostPart::This(CostAction::Reveal)));
+    // Only a morph cost shows a chosen card alone ([`turns_up_by_reveal`]).
+    const REVEAL: CostPart = CostPart::reveal(Filter::Any);
+    assert!(!activation(&REVEAL) && !spell(&REVEAL));
+    let morph = CastingOption::Morph(Cost::part(&REVEAL));
+    assert!(turns_up_by_reveal(&morph, &REVEAL));
+    let evoke = CastingOption::Evoke {
+        cost: ManaCost::NONE,
+        parts: &[REVEAL],
+    };
+    assert!(!turns_up_by_reveal(&evoke, &REVEAL));
 }
 
 #[test]

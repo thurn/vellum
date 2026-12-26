@@ -357,6 +357,7 @@ mod retrace;
 mod returning_choices;
 mod reveal_cost_choice;
 mod reveal_mana;
+mod reveal_morph;
 mod reveal_until;
 mod revealed_top;
 mod revolt;

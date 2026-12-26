@@ -5527,3 +5527,16 @@ def test_forced_discard_precedes_the_madness_decline(
         'setChoice(playerA, "Island");',
         "setChoice(playerA, false);",
     ]
+
+
+def test_a_morph_that_reveals_a_card_is_named_by_its_printed_cost() -> None:
+    reveal = {"action": "Reveal", "of": "Chosen", "zone": "Hand", "count": 1}
+    morph = {"bit": 0, "keyword": "Morph", "turn_up": {"parts": [reveal]}}
+    cards = card_facts.Cards(
+        {"Watcher": {"faces": [{"name": "Watcher", "casting": [morph]}]}},
+        {"Watcher": "Flying\nMorph—Reveal a white card in your hand. (Reminder.)"},
+    )
+    assert (
+        xmage_java.turn_face_up_rule(cards, "Watcher", "{2}{W}", morphed=True)
+        == "Reveal a white card in your hand: Turn"
+    )

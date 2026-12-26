@@ -3,7 +3,8 @@
 //! Aura keeps one face down, a condition asks whether one entered or was turned up this turn, and
 //! an ability triggers on manifesting dread
 //! ([CR 701.62b](https://yawgatog.com/resources/magic-rules/#R70162b)). Also a card that names the
-//! face-up cards in exile ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)).
+//! face-up cards in exile ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)), and a morph
+//! cost paid by showing a card ([CR 702.37e](https://yawgatog.com/resources/magic-rules/#R70237e)).
 
 use vellum_card::{Castings, Colors, CounterKind, DecisionKind, FaceIx, Subtype, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -34,6 +35,10 @@ const INSTANT: &str = props::INSTANT.card;
 const ARTIFACT: &str = props::ARTIFACT.card;
 const ISLAND: &str = names::ISLAND;
 const FOREST: &str = names::FOREST;
+const ROOST: &str = names::WATCHER_OF_THE_ROOST;
+const LIONS: &str = names::SAVANNAH_LIONS;
+/// White and green, so a white card.
+const GOLD: &str = props::GREEN_WHITE_CREATURE.card;
 
 /// "Reveal target face-down permanent. If it's a creature card, you may turn it face up."
 pub const TURNED_UP: &[Scenario] = &[
@@ -687,6 +692,87 @@ pub const PUT_DOWN_AS_ARTIFACTS: &[Scenario] = &[
         ]),
 ];
 
+/// "Morph—Reveal a white card in your hand." The card shown stays in the hand, and any white
+/// card pays, a second copy of the card itself or one of two colors included.
+pub const REVEALED_TO_TURN_UP: &[Scenario] = &[
+    Scenario::new("Watcher of the Roost turns up for a white card shown from its player's hand")
+        .hand(P0, &[ROOST, LIONS, BEARS])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts_face(ROOST, FaceIx::DOWN),
+            Resolve,
+            ME.pt(ROOST, 2, 2),
+            Action::TurnFaceUp {
+                player: P0,
+                card: ROOST,
+            },
+            ME.face_down(ROOST, 0),
+            ME.pt(ROOST, 2, 1),
+            ME.has(Zone::Hand, LIONS, 1),
+            Resolve,
+            ME.life(22),
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Watcher of the Roost's player picks which of two white cards to show")
+        .hand(P0, &[ROOST, LIONS, GOLD])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts_face(ROOST, FaceIx::DOWN),
+            Resolve,
+            Action::TurnFaceUp {
+                player: P0,
+                card: ROOST,
+            },
+            ME.picks(GOLD),
+            ME.face_down(ROOST, 0),
+            ME.has_cards(Zone::Hand, 2),
+            Resolve,
+            ME.life(22),
+        ]),
+    Scenario::new("Watcher of the Roost turns up in response to a spell that still resolves")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .permanents(P0, &[Permanent::new(ROOST).face_down()])
+        .hand(P0, &[LIONS])
+        .battlefield(P1, &[names::MOUNTAIN])
+        .hand(P1, &[names::LIGHTNING_BOLT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets(ROOST),
+            Action::TurnFaceUp {
+                player: P0,
+                card: ROOST,
+            },
+            // The trigger goes above the Bolt and resolves first.
+            ME.life(22),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, ROOST, 1),
+        ]),
+    // The new controller pays, from their own hand.
+    Scenario::new("An opponent who takes control of a face-down Watcher shows their own card")
+        .interaction(&[names::CONTROL_MAGIC])
+        .permanents(P0, &[Permanent::new(ROOST).face_down()])
+        .hand(P0, &[LIONS])
+        .battlefield(P1, &[ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P1, &[names::CONTROL_MAGIC, GOLD])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(names::CONTROL_MAGIC),
+            Resolve,
+            THEM.face_down(ROOST, 1),
+            Action::TurnFaceUp {
+                player: P1,
+                card: ROOST,
+            },
+            THEM.face_down(ROOST, 0),
+            THEM.has(Zone::Hand, GOLD, 1),
+            Resolve,
+            THEM.life(22),
+            ME.life(20),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -699,4 +785,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FOOTAGE, LOOKED_AT),
     (NEGOTIATION, FACE_UP_IN_EXILE),
     (TEZZERET, PUT_DOWN_AS_ARTIFACTS),
+    (ROOST, REVEALED_TO_TURN_UP),
 ];

@@ -3450,6 +3450,18 @@ public final class VellumForgeHarness {
                             ? run.new ScriptedDiscard(discard) : part);
                     sa.setPayCosts(payment);
                 }
+                if (sa.isTurnFaceUp() && sa.getPayCosts() != null
+                        && run.isAnswerFor(run.peekPastAsserts(), player, "choose")) {
+                    // Replay Vellum's choice of the card a morph cost reveals, in the same way.
+                    Cost payment = sa.getPayCosts().copy();
+                    payment.getCostParts().replaceAll(part -> part instanceof CostReveal reveal
+                            && reveal.getRevealFrom().equals(List.of(ZoneType.Hand))
+                            && reveal.getAbilityAmount(sa) == 1
+                            ? run.new ScriptedChoice(reveal,
+                                    new ArrayDeque<>(List.of(run.takeFor(player, "choose"))), "Hand")
+                            : part);
+                    sa.setPayCosts(payment);
+                }
                 promiseGift(sa);
                 nameRemovedCounters(sa);
                 exileGrantingCard(sa);
