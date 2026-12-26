@@ -208,3 +208,44 @@ fn a_mixed_cloud_gate_recovers_the_idle_outside_cache_and_runs_both_builds() {
     assert!(tests.is_file());
     drop(reader);
 }
+
+/// The first attempt deletes the lint target but finds the outside cache's tool running. The
+/// attempts after it have only that cache left, and the refusal still counts the lint target.
+#[test]
+fn a_refusal_reports_what_every_attempt_reclaimed() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    f.build_tree.record_pack();
+    let home = f.build_tree.repo.with_file_name("worker-home");
+    let cache = home.join("targets/bench/bench-bin");
+    fs::create_dir_all(cache.parent().unwrap()).unwrap();
+    fs::write(&cache, "warm").unwrap();
+    let tool = File::create(home.join("bench.lock")).unwrap();
+    tool.lock().unwrap();
+    let config = crate::trees::OutsideReclaim {
+        home,
+        caches: [(
+            "bench".to_owned(),
+            OutsideCache {
+                family: "counts".to_owned(),
+                home: "targets/bench".to_owned(),
+                lock: "bench.lock".to_owned(),
+            },
+        )]
+        .into(),
+    };
+    let trees = &f.build_tree.trees;
+    trees.config().outside_reclaim.set(Some(config));
+    assert_eq!(outcome(&f.run().run, TEST), Outcome::Incomplete);
+    assert!(cache.is_file());
+    let DiskObservation::Refused {
+        reclaimed_bytes,
+        reason,
+        ..
+    } = f.refusal()
+    else {
+        panic!("expected a disk refusal");
+    };
+    assert_eq!(reclaimed_bytes, 3072);
+    assert!(reason.contains("the tool using"), "{reason}");
+    assert!(f.waits().contains_key("land:tree-cleanup"));
+}

@@ -66,8 +66,6 @@ struct State {
     full: Option<u64>,
     /// Whether a family's run already carries the message about it.
     reported: bool,
-    /// The free space when a cleanup last found nothing to delete.
-    nothing_to_clean_at: Option<u64>,
 }
 
 struct Claim {
@@ -180,6 +178,9 @@ impl CommandRoom {
                 )));
             }
             let free = self.probe.available(&path);
+            if let Some(free) = free {
+                trees.saw_free(tree, free);
+            }
             let needed = {
                 let mut state = self.lock();
                 if state.running.is_empty() {
@@ -198,14 +199,13 @@ impl CommandRoom {
                     headroom
                 };
                 if free.is_none_or(|free| free >= needed) {
-                    state.nothing_to_clean_at = None;
                     return Ok(Some(self.claim(&mut state, growth, free)));
                 }
                 needed
             };
             let free = free.unwrap_or_default();
             let deficit = needed.saturating_add(headroom / 5).saturating_sub(free);
-            let cleanup = self.clean(&trees, tree, free, deficit)?;
+            let cleanup = Self::clean(&trees, tree, free, deficit)?;
             if matches!(cleanup, Cleanup::Freed) {
                 continue;
             }
@@ -235,21 +235,11 @@ impl CommandRoom {
     }
 
     /// Deletes outputs that no build reads again, then the largest incremental caches, until
-    /// `deficit` bytes are gone. Every recorded build stays usable.
-    fn clean(&self, trees: &Trees, tree: &TreeId, free: u64, deficit: u64) -> Result<Cleanup> {
-        // Measuring the build directories takes seconds, so a fruitless cleanup is not tried
-        // again until about as much has been written as a cleanup is worth.
-        let fruitless = self
-            .lock()
-            .nothing_to_clean_at
-            .is_some_and(|at| free.saturating_add(BYTES_PER_GB) > at);
-        if fruitless {
-            return Ok(Cleanup::Nothing);
-        }
-        let cleaned =
-            trees.reclaim_for_room(tree, deficit, &std::collections::BTreeSet::new(), || false)?;
-        let nothing = matches!(cleaned, RoomReclaim::Cleaned(0));
-        self.lock().nothing_to_clean_at = nothing.then_some(free);
+    /// `deficit` bytes are gone. Every recorded build stays usable. A cleanup that found nothing
+    /// more to delete is not tried again on the same short disk ([`Trees::reclaim_for_room`]).
+    fn clean(trees: &Trees, tree: &TreeId, free: u64, deficit: u64) -> Result<Cleanup> {
+        let none = std::collections::BTreeSet::new();
+        let cleaned = trees.reclaim_for_room(tree, (free, deficit), &none, || false)?;
         Ok(match cleaned {
             RoomReclaim::Cleaned(0) => Cleanup::Nothing,
             RoomReclaim::Cleaned(_) => Cleanup::Freed,

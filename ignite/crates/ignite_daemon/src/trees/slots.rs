@@ -58,6 +58,9 @@ pub(super) struct BuildSpace {
     reclaiming: bool,
     /// When a build first put off cleaning an over-ceiling tree because the tree was busy.
     deferred: BTreeMap<TreeId, Timestamp>,
+    /// The free space after a trim that left nothing more to delete in a single-tree checkout,
+    /// raised by any space freed since (`Trees::reclaim_for_room`).
+    pub(super) trimmed_at: BTreeMap<TreeId, u64>,
     last_cleanup: Option<(Timestamp, String)>,
     legacy_commands: Vec<(PathBuf, Run)>,
     commands: commands::CommandOwners,

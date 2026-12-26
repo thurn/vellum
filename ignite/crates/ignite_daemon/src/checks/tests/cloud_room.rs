@@ -68,10 +68,14 @@ struct ScratchRoom {
     remaining: u64,
     reader: Mutex<Option<File>>,
     finish_reader_on_wait: bool,
+    pauses: Mutex<usize>,
+    /// Each reading and each pause takes a second.
+    clock: Arc<FakeClock>,
 }
 
 impl DiskRoom for ScratchRoom {
     fn available(&self, _: &Path) -> Option<u64> {
+        self.clock.advance(1.0);
         Some(if self.lint_cache.exists() {
             FREE
         } else {
@@ -80,6 +84,8 @@ impl DiskRoom for ScratchRoom {
     }
 
     fn pause(&self, _: Duration) {
+        self.clock.advance(1.0);
+        *self.pauses.lock().unwrap() += 1;
         if self.finish_reader_on_wait
             && let Some(reader) = self.reader.lock().unwrap().take()
         {
@@ -124,6 +130,8 @@ impl RebasingGate {
             remaining,
             reader: Mutex::new(reader),
             finish_reader_on_wait,
+            pauses: Mutex::default(),
+            clock: Arc::new(FakeClock::new(Timestamp::EPOCH)),
         });
         Self {
             world,
@@ -166,7 +174,7 @@ impl RebasingGate {
             ignite_store::local::open_in_memory().unwrap(),
             FakeTrees::new(path, &["src/a.py"]),
         );
-        let steps = Steps::new(ctx.clock.clone());
+        let steps = Steps::new(self.room.clock.clone());
         steps.measure_disk(|| Some(FREE));
         let activity = steps.begin(Kind::Verb("land".to_owned()), Work::default());
         let _entered = activity.enter();
@@ -199,11 +207,24 @@ impl RebasingGate {
         gate
     }
 
+    /// The land verb's recorded waits: cause, seconds and reasons.
+    fn waits(&self) -> BTreeMap<String, (f64, String)> {
+        let records = self.world.hub.stored_records().into_iter();
+        records
+            .filter(|record| record.verb == "wait")
+            .map(|record| {
+                let why = record.waiting_for.unwrap_or_default();
+                (record.family.unwrap(), (record.wall_s, why))
+            })
+            .collect()
+    }
+
     fn refusal(&self) -> DiskObservation {
         self.world
             .hub
             .stored_records()
             .into_iter()
+            .rev()
             .find_map(|record| {
                 (record.verb == "disk-refusal" && record.family.as_deref() == Some("land"))
                     .then_some(record.disk)
@@ -221,6 +242,50 @@ fn a_rebased_mixed_gate_reclaims_the_lint_target_when_its_reader_finishes() {
     assert_eq!(outcome(&gate.run, "rust:tests"), Outcome::Pass);
     assert!(!f.room.lint_cache.exists());
     assert_eq!(f.world.launcher.commands("make").len(), 1);
+    // The wait for the reader and the time spent deleting are separate records, and neither
+    // counts as a wait for space, which no other build could have freed.
+    let waits = f.waits();
+    assert_eq!(
+        waits.keys().collect::<Vec<_>>(),
+        ["land:disk-reclaim", "land:tree-cleanup"]
+    );
+    assert!(waits["land:tree-cleanup"].0 > 1.0, "{waits:?}");
+    let (seconds, why) = &waits["land:disk-reclaim"];
+    assert!((*seconds - 1.0).abs() < 0.01, "{waits:?}");
+    assert!(why.contains("with 1.8 GB free"), "{why}");
+}
+
+/// The gate runs again after a rebase. The checkout is as short as before, and the first pass
+/// deleted all that it could, so the second neither measures the outputs again nor waits for
+/// the check that is reading them.
+#[test]
+fn a_gate_does_not_repeat_a_fruitless_cleanup_at_the_same_free_space() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
+    let reader = crate::trees::command_lock(&f.build_tree.repo).unwrap();
+    reader.lock_shared().unwrap();
+    assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
+    assert_eq!(*f.room.pauses.lock().unwrap(), 0);
+    let DiskObservation::Refused {
+        reclaimed_bytes,
+        reason,
+        ..
+    } = f.refusal()
+    else {
+        panic!("expected a disk refusal");
+    };
+    assert_eq!(reclaimed_bytes, 0);
+    assert!(
+        reason.contains("no eligible configured outputs remain"),
+        "{reason}"
+    );
+
+    // Outputs that a later build writes are worth another cleanup, once the reader is done.
+    fs::create_dir_all(f.room.lint_cache.parent().unwrap()).unwrap();
+    fs::write(&f.room.lint_cache, [1; 3072]).unwrap();
+    drop(reader);
+    assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
+    assert!(!f.room.lint_cache.exists());
 }
 
 #[test]

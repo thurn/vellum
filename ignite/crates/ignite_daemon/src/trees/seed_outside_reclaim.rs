@@ -125,6 +125,11 @@ impl Trees {
                 cleanup.blocked = Some("the tool using a cloud build pack's outside output");
                 continue;
             };
+            let _reclaiming = crate::steps::waiting(format!(
+                "{} an idle {} cache in {tree}",
+                crate::steps::waited::DISK_RECLAIM,
+                cache.family
+            ));
             let bytes = size(std::slice::from_ref(&output))?;
             defer_again(
                 &checkout,
@@ -135,6 +140,7 @@ impl Trees {
                 },
             )?;
             remove_output(&output)?;
+            self.freed_beside_trim(tree, bytes);
             cleanup.reclaimed = cleanup.reclaimed.saturating_add(bytes);
             self.report_cleanup(format!(
                 "discarded an idle {} cache in {tree} to make room for the build ({bytes} bytes)",

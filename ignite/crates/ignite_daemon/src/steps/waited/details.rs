@@ -118,6 +118,7 @@ fn detailed(cause: &str) -> Option<&'static str> {
     const CAUSES: &[&str] = &[
         OTHER,
         "disk-space",
+        "disk-reclaim",
         "cores",
         "outputs-in-use",
         "build-outputs",
@@ -447,6 +448,14 @@ mod tests {
             ),
             ("checkout or disk cleanup in tree-04 to end", "tree-cleanup"),
             ("a build slot for tree-04", "build-slot"),
+            (
+                "disk reclaim: 4.1 GB more in tree-04, with 1.8 GB free",
+                "disk-reclaim",
+            ),
+            (
+                "checks using a cloud build pack's outside output before cleaning build outputs in tree-04",
+                "tree-cleanup",
+            ),
             (
                 "disk space: 20.0 GB free, under the 30.0 GB tests may need (half the tree ceiling) plus 0.0 GB that running builds may still write",
                 "disk-space",

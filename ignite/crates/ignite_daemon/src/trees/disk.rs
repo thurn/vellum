@@ -76,11 +76,18 @@ impl Trees {
     }
 
     /// Trims replaced builds and incremental caches, then discards configured outputs if the
-    /// build still cannot fit. Both passes require the exclusive command lock.
+    /// build still cannot fit. Both passes require the exclusive command lock. `free` is the
+    /// caller's reading of the volume, and `needed` the bytes it wants beyond that.
+    ///
+    /// Trimming measures every build directory, which takes minutes in a full container. The
+    /// builds and check commands of one gate each asked for it on the same short disk, so a
+    /// single-tree checkout remembers a trim that left nothing more to delete and does not
+    /// repeat it at that reading ([`Self::nothing_to_trim`]). With no outputs to discard either,
+    /// the answer is immediate, even while another command uses the tree.
     pub(crate) fn reclaim_for_room(
         &self,
         tree: &TreeId,
-        needed: u64,
+        (free, needed): (u64, u64),
         candidates: &BTreeSet<String>,
         may_discard: impl Fn() -> bool,
     ) -> Result<RoomReclaim> {
@@ -92,20 +99,32 @@ impl Trees {
             let dirs = self.directories(&locked, &row);
             (row, dirs)
         };
+        let path = Path::new(&row.path);
+        let is_dir = |dir: &Path| fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir());
+        let mut discardable = directories(path, candidates);
+        discardable.retain(|dir| is_dir(dir));
+        let trim = !self.nothing_to_trim(tree, free);
+        if !trim && (discardable.is_empty() || !may_discard()) {
+            return Ok(RoomReclaim::Cleaned(0));
+        }
         let mut guard = match self.probe_cleanup_lock(tree, &row, "")? {
             super::slots::CleanupLock::Acquired(guard) => guard,
             super::slots::CleanupLock::Busy { reason, .. } => {
                 return Ok(RoomReclaim::Blocked(reason));
             }
         };
-        let mut released = self.reclaim_locked(tree, &dirs, needed, "the build")?;
-        let path = Path::new(&row.path);
+        let _reclaiming = reclaiming(tree, free, needed);
+        let mut released = 0;
+        if trim {
+            released = self.reclaim_locked(tree, &dirs, needed, "the build")?;
+            self.record_trim(tree, (released < needed).then_some(free + released));
+        }
         let mut invalidated = false;
-        for dir in directories(path, candidates) {
+        for dir in discardable {
             if !may_discard() {
                 break;
             }
-            if !fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir()) {
+            if !is_dir(&dir) {
                 continue;
             }
             let bytes = Size::Logical.measure(std::slice::from_ref(&dir))?;
@@ -115,6 +134,7 @@ impl Trees {
             }
             remove_output(&dir)?;
             released = released.saturating_add(bytes);
+            self.freed_beside_trim(tree, bytes);
             self.report_cleanup(format!(
                 "discarded {} in {tree} to make room for the build ({bytes} bytes)",
                 dir.strip_prefix(path).unwrap_or(&dir).display()
@@ -129,6 +149,43 @@ impl Trees {
             );
         }
         Ok(RoomReclaim::Cleaned(released))
+    }
+
+    /// Whether the last trim of `tree` left nothing to delete and less than
+    /// [`TRIM_AGAIN_BYTES`] has been written since, going by the volume's `free` bytes.
+    fn nothing_to_trim(&self, tree: &TreeId, free: u64) -> bool {
+        self.lock()
+            .build_space
+            .trimmed_at
+            .get(tree)
+            .is_some_and(|at| free.saturating_add(TRIM_AGAIN_BYTES) > *at)
+    }
+
+    /// Remembers the free space after a trim that left nothing to delete, or forgets the last
+    /// one for `None`. Only a single-tree checkout remembers: on a machine with several trees,
+    /// the others change the free space, which then says nothing about this tree.
+    fn record_trim(&self, tree: &TreeId, at: Option<u64>) {
+        let mut locked = self.lock();
+        let trimmed = &mut locked.build_space.trimmed_at;
+        match at.filter(|_| self.config().checkout_only) {
+            Some(at) => trimmed.insert(tree.clone(), at),
+            None => trimmed.remove(tree),
+        };
+    }
+
+    /// Moves the remembered reading up to `free`. Without this, space that was freed after a
+    /// trim would hide the same number of bytes written later.
+    pub(crate) fn saw_free(&self, tree: &TreeId, free: u64) {
+        if let Some(at) = self.lock().build_space.trimmed_at.get_mut(tree) {
+            *at = free.max(*at);
+        }
+    }
+
+    /// Allows for `bytes` deleted by something other than a trim.
+    pub(super) fn freed_beside_trim(&self, tree: &TreeId, bytes: u64) {
+        if let Some(at) = self.lock().build_space.trimmed_at.get_mut(tree) {
+            *at = at.saturating_add(bytes);
+        }
     }
 
     /// Trims replaced builds and incremental caches in `dirs`, the output directories of `tree`,
@@ -204,6 +261,20 @@ impl Trees {
             .cloned()
             .collect()
     }
+}
+
+/// A trim that found nothing more to delete is repeated once this much has been written.
+const TRIM_AGAIN_BYTES: u64 = ignite_core::capacity::BYTES_PER_GB;
+
+/// Records the time until the guard is dropped as reclaiming, apart from the waits around it.
+pub(super) fn reclaiming(tree: &TreeId, free: u64, needed: u64) -> crate::steps::Waiting {
+    let gb = crate::build::gb;
+    crate::steps::waiting(format!(
+        "{} {} GB more in {tree}, with {} GB free",
+        crate::steps::waited::DISK_RECLAIM,
+        gb(needed),
+        gb(free),
+    ))
 }
 
 pub(crate) enum RoomReclaim {

@@ -4410,5 +4410,10 @@
     "label": "A Cargo build request that waited behind a build of some of its packages compiles only the rest, as does a combined command of several waiting requests. A replay of a request for a and b behind a build of a ran `-p a` then `-p a -p b` before, and `-p a` then `-p b` now.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A cloud container does not look again for outputs to delete at the same free space after a cleanup left none, so the builds and check commands of a gate no longer each measure every build directory or wait for a busy tree that has nothing to delete.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -2127,10 +2127,13 @@ Rules for cores:
   time goes to the innermost wait, so the causes add up to the time spent
   waiting. The causes are `resource:<name>` (a shared resource of the machine,
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
-  `lease-build`, `build-slot`, `disk-space`, `shared-build`, `build-outputs`,
+  `lease-build`, `build-slot`, `disk-space`, `disk-reclaim`, `shared-build`, `build-outputs`,
   `landing-tree`, `landing-turn`, `protected-landing`, `verification`,
   `build-pack`, `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A
   record of `other` keeps the texts of its longest waits in `waiting_for`.
+  `disk-space` is a wait for another build or check to end on a short disk, and
+  `disk-reclaim` is the time spent deleting outputs there. A wait for the
+  commands that keep those outputs from being deleted is `tree-cleanup`.
   `build-pack` is a cloud build's wait for its own verb's commands to leave the
   tree, so that it can unpack a nearer build pack. `outputs-in-use` is a build's
   or a Cargo command's wait for commands that read the outputs it replaces.
@@ -9592,6 +9595,12 @@ the daemon discard separately managed compiler output directories while holding
 the exclusive tree command lock. The daemon checks free space on the checkout's
 volume before it admits the build or reports the shortfall. For engine Rust
 tests, the reclaimable directory is Clippy's separate Cargo target.
+
+Looking for outputs to delete measures every build directory. When a cleanup
+leaves nothing more to delete, the daemon remembers the free space, and no build
+or check command of that container looks again until 1 GB more has been written.
+Until then a build that still does not fit is refused at once, unless one of the
+directories above can still be discarded.
 
 A check command can fill the disk without any build, because some families
 compile inside their own command and the build admission above never sees them.

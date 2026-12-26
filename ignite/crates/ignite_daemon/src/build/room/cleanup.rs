@@ -1,0 +1,244 @@
+//! Making room for a build on a short disk, and saying why there is still too little.
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+use std::path::Path;
+
+use ignite_core::ids::TreeId;
+use ignite_core::protocol::cloud::is_cloud_gate;
+use ignite_core::protocol::hub::{DiskAdmission, DiskObservation};
+use ignite_core::traits::{Error, Result};
+
+use super::super::growth::{FlightKey, gb};
+use super::super::{BuildManager, DISK_ADMISSION_PREFIX, lock};
+use crate::trees::{OutsideCleanup, RoomReclaim, Trees, room_candidate_bytes};
+
+/// A mixed cloud gate can be running a check as a different family asks to build. Give that
+/// check time to drop its shared lock, while bounding the wait for a persistent tree occupant.
+const CLEANUP_RECHECKS: u8 = 3;
+/// Cloned outputs can share most of their blocks. Bound how many warm trees a single
+/// build can clear even if the deletions return almost no space.
+const MAX_IDLE_CLEARS: usize = 3;
+
+/// What one build's wait for room has cleaned so far.
+pub(super) struct Cleanup {
+    pub(super) attempt: Option<CleanupAttempt>,
+    pub(super) idle: IdleCleanup,
+    retries: u8,
+    /// The bytes that attempts before `attempt` freed, so a refusal reports all of them.
+    earlier: u64,
+}
+
+impl Cleanup {
+    pub(super) fn new(retries: u8) -> Self {
+        Self {
+            attempt: None,
+            idle: IdleCleanup::default(),
+            retries,
+            earlier: 0,
+        }
+    }
+
+    /// What keeps the last attempt from finishing, when another attempt may follow it. The
+    /// caller waits for that before it tries again.
+    pub(super) fn retry(&mut self, tree: &TreeId) -> Option<String> {
+        let attempt = self.attempt.as_ref()?;
+        let blocker = attempt.blocker(tree)?;
+        self.retries = self.retries.checked_sub(1)?;
+        self.earlier = self.earlier.saturating_add(attempt.reclaimed());
+        self.attempt = None;
+        Some(blocker)
+    }
+
+    pub(super) fn shortfall(
+        &mut self,
+        tree: &TreeId,
+        product: &str,
+        volume: &Path,
+        (free, reserved): (u64, u64),
+        growth: (u64, u64),
+    ) -> Error {
+        let cleanup = self.attempt.take().map(|attempt| (attempt, self.earlier));
+        shortfall(tree, product, volume, free, reserved, growth, cleanup)
+    }
+}
+
+#[derive(Default)]
+pub(super) struct IdleCleanup {
+    cleared: BTreeSet<String>,
+    exhausted: bool,
+}
+
+impl IdleCleanup {
+    pub(super) fn can_clear(&self, trees: &Trees) -> bool {
+        !trees.config().checkout_only && !self.exhausted && self.cleared.len() < MAX_IDLE_CLEARS
+    }
+
+    pub(super) fn clear_one(&mut self, trees: &Trees, tree: &TreeId, volume: &Path) {
+        match trees.reclaim_idle_for_room(tree, volume, &self.cleared) {
+            Ok(Some(id)) => {
+                self.cleared.insert(id.to_string());
+            }
+            Ok(None) => self.exhausted = true,
+            Err(error) => {
+                eprintln!("ignite: could not clear idle outputs for {tree}: {error}");
+                self.exhausted = true;
+            }
+        }
+    }
+}
+
+pub(super) struct CleanupAttempt {
+    candidates: BTreeSet<String>,
+    result: Result<RoomReclaim>,
+    outside: std::io::Result<OutsideCleanup>,
+}
+
+impl CleanupAttempt {
+    /// The wait's text, whose words "before cleaning build outputs" record its time as
+    /// `tree-cleanup`, apart from the shortage itself.
+    fn blocker(&self, tree: &TreeId) -> Option<String> {
+        match (&self.result, &self.outside) {
+            (Ok(RoomReclaim::Blocked(reason)), _) => Some(reason.clone()),
+            (
+                _,
+                Ok(OutsideCleanup {
+                    blocked: Some(blocked),
+                    ..
+                }),
+            ) => Some(format!("{blocked} before cleaning build outputs in {tree}")),
+            _ => None,
+        }
+    }
+
+    fn reclaimed(&self) -> u64 {
+        let tree = match self.result {
+            Ok(RoomReclaim::Cleaned(bytes)) => bytes,
+            _ => 0,
+        };
+        let outside = self.outside.as_ref().map_or(0, |cleanup| cleanup.reclaimed);
+        tree.saturating_add(outside)
+    }
+
+    fn report(self, volume: &Path) -> (u64, Option<u64>, String) {
+        let reclaimed = self.reclaimed();
+        let mut reason = match self.result {
+            Ok(RoomReclaim::Cleaned(_)) => "safe cleanup left insufficient space".to_owned(),
+            Ok(RoomReclaim::Blocked(reason)) => reason,
+            Err(error) => format!("cleanup failed: {error}"),
+        };
+        match self.outside {
+            Ok(cleanup) => {
+                if let Some(blocked) = cleanup.blocked {
+                    let _ = write!(reason, "; {blocked}");
+                }
+            }
+            Err(error) => {
+                let _ = write!(reason, "; outside cache cleanup failed: {error}");
+            }
+        }
+        match room_candidate_bytes(volume, &self.candidates) {
+            Ok(0) => (
+                reclaimed,
+                Some(0),
+                format!("{reason}; no eligible configured outputs remain"),
+            ),
+            Ok(bytes) => (reclaimed, Some(bytes), reason),
+            Err(error) => (
+                reclaimed,
+                None,
+                format!("{reason}; could not measure configured outputs: {error}"),
+            ),
+        }
+    }
+}
+
+fn shortfall(
+    tree: &TreeId,
+    product: &str,
+    volume: &Path,
+    free: u64,
+    reserved: u64,
+    (predicted, measured): (u64, u64),
+    cleanup: Option<(CleanupAttempt, u64)>,
+) -> Error {
+    let (reclaimed, reclaimable, reason) = cleanup.map_or_else(
+        || (0, Some(0), "no tree cleanup is available".to_owned()),
+        |(attempt, earlier)| {
+            let (reclaimed, reclaimable, reason) = attempt.report(volume);
+            (reclaimed.saturating_add(earlier), reclaimable, reason)
+        },
+    );
+    crate::steps::waited::disk_refusal(|at| DiskObservation::Refused {
+        admission: DiskAdmission {
+            at,
+            product: product.to_owned(),
+            free_bytes: free,
+            predicted_growth_bytes: predicted,
+            reserved_bytes: reserved,
+            measured_growth_bytes: Some(measured),
+        },
+        reclaimable_bytes: reclaimable,
+        reclaimed_bytes: reclaimed,
+        reason: reason.clone(),
+    });
+    let reclaimable = reclaimable.map_or_else(|| "unknown".to_owned(), |bytes| bytes.to_string());
+    let detail = format!(
+        "{DISK_ADMISSION_PREFIX}{free} free bytes, {predicted} estimated bytes ({measured} measured), \
+         {reserved} reserved bytes, {reclaimable} reclaimable bytes in configured outputs, \
+         {reclaimed} bytes reclaimed; {reason}",
+    );
+    Error::Conflict(format!(
+        "{product} in {tree} needs {} GB free, the most its recent builds on \
+         this machine added to the volume at {}, but only {} GB is free and no \
+         other build here could free space: free {} GB more on that volume or \
+         give the machine a larger disk\n{detail}",
+        gb(measured),
+        volume.display(),
+        gb(free),
+        gb(measured - free),
+    ))
+}
+
+impl BuildManager {
+    pub(super) fn cleanup_retries(&self, product: &str, trees: Option<&Trees>) -> u8 {
+        let configured = self.room_outputs.contains_key(product)
+            || trees.is_some_and(|trees| trees.config().outside_reclaim.get().is_some());
+        let cloud_gate = crate::steps::current().is_some_and(
+            |activity| matches!(activity.kind(), crate::steps::Kind::Verb(verb) if is_cloud_gate(verb)),
+        );
+        if configured && cloud_gate {
+            CLEANUP_RECHECKS
+        } else {
+            0
+        }
+    }
+
+    pub(super) fn reclaim(
+        &self,
+        (trees, requested): (&Trees, &[String]),
+        tree: &TreeId,
+        own: Option<&FlightKey>,
+        (free, deficit): (u64, u64),
+        may_discard: impl Fn() -> bool,
+    ) -> CleanupAttempt {
+        let configured = own.and_then(|(request, _)| self.room_outputs.get(&request.product));
+        let candidates = configured.map_or_else(BTreeSet::new, |outputs| {
+            let state = lock(&self.state);
+            let other_requests: Vec<_> = state
+                .flights
+                .iter()
+                .filter(|(key, _)| Some(*key) != own && key.0.tree == *tree)
+                .flat_map(|(_, flight)| flight.outputs.iter().cloned())
+                .collect();
+            trees.room_candidates(outputs, requested, &other_requests)
+        });
+        let result = trees.reclaim_for_room(tree, (free, deficit), &candidates, &may_discard);
+        let outside = trees.reclaim_outside_cache(tree, &may_discard);
+        CleanupAttempt {
+            candidates,
+            result,
+            outside,
+        }
+    }
+}

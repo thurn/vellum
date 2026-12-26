@@ -124,6 +124,9 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
     if let Some(name) = what.strip_prefix(RESOURCE_PREFIX) {
         return Cow::Owned(format!("resource:{name}"));
     }
+    if what.starts_with(DISK_RECLAIM) {
+        return Cow::Borrowed("disk-reclaim");
+    }
     let has = |part: &str| what.contains(part);
     // Before the others, because the text also names families, as the next one does checks.
     if what.starts_with(crate::build::holders::OWN) {
@@ -162,6 +165,10 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         OTHER
     })
 }
+
+/// Starts the text of the time spent deleting outputs on a short disk. It is not a wait for
+/// anything else, but it holds up the build or check that asked for the space.
+pub(crate) const DISK_RECLAIM: &str = "disk reclaim:";
 
 const RESOURCE_PREFIX: &str = "the shared resource ";
 
