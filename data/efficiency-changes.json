@@ -4300,5 +4300,10 @@
     "label": "On a Mac verifier the count gate now sends a tree's sources into the VM even when the VM mounts that tree. Building a mounted tree in the gate's shared target directory had run `cargo clean` whenever the last count was of another tree, so nearly every count rebuilt the whole workspace on one job.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Named Rust test requests use current test names to avoid listing unrelated edited packages.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
   }
 ]

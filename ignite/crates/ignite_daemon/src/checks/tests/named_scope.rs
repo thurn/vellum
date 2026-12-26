@@ -3,7 +3,8 @@
 //! a tree moved to a newer base compiled the test programs of the whole workspace.
 
 use super::package_listings::{
-    PACKAGES, gate_listing, list_commands, workspace_world, workspace_world_in, write_workspace,
+    PACKAGES, both_packages, gate_listing, list_commands, workspace_trees, workspace_world,
+    workspace_world_in, write_workspace,
 };
 use super::*;
 use crate::checks::verbs::TestVerb;
@@ -102,6 +103,42 @@ fn a_prefixed_name_builds_only_the_package_that_defines_it() {
         gate_listing(&world, &checks);
         change_both(&world, "// exiles_it\n#[test]\nfn a() {}\n");
         assert_only_cards(&built_for(&world, &checks, word));
+    }
+}
+
+#[test]
+fn a_bare_name_relists_its_new_test_without_building_an_edited_dependency_test() {
+    for (word, listing_packages) in [
+        ("exiles_it", vec!["cards"]),
+        ("*exiles_it*", vec!["cards", "core"]),
+    ] {
+        let (world, _) = tested_world();
+        let mut trees = workspace_trees(&world, &[]);
+        trees.changed = vec![CORE.into(), "game/cards/src/lib.rs".into()];
+        let checks = daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            trees,
+        );
+        *world.launcher.listing.lock().unwrap() =
+            both_packages().replace("\"b\":", "\"exiles_it_old\":");
+        gate_listing(&world, &checks);
+        let before = list_commands(&world).len();
+        change_both(&world, "// exiles_it\n#[test]\nfn a() {}\n");
+
+        let built = built_for(&world, &checks, word);
+        assert_eq!(built[0], listing_packages, "{word}: {built:?}");
+        let lists = list_commands(&world);
+        let list = lists[before..]
+            .iter()
+            .find(|args| args[0] == "cargo")
+            .unwrap();
+        let packages: Vec<_> = list
+            .windows(2)
+            .filter(|pair| pair[0] == "-p")
+            .map(|pair| pair[1].as_str())
+            .collect();
+        assert_eq!(packages, listing_packages);
     }
 }
 
