@@ -390,7 +390,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             to: DealtTo::SoleTarget(_),
             ..
         } => vec![Recipe::DamageCreature],
-        TriggerEvent::GainsLife => on(event, Recipe::GainLifeBeside),
+        // Oust, a white sorcery, causes the gain.
+        TriggerEvent::GainsLife | TriggerEvent::GainsLifeFromSpell(_) => {
+            on(event, Recipe::GainLifeBeside)
+        }
         // The opponent is dealt damage by a spell, which makes them lose that much life.
         TriggerEvent::LosesLife | TriggerEvent::LosesExactLife(_)
             if players(event.whose).contains(&P1) =>

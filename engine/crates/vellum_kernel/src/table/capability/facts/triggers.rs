@@ -63,7 +63,7 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
 
 /// What an ability that triggers on other abilities reads: that they trigger, or that a player
 /// activates them. And what one that triggers on loyalty counters being removed reads, since damage
-/// removes them too.
+/// removes them too, and one on life gained from a spell, since the rules must say which spell.
 pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
     let loyalty = matches!(
         event,
@@ -81,6 +81,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::WatchesLifePaid,
         )
         | Capabilities::when(loyalty, Capability::WatchesLoyaltyLost)
+        | Capabilities::when(
+            matches!(event, TriggerEvent::GainsLifeFromSpell(_)),
+            Capability::LifeGainRules,
+        )
         | Capabilities::when(
             matches!(event, TriggerEvent::YouBecomeTargetOfSpellOrAbility),
             Capability::WatchesPlayersTargeted,

@@ -168,8 +168,12 @@ fn resolve_top<L: Layout>(
         && !ability.is_some_and(Ability::asks)
         && record.is_empty()
     {
+        let spell = entry.spell();
         let payment = rewind(s, &mut x.events);
+        // The copies of a spell that resolve as one batch each cause what they do.
+        x.events.resolving_spell = spell;
         let outcome = batch::try_resolve(s, t, &mut x.events, ability, may_ask);
+        x.events.resolving_spell = None;
         unwind(s, &mut x.events, payment);
         if matches!(outcome?, batch::BatchOutcome::Resolved) {
             return Ok(());

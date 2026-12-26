@@ -1,10 +1,10 @@
 //! Neighbouring values of the instructions that change objects for a duration.
 
 use vellum_card::effect::ByChoice;
-use vellum_card::{Duration, Effect, Players};
+use vellum_card::{Duration, Effect, Objects, Players};
 
 use super::super::super::continuous::modify_neighbours;
-use super::super::super::operands::{objects, recipients};
+use super::super::super::operands::{objects, objects_of, recipients};
 use super::Kind;
 
 /// The objects an instruction modifies, and its modifications and their duration, each changed
@@ -115,4 +115,18 @@ pub(super) fn exchange_life(with: Players, add: &mut impl FnMut(Kind, String, Ef
     for (name, with) in recipients(with) {
         add(Kind::EffectPlayers, name, Effect::ExchangeLife { with });
     }
+}
+
+/// The player whose life total is exchanged with a creature's power, and the creature, changed.
+pub(super) fn exchange_life_and_power(
+    player: Players,
+    object: Objects,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, player) in recipients(player) {
+        let mutant = Effect::ExchangeLifeAndPower { player, object };
+        add(Kind::EffectPlayers, name, mutant);
+    }
+    let exchange = |object| Effect::ExchangeLifeAndPower { player, object };
+    objects_of(object, exchange, add);
 }

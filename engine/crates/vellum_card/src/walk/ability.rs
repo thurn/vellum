@@ -161,6 +161,7 @@ impl Ability {
             | crate::TriggerEvent::ExploitsMatching(filter)
             | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
             | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
+            | crate::TriggerEvent::GainsLifeFromSpell(filter)
             | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
             {
                 filter.walk(visit);

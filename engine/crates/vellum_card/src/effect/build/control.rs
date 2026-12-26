@@ -75,6 +75,20 @@ pub const fn exchange_life(with: Players) -> Effect {
     Effect::ExchangeLife { with }
 }
 
+/// [`Effect::ExchangeLifeAndPower`]: "exchange [player]'s life total with [object]'s power"
+/// ([CR 701.12g]): "each value becomes equal to the previous value of the other. If either of
+/// those values is a life total, the affected player gains or loses the amount of life necessary
+/// to equal the other value." The creature's base power becomes the previous life total for as
+/// long as it is on the battlefield, so its counters and other changes of its power still apply
+/// to the new base. Nothing happens when the player can't gain or lose that life, or when the
+/// object is no creature on the battlefield ([CR 701.12a]). Evra, Halcyon Witness.
+///
+/// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+/// [CR 701.12g]: https://yawgatog.com/resources/magic-rules/#R70112g
+pub const fn exchange_life_and_power(player: Players, object: Objects) -> Effect {
+    Effect::ExchangeLifeAndPower { player, object }
+}
+
 /// [`Effect::ChangeRule`]: "[rule change] [duration]".
 pub const fn change_rule(rule: &'static RuleChange, duration: Duration) -> Effect {
     Effect::ChangeRule { rule, duration }

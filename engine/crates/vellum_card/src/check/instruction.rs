@@ -646,6 +646,7 @@ impl Scope<'_> {
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
+            | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }

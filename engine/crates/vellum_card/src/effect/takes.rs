@@ -98,6 +98,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
+            | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFromExcess { .. }

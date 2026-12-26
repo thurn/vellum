@@ -127,7 +127,12 @@ pub(super) fn devotion_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         .iter()
         .flat_map(|face| face.abilities)
         .filter_map(Ability::trigger)
-        .any(|trigger| trigger.event == TriggerEvent::GainsLife);
+        .any(|trigger| {
+            matches!(
+                trigger.event,
+                TriggerEvent::GainsLife | TriggerEvent::GainsLifeFromSpell(_)
+            )
+        });
     if gains_life {
         found.push(&LIFELINKER_AND_BLOCKERS);
     }

@@ -285,6 +285,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Draw(_)
         | ClassifiedTrigger::DesignationTaken(_)
         | ClassifiedTrigger::LifeGained
+        | ClassifiedTrigger::LifeGainedFromSpell(_)
         | ClassifiedTrigger::LifeLost
         | ClassifiedTrigger::LifeLostExactly(_)
         | ClassifiedTrigger::PlayerLost

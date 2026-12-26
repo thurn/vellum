@@ -134,6 +134,9 @@ impl Ctx {
             Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
+            Effect::ExchangeLifeAndPower { player, object } => {
+                vec![self.life_and_power_exchange(player, object)]
+            }
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
             Effect::DealDamageFromExcess { from, to, amount } => {
                 let mut clauses = self.effect_clauses(&Effect::DealDamageFrom { from, to, amount });

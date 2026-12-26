@@ -85,7 +85,8 @@ pub const fn venture_into_undercity(player: Players) -> Effect {
 }
 
 /// [`Effect::SkipNextUntap`]: "[objects] don't untap during their controller's next untap
-/// step".
+/// step" (see CR 502.3): a mark on each, read and cleared in the untap step of whoever controls
+/// it then. Sleep.
 pub const fn skip_next_untap(objects: Objects) -> Effect {
     Effect::SkipNextUntap(objects)
 }

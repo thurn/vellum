@@ -1,10 +1,10 @@
 //! Life ([CR 119](https://yawgatog.com/resources/magic-rules/#R119)): gaining and losing it.
 //!
-//! Implements: CR 119, CR 701.12c
+//! Implements: CR 119, CR 701.12c, CR 701.12g
 
 use vellum_kernel::Number as _;
 
-use vellum_card::{Act, Amount, Players, Span};
+use vellum_card::{Act, Amount, Objects, Players, Span, Types};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -14,7 +14,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::{self, EventKind, Listens, MatchedEvent, Reason};
-use crate::state::{Count, RuleKind, State, TurnFlag, Zone};
+use crate::state::{Continuous, Count, Duration, LayerChange, RuleKind, State, TurnFlag, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
 
@@ -99,6 +99,8 @@ fn gain_events<L: Layout>(
         amount,
         events,
         first,
+        // Whatever it had deal the damage or gain the life (see CR 119.9).
+        spell: game.sink.resolving_spell,
     };
     crate::replacement::event::settle_as(game.state, game.table, game.sink, e, &matched)
 }
@@ -535,6 +537,68 @@ pub(crate) fn exchange_instruction<L: Layout>(
         Bitboard::EMPTY,
         u32::try_from(lost).map_err(|_| Full::here())?,
     )
+}
+
+/// [`Effect::ExchangeLifeAndPower`](vellum_card::Effect::ExchangeLifeAndPower): "exchange
+/// [player]'s life total with [object]'s power" ([CR 701.12g]): "In such an exchange, each value
+/// becomes equal to the previous value of the other. If either of those values is a life total,
+/// the affected player gains or loses the amount of life necessary to equal the other value.
+/// Replacement effects may modify this gain or loss, and triggered abilities may trigger on it."
+/// Both are read before either changes. The power becomes the previous life total by a layer 7b
+/// effect that lasts for the rest of the game (see CR 613.4b), whatever a replacement effect makes
+/// of the life gained or lost, and counters and other changes of power apply after it.
+///
+/// Nothing happens unless all of it can: "A player who can't gain life can't be given a higher life
+/// total this way, and a player who can't lose life can't be given a lower life total this way", and
+/// an object that has left the battlefield or is no creature has no power to exchange (see
+/// CR 208.3). A negative power is exchanged as it is, because the effect sets a life total (see
+/// CR 107.1b). The life and the power are shown changing together. The outcome is the creature.
+///
+/// [CR 701.12g]: https://yawgatog.com/resources/magic-rules/#R70112g
+#[cold]
+#[inline(never)]
+pub(crate) fn exchange_power_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    object: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(slot) = run.permanents(object).slots().sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let (s, t) = (&*game.state, game.table);
+    let Some(creature) = s.permanent_at(slot) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let life = s.player(player).life().to_i64();
+    let power = s.power(t, slot).to_i64();
+    let possible = match life.cmp(&power) {
+        std::cmp::Ordering::Less => rule_change::life_can_rise(s, t, player),
+        std::cmp::Ordering::Greater => rule_change::life_can_change(s, t, player),
+        std::cmp::Ordering::Equal => true,
+    };
+    if !possible || !s.types(t, slot).contains(Types::CREATURE) {
+        return Ok(Outcome::NOTHING);
+    }
+    let new_power = L::Pt::try_from_i64(life).ok_or(Full::here())?;
+    let by = i64::try_from(life.abs_diff(power)).map_err(|_| Full::here())?;
+    let by = L::Life::try_from_i64(by).ok_or(Full::here())?;
+    game.sink.together();
+    let exchanged = match life.cmp(&power) {
+        std::cmp::Ordering::Less => gain(game, player, by),
+        std::cmp::Ordering::Greater => lose(game, player, by),
+        std::cmp::Ordering::Equal => Ok(()),
+    }
+    .and_then(|()| {
+        let base = Continuous::Layer(creature, LayerChange::SetBasePower(new_power));
+        crate::continuous::start(game, resolution, base, Duration::Indefinite)
+    });
+    game.sink.apart();
+    exchanged?;
+    Ok(Outcome::acted_on(run.state(), Bitboard::single(slot)))
 }
 
 /// The life totals of the resolving ability's controller and of `with`, while an exchange of the

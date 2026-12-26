@@ -56,14 +56,22 @@ pub(crate) use widths::{counted_amount_through, mana_product_amount};
 /// Resolves the ability `resolution` is of
 /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
 /// spell or ability follows its instructions in the order written."
+///
+/// Until it ends, the sink names the spell that causes what happens
+/// ([`Sink::resolving_spell`](crate::replacement::event::Sink::resolving_spell)).
 #[inline]
 pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolution<'a, L>) -> Flow {
-    if let Some(spell) = resolution.entry.spell()
+    let spell = resolution.entry.spell();
+    let outer = std::mem::replace(&mut game.sink.resolving_spell, spell);
+    let flow = if let Some(spell) = spell
         && crate::casting::splice::has_spliced(game.state, game.table, spell.slot)
     {
-        return crate::casting::splice::resolve(game, resolution, resolve_own);
-    }
-    resolve_own(game, resolution)
+        crate::casting::splice::resolve(game, resolution, resolve_own)
+    } else {
+        resolve_own(game, resolution)
+    };
+    game.sink.resolving_spell = outer;
+    flow
 }
 
 /// Carries out the resolving spell's or ability's own text: [`resolve`] without the cards
@@ -204,6 +212,8 @@ fn resolve_mana<L: Layout>(
     }
     // What it does is no part of the event it interrupts, such as the payment of a cost.
     let outer = event::interrupt(s, t);
+    // Nor of a spell that resolves meanwhile, whose controller pays with it.
+    let spell = sink.resolving_spell.take();
     let mut game = Game::new(s, t, sink);
     let flow = if color.is_some() {
         resolve(&mut game, &mut resolution)
@@ -221,6 +231,7 @@ fn resolve_mana<L: Layout>(
     } else {
         finish(&mut game, flow).map(|_| ())
     };
+    sink.resolving_spell = spell;
     event::resume(s, outer);
     if activation.of.source.is_some() {
         sink.leave();

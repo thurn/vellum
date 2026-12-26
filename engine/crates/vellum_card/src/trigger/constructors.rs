@@ -148,6 +148,20 @@ impl Trigger {
         Trigger::of(TriggerEvent::GainsLife, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever a [filter] spell causes [whose] to gain life"
+    /// ([`TriggerEvent::GainsLifeFromSpell`]), whoever controls the spell. The spell causes what
+    /// its instructions do: the life they have the player gain, and the lifelink of the damage
+    /// they have the spell or any other source deal. Each is a life gain event of its own, so a
+    /// spell with both triggers it twice. Life gained from an ability, even one of such a
+    /// spell's card, is caused by no spell. As on Firesong and Sunspeaker.
+    pub const fn gains_life_from_spell(whose: Players, filter: &'static Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::GainsLifeFromSpell(filter),
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
     /// "Whenever [whose] get one or more [kind] counters" ([`TriggerEvent::GetsCounters`]),
     /// as on Aether Revolt.
     pub const fn gets_counters(whose: Players, kind: CounterKind) -> Trigger {

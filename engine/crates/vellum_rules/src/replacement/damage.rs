@@ -758,6 +758,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
+        | Effect::ExchangeLifeAndPower { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFromExcess { .. }

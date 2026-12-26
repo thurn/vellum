@@ -593,6 +593,9 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::NoteLifeTotal(player) => life::note_instruction(self, player)?,
             Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
+            Effect::ExchangeLifeAndPower { player, object } => {
+                life::exchange_power_instruction(self, player, object)?
+            }
             Effect::DealDamageSplit { from, parts } => {
                 let lost = self.sum_life_lost();
                 let dealt = damage::split::instruction(self, from, parts)?;

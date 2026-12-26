@@ -183,6 +183,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
+        | Effect::ExchangeLifeAndPower { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFromExcess { .. }

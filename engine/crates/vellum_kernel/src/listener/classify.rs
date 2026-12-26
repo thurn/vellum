@@ -265,6 +265,9 @@ pub enum ClassifiedTrigger {
     CastOrCopy,
     /// A player gains life ([`TriggerEvent::GainsLife`]).
     LifeGained,
+    /// A spell the filter accepts causes a player to gain life
+    /// ([`TriggerEvent::GainsLifeFromSpell`]).
+    LifeGainedFromSpell(&'static Filter),
     /// A player gets counters of this kind ([`TriggerEvent::GetsCounters`]).
     CountersGotten(CounterKind),
     /// The Ring tempts a player ([`TriggerEvent::RingTempts`]).
@@ -474,6 +477,7 @@ impl ClassifiedTrigger {
             TriggerEvent::ChoosesRingBearer => Self::RingBearerChosen,
             TriggerEvent::CastsOrCopies => Self::CastOrCopy,
             TriggerEvent::GainsLife => Self::LifeGained,
+            TriggerEvent::GainsLifeFromSpell(filter) => Self::LifeGainedFromSpell(filter),
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
             TriggerEvent::LosesLife => Self::LifeLost,
             TriggerEvent::LosesExactLife(n) => Self::LifeLostExactly(n),
@@ -575,7 +579,7 @@ impl ClassifiedTrigger {
             Self::FlipWon => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom(_) | Self::PlaysExiledWithThis => EventKind::Played,
-            Self::LifeGained => EventKind::LifeGained,
+            Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
             Self::LifeLostExactly(_) => EventKind::LifeLostExactly,

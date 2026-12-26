@@ -565,8 +565,7 @@ pub enum Effect {
         modifications: &'static [Modification],
         duration: Duration,
     },
-    /// "Change the text of [objects] by replacing all instances of [words] [duration]".
-    /// Its rules and rulings are on the docs of `build::change_text`.
+    /// "Change the text of [objects] by replacing [words] [duration]" (`build::change_text`).
     ChangeText {
         objects: Objects,
         words: crate::TextWords,
@@ -576,6 +575,8 @@ pub enum Effect {
     ExchangeControl(Objects, Objects),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
+    /// "Exchange [player]'s life total with [object]'s power" (`build::exchange_life_and_power`).
+    ExchangeLifeAndPower { player: Players, object: Objects },
     /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
     /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
@@ -599,7 +600,7 @@ pub enum Effect {
         change: &'static crate::ManaChange,
         duration: Duration,
     },
-    /// A lasting change of damage (see CR 614.1a); its rules are on its definition check.
+    /// A lasting change of damage (see CR 614.1a): its definition check has the rules.
     ReplaceDamage {
         matching: &'static crate::DamageMatch,
         rewrite: crate::Rewrite,
@@ -805,8 +806,7 @@ pub enum Effect {
         types: &'static [Types],
         chosen_by_you: bool,
     },
-    /// "[Permanents] don't untap during their controller's next untap step" (see CR 502.3): a
-    /// mark on each, read and cleared in the untap step of whoever controls it then. Sleep.
+    /// "[Permanents] don't untap during their next untap step" ([`super::build::skip_next_untap`]).
     SkipNextUntap(Objects),
     /// An instruction a keyword or predefined token type defines, by reference to save room.
     Keyword(&'static super::KeywordEffect),

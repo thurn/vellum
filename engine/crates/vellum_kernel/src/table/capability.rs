@@ -30,7 +30,8 @@ with_first_capabilities! {
     /// on a change of control, day and night, or a player's first speed must be checked before
     /// the usual state-based actions.
     BeforeStateActions = 104,
-    /// Gaining life may be prevented by a player rule or tracked for a condition.
+    /// Gaining life may be prevented by a player rule, tracked for a condition or matched by the
+    /// spell that caused it.
     LifeGainRules = 105,
     /// An effect or ability can stop a permanent from untapping in its controller's next
     /// untap step (`vellum_card`'s `Effect::SkipNextUntap`), so the untap step reads the

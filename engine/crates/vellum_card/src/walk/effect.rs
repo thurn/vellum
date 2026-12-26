@@ -201,6 +201,7 @@ impl Effect {
                 | Effect::AddProduct { .. }
                 | Effect::NoteLifeTotal(_)
                 | Effect::ExchangeLife { .. }
+                | Effect::ExchangeLifeAndPower { .. }
                 | Effect::ExchangeControl(..)
                 | Effect::DealDamageSplit { .. }
                 | Effect::DealDamageFromExcess { .. }
@@ -426,6 +427,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
+            | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. }

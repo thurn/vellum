@@ -8365,5 +8365,85 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Firesong and Sunspeaker",
+    "scenario": [
+      "A red and white spell that damages several creatures at once triggers ",
+      "once"
+    ],
+    "reason": [
+      "XMage has the lifelink of noncombat damage gain life inside each ",
+      "permanent's own damage, so one source that damages three creatures at ",
+      "once causes three life gain events and the ability triggers three ",
+      "times instead of once."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/PermanentImpl.java#doDamage"
+    ],
+    "cr": [
+      "CR 702.15e (https://yawgatog.com/resources/magic-rules/#R70215e): \"If ",
+      "multiple sources with lifelink deal damage at the same time, they ",
+      "cause separate life gain events (see rules 119.9-10).\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evra, Halcyon Witness",
+    "scenario": [
+      "A life total equal to the power stays, and the base power still changes"
+    ],
+    "reason": [
+      "XMage's effect returns at once when the life total equals Evra's ",
+      "power, so the base power is never set. The exchange happens: the power ",
+      "becomes the life total, and the two +1/+1 counters apply after it."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EvraHalcyonWitness.java",
+      "#EvraHalcyonWitnessEffect.apply"
+    ],
+    "cr": [
+      "CR 701.12g (https://yawgatog.com/resources/magic-rules/#R70112g): \"A ",
+      "spell or ability may instruct a player to exchange two numerical ",
+      "values. In such an exchange, each value becomes equal to the previous ",
+      "value of the other. If either of those values is a life total, the ",
+      "affected player gains or loses the amount of life necessary to equal ",
+      "the other value. Replacement effects may modify this gain or loss, and ",
+      "triggered abilities may trigger on it. A player who can't gain life ",
+      "can't be given a higher life total this way, and a player who can't ",
+      "lose life can't be given a lower life total this way (see rules ",
+      "119.7-8). If either of those values is a power or toughness, a ",
+      "continuous effect is created setting that power or toughness to the ",
+      "other value (see rule 613.4b). This rule does not apply to spells and ",
+      "abilities that switch a creature's power and toughness.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Firesong and Sunspeaker",
+    "scenario": [
+      "The lifelink of a creature that a white spell has deal damage triggers ",
+      "once"
+    ],
+    "reason": [
+      "Forge tests only the source of the damage, the creature with lifelink, ",
+      "against the white instant or sorcery that the ability asks for, so the ",
+      "ability doesn't trigger. The card's ruling says that a spell whose ",
+      "effect instructs a source with lifelink to deal damage causes that ",
+      "life gain as well."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/trigger/TriggerLifeGained.java",
+      "#performTest"
+    ],
+    "cr": [
+      "CR 119.9 (https://yawgatog.com/resources/magic-rules/#R1199): \"Some ",
+      "triggered abilities are written, 'Whenever [a player] gains life, . . ",
+      ". .' Such abilities are treated as though they are written, 'Whenever ",
+      "a source causes [a player] to gain life, . . . .' If a player gains 0 ",
+      "life, no life gain event has occurred, and these abilities won't ",
+      "trigger.\""
+    ]
   }
 ]

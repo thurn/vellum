@@ -277,6 +277,7 @@ impl Scope<'_> {
                             | TriggerEvent::IsDealtDamage { .. }
                             | TriggerEvent::IsDealtDamageAtLeast(_)
                             | TriggerEvent::GainsLife
+                            | TriggerEvent::GainsLifeFromSpell(_)
                             | TriggerEvent::LosesLife
                             // How much mana the permanent produced.
                             | TriggerEvent::ManaAbilityResolves
