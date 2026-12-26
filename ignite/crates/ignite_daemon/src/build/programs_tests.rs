@@ -62,10 +62,13 @@ fn a_build_starts_while_a_check_runs_another_products_programs() {
     assert!(told().is_empty());
     assert!(first.exists(), "the previous snapshot stays");
     assert!(second.exists(), "the newest snapshot stays");
-    write_tool(&f.dir, "third");
-    f.git.set_object("a", oid('3'));
-    f.manager.ensure(&tree(), "programs", &[]);
-    assert!(!first.exists(), "two newer snapshots exist");
+    for (version, text) in [('3', "third"), ('4', "fourth"), ('5', "fifth")] {
+        assert!(first.exists(), "an earlier snapshot stays");
+        write_tool(&f.dir, text);
+        f.git.set_object("a", oid(version));
+        f.manager.ensure(&tree(), "programs", &[]);
+    }
+    assert!(!first.exists(), "four newer snapshots exist");
     assert!(second.exists());
 }
 

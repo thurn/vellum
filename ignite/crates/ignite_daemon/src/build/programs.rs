@@ -14,13 +14,15 @@
 //! `in-use` file. One lock file for the tree orders the steps that make, choose and delete
 //! snapshots, so that a command never takes hold of a snapshot being deleted.
 //!
-//! The file `previous` names the snapshot that was newest before. A landing whose check fails
-//! can run that check at its base in the same tree and then gate the unchanged change again.
-//! Building the base used to delete the change's programs, so on December 26, 2026, one landing
-//! compiled the scenario runner twice for the same inputs. A request whose input hash matches
-//! the previous snapshot now makes it the newest again without a build. Only a snapshot whose
-//! inputs still had its hash when its build ended is kept for this, which its file `verified`
-//! says: an edit during a build can put newer code under an older hash. Any other snapshot that
+//! The file `previous` names the snapshots that were newest before, one on each line and the latest
+//! first, at most [`EARLIER`] of them and one for each input hash. A landing whose check fails can
+//! run that check at its base in the same tree and then gate the unchanged change again. Building
+//! the base used to delete the change's programs, so on December 26, 2026, one landing compiled the
+//! scenario runner twice for the same inputs. A request whose input hash matches an earlier
+//! snapshot makes it the newest again without a build. A request for one program does not move the
+//! other's snapshots, so each program returns by its own inputs. Only a snapshot whose inputs still
+//! had its hash when its build ended is kept for this, which its file `verified` says: an edit
+//! during a build can put newer code under an older hash. Any other snapshot that
 //! nothing holds is deleted when a newer one is published or its last holder lets go.
 
 use std::cell::RefCell;
@@ -43,6 +45,9 @@ const LATEST: &str = "latest";
 const PREVIOUS: &str = "previous";
 const IN_USE: &str = "in-use";
 const VERIFIED: &str = "verified";
+/// The snapshots of earlier inputs that a product keeps beside its newest one: enough for a
+/// change and its base, before and after the tip advances.
+const EARLIER: usize = 3;
 
 fn beside(tree: &Path, suffix: &str) -> PathBuf {
     let name = tree.file_name().unwrap_or_default().to_string_lossy();
@@ -106,21 +111,41 @@ pub(super) fn copy(from: &Path, to: &Path, clones: bool) -> io::Result<()> {
         .set_modified(modified)
 }
 
-/// Leaves `product` without a newest snapshot, and keeps the one it had as the previous one if
-/// its inputs were verified. The caller holds [`ordered`].
+/// The input hash in a snapshot's name.
+fn hash_in(name: &str) -> Option<&str> {
+    name.rsplit_once('-').map(|(hash, _)| hash)
+}
+
+/// The earlier snapshots of `product`, the latest first.
+fn earlier(product: &Path) -> io::Result<Vec<String>> {
+    let names = named(product, PREVIOUS)?.unwrap_or_default();
+    Ok(names.lines().map(str::to_owned).collect())
+}
+
+fn keep_earlier(product: &Path, names: &[String]) -> io::Result<()> {
+    fs::write(product.join(PREVIOUS), names.join("\n"))
+}
+
+/// Leaves `product` without a newest snapshot, and keeps the one it had as the latest earlier
+/// one if its inputs were verified. The caller holds [`ordered`].
 fn set_aside(product: &Path) -> io::Result<()> {
     if let Some(name) = named(product, LATEST)?
         && product.join(&name).join(VERIFIED).exists()
     {
-        fs::write(product.join(PREVIOUS), name)?;
+        let mut names = earlier(product)?;
+        names.retain(|other| hash_in(other) != hash_in(&name));
+        names.insert(0, name);
+        names.truncate(EARLIER);
+        keep_earlier(product, &names)?;
     }
     absent_is_ok(fs::remove_file(product.join(LATEST)))
 }
 
-/// Deletes the snapshots in `product` that nothing holds, except the newest and the previous
-/// one. The caller holds [`ordered`].
+/// Deletes the snapshots in `product` that nothing holds, except the newest and the earlier
+/// ones. The caller holds [`ordered`].
 fn sweep(product: &Path) -> io::Result<()> {
-    let kept = [named(product, LATEST)?, named(product, PREVIOUS)?];
+    let mut kept = earlier(product)?;
+    kept.extend(named(product, LATEST)?);
     let entries = match fs::read_dir(product) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
@@ -129,10 +154,7 @@ fn sweep(product: &Path) -> io::Result<()> {
     for entry in entries {
         let entry = entry?;
         if !entry.file_type()?.is_dir()
-            || kept
-                .iter()
-                .flatten()
-                .any(|name| entry.file_name() == name.as_str())
+            || kept.iter().any(|name| entry.file_name() == name.as_str())
         {
             continue;
         }
@@ -207,18 +229,14 @@ pub(super) fn before_build(plan: &Plan) -> io::Result<()> {
     retract(&plan.path, &plan.request.product)
 }
 
-/// The previous snapshot of `product` in `all`, when it holds every program built at `hash`.
-fn previous_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
-    let Some(name) = named(all, PREVIOUS)? else {
-        return Ok(None);
-    };
-    let snapshot = all.join(&name);
-    let matches = name
-        .rsplit_once('-')
-        .is_some_and(|(at, _)| at == hash.as_str())
-        && snapshot.join(IN_USE).exists()
-        && snapshot.join(VERIFIED).exists();
-    Ok(matches.then_some(name))
+/// The earlier snapshot of `product` in `all` that holds every program built at `hash`.
+fn earlier_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
+    Ok(earlier(all)?.into_iter().find(|name| {
+        let snapshot = all.join(name);
+        hash_in(name) == Some(hash.as_str())
+            && snapshot.join(IN_USE).exists()
+            && snapshot.join(VERIFIED).exists()
+    }))
 }
 
 /// A hold on one snapshot, which keeps it from being deleted.
@@ -387,19 +405,20 @@ impl super::BuildManager {
         }
     }
 
-    /// Whether the tree holds the programs of `plan`, making the previous snapshot the newest
+    /// Whether the tree holds the programs of `plan`, making an earlier snapshot the newest
     /// again when it was built from the same inputs. It waits for no build and holds its locks
-    /// only while it writes two small files, and an error or a busy tree only means that the product is built.
+    /// only while it writes a few small files, and an error or a busy tree only means that the
+    /// product is built.
     pub(super) fn restores_programs(&self, plan: &Plan) -> bool {
         if plan.product.programs.is_empty() || plan.measurement.is_some() {
             return false;
         }
         let all = directory(&plan.path).join(&plan.request.product);
-        // Most requests have no previous snapshot at their inputs, and they take no lock.
-        if !matches!(previous_at(&all, &plan.hash), Ok(Some(_))) {
+        // Most requests have no earlier snapshot at their inputs, and they take no lock.
+        if !matches!(earlier_at(&all, &plan.hash), Ok(Some(_))) {
             return false;
         }
-        self.restore_previous(plan, &all).unwrap_or_else(|error| {
+        self.restore_earlier(plan, &all).unwrap_or_else(|error| {
             eprintln!(
                 "ignite: cannot use the earlier programs of {} in {}: {error}",
                 plan.request.product, plan.request.tree
@@ -408,7 +427,7 @@ impl super::BuildManager {
         })
     }
 
-    fn restore_previous(&self, plan: &Plan, all: &Path) -> io::Result<bool> {
+    fn restore_earlier(&self, plan: &Plan, all: &Path) -> io::Result<bool> {
         // A cleanup holds this lock alone while it deletes the tree's snapshots.
         let cleanup = crate::trees::command_lock(&plan.path)?;
         if cleanup.try_lock_shared().is_err() {
@@ -425,13 +444,17 @@ impl super::BuildManager {
         if state.flights.keys().any(|(other, _)| other == request) {
             return Ok(false);
         }
-        let Some(name) = previous_at(all, &plan.hash)? else {
+        let Some(name) = earlier_at(all, &plan.hash)? else {
             return Ok(false);
         };
         // A daemon that stops between these steps must not find the replaced snapshot's hash
         // recorded for this one.
         state.held.remove(request);
         self.store_change(request, &plan.hash, &super::store::Change::NotHeld);
+        // Taken off the list first, so that it does not count against the others kept.
+        let mut names = earlier(all)?;
+        names.retain(|other| *other != name);
+        keep_earlier(all, &names)?;
         set_aside(all)?;
         fs::write(all.join(LATEST), name)?;
         state.failed.remove(request);

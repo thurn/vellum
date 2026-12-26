@@ -1531,11 +1531,12 @@ Rules for trees:
   are beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
   command finds them through `IGNITE_PROGRAMS`, a list of directories separated
   as in `PATH`. They are clones where the file system has them, hard links on
-  other Linux file systems and plain copies elsewhere. A tree keeps the newest
-  copy and the one before it, and deletes any other that no command holds. A
-  request with the earlier copy's inputs uses that copy instead of a build, so a
-  landing that compares its change with its base and then checks the unchanged
-  change again builds each side once. A copy whose inputs changed during its
+  other Linux file systems and plain copies elsewhere. A tree keeps each
+  product's newest copy and the copies of up to three earlier inputs, and deletes
+  any other that no command holds. A request with an earlier copy's inputs uses
+  that copy instead of a build, so a landing that compares its change with its
+  base and then checks the unchanged change again builds each side once, and
+  builds of other inputs in between do not cost it that copy. A copy whose inputs changed during its
   build is never used this way. A tree's size and its cleanups include the
   copies, and blocks shared with the outputs count once. A product with no copy
   yet is read from its directory as above. A command that uses copies still
