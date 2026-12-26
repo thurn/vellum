@@ -112,5 +112,40 @@ pub mod scenarios {
                 ME.controls(Prop::Equipment, 1),
                 ME.pt(SKYDIVER, 3, 2),
             ]),
+        // Three lands pay for the spell and an X of 1, the least that X can be.
+        Scenario::new("Thieving Skydiver kicked with its last land pays the least X")
+            .hand(P0, &[SKYDIVER])
+            .battlefield(P0, &[Card::Island; 3])
+            .battlefield(P1, &[Prop::Equipment, Prop::Flier])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Plains])
+            .actions(&[
+                ME.deciding(DecisionKind::Priority, 3),
+                Action::Cast {
+                    player: P0,
+                    card: SKYDIVER,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                ME.tapped(Card::Island, 3),
+                Resolve,
+                Resolve,
+                ME.controls(Prop::Equipment, 1),
+            ]),
+        // An X of 0 would cost two lands, and is not allowed.
+        Scenario::new("Thieving Skydiver can't be kicked with two lands")
+            .hand(P0, &[SKYDIVER])
+            .battlefield(P0, &[Card::Island; 2])
+            .battlefield(P1, &[Prop::Equipment, Prop::Flier])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Plains])
+            .actions(&[
+                ME.deciding(DecisionKind::Priority, 2),
+                ME.casts(SKYDIVER),
+                Resolve,
+                stack(0),
+                ME.controls(SKYDIVER, 1),
+                THEM.controls(Prop::Equipment, 1),
+            ]),
     ];
 }

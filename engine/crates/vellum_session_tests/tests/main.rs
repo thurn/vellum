@@ -72,6 +72,7 @@ mod hidden_picks;
 mod human_seat_settings;
 mod human_seats;
 mod keyword_lines;
+mod land_faces;
 mod large_protocol;
 mod mana_prompts;
 mod modes;

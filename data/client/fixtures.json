@@ -26,6 +26,8 @@
     "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
+    "ways-land-face": "card \"Bala Ged Recovery\"",
+    "ways-kicker-x": "card \"Thieving Skydiver\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
     "disguise-chooser": "card \"Unyielding Gatekeeper\"",
     "disguise-chooser-face-up-alone": "card \"Unyielding Gatekeeper\"",
@@ -1940,6 +1942,51 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Wastescape Battlemage"],
       "clicks": ["Wastescape Battlemage"]
+    },
+    {
+      "name": "landfall-target",
+      "board": "landfall-target",
+      "until": "first target decision for seat 0"
+    },
+    {
+      "name": "landfall-trigger-order",
+      "board": "landfall-trigger-order",
+      "stops": { "fullControl": true },
+      "until": "first triggerOrder decision for seat 0"
+    },
+    {
+      "name": "ways-land-face",
+      "board": "ways-land-face",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Bala Ged Recovery"],
+      "clicks": ["Bala Ged Recovery"]
+    },
+    {
+      "name": "ways-land-face-spent",
+      "board": "ways-land-face-spent",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Bala Ged Recovery", "not ways to play Bala Ged Recovery"],
+      "clicks": ["Bala Ged Recovery"]
+    },
+    {
+      "name": "ways-land-face-only",
+      "board": "ways-land-face-only",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Bala Ged Recovery"]
+    },
+    {
+      "name": "ways-kicker-x",
+      "board": "ways-kicker-x",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Thieving Skydiver"],
+      "clicks": ["Thieving Skydiver"]
+    },
+    {
+      "name": "ways-kicker-x-unpaid",
+      "board": "ways-kicker-x-unpaid",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Thieving Skydiver"],
+      "clicks": ["Thieving Skydiver"]
     },
     {
       "name": "forage-either",

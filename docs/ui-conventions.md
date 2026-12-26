@@ -3084,8 +3084,13 @@ recordings do not show them.
   you answer a prompt, and for the rest of a turn in which you chose an opponent
   yourself. An arrow to a card of an opponent not shown ends at their badge, and
   a badge is a player target.
-- **Party and coven.** Party and coven are text only. Coven's ability word is
-  rendered as Landfall's is. No recording shows either.
+- **Party and coven.** Party and coven are text only, and no player picks the
+  members of a party. Coven's ability word is rendered as Landfall's is. No
+  recording shows coven. Arena picks no party members either. It puts a gold
+  badge with the size of its controller's party on each card that counts one, on
+  the battlefield, on the stack and in the hand, and inspecting the card lists
+  the types that would add to the party (5kkWu5BExSs 23:41.0, 5kkWu5BExSs
+  24:10.5, xroO6ofo5mk 23:54.5).
 - **Paying both distinct kicker costs.** When the caster can pay both kickers,
   the fourth face in the casting chooser puts both Kicker captions and their own
   mana costs under one Cast With heading. On the stack the spell has one Kicker
@@ -3154,6 +3159,14 @@ recordings do not show them.
   crowded row's pile does ("A crowded row on a phone"); pressing a land there
   does what pressing it on the table does, and the viewer closes when dismissed
   or when the prompt ends. Arena's recordings show no phone.
+- **Playing a modal double-faced card.** A card that can be cast or played as a
+  land opens "Choose One" over "Click an option below to select it.", with the
+  land face at the left and the spell face at the right. Neither face has a
+  label, as the two halves of an Adventure card have none. When only one face
+  can be used, a click uses it without asking. The other player sees only the
+  face that was chosen. The opponent's Boggart Trawler and the player's Sink
+  into Stupor are on the stack as their spell faces. The choice between the
+  faces is not seen (Qy_lGXCxs2w 33:11.0, Ho50lkx10Zc 47:05.5).
 - **Playing a Plains Mountain.** Plateau enters through the ordinary land play
   animation. Its white and red mana abilities use the normal mana controls and
   payment animation.

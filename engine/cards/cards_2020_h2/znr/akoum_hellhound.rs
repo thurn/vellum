@@ -4,7 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Provisional (unread 8c72a240835e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -22,3 +22,43 @@ pub static CARD: CardDef = Printed::AkoumHellhound
         Duration::EndOfTurn,
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HELLHOUND: &str = Card::AkoumHellhound;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Akoum Hellhound triggers for each of two lands entering together")
+                .interaction(&[Card::VastwoodSurge, Card::LightningBolt])
+                .hand(P0, &[Card::VastwoodSurge, Card::LightningBolt])
+                .battlefield(
+                    P0,
+                    &[
+                        HELLHOUND,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Mountain,
+                    ],
+                )
+                .library(P0, &[Card::Swamp, Card::Plains, Card::Island])
+                .library(P1, &[Card::Plains])
+                .actions(&[
+                    ME.casts(Card::VastwoodSurge),
+                    Resolve,
+                    ME.picks_up_to(Card::Swamp),
+                    ME.picks_up_to(Card::Plains),
+                    ME.chooses(DecisionKind::TriggerOrder, HELLHOUND),
+                    // Bolt could be cast, so the triggers wait on the stack.
+                    stack(2),
+                    Resolve,
+                    ME.pt(HELLHOUND, 2, 3),
+                    Resolve,
+                    ME.pt(HELLHOUND, 4, 5),
+                ]),
+        ];
+}

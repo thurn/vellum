@@ -82,6 +82,11 @@
       ],
       "shows": "Kabira Outrider's inspection shows 3/3 → 6/6 for the Cleric, Warrior and Wizard. With three distinct creature powers, Augur of Autumn makes Llanowar Elves eligible to cast from the top of the library."
     },
+    "Playing a modal double-faced card": {
+      "recording": "ways-land-face",
+      "at": "end",
+      "shows": "button \"Cast Bala Ged Recovery\""
+    },
     "Speed on a phone, and its tip": {
       "recording": "speed-rising",
       "at": "end",

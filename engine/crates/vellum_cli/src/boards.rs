@@ -9,6 +9,7 @@ mod combat;
 mod commander;
 mod costs;
 mod designations;
+mod landfall;
 mod many;
 mod mayhem;
 mod reconfigure;
@@ -41,6 +42,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     choices::CHOICES,
     costs::COSTS,
     behold::BEHOLD,
+    landfall::LANDFALL,
     many::MANY,
     mayhem::MAYHEM,
     table::TABLE,
