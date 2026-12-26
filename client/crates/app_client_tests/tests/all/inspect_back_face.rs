@@ -1,8 +1,10 @@
 //! The back face that the inspector shows beside a front face that can transform.
 
+use kit_probe::agent::{Context, reachable::reachable};
+use kit_ui::input::{Insets, Size};
 use vellum_protocol::protocol::{CardType, Side, ZoneName};
 
-use crate::inspect::{hover, page, table};
+use crate::inspect::{hover, page, page_sized, table};
 
 const BACK: &str = "region \"Transforms Into: Consuming Sepulcher\"";
 
@@ -32,4 +34,43 @@ fn a_front_face_that_can_transform_shows_the_back_face_beside_it() {
     hover(&mut page, &format!("card #{}", modal.0));
     page.find("region \"Fell the Profane, inspected\"");
     assert!(page.try_find("text \"Transforms Into\"").is_err());
+}
+
+/// The hand fan stands under the phase stops, where a back face on the card's bottom edge
+/// would hide some of them.
+#[test]
+fn the_back_face_of_a_hand_card_hides_no_phase_stop() {
+    let mut view = table();
+    let held: Vec<_> = (0..5)
+        .map(|_| {
+            let card = view.card(ZoneName::Hand, Side::YOU, "Tithing Blade");
+            card.other_face = Some("Consuming Sepulcher".to_owned());
+            card.slot
+        })
+        .collect();
+    let checks = crate::test_data::data()
+        .profiles
+        .for_size_class(crate::REGULAR)
+        .checks
+        .clone();
+    let size = Size {
+        width: 1440.0,
+        height: 900.0,
+    };
+    let mut page = page_sized(&view, size);
+    for slot in held {
+        hover(&mut page, &format!("card #{}", slot.0));
+        page.still();
+        page.find(BACK);
+        let context = Context {
+            size_class: crate::REGULAR,
+            checks: checks.clone(),
+            audit: crate::test_data::data().audit,
+            size,
+            safe_area: Insets::default(),
+            at: 0,
+        };
+        let faults = reachable(page.frame(), &context);
+        assert!(faults.is_empty(), "card #{}: {faults:?}", slot.0);
+    }
 }

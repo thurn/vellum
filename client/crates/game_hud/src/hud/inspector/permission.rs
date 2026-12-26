@@ -8,7 +8,7 @@ use glam::Vec2;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::{Anchor, ElementId, Role};
 use kit_ui::element::{Direction, Element, floats, text};
-use kit_ui::input::FaceId;
+use kit_ui::input::{FaceId, Rect};
 use kit_ui::layout::{FloatLook, Layer};
 use kit_ui::widgets::tip_label;
 use vellum_messages::Msg;
@@ -105,11 +105,12 @@ impl PermissionTip {
 }
 
 /// Shows the permission to play the raised card above it, or its back face beside it, and
-/// returns that back face, whose picture the client loads.
+/// returns that back face, whose picture the client loads. The back face hides none of
+/// `controls` it can stand clear of, such as the phase stops (`beside`).
 pub(super) fn show(
     layer: &mut Layer,
     profile: Profile<'_>,
-    inspected: &Inspected,
+    (inspected, controls): (&Inspected, &[Rect]),
     view: Option<&PlayerView>,
     words: &Words,
 ) -> Option<FaceId> {
@@ -120,43 +121,107 @@ pub(super) fn show(
     let card = ElementId(u32::from(inspected.slot.0));
     let left_half = inspected.x < half_width;
     let inward = if left_half { 0.0 } else { 1.0 };
-    let (mut tip, anchor) = if let PermissionTip::TransformsInto(face) = permission {
+    let mut tip = if let PermissionTip::TransformsInto(face) = permission {
         let name = object.and_then(|object| object.other_face.as_deref());
         let face_width = profile
             .data()
             .table
             .inspector
             .map_or(0.0, |data| data.readable_face);
-        let tip = super::other::panel(
+        super::other::panel(
             super::other::back(name.unwrap_or_default(), face),
             (face_width + 2.0 * space::S, space::S, face_width),
             profile.card(),
             words,
-        );
-        // Beside the card, toward the middle of the window, standing on its bottom edge.
-        let toward = if left_half { Vec2::X } else { -Vec2::X };
-        let anchor = Anchor::new(
-            card,
-            Vec2::new(1.0 - inward, 1.0),
-            Vec2::new(inward, 1.0),
-            toward * space::S,
-        );
-        (tip, anchor)
+        )
     } else {
         let cost = object.and_then(|object| object.cost.as_deref());
         let tip = permission.panel(cost.unwrap_or_default(), half_width, words);
-        let anchor = Anchor::new(
+        tip.passes(true)
+    };
+    tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
+    layer.float(floats::INSPECTOR, Some(tip));
+    let anchor = match permission {
+        PermissionTip::TransformsInto(_) => beside(
+            card,
+            inspected.x,
+            layer.float_size(floats::INSPECTOR),
+            controls,
+            profile,
+        ),
+        _ => Anchor::new(
             card,
             Vec2::new(0.5, 0.0),
             Vec2::new(inward, 1.0),
             -Vec2::Y * space::S,
-        );
-        (tip.passes(true), anchor)
+        ),
     };
-    tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
-    layer.float(floats::INSPECTOR, Some(tip));
     layer.anchor_float(floats::INSPECTOR, anchor, FloatLook::default());
     permission.back_face()
+}
+
+/// Where the back face, of `size`, stands: beside the card at `x`, standing on its bottom
+/// edge, toward the middle of the window. A control such as a phase stop in the way makes it
+/// stand above that control, or on the other side of the card where it need not rise as far.
+fn beside(
+    card: ElementId,
+    x: f32,
+    size: Option<Vec2>,
+    controls: &[Rect],
+    profile: Profile<'_>,
+) -> Anchor {
+    let window = profile.window().size;
+    let inward = if x < window.width / 2.0 { 1.0 } else { -1.0 };
+    let anchor = |toward: f32, bottom: f32| {
+        let edge = f32::midpoint(1.0, toward);
+        Anchor::new(
+            card,
+            Vec2::new(edge, 1.0),
+            Vec2::new(1.0 - edge, 1.0),
+            Vec2::X * toward * space::S,
+        )
+        .clamped(Rect {
+            x: 0.0,
+            y: 0.0,
+            width: window.width,
+            height: bottom,
+        })
+    };
+    let Some(size) = size else {
+        return anchor(inward, window.height);
+    };
+    // The panel's span from the card's middle. The card has not risen yet, so the panel is
+    // taken to start a little inside its raised edge and to end a whole face beyond it.
+    let (near, far) = (0.65 * size.x, 2.0 * size.x - space::S); // scene-literals: 0.65 of the face is under half a raised card.
+    let lowest = |toward: f32| {
+        let (near, far) = (x + toward * near, x + toward * far);
+        let span = (near.min(far), near.max(far));
+        let bottom = bottom_over(controls, span, size.y, window.height);
+        (far >= 0.0 && far <= window.width).then_some(bottom)
+    };
+    match (lowest(inward), lowest(-inward)) {
+        (near, Some(far)) if near.is_none_or(|near| far > near) => anchor(-inward, far),
+        (near, _) => anchor(inward, near.unwrap_or(window.height)),
+    }
+}
+
+/// The lowest bottom edge, no lower than `lowest`, at which a panel `height` tall spanning
+/// `left` to `right` covers none of the `controls` that start in the lower half of the window,
+/// whose bottom is `lowest`: the phase stops and the prompt buttons beside the hand. Those
+/// higher up, such as the cards of a browser, are not stacked over. `lowest` when no such
+/// place is in the window.
+fn bottom_over(controls: &[Rect], (left, right): (f32, f32), height: f32, lowest: f32) -> f32 {
+    let mut bottom = lowest;
+    while let Some(top) = controls
+        .iter()
+        .filter(|b| b.y > lowest / 2.0 && b.x < right && b.right() > left)
+        .filter(|b| b.y < bottom && b.bottom() > bottom - height)
+        .map(|b| b.y)
+        .reduce(f32::min)
+    {
+        bottom = top - space::S;
+    }
+    if bottom < height { lowest } else { bottom }
 }
 
 /// Adds what the inspector says of an exiled card under its face: when it came to exile and how
