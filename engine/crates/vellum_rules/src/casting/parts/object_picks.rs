@@ -4,11 +4,11 @@
 //! Implements: none. Pays the parts the parent module declares.
 
 use super::decision::{choices, end_substitutes, pay_with};
-use super::paid::{keeps_paid, record_paid, sacrificed_power};
+use super::paid::{discarded_mana_value, keeps_paid, record_paid, sacrificed_power};
 use super::{
-    Bitboard, CastStep, Casting, CostAction, Full, GameTable, Layout, Measure, Opt, Pending, Sink,
-    State, Zone, among, convoke, mana, materials, part_at, part_being_paid, pay, pay_with_all,
-    remember_cost_pick, step, substitute_options, top, totals,
+    Bitboard, CastStep, Casting, Chosen, CostAction, Full, GameTable, Layout, Measure, Opt,
+    Pending, Sink, StackEntry, State, Zone, among, convoke, mana, materials, part_at,
+    part_being_paid, pay, pay_with_all, remember_cost_pick, step, substitute_options, top, totals,
 };
 use crate::layout::Queue as _;
 use vellum_kernel::Number as _;
@@ -141,7 +141,12 @@ pub(super) fn pay_with_object<L: Layout>(
                 // An exiled card is a new object (see CR 400.7), and the effect names the card in
                 // exile, "a copy of the exiled card", so it is recorded there.
                 let exiles = action == CostAction::Exile;
-                if keeps && !exiles {
+                if keeps && chosen.measure == Measure::ExactlyX {
+                    // X has done its work: the total takes its place, as the powers do of
+                    // creatures sacrificed ([`pay_at_least`]).
+                    let total = discarded_mana_value(s, t, paying.chosen);
+                    s.announce_x(L::Count::try_from_u64(total).ok_or(Full::here())?);
+                } else if keeps && !exiles {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 // "Sacrifice a creature" may sacrifice the ability's own source.
@@ -187,7 +192,7 @@ fn pay_at_least<L: Layout>(
     mut c: Casting<L>,
     picked: Option<L::Slot>,
 ) -> Result<(), Full> {
-    let (action, chosen) = part_being_paid(t, top(s), &c);
+    let what = part_being_paid(t, top(s), &c);
     let mut paying = step(&c);
     if let Some(slot) = picked {
         // A graveyard card, which craft's materials may be, is one object already.
@@ -210,17 +215,47 @@ fn pay_at_least<L: Layout>(
         materials::pay(s, t, sink, c.player, source, paying.chosen)?;
         return pay(s, t, sink, c, paying.part + 1);
     }
-    if keeps_paid(t, top(s), action, part) {
+    take_all(s, t, sink, &c, paying.part, what, paying.chosen)?;
+    pay(s, t, sink, c, paying.part + 1)
+}
+
+/// Pays the part at `index`, which takes any number of objects, with `taken`, all at once. "This
+/// creature and any number of other creatures" takes the ability's source with them
+/// ([`vellum_card::Cost::sacrifices_this_and_others`]), so each of them sees the others die, and
+/// the effect counts it too.
+#[cold]
+#[inline(never)]
+pub(super) fn take_all<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    index: u8,
+    (action, chosen): (CostAction, &Chosen),
+    mut taken: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if takes_source_too(t, top(s))
+        && let Some(source) = top(s).object().filter(|&source| s.is_current(source))
+    {
+        super::source::keep_watched_source(s, t, sink)?;
+        taken.insert(source.slot);
+    }
+    if keeps_paid(t, top(s), action, part_at(t, top(s), index)) {
         let kept = if top(s).spell().is_some() {
-            sacrificed_power(s, t, sink, paying.chosen)?
+            sacrificed_power(s, t, sink, taken)?
         } else {
-            paying.chosen.count().into()
+            taken.count().into()
         };
         s.announce_x(L::Count::try_from_u64(kept).ok_or(Full::here())?);
     }
-    pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
-    link_paid(s, t, sink, action, paying.chosen)?;
-    pay(s, t, sink, c, paying.part + 1)
+    pay_with_all(s, t, sink, action, chosen, c.player, taken)?;
+    link_paid(s, t, sink, action, taken)
+}
+
+/// Whether the ability `entry` sacrifices its source together with the permanents its player
+/// chooses, so that the part that names the source alone has nothing left to pay.
+pub(super) fn takes_source_too<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    (entry.ability_in(t)).is_some_and(|ability| ability.cost().sacrifices_this_and_others())
 }
 
 /// Links the objects that a cost of the spell on top of the stack has just exiled to that spell,

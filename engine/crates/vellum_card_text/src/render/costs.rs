@@ -343,6 +343,17 @@ impl Ctx {
         {
             actions = vec![format!("{this} and {rest}")];
         }
+        // "Sacrifice this creature and any number of other creatures" has one verb.
+        if cost.sacrifices_this_and_others()
+            && let Some(at) = actions
+                .iter()
+                .position(|a| a.starts_with("sacrifice any number"))
+            && at > 0
+            && let Some(others) = actions[at].strip_prefix("sacrifice ")
+        {
+            actions[at - 1] = format!("{} and {others}", actions[at - 1]);
+            actions.remove(at);
+        }
         if let Some(both) = self.this_and_others_exiled(cost.parts(), &actions) {
             actions = vec![both];
         }
@@ -709,7 +720,11 @@ impl Ctx {
                 number(u8::try_from(kinds.len()).unwrap_or(u8::MAX)),
                 noun.plural(kind)
             ),
-            Measure::AtLeast(0) => format!("any number of {}", noun.plural(kind)),
+            Measure::AtLeast(0) => format!(
+                "any number of {}{}",
+                if chosen.other { "other " } else { "" },
+                noun.plural(kind)
+            ),
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::DifferentNames(n) => {
                 format!("{} {} with different names", number(n), noun.plural(kind))

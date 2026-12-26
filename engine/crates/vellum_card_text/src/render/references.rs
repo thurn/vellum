@@ -735,6 +735,9 @@ impl Ctx {
             Amount::ManaValue(Objects::ExiledWithThis) if self.crafted => {
                 "the mana value of the exiled card used to craft it".to_owned()
             }
+            Amount::ManaValue(Objects::Paid(crate::CostAction::Discard)) if self.discards_x() => {
+                "the total mana value of the discarded cards".to_owned()
+            }
             Amount::ManaValue(objects) => {
                 format!("{} mana value", self.objects_possessive(objects))
             }

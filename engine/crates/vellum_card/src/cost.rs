@@ -488,6 +488,14 @@ impl Cost {
         })?
     }
 
+    /// Whether it sacrifices its source and any number of other permanents
+    /// ([`CostPart::sacrifice_any_number_of_others`]), which go to the graveyard together.
+    pub fn sacrifices_this_and_others(&self) -> bool {
+        self.does(CostAction::Sacrifice)
+            && (self.chosen_sacrifice())
+                .is_some_and(|chosen| chosen.other && chosen.measure == Measure::AtLeast(0))
+    }
+
     /// The chosen permanent or permanents a return-to-hand part takes, as ninjutsu's does.
     pub fn chosen_return(&self) -> Option<&'static Chosen> {
         self.chooses().then(|| {

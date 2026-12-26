@@ -527,6 +527,8 @@ pub(super) fn pay<L: Layout>(
         };
         match *part {
             CostPart::This(action) if !mana_paid && removes(s, t, action) => {}
+            // "Sacrifice this creature and any number of other creatures": it goes with them.
+            CostPart::This(CostAction::Sacrifice) if object_picks::takes_source_too(t, top(s)) => {}
             // Counters of any kind ask which kind where the source has more than one.
             CostPart::This(
                 CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
@@ -596,7 +598,10 @@ pub(super) fn pay<L: Layout>(
                 },
             ) if top(s).object().is_some_and(|spell| {
                 candidates(s, t, c.player, spell.slot, action, chosen).is_empty()
-            }) => {}
+            }) =>
+            {
+                object_picks::take_all(s, t, sink, &c, index, (action, chosen), Bitboard::EMPTY)?;
+            }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
                 // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one

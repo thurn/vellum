@@ -1,10 +1,12 @@
-//! What an ability reads of what a cost took as a number: how many objects, or the total power of
-//! the creatures a spell's additional cost sacrificed.
+//! What an ability reads of what a cost took as a number: how many objects, the total power of
+//! the creatures a spell's additional cost sacrificed, or the total mana value of the cards it
+//! discarded.
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Chosen, CostAction, CostPart, Face, Measure, Node, Objects,
+    Ability, AbilityKind, Amount, Chosen, CostAction, CostPart, Face, Filter, Measure, Node,
+    Objects, StatValue,
 };
 
 /// How many times `a` reads how many objects a cost took.
@@ -60,11 +62,52 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
     a.kind() == AbilityKind::Spell && sacrifices_any_number && !announces_x && !others
 }
 
+/// Whether the engine keeps what the spell ability `a` of `face` reads of the cards its additional
+/// cost discards, where that cost is "discard X cards" ([`CostPart::discard_x`]): their total mana
+/// value alone ([`Amount::ManaValue`] of [`Objects::Paid`]). X has chosen the number of targets
+/// and of cards by the time the cards are discarded, and the total then takes its place on the
+/// stack entry, so nothing the ability does afterwards may read X, and no other cost sets one.
+pub(super) fn keeps_discarded(face: &Face, a: &Ability) -> bool {
+    let discards_x = matches!(
+        face.additional_cost,
+        [CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                measure: Measure::ExactlyX,
+                ..
+            },
+        )]
+    );
+    let announces_x = face.cost.x > 0 || face.casting.iter().any(|option| option.cost().x > 0);
+    let (mut named, mut totals, mut reads_x) = (0, 0, false);
+    a.walk(&mut |node| {
+        if let Node::Objects(Objects::Paid(_)) = node {
+            named += 1;
+        } else if let Node::Amount(Amount::ManaValue(Objects::Paid(CostAction::Discard))) = node {
+            totals += 1;
+        }
+        reads_x |= matches!(
+            node,
+            Node::Amount(Amount::X | Amount::TotalPowerPaid)
+                | Node::Filter(Filter::Stat {
+                    value: StatValue::X | StatValue::XPlus(_),
+                    ..
+                })
+        );
+    });
+    a.kind() == AbilityKind::Spell && discards_x && !announces_x && named == totals && !reads_x
+}
+
 #[cfg(test)]
 mod tests {
-    use vellum_card::{Ability, Amount, CardDef, Effect, Face, Players, SizedTokens};
+    use vellum_card::{
+        Ability, Amount, CardDef, CostAction, CostPart, Effect, Face, ManaCost, Objects, Players,
+        SizedTokens,
+    };
 
     use super::super::{Unpayable, ability};
+    use super::keeps_discarded;
+    use vellum_card::effect::build::sequence;
 
     static TOKEN: CardDef = vellum_card::definition::card("Token", &[Face::EMPTY]);
     static SIZED: SizedTokens = SizedTokens {
@@ -82,5 +125,45 @@ mod tests {
         let made = Ability::spell().effect(&EFFECT);
         assert!(made.names_paid());
         assert_eq!(ability(&made), Err(Unpayable::Named));
+    }
+
+    /// "Discard X cards. You gain life equal to the total mana value of the discarded cards."
+    const DISCARDS_X: Face = Face {
+        additional_cost: &[CostPart::discard_x()],
+        ..Face::EMPTY
+    };
+    const TOTAL: Amount = Amount::ManaValue(Objects::Paid(CostAction::Discard));
+
+    fn gains(effect: &'static Effect) -> Ability {
+        Ability::spell().effect(effect)
+    }
+
+    /// The total takes the place of X on the stack entry, so a spell that would still need its X
+    /// is refused.
+    #[test]
+    fn a_spell_keeps_the_total_it_discarded_only_where_nothing_reads_x() {
+        const GAINS_TOTAL: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: TOTAL,
+        };
+        static TOTAL_ALONE: Effect = GAINS_TOTAL;
+        static BESIDE_X: Effect = sequence(&[
+            GAINS_TOTAL,
+            Effect::GainLife {
+                player: Players::You,
+                amount: Amount::X,
+            },
+        ]);
+        let with_x_in_mana = Face {
+            cost: ManaCost {
+                x: 1,
+                ..ManaCost::NONE
+            },
+            ..DISCARDS_X
+        };
+        assert!(keeps_discarded(&DISCARDS_X, &gains(&TOTAL_ALONE)));
+        assert!(!keeps_discarded(&DISCARDS_X, &gains(&BESIDE_X)));
+        assert!(!keeps_discarded(&with_x_in_mana, &gains(&TOTAL_ALONE)));
+        assert!(!keeps_discarded(&Face::EMPTY, &gains(&TOTAL_ALONE)));
     }
 }

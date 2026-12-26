@@ -46,7 +46,8 @@ pub enum Measure {
     /// This many or more, as Altar of the Wretched's craft materials "one or more creatures"
     /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
     /// reads how many its player took as the count of [`Objects::Paid`]. As "any number", none
-    /// included, it is 0 ([`CostPart::sacrifice_any_number`]).
+    /// included, it is 0 ([`CostPart::sacrifice_any_number`],
+    /// [`CostPart::sacrifice_any_number_of_others`]).
     AtLeast(u8),
     /// One object for each of these filters, each object standing for one of them, as the craft
     /// materials "a Dinosaur, a Merfolk, a Pirate, and a Vampire" ([CR 702.167a]): "[materials] is
@@ -123,9 +124,8 @@ impl Chosen {
 
 impl CostPart {
     /// "Sacrifice any number of [filter]s", none if the player likes, sacrificed together: Corpse
-    /// Cobble's "As an additional cost to cast this spell, sacrifice any number of creatures." Only
-    /// a spell's additional cost has it, and its effect reads their powers as
-    /// [`crate::Amount::TotalPowerPaid`].
+    /// Cobble's "As an additional cost to cast this spell, sacrifice any number of creatures." The
+    /// spell's effect reads their powers as [`crate::Amount::TotalPowerPaid`].
     pub const fn sacrifice_any_number(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Sacrifice,
@@ -133,6 +133,23 @@ impl CostPart {
                 zone: Zone::Battlefield,
                 filter,
                 other: false,
+                measure: Measure::AtLeast(0),
+            },
+        )
+    }
+
+    /// "... and any number of other [filter]s", none if the player likes, beside
+    /// [`CostPart::SACRIFICE`] in an activated ability's cost: Emrakul's Evangel's "Sacrifice this
+    /// creature and any number of other non-Eldrazi creatures". All of them are sacrificed
+    /// together, and the effect counts them, the source among them, as [`crate::Amount::Count`]
+    /// of [`Objects::Paid`].
+    pub const fn sacrifice_any_number_of_others(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: true,
                 measure: Measure::AtLeast(0),
             },
         )

@@ -103,7 +103,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::Count(_) | Measure::ExactlyX,
+                // Or "any number of creatures", which may be none.
+                measure: Measure::Count(_) | Measure::ExactlyX | Measure::AtLeast(0),
                 ..
             },
         )
@@ -243,15 +244,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             Chosen {
                 zone: Zone::Battlefield,
                 measure: Measure::UpTo(1),
-                ..
-            },
-        )
-        // "Sacrifice any number of creatures", which may be none.
-        | CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                measure: Measure::AtLeast(0),
                 ..
             },
         )
@@ -430,11 +422,13 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     // The sacrifice follows mana payment. A second chosen part could spend the same
     // permanent and needs joint planning before either part can be offered. A card chosen from a
     // hand or graveyard is never that permanent. A permanent the cost also sacrifices, or with
-    // no mana to pay returns to its owner's hand, is only kept from being the one sacrificed.
+    // no mana to pay returns to its owner's hand, is only kept from being the one sacrificed. "Any
+    // number of other creatures" go with the source, all at once.
     let beside_this = |part: &CostPart| {
-        matches!(cost.measure(), Some(Measure::Count(_)))
+        (matches!(cost.measure(), Some(Measure::Count(_)))
             && (*part == CostPart::SACRIFICE
-                || (*part == CostPart::RETURN_THIS && cost.mana.is_zero()))
+                || (*part == CostPart::RETURN_THIS && cost.mana.is_zero())))
+            || (*part == CostPart::SACRIFICE && cost.sacrifices_this_and_others())
     };
     if a.cost().chosen_sacrifice().is_some()
         && let Some(conflict) = a
@@ -499,8 +493,9 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// sacrificing it or exiling it from a graveyard, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry.
 ///
-/// Of a part that sacrifices any number of permanents from one up ([`Measure::AtLeast`]) it
-/// keeps only how many, as the entry's X, so every reference is the count of them
+/// Of a part that sacrifices any number of permanents ([`Measure::AtLeast`]) it keeps only how
+/// many, with the source where the cost sacrifices that too, as the entry's X, so every reference
+/// is the count of them
 /// ([`vellum_card::Amount::Count`]) and the cost has no {X} of its own.
 pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.is_enlist() {
@@ -692,7 +687,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         for a in face.abilities.iter().chain(face.grants) {
             match ability(a) {
                 Err(Unpayable::Named)
-                    if keeps_what_it_names(face, a) || paid_power::keeps(face, a) => {}
+                    if keeps_what_it_names(face, a)
+                        || paid_power::keeps(face, a)
+                        || paid_power::keeps_discarded(face, a) => {}
                 paid => paid?,
             }
             if let Some(modal) = a.modes() {

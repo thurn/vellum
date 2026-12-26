@@ -90,6 +90,24 @@ pub(super) fn sacrificed_power<L: Layout>(
     Ok(u64::try_from(total).unwrap_or(0))
 }
 
+/// The total mana value of `chosen`, the cards that a spell's additional cost is about to discard
+/// together ("discard X cards"), for its effect to read once they are gone
+/// ([`vellum_card::Amount::ManaValue`] of [`vellum_card::Objects::Paid`]). It is what they are in
+/// the hand, wherever each goes from there: madness may exile one (see CR 702.35a). An {X} in a
+/// card's own cost is 0 there (see [CR 202.3e]): "When calculating the mana value of an object
+/// with an {X} in its mana cost, X is treated as 0 while the object is not on the stack".
+///
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+#[cold]
+#[inline(never)]
+pub(super) fn discarded_mana_value<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    chosen: Bitboard<L::Slot>,
+) -> u64 {
+    chosen.fold(0u64, |sum, slot| sum.saturating_add(s.mana_value(t, slot)))
+}
+
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took
 /// ([`vellum_card::Objects::Paid`]). An activated ability keeps it where its effect reads it,
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
@@ -101,7 +119,8 @@ pub(super) fn sacrificed_power<L: Layout>(
 /// card" and "damage equal to the exiled card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
-/// the total power ([`sacrificed_power`]).
+/// the total power ([`sacrificed_power`]), and of the X cards that it discarded the total mana
+/// value ([`discarded_mana_value`]).
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(in crate::casting) fn keeps_paid<L: Layout>(
