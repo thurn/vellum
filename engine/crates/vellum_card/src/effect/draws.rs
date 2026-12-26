@@ -173,6 +173,7 @@ impl Effect {
             | Effect::MayCastUpTo { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayAnyTimes { .. }
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }

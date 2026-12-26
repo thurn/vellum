@@ -5945,5 +5945,26 @@
       "twice",
       "{x}"
     ]
+  },
+  "Primal Adversary": {
+    "reason": "wording",
+    "note": "\"Up to that many target lands you control become 3/3 Wolf creatures with haste that are still lands\" sets the base power and toughness and adds the types and haste, which the renderer names one by one.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Tainted Adversary": {
+    "reason": "wording",
+    "note": "\"Twice that many\" tokens is a number of tokens equal to twice that amount.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }

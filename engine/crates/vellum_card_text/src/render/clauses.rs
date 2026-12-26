@@ -580,7 +580,7 @@ impl Ctx {
                 },
             ) if token.name == *name => self.reflexive(Some(Condition::Did), *ability),
             (
-                Some(Effect::MayPayUpTo { .. }),
+                Some(Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. }),
                 Effect::Reflexive {
                     condition: Some(Condition::Did),
                     ability,

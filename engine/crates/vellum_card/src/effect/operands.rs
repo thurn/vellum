@@ -213,6 +213,7 @@ impl Effect {
             | Effect::ReplaceNextDraw { player, .. }
             | Effect::MayPayAnyLife { player }
             | Effect::MayPayUpTo { player, .. }
+            | Effect::MayPayAnyTimes { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
             | Effect::ForEachPlayer {
                 players: player, ..
@@ -256,7 +257,11 @@ impl Effect {
             } => {
                 let operands = Operands::of_players(player).filter(chosen_for(cost));
                 match cost.parts() {
-                    [CostPart::GenericFor(amount) | CostPart::PayCountersFor(_, amount)] => {
+                    [
+                        CostPart::GenericFor(amount)
+                        | CostPart::LifeFor(amount)
+                        | CostPart::PayCountersFor(_, amount),
+                    ] => {
                         operands.amount(amount)
                     }
                     _ => operands,

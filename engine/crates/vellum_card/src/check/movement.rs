@@ -147,6 +147,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayAnyTimes { .. }
         | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }

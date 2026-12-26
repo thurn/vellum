@@ -73,6 +73,8 @@ impl Ctx {
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))
             }
+            // "You may pay X life, where X is its power".
+            [CostPart::LifeFor(amount)] => (("pay", "pays"), self.quantity(**amount, "life")),
             // "You may sacrifice an artifact or discard a card".
             [CostPart::OneOf(_)] if player == Players::You => {
                 self.may = false;

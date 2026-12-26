@@ -479,6 +479,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayAnyTimes { .. }
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
@@ -495,7 +496,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 let outcome = payment::may_pay_any_life(self, player)?;
                 self.optional_taken(outcome)?
             }
-            Effect::MayPayUpTo { .. } | Effect::MayPayBoundedX { .. } => {
+            Effect::MayPayUpTo { .. }
+            | Effect::MayPayAnyTimes { .. }
+            | Effect::MayPayBoundedX { .. } => {
                 let outcome = payment::may_pay_repeated(self, *effect)?;
                 self.optional_taken(outcome)?
             }
@@ -820,6 +823,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayAnyTimes { .. }
             | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

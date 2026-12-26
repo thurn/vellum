@@ -6291,5 +6291,35 @@
     "card": "Dakkon, Shadow Slayer",
     "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
     "gap": "XMage applies Dakkon's enters-with-counters effect to the copy the script sets up on the battlefield, on top of the loyalty the script gives it, so the totals differ."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodthirsty Adversary",
+    "scenario": "generated 3: cast from hand",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodthirsty Adversary",
+    "scenario": "generated 9: cast from hand with no targets",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Intrepid Adversary",
+    "scenario": "paying once and declining gives one valor counter",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Intrepid Adversary",
+    "scenario": "paying twice gives two valor counters",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Adversary",
+    "scenario": "generated 30: cast from hand with exclusive partners",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
   }
 ]

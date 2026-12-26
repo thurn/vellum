@@ -613,6 +613,7 @@ impl Ctx {
             Effect::MayPayAnyCounters { player, kind } => self.pay_any_counters(player, kind),
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
             Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),
+            Effect::MayPayAnyTimes { player, cost } => self.pay_any_times(player, cost.mana),
             Effect::MayPay { player, cost } => self.offered_payment(player, cost),
             Effect::MayPayBoundedX { player, cost, .. } => {
                 self.offered_payment(player, crate::Cost::mana(cost))
