@@ -225,6 +225,7 @@ impl Checks {
             };
             let mut paths = shared.clone();
             paths.push(found.dir.clone());
+            paths.extend(found.target_dirs.iter().cloned());
             paths.extend(
                 Self::dependent_manifests(&tree.graph, found)
                     .into_iter()
@@ -287,6 +288,38 @@ impl Checks {
             .filter(|p| !exclude.contains(&p.name))
             .map(|p| p.name.clone())
             .collect()
+    }
+
+    /// A digest naming the external target directories of every package in `closure` for a
+    /// `nextest` family, or `None` when none of those packages has targets outside its own
+    /// directory. Mixed into the family's listing hash so a kept listing made before external
+    /// target directories were hashed (or with a different target layout) is never reused.
+    pub(super) fn external_targets_digest(
+        family: &Family,
+        closure: &[String],
+        graph: &CrateGraph,
+    ) -> Option<String> {
+        if family.adapter != Adapter::Nextest {
+            return None;
+        }
+        let mut entries: Vec<(&str, &[String])> = closure
+            .iter()
+            .filter_map(|name| graph.packages.iter().find(|p| p.name == *name))
+            .filter(|p| !p.target_dirs.is_empty())
+            .map(|p| (p.name.as_str(), p.target_dirs.as_slice()))
+            .collect();
+        if entries.is_empty() {
+            return None;
+        }
+        entries.sort_by_key(|(name, _)| *name);
+        let mut digest = String::from("external-targets:");
+        for (name, dirs) in entries {
+            digest.push_str(name);
+            digest.push('=');
+            digest.push_str(&dirs.join(","));
+            digest.push(';');
+        }
+        Some(digest)
     }
 
     /// The manifests of `package` and of every member of its workspace that depends on it,

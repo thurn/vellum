@@ -168,6 +168,7 @@ fn key_suite(listed: &[Value]) -> (Vec<(Vec<String>, InputHash)>, u64) {
             .map(|name| Package {
                 name: name.to_owned(),
                 dir: name.to_owned(),
+                target_dirs: Vec::new(),
                 dep_dirs: Vec::new(),
                 runtime_dep_dirs: Vec::new(),
                 workspace: String::new(),

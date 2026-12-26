@@ -62,6 +62,9 @@ pub struct Package {
     pub name: String,
     /// The package's directory, relative to the checkout's root.
     pub dir: String,
+    /// Directories outside `dir` that hold source files for this package's Cargo targets
+    /// (for example, `[[test]] path = "../other/src/lib.rs"`).
+    pub target_dirs: Vec<String>,
     /// Path dependency directories relative to the checkout, including development dependencies.
     pub dep_dirs: Vec<String>,
     /// Path dependency directories relative to the checkout, excluding development dependencies.
@@ -115,6 +118,13 @@ struct MetadataPackage {
     name: String,
     manifest_path: String,
     dependencies: Vec<MetadataDependency>,
+    #[serde(default)]
+    targets: Vec<MetadataTarget>,
+}
+
+#[derive(Deserialize)]
+struct MetadataTarget {
+    src_path: String,
 }
 
 #[derive(Deserialize)]
@@ -168,9 +178,17 @@ impl CrateGraph {
                 .collect();
             runtime_dep_dirs.sort();
             runtime_dep_dirs.dedup();
+            let target_dirs: BTreeSet<String> = package
+                .targets
+                .iter()
+                .filter_map(|t| relative(&t.src_path, checkout).ok())
+                .map(|src| src.rsplit_once('/').map_or(src.as_str(), |(d, _)| d).to_owned())
+                .filter(|target_dir| !target_dir.is_empty() && !is_within(target_dir, &dir))
+                .collect();
             self.packages.push(Package {
                 name: package.name.clone(),
                 dir,
+                target_dirs: outermost(target_dirs),
                 dep_dirs,
                 runtime_dep_dirs,
                 workspace: workspace.clone(),
@@ -191,7 +209,7 @@ impl CrateGraph {
 /// while the checkout's path from git uses `/` (`D:/repo`), so on cygnus every workspace was
 /// "not inside" its tree and tip verification failed. Both are compared with `/`.
 fn relative(path: &str, root: &str) -> Result<String, InputError> {
-    let (path, root) = (path.replace('\\', "/"), root.replace('\\', "/"));
+    let (path, root) = (dir::clean_slashes(path), dir::clean_slashes(root));
     let root = root.trim_end_matches('/');
     let rest = path
         .strip_prefix(root)
@@ -232,7 +250,9 @@ pub fn resolve(
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
-        paths.insert(package.dir.clone());
+        for dir in package.source_dirs() {
+            paths.insert(dir.to_owned());
+        }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
     }
@@ -350,7 +370,7 @@ pub fn touched(
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
-        dirs.push(package.dir.as_str());
+        dirs.extend(package.source_dirs());
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
     }
@@ -411,7 +431,7 @@ pub fn touches(
         let package = graph
             .package(name)
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
-        touched = touched || changed.any_matches(&package.dir);
+        touched = touched || package.source_dirs().any(|dir| changed.any_matches(dir));
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
     }

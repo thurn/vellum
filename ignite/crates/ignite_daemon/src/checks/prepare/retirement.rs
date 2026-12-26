@@ -84,12 +84,11 @@ pub(in crate::checks) fn identify(tree: &OpenTree, listed: &mut [Listed]) {
         let Some(wanted) = packages.get(&package.name) else {
             continue;
         };
-        let prefix = format!("{}/", package.dir);
         for path in tree.tracked.iter().filter(|path| {
             std::path::Path::new(path)
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
-                && path.starts_with(&prefix)
+                && package.contains_path(path)
         }) {
             let Ok(text) = std::fs::read_to_string(tree.path.join(path)) else {
                 continue;

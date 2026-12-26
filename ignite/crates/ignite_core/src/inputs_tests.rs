@@ -71,6 +71,59 @@ fn metadata_gives_relative_dirs_and_workspace_dependencies() {
 }
 
 #[test]
+fn metadata_records_external_target_dirs_for_separate_test_packages() {
+    let metadata = r#"{
+      "packages": [
+        {
+          "name": "core",
+          "manifest_path": "/repo/ws/crates/core/Cargo.toml",
+          "dependencies": [],
+          "targets": [
+            {"src_path": "/repo/ws/crates/core/src/lib.rs"}
+          ]
+        },
+        {
+          "name": "core_unit_tests",
+          "manifest_path": "/repo/ws/crates/core_unit_tests/Cargo.toml",
+          "dependencies": [],
+          "targets": [
+            {"src_path": "/repo/ws/crates/core_unit_tests/src/lib.rs"},
+            {"src_path": "/repo/ws/crates/core_unit_tests/../core/src/lib.rs"}
+          ]
+        }
+      ],
+      "workspace_root": "/repo/ws",
+      "workspace_members": []
+    }"#;
+    let mut graph = CrateGraph::default();
+    graph.add_workspace(metadata, "/repo").unwrap();
+    let unit = graph.package("core_unit_tests").unwrap();
+    assert_eq!(unit.target_dirs, ["ws/crates/core/src"]);
+    assert!(unit.contains_path("ws/crates/core/src/mana/tests.rs"));
+    let resolved = resolve(
+        &patterns(&["crate:core_unit_tests"]),
+        None,
+        &graph,
+        &tracked(),
+    )
+    .unwrap();
+    assert!(resolved.contains(&"ws/crates/core/src".to_owned()));
+    let changed = vec!["ws/crates/core/src/mana/tests.rs".to_owned()];
+    assert_eq!(
+        touched(&patterns(&["crate:core_unit_tests"]), &graph, &changed).unwrap(),
+        changed
+    );
+    assert!(
+        touches(
+            &patterns(&["crate:core_unit_tests"]),
+            &graph,
+            &ChangedPaths::new(&changed)
+        )
+        .unwrap()
+    );
+}
+
+#[test]
 fn a_closure_includes_development_dependencies() {
     assert_eq!(
         closure("app", &graph()).unwrap(),

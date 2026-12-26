@@ -46,19 +46,25 @@ pub(super) fn packages_naming(tree: &OpenTree, words: &[&str]) -> Option<BTreeSe
     Some(packages_of(tree, &files))
 }
 
-/// The packages whose directories hold `files`.
+/// The packages whose directories or external target directories hold `files`.
 fn packages_of(tree: &OpenTree, files: &BTreeSet<String>) -> BTreeSet<String> {
     let packages = &tree.graph.packages;
-    files
-        .iter()
-        .filter_map(|file| {
-            packages
-                .iter()
-                .filter(|p| within(file, &p.dir))
-                .max_by_key(|p| p.dir.len())
-                .map(|p| p.name.clone())
-        })
-        .collect()
+    let mut found = BTreeSet::new();
+    for file in files {
+        if let Some(owner) = packages
+            .iter()
+            .filter(|p| within(file, &p.dir))
+            .max_by_key(|p| p.dir.len())
+        {
+            found.insert(owner.name.clone());
+        }
+        for package in packages {
+            if package.target_dirs.iter().any(|dir| within(file, dir)) {
+                found.insert(package.name.clone());
+            }
+        }
+    }
+    found
 }
 
 /// For each `nextest` family of `all`, the packages it lists that are among `naming`: empty when

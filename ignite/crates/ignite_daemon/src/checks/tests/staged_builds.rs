@@ -173,6 +173,7 @@ fn workspace_trees_packages(world: &World, packages: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
+        target_dirs: Vec::new(),
         dep_dirs: deps.iter().map(|d| format!("game/{d}")).collect(),
         runtime_dep_dirs: deps.iter().map(|d| format!("game/{d}")).collect(),
         workspace: "game".to_owned(),

@@ -91,6 +91,7 @@ fn the_planner_records_each_cause_of_a_build() {
     tree.graph.packages.push(ignite_core::inputs::Package {
         name: "edited".into(),
         dir: "src".into(),
+        target_dirs: vec![],
         dep_dirs: vec![],
         runtime_dep_dirs: vec![],
         root: String::new(),

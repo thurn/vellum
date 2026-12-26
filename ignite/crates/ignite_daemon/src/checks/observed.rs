@@ -173,7 +173,7 @@ pub(crate) fn reads(
     let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut add = |package: &ignite_core::inputs::Package, path: String| {
         if known.contains(path.as_str())
-            && !within(&path, &package.dir)
+            && !package.contains_path(&path)
             && !within(&path, observed.target)
         {
             found.entry(package.name.clone()).or_default().insert(path);
@@ -194,12 +194,20 @@ pub(crate) fn reads(
                 }
             })
             .collect();
-        // The first dependency is the unit's crate root, which says whose unit it is.
-        let Some(package) = relative.first().and_then(|r| holder(r, observed.graph)) else {
+        // The first dependency is the unit's crate root, which says whose unit it is. A
+        // separate test package may compile another package's crate root via `path = "../..."`,
+        // so every package whose external target directories hold that root gets its reads too.
+        let Some(root) = relative.first() else {
             continue;
         };
+        let owners = holders(root, observed.graph);
+        if owners.is_empty() {
+            continue;
+        }
         for path in relative {
-            add(package, path);
+            for package in &owners {
+                add(package, path.clone());
+            }
         }
     }
     for (dir_name, output, root_output) in build_outputs {
@@ -346,13 +354,26 @@ fn normalize(path: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-/// The innermost package whose directory holds `path`.
-fn holder<'a>(path: &str, graph: &'a CrateGraph) -> Option<&'a ignite_core::inputs::Package> {
-    graph
+/// The innermost package whose directory holds `path`, plus any package whose external target
+/// directories hold `path`.
+fn holders<'a>(path: &str, graph: &'a CrateGraph) -> Vec<&'a ignite_core::inputs::Package> {
+    let mut owners = Vec::new();
+    if let Some(owner) = graph
         .packages
         .iter()
         .filter(|p| !p.dir.is_empty() && within(path, &p.dir))
         .max_by_key(|p| p.dir.len())
+    {
+        owners.push(owner);
+    }
+    for package in &graph.packages {
+        if package.target_dirs.iter().any(|dir| within(path, dir))
+            && !owners.iter().any(|o| o.name == package.name)
+        {
+            owners.push(package);
+        }
+    }
+    owners
 }
 
 /// The package a build script's directory (`<package>-<hash>`) belongs to, among the packages
@@ -400,6 +421,7 @@ mod tests {
         let package = |name: &str, dir: &str| Package {
             name: name.to_owned(),
             dir: dir.to_owned(),
+            target_dirs: Vec::new(),
             dep_dirs: Vec::new(),
             runtime_dep_dirs: Vec::new(),
             workspace: "rust".to_owned(),

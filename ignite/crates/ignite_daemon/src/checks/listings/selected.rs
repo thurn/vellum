@@ -359,7 +359,7 @@ impl Checks {
             .collect();
         let mut scope = matched.clone();
         for package in packages {
-            let holds = changed.iter().any(|path| super::within(path, &package.dir));
+            let holds = changed.iter().any(|path| package.contains_path(path));
             if holds && workspaces.contains(package.workspace.as_str()) {
                 scope.insert(package.name.clone());
             }

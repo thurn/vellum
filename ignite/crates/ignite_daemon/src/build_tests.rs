@@ -292,6 +292,7 @@ fn manager_in_tree(id: TreeId, dir: PathBuf, git: Arc<FakeGit>, gated: bool) -> 
     let package = |name: &str, deps: &[&str]| Package {
         name: name.to_owned(),
         dir: name.to_owned(),
+        target_dirs: Vec::new(),
         dep_dirs: names(deps),
         runtime_dep_dirs: names(deps),
         workspace: String::new(),

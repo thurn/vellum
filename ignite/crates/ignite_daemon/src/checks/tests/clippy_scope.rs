@@ -89,6 +89,7 @@ fn trees(world: &World, changed: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("rust/{name}"),
+        target_dirs: Vec::new(),
         dep_dirs: deps.iter().map(|d| format!("rust/{d}")).collect(),
         runtime_dep_dirs: deps.iter().map(|d| format!("rust/{d}")).collect(),
         workspace: "rust".to_owned(),

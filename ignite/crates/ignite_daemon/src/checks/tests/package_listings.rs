@@ -113,6 +113,7 @@ fn workspace_trees(world: &World, extra: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
+        target_dirs: Vec::new(),
         dep_dirs: deps.iter().map(|d| format!("game/{d}")).collect(),
         runtime_dep_dirs: deps.iter().map(|d| format!("game/{d}")).collect(),
         workspace: "game".to_owned(),
@@ -403,6 +404,7 @@ fn three_member_world() -> (World, Arc<Checks>) {
     trees.graph.packages.push(ignite_core::inputs::Package {
         name: "tools".to_owned(),
         dir: "game/tools".to_owned(),
+        target_dirs: Vec::new(),
         dep_dirs: Vec::new(),
         runtime_dep_dirs: Vec::new(),
         workspace: "game".to_owned(),
@@ -554,5 +556,85 @@ fn declared_listing_bytes_override_comment_elision_for_only_the_affected_package
     assert!(
         last.contains(&"core".to_owned()) && last.contains(&"cards".to_owned()),
         "{last:?}"
+    );
+}
+
+#[test]
+fn external_target_edit_relists_test_package_and_drops_removed_test() {
+    let world = world(PACKAGES, &[], FakeHistory::default());
+    write_workspace(&world, CARDS_V1, 'b');
+    for (path, text) in [
+        ("game/cards_unit_tests/Cargo.toml", "[package]\n"),
+        ("game/cards_unit_tests/src/lib.rs", ""),
+    ] {
+        let file = world.dir.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+        world
+            .git
+            .set_object(path, Oid::new("a".repeat(40)).unwrap());
+    }
+    world
+        .git
+        .set_object("game/cards_unit_tests", Oid::new("a".repeat(40)).unwrap());
+    world
+        .git
+        .set_object("game/cards/src", Oid::new("b".repeat(40)).unwrap());
+    let mut trees = workspace_trees(
+        &world,
+        &[
+            "game/cards_unit_tests/Cargo.toml",
+            "game/cards_unit_tests/src/lib.rs",
+        ],
+    );
+    trees.graph.packages.push(ignite_core::inputs::Package {
+        name: "cards_unit_tests".to_owned(),
+        dir: "game/cards_unit_tests".to_owned(),
+        target_dirs: vec!["game/cards/src".to_owned()],
+        dep_dirs: Vec::new(),
+        runtime_dep_dirs: Vec::new(),
+        workspace: "game".to_owned(),
+        root: "game".to_owned(),
+    });
+    let checks = daemon(
+        &world,
+        ignite_store::local::open_in_memory().unwrap(),
+        trees,
+    );
+    let initial = format!(
+        "{{\"check\": \"unit:a\"}}\n{}\n",
+        r#"{"rust-suites": {"core": {"binary-id": "core", "binary-name": "core", "package-name": "core", "testcases": {"a": {"ignored": false, "filter-match": {"status": "matches"}}}}, "cards_unit_tests::card_unit": {"binary-id": "cards_unit_tests::card_unit", "binary-name": "card_unit", "package-name": "cards_unit_tests", "testcases": {"kept_test": {"ignored": false, "filter-match": {"status": "matches"}}, "removed_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#
+    );
+    *world.launcher.listing.lock().unwrap() = initial;
+    let names = gate_listing(&world, &checks);
+    assert!(names.iter().any(|n| n == "rs:cards_unit_tests::card_unit::removed_test"));
+
+    // A comment-only edit in the target's external directory keeps the listing.
+    write_workspace(&world, CARDS_COMMENTED, 'c');
+    world
+        .git
+        .set_object("game/cards/src", Oid::new("c".repeat(40)).unwrap());
+    assert_eq!(changed_packages(&world, &checks), Some(Vec::new()));
+
+    // A code edit in the target's external directory marks the test package changed and drops
+    // the removed test when it is listed afresh.
+    write_workspace(&world, CARDS_CODE, 'd');
+    world
+        .git
+        .set_object("game/cards/src", Oid::new("d".repeat(40)).unwrap());
+    let changed = changed_packages(&world, &checks).unwrap();
+    assert!(changed.contains(&"cards_unit_tests".to_owned()), "{changed:?}");
+    let after = format!(
+        "{{\"check\": \"unit:a\"}}\n{}\n",
+        r#"{"rust-suites": {"cards_unit_tests::card_unit": {"binary-id": "cards_unit_tests::card_unit", "binary-name": "card_unit", "package-name": "cards_unit_tests", "testcases": {"kept_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#
+    );
+    *world.launcher.listing.lock().unwrap() = after;
+    let names = gate_listing(&world, &checks);
+    assert!(names.iter().any(|n| n == "rs:cards_unit_tests::card_unit::kept_test"));
+    assert!(
+        !names
+            .iter()
+            .any(|n| n == "rs:cards_unit_tests::card_unit::removed_test"),
+        "{names:?}"
     );
 }

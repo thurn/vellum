@@ -269,7 +269,7 @@ impl Checks {
         tree: &OpenTree,
         among: &[(&str, &Family)],
     ) -> HashMap<String, InputHash> {
-        let mut resolved: Vec<(&str, &Family, Vec<String>)> = Vec::new();
+        let mut resolved: Vec<(&str, &Family, Vec<String>, Option<String>)> = Vec::new();
         for &(name, family) in among {
             let listing = if !ctx.config.gate.zero_extra_builds || family.list_inputs.is_empty() {
                 self.listing_patterns(family)
@@ -277,6 +277,7 @@ impl Checks {
                 family.digest_inputs.clone()
             };
             let closure = self.closure_packages(family, &listing, &tree.graph);
+            let targets = Self::external_targets_digest(family, &closure, &tree.graph);
             let patterns: Vec<InputPattern> = listing
                 .into_iter()
                 .flat_map(|pattern| match pattern {
@@ -288,10 +289,10 @@ impl Checks {
                 })
                 .collect();
             if let Ok(paths) = inputs::resolve(&patterns, None, &tree.graph, &tree.tracked) {
-                resolved.push((name, family, paths));
+                resolved.push((name, family, paths, targets));
             }
         }
-        let every: BTreeSet<&String> = resolved.iter().flat_map(|(_, _, p)| p).collect();
+        let every: BTreeSet<&String> = resolved.iter().flat_map(|(_, _, p, _)| p).collect();
         let every: Vec<String> = every.into_iter().cloned().collect();
         let ids = if every.is_empty() {
             Vec::new()
@@ -308,7 +309,7 @@ impl Checks {
             .flatten();
         resolved
             .into_iter()
-            .filter_map(|(name, family, paths)| {
+            .filter_map(|(name, family, paths, targets)| {
                 let own: Vec<_> = paths
                     .iter()
                     .filter_map(|p| ids.get(p).map(|oid| (p.clone(), oid.clone())))
@@ -322,6 +323,8 @@ impl Checks {
                         Some(tip.as_ref()?.as_str()),
                         Some(self.settings.os),
                     )
+                } else if let Some(targets) = targets.as_deref() {
+                    self.hash_for(family, &own, Some(targets), Some(self.settings.os))
                 } else {
                     self.listing_hash(family, &own)
                 };

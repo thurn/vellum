@@ -57,3 +57,43 @@ impl CrateGraph {
         }
     }
 }
+
+impl Package {
+    /// Every directory (or root-level file) holding this package's own sources: [`Self::dir`]
+    /// followed by any external target directories in [`Self::target_dirs`].
+    pub fn source_dirs(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.dir.as_str()).chain(self.target_dirs.iter().map(String::as_str))
+    }
+
+    /// Whether `path` lies inside this package's own directory or any of its external target
+    /// directories.
+    pub fn contains_path(&self, path: &str) -> bool {
+        self.source_dirs()
+            .any(|dir| !dir.is_empty() && is_within(path, dir))
+    }
+}
+
+/// Normalizes slashes and `.` / `..` segments in `path` without touching the filesystem.
+pub(super) fn clean_slashes(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    let (prefix, rest) = if let Some(rest) = path.strip_prefix('/') {
+        ("/", rest)
+    } else if path.as_bytes().get(1..3) == Some(b":/") {
+        (&path[..3], &path[3..])
+    } else {
+        ("", path.as_str())
+    };
+    let mut parts: Vec<&str> = Vec::new();
+    for part in rest.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                if !parts.is_empty() {
+                    parts.pop();
+                }
+            }
+            other => parts.push(other),
+        }
+    }
+    format!("{prefix}{}", parts.join("/"))
+}

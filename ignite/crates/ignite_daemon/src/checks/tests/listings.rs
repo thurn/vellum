@@ -269,6 +269,7 @@ fn a_named_test_lists_and_runs_only_its_packages() {
     let package = |name: &str| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
+        target_dirs: Vec::new(),
         dep_dirs: Vec::new(),
         runtime_dep_dirs: Vec::new(),
         workspace: "game".to_owned(),
@@ -351,6 +352,7 @@ fn a_name_a_cheap_family_matches_skips_families_whose_listing_needs_a_build() {
             packages: vec![ignite_core::inputs::Package {
                 name: "core".to_owned(),
                 dir: "game/core".to_owned(),
+                target_dirs: Vec::new(),
                 dep_dirs: Vec::new(),
                 runtime_dep_dirs: Vec::new(),
                 workspace: "game".to_owned(),
@@ -445,6 +447,7 @@ fn a_new_test_a_cheap_family_lists_skips_families_whose_listing_needs_a_build() 
             packages: vec![ignite_core::inputs::Package {
                 name: "core".to_owned(),
                 dir: "game/core".to_owned(),
+                target_dirs: Vec::new(),
                 dep_dirs: Vec::new(),
                 runtime_dep_dirs: Vec::new(),
                 workspace: "game".to_owned(),

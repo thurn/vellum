@@ -131,6 +131,7 @@ fn three_workspaces_where_core_needs(deps: &[&str]) -> (World, TestVerb) {
     let package = |name: &str, dir: &str, workspace: &str| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: dir.to_owned(),
+        target_dirs: Vec::new(),
         dep_dirs: if name == "core" {
             deps.iter().map(|d| (*d).to_owned()).collect()
         } else {
