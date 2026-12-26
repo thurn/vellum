@@ -150,7 +150,7 @@ fn forebears_blade_scenarios_play_alike_in_every_slot_order() {
         .get(names::FOREBEARS_BLADE)
         .expect("the card has a file");
     for scenario in crate::derive::of_card(def) {
-        let failure = crate::card_check::plays_alike_in_every_slot_order(def.name, &scenario);
+        let failure = crate::card_check::plays_alike_in_every_slot_order(def.name, scenario);
         assert_eq!(failure, None);
     }
 }
