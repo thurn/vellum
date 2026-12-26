@@ -486,13 +486,7 @@ impl Landing {
             switch_on,
             lines,
         )
-        .map(|lines| {
-            Checked::Ready(
-                lines,
-                held,
-                cleared_checks(checks, recheck.left, &replay),
-            )
-        })
+        .map(|lines| Checked::Ready(lines, held, cleared_checks(checks, recheck.left, &replay)))
     }
 }
 
