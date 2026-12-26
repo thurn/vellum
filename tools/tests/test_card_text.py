@@ -730,7 +730,5 @@ def test_counts_and_groups_said_two_ways_have_the_same_words(
         ),
     ],
 )
-def test_neon_dynasty_phrasings_have_the_same_words(
-    oracle: str, rendered: str
-) -> None:
+def test_neon_dynasty_phrasings_have_the_same_words(oracle: str, rendered: str) -> None:
     assert card_words.difference(compared(oracle, rendered)).same
