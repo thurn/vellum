@@ -73,7 +73,7 @@ impl<L: Layout> BlockEnv<L> {
         for &slot in s.battlefield() {
             if matches!(
                 s.object(slot).attack_target(),
-                None | Some(AttackTarget::Removed)
+                None | Some(AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_))
             ) || s.defending_player(slot) != Some(defender)
             {
                 continue;

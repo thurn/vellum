@@ -105,6 +105,10 @@ impl Inputs {
     /// ([`vellum_card::Amount::PlayerCounters`]): "as long as an opponent has three or more
     /// poison counters".
     pub const PLAYER_COUNTERS: Inputs = Inputs(16384);
+    /// The cards in graveyards have static abilities that work there
+    /// ([`crate::elsewhere::in_graveyard`]), beside [`Inputs::GRAVEYARDS`]. A card put into a
+    /// graveyard then takes a timestamp, by which the layers order its effect.
+    pub const GRAVEYARD_STATICS: Inputs = Inputs(32768);
 
     /// Both sets' inputs.
     #[inline]
@@ -126,7 +130,9 @@ impl Inputs {
     pub fn of(face: &Face) -> Inputs {
         let mut inputs = Inputs::NONE;
         for ability in face.abilities {
-            if let Some(spec) = ability.layer() {
+            if let Some(spec) = ability.layer()
+                && ability.zones().contains(vellum_card::Zone::Battlefield)
+            {
                 inputs = inputs.union(Inputs::of_effect(spec));
             }
             if let Some(condition) =
@@ -156,7 +162,7 @@ impl Inputs {
 
     /// What the layers read as they apply `spec` that no layer writes.
     #[allow(clippy::too_many_lines, reason = "one check for each input")]
-    pub(super) fn of_effect(spec: &vellum_card::LayerSpec) -> Inputs {
+    pub fn of_effect(spec: &vellum_card::LayerSpec) -> Inputs {
         let mut inputs = Inputs::NONE;
         if let Some(condition) = &spec.condition {
             inputs = inputs.union(inputs_read(condition));
@@ -769,6 +775,30 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(crate) fn layers_read_graveyards(&self) -> bool {
         self.layer_inputs.contains(Inputs::GRAVEYARDS)
+    }
+
+    /// Marks the layer results stale for the card in `slot`, just put into a graveyard, if they
+    /// read graveyards. In a game whose cards have static abilities that work there it takes a
+    /// timestamp as well (see CR 613.7d).
+    #[inline]
+    pub(crate) fn entered_graveyard(&mut self, slot: L::Slot) {
+        if self.layers_read_graveyards() {
+            self.flags.derived_dirty = true;
+            if self.layer_inputs.contains(Inputs::GRAVEYARD_STATICS) {
+                let timestamp = self.take_timestamp();
+                self.object_mut(slot).timestamp = timestamp;
+            }
+        }
+    }
+
+    /// The cards in graveyards if the layers compare their timestamps
+    /// ([`Inputs::GRAVEYARD_STATICS`]).
+    pub(crate) fn timestamped_in_graveyards(&self) -> crate::bitboard::Bitboard<L::Slot> {
+        if self.layer_inputs.contains(Inputs::GRAVEYARD_STATICS) {
+            self.in_zone(vellum_card::Zone::Graveyard)
+        } else {
+            crate::bitboard::Bitboard::EMPTY
+        }
     }
 
     /// Whether a card moving into or out of a hand can change a layer result.

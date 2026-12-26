@@ -170,7 +170,7 @@ fn bars<L: Layout>(s: &State<L>, barred: Barred, target: AttackTarget<L>) -> boo
         AttackTarget::Battle(battle) => s
             .protector(battle)
             .is_some_and(|protector| barred.protectors.contains(protector)),
-        AttackTarget::Removed => false,
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => false,
     }
 }
 

@@ -48,17 +48,38 @@ pub(crate) fn prune<L: Layout>(s: &mut State<L>) {
             let permanent = s.permanent_at(slot).expect("a permanent in combat");
             s.remove_from_combat(permanent);
         } else if let Some(target) = target
-            && match target {
+            && let Some(removed) = match target {
                 AttackTarget::Planeswalker(walker) => {
-                    !defending.contains(s.controller(walker))
-                        || !s.derived(walker).types.contains(Types::PLANESWALKER)
+                    let controller = s.controller(walker);
+                    if !defending.contains(controller) {
+                        Some(taken(s, walker))
+                    } else if !s.derived(walker).types.contains(Types::PLANESWALKER) {
+                        Some(AttackTarget::RemovedPlaneswalker(controller))
+                    } else {
+                        None
+                    }
                 }
-                AttackTarget::Battle(battle) => super::battles::left_combat(s, battle),
-                AttackTarget::Player(_) | AttackTarget::Removed => false,
+                AttackTarget::Battle(battle) => {
+                    super::battles::left_combat(s, battle).then_some(AttackTarget::Removed)
+                }
+                AttackTarget::Player(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_) => None,
             }
         {
             let attacker = s.permanent_at(slot).expect("an attacking permanent");
-            s.choose_attacked(attacker, AttackTarget::Removed);
+            s.choose_attacked(attacker, removed);
         }
     }
+}
+
+/// What a creature attacks once the planeswalker in `walker` it attacked has gone to a player
+/// who isn't a defending player. Nothing says which player controlled it before: the one
+/// defending player of a game of two, or its owner if they are a defending player.
+#[cold]
+#[inline(never)]
+fn taken<L: Layout>(s: &State<L>, walker: L::Slot) -> AttackTarget<L> {
+    let defending = s.defending_players();
+    let owner = (s.object(walker).owner()).filter(|&owner| defending.contains(owner));
+    (defending.sole().or(owner)).map_or(AttackTarget::Removed, AttackTarget::RemovedPlaneswalker)
 }

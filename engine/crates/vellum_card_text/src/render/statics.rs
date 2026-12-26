@@ -275,6 +275,15 @@ impl Ctx {
         } else {
             text
         };
+        // "As long as this card is in your graveyard and you control an Island, creatures you control
+        // have flying.": where the ability works, which no condition of its says.
+        if ability.layer().is_some() && ability.zones() == ZoneSet::GRAVEYARD {
+            let here = format!("as long as {} is in your graveyard", self.this);
+            return vec![match condition {
+                Some(condition) => format!("{here} and {}, {text}", self.condition(condition)),
+                None => format!("{here}, {text}"),
+            }];
+        }
         match condition {
             // "This spell costs {3} less to cast if you control a creature with power 4 or
             // greater.": a spell's own cost change, which works on the stack, with its condition

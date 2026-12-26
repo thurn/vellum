@@ -126,7 +126,7 @@ pub(super) fn attacks<L: Layout>(s: &State<L>, target: AttackTarget<L>, player: 
         AttackTarget::Player(attacked) => attacked == player,
         AttackTarget::Planeswalker(walker) => s.controller(walker) == player,
         AttackTarget::Battle(battle) => s.protector(battle) == Some(player),
-        AttackTarget::Removed => false,
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => false,
     }
 }
 

@@ -17,6 +17,10 @@ const NONBASIC_LAND: Filter = Filter::All(&[
     Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
 ]);
 
+/// The lands of "artifact landwalk" (see CR 702.14c).
+const ARTIFACT_LAND: Filter =
+    Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]);
+
 impl Ctx {
     /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
     /// by more than one creature.", "... except by three or more creatures." and "... by
@@ -54,6 +58,9 @@ impl Ctx {
         if let BlockedBy::DefendingPlayerControls(filter) = by {
             if *filter == NONBASIC_LAND && when.is_empty() {
                 return format!("{attackers} has nonbasic landwalk");
+            }
+            if *filter == ARTIFACT_LAND && when.is_empty() {
+                return format!("{attackers} has artifact landwalk");
             }
             let controlled = self
                 .noun(*filter, Kind::Permanent)

@@ -112,6 +112,10 @@ pub enum Unapplied {
     /// An emblem has an ability nothing reads from the command zone: a replacement effect,
     /// or a rule change that is not for players ([`check_emblem`]).
     EmblemAbility,
+    /// A static ability that works in a graveyard ([`crate::elsewhere`]) has several parts, or
+    /// reads its own object, which is no permanent there, or does something the layers don't
+    /// apply for a card, such as give an ability.
+    OffBattlefield,
 }
 
 /// Whether the layers apply a static ability's continuous effect, or why they cannot.
@@ -819,6 +823,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     abilities()
         .filter_map(vellum_card::Ability::layer)
         .try_for_each(applied)?;
+    crate::elsewhere::check(def)?;
     if (def.faces.iter())
         .flat_map(|face| face.grants)
         .filter_map(vellum_card::Ability::layer)

@@ -168,6 +168,10 @@ pub enum AttackTarget<L: Layout = Small> {
     ///
     /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
     Removed,
+    /// [`AttackTarget::Removed`] of a planeswalker, with the player who controlled it: a creature
+    /// with trample over planeswalkers may still assign its damage to that player, though it
+    /// doesn't attack them (see CR 702.19e).
+    RemovedPlaneswalker(Seat),
     /// A battle (see [CR 310.5]): "Battles can be attacked." Its defending player is its
     /// protector (see CR 508.5).
     ///
@@ -181,8 +185,19 @@ impl<L: Layout> AttackTarget<L> {
     pub fn permanent(self) -> Option<L::Slot> {
         match self {
             AttackTarget::Planeswalker(slot) | AttackTarget::Battle(slot) => Some(slot),
-            AttackTarget::Player(_) | AttackTarget::Removed => None,
+            AttackTarget::Player(_)
+            | AttackTarget::Removed
+            | AttackTarget::RemovedPlaneswalker(_) => None,
         }
+    }
+
+    /// Whether what it attacked was removed from combat, so that it attacks nothing (see CR 506.4c).
+    #[inline]
+    pub fn is_removed(self) -> bool {
+        matches!(
+            self,
+            AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_)
+        )
     }
 }
 
@@ -253,14 +268,19 @@ impl<L: Layout> CombatRole<L> {
 
     /// Stops naming `slot`, which has left combat (see [CR 506.4]): "A planeswalker or battle
     /// that's removed from combat stops being attacked." What attacked it or blocked it
-    /// stays in combat, related to nothing.
+    /// stays in combat, related to nothing. `controller` is who controlled the permanent in
+    /// `slot`.
     ///
     /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
     #[inline]
-    pub(crate) fn forget(&mut self, slot: L::Slot) {
+    pub(crate) fn forget(&mut self, slot: L::Slot, controller: Seat) {
         match self {
             CombatRole::Attacking { target, .. } if target.permanent() == Some(slot) => {
-                *target = AttackTarget::Removed;
+                *target = if let AttackTarget::Planeswalker(_) = target {
+                    AttackTarget::RemovedPlaneswalker(controller)
+                } else {
+                    AttackTarget::Removed
+                };
             }
             CombatRole::Blocking { attackers, .. } => attackers.remove(slot),
             CombatRole::None | CombatRole::Attacking { .. } => {}
@@ -281,6 +301,7 @@ impl<L: Layout> CombatRole<L> {
                     AttackTarget::Player(p) => AttackTarget::Player(*p),
                     AttackTarget::Planeswalker(w) => AttackTarget::Planeswalker(f(*w)),
                     AttackTarget::Removed => AttackTarget::Removed,
+                    AttackTarget::RemovedPlaneswalker(p) => AttackTarget::RemovedPlaneswalker(*p),
                     AttackTarget::Battle(b) => AttackTarget::Battle(f(*b)),
                 },
                 blocked: *blocked,
@@ -309,6 +330,8 @@ impl<L: Layout> CombatRole<L> {
         // Bit 13 is free in the object's hash: attacking a battle sets it beside the bit of a
         // planeswalker, so every other target hashes as it did before battles.
         const ATTACKS_BATTLE: u32 = 1 << 13;
+        // Bits 17 to 19 are free too: whose planeswalker it attacked.
+        const PLANESWALKER_OF: u32 = 17;
         let first = |on: bool| if on { STRUCK_FIRST } else { 0 };
         match self {
             CombatRole::None => (0, None),
@@ -322,6 +345,10 @@ impl<L: Layout> CombatRole<L> {
                     AttackTarget::Player(_) => (0, None),
                     AttackTarget::Planeswalker(w) => (ATTACKS_PLANESWALKER, Some(*w)),
                     AttackTarget::Removed => (ATTACKS_PLANESWALKER, None),
+                    AttackTarget::RemovedPlaneswalker(p) => (
+                        ATTACKS_PLANESWALKER | u32::from(p.get() + 1) << PLANESWALKER_OF,
+                        None,
+                    ),
                     AttackTarget::Battle(b) => (ATTACKS_PLANESWALKER | ATTACKS_BATTLE, Some(*b)),
                 };
                 (ATTACKING | blocked | walker | first(*struck_first), slot)

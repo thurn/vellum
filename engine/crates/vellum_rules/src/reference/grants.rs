@@ -118,7 +118,10 @@ fn reference_grants<L: Layout>(
     for &from in s.battlefield() {
         let (card, face) = s.definition(from).record(t);
         for (_, ability) in s.abilities(t, from) {
-            let Some(spec) = ability.layer() else {
+            let Some(spec) = (ability.layer()).filter(|_| {
+                // One that works elsewhere does nothing on the battlefield (see CR 113.6b).
+                ability.zones().contains(crate::state::Zone::Battlefield)
+            }) else {
                 continue;
             };
             let has_grant_or_lend = spec

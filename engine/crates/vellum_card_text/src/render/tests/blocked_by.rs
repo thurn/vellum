@@ -199,3 +199,17 @@ fn blocking_only_the_others_is_cant_block() {
         "This creature can't block Humans."
     );
 }
+
+#[test]
+fn a_quality_of_the_defending_players_lands_is_landwalk() {
+    static ARTIFACT_LAND: Filter =
+        Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]);
+    static WALK: RuleChange = blocked_by(
+        Objects::This,
+        BlockedBy::DefendingPlayerControls(&ARTIFACT_LAND),
+    );
+    assert_eq!(
+        render_creature_rule(&WALK),
+        "This creature has artifact landwalk."
+    );
+}

@@ -133,37 +133,43 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
     members
 }
 
-/// The permanents `ability`, a static ability of an emblem `holder` has, applies to now:
-/// those its filter accepts, read against the layer results so far as [`static_members`]
-/// reads them, with "you" the emblem's holder. The card table accepts an emblem's ability
-/// only with a filter over the battlefield and no "as long as"
-/// (`vellum_kernel::static_ability::check_emblem`), so nothing here reads the ability's own
-/// object, which an emblem is not.
-pub(in crate::continuous::layers) fn emblem_members<L: Layout>(
+/// The permanents `ability`, a static ability of an emblem or of a card in a graveyard, applies to
+/// now, with `you` the emblem's holder or the player whose graveyard it is: those its filter
+/// accepts while its "as long as" holds, read against the layer results so far as
+/// [`static_members`] reads them. The card table accepts such an ability only with a filter over
+/// the battlefield, with no "as long as" for an emblem
+/// (`vellum_kernel::static_ability::check_emblem`), and for a card one that asks nothing about the
+/// ability's own object (`vellum_kernel::elsewhere`), which is no permanent.
+pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
-    holder: Seat,
+    you: Seat,
+    words: Words,
     ability: &'static vellum_card::Ability,
 ) -> Bitboard<L::Slot> {
+    // The place of the ability's permanent, which it has none of and nothing here reads.
+    const NOWHERE: usize = usize::MAX;
     let Some(vellum_card::LayerSpec {
         affected: Objects::All { filter, .. },
-        condition: None,
+        condition,
         ..
     }) = ability.layer()
     else {
-        unreachable!("the card table refuses an emblem's static ability on any other set");
+        unreachable!("the card table refuses such a static ability on any other set");
     };
     let so_far = SoFar {
         s,
         t,
-        // Read only by an "as long as", which an emblem's ability has none of.
-        at: 0,
+        at: NOWHERE,
         by: Reader {
-            you: holder,
-            words: Words::NONE,
+            you,
+            words,
             at: None,
         },
     };
+    if (condition.as_ref()).is_some_and(|c| !static_ability::holds(s, NOWHERE, c, &so_far)) {
+        return Bitboard::EMPTY;
+    }
     let members = so_far.select(*filter);
     if !members.is_empty() {
         crate::coverage::hit(ability);

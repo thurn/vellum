@@ -34,6 +34,9 @@ pub(super) enum Target<L: Layout> {
     ///
     /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
     Emblem { player: Seat, at: u8 },
+    /// The permanents a static ability of the card in `slot`, in the graveyard of `you`, applies
+    /// to, found as the effect's layer applies ([`super::graveyards::members`]).
+    Graveyard { you: Seat, slot: L::Slot },
 }
 
 /// One continuous effect to apply in this recompute, whatever the number of permanents it
@@ -90,7 +93,7 @@ impl<L: Layout> Apply<L> {
     pub(super) fn key(&self) -> u64 {
         let position: u16 = match self.target {
             Target::Position(i) | Target::Static(i) => i.into(),
-            Target::Set(_) | Target::Emblem { .. } => 0,
+            Target::Set(_) | Target::Emblem { .. } | Target::Graveyard { .. } => 0,
         };
         let timestamp = if let LayerChange::ForbidKeywords(_) = self.change {
             u16::MAX

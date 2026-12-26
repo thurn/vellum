@@ -630,7 +630,7 @@ impl<L: Layout> State<L> {
 
     /// Sets the target that a creature attacks (see [CR 506.2]): "that player, planeswalkers
     /// they control, and battles they protect may be attacked." When a planeswalker stops
-    /// being attacked, set the target to [`AttackTarget::Removed`] (see [CR 506.4]): "A
+    /// being attacked, set the target to [`AttackTarget::RemovedPlaneswalker`] (see [CR 506.4]): "A
     /// planeswalker or battle that's removed from combat stops being attacked." The creature
     /// stays an attacking creature (see [CR 506.4c]).
     ///
@@ -710,11 +710,22 @@ impl<L: Layout> State<L> {
         let slot = permanent.slot();
         self.forget_combat_bands(Some(slot));
         self.object_mut(slot).combat = CombatRole::None;
+        let controller = self.last_controller(slot);
         self.attackers_changed();
         self.blocks_changed();
         for i in 0..self.battlefield.len() {
             let other = self.battlefield.as_slice()[i];
-            self.object_mut(other).combat.forget(slot);
+            self.object_mut(other).combat.forget(slot, controller);
+        }
+    }
+
+    /// Who controls the permanent in `slot` as it leaves combat: its controller in the layer
+    /// results, or before continuous effects while those results are stale.
+    #[inline]
+    pub(crate) fn last_controller(&self, slot: L::Slot) -> Seat {
+        match self.battlefield_position(slot) {
+            Some(at) if !self.flags.derived_dirty => self.derived[at].controller,
+            _ => self.object(slot).base_controller,
         }
     }
 

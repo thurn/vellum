@@ -304,9 +304,10 @@ fn attacked_target_info<L: Layout>(s: &State<L>, slot: L::Slot, defending: Seat)
         Some(AttackTarget::Planeswalker(walker)) => {
             TriggerInfo::new(Some(s.object_ref(walker)), defending, L::Count::ONE)
         }
-        Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {
-            TriggerInfo::new(None, defending, L::Count::ONE)
-        }
+        Some(
+            AttackTarget::Battle(_) | AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_),
+        )
+        | None => TriggerInfo::new(None, defending, L::Count::ONE),
     }
 }
 

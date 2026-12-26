@@ -5,6 +5,7 @@
 
 use vellum_kernel::Number as _;
 
+use super::over_planeswalkers::tramples;
 use super::{assigned, lethal_damage, lethal_targets, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
@@ -88,7 +89,7 @@ pub fn combat_damage_shares<L: Layout>(
         s,
         recipients,
         assigned(s, t, source),
-        has(s, source, Keywords::TRAMPLE),
+        tramples(s, t, source),
         has(s, source, Keywords::DEATHTOUCH),
         lethal_targets(source, lethal.as_slice()),
     );

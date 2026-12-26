@@ -403,7 +403,9 @@ pub(crate) fn attack_cost_of<L: Layout>(
     match target {
         AttackTarget::Player(player) => attack_cost(s, t, player),
         AttackTarget::Planeswalker(slot) => planeswalker_attack_cost(s, t, s.controller(slot)),
-        AttackTarget::Battle(_) | AttackTarget::Removed => Ok(ManaCost::NONE),
+        AttackTarget::Battle(_) | AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => {
+            Ok(ManaCost::NONE)
+        }
     }
 }
 

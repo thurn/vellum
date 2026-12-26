@@ -16,7 +16,10 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
     (MarkedAbility::DoubleStrike, Keywords::DOUBLE_STRIKE),
     (MarkedAbility::Vigilance, Keywords::VIGILANCE),
     (MarkedAbility::Haste, Keywords::HASTE),
-    (MarkedAbility::Trample, Keywords::TRAMPLE),
+    (
+        MarkedAbility::Trample,
+        Keywords::TRAMPLE.union(Keywords::TRAMPLE_OVER_PLANESWALKERS),
+    ),
     (MarkedAbility::Menace, Keywords::MENACE),
     (MarkedAbility::Lifelink, Keywords::LIFELINK),
     (MarkedAbility::Deathtouch, Keywords::DEATHTOUCH),

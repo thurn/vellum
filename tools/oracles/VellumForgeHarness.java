@@ -2844,6 +2844,12 @@ public final class VellumForgeHarness {
                     keywords.add(keyword);
                 }
             });
+            // Forge writes trample over planeswalkers as a parameter of trample.
+            keywords.remove("TRAMPLE");
+            for (var trample : card.getKeywords(Keyword.TRAMPLE)) {
+                keywords.add(trample.getOriginal().equals("Trample:Planeswalker")
+                        ? "TRAMPLE_OVER_PLANESWALKERS" : "TRAMPLE");
+            }
             for (var hexproof : card.getKeywords(Keyword.HEXPROOF)) {
                 String original = hexproof.getOriginal();
                 if (original.equals("Hexproof")) {

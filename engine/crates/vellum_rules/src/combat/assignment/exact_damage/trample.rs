@@ -2,9 +2,10 @@
 
 use vellum_kernel::Number as _;
 
-use super::{assigned, assigns_now, has, recipients};
+use super::{assigned, assigns_now, over_planeswalkers, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
+use crate::combat::has;
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, DamageDivision, State};
 use crate::table::{Capability, GameTable};
@@ -29,10 +30,9 @@ pub(super) fn allows<L: Layout>(
     let left = division.remaining - amount;
     let spills = !left.is_zero() && other_recipients.is_empty();
     if spills
-        && (!has(s, division.source, Keywords::TRAMPLE)
-            || s.object(division.source)
-                .attack_target()
-                .is_none_or(|to| to == AttackTarget::Removed))
+        && (!over_planeswalkers::tramples(s, t, division.source)
+            || (s.object(division.source).attack_target()).is_none_or(AttackTarget::is_removed)
+                && over_planeswalkers::past_blockers(s, t, division.source).is_none())
     {
         return false;
     }

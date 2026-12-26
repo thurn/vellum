@@ -303,9 +303,16 @@ fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
 /// changes; one that finds its set as it applies reads what its filter and "as long as"
 /// read; one whose amount the layers read reads what the amount counts.
 fn reads<L: Layout>(s: &Rederive<'_, L>, t: &GameTable, a: &Apply<L>) -> Characteristics {
-    // An emblem's ability exists always, and its set is found by its filter, in one part.
-    if let super::Target::Emblem { .. } = a.target {
-        let ability = super::emblems::ability_of(t, a);
+    // The ability of an emblem or of a card in a graveyard exists always, and its set is found by
+    // its filter, in one part.
+    let off_battlefield = if let super::Target::Emblem { .. } = a.target {
+        Some(super::emblems::ability_of(t, a))
+    } else if let super::Target::Graveyard { slot, .. } = a.target {
+        Some(super::graveyards::ability_of(s, t, a, slot))
+    } else {
+        None
+    };
+    if let Some(ability) = off_battlefield {
         let Some(spec) = ability.layer() else {
             unreachable!("the recompute lists the static abilities that have a layer effect");
         };

@@ -66,6 +66,17 @@ impl Indexed {
         self.zones.push(zones);
     }
 
+    /// Adds to the last card pushed the events that a triggered ability it gives its own spell
+    /// listens to, which works on the stack.
+    pub(super) fn gives_its_spell(&mut self, kinds: Listens) {
+        if kinds != Listens::NONE
+            && let (Some(of), Some(zones)) = (self.kinds.last_mut(), self.zones.last_mut())
+        {
+            *of |= kinds;
+            *zones = zones.union(ZoneSet::STACK);
+        }
+    }
+
     /// The lists, with the end of the last card's listeners after it.
     pub(super) fn finish(mut self) -> Indexed {
         self.from
@@ -277,6 +288,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                     && listener::given_by_exception(f, i))
                 || given_to_cards(f, i)
                 || listener::given_in_exile(f, i)
+                || crate::elsewhere::given_to_its_spell(f, i)
         })
     };
     if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {

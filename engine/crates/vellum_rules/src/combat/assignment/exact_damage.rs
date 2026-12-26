@@ -5,16 +5,15 @@ mod trample;
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Assignment, assigned, assigner, assigns_now, attacked, recipients};
+use super::{Assignment, assigned, assigner, assigns_now, over_planeswalkers, recipients};
 use crate::bitboard::Bitboard;
-use crate::card::{Keywords, Part, Prompt, Purpose};
-use crate::combat::has;
+use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, Sink};
 use crate::state::{CombatRole, DamageDivision, DamageShare, Pending, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Begins with an empty assignment. No damage is dealt while any chooser is still assigning.
 ///
@@ -57,7 +56,7 @@ fn next_source<L: Layout>(s: &State<L>, t: &GameTable, done: Bitboard<L::Slot>) 
             !done.contains(slot) && assigns_now(s, slot) && !assigned(s, t, slot).is_zero()
         })
         .min_by_key(|&slot| match s.object(slot).combat() {
-            CombatRole::Attacking { .. } if !has(s, slot, Keywords::TRAMPLE) => 0,
+            CombatRole::Attacking { .. } if !over_planeswalkers::tramples(s, t, slot) => 0,
             CombatRole::Attacking { .. } => 1,
             CombatRole::Blocking { .. } | CombatRole::None => 2,
         })
@@ -89,7 +88,7 @@ pub(super) fn advance<L: Layout>(
             // to the defending player and/or planeswalker as though all blocking creatures
             // have been assigned lethal damage."
             if let CombatRole::Attacking { blocked, .. } = s.object(source).combat()
-                && (!blocked || has(s, source, Keywords::TRAMPLE))
+                && (!blocked || over_planeswalkers::tramples(s, t, source))
             {
                 give(&mut dividing, None, amount)?;
             }
@@ -199,10 +198,7 @@ fn deal<L: Layout>(
     for share in shares {
         let to = match share.target {
             Some(slot) if slot != share.source => Some(Recipient::Permanent(s.object_ref(slot))),
-            Some(_) | None => s
-                .object(share.source)
-                .attack_target()
-                .and_then(|target| attacked(s, target)),
+            Some(_) | None => over_planeswalkers::past_blockers(s, t, share.source),
         };
         // One assignment for each share, and the shares' queue holds 32.
         let source_mult = if L::Multiplicity::SUPPORTED {
@@ -216,6 +212,9 @@ fn deal<L: Layout>(
             amount: share.amount,
             source_mult,
         });
+    }
+    if t.can(Capability::TrampleOverPlaneswalkers) {
+        over_planeswalkers::spill(s, t, &mut assigned)?;
     }
     super::deal(s, t, sink, assigned.as_slice())
 }

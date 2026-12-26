@@ -189,7 +189,7 @@ impl<L: Layout> State<L> {
             AttackTarget::Player(player) => Some(player),
             AttackTarget::Planeswalker(walker) => Some(self.controller(walker)),
             AttackTarget::Battle(battle) => self.protector(battle),
-            AttackTarget::Removed => None,
+            AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => None,
         }
     }
 

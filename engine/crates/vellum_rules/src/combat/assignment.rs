@@ -39,6 +39,7 @@ mod departed;
 mod divide_among;
 mod exact_damage;
 pub(crate) mod life_lost;
+mod over_planeswalkers;
 
 pub use amount::assigned;
 pub(crate) use amount::may_ask as damage_may_ask;
@@ -120,7 +121,7 @@ pub(super) fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Opti
         AttackTarget::Planeswalker(walker) | AttackTarget::Battle(walker) => {
             Some(Recipient::Permanent(s.object_ref(walker)))
         }
-        AttackTarget::Removed => None,
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => None,
     }
 }
 
@@ -746,13 +747,11 @@ fn assign<L: Layout>(
                 }
             }
             // Rhox's "as though it weren't blocked" assigns it all as the next arm does.
-            CombatRole::Attacking {
-                blocked: true,
-                target,
-                ..
-            } if !amount::unblocked_by_choice(slot, lethal) => {
+            CombatRole::Attacking { blocked: true, .. }
+                if !amount::unblocked_by_choice(slot, lethal) =>
+            {
                 let blockers = blockers_of(s, slot);
-                let trample = has(s, slot, Keywords::TRAMPLE);
+                let trample = over_planeswalkers::tramples(s, t, slot);
                 let excess = if let Some(blocker) = blockers.sole() {
                     let n = if trample {
                         lethal_damage(s, blocker, has(s, slot, Keywords::DEATHTOUCH)).min(amount)
@@ -775,7 +774,7 @@ fn assign<L: Layout>(
                     }
                     excess
                 };
-                if let Some(to) = attacked(s, *target)
+                if let Some(to) = over_planeswalkers::past_blockers(s, t, slot)
                     && !excess.is_zero()
                 {
                     push(to, excess)?;
@@ -785,13 +784,16 @@ fn assign<L: Layout>(
             // planeswalker, or battle it's attacking. If it isn't currently attacking anything
             // (if, for example, it was attacking a planeswalker that has left the
             // battlefield), it assigns no combat damage."
-            CombatRole::Attacking { target, .. } => {
-                if let Some(to) = attacked(s, *target) {
+            CombatRole::Attacking { .. } => {
+                if let Some(to) = over_planeswalkers::past_blockers(s, t, slot) {
                     push(to, amount)?;
                 }
             }
             CombatRole::None => {}
         }
+    }
+    if t.can(Capability::TrampleOverPlaneswalkers) {
+        over_planeswalkers::spill(s, t, &mut assigned)?;
     }
     Ok(assigned)
 }
