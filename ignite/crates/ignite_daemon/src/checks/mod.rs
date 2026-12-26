@@ -58,6 +58,7 @@ mod express;
 mod flaky;
 mod gate;
 mod gate_history;
+mod holds;
 mod keying;
 mod landing_view;
 mod left_whole;
@@ -72,7 +73,7 @@ mod prepare;
 mod prepass;
 mod products;
 #[cfg(test)]
-pub(crate) use products::program_reader;
+pub(crate) use holds::{cargo_runner, program_reader};
 pub(crate) mod reach;
 mod regression;
 mod results;

@@ -2,16 +2,15 @@
 //! "Checks" in `docs/ignite.md`).
 
 use std::fs::File;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use ignite_core::manifest::Family;
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 
+use super::holds::{Products, hold_build_products};
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
-use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -369,8 +368,13 @@ pub(super) enum Access {
         directories: Vec<String>,
         programs: Vec<(String, Vec<String>)>,
     },
-    /// Runs Cargo in these directories, which can replace the products in them.
-    Write(Vec<String>),
+    /// Runs Cargo in `directories`, which can replace the products in them. While the products
+    /// are current it compiles nothing, and then only reads those in `crates`: directories of
+    /// compiled crates that products with other artifacts use too.
+    Cargo {
+        directories: Vec<String>,
+        crates: Vec<String>,
+    },
     /// Compiles, in directories no product declares.
     WriteTree,
 }
@@ -407,7 +411,10 @@ impl Checks {
         if compiles_here || (nextest && needed.is_empty()) {
             Access::WriteTree
         } else if nextest {
-            Access::Write(self.declared(needed.iter().flat_map(|p| &p.outputs)))
+            Access::Cargo {
+                directories: self.declared(needed.iter().flat_map(|p| &p.outputs)),
+                crates: shared_crates(&needed),
+            }
         } else if needed.is_empty() {
             Access::Other
         } else {
@@ -443,6 +450,30 @@ impl Checks {
     }
 }
 
+/// The directories of compiled crates that a Cargo command using `needed` shares with commands of
+/// other products while it compiles nothing.
+///
+/// Only the first directory of a product with others qualifies. The command still holds the
+/// others alone, so no two commands of one product run at once. Without that, sources edited
+/// while the second waited for cores would make its Cargo replace the test programs that the
+/// first was still running.
+fn shared_crates(needed: &[&ignite_core::manifest::Product]) -> Vec<String> {
+    let mut crates: Vec<String> = Vec::new();
+    for product in needed {
+        let [first, _, ..] = product.outputs.as_slice() else {
+            continue;
+        };
+        let own = |p: &&ignite_core::manifest::Product| {
+            let mut own = p.outputs.iter().skip(usize::from(p.outputs.len() > 1));
+            own.any(|output| crate::build::outputs_overlap(output, first))
+        };
+        if !crates.contains(first) && !needed.iter().any(own) {
+            crates.push(first.clone());
+        }
+    }
+    crates
+}
+
 /// Whether `pending` can run now without compiling anything: every product `family` needs is
 /// current for them, and its commands compile nothing themselves.
 pub(super) fn runs_without_build(
@@ -456,7 +487,17 @@ pub(super) fn runs_without_build(
         return false;
     }
     let packages = super::execute::packages_for(pending);
-    (family.needs.iter()).all(|product| ctx.builds.current(&tree.id, product, &packages))
+    all_current(ctx, tree, &family.needs, &packages)
+}
+
+/// Whether the tree holds every product of `needs`, built for `packages` from its files now.
+pub(super) fn all_current(
+    ctx: &Context,
+    tree: &OpenTree,
+    needs: &[String],
+    packages: &[String],
+) -> bool {
+    (needs.iter()).all(|product| ctx.builds.current(&tree.id, product, packages))
 }
 
 /// Release the products after the last command, before storing results.
@@ -491,6 +532,7 @@ impl Checks {
             &self.product_access(&ctx.config.checks, family, &family.needs),
             &|| ctx.git.tree_id(&tree.path).ok(),
             &stopped,
+            &|| all_current(ctx, tree, &family.needs, &packages),
             || {
                 let who = build_for(options, Some(name));
                 self.build(ctx, tree, family, &packages, &who, run)
@@ -509,177 +551,24 @@ impl Checks {
     }
 }
 
-pub(super) struct Products {
-    // Dropped first, so that no record outlives the locks it describes.
-    record: Option<holders::Holding>,
-    /// The output directories held, and whether the whole tree is held alone. `None` when the
-    /// command holds nothing a build could wait for.
-    held: Option<(Vec<String>, bool)>,
-    _cleanup: File,
-    _outputs: Option<OutputLocks>,
-    _programs: programs::Entered,
-}
-
-impl Products {
-    /// Records the command as the holder of these products for `family`, so that a build of
-    /// the same session that waits for them can name it. `files` gives the tree's files now.
-    pub(super) fn record(
-        &mut self,
-        tree: &Path,
-        family: &str,
-        files: impl FnOnce() -> Option<String>,
-    ) {
-        if let Some((directories, alone)) = &self.held {
-            self.record = holders::record(tree, family, directories, *alone, files);
-        }
-    }
-}
-
-/// What [`hold_access`] took.
-struct Taken {
-    outputs: Option<OutputLocks>,
-    snapshots: Vec<programs::Snapshot>,
-    held: Option<(Vec<String>, bool)>,
-}
-
-/// A published snapshot lives outside the build directories. Only live inputs
-/// need the tree's product lock, including any program without a snapshot.
-fn hold_access(
-    tree: &Path,
-    needs: &[String],
-    access: &Access,
-    files: &dyn Fn() -> Option<String>,
-    stopped: &dyn Fn() -> bool,
-) -> io::Result<Taken> {
-    let mut snapshots = Vec::new();
-    let mut held = None;
-    let mut acquire = |directories: Option<&[String]>, how| {
-        let product = if needs.is_empty() {
-            "check".to_owned()
-        } else {
-            needs.join(", ")
-        };
-        let locks = hold_outputs_saying(tree, directories, how, &product, files, stopped)?;
-        held = Some((
-            directories.unwrap_or_default().to_vec(),
-            directories.is_none(),
-        ));
-        Ok::<_, io::Error>(Some(locks))
-    };
-    let outputs = match access {
-        Access::Other => None,
-        Access::Read {
-            directories,
-            programs: copied,
-        } => {
-            let mut read = directories.clone();
-            for (product, live) in copied {
-                match programs::hold(tree, product)? {
-                    Some(snapshot) => snapshots.push(snapshot),
-                    None => read.extend(live.iter().cloned()),
-                }
-            }
-            if read.is_empty() && !snapshots.is_empty() && snapshots.len() == copied.len() {
-                None
-            } else {
-                acquire(Some(&read), Use::Read)?
-            }
-        }
-        Access::Write(directories) => acquire(Some(directories), Use::Replace)?,
-        Access::WriteTree => acquire(None, Use::Replace)?,
-    };
-    Ok(Taken {
-        outputs,
-        snapshots,
-        held,
-    })
-}
-
-// A check obtains its products before taking a shared tree lock. If a cleanup
-// invalidated that promise in the meantime, ask again while the check can still build.
-pub(super) fn hold_build_products<E>(
-    tree: &Path,
-    needs: &[String],
-    access: &Access,
-    files: &dyn Fn() -> Option<String>,
-    stopped: &dyn Fn() -> bool,
-    mut prepare: impl FnMut() -> std::result::Result<(), E>,
-    failure: impl Fn(io::Error) -> E,
-) -> std::result::Result<Option<Products>, E> {
-    if (needs.is_empty() && *access == Access::Other) || !tree.is_dir() {
-        prepare()?;
-        return Ok(None);
-    }
-    let lock = crate::trees::command_lock(tree).map_err(&failure)?;
-    let mut generation = lock.metadata().map_err(&failure)?.len();
-    for _ in 0..3 {
-        prepare()?;
-        let taken = hold_access(tree, needs, access, files, stopped).map_err(&failure)?;
-        lock.lock_shared().map_err(&failure)?;
-        let current = lock.metadata().map_err(&failure)?.len();
-        if current == generation {
-            return Ok(Some(Products {
-                record: None,
-                held: taken.held,
-                _cleanup: lock,
-                _outputs: taken.outputs,
-                _programs: programs::enter(taken.snapshots),
-            }));
-        }
-        generation = current;
-        lock.unlock().map_err(&failure)?;
-    }
-    Err(failure(io::Error::other(
-        "build outputs were cleared during each attempt to prepare this check",
-    )))
-}
-
+/// The engine's and the client's tests share only the crates. A product with one directory, or
+/// whose crates are another product's artifacts, leaves nothing to share.
 #[test]
-fn hold_build_products_separates_consumers_compilers_and_environment_only_checks() {
-    let root = ignite_core::test_files::temp_dir()
-        .join(format!("check-output-lock-{}", std::process::id()));
-    std::fs::create_dir_all(&root).unwrap();
-    let hold = |access: &Access| {
-        let needs = ["product".to_owned()];
-        hold_build_products(&root, &needs, access, &|| None, &|| false, || Ok(()), |e| e)
-            .unwrap()
-            .unwrap()
+fn only_a_directory_of_crates_beside_other_artifacts_is_shared() {
+    let product = |outputs: &[&str]| {
+        let text = format!("[product.p]\nbuild = \"b\"\ninputs = [\"src\"]\noutputs = {outputs:?}");
+        let files = [(PathBuf::from("checks/test.toml"), text)];
+        let mut manifest = ignite_core::manifest::Manifest::from_files(&files).unwrap();
+        manifest.products.remove("p").unwrap()
     };
-    let probe = crate::build::product_lock(&root).unwrap();
-    let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
-    let read = || Access::Read {
-        directories: vec!["out".to_owned()],
-        programs: Vec::new(),
-    };
-    let reader = hold(&read());
-    let reader_too = hold(&read());
-    assert!(blocked(probe.try_lock()));
-    drop((reader, reader_too));
-    let compiler = hold(&Access::WriteTree);
-    assert!(blocked(probe.try_lock_shared()));
-    let _environment = hold(&Access::Other);
-    drop(compiler);
-    probe.try_lock().unwrap();
-}
-
-/// Use the same access path as a check, including fallback when a copy is absent.
-#[cfg(test)]
-pub(crate) fn program_reader(root: &Path, name: &str) -> impl Sized + use<> {
-    let access = Access::Read {
-        directories: Vec::new(),
-        programs: vec![(name.to_owned(), vec!["target".to_owned()])],
-    };
-    let mut products = hold_build_products(
-        root,
-        &[name.to_owned()],
-        &access,
-        &|| None,
-        &|| false,
-        || Ok(()),
-        |e| e,
-    )
-    .unwrap()
-    .unwrap();
-    products.record(root, name, || None);
-    products
+    let engine = product(&["target", "engine/target/debug"]);
+    let programs = product(&["target", "engine/target/release"]);
+    let alone = product(&["tool/target"]);
+    let within = product(&["other", "target/tools"]);
+    let whole = product(&["target"]);
+    assert_eq!(shared_crates(&[&engine]), ["target"]);
+    assert_eq!(shared_crates(&[&engine, &programs]), ["target"]);
+    assert!(shared_crates(&[&alone]).is_empty());
+    assert!(shared_crates(&[&engine, &whole]).is_empty());
+    assert_eq!(shared_crates(&[&engine, &within]), ["other"]);
 }

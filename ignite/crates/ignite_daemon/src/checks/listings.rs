@@ -523,12 +523,13 @@ impl Checks {
             built.map_err(|(product, _)| ListError::Build(product))?;
             self.let_builds_go_first(ctx, tree, &access);
         }
-        let mut products = super::products::hold_build_products(
+        let mut products = super::holds::hold_build_products(
             &tree.path,
             needs,
             &access,
             &|| ctx.git.tree_id(&tree.path).ok(),
             &|| tree.listing_expired(ctx) || crate::steps::stop_requested(),
+            &|| super::products::all_current(ctx, tree, needs, &packages),
             || {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);

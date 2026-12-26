@@ -7,6 +7,7 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
+use crate::build::Use;
 use crate::build::holders::{self, OutputsWait};
 use crate::steps;
 
@@ -39,12 +40,12 @@ pub(super) fn writer(
     let lock = crate::build::product_lock(path)?;
     let files = || files(path);
     let plain = format!("published products in use in {tree}");
-    let mut waiting = OutputsWait::new(path, None, plain, &files);
+    let mut waiting = OutputsWait::new(path, None, Use::Replace, plain, &files);
     loop {
         match lock.try_lock() {
             Ok(()) => {
                 let program = args.first().map_or("", |word| program(word));
-                let record = holders::record(path, program, &[], true, || None);
+                let record = holders::record(path, program, &[], &[], true, || None);
                 return Ok(Some(Writer {
                     _record: record,
                     _lock: lock,

@@ -141,7 +141,13 @@ impl Checks {
         // Native sweeps save each batch before starting the next. Only the remaining
         // commands need the products, even if a stop cut the sweep short.
         let mut run_batch = |batch, last: bool| {
-            let attempts = self.attempts(ctx, tree, name, runner, batch, options, run, stop);
+            let mut repairs = super::holds::Repairs {
+                done: false,
+                products: guard.products.as_mut(),
+                stop,
+            };
+            let attempts =
+                self.attempts(ctx, tree, name, runner, batch, options, run, &mut repairs);
             let done = last || run.skipped > 0 || stopped(stop);
             if done {
                 drop(guard.products.take());
@@ -181,7 +187,7 @@ impl Checks {
         mut pending: Vec<Keyed>,
         options: &RunOptions,
         run: &mut CheckRun,
-        stop: Option<Stop<'_>>,
+        repairs: &mut super::holds::Repairs<'_>,
     ) -> (Vec<Final>, BTreeMap<CheckName, FirstTry>) {
         use IncompleteReason::{BuildFailed, CannotRun};
 
@@ -193,24 +199,16 @@ impl Checks {
         // What each check's runs have cost so far: an equal share of every run it was in.
         let mut costs: BTreeMap<CheckName, ResultCost> = BTreeMap::new();
         let mut finals: Vec<Final> = Vec::new();
-        // Whether a damaged build was cleared and run again: that happens once.
-        let mut repaired = false;
+        let stop = repairs.stop;
         while !pending.is_empty() {
             if stopped(stop) {
                 run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
                 pending.clear();
                 break;
             }
-            let Some(commands) = self.run_family(
-                ctx,
-                tree,
-                name,
-                family,
-                &pending,
-                options,
-                run,
-                &mut repaired,
-            ) else {
+            let Some(commands) =
+                self.run_family(ctx, tree, name, family, &pending, options, run, repairs)
+            else {
                 run.skipped += u32::try_from(pending.len()).unwrap_or(u32::MAX);
                 break;
             };
@@ -539,7 +537,8 @@ impl Checks {
     /// A cargo-nextest run builds whatever is out of date before it tests. A build ended partway
     /// in the tree is cleared up first, and a build failure that looks like damage to the tree's
     /// build products (see `crate::build::repair`) is cleared and run once more, at most once
-    /// per `repaired`. The first run's time is added to `run`.
+    /// per `repairs`. The first run's time is added to `run`. `None` when the run was stopped
+    /// while it waited to clear a build that other commands were reading.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn run_family_built(
         &self,
@@ -550,42 +549,50 @@ impl Checks {
         checks: &[Keyed],
         options: &RunOptions,
         run: &mut CheckRun,
-        repaired: &mut bool,
-    ) -> (Vec<Reported>, RunResult, Option<RecordId>, bool) {
+        repairs: &mut super::holds::Repairs<'_>,
+    ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
         if family.adapter != Adapter::Nextest {
             let (reported, output, record) =
                 self.run_family_once(ctx, tree, name, family, checks, options);
             let targets = self.target_dirs(tree, family);
-            if !*repaired
+            if !repairs.done
                 && !reported.iter().any(Reported::build_failed)
                 && repair::retry_damaged_run(&tree.path, tree.id.as_str(), name, &targets, &output)
             {
-                *repaired = true;
+                repairs.done = true;
                 run.spend(name, &output.usage);
                 let (reported, output, record) =
                     self.run_family_once(ctx, tree, name, family, checks, options);
-                return (reported, output, record, false);
+                return Some((reported, output, record, false));
             }
-            return (reported, output, record, false);
+            return Some((reported, output, record, false));
         }
         let targets = self.target_dirs(tree, family);
-        for target in &targets {
-            repair::clear_if_suspect(target);
+        if targets.iter().any(|target| repair::is_suspect(target)) {
+            if !repairs.may_clear(ctx, tree, name) {
+                return None;
+            }
+            for target in &targets {
+                repair::clear_if_suspect(target);
+            }
         }
         let (reported, output, record) =
             self.run_family_once(ctx, tree, name, family, checks, options);
         if repair::mark_if_ended(&output, &targets) {
-            return (reported, output, record, false);
+            return Some((reported, output, record, false));
         }
         let failure = build_failure(&reported, &output);
         let Some(failure) = failure else {
-            return (reported, output, record, false);
+            return Some((reported, output, record, false));
         };
-        if !failure.damaged || *repaired {
-            return (reported, output, record, true);
+        if !failure.damaged || repairs.done {
+            return Some((reported, output, record, true));
         }
-        *repaired = true;
+        repairs.done = true;
         run.spend(name, &output.usage);
+        if !repairs.may_clear(ctx, tree, name) {
+            return None;
+        }
         for target in &targets {
             repair::clear_crates(target, &failure.crates);
         }
@@ -599,7 +606,7 @@ impl Checks {
             self.run_family_once(ctx, tree, name, family, checks, options);
         let ended = repair::mark_if_ended(&output, &targets);
         let unbuilt = !ended && build_failure(&reported, &output).is_some();
-        (reported, output, record, unbuilt)
+        Some((reported, output, record, unbuilt))
     }
 
     /// Runs the family's `run` command once for `checks` and reads what it reported, with the

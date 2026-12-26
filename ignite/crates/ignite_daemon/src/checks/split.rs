@@ -104,13 +104,13 @@ impl Checks {
         checks: &[Keyed],
         options: &RunOptions,
         run: &mut CheckRun,
-        repaired: &mut bool,
+        repairs: &mut super::holds::Repairs<'_>,
     ) -> Option<Vec<Command>> {
         let parts = command_parts(family, checks);
         let mut commands = Vec::with_capacity(parts.len());
         for part in parts {
             let count = part.len();
-            let (reported, output, record, unbuilt) = self.run_family_built(
+            let built = self.run_family_built(
                 ctx,
                 tree,
                 name,
@@ -118,8 +118,9 @@ impl Checks {
                 &checks[part],
                 options,
                 run,
-                repaired,
+                repairs,
             );
+            let (reported, output, record, unbuilt) = built?;
             run.spend(name, &output.usage);
             let interrupted = interrupted(&output);
             // A command ended at its hang limit is not one of these.

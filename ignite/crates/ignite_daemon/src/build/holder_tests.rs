@@ -24,7 +24,9 @@ fn wait_behind_a_test(name: &str, session: &str, files: &str) -> String {
     let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
     let record = {
         let _entered = test.enter();
-        holders::record(&f.dir, "rust", &outputs, false, || Some("old".to_owned()))
+        holders::record(&f.dir, "rust", &outputs, &[], false, || {
+            Some("old".to_owned())
+        })
     };
     assert!(record.is_some());
     clock.advance(49.0 * 60.0);
@@ -193,7 +195,7 @@ fn a_build_waiting_for_cores_leaves_its_outputs_to_a_reader() {
     let locks = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
     let record = {
         let _entered = reader.enter();
-        holders::record(&f.dir, "script", &outputs, false, || None)
+        holders::record(&f.dir, "script", &outputs, &[], false, || None)
     };
     f.launcher.with(|s| {
         s.cores_busy = false;
@@ -235,4 +237,132 @@ fn a_build_stopped_while_it_waits_for_cores_does_not_mark_the_outputs_damaged() 
     f.launcher.release_one();
     assert!(matches!(second.join().unwrap(), BuildResult::Built { .. }));
     assert_eq!(f.launcher.builds().len(), 1);
+}
+
+/// The engine's tests and the client's tests of one landing took turns, although both had been
+/// built and neither read the other's programs: each held the crates they share alone.
+#[test]
+fn two_built_checks_share_the_crates_that_a_build_still_waits_for() {
+    let (f, clock, steps) = sharing_units("shared-crates");
+    f.launcher.with(|s| s.cores_busy = false);
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let running = |work: &Arc<crate::steps::Activity>, family, own| {
+        let _entered = work.enter();
+        crate::checks::cargo_runner(&f.dir, family, own, true)
+    };
+    let rust = running(&engine, "rust", "app/out");
+    // Had the crates been held alone, this would wait for `rust` and never return.
+    let client_test = running(&client, "client-test", "lib/out");
+    assert!(client.waits().is_empty());
+
+    // The build writes the crates and the programs of `rust`. It waits for both.
+    let builder = landing(&steps, "L-3");
+    let build = ensure(&f, &builder, "tests");
+    until_said(&builder, "land L-1 (rust");
+    until_said(&builder, "land L-2 (client-test");
+    clock.advance(30.0);
+    assert!(f.launcher.builds().is_empty());
+    drop((rust, client_test));
+    f.launcher.wait_for(|s| s.builds == 1);
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(
+        builder.test_snapshot().details["outputs-in-use"],
+        "30 s: tests waited for land L-1 (rust) and land L-2 (client-test)"
+    );
+}
+
+/// Starts a check of `family` whose Cargo command uses the shared crates and `own`.
+fn start_check(
+    f: &Fixture,
+    work: &Arc<crate::steps::Activity>,
+    family: &'static str,
+    own: &'static str,
+    current: bool,
+) -> thread::JoinHandle<()> {
+    let (dir, work) = (f.dir.clone(), work.clone());
+    thread::spawn(move || {
+        let _entered = work.enter();
+        drop(crate::checks::cargo_runner(&dir, family, own, current));
+    })
+}
+
+/// Cargo would compile for a check whose products are not current, or replace the programs of
+/// another check of the same product. Either waits, and names only the command in its way.
+#[test]
+fn a_check_that_could_replace_what_another_reads_waits_for_it() {
+    let (f, clock, steps) = sharing_units("cargo-conflicts");
+    for (case, (own, current, holder)) in [
+        ("lib/out", false, "land L-1 (rust) and land L-2 (iroh)"),
+        ("app/out", true, "land L-1 (rust)"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (first, other) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+        let hold = |work: &Arc<crate::steps::Activity>, family, own| {
+            let _entered = work.enter();
+            crate::checks::cargo_runner(&f.dir, family, own, true)
+        };
+        let rust = hold(&first, "rust", "app/out");
+        let iroh = hold(&other, "iroh", "other/out");
+        let waiter = landing(&steps, &format!("L-1{case}"));
+        let check = start_check(&f, &waiter, "client-test", own, current);
+        while waiter.waits().is_empty() {
+            assert!(!check.is_finished());
+            thread::yield_now();
+        }
+        clock.advance(15.0);
+        drop((rust, iroh));
+        check.join().unwrap();
+        assert_eq!(
+            waiter.test_snapshot().details["outputs-in-use"],
+            format!("15 s: client-test waited for {holder}")
+        );
+    }
+}
+
+/// A check that finds the shared crates damaged takes them alone before it deletes any.
+#[test]
+fn a_check_waits_for_other_readers_before_it_clears_shared_crates() {
+    let (f, clock, steps) = sharing_units("clear-crates");
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let rust = {
+        let _entered = engine.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    let (cleared, seen) = std::sync::mpsc::channel();
+    let (finish, finished) = std::sync::mpsc::channel::<()>();
+    let clearing = {
+        let (dir, client) = (f.dir.clone(), client.clone());
+        thread::spawn(move || {
+            let _entered = client.enter();
+            let mut check = crate::checks::cargo_runner(&dir, "client-test", "lib/out", true);
+            let held = check.hold_alone(&dir, "client-test", &|| None, &|| false);
+            cleared.send(held.is_ok()).unwrap();
+            finished.recv().unwrap();
+        })
+    };
+    while client.waits().is_empty() {
+        assert!(!clearing.is_finished());
+        thread::yield_now();
+    }
+    clock.advance(5.0);
+    drop(rust);
+    assert!(seen.recv().unwrap());
+    assert_eq!(
+        client.test_snapshot().details["outputs-in-use"],
+        "5 s: client-test waited for land L-1 (rust)"
+    );
+    let units = names(&["units"]);
+    let free = || {
+        let tried = std::cell::Cell::new(false);
+        let (once, none) = (|| tried.replace(true), || None);
+        crate::build::hold_outputs_saying(&f.dir, Some(&units), Use::Read, "probe", &none, &once)
+            .is_ok()
+    };
+    assert!(!free());
+    finish.send(()).unwrap();
+    clearing.join().unwrap();
+    assert!(free());
 }

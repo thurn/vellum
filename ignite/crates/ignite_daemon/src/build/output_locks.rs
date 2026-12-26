@@ -26,9 +26,23 @@ use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock};
 
 /// How a command uses the output directories it names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Use {
+pub(crate) enum Use<'a> {
     Read,
     Replace,
+    /// Replaces the directories it names except these, which it only reads.
+    ReplaceBut(&'a [String]),
+}
+
+impl Use<'_> {
+    /// The lock names, among those of the directories named, that the command only reads.
+    /// `None` when it reads them all.
+    pub(super) fn only_read(self) -> Option<BTreeSet<String>> {
+        match self {
+            Self::Read => None,
+            Self::Replace => Some(BTreeSet::new()),
+            Self::ReplaceBut(shared) => Some(suffixes(shared)),
+        }
+    }
 }
 
 /// The locks a command holds while it uses a tree's outputs, freed when dropped.
@@ -79,7 +93,7 @@ pub(crate) fn product_lock(tree: &Path) -> io::Result<File> {
 pub(crate) fn hold_outputs(
     tree: &Path,
     directories: &[String],
-    how: Use,
+    how: Use<'_>,
 ) -> io::Result<OutputLocks> {
     hold_outputs_saying(tree, Some(directories), how, "test", &|| None, &|| false)
 }
@@ -89,7 +103,7 @@ pub(crate) fn hold_outputs(
 fn try_outputs(
     tree: &Path,
     directories: Option<&[String]>,
-    how: Use,
+    how: Use<'_>,
 ) -> io::Result<Option<OutputLocks>> {
     let whole = product_lock(tree)?;
     let locked = if directories.is_some() {
@@ -101,11 +115,13 @@ fn try_outputs(
         return Ok(None);
     }
     let mut held = Vec::new();
+    let only_read = how.only_read();
     for suffix in suffixes(directories.unwrap_or_default()) {
         let file = open(tree, &suffix)?;
-        let locked = match how {
-            Use::Read => file.try_lock_shared(),
-            Use::Replace => file.try_lock(),
+        let locked = if only_read.as_ref().is_none_or(|read| read.contains(&suffix)) {
+            file.try_lock_shared()
+        } else {
+            file.try_lock()
         };
         if !taken(locked)? {
             return Ok(None);
@@ -122,7 +138,7 @@ fn try_outputs(
 pub(crate) fn hold_outputs_saying(
     tree: &Path,
     directories: Option<&[String]>,
-    how: Use,
+    how: Use<'_>,
     product: &str,
     files: &dyn Fn() -> Option<String>,
     stopped: &dyn Fn() -> bool,
@@ -138,11 +154,12 @@ pub(crate) fn hold_outputs_saying(
         if let Some(locks) = try_outputs(tree, directories, how)? {
             return Ok(locks);
         }
-        if how == Use::Replace {
+        if how != Use::Read {
             wait.get_or_insert_with(|| {
                 holders::OutputsWait::new(
                     tree,
                     directories,
+                    how,
                     format!("published products in use before {product}"),
                     files,
                 )
@@ -258,6 +275,7 @@ impl BuildManager {
                             holders::OutputsWait::new(
                                 &plan.path,
                                 Some(&plan.product.outputs),
+                                Use::Replace,
                                 format!("published products in use in {}", plan.request.tree),
                                 &files,
                             )

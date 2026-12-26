@@ -505,6 +505,11 @@ pub fn mark_suspect(target: &Path) {
     }
 }
 
+/// Whether `target` is marked as holding a build that was ended partway.
+pub fn is_suspect(target: &Path) -> bool {
+    target.join(SUSPECT_FILE).is_file()
+}
+
 /// If `target` is marked as holding a build that was ended partway, clears each unit whose
 /// incremental session a compile left unfinished ([`unfinished`]) and removes the mark. Returns
 /// the units cleared, as `<crate>-<hash>`, or the incremental folder's name for one whose unit
@@ -517,10 +522,10 @@ pub fn mark_suspect(target: &Path) {
 /// folder goes. Should anything damaged survive this, the build fails with a link error and
 /// [`BuildManager::run`] clears that crate whole and builds once more.
 pub fn clear_if_suspect(target: &Path) -> Vec<String> {
-    let mark = target.join(SUSPECT_FILE);
-    if !mark.is_file() {
+    if !is_suspect(target) {
         return Vec::new();
     }
+    let mark = target.join(SUSPECT_FILE);
     let mut cleared: Vec<String> = Vec::new();
     for profile in profile_dirs(target) {
         let incremental = profile.join("incremental");

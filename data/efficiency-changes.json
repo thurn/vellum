@@ -4380,5 +4380,10 @@
     "label": "A landing keeps the listing of a check family whose `list_inputs` decide it (`list_inputs_complete`) when only files its checks read have changed, instead of listing the family again on its next pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A nextest check whose products are current shares the directory of compiled crates with other checks instead of holding it alone while its tests run. The engine's tests and the client's tests of one landing no longer take turns after both are built. Builds that write the crates still wait for both.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

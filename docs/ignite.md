@@ -1519,7 +1519,15 @@ Rules for trees:
   build also fills a directory of crates shared with other products names the
   directories its users read in `used_outputs`; without the key they hold every
   directory of `outputs`. The commands of a `nextest` family run Cargo again, so
-  they hold their products' directories as a build does. A shell's Cargo command
+  they hold their products' directories as a build does, with one exception. A
+  product with several `outputs` lists its directory of compiled crates first.
+  While the family's products are current, Cargo compiles nothing, so the
+  command shares that directory with other checks and holds only the product's
+  other directories alone (`checks/holds.rs`). So the tests of the engine and of
+  the client run at once in one tree, while a build that writes the crates waits
+  for both. A command that finds a product out of date once it has the locks
+  takes every directory alone, and so does one that has to clear a damaged build
+  there. A shell's Cargo command
   could write anywhere, so it holds the whole tree. One lock for the whole tree
   made the client's build wait three minutes on release train 32 (December 23)
   for a listing that read only the engine's programs.

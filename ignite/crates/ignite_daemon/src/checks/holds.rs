@@ -1,0 +1,299 @@
+//! The build products a check's command holds while it runs.
+
+use std::fs::File;
+use std::io;
+use std::path::Path;
+
+use super::OpenTree;
+use super::products::Access;
+use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs};
+use crate::server::Context;
+
+pub(crate) struct Products {
+    // Dropped first, so that no record outlives the locks it describes.
+    record: Option<holders::Holding>,
+    /// `None` when the command holds nothing a build could wait for.
+    held: Option<HeldOutputs>,
+    _cleanup: File,
+    outputs: Option<OutputLocks>,
+    _programs: programs::Entered,
+}
+
+/// The output directories a command holds.
+struct HeldOutputs {
+    directories: Vec<String>,
+    /// Those it may replace. It shares the others with commands that only read them.
+    replaces: Vec<String>,
+    /// Whether it holds the whole tree alone.
+    alone: bool,
+}
+
+/// What a run may do about a damaged build in the directories its Cargo command uses.
+pub(super) struct Repairs<'a> {
+    /// Whether a damaged build was cleared and run again: that happens once.
+    pub(super) done: bool,
+    pub(super) products: Option<&'a mut Products>,
+    pub(super) stop: Option<super::execute::Stop<'a>>,
+}
+
+impl Repairs<'_> {
+    /// Makes sure that no other command reads the directories, so that damaged crates there may
+    /// be deleted. `false` when the run was stopped while it waited for one that does.
+    pub(super) fn may_clear(&mut self, ctx: &Context, tree: &OpenTree, family: &str) -> bool {
+        let Some(products) = &mut self.products else {
+            return true;
+        };
+        let stopped = || super::execute::stopped(self.stop) || crate::steps::stop_requested();
+        let files = || ctx.git.tree_id(&tree.path).ok();
+        let held = products.hold_alone(&tree.path, family, &files, &stopped);
+        if let Err(error) = &held {
+            eprintln!("ignite: {family} cannot clear a damaged build: {error}");
+        }
+        held.is_ok()
+    }
+}
+
+impl Products {
+    /// Makes a Cargo command that shares a directory of compiled crates hold it alone, so that
+    /// it may delete damaged crates there. It gives up what it holds first, so two commands that
+    /// ask at once cannot wait for each other.
+    pub(crate) fn hold_alone(
+        &mut self,
+        tree: &Path,
+        family: &str,
+        files: &dyn Fn() -> Option<String>,
+        stopped: &dyn Fn() -> bool,
+    ) -> io::Result<()> {
+        let Some(held) = &mut self.held else {
+            return Ok(());
+        };
+        if held.alone || held.replaces.is_empty() || held.replaces == held.directories {
+            return Ok(());
+        }
+        held.replaces.clone_from(&held.directories);
+        let all = held.directories.clone();
+        self.record = None;
+        self.outputs = None;
+        let how = Use::Replace;
+        self.outputs = Some(hold_outputs_saying(
+            tree,
+            Some(&all),
+            how,
+            family,
+            files,
+            stopped,
+        )?);
+        self.record(tree, family, files);
+        Ok(())
+    }
+
+    /// Records the command as the holder of these products for `family`, so that a build of
+    /// the same session that waits for them can name it. `files` gives the tree's files now.
+    pub(super) fn record(
+        &mut self,
+        tree: &Path,
+        family: &str,
+        files: impl FnOnce() -> Option<String>,
+    ) {
+        if let Some(held) = &self.held {
+            let (all, replaces) = (&held.directories, &held.replaces);
+            self.record = holders::record(tree, family, all, replaces, held.alone, files);
+        }
+    }
+}
+
+/// What [`hold_access`] took.
+struct Taken {
+    outputs: Option<OutputLocks>,
+    snapshots: Vec<programs::Snapshot>,
+    held: Option<HeldOutputs>,
+}
+
+/// A published snapshot lives outside the build directories. Only live inputs
+/// need the tree's product lock, including any program without a snapshot.
+fn hold_access(
+    tree: &Path,
+    needs: &[String],
+    access: &Access,
+    files: &dyn Fn() -> Option<String>,
+    stopped: &dyn Fn() -> bool,
+    current: &dyn Fn() -> bool,
+) -> io::Result<Taken> {
+    let mut snapshots = Vec::new();
+    let mut held = None;
+    let mut acquire = |directories: Option<&[String]>, how: Use<'_>| {
+        let product = if needs.is_empty() {
+            "check".to_owned()
+        } else {
+            needs.join(", ")
+        };
+        let locks = hold_outputs_saying(tree, directories, how, &product, files, stopped)?;
+        let all = directories.unwrap_or_default();
+        let replaces = match how {
+            Use::Read => Vec::new(),
+            Use::Replace => all.to_vec(),
+            Use::ReplaceBut(read) => {
+                let replaced = all.iter().filter(|directory| !read.contains(directory));
+                replaced.cloned().collect()
+            }
+        };
+        held = Some(HeldOutputs {
+            directories: all.to_vec(),
+            replaces,
+            alone: directories.is_none(),
+        });
+        Ok::<_, io::Error>(Some(locks))
+    };
+    let outputs = match access {
+        Access::Other => None,
+        Access::Read {
+            directories,
+            programs: copied,
+        } => {
+            let mut read = directories.clone();
+            for (product, live) in copied {
+                match programs::hold(tree, product)? {
+                    Some(snapshot) => snapshots.push(snapshot),
+                    None => read.extend(live.iter().cloned()),
+                }
+            }
+            if read.is_empty() && !snapshots.is_empty() && snapshots.len() == copied.len() {
+                None
+            } else {
+                acquire(Some(&read), Use::Read)?
+            }
+        }
+        Access::Cargo {
+            directories,
+            crates,
+        } => {
+            let mut locks = None;
+            if !crates.is_empty() {
+                locks = acquire(Some(directories), Use::ReplaceBut(crates))?;
+                // Asked while the locks keep every build out, so the answer stands.
+                if !current() {
+                    locks = None;
+                }
+            }
+            match locks {
+                Some(locks) => Some(locks),
+                None => acquire(Some(directories), Use::Replace)?,
+            }
+        }
+        Access::WriteTree => acquire(None, Use::Replace)?,
+    };
+    Ok(Taken {
+        outputs,
+        snapshots,
+        held,
+    })
+}
+
+// `current` says whether every product is built from the tree's files as they are now.
+// A check obtains its products before taking a shared tree lock. If a cleanup
+// invalidated that promise in the meantime, ask again while the check can still build.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn hold_build_products<E>(
+    tree: &Path,
+    needs: &[String],
+    access: &Access,
+    files: &dyn Fn() -> Option<String>,
+    stopped: &dyn Fn() -> bool,
+    current: &dyn Fn() -> bool,
+    mut prepare: impl FnMut() -> std::result::Result<(), E>,
+    failure: impl Fn(io::Error) -> E,
+) -> std::result::Result<Option<Products>, E> {
+    if (needs.is_empty() && *access == Access::Other) || !tree.is_dir() {
+        prepare()?;
+        return Ok(None);
+    }
+    let lock = crate::trees::command_lock(tree).map_err(&failure)?;
+    let mut generation = lock.metadata().map_err(&failure)?.len();
+    for _ in 0..3 {
+        prepare()?;
+        let taken = hold_access(tree, needs, access, files, stopped, current).map_err(&failure)?;
+        lock.lock_shared().map_err(&failure)?;
+        let current = lock.metadata().map_err(&failure)?.len();
+        if current == generation {
+            return Ok(Some(Products {
+                record: None,
+                held: taken.held,
+                _cleanup: lock,
+                outputs: taken.outputs,
+                _programs: programs::enter(taken.snapshots),
+            }));
+        }
+        generation = current;
+        lock.unlock().map_err(&failure)?;
+    }
+    Err(failure(io::Error::other(
+        "build outputs were cleared during each attempt to prepare this check",
+    )))
+}
+
+#[test]
+fn hold_build_products_separates_consumers_compilers_and_environment_only_checks() {
+    let root = ignite_core::test_files::temp_dir()
+        .join(format!("check-output-lock-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let hold = |access: &Access| {
+        let needs = ["product".to_owned()];
+        let no = || false;
+        hold_build_products(&root, &needs, access, &|| None, &no, &no, || Ok(()), |e| e)
+            .unwrap()
+            .unwrap()
+    };
+    let probe = crate::build::product_lock(&root).unwrap();
+    let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
+    let read = || Access::Read {
+        directories: vec!["out".to_owned()],
+        programs: Vec::new(),
+    };
+    let reader = hold(&read());
+    let reader_too = hold(&read());
+    assert!(blocked(probe.try_lock()));
+    drop((reader, reader_too));
+    let compiler = hold(&Access::WriteTree);
+    assert!(blocked(probe.try_lock_shared()));
+    let _environment = hold(&Access::Other);
+    drop(compiler);
+    probe.try_lock().unwrap();
+}
+
+/// Use the same access path as a check, including fallback when a copy is absent.
+#[cfg(test)]
+pub(crate) fn program_reader(root: &Path, name: &str) -> impl Sized + use<> {
+    let access = Access::Read {
+        directories: Vec::new(),
+        programs: vec![(name.to_owned(), vec!["target".to_owned()])],
+    };
+    held_for_test(root, name, &access, true)
+}
+
+/// What a check of family `name` that runs Cargo in `crates` and `own` holds while it runs.
+#[cfg(test)]
+pub(crate) fn cargo_runner(root: &Path, name: &str, own: &str, current: bool) -> Products {
+    let access = Access::Cargo {
+        directories: vec!["units".to_owned(), own.to_owned()],
+        crates: vec!["units".to_owned()],
+    };
+    held_for_test(root, name, &access, current)
+}
+
+#[cfg(test)]
+fn held_for_test(root: &Path, name: &str, access: &Access, current: bool) -> Products {
+    let mut products = hold_build_products(
+        root,
+        &[name.to_owned()],
+        access,
+        &|| None,
+        &|| false,
+        &|| current,
+        || Ok(()),
+        |e| e,
+    )
+    .unwrap()
+    .unwrap();
+    products.record(root, name, || None);
+    products
+}
