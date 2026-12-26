@@ -22,6 +22,17 @@
     ],
     "extra": []
   },
+  "Burning Hands": {
+    "reason": "wording",
+    "note": "The renderer deals 6 to a green target and 2 \"otherwise\", where Oracle replaces 2 with 6 by \"instead\". Exactly one of the two amounts is dealt either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
@@ -30,6 +41,15 @@
     ],
     "extra": [
       "drew"
+    ]
+  },
+  "Check for Traps": {
+    "reason": "wording",
+    "note": "\"If there are one or more\" such cards exiled this way is the same test as \"if an instant card or a card with flash is exiled this way\".",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
     ]
   },
   "Chronicler of Heroes": {
@@ -81,6 +101,27 @@
       "otherwise"
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
+  },
+  "Devour Intellect": {
+    "reason": "wording",
+    "note": "The renderer says the Treasure casting first and the plain discard after \"otherwise\". Each casting does exactly one of the two, under the same condition as \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "discard, treasure, reveal, discard -> treasure, reveal, discard, discard"
+  },
+  "Divine Smite": {
+    "reason": "wording",
+    "note": "The renderer exiles a black target and phases it out \"otherwise\", where Oracle replaces phasing out with exile by \"instead\". Exactly one of the two happens either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   },
   "Don't Make a Sound": {
     "reason": "wording",
@@ -278,6 +319,27 @@
     ],
     "extra": [
       "otherwise"
+    ]
+  },
+  "Split the Party": {
+    "reason": "wording",
+    "note": "The renderer has you choose half the target player's creatures, rounded up, and return them. The same creatures are chosen as the spell resolves and returned at once.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card"
+    ]
+  },
+  "Spoils of the Hunt": {
+    "reason": "wording",
+    "note": "\"+X/+0, where X is the amount of mana from a Treasure spent\" is the same bonus as \"+1/+0 for each mana from a Treasure that was spent\".",
+    "missing": [
+      "+1/+0",
+      "wa"
+    ],
+    "extra": [
+      "+x/+0",
+      "amount"
     ]
   },
   "Surgical Extraction": {

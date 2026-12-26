@@ -6057,5 +6057,17 @@
     "card": "Storm Herald",
     "scenario": "the Auras returned go on creatures of your choice until your next end step",
     "gap": "XMage asks which Aura cards to return as a choice of targets, though the card targets nothing. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Split the Party",
+    "scenario": "generated 12: cast from hand with three creatures",
+    "gap": "XMage asks which creatures to return as a choice of targets, though only the player is targeted. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Split the Party",
+    "scenario": "generated 20: cast from hand with contrasting creatures of your own",
+    "gap": "XMage asks which creatures to return as a choice of targets, though only the player is targeted. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
   }
 ]
