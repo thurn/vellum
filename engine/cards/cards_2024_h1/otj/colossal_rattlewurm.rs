@@ -50,12 +50,14 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("has flash on the battlefield while you control a Desert")
+            .interaction(&[DESERT])
             .battlefield(P0, &[WURM, DESERT])
             .actions(&[ME.controls(WURM, 1)]),
         Scenario::new("has no flash on the battlefield without a Desert")
             .battlefield(P0, &[WURM, Card::Forest])
             .actions(&[ME.controls(WURM, 1)]),
         Scenario::new("casts at instant speed while you control a Desert")
+            .interaction(&[DESERT])
             .at(2, P1, TurnStep::PrecombatMain)
             .hand(P0, &[WURM])
             .battlefield(P0, &[DESERT, Card::Forest, Card::Forest, Card::Forest])
