@@ -7630,5 +7630,54 @@
     "diff": [
       "Cinderheart Giant: whenever ~ dies , [-it deals 7 damage to-] {+choose+} a creature an opponent controls [-chosen-] at random . {+~ deals 7 damage to it .+}"
     ]
+  },
+  "Grim Captain's Call": {
+    "reason": "wording",
+    "note": "The renderer writes out the return once for each of the four creature types that \"then do the same for\" names, in the same order.",
+    "missing": [
+      "same"
+    ],
+    "extra": []
+  },
+  "Huatli, Warrior Poet": {
+    "reason": "wording",
+    "note": "\"It\" is each creature the damage was just dealt to, which the rule change reads as the creatures dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Jace, Cunning Castaway": {
+    "reason": "wording",
+    "note": "The trigger fires once for each player dealt damage, which the renderer words as \"one or more players\" rather than \"a player\".",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
+  },
+  "Settle the Wreckage": {
+    "reason": "wording",
+    "note": "A player searching a library for basic lands may always find fewer, so searching for \"up to that many\" is the same as searching for that many.",
+    "missing": [],
+    "extra": [
+      "up"
+    ]
+  },
+  "Siren Stormtamer": {
+    "reason": "wording",
+    "note": "The renderer names the two kinds of ability that \"ability\" covers and lists the creature before \"you\"; the target may be any of the same things.",
+    "missing": [],
+    "extra": [
+      "activated",
+      "triggered"
+    ]
+  },
+  "Vance's Blasting Cannons // Spitfire Bastion": {
+    "reason": "wording",
+    "note": "The renderer asks whether the exiled card \"was\" nonland, which is the same question about the same card.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
   }
 }

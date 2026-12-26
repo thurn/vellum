@@ -7091,5 +7091,11 @@
     "card": "Resplendent Marshal",
     "scenario": "generated 15: attack on the battlefield with filter partners",
     "gap": "The scenario chooses a creature card to exile from the graveyard as the ability resolves, and Forge, driven by the exported script, does not exile it. The likely cause is that the exporter does not answer Forge's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Settle the Wreckage",
+    "scenario": "generated 10: search with 2 distinct matching cards in library from hand",
+    "gap": "XMage stops without asking the target player anything when no attacking creature is exiled. Vellum still offers them the search, so the script has a Yes answer that XMage never asks for."
   }
 ]
