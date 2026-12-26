@@ -6087,5 +6087,35 @@
     "card": "Ao, the Dawn Sky",
     "scenario": "An Aura Ao picks with nothing to enchant goes to the bottom with the rest",
     "gap": "Forge leaves the picked Aura that could not enter on top of the library, apart from the rest that goes to the bottom. XMage can't be driven through this choice, so no divergence entry can be backed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Baleful Mastery",
+    "scenario": "generated 10: cast with options 1 from hand with filter partners",
+    "gap": "XMage asks which opponent draws as a target choice as the spell resolves. The exporter has no answer to it in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fervent Mastery",
+    "scenario": "generated 18: cast with options 1 from hand",
+    "gap": "The exporter queues the found cards as targets, and XMage does not ask for them that way, so the queued targets are left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Multiple Choice",
+    "scenario": "generated 12: cast from hand",
+    "gap": "XMage offers choosing a player as one optional target choice, where Vellum asks whether to choose and then whom, so the exporter's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Magma Opus",
+    "scenario": "generated 71: cast from hand with no targets",
+    "gap": "Forge asks for a divided damage share when Magma Opus has no damage targets, and the exporter has no share to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Devastating Mastery",
+    "scenario": "generated 14: cast with options 1 from hand with regeneration shields",
+    "gap": "XMage asks which opponent returns permanents as a target choice as the spell resolves. The exporter has no answer to it in this scenario."
   }
 ]

@@ -5206,5 +5206,137 @@
       "not",
       "same"
     ]
+  },
+  "Baleful Mastery": {
+    "reason": "wording",
+    "note": "\"The {cost} cost\" is the card's only alternative cost, which the renderer calls its alternative cost, and it names the opponent the caster chooses on resolution as \"the chosen player\".",
+    "missing": [
+      "{1}",
+      "{b}"
+    ],
+    "extra": [
+      "alternative",
+      "chosen",
+      "player"
+    ]
+  },
+  "Fervent Mastery": {
+    "reason": "wording",
+    "note": "\"The {cost} cost\" is the card's only alternative cost, which the renderer calls its alternative cost, and it names the opponent the caster chooses on resolution as \"the chosen player\".",
+    "missing": [
+      "up",
+      "{2}",
+      "{r}",
+      "{r}"
+    ],
+    "extra": [
+      "alternative",
+      "chosen",
+      "player"
+    ]
+  },
+  "Ingenious Mastery": {
+    "reason": "wording",
+    "note": "\"The {cost} cost\" is the card's only alternative cost, which the renderer calls its alternative cost, and it names the opponent the caster chooses on resolution as \"the chosen player\". \"Otherwise\" is the case where that cost wasn't paid.",
+    "missing": [
+      "wasn't",
+      "{2}",
+      "{u}"
+    ],
+    "extra": [
+      "alternative",
+      "chosen",
+      "otherwise",
+      "player"
+    ]
+  },
+  "Culmination of Studies": {
+    "reason": "wording",
+    "note": "The renderer says the damage as an amount equal to the number of red cards exiled, which is 1 damage for each of them in a single event.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Humiliate": {
+    "reason": "wording",
+    "note": "Choosing a creature you control and putting the counter on it is how \"put a +1/+1 counter on a creature you control\" is carried out, after the discard.",
+    "missing": [],
+    "extra": [],
+    "order": "reveal, discard +1/+1 -> reveal, discard"
+  },
+  "Lorehold Excavation": {
+    "reason": "wording",
+    "note": "The one card milled was a land card exactly when a land card was milled this way.",
+    "missing": [
+      "milled",
+      "was"
+    ],
+    "extra": []
+  },
+  "Magma Opus": {
+    "reason": "wording",
+    "note": "Each target must be dealt at least 1 of the 4 damage, so \"any number of targets\" is at most four.",
+    "diff": [
+      "Magma Opus: ~ deals 4 damage divided as you choose among [-any number of-] {+up to four+} targets . tap two target permanents . create a 4/4 blue and red Elemental creature token . draw two cards . {U/R} {U/R} , Discard ~ : create a Treasure token ."
+    ]
+  },
+  "Multiple Choice": {
+    "reason": "wording",
+    "note": "The renderer repeats \"or X is 4 or more\" on each of the three parts, which is what \"do all of the above\" means, and names the chosen player.",
+    "missing": [
+      "above"
+    ],
+    "extra": [
+      "4",
+      "4",
+      "chosen",
+      "x",
+      "x"
+    ]
+  },
+  "Serpentine Curve": {
+    "reason": "wording",
+    "note": "The two counts the renderer adds are the instant and sorcery cards you own in exile and in your graveyard, so their sum is the total.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
+  },
+  "Tanazir Quandrix": {
+    "reason": "wording",
+    "note": "Setting each other creature's base power and toughness to this creature's power and toughness is what \"become equal to\" says.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Emergent Sequence": {
+    "reason": "wording",
+    "note": "\"In addition to its other types\" keeps it a land, and the lands that entered under your control this turn are the lands you had enter the battlefield.",
+    "missing": [
+      "enter",
+      "had",
+      "still",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Devastating Mastery": {
+    "reason": "wording",
+    "note": "\"The {cost} cost\" is the card's only alternative cost, and the opponent the caster chooses on resolution is \"the chosen player\", who chooses up to two of their nonland permanents to return.",
+    "missing": [
+      "{2}",
+      "{w}",
+      "{w}"
+    ],
+    "extra": [
+      "alternative",
+      "among",
+      "chosen",
+      "player"
+    ]
   }
 }
