@@ -6,6 +6,8 @@
 //! [pool.cloud.delegates.video]
 //! # Only a machine that offers this capability runs the command.
 //! capability = "recordings"
+//! # Optional: only this machine runs it, when what the command reads is on one machine.
+//! machine = "keeper"
 //! # The program and its first arguments, run in the machine's main checkout.
 //! program = ["just", "video"]
 //! # The folder the command's files live in: the variable that names it, else this folder in
@@ -46,6 +48,10 @@ pub const MAX_DELEGATE_ARG_BYTES: usize = 256;
 pub struct Delegate {
     /// The capability a machine must offer to run it.
     pub capability: String,
+    /// The one machine that may run it, for a command whose data only that machine has. Unset,
+    /// any machine that offers `capability` runs it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine: Option<String>,
     /// The program and the arguments that come before the session's.
     pub program: Vec<String>,
     /// The environment variable that names the folder the command's files live in.
@@ -64,6 +70,14 @@ pub struct Delegate {
 }
 
 impl Delegate {
+    /// Whether `machine`, a hostname, may run it as far as `machine` pins it. Hostnames are
+    /// compared without regard to case, as [`super::Config::machine`] compares them.
+    pub fn runs_on(&self, machine: &str) -> bool {
+        self.machine
+            .as_deref()
+            .is_none_or(|pinned| pinned.eq_ignore_ascii_case(machine))
+    }
+
     /// Why `args` may not be run, or `Ok` when they may: the first is one of `verbs`, each
     /// argument that starts with `-` is an option that verb takes (alone or as `--opt=value`),
     /// and no argument looks like a path outside the checkout or holds a control character.
@@ -226,6 +240,13 @@ pub(super) fn validate(
             return fail(key("capability"), "names an undeclared capability");
         }
         if delegate
+            .machine
+            .as_deref()
+            .is_some_and(|machine| machine.trim().is_empty())
+        {
+            return fail(key("machine"), "must name a machine");
+        }
+        if delegate
             .program
             .first()
             .is_none_or(|program| program.trim().is_empty())
@@ -279,6 +300,7 @@ mod tests {
     fn video() -> Delegate {
         Delegate {
             capability: "recordings".to_owned(),
+            machine: None,
             program: vec!["just".to_owned(), "video".to_owned()],
             root_variable: Some("RECORDINGS".to_owned()),
             root_default: "recordings".to_owned(),

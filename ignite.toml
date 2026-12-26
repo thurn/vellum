@@ -1064,6 +1064,9 @@ measure = ["--span", "--crop", "--cards", "--since", "--glob", "--threshold", "-
 # table is not the only guard. No files are sent back.
 [pool.cloud.delegates.efficiency]
 capability = "fleet"
+# The hub's machine. Each machine queries its own efficiency store, and only this one's holds the
+# cloud sessions' records, so elsewhere the same query returned nothing.
+machine = "jarvis"
 program = ["uv", "run", "--quiet", "--no-dev", "--project", "efficiency", "vellum-efficiency"]
 root_default = ".vellum-efficiency-delegate"
 extensions = []

@@ -304,3 +304,46 @@ fn a_fleet_run_whose_machine_goes_silent_fails() {
     let failed = result_of(hub.read(&id, &a, Duration::ZERO, at(300.0 + RUN_SILENT_FOR_S)));
     assert!(failed.error.unwrap().contains("mac took the command"));
 }
+
+/// Only the hub's machine holds the records the `efficiency` delegate queries, so the delegate
+/// that `ignite.toml` declares is pinned there, and no other machine takes its commands.
+#[test]
+fn the_declared_efficiency_delegate_goes_only_to_the_hub_machine() {
+    let text = ignite_core::test_files::read_to_string("ignite.toml").unwrap();
+    let config = ignite_core::config::Config::parse("ignite.toml", &text).unwrap();
+    let delegates = &config.pool.cloud.as_ref().unwrap().delegates;
+    let pinned = delegates["efficiency"]
+        .machine
+        .as_deref()
+        .expect("`efficiency` names the machine that runs it");
+    assert!(
+        config
+            .machine_offers(pinned)
+            .contains(delegates["efficiency"].capability.as_str()),
+        "{pinned} must offer what the delegate needs"
+    );
+
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let asked = names(&["efficiency", "video"]);
+    // Another machine asks for both, as a daemon whose configuration predates the pin does.
+    assert_eq!(hub.ask(&asked, Some(delegates), "other", at(0.0)), None);
+    let later = at(LISTEN_FOR_S + 1.0);
+    assert!(
+        matches!(
+            hub.submit(&ticket(), &a, &request("efficiency"), &[], later),
+            Err(Refused::Unserved(_))
+        ),
+        "a machine the delegate is not pinned to does not count as serving it"
+    );
+
+    // Its hostname may differ in case from the name in the configuration.
+    let shouting = pinned.to_uppercase();
+    assert_eq!(hub.ask(&asked, Some(delegates), &shouting, later), None);
+    let id = hub
+        .submit(&ticket(), &a, &request("efficiency"), &[], later)
+        .unwrap();
+    assert_eq!(hub.ask(&asked, Some(delegates), "other", later), None);
+    let job = hub.ask(&asked, Some(delegates), &shouting, later);
+    assert_eq!(job.map(|job| job.id), Some(id));
+}

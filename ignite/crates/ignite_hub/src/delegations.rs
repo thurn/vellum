@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use ignite_core::config::Delegate;
 use ignite_core::config::delegate::{MAX_DELEGATE_ARG_BYTES, MAX_DELEGATE_ARGS, is_name};
 use ignite_core::ids::{CloudSessionId, TicketId};
 use ignite_core::protocol::delegation::{
@@ -184,6 +185,30 @@ impl Delegations {
                 at: now,
             },
         );
+    }
+
+    /// A machine's ask for a command of the delegates `names`: records what it serves and
+    /// gives it the oldest queued one. A delegate that `delegates` pins to another machine is
+    /// left out of `names` first, so a daemon whose configuration predates the pin neither
+    /// counts as serving it nor takes it.
+    pub fn ask(
+        &self,
+        names: &[String],
+        delegates: Option<&BTreeMap<String, Delegate>>,
+        machine: &str,
+        now: Timestamp,
+    ) -> Option<DelegationJob> {
+        let names: Vec<String> = names
+            .iter()
+            .filter(|name| {
+                delegates
+                    .and_then(|delegates| delegates.get(*name))
+                    .is_none_or(|delegate| delegate.runs_on(machine))
+            })
+            .cloned()
+            .collect();
+        self.note_ask(&names, machine, now);
+        self.take(&names, machine, now)
     }
 
     /// Queues `request` from `session`, which works `ticket`, and returns its id. `daemons` are

@@ -9392,7 +9392,9 @@ machines, such as an index of recordings. `[pool.cloud.delegates.<name>]` lists
 each such command: the capability a machine needs to run it, its program, the
 verbs a session may give and each verb's options, the folder its files live in
 (`root_variable`, else `root_default` in the home folder), and the kinds of file
-sent back (`extensions`). In a container, `ignite delegate <name> <verb> ...`
+sent back (`extensions`). A delegate whose data only one machine has also names
+it (`machine`): no other machine asks for it, and the hub gives it to no other.
+`efficiency` names the hub's machine. In a container, `ignite delegate <name> <verb> ...`
 sends the request to `POST /cloud/v1/delegations` with the work token. A fleet
 machine that offers the capability takes it from the private route
 `POST /delegations/next`, which its daemon asks every 3 seconds. It checks the
