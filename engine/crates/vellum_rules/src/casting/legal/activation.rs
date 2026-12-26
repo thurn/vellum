@@ -199,7 +199,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(reason);
     }
     // {0} may be paid rather than the whole cost (see CR 118.9).
-    let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
+    let pays_nothing = rule_change::pays_nothing(s, t, player, slot, a);
     if a.cost().does(CostAction::Tap)
         && let Some(reason) = tap_failure(s, t, slot)
     {
@@ -483,7 +483,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         });
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
-    if rule_change::first_equip_is_free(s, t, player, a) {
+    if rule_change::pays_nothing(s, t, player, slot, a) {
         let keyworded = mana::Keyworded::asked_of(t, a);
         let paying = mana::Paying::activating(s, t, slot, keyworded).beginning(s, t, slot);
         return (now.funds(s, t))

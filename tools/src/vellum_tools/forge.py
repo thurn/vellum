@@ -131,8 +131,10 @@ def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
         for face in cast(list[JsonObject], record["faces"]):
             loyalty = face.get("loyalty")
             defense = face.get("defense")
+            # A loyalty of X is that of the spell, so a permanent placed without
+            # counters has none.
             faces[cast(str, face["name"])] = Card(
-                int(cast(str, loyalty)) if loyalty is not None else None,
+                int(cast(str, loyalty)) if loyalty not in (None, "X") else None,
                 cast(str, face.get("oracle_text", "")),
                 "Land" in str(face.get("type_line", "")).split("—", 1)[0].split(),
                 int(cast(str, defense)) if defense is not None else None,

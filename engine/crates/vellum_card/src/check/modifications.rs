@@ -148,6 +148,23 @@ impl Scope<'_> {
         if self.limits_nothing(rule.what) || unlock_cost_of_a_spell(rule.what) {
             return Err(Malformed::Rules);
         }
+        // "with mana value X or less, where X is the number of time counters on this": the
+        // reader counts them on each permanent that offers the cost.
+        if let Governed::AlternativeCost {
+            spells:
+                Filter::Stat {
+                    stat: Stat::ManaValue,
+                    cmp: Comparison::AtMost,
+                    value: StatValue::Amount(Amount::Counters(Objects::This, _)),
+                },
+            cost: Some(_),
+            nth: None,
+            ..
+        } = rule.what
+            && matches!(self.ability.kind(), crate::AbilityKind::Static)
+        {
+            return Ok(());
+        }
         // Only a resolving effect can count from when it begins, and it keeps one player's total.
         if matches!(rule.what, Governed::MoreSpellsThisTurn(_)) {
             let started = !matches!(self.ability.kind(), crate::AbilityKind::Static);

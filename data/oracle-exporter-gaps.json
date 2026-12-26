@@ -8704,5 +8704,17 @@
     "card": "Corrosive Ooze",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Dryad Arbor attacks into Ornithopter and Juggernaut. The trace advances to the end step and exports Done for the forced division of one damage. The Forge harness leaves that answer pending until the game ends. No Equipment is involved."
+  },
+  {
+    "oracle": "xmage",
+    "card": "New Perspectives",
+    "scenario": "Seven cards in hand let a player cycle for nothing",
+    "gap": "XMage offers {0} as a choice when the cycling ability is activated, and the script does not answer it, so XMage's player paid Street Wraith's 2 life. Vellum pays {0} without asking."
+  },
+  {
+    "oracle": "forge",
+    "card": "New Perspectives",
+    "scenario": "Seven cards in hand let a player cycle for nothing",
+    "gap": "Forge lists Street Wraith's printed cycling ability and a second one costing {0}, and the script cannot say which of two abilities named Cycling to activate."
   }
 ]

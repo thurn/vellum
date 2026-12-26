@@ -22,6 +22,7 @@ mod commander;
 mod companion;
 mod day_night;
 mod designation;
+mod embalmed_copy;
 mod exert;
 mod graveyard_play;
 mod inspect;
@@ -284,6 +285,8 @@ const NEEDY: u16 = 1 << 9;
 const OPPONENTS_ONLY: u16 = 1 << 10;
 /// Any player activates it ([`Ability::any_player`]).
 const ANY_PLAYER: u16 = 1 << 11;
+/// Its copy exception applies only to an embalmed token ([`Ability::only_if_embalmed`]).
+const EXCEPT_IF_EMBALMED: u16 = 1 << 12;
 
 /// The builders: one for each kind of ability.
 impl Ability {

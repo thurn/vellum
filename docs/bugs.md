@@ -11,6 +11,10 @@ was not found and fixed in the same session. Newest first.
   see, but the effect never ended: the departure cleanup ended only effects
   stored on the player, and this one is stored on the creature. It now ends with
   the player. Guard: none, because no decision or view differs.
+- An exert ability offered only to a creature not yet exerted this turn did not
+  trigger its "when you do" ability: the engine marked the creature exerted and
+  then looked for the ability, which the mark hides. It now looks first. A
+  scenario of `engine/cards/cards_2017/akh/combat_celebrant.rs` guards it.
 
 - When an activated ability was countered while a trigger that copies it waited,
   the copy did not know what the ability's cost had sacrificed or discarded: a

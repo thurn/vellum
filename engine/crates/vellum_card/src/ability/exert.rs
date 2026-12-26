@@ -1,6 +1,6 @@
 //! Exert as a creature attacks, an optional cost to attack.
 
-use super::{Ability, AbilityKind, OfKind};
+use super::{Ability, AbilityKind, Limit, OfKind};
 use crate::AbilityIx;
 use crate::ids::ZoneSet;
 
@@ -23,6 +23,25 @@ impl Ability {
             of_kind: OfKind::Exert(linked),
             zones: ZoneSet::BATTLEFIELD,
             ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// "If this creature hasn't been exerted this turn, you may exert it as it attacks.": an
+    /// exert ability ([`Ability::exert`]) that is not offered while its creature is exerted, as
+    /// Combat Celebrant's in the additional combat phase it made.
+    ///
+    /// # Panics
+    ///
+    /// If this is not an exert ability.
+    #[must_use]
+    pub const fn if_not_exerted_this_turn(self) -> Ability {
+        assert!(
+            self.is_exert(),
+            "only exert is limited by having been exerted"
+        );
+        Ability {
+            limit: Limit::OnceEachTurn,
+            ..self
         }
     }
 

@@ -778,7 +778,7 @@ fn costs_nothing<L: Layout>(
     ability: &vellum_card::Ability,
 ) -> bool {
     obs.controller_or_owner(slot).is_some_and(|player| {
-        vellum_engine::activation_costs_nothing(obs.shown(), t, player, ability)
+        vellum_engine::activation_costs_nothing(obs.shown(), t, player, slot, ability)
     })
 }
 

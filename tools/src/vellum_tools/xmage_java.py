@@ -240,7 +240,9 @@ class Faces:
                 subtypes = cast(str, face["type_line"]).partition(" — ")[2].split()
                 if "Saga" in subtypes:
                     sagas.add(name)
-                if "loyalty" in face:
+                # A loyalty of X is that of the spell, so a permanent placed without
+                # counters has none.
+                if face.get("loyalty", "X") != "X":
                     loyalty[name] = int(cast(str, face["loyalty"]))
                 if "defense" in face:
                     defense[name] = int(cast(str, face["defense"]))

@@ -9,7 +9,9 @@
 //! here (`vellum_kernel`'s `payable`), so every other arm is unreachable.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Chosen, Cost, CostAction, CostPart, Face, Measure, Prompt, Purpose};
+use crate::card::{
+    Ability, Castings, Chosen, Cost, CostAction, CostPart, Face, Measure, Prompt, Purpose,
+};
 use crate::continuous::ability_cost;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, collapse_in_order};
@@ -129,10 +131,18 @@ fn part_paid<L: Layout>(
     c: &Casting<L>,
     index: u8,
 ) -> Option<Paid> {
+    let part = part_at(t, entry, index);
     if c.pays_nothing() {
-        return None;
+        // {0} replaces a cycling cost, and the card is discarded all the same (see CR 702.29a).
+        if !entry.ability_in(t).is_some_and(Ability::is_cycling) {
+            return None;
+        }
+        return part.map(|part| match part {
+            CostPart::This(CostAction::Discard) => Paid::Part(part),
+            _ => Paid::Mana,
+        });
     }
-    let part = part_at(t, entry, index)?;
+    let part = part?;
     Some(if matches!(part, CostPart::OneOf(_)) {
         super::cost_choice::paid_part(part, c).map_or(Paid::Mana, Paid::Part)
     } else {

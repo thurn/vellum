@@ -543,7 +543,12 @@ impl<L: Layout> Offer<L> {
             .as_entering(t);
         let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
         let mut counters = None;
-        if let Some(except) = self.except {
+        // "Except if this creature was embalmed": asked of the object's own values, not of
+        // those it takes from a copy.
+        let applies = !self.ability.is_only_if_embalmed()
+            || (entering_values(s, t, slot, entry, None).additions())
+                .any(|addition| addition.changes(t) == vellum_card::EMBALMED.0);
+        if let Some(except) = self.except.filter(|_| applies) {
             let (card, face) = self.own.record(t);
             let addition = Addition::listed(t, card, face, except);
             copy = copy.with_addition(addition)?;

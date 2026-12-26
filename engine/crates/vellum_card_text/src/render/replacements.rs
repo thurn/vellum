@@ -318,7 +318,15 @@ impl Ctx {
                     type_counters,
                 },
             ) => {
-                let copy = self.enter_as_copy(*of, zone, tapped, except, duration);
+                let mut copy = self.enter_as_copy(*of, zone, tapped, except, duration);
+                if ability.is_only_if_embalmed() {
+                    let condition = format!(", except if {this} was embalmed, ");
+                    copy = (copy.replacen(", except ", &condition, 1)).replacen(
+                        "it has no mana cost",
+                        "the token has no mana cost",
+                        1,
+                    );
+                }
                 let mut clauses = vec![super::copies::with_type_counters(copy, type_counters)];
                 if let Some(linked) = when_you_do {
                     clauses.extend(self.reflexive_after(None, linked, true));

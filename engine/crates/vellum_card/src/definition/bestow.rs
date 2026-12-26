@@ -62,6 +62,7 @@ impl Face {
             power: None,
             toughness: None,
             loyalty: None,
+            loyalty_x: false,
             defense: None,
             keywords: self.keywords,
             abilities: self.abilities,

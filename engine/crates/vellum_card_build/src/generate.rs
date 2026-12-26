@@ -99,7 +99,7 @@ impl {ty} {{
 
 /// The builder calls that would type a printed characteristic of a face in a card file, which
 /// its `printed` constant holds instead.
-const TYPED: [&str; 9] = [
+const TYPED: [&str; 10] = [
     ".cost(",
     ".supertypes(",
     ".types(",
@@ -107,6 +107,7 @@ const TYPED: [&str; 9] = [
     ".colors(",
     ".power_toughness(",
     ".loyalty(",
+    ".loyalty_x(",
     ".defense(",
     ".named(",
 ];

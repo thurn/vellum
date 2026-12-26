@@ -220,7 +220,7 @@ impl<L: Layout> LayerReport<L> {
         {
             changed.push(Characteristic::Abilities);
         }
-        if printed.loyalty != face.loyalty {
+        if (printed.loyalty, printed.loyalty_x) != (face.loyalty, face.loyalty_x) {
             changed.push(Characteristic::Loyalty);
         }
         if printed.defense != face.defense {

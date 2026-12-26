@@ -283,15 +283,17 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
 }
 
 /// Whether {0} is paid rather than the cost of `ability`, as `player` would activate it now
-/// ([`vellum_card::EquipRule::FirstIsFree`]).
+/// ([`vellum_card::EquipRule::FirstIsFree`],
+/// [`vellum_card::CostedAbilities::FreeCycling`]).
 #[inline]
 pub fn activation_costs_nothing<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    source: L::Slot,
     ability: &Ability,
 ) -> bool {
-    rule_change::first_equip_is_free(s, t, player, ability)
+    rule_change::pays_nothing(s, t, player, source, ability)
 }
 
 /// The effective mana cost of an activation before a value for X has been chosen: X stays a
@@ -337,7 +339,7 @@ fn changed_mana<L: Layout>(
         cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
     }
     let reduces = t.can(Capability::AbilityCostReduction);
-    if reduces && rule_change::first_equip_is_free(s, t, player, ability) {
+    if reduces && rule_change::pays_nothing(s, t, player, slot, ability) {
         cost = ManaCost::NONE;
     } else if reduces {
         cost = super::super::power_up::powered_up(s, t, slot, ability, cost);

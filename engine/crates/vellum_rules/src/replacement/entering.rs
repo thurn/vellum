@@ -426,9 +426,9 @@ pub(super) fn entering<L: Layout>(
     }
     // Life is paid only to an ability that applied.
     entry.pay_life = pays_life;
-    if let Some(loyalty) = face.loyalty {
+    if face.loyalty.is_some() || face.loyalty_x {
         // A starting loyalty of 0 is no counter at all (see CR 306.5b).
-        let count = values.starting_loyalty(t, loyalty, entry.x);
+        let count = starting_loyalty(t, values, face, entry.x);
         if !vellum_kernel::Number::is_zero(count) {
             entry.enters_with(CounterKind::Loyalty, count)?;
         }
@@ -799,4 +799,24 @@ fn condition_holds<L: Layout>(
         Some(&Condition::Not(&Condition::Paid(kind))) => !entry.paid.contains(kind),
         Some(condition) => crate::interpret::holds_for(s, t, slot, controller, condition),
     }
+}
+
+/// The loyalty the permanent entering with `face` starts with, `x` being the X of the spell it
+/// was (see CR 107.3m), or 0 if no spell became it. A printed loyalty of X is that X, unless a
+/// copy exception sets another number.
+fn starting_loyalty<L: Layout>(
+    t: &GameTable,
+    values: Copiable<L>,
+    face: &crate::card::Face,
+    x: L::Count,
+) -> L::Count {
+    if !face.loyalty_x {
+        return values.starting_loyalty(t, face.loyalty.unwrap_or(0), x);
+    }
+    // An exception answers the same whatever the printed number is.
+    let (none, one) = (
+        values.starting_loyalty(t, 0, x),
+        values.starting_loyalty(t, 1, x),
+    );
+    if none == one { none } else { x }
 }

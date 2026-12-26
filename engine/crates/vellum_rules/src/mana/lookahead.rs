@@ -66,7 +66,7 @@ pub(super) fn later_costs<L: Layout>(
     }
     for (slot, ability, a, taps) in activations(s, t, player) {
         // {0} may be paid instead.
-        if rule_change::first_equip_is_free(s, t, player, a) {
+        if rule_change::pays_nothing(s, t, player, slot, a) {
             continue;
         }
         let mut cost =
@@ -504,9 +504,9 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         }
         ahead
     });
-    let free = |a: &Ability| rule_change::first_equip_is_free(s, t, player, a);
+    let free = |slot, a: &Ability| rule_change::pays_nothing(s, t, player, slot, a);
     for (slot, ability, a, taps) in
-        activations(s, t, player).filter(|&(_, _, a, _)| activatable(a) && !free(a))
+        activations(s, t, player).filter(|&(slot, _, a, _)| activatable(a) && !free(slot, a))
     {
         let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
         let mut spends = rule_change::spends_to_activate(s, t, player, slot);

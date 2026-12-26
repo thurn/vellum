@@ -10,7 +10,16 @@ impl Ctx {
     /// during your next untap step.)"
     pub(super) fn exert_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
         let linked = ability.exert_linked()?;
-        let mut text = format!("You may exert {} as it attacks.", self.this);
+        let offer = format!("you may exert {} as it attacks.", self.this);
+        let mut text = if ability.limit() == crate::Limit::OnceEachTurn {
+            format!(
+                "If {} hasn't been exerted this turn, {}",
+                self.this,
+                offer.replace(&self.this, "it")
+            )
+        } else {
+            format!("Y{}", &offer[1..])
+        };
         if let Some(ability) = linked {
             let clauses = self.reflexive_after(None, ability, true);
             text.push(' ');
