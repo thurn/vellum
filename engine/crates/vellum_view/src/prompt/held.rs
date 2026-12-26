@@ -131,7 +131,7 @@ impl Held {
             Shape::Split => Shaped::Split(Split::open(&table, decision)?),
             // Some yes or no questions have two answers the player reads as the options of a
             // modal ability.
-            Shape::YesNo if purpose.answers_are_modes() => {
+            Shape::YesNo if purpose.answers_are_modes() || purpose == Purpose::Madness => {
                 Shaped::Mode(Mode::open(purpose, decision))
             }
             // An explore's two answers are two piles its card is dragged between.

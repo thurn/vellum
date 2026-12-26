@@ -2029,6 +2029,18 @@ restore the old behavior.
   then Select a value for X., then Target a player. (1 of 2). Chalice of the
   Void and Green Sun's Zenith ask X, then pay with Cancel and Auto Pay
   (FHDdnadkX70 6:12.5, GMOLhMTuijg 10:08.5, Qrd11-wXZrk 20:44.5).
+- **The owner's madness offer.** When the madness trigger resolves, only the
+  owner sees the exiled card under “Select Card to Cast” and “Cast for madness
+  cost or put into graveyard.” Selecting the card starts the cast. Cancel
+  returns to the offer. Decline puts the card into its owner’s graveyard. If no
+  cast is possible, it goes there without an offer. The ability stays on the
+  stack while the owner chooses. Decline sits below the card and View
+  Battlefield at the upper right. Inspecting Voldaren Pariah shows its back
+  beside the front. The opponent sees Fiery Temper’s ability and then the spell
+  above Grab the Prize (rg0z2C27a5s 19:14.5, rg0z2C27a5s 19:17.0, rg0z2C27a5s
+  22:01.5, rg0z2C27a5s 22:03.5, 2tqQUXqz5xs 33:04.5, 2tqQUXqz5xs 33:05.0,
+  2tqQUXqz5xs 33:05.5, T83EnnSBzLA 33:40.5, T83EnnSBzLA 33:42.0, T83EnnSBzLA
+  33:43.5).
 - **The result of a game won or lost.** In the Enhanced tier, when the result
   shows for a win or a loss, a thin flare flashes across the dimmed table in the
   first 0.15 s, three concentric rings open out of it one after another by about
@@ -3557,12 +3569,6 @@ recordings do not show them.
   their hand, as a card put onto the battlefield from a hand does at any time.
   Arena's opponent seat is filmed only for a revealed Devourer of Destiny, which
   stands in the Revealed Cards pile.
-- **The owner's madness offer.** When a card with madness is discarded and its
-  trigger resolves, its owner is asked "Cast <card> for its madness cost?",
-  answered "Take Action" or "Decline", over the card in exile. On yes the spell
-  is cast for its madness cost and the opponent sees it cast from exile, as
-  Fiery Temper's trigger and cast are seen from the opponent's side. The
-  recordings show only the opponent's side.
 - **The phone.** It plays what the desktop plays; its layout and gestures are
   Vellum's own. Every motion is one of the desktop's verbs between the phone's
   places. A card flies between your hand's fan, the stack at the right of the

@@ -771,11 +771,13 @@ impl Holes<'_> {
             // Composed. Arena answers an optional untap with Take Action and Decline
             // (`qF4GF-vfc8Y` 1:06:28.5). This is the same choice before combat damage.
             Purpose::AssignAsUnblocked => Said::may(Msg::prompt_assign_as_unblocked_title()),
-            Purpose::Madness => Said::may(named(
-                self.source,
-                |card| Msg::prompt_madness_title(card),
-                Msg::prompt_madness_unnamed(),
-            )),
+            Purpose::Madness => Said {
+                title: Msg::prompt_cast_offer_title(),
+                subtitle: Msg::prompt_cast_offer_madness(),
+                yes: Msg::prompt_cast_offer_confirm(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             // Arena offers "Attack" and "Exert" on the attacker clicked in "Choose attackers."
             // (`3sEoP_s4DQE` 26:19.0, `5UHzpVvUkfI` 26:53.5).
             Purpose::Exert => Said {

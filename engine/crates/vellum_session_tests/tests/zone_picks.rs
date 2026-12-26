@@ -1065,3 +1065,101 @@ fn submit_delves_every_card_picked() {
     }
     assert_eq!(play.game.state(), picked.game.state());
 }
+
+/// Offer one card amid several possible targets, including a creature controlled
+/// by someone other than its owner, a token and a transformed permanent.
+fn madness_offer() -> Play {
+    use vellum_cards::names::{
+        ADELINE_RESPLENDENT_CATHAR, CONTROL_MAGIC, DELVER_OF_SECRETS, FIERY_TEMPER, GRIZZLY_BEARS,
+        MOUNTAIN,
+    };
+    use vellum_cards::tokens::HUMAN_TOKEN;
+
+    const LOOT: Scenario = Scenario::new("madness offer")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CONTROL_MAGIC, THIRST_FOR_DISCOVERY, FIERY_TEMPER])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .permanents(
+            P1,
+            &[
+                Permanent::token(HUMAN_TOKEN),
+                Permanent::new(DELVER_OF_SECRETS).transformed(),
+            ],
+        )
+        .library(
+            P0,
+            &[PLAINS, REPRIEVE, COUNTERSPELL, PLAINS, PLAINS, PLAINS],
+        )
+        .library(P1, &[PLAINS, PLAINS, ADELINE_RESPLENDENT_CATHAR, PLAINS]);
+    let mut play = Play::scenario(&LOOT);
+    let aura = mine(&play, CONTROL_MAGIC, ZoneName::Hand)[0];
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == aura));
+    pick(&mut play, bears);
+    while !play.view.stack.is_empty() {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    assert_eq!(play.object(bears).controller, Side::YOU);
+    assert_eq!(play.object(bears).owner, Side::OPPONENT);
+    cast_to(&mut play, Purpose::Discard);
+    for name in [FIERY_TEMPER, REPRIEVE] {
+        let card = mine(&play, name, ZoneName::Hand)[0];
+        play.on(card).unwrap();
+    }
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    pass(&mut play);
+    play
+}
+
+/// The trigger asks only the owner. Its Yes is the exiled card, and cancel must
+/// restore that same offer even though the cast began inside a resolution.
+#[test]
+fn madness_offers_the_exiled_card_again_after_cancel() {
+    use vellum_cards::names::FIERY_TEMPER;
+    use vellum_session::Status;
+
+    let mut play = madness_offer();
+    let temper = mine(&play, FIERY_TEMPER, ZoneName::Exile)[0];
+    let d = play.decision();
+    assert_eq!(d.kind, Kind::YesNo);
+    assert!(d.prompt.is(Purpose::Madness));
+    assert!(d.resolving.is_some());
+    let ShapeBody::Mode {
+        about, displays, ..
+    } = &d.prompt.body
+    else {
+        panic!("expected a cast offer");
+    };
+    assert_eq!(about, &[temper]);
+    assert_eq!(displays.len(), 1);
+    let cast = displays[0].button;
+    let decline = d.prompt.buttons.iter().find(|b| b.primary).unwrap().id;
+    assert_ne!(cast, decline);
+    let offer = play.prompt();
+    let battlefield = play.view.battlefield.clone();
+    let other = play.game.opponent_view();
+    assert!(!matches!(other.status, Status::Deciding { .. }));
+    assert!(
+        other
+            .objects
+            .iter()
+            .any(|o| o.slot == temper && o.name.as_deref() == Some(FIERY_TEMPER))
+    );
+    let log = play.game.replay().log.len();
+    assert_eq!(play.press(cast), None);
+    assert!(play.decision().prompt.is(Purpose::Target));
+    assert!(play.decision().cancellable);
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.game.replay().log.len(), log);
+    assert_eq!(play.prompt(), offer);
+    assert_eq!(play.view.battlefield, battlefield);
+    assert_eq!(play.press(decline), None);
+    assert_eq!(play.view.battlefield, battlefield);
+    assert_eq!(mine(&play, FIERY_TEMPER, ZoneName::Graveyard), [temper]);
+}

@@ -185,11 +185,22 @@ pub enum Chosen {
     Closes,
 }
 
+/// The madness offer casts only on an explicit press of the card. Other
+/// choosers put the first non-pass option forward.
+fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
+    decision.candidates.iter().position(|c| {
+        if purpose == Purpose::Madness {
+            c.option == Candidate::No
+        } else {
+            c.option != Candidate::Pass
+        }
+    })
+}
+
 impl Mode {
     /// The state the mode prompt for `purpose` of `decision` opens in: a button for each
     /// candidate, in the decision's words where the table has them (the pass that declines an
-    /// offer, the one cast it offers) and the candidate's own otherwise. The first that is
-    /// not a pass is put forward.
+    /// offer, the one cast it offers) and the candidate's own otherwise.
     pub fn open(purpose: Purpose, decision: &DecisionView) -> Mode {
         let words = &decision.prompt.words;
         let cast = |option: &Candidate| matches!(option, Candidate::Cast { .. });
@@ -197,7 +208,7 @@ impl Mode {
         let casts = (decision.candidates.iter())
             .filter(|c| cast(&c.option) || matches!(c.option, Candidate::PlayLand { .. }))
             .count();
-        let first = (decision.candidates.iter()).position(|c| c.option != Candidate::Pass);
+        let first = default_option(purpose, decision);
         // The chooser puts the optional end below the choices. A mode run ends with
         // Pass, while a player removing up to a number of counters answers Done.
         let end = match purpose {
@@ -233,6 +244,8 @@ impl Mode {
             .map(|(i, candidate)| {
                 let index = u16::try_from(i).expect("at most 64 candidates");
                 let label = match &candidate.option {
+                    Candidate::Yes if purpose == Purpose::Madness => &words.yes,
+                    Candidate::No if purpose == Purpose::Madness => &words.no,
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
                     // Each pile has its own label, and both buttons read "Choose".
                     _ if purpose.chooses_pile() => &words.confirm,
@@ -262,7 +275,7 @@ impl Mode {
                 button
             })
             .collect();
-        let displays = if purpose == Purpose::CastOffer {
+        let displays = if matches!(purpose, Purpose::CastOffer | Purpose::Madness) {
             cast_offer_displays(decision, &buttons)
         } else {
             Vec::new()
@@ -689,11 +702,19 @@ fn budget_clicked(selection: &mut ModeSelection, left: u8, button: ButtonId) -> 
 fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec<WayDisplay> {
     (decision.candidates.iter().zip(buttons))
         .filter_map(|(candidate, button)| {
-            let Candidate::Cast { casting_costs, .. } = &candidate.option else {
-                return None;
+            let captions = match &candidate.option {
+                // The madness cost is in the prompt. The exiled card itself answers Yes.
+                Candidate::Yes => Vec::new(),
+                Candidate::Cast { casting_costs, .. } => {
+                    let captions: Vec<_> = casting_costs.iter().filter_map(cast_caption).collect();
+                    if captions.is_empty() {
+                        return None;
+                    }
+                    captions
+                }
+                _ => return None,
             };
-            let captions: Vec<_> = casting_costs.iter().filter_map(cast_caption).collect();
-            (!captions.is_empty()).then_some(WayDisplay {
+            Some(WayDisplay {
                 button: button.id,
                 captions,
                 level: None,

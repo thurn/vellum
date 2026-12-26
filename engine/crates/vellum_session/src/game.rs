@@ -658,8 +658,10 @@ impl Game {
         self.keep_undo_point(continuation);
         match open {
             Open::Decision(d) => {
-                // A cast or an activation from priority can be taken back until it is paid for.
-                let before = (d.kind == DecisionKind::Priority).then(|| BeforeCast {
+                // Madness starts its cast during the trigger's resolution (CR 702.35a).
+                let madness = d.prompt.purpose == vellum_engine::card::Purpose::Madness
+                    && d.candidates.option(answer.choice) == Some(vellum_engine::Opt::Yes);
+                let before = (d.kind == DecisionKind::Priority || madness).then(|| BeforeCast {
                     state: self.undo.back().expect("a point just kept").state.clone(),
                     at: self.at.clone(),
                     answered: self.answered.clone(),
@@ -677,7 +679,10 @@ impl Game {
                 self.apply(&d, answer.choice, origin);
                 crate::fault::after_answer(&self.replay.log[logged]);
                 if let Some(before) = before {
-                    self.before_cast = self.casting().then_some(before);
+                    self.before_cast = Some(before);
+                    if !self.casting() {
+                        self.before_cast = None;
+                    }
                 }
             }
             Open::Halt => self.replay.log.push(Entry::Halt),

@@ -60,7 +60,7 @@ pub(in crate::prompts) fn ways_with_centered_controls(
     input: &HudIn<'_>,
 ) -> bool {
     input.profile.data().table.banded.is_none()
-        && prompt.is(Purpose::Act)
+        && (prompt.is(Purpose::Act) || prompt.is(Purpose::Madness))
         && modal_selection(prompt).is_none()
         && ways(prompt).next().is_some()
 }
@@ -92,7 +92,7 @@ fn centered_controls(
     let cancel = prompt
         .buttons
         .iter()
-        .find(|b| b.id == ButtonId::Decline)
+        .find(|b| b.id == ButtonId::Decline || (prompt.is(Purpose::Madness) && b.primary))
         .map(|b| {
             let mut button = bar::action_button(b, input.words, false).width(size::BUTTON_WIDTH);
             let center_fraction = 0.81; // scene-literals: 0.81 is Cancel's center at 9-iWvWANENU 38:06.0.
@@ -544,6 +544,8 @@ fn way_face(
         ButtonId::Option { index } => {
             let candidate = candidates.get(usize::from(index))?;
             match candidate.option {
+                // The affirmative answer offers the front of the card in exile.
+                Candidate::Yes => return printed().or_else(|| faces.face_of(name, 0)),
                 Candidate::Cast { .. } => return faces.cast_choice_face(object, candidate),
                 // The back face of a card whose faces are both lands.
                 Candidate::PlayLand {

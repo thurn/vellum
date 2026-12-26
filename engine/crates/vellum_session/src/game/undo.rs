@@ -77,6 +77,12 @@ impl Game {
     /// identical to the process for casting a spell").
     pub(super) fn casting(&self) -> bool {
         self.board.casting() == Some(false)
+            // Casting steps inside a madness trigger pause its resolution. They never
+            // leave a pending cast on the committed board.
+            || (self.before_cast.as_ref().is_some_and(|before| {
+                matches!(&before.at, At::Human(_, Open::Decision(d))
+                    if d.prompt.purpose == vellum_engine::card::Purpose::Madness)
+            }) && self.board.resolving())
     }
 
     /// Takes back the spell the human is casting or the ability they are activating, before
@@ -116,6 +122,9 @@ impl Game {
         };
         self.seq += 1;
         self.at = At::Human(self.decision_id(), open);
+        if self.board.resolving() {
+            self.restore_paused_events();
+        }
         self.board.drain_events();
         // The view says nothing happened: the cast never was.
         self.forget_events();
@@ -194,12 +203,7 @@ impl Game {
         // with the same ones.
         self.update_stops_profile();
         // What the view there reported of a paused resolution, as it was reported then.
-        self.paused = on_board!(&mut self.board, b => {
-            paused_events(&b.state, &self.table, &mut b.scratch)
-                .iter()
-                .map(Relayout::relayout)
-                .collect()
-        });
+        self.restore_paused_events();
         self.board.drain_events();
         self.shortcuts.forget_held();
         self.forget_events();
@@ -212,6 +216,15 @@ impl Game {
         let mut view = self.draw();
         view.undone = true;
         Ok(view)
+    }
+
+    fn restore_paused_events(&mut self) {
+        self.paused = on_board!(&mut self.board, b => {
+            paused_events(&b.state, &self.table, &mut b.scratch)
+                .iter()
+                .map(Relayout::relayout)
+                .collect()
+        });
     }
 
     /// Keeps the position at the human's open decision, before their answer is applied, as one

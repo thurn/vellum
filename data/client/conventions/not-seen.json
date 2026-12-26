@@ -738,11 +738,6 @@
       ],
       "shows": "Living End is face up in the exile viewer with a counter badge reading 3 after it was suspended."
     },
-    "The owner's madness offer": {
-      "recording": "fiery-temper/discarded-is-cast-for-its-madness-cost-ask-2",
-      "at": "prompt:1",
-      "shows": "Fiery Temper is shown in exile while its owner sees “Cast Fiery Temper for its madness cost?” with “Take Action” and “Decline”."
-    },
     "Ways to cast with a keyword Arena's recordings do not show": {
       "recording": "casting-buyback",
       "at": "end",

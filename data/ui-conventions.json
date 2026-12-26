@@ -4300,6 +4300,56 @@
     },
     {
       "kind": "settled",
+      "name": "The owner's madness offer",
+      "rule": "When the madness trigger resolves, only the owner sees the exiled card under “Select Card to Cast” and “Cast for madness cost or put into graveyard.” Selecting the card starts the cast. Cancel returns to the offer. Decline puts the card into its owner’s graveyard. If no cast is possible, it goes there without an offer.",
+      "arena": {
+        "does": "The ability stays on the stack while the owner chooses. Decline sits below the card and View Battlefield at the upper right. Inspecting Voldaren Pariah shows its back beside the front. The opponent sees Fiery Temper’s ability and then the spell above Grab the Prize.",
+        "evidence": [
+          {
+            "recording": "rg0z2C27a5s",
+            "time": "19:14.5"
+          },
+          {
+            "recording": "rg0z2C27a5s",
+            "time": "19:17.0"
+          },
+          {
+            "recording": "rg0z2C27a5s",
+            "time": "22:01.5"
+          },
+          {
+            "recording": "rg0z2C27a5s",
+            "time": "22:03.5"
+          },
+          {
+            "recording": "2tqQUXqz5xs",
+            "time": "33:04.5"
+          },
+          {
+            "recording": "2tqQUXqz5xs",
+            "time": "33:05.0"
+          },
+          {
+            "recording": "2tqQUXqz5xs",
+            "time": "33:05.5"
+          },
+          {
+            "recording": "T83EnnSBzLA",
+            "time": "33:40.5"
+          },
+          {
+            "recording": "T83EnnSBzLA",
+            "time": "33:42.0"
+          },
+          {
+            "recording": "T83EnnSBzLA",
+            "time": "33:43.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "The result of a game won or lost",
       "rule": "In the Enhanced tier, when the result shows for a win or a loss, a thin flare flashes across the dimmed table in the first 0.15 s, three concentric rings open out of it one after another by about 0.5 s while the title fades in at their middle, and both hold until about 1.3 s and are gone by 1.9 s. They are gold for a win and violet for a loss. A draw or a stopped game has none, and putting the result aside hides it. The Baseline tier draws one flat burst and three flat rings that open and fade over the same times. Arena raises a spiked emblem where Vellum draws the rings, because Vellum shows no Wizards of the Coast mark, and the title does not yet move up as Arena's does after about 2 s.",
       "arena": {
@@ -6146,11 +6196,6 @@
       "kind": "not-seen",
       "name": "The opponent's opening hand actions",
       "rule": "While the opponent chooses their opening hand actions, the other player sees the table with their own hand at its foot. A card the opponent puts onto the battlefield then flies there from their hand, as a card put onto the battlefield from a hand does at any time. Arena's opponent seat is filmed only for a revealed Devourer of Destiny, which stands in the Revealed Cards pile."
-    },
-    {
-      "kind": "not-seen",
-      "name": "The owner's madness offer",
-      "rule": "When a card with madness is discarded and its trigger resolves, its owner is asked \"Cast <card> for its madness cost?\", answered \"Take Action\" or \"Decline\", over the card in exile. On yes the spell is cast for its madness cost and the opponent sees it cast from exile, as Fiery Temper's trigger and cast are seen from the opponent's side. The recordings show only the opponent's side."
     },
     {
       "kind": "not-seen",
