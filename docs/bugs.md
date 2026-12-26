@@ -34,6 +34,23 @@ was not found and fixed in the same session. Newest first.
   scenario "Embodiment of Agonies counts each mana cost in the graveyard once".
   No type holds the two lists together while the check is a `const fn` in a
   crate that cannot see the interpreter.
+- Repel the Vile could leave its caster with no legal mode. The offer counted
+  the spell in hand, so Psychosis Crawler appeared to have four power. Moving
+  the spell to the stack reduced its power to three. When continuous effects
+  read hands, the engine now checks modes and targets after moving the spell
+  on a copy of the state. The Repel the Vile and Reave Soul scenarios in
+  `engine/crates/vellum_cards/src/library/target_words.rs` guard both losing
+  and gaining a legal target.
+  [Fix](https://github.com/thurn/vellum/commit/6c052ba410a45a75d578dcd6a5917ba1af874b26).
+
+- Tandem Takedown offered to have both creatures on the battlefield deal
+  damage, leaving no other target to take it. Either creature could deal
+  damage alone, so counting individual choices gave the wrong maximum.
+  The engine now reserves enough distinct targets for every later group.
+  The Tandem Takedown scenarios in
+  `engine/crates/vellum_cards/src/library/target_words.rs` check the choices
+  with two creatures and with three.
+  [Fix](https://github.com/thurn/vellum/commit/6c052ba410a45a75d578dcd6a5917ba1af874b26).
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
