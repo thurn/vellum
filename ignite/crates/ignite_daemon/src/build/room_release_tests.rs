@@ -1,7 +1,5 @@
 //! Space deleted beside a running build does not restore the room it has already written into.
 
-use ignite_core::traits::Builds as _;
-
 use super::*;
 
 /// A build that holds 10 GB from 30 GB free has written 8 GB (22 free) when a cleanup deletes
