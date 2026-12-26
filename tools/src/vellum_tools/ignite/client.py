@@ -587,6 +587,12 @@ def _validation():  # type: ignore[no-untyped-def]
     return client_validation
 
 
+def _corpus_references(repo: Path) -> list[str]:
+    from . import recording_references
+
+    return recording_references.static_problems(repo)
+
+
 def _windows():  # type: ignore[no-untyped-def]
     from . import client_windows
 
@@ -605,9 +611,7 @@ def corpus_cards(repo: Path) -> list[str]:
 SOURCE_RULES: dict[str, Callable[[Path], list[str]]] = {
     **purity.SOURCE_RULES,
     "recording-inputs": recording_inputs,
-    "corpus-references": lambda repo: _validation().recording_references.static_problems(
-        repo
-    ),
+    "corpus-references": _corpus_references,
     "corpus-cards": corpus_cards,
     "lockfile": lambda repo: _validation().lockfile_problems(repo),
 }

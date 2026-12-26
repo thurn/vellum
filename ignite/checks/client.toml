@@ -963,7 +963,8 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/client/pack.py",
 ]
-# The source adapter checks card and fixture references without compiling.
+# The source adapter checks card and fixture references without compiling, and the corpus check
+# leaves that to it.
 # Tuning and the generated pack remain mandatory for edits to tuning data,
 # the crates that parse tuning or record the corpus, and the validation tools.
 # Edits to unrelated UI crates (such as `game_hud` inspector views added by

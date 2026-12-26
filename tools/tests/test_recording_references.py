@@ -95,9 +95,13 @@ def test_broken_card_and_fixture_references_fail_before_recording(
         for n, name in enumerate(["unknown/cast", "alpha/", "unknown-fixture"], 1)
     ]
     assert client.SOURCE_RULES["corpus-references"](root) == expected
+    # The pack holds no recording for any of them, so the corpus check fails them too.
+    recorded = root / "recordings.bin"
+    recorded.write_bytes(encode([("opening-hand", 0, "[]")]))
+    monkeypatch.setattr(client_validation, "recordings", lambda _: recorded)
     results = client_validation.run(tmp_path, ["client-validation:corpus"])
     assert len(results) == 1 and results[0].outcome == "fail"
-    assert results[0].message == "\n".join(expected)
+    assert [line.split(";")[0] for line in results[0].message.splitlines()] == expected
 
 
 def test_only_a_stale_generated_name_passes_both_validators(
@@ -129,9 +133,14 @@ def test_only_a_stale_generated_name_passes_both_validators(
         "alpha/generated-by-hand",
         "old-fixture",
         "story/old",
-        "nobody/generated-1-old-words",
     ):
         assert outcomes(unknown) == ("fail", "fail"), unknown
+    # A generated name of a card that does not exist is left to the source rule.
+    unknown = "nobody/generated-1-old-words"
+    assert outcomes(unknown) == ("pass", "fail")
+    assert client.SOURCE_RULES["corpus-references"](root) == [
+        refs.pack.corpus_error(2, unknown)
+    ]
 
 
 def test_a_library_file_that_names_a_card_is_its_input(tmp_path: Path) -> None:

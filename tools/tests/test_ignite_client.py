@@ -23,6 +23,7 @@ from vellum_tools.ignite import Listed, RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
+from vellum_tools.ignite import recording_references
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
@@ -823,15 +824,12 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
         error = "card.json: width must be positive" if bad else ""
         return subprocess.CompletedProcess[str](command, int(bad), "", error)
 
-    def references(_repo: Path) -> list[str]:
+    def corpus(_data: Path, _current: Path) -> list[str]:
         return ["unknown recording"] if tree[corpus_only[0]] == "bad" else []
 
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(
-        client_validation.recording_references, "static_problems", references
-    )
     monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
-    monkeypatch.setattr(pack, "check_corpus", lambda _data, _current: [])
+    monkeypatch.setattr(pack, "check_corpus", corpus)
     cache: dict[tuple[object, ...], Result] = {}
 
     def gate_once() -> tuple[dict[str, str], int]:
@@ -858,6 +856,64 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
     tree[corpus_only[0]] = "good"
     tree[tuning_file] = "bad"
     assert gate_once() == ({"tuning": "fail", "corpus": "pass"}, 1)
+
+
+def test_a_landing_retry_reads_unchanged_card_references_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A second landing pass after `staging` moved an engine crate reruns the corpus check
+    against the new pack, but not the card and fixture references, which did not change."""
+    source = "client-source:corpus-references"
+    corpus = "client-validation:corpus"
+    card = "engine/cards/one/set/card.rs"
+    crate = "engine/crates/vellum_rules/src/lib.rs"
+    inputs = {
+        source: adapter.SOURCE_INPUTS["corpus-references"],
+        corpus: pack.CORPUS_INPUTS,
+    }
+    tree = {card: "good", crate: "good"}
+    scans: list[str] = []
+
+    def references(_repo: Path) -> list[str]:
+        scans.append(tree[card])
+        return ["unknown card"] if tree[card] == "gone" else []
+
+    def recorded(_data: Path, _current: Path) -> list[str]:
+        return ["no recording"] if tree[crate] == "broken" else []
+
+    monkeypatch.setattr(
+        recording_references, "static_problems", references
+    )
+    monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
+    monkeypatch.setattr(pack, "check_corpus", recorded)
+    cache: dict[tuple[object, ...], str] = {}
+
+    def landing_pass() -> dict[str, str]:
+        outcomes: dict[str, str] = {}
+        for check, patterns in inputs.items():
+            read = tuple(
+                text
+                for path, text in tree.items()
+                if any(Path(path).full_match(p) for p in patterns)
+            )
+            if (check, *read) not in cache:
+                run = (
+                    adapter.source_run
+                    if check == source
+                    else lambda names: client_validation.run(adapter.DEBUG, names)
+                )
+                cache[check, *read] = run([check])[0].outcome
+            outcomes[check] = cache[check, *read]
+        return outcomes
+
+    assert landing_pass() == {source: "pass", corpus: "pass"}
+    tree[crate] = "moved"
+    assert landing_pass() == {source: "pass", corpus: "pass"}
+    assert scans == ["good"]
+    tree[crate] = "broken"
+    assert landing_pass() == {source: "pass", corpus: "fail"}
+    tree[card] = "gone"
+    assert landing_pass()[source] == "fail"
 
 
 @pytest.mark.parametrize("verb", ["list", "next"])

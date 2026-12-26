@@ -219,7 +219,9 @@ stall_minutes = 120
 replayed = true
 # A revert can leave stale recording names in the corpus while the client still builds.
 # `client-interface` leaves such a name out, so its recording would go unchecked.
-preflight_checks = ["client-validation:corpus"]
+# The corpus check does not fail a stale generated name, so the source rule that rejects one
+# for a card that no longer exists runs here too.
+preflight_checks = ["client-validation:corpus", "client-source:corpus-references"]
 
 [self_update]
 quiet_seconds = 5

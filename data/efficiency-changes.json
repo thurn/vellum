@@ -4215,5 +4215,10 @@
     "label": "Reuse fetched check-history scoring records and product fixes across all planning and recheck passes of one landing, keyed by `(family, normalized areas)` with raw replies stored before applying product catches. Also skip scoring-stats reads for exploration families that `GateView::new` ignores. Previously each pass created a fresh `GateHistory` and re-fetched every family record from the hub with a new 120 s budget.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The client's corpus check against the recordings pack no longer repeats the card and fixture reference scan that the client-source check already runs, so a landing retry after staging moves an engine file does not scan them again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
