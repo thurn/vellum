@@ -548,8 +548,8 @@ pub enum Rewrite {
     /// ([`Replacement::may_create_instead`]), a replacement of token creation
     /// ([`Replaced::Tokens`]).
     MayCreateInstead(&'static [AddedToken]),
-    /// Mandatory token-creation replacement ([CR 614.1a]): "that many [token] are created
-    /// instead" ([`Replacement::creates_instead`]).
+    /// The replaced tokens are not created, and that many of this one are
+    /// ([`Replacement::creates_instead`]): a mandatory replacement ([CR 614.1a]).
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     CreateInstead(AddedToken),
