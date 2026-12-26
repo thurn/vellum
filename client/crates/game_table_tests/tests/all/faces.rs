@@ -657,6 +657,32 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
     );
 }
 
+/// The chooser and the stack must not show the front half twice just because both halves
+/// have the same scan. A card in the hand or graveyard still uses the full scan.
+#[test]
+fn aftermath_halves_show_their_own_cost_and_text() {
+    use vellum_protocol::protocol::ZoneName;
+
+    let card = "Cut // Ribbons";
+    let list = FaceList::from_records(&card_records_among([card], TokenMakers::NONE));
+    let whole = list.find(card).unwrap();
+    for (index, name, cost, rules) in [
+        (0, "Cut", "{1}{R}", "4 damage"),
+        (1, "Ribbons", "{X}{B}{B}", "loses X life"),
+    ] {
+        let way = list.face_of("Cut", index).unwrap();
+        assert_ne!(way, whole);
+        assert_eq!(list.find_in(ZoneName::Stack, name), Some(way));
+        assert_eq!(list.find_in(ZoneName::Hand, name), Some(whole));
+        assert_eq!(list.find_in(ZoneName::Graveyard, name), Some(whole));
+        let face = list.get(way).unwrap();
+        assert!(face.half);
+        assert_eq!(face.names[0], name);
+        assert_eq!(face.text.mana_cost.as_deref(), Some(cost));
+        assert!(face.text.rules.as_deref().unwrap().contains(rules));
+    }
+}
+
 /// A record names a Room after one half in every zone. Only a spell on the stack, a way to cast
 /// the card and an ability of a door show that half alone.
 #[test]

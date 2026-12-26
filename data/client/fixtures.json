@@ -18,6 +18,7 @@
     "ways-force-of-negation": "card \"Force of Negation\"",
     "ways-force-of-will": "card \"Force of Will\"",
     "casting-aftermath": "card \"Cut\"",
+    "casting-aftermath-hand": "card \"Cut\"",
     "casting-buyback": "card \"Capsize\"",
     "casualty-chooser": "card \"A Little Chat\"",
     "blitz-chooser": "card \"Night Clubber\"",
@@ -2197,6 +2198,13 @@
       "board": "siege-chosen-opponent",
       "until": "first priority decision for seat 0",
       "where": ["not spell on the stack"]
+    },
+    {
+      "name": "casting-aftermath-hand",
+      "board": "casting-aftermath-hand",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Cut"],
+      "clicks": ["Cut"]
     },
     {
       "name": "casting-aftermath",

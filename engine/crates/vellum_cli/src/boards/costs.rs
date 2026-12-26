@@ -491,6 +491,13 @@ pub(super) const COSTS: &[Scenario] = &[
     omen("omen-on-stack-opponent", P1, P0).actions(THEIR_OMEN),
     // The opponent passes, so the Omen resolves and its card is shuffled into the library.
     omen("omen-resolves", P0, P1).actions(RESOLVING_OMEN),
+    Scenario::new("casting-aftermath-hand")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CUT_RIBBONS])
+        .battlefield(P0, &[MOUNTAIN; 2])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     Scenario::new("casting-aftermath")
         .at(3, P0, TurnStep::PrecombatMain)
         .graveyard(P0, &[CUT_RIBBONS, ISLAND, ISLAND, ISLAND])
