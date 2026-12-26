@@ -53,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   its player could pay, since only spells had their modes checked against what
   targets add to a cost. Guard: the scenario "Kopala leaves out a mode whose
   every target costs more than is left".
+
 - With two Mechtitan tokens made by one activation (Doubling Season), neither
   token leaving the battlefield returned the exiled cards. A delayed ability
   that carries several objects keeps them as a group, and the leaves matcher
@@ -125,6 +126,12 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
+
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
 - A spell could ask its caster to reveal a card that they had to exile for mana,
   or one that lost the required subtype when they sacrificed a permanent for
