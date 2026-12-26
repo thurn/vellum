@@ -223,16 +223,16 @@ def used_files(
     """
     if by_letters is None:
         by_letters = paths_by_letters(files)
-    texts = {} if texts is None else texts
-    found = {} if found is None else found
+    read: dict[str, str] = {} if texts is None else texts
+    named: dict[tuple[str, bool], set[str]] = {} if found is None else found
 
     def names(path: str, whole: bool) -> set[str]:
-        if (path, whole) not in found:
-            if path not in texts:
-                texts[path] = (root / path).read_text()
-            text = texts[path]
-            found[path, whole] = references(text if whole else definition(text))
-        return found[path, whole]
+        if (path, whole) not in named:
+            if path not in read:
+                read[path] = (root / path).read_text()
+            text = read[path]
+            named[path, whole] = references(text if whole else definition(text))
+        return named[path, whole]
 
     used = {files[own]}
     pending = [(files[own], True)]
