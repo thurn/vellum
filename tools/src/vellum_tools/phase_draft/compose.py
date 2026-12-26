@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import re
 from typing import cast
 
@@ -45,7 +47,8 @@ MAY: re.Pattern[str] = re.compile(r"\bmay\b", re.IGNORECASE)
 YOU_MAY: re.Pattern[str] = re.compile(r"\byou may\b", re.IGNORECASE)
 PUMP_KEYWORDS = {"FirstStrike": "FIRST_STRIKE", "Haste": "HASTE", "Trample": "TRAMPLE"}
 # Folds whose one effect is the whole of an optional sentence, so that "you may" covers it.
-MAY_FOLDS = (search_chain,)
+# A bridge module appends its own such fold.
+MAY_FOLDS: list[Callable[[list[Node], Build], str | None]] = [search_chain]
 
 
 def pump_keyword(value: object) -> str:

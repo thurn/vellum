@@ -1484,6 +1484,10 @@
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],
+    "tools/tests/test_phase_draft_control_life.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-draft-control-life.json"
+    ],
     "tools/tests/test_phase_draft_faces.py": [
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-faces.json"
