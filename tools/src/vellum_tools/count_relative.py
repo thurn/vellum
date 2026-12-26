@@ -2,8 +2,9 @@
 host, and judges the change between them. With no base it uses the commit the work started
 from, where this branch meets the landing branch ([`started_from`]). It needs no calibrated
 verifier. It runs only on a Linux host (`vm_host.NATIVE`), where a second checkout can be built
-without sending it into a VM. It builds and counts twice, so it takes several times as long as
-the calibrated gate. Tip verification still judges the calibrated bars on the fleet's verifiers.
+without sending it into a VM. It counts twice, so it takes longer than the calibrated gate. Both
+sides build from one folder that receives each side's files in turn (`bench.run_count`), so the
+second side compiles only the crates that differ and the crates that depend on them. Tip verification still judges the calibrated bars on the fleet's verifiers.
 
 A cloud container normally shares cygnus's calibration (`sharers` in count-gate.toml, and
 calibration.py) and gets the calibrated verdict. A plain `just count-gate` on a Linux host whose

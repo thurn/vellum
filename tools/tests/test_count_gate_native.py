@@ -167,6 +167,8 @@ def test_relative_count_reuses_the_absolute_build(
     base = tmp_path / "base"
     for checkout in (candidate, base):
         (checkout / "engine").mkdir(parents=True)
+        (checkout / "engine/side").write_text(checkout.name)
+        git(checkout, "init", "-q")
         (checkout / "Cargo.lock").write_text(
             '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
         )
@@ -196,12 +198,12 @@ def test_relative_count_reuses_the_absolute_build(
     script = f"""#!{sys.executable}
 import json, os, sys
 from pathlib import Path
-checkout = Path.cwd().parent
+side = Path("side").read_text()
 program = Path(sys.argv[0])
 args = sys.argv[1:]
 with open(os.environ["COMMAND_LOG"], "a") as log:
     action = args[-1] if program.name == "lucca_counts" else args[0]
-    print(checkout.name, program.name, action, file=log)
+    print(side, program.name, action, file=log)
 if program.name == "cargo":
     if args[0] == "clean":
         sys.exit(0)
@@ -219,12 +221,12 @@ if program.name == "cargo":
 elif program.name == "{count_gate.champion_counts.STEPS_BENCH}":
     print({json.dumps({"pairing": "deck-a--deck-a", "steps": 10})!r})
 elif program.name == "lucca_counts":
-    if checkout.name == "base" and {base_fails!r}:
+    if side == "base" and {base_fails!r}:
         sys.exit(17)
     if args[-1] == {tracked!r}:
         print({summary(tracked, 500)!r})
     else:
-        print((checkout / "result").read_text())
+        print(Path("result").read_text())
 """
     binaries = {"cargo", "lucca_counts", count_gate.champion_counts.STEPS_BENCH}
     binaries.update(name.split("::")[0] for name in count_gate.TRACKED.values())
@@ -233,10 +235,16 @@ elif program.name == "lucca_counts":
         binary.write_text(script)
         binary.chmod(0o755)
 
-    (base / "result").write_text(run_output(1000).splitlines()[0])
-    result = candidate / "result"
+    (base / "engine/result").write_text(run_output(1000).splitlines()[0])
+    result = candidate / "engine/result"
     result.write_text(run_output(900).splitlines()[0])
+    # This checkout already built the target, as the cloud pack leaves it.
+    owner = bench.count_owner_stamp(count_gate.parallel_gate_build(GATE))
+    stamp = tmp_path / "targets" / bench.GATE_NAME / owner
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text(f"{candidate}\n")
     assert count_gate.count_gate(gate_args()) == 0
+    assert " cargo clean" not in log.read_text()
     capsys.readouterr()
     result.write_text(run_output(candidate_count).splitlines()[0])
     log.write_text("")
@@ -251,19 +259,14 @@ elif program.name == "lucca_counts":
         f"base lucca_counts {tracked}",
     ]
 
-    # Repeat with the old base-first order on a target the candidate owns.
-    assert count_gate.count_gate(gate_args()) == 0
-    capsys.readouterr()
+    # Both sides now build from the shared folder, so neither switch cleans the workspace.
     log.write_text("")
-    monkeypatch.setattr(bench, "native_count_owns_target", lambda *_: False)
     assert count_gate.count_gate(gate_args("--relative", "base")) == expected
     cold_report = capsys.readouterr().err
-    cleans = [line for line in log.read_text().splitlines() if " cargo clean" in line]
-    assert cleans == (
-        ["base cargo clean"]
-        if base_fails
-        else ["base cargo clean", "candidate cargo clean"]
-    )
+    cold = log.read_text().splitlines()
+    assert not [line for line in cold if " cargo clean" in line]
+    sides = [line.split()[0] for line in cold if f" lucca_counts {tracked}" in line]
+    assert sides == (["base"] if base_fails else ["base", "candidate"])
     verdicts = [line for line in warm_report.splitlines() if " before," in line]
     assert verdicts == [line for line in cold_report.splitlines() if " before," in line]
     if base_fails:

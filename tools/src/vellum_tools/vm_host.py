@@ -337,8 +337,19 @@ def lima_count_command(vm: str, where: str, script: str) -> list[str]:
 def bench_source_script() -> str:
     """Receives a checkout under the guest's count lock. Checksums preserve the mtimes of
     unchanged files and give changed files new mtimes, even when switching to an older tree.
+    A Linux host ([`NATIVE`]) may have no rsync and no `sudo`, so there `source_mirror.py` does
+    what rsync does.
     """
-    return """set -e
+    if NATIVE:
+        helper = Path(__file__).with_name("source_mirror.py")
+        sync = shlex.join([sys.executable, str(helper)]) + ' "$incoming" "$source"'
+    else:
+        sync = """if ! command -v rsync >/dev/null; then
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync
+fi
+rsync -rl --checksum --delete "$incoming/" "$source/\""""
+    return f"""set -e
 incoming="$HOME/bench-incoming"
 source="$HOME/bench-source"
 rm -rf -- "$incoming"
@@ -347,12 +358,8 @@ tar -xf - -C "$incoming"
 # Tar can stop at the end marker before reading all the padding.
 cat >/dev/null
 exec </dev/null
-echo "bench-progress: the sources are in the VM" >&2
-if ! command -v rsync >/dev/null; then
-  sudo apt-get update -qq
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync
-fi
-rsync -rl --checksum --delete "$incoming/" "$source/"
+echo "bench-progress: the sources are in {"place" if NATIVE else "the VM"}" >&2
+{sync}
 rm -rf -- "$incoming"
 cd "$source/engine"
 printf 'bench: using sources in %s\\n' "$PWD" >&2
@@ -360,10 +367,16 @@ printf 'bench: using sources in %s\\n' "$PWD" >&2
 
 
 def run_with_sources(
-    command: list[str], includes: tuple[str, ...], *, capture: bool
+    command: list[str],
+    includes: tuple[str, ...],
+    *,
+    capture: bool,
+    root: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Sends the checkout's current files as tar on stdin, including local edits and new
-    files. Excludes ignored files such as host build artifacts."""
+    """Sends the current files of the checkout `root`, by default this one, as tar on stdin,
+    including local edits and new files. Excludes ignored files such as host build artifacts.
+    """
+    root = paths.REPO if root is None else root
     listing = subprocess.run(
         [
             "git",
@@ -375,7 +388,7 @@ def run_with_sources(
             "--",
             *includes,
         ],
-        cwd=paths.REPO,
+        cwd=root,
         capture_output=True,
         check=True,
     ).stdout
@@ -383,7 +396,7 @@ def run_with_sources(
         with tarfile.open(fileobj=archive, mode="w") as tar:
             for name in sorted(set(listing.split(b"\0")) - {b""}):
                 relative = os.fsdecode(name)
-                path = paths.REPO / relative
+                path = root / relative
                 if path.is_file() or path.is_symlink():
                     tar.add(path, arcname=relative, recursive=False)
         archive.seek(0)

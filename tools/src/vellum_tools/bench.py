@@ -10,7 +10,8 @@
   (`vm_host.NATIVE`). Counts don't depend on load.
   Each worktree builds into a target dir of its own there: Cargo names a path package's
   artifacts the same in every worktree and trusts mtimes, so a shared dir would let one
-  worktree link another's code. Runs take turns under a lock in the VM, in the order they
+  worktree link another's code. The gate's target dir is shared, and it builds every checkout
+  from one folder that receives each checkout's files (`run_count`). Runs take turns under a lock in the VM, in the order they
   arrived.
 - `count-gate` (`count_gate.py`) judges the champion benchmark's counts from that guest.
 
@@ -682,10 +683,17 @@ def run_count(
         return 2, ""
     # The gate's target dir serves every worktree, and building a mounted one there runs
     # `cargo clean` when the last count was of another worktree: a rebuild of the whole
-    # workspace on one job, on nearly every count. So the gate's sources are always sent.
-    mounted = vm_host.NATIVE or (
-        name != GATE_NAME and not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM)
-    )
+    # workspace on one job, on nearly every count. So the gate's sources are always sent. The
+    # exception is a Linux host whose target this checkout already built, as the cloud pack
+    # leaves it: a count there reuses that build in place.
+    if vm_host.NATIVE:
+        mounted = name != GATE_NAME or native_count_owns_target(cargo, name, root)
+    else:
+        mounted = (
+            name != GATE_NAME
+            and not system.WINDOWS
+            and vm_host.vm_sees(paths.ENGINE, VM)
+        )
     # Streamed runs sync into a single `$HOME/bench-source` with `rsync --checksum`, which
     # preserves unchanged mtimes and updates changed ones even across different host worktrees.
     # A constant owner keeps the Cargo target dir warm instead of running `cargo clean` on
@@ -715,7 +723,9 @@ def run_count(
             stdout=subprocess.PIPE if capture else None,
         )
     else:
-        run = vm_host.run_with_sources(command, COUNT_SOURCES, capture=capture)
+        run = vm_host.run_with_sources(
+            command, COUNT_SOURCES, capture=capture, root=root
+        )
     return run.returncode, run.stdout or ""
 
 
