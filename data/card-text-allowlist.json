@@ -8673,5 +8673,29 @@
       "remain"
     ],
     "extra": []
+  },
+  "Eerie Ultimatum": {
+    "reason": "wording",
+    "note": "Choosing the cards and then returning them to the battlefield is what returning any number of them says; they are the caster's own cards, so they enter under their owner's control either way.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Emergent Ultimatum": {
+    "reason": "wording",
+    "note": "A monocolored card is a colored card that isn't multicolored, and after one of up to three cards is shuffled away the other cards are the up to two still exiled spells.",
+    "missing": [
+      "monocolored",
+      "other"
+    ],
+    "extra": [
+      "2",
+      "colored",
+      "multicolored",
+      "not",
+      "spell"
+    ]
   }
 }

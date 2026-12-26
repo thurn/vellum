@@ -9,6 +9,9 @@ use crate::characteristics::Types;
 use crate::effect::{Objects, PickLimit, Players};
 use crate::filter::Filter;
 
+/// What an effect whose controller makes every player's keep choices says.
+pub(in crate::render) const YOU_CHOOSE: &str = "you choose the permanents for each player";
+
 impl Ctx {
     pub(super) fn keep_by_power(&mut self, players: Players, among: Filter, limit: u8) -> String {
         self.clause(players, ("choose", "chooses"), |ctx| {

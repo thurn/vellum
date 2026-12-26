@@ -658,6 +658,11 @@ impl Ctx {
                     let n = super::words::number(to_graveyard);
                     return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
                 }
+                Found::DifferentNamesExileOpponentShuffles { to_library } => {
+                    let n = super::words::number(to_library);
+                    let chosen = if to_library == 1 { "that card" } else { "those cards" };
+                    return format!("{library} library for {cards} with different names and exile them. An opponent chooses {n} of those cards. {} {chosen} into {library} library", verb("shuffle", "shuffles"));
+                }
                 Found::DifferentNamesOpponentShuffle { to_library } => {
                     let found = search::opponent_shuffle(&cards, &library, to_library);
                     return format!("{library} library for {found}");

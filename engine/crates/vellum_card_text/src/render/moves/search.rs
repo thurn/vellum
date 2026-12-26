@@ -88,6 +88,7 @@ impl Ctx {
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
             | Found::DifferentNamesOpponentShuffle { .. }
+            | Found::DifferentNamesExileOpponentShuffles { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::DifferentNamesOntoBattlefield
             | Found::DifferentNamesRevealToHand
@@ -200,6 +201,7 @@ impl Ctx {
                 | Found::DifferentNamesRevealToHand
                 | Found::DifferentQualityOpponentShuffles { .. }
                 | Found::DifferentNamesExileWithThis
+                | Found::DifferentNamesExileOpponentShuffles { .. }
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)

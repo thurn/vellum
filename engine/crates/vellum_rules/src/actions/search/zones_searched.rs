@@ -109,6 +109,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesRevealToHand
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis
+        | Found::DifferentNamesExileOpponentShuffles { .. }
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
@@ -164,6 +165,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesRevealToHand
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis
+        | Found::DifferentNamesExileOpponentShuffles { .. }
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)

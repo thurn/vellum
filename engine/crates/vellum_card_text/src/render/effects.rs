@@ -14,9 +14,10 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
+use choose::YOU_CHOOSE;
 
 mod changed;
-mod choose;
+pub(in crate::render) mod choose;
 mod control;
 mod may;
 mod payments;
@@ -267,8 +268,13 @@ impl Ctx {
                 players,
                 among,
                 types,
+                chosen_by_you,
             } => {
-                vec![self.keep_by_type(players, among, types)]
+                let mut clauses = vec![self.keep_by_type(players, among, types)];
+                if chosen_by_you {
+                    clauses.push(YOU_CHOOSE.to_string());
+                }
+                clauses
             }
             Effect::ReturnToHand(objects) => self.return_to_hand(objects),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),

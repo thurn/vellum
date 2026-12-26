@@ -91,6 +91,9 @@ impl Ctx {
         if let Some(clauses) = self.instead_from_graveyard(condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.instead_you_choose(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.instead_of_same(condition, then, otherwise) {
             return clauses;
         }

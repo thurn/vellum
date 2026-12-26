@@ -803,6 +803,7 @@ pub enum Effect {
         players: Players,
         among: Filter,
         types: &'static [Types],
+        chosen_by_you: bool,
     },
     /// "[Permanents] don't untap during their controller's next untap step" (see CR 502.3): a
     /// mark on each, read and cleared in the untap step of whoever controls it then. Sleep.
@@ -837,8 +838,7 @@ pub enum Effect {
     CreateTokensWithCounters(&'static super::CounteredTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
-    /// "Add [mana]. Until [end of turn or end of combat], you don't lose this mana as steps and
-    /// phases end" (see CR 106.4, CR 514.2).
+    /// "Add [mana]. Until [turn or combat ends], you keep this mana" (see CR 106.4, CR 514.2).
     AddManaKept {
         player: Players,
         color: ManaColor,

@@ -7700,5 +7700,35 @@
     "card": "Old-Growth Troll",
     "scenario": "generated 10: destroy a creature on the battlefield",
     "gap": "The exporter gives XMage no answer for which of two Forests the returned Aura enchants, so XMage picks another one than Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mythos of Snapdax",
+    "scenario": "Mythos of Snapdax lets each player choose what to keep",
+    "gap": "XMage asks a player to choose a permanent to keep for each card type they control one of, even when there is only one. Vellum keeps it without asking, so the exporter has no answer to the extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mythos of Snapdax",
+    "scenario": "Mythos of Snapdax with black and red mana chooses for the opponent",
+    "gap": "XMage asks a player to choose a permanent to keep for each card type they control one of, even when there is only one. Vellum keeps it without asking, so the exporter has no answer to the extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mythos of Snapdax",
+    "scenario": "generated 10: cast from hand with several permanents of the same type",
+    "gap": "XMage asks a player to choose a permanent to keep for each card type they control one of, even when there is only one. Vellum keeps it without asking, so the exporter has no answer to the extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mythos of Snapdax",
+    "scenario": "generated 11: cast from hand with several permanents of the same type",
+    "gap": "XMage asks a player to choose a permanent to keep for each card type they control one of, even when there is only one. Vellum keeps it without asking, so the exporter has no answer to the extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Emergent Ultimatum",
+    "scenario": "generated 49: search with 4 distinct matching cards in library from hand",
+    "gap": "With more distinct names in the library than the three the search can find, XMage rejects the exporter's choice command for the search (\"Found wrong choice command\"), so the exporter does not end that pick the way XMage expects."
   }
 ]

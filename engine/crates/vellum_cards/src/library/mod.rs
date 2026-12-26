@@ -87,6 +87,7 @@ pub mod designations;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
+mod distinct_names_and_keeps;
 pub mod do_once;
 pub mod door_costs;
 pub mod door_counts;
@@ -577,6 +578,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked_emblems_and_wishes::BY_CARD,
     linked_search_and_attached::BY_CARD,
     different_names_exiled::BY_CARD,
+    distinct_names_and_keeps::BY_CARD,
     tokens::BY_CARD,
     things_instead::BY_CARD,
     tokens_of_choice::BY_CARD,

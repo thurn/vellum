@@ -191,3 +191,82 @@ fn a_rollout_keeps_the_creature_when_it_cannot_play_an_exiled_card() {
     );
     assert_eq!(decision.candidates.option(choice), Some(Opt::Pass));
 }
+
+/// "{0}: Each opponent keeps a creature you choose, then sacrifices the rest."
+static KEEP_ONE: CardDef = CardDef {
+    name: "Test Keep One",
+    shape: CardShape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_engine::card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::KeepByTypeSacrificeRest {
+                players: Players::EachOpponent,
+                among: Filter::Any,
+                types: &[Types::CREATURE],
+                chosen_by_you: true,
+            }),
+        ])],
+};
+static GIANT: CardDef = CardDef {
+    name: "Test Giant",
+    shape: CardShape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_engine::card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(6, 6)],
+};
+
+/// A rollout seat that chooses what its opponent keeps leaves them the smaller creature.
+#[test]
+fn a_rollout_leaves_an_opponent_their_least_creature() {
+    static CARDS: CardTable = CardTable::new(&[&KEEP_ONE, &BEAR, &GIANT]);
+    const SCENARIO: Scenario = Scenario::new("choosing what an opponent keeps")
+        .battlefield(P0, &["Test Keep One"])
+        .battlefield(P1, &["Test Giant", "Test Bear"])
+        .library(P0, &["Test Bear"; 8])
+        .library(P1, &["Test Bear"; 8]);
+    let mut live = Live::new(&CARDS, &SCENARIO).unwrap();
+    let Step::Decide(priority) = live.position(Action::pass(P0)).unwrap() else {
+        panic!("expected priority");
+    };
+    let activate = (0..priority.len())
+        .map(|i| Choice::at(i))
+        .find(|&c| {
+            matches!(
+                priority.candidates.option(c),
+                Some(Opt::Activate { .. })
+            )
+        })
+        .unwrap();
+    let t = live.table();
+    let policy = RolloutPolicy::new(t);
+    let mut s = live.state().clone();
+    let mut x = Scratch::new();
+    apply(&mut s, t, &mut x, &mut Replay, activate);
+    let mut picks = 0;
+    for _ in 0..20 {
+        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let choice = if d.prompt.purpose == Purpose::KeepByType {
+            assert_eq!(d.player, P0);
+            picks += 1;
+            policy.choose(t, observe(&s, t, &mut x, d.decider), &d)
+        } else if picks > 0 {
+            break;
+        } else {
+            Choice(0)
+        };
+        apply(&mut s, t, &mut x, &mut Replay, choice);
+    }
+    let left = |name: &str| {
+        let set = s.zone(ZoneKey::Of(P1, Zone::Battlefield));
+        Slot::all()
+            .filter(|&slot| set.contains(slot) && s.definition_name(t, slot) == name)
+            .count()
+    };
+    assert_eq!((picks, left("Test Bear"), left("Test Giant")), (1, 1, 0));
+}
