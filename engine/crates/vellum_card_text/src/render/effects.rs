@@ -441,9 +441,7 @@ impl Ctx {
                     }),
                 ]
             }
-            Effect::Manifest(crate::Manifest { player, cards, way }) => {
-                vec![self.clause(player, way.verbs(), |c| c.objects(cards))]
-            }
+            Effect::Manifest(manifest) => vec![self.turned_face_down(manifest)],
             Effect::Amass {
                 player,
                 army,

@@ -6,7 +6,7 @@ use vellum_card::{Players, prompt};
 
 use super::manifest::{allowed, manifest};
 use crate::bitboard::Bitboard;
-use crate::card::{Act, Prompt, Purpose, Stop};
+use crate::card::{Act, FaceIx, Prompt, Purpose, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -49,7 +49,7 @@ pub fn manifest_dread<L: Layout>(
         .places(prompt::Place::Battlefield, prompt::Place::Graveyard);
     // See CR 608.2d: "The player can’t choose an option that’s illegal or impossible".
     // A prohibited entry leaves both looked-at cards eligible for the graveyard.
-    let legal = allowed(game, top, player)?;
+    let legal = allowed(game, top, player, FaceIx::DOWN)?;
     let chosen = if legal.is_empty() {
         None
     } else {

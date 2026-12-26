@@ -1,0 +1,31 @@
+//! What a save calls the definitions with no name, which a copy of a face-down permanent has
+//! ([`vellum_card::FACE_DOWN_COPY`] and its twins). A game may hold several of them, so each has a
+//! word of its own here, and the plain 2/2 keeps the empty name that older saves gave it.
+
+use vellum_card::{CardDef, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD};
+use vellum_engine::{CardIx, GameTable};
+
+/// The definitions with no name, by what a save calls each.
+static NAMELESS: [(&str, &CardDef); 3] = [
+    ("", &FACE_DOWN_COPY),
+    ("(face down, ward)", &FACE_DOWN_WARD_CARD),
+    ("(face down, 5/5 artifact)", &FACE_DOWN_ARTIFACT_5_5_CARD),
+];
+
+/// What a save calls `def`.
+pub(super) fn saved_name(def: &CardDef) -> &'static str {
+    if !def.name.is_empty() {
+        return def.name;
+    }
+    (NAMELESS.iter())
+        .find(|(_, nameless)| std::ptr::eq(*nameless, def))
+        .map_or("", |&(word, _)| word)
+}
+
+/// The game index of the definition a save calls `name`, if the game has it.
+pub(super) fn index_saved(t: &GameTable, name: &str) -> Option<CardIx> {
+    match NAMELESS.iter().find(|&&(word, _)| word == name) {
+        Some((_, def)) => t.index_of(def),
+        None => t.index_named(name),
+    }
+}

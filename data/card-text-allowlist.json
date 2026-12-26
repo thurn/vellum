@@ -3140,19 +3140,6 @@
     ],
     "extra": []
   },
-  "Tawnos's Tinkering": {
-    "reason": "wording",
-    "note": "The renderer lists the base power and toughness and the added creature type as separate changes. The same noncreature permanent changes in the same way.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
   "Tawnos, the Toymaker": {
     "reason": "wording",
     "note": "The renderer leaves out the artifact exception of a spell copy, which the definition's copy exception makes.",

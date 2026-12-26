@@ -157,3 +157,35 @@ fn an_enchanted_land_that_replaces_its_destruction() {
          If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible until end of turn."
     );
 }
+
+/// Tezzeret, Cruel Machinist.
+#[test]
+fn a_target_artifact_becomes_a_creature_too_and_cards_are_put_face_down() {
+    static FIVE: Amount = Amount::Fixed(5);
+    static ABILITIES: [Ability; 2] = [
+        Ability::activated(crate::Cost::loyalty(0))
+            .target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT)))
+            .effect(&modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&FIVE, &FIVE),
+                    Modification::AddTypes(Types::CREATURE),
+                ],
+                Duration::UntilYourNextTurn,
+            )),
+        Ability::activated(crate::Cost::loyalty(-7)).effect(&sequence(&[
+            crate::prelude::may_choose_hidden(
+                Players::You,
+                crate::prelude::cards_in(crate::Zone::Hand, &Players::You, Filter::Any),
+                crate::Prompt::new(crate::Purpose::Look).any_number(),
+            ),
+            crate::Effect::put_face_down_as_artifacts(Objects::Those),
+        ])),
+    ];
+    assert_eq!(
+        text(Types::PLANESWALKER, &ABILITIES),
+        "0: Until your next turn, target artifact becomes a 5/5 creature in addition to its other \
+         types.\n−7: Put any number of cards from your hand onto the battlefield face down. \
+         They're 5/5 artifact creatures."
+    );
+}

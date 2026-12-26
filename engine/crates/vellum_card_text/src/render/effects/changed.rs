@@ -32,6 +32,14 @@ impl Ctx {
                 (true, Objects::This) if self.is_a_cave() => ". It's still a Cave land",
                 (true, _) => ". It's still a land",
             };
+            // "Until your next turn, target artifact you control becomes a 5/5 creature in addition
+            // to its other types."
+            if duration == Duration::UntilYourNextTurn
+                && matches!(objects, Objects::Target(_))
+                && still.is_empty()
+            {
+                return vec![format!("until your next turn, {text}")];
+            }
             let duration = duration_suffix(duration, &self.this);
             // "Becomes a 3/3 creature that's still a land until end of turn."
             return vec![if matches!(objects, Objects::Target(_)) {

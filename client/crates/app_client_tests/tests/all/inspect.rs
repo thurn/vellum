@@ -8,7 +8,7 @@ use kit_probe::agent::Rule;
 use kit_ui::input::{AssetReady, FaceSize, Rect, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::ipc::FixtureMessage;
-use vellum_protocol::protocol::{CardType, Facing, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, PowerToughness, Side, ZoneName};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 const WINDOW: Size = Size {
@@ -428,6 +428,35 @@ fn a_face_down_card_is_read_by_its_controller_alone() {
     hover(&mut page, &format!("card #{}", theirs.0));
     page.find("region \"Face Down Card, inspected\"");
     assert!(page.try_find("text \"Disguise\"").is_err());
+}
+
+/// The face of an opponent's face-down card says what the effect that put it there made it.
+#[test]
+fn a_face_down_five_five_artifact_creature_is_read_as_one() {
+    let mut view = table();
+    let card = view.card(
+        ZoneName::Battlefield,
+        Side::OPPONENT,
+        "Unyielding Gatekeeper",
+    );
+    card.name = None;
+    card.types = vec![CardType::Artifact, CardType::Creature];
+    card.facing = Facing::Down;
+    card.pt = Some(PowerToughness {
+        power: 5,
+        toughness: 5,
+    });
+    card.copy_pt = Some([5, 5]);
+    let slot = card.slot;
+    let object = card.clone();
+    let mut page = page(&view);
+    hover(&mut page, &format!("card #{}", slot.0));
+    page.find("region \"Face Down Card, inspected\"");
+    let faces = page.faces();
+    let face = faces.find_object(&object).and_then(|face| faces.get(face));
+    let text = &face.expect("a listed face").text;
+    assert_eq!(text.type_line, "Artifact Creature");
+    assert_eq!(text.power.as_deref(), Some("5"));
 }
 
 #[test]

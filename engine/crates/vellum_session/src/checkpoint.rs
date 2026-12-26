@@ -26,6 +26,7 @@ use vellum_engine::{
 mod counters;
 mod diff;
 mod library;
+mod nameless;
 mod start;
 
 pub use counters::{CounterName, PlayerCounter};
@@ -277,6 +278,8 @@ pub enum Face {
     /// Face down with ward {2}, as a cloaked or disguised permanent is
     /// ([CR 701.58a](https://yawgatog.com/resources/magic-rules/#R70158a)).
     DownWard,
+    /// Face down as a 5/5 artifact creature ([`FaceIx::DOWN_ARTIFACT_5_5`]).
+    DownArtifact,
     /// A Room with both doors unlocked. One with only its left or right door unlocked has
     /// `Front` or `Back` up ([CR 709.5](https://yawgatog.com/resources/magic-rules/#R7095)).
     BothDoors,
@@ -291,6 +294,7 @@ impl Face {
             FaceIx::BACK => Face::Back,
             FaceIx::DOWN => Face::Down,
             FaceIx::DOWN_WARD => Face::DownWard,
+            FaceIx::DOWN_ARTIFACT_5_5 => Face::DownArtifact,
             FaceIx::FUSED => Face::BothDoors,
             FaceIx::LOCKED => Face::Locked,
             face => unreachable!("no face {}", face.get()),
@@ -303,6 +307,7 @@ impl Face {
             Face::Back => FaceIx::BACK,
             Face::Down => FaceIx::DOWN,
             Face::DownWard => FaceIx::DOWN_WARD,
+            Face::DownArtifact => FaceIx::DOWN_ARTIFACT_5_5,
             Face::BothDoors => FaceIx::FUSED,
             Face::Locked => FaceIx::LOCKED,
         }
@@ -515,7 +520,7 @@ impl Checkpoint {
                 let seat = Seat::try_new(seat).ok_or_else(|| format!("no seat {seat}"))?;
                 s.mark(slot, ObjectMarks::exerted_by(seat)).map_err(full)?;
             }
-            if matches!(b.face, Face::Down | Face::DownWard) {
+            if b.face.ix().is_face_down() {
                 for p in s.seated().in_seat_order() {
                     s.board().set_known(p, slot, b.known.contains(&p.get()));
                 }
@@ -685,7 +690,7 @@ fn to_value(value: &impl Serialize) -> serde_json::Value {
 
 /// The name of the card in `slot`.
 fn name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
-    s.definition_name(t, slot).to_owned()
+    nameless::saved_name(t.def(s.card_really_is(slot))).to_owned()
 }
 
 /// The zones a spell can be cast from, by whose names a checkpoint records one
@@ -791,7 +796,7 @@ fn permanent<L: Layout>(
         token: o.is_token(),
         excepts: Exception::of(t, s, slot),
         copy_of: (!o.is_token() && o.flags().has(Flag::Copy))
-            .then(|| t.def(s.definition(slot).record(t).0).name.to_owned()),
+            .then(|| nameless::saved_name(t.def(s.definition(slot).record(t).0)).to_owned()),
         tapped: o.is_tapped(),
         sick: o.is_summoning_sick(),
         counters: Counter::on(s, slot),
@@ -809,7 +814,7 @@ fn permanent<L: Layout>(
         monstrous: s.is_monstrous(slot),
         skips_next_untap: s.marks(slot).contains(ObjectMarks::SKIPS_NEXT_UNTAP),
         exerted_by: s.marks(slot).exerter().map(Seat::get),
-        known: if matches!(face, Face::Down | Face::DownWard) {
+        known: if face.ix().is_face_down() {
             knowers(s, slot)
         } else {
             Vec::new()
@@ -819,8 +824,7 @@ fn permanent<L: Layout>(
 
 /// The game index of the card or token `name`.
 fn game_index(t: &GameTable, name: &str) -> Result<CardIx, String> {
-    t.index_named(name)
-        .ok_or_else(|| format!("the game has no {name}"))
+    nameless::index_saved(t, name).ok_or_else(|| format!("the game has no {name}"))
 }
 
 /// The game index of the card or token `name` in layout card numbering `C`.

@@ -304,6 +304,43 @@ fn class_levels_solved_cases_and_monstrous_creatures_survive_checkpoint_recovery
     assert!(captured.battlefield[2].monstrous);
 }
 
+/// A copy of a face-down permanent has no name, and what it is depends on how the original was put
+/// face down: a 2/2, a 2/2 with ward or a 5/5 artifact. A game that holds all three definitions
+/// restores each copy as itself.
+#[test]
+fn copies_of_differently_face_down_permanents_survive_checkpoint_recovery() {
+    use vellum_cards::names::{ISLAND, RANSOM_NOTE, TEZZERET_CRUEL_MACHINIST};
+    use vellum_engine::card::FaceIx;
+    use vellum_engine::profile::Profile;
+    use vellum_engine::{Format, GameTable, Small, State};
+
+    let decks: [&Decklist; 2] = [
+        &[(1, TEZZERET_CRUEL_MACHINIST), (1, RANSOM_NOTE), (8, ISLAND)],
+        &[(10, ISLAND)],
+    ];
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).unwrap();
+    let copies = [
+        table.face_down_copy::<Small>(),
+        table.face_down_ward::<Small>(),
+        table.face_down_artifact::<Small>(),
+    ];
+    let mut initial = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    initial.board().begin_before_turn(3, Seat::P0);
+    for card in copies {
+        initial
+            .board()
+            .place_token(Seat::P0, card, FaceIx::FRONT, &[])
+            .unwrap();
+    }
+    let saved = Checkpoint::of(&table, &initial);
+    let mut recovered = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    saved.arrange(&table, &mut recovered, 5).unwrap();
+    let restored: Vec<_> = (recovered.battlefield().iter())
+        .map(|&slot| recovered.definition(slot).record(&table).0)
+        .collect();
+    assert_eq!(restored, copies);
+}
+
 /// Deep-Cavern Bat exiled a card from a hand, so a rebuilt game returns it there and not to the
 /// battlefield (see CR 610.3).
 #[test]

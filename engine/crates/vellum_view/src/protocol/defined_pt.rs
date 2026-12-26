@@ -67,6 +67,8 @@ pub(super) fn shown<L: Layout>(
 
 /// The numbers that replace printed power and toughness for a face-up copy ([CR 707.9b]).
 /// "The final set of values for that characteristic becomes part of the copiable values of the copy."
+/// Also those of a face-down permanent that is no 2/2, which the effect that put it onto the
+/// battlefield lists (see CR 708.2).
 ///
 /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 pub(super) fn copy<L: Layout>(
@@ -75,8 +77,15 @@ pub(super) fn copy<L: Layout>(
     slot: L::Slot,
 ) -> Option<[i8; 2]> {
     let object = obs.object(slot);
-    if !object.on_battlefield() || object.face().is_face_down() {
+    if !object.on_battlefield() {
         return None;
+    }
+    if object.face().is_face_down() {
+        // Every face-down face is public, whichever card it hides.
+        let face = vellum_engine::card::FACE_DOWN_COPY.face(object.face());
+        return (face.power.zip(face.toughness))
+            .filter(|&numbers| numbers != (2, 2))
+            .map(<[i8; 2]>::from);
     }
     let (power, toughness) = obs.copiable(slot)?.excepted_pt(t)?;
     Some([power, toughness])

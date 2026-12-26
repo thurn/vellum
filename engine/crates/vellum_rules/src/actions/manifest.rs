@@ -17,7 +17,7 @@ use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{Memo, RuleKind, Zone};
 use crate::zones::library;
 
-/// The cards that can enter face down under any source-zone restriction ([CR 701.40f]):
+/// The cards that can enter with the face-down face `down` under any source-zone restriction ([CR 701.40f]):
 /// "If an effect instructs a player to manifest a card and a rule or effect prohibits the
 /// face-down object from entering the battlefield, that card isn’t manifested."
 ///
@@ -26,6 +26,7 @@ pub(super) fn allowed<L: Layout>(
     game: &mut Game<'_, L>,
     cards: Bitboard<L::Slot>,
     player: Seat,
+    down: FaceIx,
 ) -> Result<Bitboard<L::Slot>, Full> {
     if game.table.rules_of(RuleKind::CantEnterFromZone).is_empty() {
         return Ok(cards);
@@ -40,7 +41,7 @@ pub(super) fn allowed<L: Layout>(
             card,
             from,
             Some(player),
-            FaceIx::DOWN,
+            down,
         ) {
             allowed.insert(card);
         }
@@ -72,7 +73,8 @@ pub(super) fn allowed<L: Layout>(
 /// (see [CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Public zones are zones in
 /// which all players can see the cards' faces, except for those cards that some rule or effect
 /// specifically allow to be face down." Its controller may look at it (CR 708.5); another
-/// player knows it only if they already did. A card a replacement effect put somewhere else
+/// player knows it only if they already did, and not when it came from a hand
+/// ([`manifest_together`]). A card a replacement effect put somewhere else
 /// instead is not face down, and stays known to whoever saw it go there.
 pub fn manifest<L: Layout>(
     game: &mut Game<'_, L>,
@@ -92,6 +94,10 @@ pub fn manifest<L: Layout>(
 
 /// [`manifest`] of several `cards` that enter at once, as those of one pile do, each without
 /// [`Memo::Manifested`]. With `tapped` they enter tapped.
+///
+/// A card from a hand takes with it what the other players knew of the cards in that hand: they
+/// see how many of its cards were put onto the battlefield, not which
+/// ([`State::hide_choice_from_hand`](crate::state::State::hide_choice_from_hand), see CR 402.3).
 pub(super) fn manifest_together<L: Layout>(
     game: &mut Game<'_, L>,
     cards: Bitboard<L::Slot>,
@@ -103,6 +109,7 @@ pub(super) fn manifest_together<L: Layout>(
     // The cards each player already knew.
     let knew: L::PerPlayer<Bitboard<L::Slot>> =
         Table::from_fn(|player| cards.filter(|card| s.knows(Seat::ALL[player], card)));
+    let from_hand = cards.filter(|card| s.object(card).zone() == Zone::Hand);
     let entry = Entry {
         controller: Some(player),
         face: way.face(),
@@ -134,6 +141,14 @@ pub(super) fn manifest_together<L: Layout>(
             s
         });
     }
+    let hidden = entered & from_hand;
+    if !hidden.is_empty() {
+        hidden.fold(&mut *s, |s, card| {
+            s.hide_choice_from_hand(card);
+            s
+        });
+        s.look(game.sink, player, hidden);
+    }
     Ok(())
 }
 
@@ -142,6 +157,10 @@ pub(super) fn manifest_together<L: Layout>(
 /// library, those cards are cloaked one at a time." A card that a rule keeps off the battlefield
 /// stays where it is ([`allowed`]). Returns the cards turned face down.
 ///
+/// Cards that are neither manifested nor cloaked ([`FaceDownWay::enter_together`]) enter at the
+/// same time, and each remembers that an effect turned it face down
+/// ([`Memo::TurnedFaceDown`]), so it can't be turned face up for its mana cost.
+///
 /// [CR 701.58e]: https://yawgatog.com/resources/magic-rules/#R70158e
 pub(crate) fn manifest_each<L: Layout>(
     game: &mut Game<'_, L>,
@@ -149,14 +168,25 @@ pub(crate) fn manifest_each<L: Layout>(
     player: Seat,
     way: FaceDownWay,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    let cards = allowed(game, cards, player)?;
+    let cards = allowed(game, cards, player, way.face())?;
+    if way.enter_together() {
+        manifest_together(game, cards, player, way, false)?;
+        for &card in game.state.in_game_order(game.table, cards)?.iter() {
+            let object = game.state.object(card);
+            if object.zone() == Zone::Battlefield && object.face().is_face_down() {
+                game.state.remember(card, Memo::TurnedFaceDown)?;
+            }
+        }
+        return Ok(cards);
+    }
     for &card in game.state.in_game_order(game.table, cards)?.iter() {
         manifest(game, card, player, way, true)?;
     }
     Ok(cards)
 }
 
-/// [`vellum_card::Effect::Manifest`]: "[player] manifests [cards]" or "cloaks [cards]". The top
+/// [`vellum_card::Effect::Manifest`]: "[player] manifests [cards]" or "cloaks [cards]", or puts
+/// them face down in a way that is no keyword action, all at once. The top
 /// of a library is manifested one card at a time
 /// ([CR 701.40e](https://yawgatog.com/resources/magic-rules/#R70140e)): "If an effect instructs
 /// a player to manifest multiple cards from their library, those cards are manifested one at a
@@ -168,7 +198,9 @@ pub(crate) fn instruction<L: Layout>(
     m: Manifest,
 ) -> Result<Outcome<L>, Stop> {
     let mut manifested = Bitboard::EMPTY;
-    if let Objects::LibraryTop { players, count } = m.cards {
+    if let Objects::LibraryTop { players, count } = m.cards
+        && !m.way.enter_together()
+    {
         let count = run.scene().top_count(*count);
         let manifesters = run.scene().players(m.player);
         for owner in run.in_turn_order(*players) {
@@ -186,7 +218,7 @@ pub(crate) fn instruction<L: Layout>(
                 let Some(card) = top.sole() else {
                     break;
                 };
-                if allowed(game, top, player)?.is_empty() {
+                if allowed(game, top, player, m.way.face())?.is_empty() {
                     break;
                 }
                 manifest(game, card, player, m.way, true)?;

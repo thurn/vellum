@@ -7,7 +7,7 @@
 use kit_ui::input::FaceId;
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{
-    Candidate, CastingName, Facing, ObjectView, PlayerView, StackItem, Status, ZoneName,
+    Candidate, CardType, CastingName, Facing, ObjectView, PlayerView, StackItem, Status, ZoneName,
 };
 
 use super::{CARD_BACK, FaceList, ListedFace, PrintedText, stack_items};
@@ -18,13 +18,42 @@ use crate::words::Words;
 /// in the chooser and not on the stack (`VBLoMG5n7uQ` 23:23.5, 17:15.5).
 const FACE_DOWN_COST: &str = "{3}";
 
-/// The face of a face-down card with this `ward`, which prints the cost of casting it if it is a
+/// The power and toughness of a face-down permanent unless the effect that put it there says
+/// otherwise ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)).
+const ORDINARY: [i8; 2] = [2, 2];
+
+/// The face of a face-down card with this `ward`, card type and size, which prints the cost of casting it if it is a
 /// `way` to cast a card in the chooser.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct FaceDown {
     ward: Option<String>,
     way: bool,
+    body: Body,
     face: FaceId,
+}
+
+/// What everyone sees a face-down card is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Body {
+    artifact: bool,
+    pt: [i8; 2],
+}
+
+impl Body {
+    /// A 2/2 creature.
+    const ORDINARY: Body = Body {
+        artifact: false,
+        pt: ORDINARY,
+    };
+
+    /// The body of the face-down `object`. Only one that an effect put onto the battlefield as
+    /// something else than a 2/2 creature has another.
+    fn of(object: &ObjectView) -> Body {
+        object.copy_pt.map_or(Body::ORDINARY, |pt| Body {
+            artifact: object.types.contains(&CardType::Artifact),
+            pt,
+        })
+    }
 }
 
 /// Whether `object` is a spell cast face down, which the table shows with the face of this module
@@ -57,7 +86,8 @@ impl FaceList {
         for object in &view.objects {
             match object.zone {
                 ZoneName::Stack | ZoneName::Battlefield if object.facing == Facing::Down => {
-                    added |= self.add_face_down(object.ward.as_deref(), false, words);
+                    added |=
+                        self.add_face_down(object.ward.as_deref(), false, Body::of(object), words);
                 }
                 ZoneName::Hand => {
                     let kind = (object.name.as_deref())
@@ -75,7 +105,7 @@ impl FaceList {
             |item: &StackItem| matches!(item, StackItem::Ability { name, .. } if name.is_empty());
         if stack_items(view).any(ability) {
             let ward = words.format(&Msg::hud_inspector_face_down_ward());
-            added |= self.add_face_down(Some(&ward), false, words);
+            added |= self.add_face_down(Some(&ward), false, Body::ORDINARY, words);
         }
         // A card may also be cast face down from exile or a graveyard.
         if let Status::Deciding { decision } = &view.status {
@@ -93,15 +123,15 @@ impl FaceList {
     fn add_way(&mut self, kind: CastingName, words: &Words) -> bool {
         let ward = (kind == CastingName::Disguise)
             .then(|| words.format(&Msg::hud_inspector_face_down_ward()));
-        self.add_face_down(ward.as_deref(), true, words)
+        self.add_face_down(ward.as_deref(), true, Body::ORDINARY, words)
     }
 
-    fn add_face_down(&mut self, ward: Option<&str>, way: bool, words: &Words) -> bool {
+    fn add_face_down(&mut self, ward: Option<&str>, way: bool, body: Body, words: &Words) -> bool {
         let name = words.format(&Msg::hud_inspector_face_down_card());
         let at = self
             .face_down
             .iter()
-            .position(|f| f.ward.as_deref() == ward && f.way == way);
+            .position(|f| f.ward.as_deref() == ward && f.way == way && f.body == body);
         // A change of language names the face again.
         if let Some(at) = at
             && self
@@ -113,15 +143,21 @@ impl FaceList {
         let (Some(face), Some(back)) = (self.next_id(), self.get(CARD_BACK)) else {
             return false;
         };
+        let type_line = if body.artifact {
+            Msg::hud_inspector_face_down_artifact_type()
+        } else {
+            Msg::hud_inspector_face_down_type()
+        };
+        let [power, toughness] = body.pt;
         let listed = ListedFace {
             names: vec![name],
-            printed: Some([2, 2]),
+            printed: Some(body.pt.map(i32::from)),
             text: PrintedText {
                 mana_cost: way.then(|| FACE_DOWN_COST.to_owned()),
-                type_line: words.format(&Msg::hud_inspector_face_down_type()),
+                type_line: words.format(&type_line),
                 rules: ward.map(str::to_owned),
-                power: Some("2".to_owned()),
-                toughness: Some("2".to_owned()),
+                power: Some(power.to_string()),
+                toughness: Some(toughness.to_string()),
                 ..PrintedText::default()
             },
             half: true,
@@ -129,7 +165,12 @@ impl FaceList {
         };
         self.faces.push(listed);
         let ward = ward.map(str::to_owned);
-        let entry = FaceDown { ward, way, face };
+        let entry = FaceDown {
+            ward,
+            way,
+            body,
+            face,
+        };
         match at {
             Some(at) => self.face_down[at] = entry,
             None => self.face_down.push(entry),
@@ -141,7 +182,10 @@ impl FaceList {
     #[must_use]
     pub fn face_down(&self, object: &ObjectView) -> Option<FaceId> {
         (object.facing == Facing::Down)
-            .then(|| self.find_face_down(false, |ward| ward == object.ward.as_deref()))
+            .then(|| {
+                let ward = |ward: Option<&str>| ward == object.ward.as_deref();
+                self.find_face_down(false, Body::of(object), ward)
+            })
             .flatten()
     }
 
@@ -150,7 +194,7 @@ impl FaceList {
     pub fn face_down_way(&self, kind: CastingName) -> Option<FaceId> {
         (kind.is_face_down())
             .then(|| {
-                self.find_face_down(true, |ward| {
+                self.find_face_down(true, Body::ORDINARY, |ward| {
                     ward.is_some() == (kind == CastingName::Disguise)
                 })
             })
@@ -161,12 +205,17 @@ impl FaceList {
     /// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)). Its controller sees the
     /// same plate as the other player (`VBLoMG5n7uQ` 18:25.0).
     pub(super) fn face_down_source(&self) -> Option<FaceId> {
-        self.find_face_down(false, |ward| ward.is_some())
+        self.find_face_down(false, Body::ORDINARY, |ward| ward.is_some())
     }
 
-    fn find_face_down(&self, way: bool, ward: impl Fn(Option<&str>) -> bool) -> Option<FaceId> {
+    fn find_face_down(
+        &self,
+        way: bool,
+        body: Body,
+        ward: impl Fn(Option<&str>) -> bool,
+    ) -> Option<FaceId> {
         (self.face_down.iter())
-            .find(|entry| entry.way == way && ward(entry.ward.as_deref()))
+            .find(|entry| entry.way == way && entry.body == body && ward(entry.ward.as_deref()))
             .map(|entry| entry.face)
     }
 }

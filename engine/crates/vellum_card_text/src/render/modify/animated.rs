@@ -181,8 +181,19 @@ impl Ctx {
         let plain = gained.is_none() && granted.is_none() || sized;
         // "This land becomes a 3/3 creature with vigilance and all creature types."
         let only_has = colors.is_none() && all_types;
+        // "Target artifact you control becomes a 5/5 creature in addition to its other types."
+        let also = !is_land
+            && subtypes.is_empty()
+            && creature == Types::CREATURE
+            && !sets_types
+            && colors.is_none()
+            && !all_types
+            && base.is_some()
+            && gained.is_none()
+            && granted.is_none()
+            && matches!(objects, Objects::Target(_));
         if !creature.contains(Types::CREATURE)
-            || (subtypes.is_empty() && !(is_land && (plain || only_has)))
+            || (subtypes.is_empty() && !also && !(is_land && (plain || only_has)))
             || self.is_plural(objects)
             || replaces && is_land && !said_after && !creature.contains(Types::ARTIFACT)
         {
@@ -190,7 +201,7 @@ impl Ctx {
         }
         // "It becomes a 0/0 Bird creature with flying in addition to its other types": a
         // creature type added to what has no creature type of its own to replace.
-        let added = !replaces && !sets_types && !is_land && !subtypes.is_empty();
+        let added = also || !replaces && !sets_types && !is_land && !subtypes.is_empty();
         // "Target creature becomes a blue Serpent with base power and toughness 5/5": a
         // replaced creature type on what is a creature already.
         if replaces

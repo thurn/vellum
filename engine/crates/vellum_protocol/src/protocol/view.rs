@@ -425,7 +425,8 @@ pub struct ObjectRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub doors: Option<DoorsView>,
     /// Whether a permanent is face up or face down, part of its status (CR 110.5). A face-down
-    /// one is a 2/2 creature with no name or text, whatever its card (CR 708.2a).
+    /// one is a 2/2 creature with no name or text, whatever its card, unless the effect that put
+    /// it onto the battlefield says otherwise (CR 708.2a).
     pub facing: Facing,
     pub token: bool,
     /// Number of identical tokens represented by this stack slot (1 for ordinary objects).
@@ -459,6 +460,7 @@ pub struct ObjectRecord {
     pub pt: Option<PowerToughness>,
     /// A copy effect can set the numbers that take the place of the printed power and
     /// toughness. The plaque compares `pt` with those numbers before counters and other effects.
+    /// For a face-down permanent, the numbers it has instead of 2/2, if it has others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_pt: Option<[i8; 2]>,
     /// The name a copy's exception or an effect gives, which the title shows, not `name`'s.

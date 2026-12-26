@@ -6,6 +6,27 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An opponent who had seen a player's hand still knew which of its cards was
+  cloaked or manifested from it (Vannifar, Evolved Enigma), though the card went
+  down without being shown. `manifest_together` in
+  `engine/crates/vellum_rules/src/actions/manifest.rs` kept what each player
+  knew of a card wherever it came from. For a card from a hand it now forgets
+  that, and what the others knew of the rest of the hand, as a face-down cast
+  already did. Guard:
+  `cards_put_down_as_artifacts_are_hidden_and_not_manifested` in
+  `engine/crates/vellum_rules_tests/tests/all/manifest.rs`. Every effect that
+  puts cards from a hand onto the battlefield face down goes through that
+  function.
+
+- A save of a game with a cloak or disguise card brought a copy of a plain
+  face-down 2/2 back with ward {2}. A checkpoint wrote each copy by its name,
+  which is empty for every copy of a face-down permanent, and restored the first
+  definition with no name.
+  `engine/crates/vellum_session/src/checkpoint/nameless.rs` now gives each such
+  definition a word of its own. Guard:
+  `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
+  `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

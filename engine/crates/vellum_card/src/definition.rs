@@ -9,7 +9,7 @@ mod room;
 mod wording;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceAbility, FaceUse, ObjectAbility};
-pub use face_down::{FACE_DOWN, FACE_DOWN_WARD, is_face_down_face};
+pub use face_down::{FACE_DOWN, FACE_DOWN_ARTIFACT_5_5, FACE_DOWN_WARD, is_face_down_face};
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
 pub use wording::{Join, Reference, ReferenceNoun, Wording};
@@ -209,7 +209,8 @@ impl CardDef {
 
     /// The face at `face`, or for [`FaceIx::DOWN`] the characteristics every face-down
     /// permanent has, [`FACE_DOWN`], and for [`FaceIx::DOWN_WARD`] those of a cloaked or
-    /// disguised one, [`FACE_DOWN_WARD`].
+    /// disguised one, [`FACE_DOWN_WARD`]. [`FaceIx::DOWN_ARTIFACT_5_5`] has
+    /// [`FACE_DOWN_ARTIFACT_5_5`]'s.
     #[inline]
     pub fn face(&self, face: FaceIx) -> &'static Face {
         if face.is_face_down() {
@@ -268,6 +269,8 @@ impl CardDef {
 fn face_down(face: FaceIx) -> &'static Face {
     if face == FaceIx::DOWN_WARD {
         &FACE_DOWN_WARD
+    } else if face == FaceIx::DOWN_ARTIFACT_5_5 {
+        &FACE_DOWN_ARTIFACT_5_5
     } else {
         &FACE_DOWN
     }
@@ -314,16 +317,21 @@ impl FaceIx {
     /// [`FACE_DOWN_WARD`]'s. Every test of whether a face is down asks
     /// [`FaceIx::is_face_down`], which this face and [`FaceIx::DOWN`] both answer.
     pub const DOWN_WARD: FaceIx = FaceIx(u8::MAX - 1);
+    /// Face down as a 5/5 artifact creature: a card put onto the battlefield by
+    /// [`crate::FaceDownWay::ArtifactCreature5_5`]. Its characteristics are
+    /// [`FACE_DOWN_ARTIFACT_5_5`]'s, and [`FaceIx::is_face_down`] holds of it too.
+    pub const DOWN_ARTIFACT_5_5: FaceIx = FaceIx(u8::MAX - 2);
 
     /// The face at `index` of [`CardDef::faces`].
     pub const fn of_index(index: u8) -> FaceIx {
         FaceIx(index)
     }
 
-    /// Whether this is a face-down face, [`FaceIx::DOWN`] or [`FaceIx::DOWN_WARD`].
+    /// Whether this is a face-down face: [`FaceIx::DOWN`], [`FaceIx::DOWN_WARD`] or
+    /// [`FaceIx::DOWN_ARTIFACT_5_5`].
     #[inline]
     pub const fn is_face_down(self) -> bool {
-        self.0 >= FaceIx::DOWN_WARD.0
+        self.0 >= FaceIx::DOWN_ARTIFACT_5_5.0
     }
 
     /// The index in [`CardDef::faces`], as wire formats write it.
@@ -358,6 +366,16 @@ pub static FACE_DOWN_WARD_CARD: CardDef = CardDef {
     name: "",
     shape: Shape::Single,
     faces: std::slice::from_ref(&FACE_DOWN_WARD),
+    tokens: &[],
+};
+
+/// The card that holds [`FACE_DOWN_ARTIFACT_5_5`]: what a copy of a permanent whose face is
+/// [`FaceIx::DOWN_ARTIFACT_5_5`] is a copy of, as [`FACE_DOWN_COPY`] is for a 2/2. A game's table
+/// holds it only when a card of the game puts cards onto the battlefield so.
+pub static FACE_DOWN_ARTIFACT_5_5_CARD: CardDef = CardDef {
+    name: "",
+    shape: Shape::Single,
+    faces: std::slice::from_ref(&FACE_DOWN_ARTIFACT_5_5),
     tokens: &[],
 };
 

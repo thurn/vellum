@@ -32,7 +32,8 @@ pub enum PutTo {
     /// may look at and turn face up ([`crate::Effect::Manifest`]), one at a time
     /// ([CR 701.58e](https://yawgatog.com/resources/magic-rules/#R70158e)): "those cards are
     /// cloaked one at a time." A card that a rule keeps off the battlefield stays where it is, so
-    /// a look puts it with the rest. Only a look's [`Choose`] names it. Hide in Plain Sight.
+    /// a look puts it with the rest. Only a look's [`Choose`] names it. Hide in Plain Sight. With
+    /// [`FaceDownWay::ArtifactCreature5_5`] the cards enter together as that way says.
     BattlefieldFaceDown(FaceDownWay),
     /// "Into [their] graveyard".
     Graveyard,

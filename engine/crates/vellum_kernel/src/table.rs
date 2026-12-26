@@ -224,6 +224,9 @@ pub struct GameTable {
     /// The game index of [`vellum_card::FACE_DOWN_WARD_CARD`] in the width of each layout's, if
     /// a card of the game can cloak or has disguise ([`GameTable::face_down_ward`]).
     face_down_ward: Option<(CardIx, LargeCardIx)>,
+    /// The same of [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`], if a card of the game puts cards
+    /// onto the battlefield as such ([`GameTable::face_down_artifact`]).
+    face_down_artifact: Option<(CardIx, LargeCardIx)>,
     /// Whether a card of the game has an activated ability that may do nothing
     /// ([`vellum_card::Ability::needs`]), so that no other game pays to check.
     needy: bool,
@@ -355,19 +358,20 @@ impl GameTable {
             SubtypeNumbers::new(&defs).map_err(|count| TableError::Subtypes { count })?;
         let mut capabilities = Capability::of_game(&defs, &subtypes);
         inherent::add(&mut defs, &mut capabilities);
-        let face_down_copy = (
-            CardIx::try_from_index(last).unwrap_or_default(),
-            LargeCardIx::try_from_index(last).unwrap_or_default(),
-        );
-        let face_down_ward = last
-            .checked_sub(1)
-            .filter(|&i| std::ptr::eq(defs[i], &raw const vellum_card::FACE_DOWN_WARD_CARD))
-            .map(|i| {
-                (
-                    CardIx::try_from_index(i).unwrap_or_default(),
-                    LargeCardIx::try_from_index(i).unwrap_or_default(),
-                )
-            });
+        let widths = |i| {
+            (
+                CardIx::try_from_index(i).unwrap_or_default(),
+                LargeCardIx::try_from_index(i).unwrap_or_default(),
+            )
+        };
+        let face_down_copy = widths(last);
+        let held = |card: &'static CardDef| {
+            defs.iter()
+                .position(|&def| std::ptr::eq(def, card))
+                .map(widths)
+        };
+        let face_down_ward = held(&vellum_card::FACE_DOWN_WARD_CARD);
+        let face_down_artifact = held(&vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD);
         for def in &defs {
             listed(def, &defs)?;
             payable::check(def).map_err(|unpayable| TableError::Cost {
@@ -576,6 +580,7 @@ impl GameTable {
             rules,
             face_down_copy,
             face_down_ward,
+            face_down_artifact,
             needy,
             tallies,
             capabilities,
@@ -651,6 +656,16 @@ impl GameTable {
         let (small, large) = self
             .face_down_ward
             .expect("a face-down permanent with ward in a game whose cards make one");
+        L::of::<GameIndex>(small, large)
+    }
+
+    /// The game index of [`vellum_card::FACE_DOWN_ARTIFACT_5_5_CARD`], what a copy of a permanent
+    /// whose face is [`FaceIx::DOWN_ARTIFACT_5_5`] copies, as a state of layout `L` stores it.
+    #[inline]
+    pub fn face_down_artifact<L: Layout>(&self) -> L::Card {
+        let (small, large) = self
+            .face_down_artifact
+            .expect("a face-down 5/5 in a game whose cards make one");
         L::of::<GameIndex>(small, large)
     }
 
