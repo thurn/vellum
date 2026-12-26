@@ -2,7 +2,7 @@
 //! for them and for crew.
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::{Ability, Node, TriggerEvent, Types};
+use vellum_engine::card::{Ability, Node, Purpose, TriggerEvent, Types};
 use vellum_engine::filter::Filter;
 use vellum_engine::{Layout, TurnStep};
 
@@ -60,12 +60,13 @@ impl<L: Layout> Policy<'_, L> {
         power + if sick { 1000 } else { 0 }
     }
 
-    /// The score of tapping the creature in `slot` to pay a crew or a saddle cost: the least
+    /// The score of tapping the creature in `slot` to pay a crew or a saddle cost, which `purpose`
+    /// tells apart: the least
     /// valuable first. A creature that a rule has crew with more than its power
     /// ([`vellum_engine::crew_power`]) comes earlier by what that power is worth, because it
     /// pays the cost that a larger creature would otherwise be tapped for.
-    pub(crate) fn crew_pick(&self, slot: L::Slot) -> i32 {
-        let crews = vellum_engine::crew_power(self.obs.shown(), self.t, slot);
+    pub(crate) fn crew_pick(&self, slot: L::Slot, purpose: Purpose) -> i32 {
+        let crews = vellum_engine::crew_power(self.obs.shown(), self.t, slot, purpose);
         let power = self.obs.derived(slot).power.quantity_i64().max(0);
         let more = i64::try_from(crews).unwrap_or(i64::MAX) - power;
         let more = i32::try_from(more.clamp(-100, 100)).unwrap_or(0);

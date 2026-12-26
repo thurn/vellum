@@ -6,7 +6,7 @@
 use super::decision::{choices, pay_with};
 use super::{CastStep, Casting, OPTIONS, Opt, Pending, pay, step, top};
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, CostAction, CostPart, Measure, Words};
+use crate::card::{Ability, CostAction, CostPart, Measure, Purpose, Words};
 use crate::continuous::rule_change::{cant_crew, crew_power};
 use crate::decision::{Candidates, DecisionKind};
 use crate::fixed::Full;
@@ -30,7 +30,8 @@ pub(super) fn pay_with_power<L: Layout>(
     left: u8,
 ) -> Result<u8, Full> {
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    let power = crew_power(s, t, slot);
+    let purpose = super::paid::keyword_purpose(t, top(s)).unwrap_or(Purpose::Crew);
+    let power = crew_power(s, t, slot, purpose);
     pay_with(s, t, sink, action, slot)?;
     crate::stack::trigger::tapped_for_mount(s, t, slot)?;
     Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
@@ -53,10 +54,11 @@ pub(in crate::casting) fn crewers<L: Layout>(
     able.filter(|slot| !cant_crew(s, t, slot))
 }
 
-/// Whether the creatures that can crew the permanent in `slot` have the power that its crew ability
-/// asks for: what [`super::payable_through`] asks of any cost, without the creatures that can't crew
-/// Vehicles. Of another ability it says nothing, and is true. One test while no card of the game says
-/// that a creature can't crew.
+/// Whether the creatures that can crew or saddle the permanent in `slot` have the power that its
+/// crew or saddle ability asks for: what [`super::payable_through`] asks of any cost, without the
+/// creatures that can't crew Vehicles, and for a saddle ability without what a creature only crews
+/// with ([`vellum_card::CrewPower::PlusToCrew`]). Of another ability it says nothing, and is true.
+/// Two tests while no card of the game says how a creature crews or that it can't.
 #[inline]
 pub(in crate::casting) fn has_crew<L: Layout>(
     s: &State<L>,
@@ -66,8 +68,7 @@ pub(in crate::casting) fn has_crew<L: Layout>(
     ability: &Ability,
     words: Words,
 ) -> bool {
-    t.rules_of(RuleKind::CantCrew).is_empty()
-        || !ability.is_crew()
+    (t.rules_of(RuleKind::CantCrew).is_empty() && t.rules_of(RuleKind::CrewsWith).is_empty())
         || enough_crew(s, t, player, slot, ability, words)
 }
 
@@ -81,6 +82,13 @@ fn enough_crew<L: Layout>(
     ability: &Ability,
     words: Words,
 ) -> bool {
+    let purpose = if ability.is_crew() {
+        Purpose::Crew
+    } else if ability.saddle_value().is_some() {
+        Purpose::Saddle
+    } else {
+        return true;
+    };
     ability.cost().parts().iter().all(|part| {
         let CostPart::Chosen(action, chosen) = part else {
             return true;
@@ -90,7 +98,7 @@ fn enough_crew<L: Layout>(
         };
         let able = super::candidates_through(s, t, player, slot, *action, chosen, words);
         let able = crewers(s, t, ability, able);
-        s.sum_objects(able, |slot| crew_power(s, t, slot)) >= u64::from(n)
+        s.sum_objects(able, |slot| crew_power(s, t, slot, purpose)) >= u64::from(n)
     })
 }
 

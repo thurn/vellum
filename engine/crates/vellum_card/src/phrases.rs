@@ -430,7 +430,8 @@ pub const fn stations_with_toughness(creatures: Objects) -> RuleChange {
 
 /// "[Creature] saddles Mounts and crews Vehicles as though its power were N greater." or "... using
 /// its toughness rather than its power.": the rule change of Cloudspire Captain and Interface Ace,
-/// for the player who controls the creature.
+/// for the player who controls the creature. With [`CrewPower::PlusToCrew`] it is Hotshot
+/// Mechanic's "[Creature] crews Vehicles as though its power were N greater."
 pub const fn crews_with(creatures: Objects, by: CrewPower) -> RuleChange {
     RuleChange {
         players: Players::You,

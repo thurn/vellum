@@ -267,6 +267,7 @@ mod mana_spent;
 mod mana_stacks;
 mod manifest;
 mod many_layers;
+mod many_modal_targets;
 mod may_pay;
 mod mayhem;
 mod mill_costs;

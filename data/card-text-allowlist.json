@@ -6312,5 +6312,13 @@
       "later",
       "until"
     ]
+  },
+  "The Dragon-Kami Reborn // Dragon-Kami's Egg": {
+    "reason": "wording",
+    "note": "\"This creature or a Dragon you control\" and \"this creature or another Dragon you control\" name the same creatures, and the counter that the card is exiled with is put on it by the next instruction, before anything else can happen.",
+    "missing": [],
+    "extra": [
+      "another"
+    ]
   }
 }

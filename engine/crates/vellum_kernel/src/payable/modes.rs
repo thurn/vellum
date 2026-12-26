@@ -61,6 +61,17 @@ fn most_targets_within_budget(modal: &vellum_card::Modal, counts: &[usize]) -> u
     most[budget]
 }
 
+/// The targets that a spec counts toward the most that a choice of modes can have. "Any number of"
+/// counts as one, for its place among the modes' specs: however many are chosen, a list with no
+/// room for them moves the game to the layout that has it, as for an ability without modes.
+fn counted_targets(spec: &vellum_card::TargetSpec) -> usize {
+    if spec.optional && spec.count == u8::MAX {
+        1
+    } else {
+        usize::from(spec.count)
+    }
+}
+
 /// A modal spell must fit the packed mode picks and the stack entry's target list.
 pub(super) fn check_modes(
     face: &vellum_card::Face,
@@ -124,11 +135,7 @@ pub(super) fn check_modes(
         {
             return Err(Unpayable::Modes);
         }
-        *count = mode
-            .targets
-            .iter()
-            .map(|spec| usize::from(spec.count))
-            .sum();
+        *count = mode.targets.iter().map(counted_targets).sum();
     }
     let within_budget = most_targets_within_budget(modal, &counts);
     counts.sort_unstable_by(|a, b| b.cmp(a));

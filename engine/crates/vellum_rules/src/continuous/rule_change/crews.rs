@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 609.4 only, CR 609.4a
 
-use vellum_card::{CrewPower, Governed};
+use vellum_card::{CrewPower, Governed, Purpose};
 use vellum_kernel::Number as _;
 
 use super::sacrifice::says_of_itself;
@@ -30,17 +30,19 @@ pub(crate) fn cant_crew<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 /// for (see CR 702.122a, see CR 702.171a): its power, or what its static abilities say it crews
 /// with instead ([CR 609.4]): "For purposes of that effect, treat the game exactly as if the
 /// stated condition were true." Less than 0 counts as 0, once everything is added. Read from the
-/// layer results of now, so a creature that has lost its abilities crews with its power. One test
-/// while no card of the game says it.
+/// layer results of now, so a creature that has lost its abilities crews with its power. `purpose`
+/// is what it is tapped for, [`Purpose::Crew`] or [`Purpose::Saddle`]: "crews Vehicles as though its
+/// power were 2 greater" says nothing of a saddle cost ([`CrewPower::PlusToCrew`]). One test while
+/// no card of the game says it.
 ///
 /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 #[inline]
-pub fn crew_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
+pub fn crew_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, purpose: Purpose) -> u64 {
     let of_kind = t.rules_of(RuleKind::CrewsWith);
     let power = if of_kind.is_empty() {
         s.derived(slot).power.to_i64()
     } else {
-        raised_power(s, t, slot, of_kind)
+        raised_power(s, t, slot, of_kind, purpose)
     };
     power.max(0).unsigned_abs()
 }
@@ -52,7 +54,13 @@ pub fn crew_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 
 /// [CR 609.4a]: https://yawgatog.com/resources/magic-rules/#R6094a
 #[cold]
 #[inline(never)]
-fn raised_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> i64 {
+fn raised_power<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+    purpose: Purpose,
+) -> i64 {
     let known = s.derived(slot);
     let mut base = known.power.to_i64();
     let mut plus = 0_i64;
@@ -67,6 +75,11 @@ fn raised_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: 
         }
         match by {
             CrewPower::Plus(n) => plus += i64::from(n),
+            CrewPower::PlusToCrew(n) => {
+                if purpose == Purpose::Crew {
+                    plus += i64::from(n);
+                }
+            }
             CrewPower::Toughness => base = known.toughness.to_i64(),
         }
     }

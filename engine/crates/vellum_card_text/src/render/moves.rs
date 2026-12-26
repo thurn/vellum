@@ -33,7 +33,9 @@ impl Ctx {
     ) -> Vec<String> {
         let cards = super::words::number(n);
         self.plural = n != 1;
-        if let Some(&library) = library {
+        if let Some(&library) = library
+            && library != player
+        {
             return vec![self.clause(player, ("look", "looks"), |c| {
                 let top = c.top_cards(library, look);
                 let exile = c.verb("exile", "exiles");

@@ -254,7 +254,7 @@ pub enum Malformed {
     Fateseal,
     /// [`Effect::Dig`] of another player's library that does more than exile cards face down
     /// ([`crate::Taken::FaceDown`]), or one that exiles none of them, or does not put the rest
-    /// on the bottom in a random order. Also one that exiles by card type and puts cards on
+    /// on the bottom in a random order, or any order in your own library. Also one that exiles by card type and puts cards on
     /// top, one that takes a divided amount, and a [`crate::PutTo::BattlefieldOrHand`] that is
     /// not the one card of a [`crate::Taken::Choose`], and a [`crate::Choose::different`] that is
     /// not of power or name, or on a choice that is not of "up to" several.

@@ -598,3 +598,20 @@ def test_original_dual_lands_share_the_me4_default_printing() -> None:
     with card_store.Store() as committed:
         sets = {name: (committed.card(name) or {}).get("set") for name in duals}
     assert sets == {name: "me4" for name in duals}
+
+
+def test_a_token_s_type_line_follows_its_maker_s_oracle_text() -> None:
+    def line(name: str, type_line: str) -> object:
+        card: cards.Json = {
+            "name": name,
+            "layout": "token",
+            "type_line": type_line,
+            "colors": [],
+        }
+        return cards.store_faces(card, token=True)[0]["type_line"]
+
+    stale, current = "Token Legendary Artifact", "Token Legendary Artifact — Book"
+    assert line("Tamiyo's Notebook", stale) == current
+    # Scryfall's own correction, whatever it is, stands.
+    assert line("Tamiyo's Notebook", current) == current
+    assert line("Another Notebook", stale) == stale

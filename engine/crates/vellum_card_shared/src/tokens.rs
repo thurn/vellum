@@ -779,3 +779,14 @@ pub static PILOT: CardDef = Token::PilotToken
         CrewPower::Plus(2),
     ))])
     .card();
+
+// Token printings as made by: Born to Drive
+
+/// The 1/1 colorless Pilot creature token of Kamigawa: Neon Dynasty, with "This token crews
+/// Vehicles as though its power were 2 greater."
+pub static CREWING_PILOT: CardDef = Token::PilotToken
+    .abilities(&[Ability::rule_change(&crews_with(
+        Objects::This,
+        CrewPower::PlusToCrew(2),
+    ))])
+    .card();

@@ -272,7 +272,8 @@ impl Pay {
                 .iter()
                 .filter_map(|pick| L::Slot::from_num(pick.slot.0))
                 .map(|slot| {
-                    i64::try_from(vellum_engine::crew_power(s, t, slot)).unwrap_or(i64::MAX)
+                    i64::try_from(vellum_engine::crew_power(s, t, slot, d.prompt.purpose))
+                        .unwrap_or(i64::MAX)
                 })
                 .fold(0, i64::saturating_add);
         }

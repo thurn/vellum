@@ -1,7 +1,10 @@
 //! Last openings for a creature that crews with more than its power, or with its toughness
 //! ([`Governed::CrewsWith`]), and for a card that creates such a token: a Vehicle that what it
-//! counts as pays for exactly, and one that needs one more. The generator plays these after every
+//! counts as pays for exactly, and one that needs one more. Beside a creature that counts as more only
+//! when it crews is also a Mount that it can't saddle. The generator plays these after every
 //! other opening of the card, so the numbers of the scenarios before them stay the same.
+
+use std::cell::Cell;
 
 use vellum_card::{
     Ability, Amount, Behavior, CardDef, CounterKind, CrewPower, Face, Governed, Types,
@@ -21,6 +24,9 @@ const VEHICLES: [(u8, &str); 3] = [
     (6, names::CONSULATE_DREADNOUGHT),
 ];
 
+/// A Mount with saddle 3, its only activated ability.
+const MOUNT: (u8, &str) = (3, names::CAUSTIC_BRONCO);
+
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {
@@ -28,18 +34,42 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
             && let Some(counts_as) = crews_as(def.face(ix))
         {
             by_itself(def, place, counts_as, &mut out);
+            if crews_better_than_it_saddles(def.face(ix)) {
+                let mut opening = Opening::new(def, place, fails_to_saddle());
+                opening.start.setup.players[P0.index()].permanents =
+                    Vec::leak(vec![Permanent::new(def.name), Permanent::new(MOUNT.1)]);
+                opening.start.interaction = &[];
+                opening.admit(def, MOUNT.1);
+                cant_activate(&mut opening, MOUNT.1);
+                out.push(opening);
+            }
         }
     }
     for &token in def.tokens {
         if let Some(counts_as) = crews_as(token.front())
-            && creates_a_fixed_number(def, token)
+            && let Some(made) = creates_a_fixed_number(def, token)
         {
-            for (vehicle, pays) in around(counts_as) {
+            // Together, where it creates several.
+            for (vehicle, pays) in around(counts_as.saturating_mul(made)) {
                 let label = format!("create {} and {}", token.name, words(vehicle, pays));
+                let label = if made == 1 {
+                    label
+                } else {
+                    label.replace("with it alone", "with them alone")
+                };
                 let extra = [Permanent::new(vehicle)];
                 if let Some(mut opening) = make_token_beside(def, token, label, &extra) {
                     opening.admit(def, vehicle);
                     crew(&mut opening, vehicle, pays);
+                    out.push(opening);
+                }
+            }
+            if made == 1 && crews_better_than_it_saddles(token.front()) {
+                let label = format!("create {} and {}", token.name, fails_to_saddle());
+                let extra = [Permanent::new(MOUNT.1)];
+                if let Some(mut opening) = make_token_beside(def, token, label, &extra) {
+                    opening.admit(def, MOUNT.1);
+                    cant_activate(&mut opening, MOUNT.1);
                     out.push(opening);
                 }
             }
@@ -55,13 +85,36 @@ fn crews_as(face: &Face) -> Option<u8> {
         if let Some(Governed::CrewsWith { by, .. }) = ability.rule().map(|rule| rule.what) {
             says = true;
             match by {
-                CrewPower::Plus(n) => plus += n,
+                CrewPower::Plus(n) | CrewPower::PlusToCrew(n) => plus += n,
                 CrewPower::Toughness => base = face.toughness?,
             }
         }
     }
     let total = u8::try_from(i64::from(base)).ok()?.checked_add(plus)?;
     (says && face.types.contains(Types::CREATURE)).then_some(total)
+}
+
+/// Whether a creature with this face alone could saddle [`MOUNT`] with what it counts as when it
+/// crews, but not with its power, which is what it saddles with.
+fn crews_better_than_it_saddles(face: &Face) -> bool {
+    let crews_only = face.abilities.iter().any(|ability| {
+        matches!(
+            ability.rule().map(|rule| rule.what),
+            Some(Governed::CrewsWith {
+                by: CrewPower::PlusToCrew(_),
+                ..
+            })
+        )
+    });
+    crews_only
+        && face
+            .power
+            .is_some_and(|power| i64::from(power) < i64::from(MOUNT.0))
+        && crews_as(face).is_some_and(|counts_as| counts_as >= MOUNT.0)
+}
+
+fn fails_to_saddle() -> String {
+    format!("fail to saddle {} with it alone", MOUNT.1)
 }
 
 /// The Vehicle that `power` pays for exactly, and the next one, which it can't pay for.
@@ -106,21 +159,33 @@ fn crew(opening: &mut Opening, vehicle: &'static str, pays: bool) {
     if pays {
         (opening.stimuli).push(Stimulus::Try(Action::activate(P0, vehicle, 0)));
     } else {
-        opening.stimuli.extend([
-            Stimulus::Act(ME.can_activate(vehicle, false)),
-            Stimulus::Keep,
-        ]);
+        cant_activate(opening, vehicle);
     }
 }
 
-/// Whether an ability of `def` creates `token` a printed number of times, so that playing it
-/// makes one without anything else.
-fn creates_a_fixed_number(def: &CardDef, token: &CardDef) -> bool {
+fn cant_activate(opening: &mut Opening, permanent: &'static str) {
+    opening.stimuli.extend([
+        Stimulus::Act(ME.can_activate(permanent, false)),
+        Stimulus::Keep,
+    ]);
+}
+
+/// How many of `token` an ability of `def` creates, where the number is printed, so that playing
+/// it makes them without anything else.
+fn creates_a_fixed_number(def: &CardDef, token: &CardDef) -> Option<u8> {
     let creates = |ability: &Ability| {
-        matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| matches!(
-            e.created_tokens(),
-            Some((_, made, Amount::Fixed(1..))) if made.name == token.name
-        )))
+        let made = Cell::new(None);
+        if let Behavior::Data(effect) = ability.body() {
+            effect.any(&|e| {
+                if let Some((_, of, Amount::Fixed(n @ 1..))) = e.created_tokens()
+                    && of.name == token.name
+                {
+                    made.set(Some(n));
+                }
+                made.get().is_some()
+            });
+        }
+        made.get()
     };
-    (def.faces.iter()).any(|face| face.abilities.iter().any(creates))
+    (def.faces.iter()).find_map(|face| face.abilities.iter().find_map(creates))
 }

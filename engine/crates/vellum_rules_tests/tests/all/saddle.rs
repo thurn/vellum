@@ -86,13 +86,45 @@ static STALWART: CardDef = card(
     }],
 );
 
+/// A 1/1 that crews, but does not saddle, as though its power were 2 greater.
+static CREWER: CardDef = card(
+    "Test Crewer",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::rule_change(&crews_with(
+            Objects::This,
+            CrewPower::PlusToCrew(2),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A Vehicle with crew 3.
+static VEHICLE: CardDef = card(
+    "Test Vehicle",
+    &[Face {
+        types: Types::ARTIFACT,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::crew(3)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[&LAND, &MOUNT, &OX, &CALF]);
-static PILOT_CARDS: CardTable = CardTable::new(&[&LAND, &MOUNT, &WEAKLING, &STALWART]);
+static PILOT_CARDS: CardTable =
+    CardTable::new(&[&LAND, &MOUNT, &WEAKLING, &STALWART, &CREWER, &VEHICLE]);
 const PILOT_DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Mount"),
     (4, "Test Weakling"),
     (4, "Test Stalwart"),
+    (4, "Test Crewer"),
+    (1, "Test Vehicle"),
 ];
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -257,6 +289,35 @@ fn a_bonus_to_crew_power_is_added_to_a_power_below_zero() {
     assert!(!offers(&mut g, saddle(mount)));
     g.give(me, WEAKLING.name, Zone::Battlefield);
     assert!(offers(&mut g, saddle(mount)));
+}
+
+/// "Crews Vehicles as though its power were 2 greater" says nothing of Mounts (see CR 609.4): the
+/// 1/1 pays crew 3 alone, and saddle 3 takes three of them.
+#[test]
+fn a_bonus_to_crewing_alone_does_not_saddle() {
+    let mut g = Game::with(&PILOT_CARDS, PILOT_DECK, Profile::EXACT);
+    let me = g.me;
+    let mount = g.give(me, MOUNT.name, Zone::Battlefield);
+    let vehicle = g.give(me, VEHICLE.name, Zone::Battlefield);
+    let crew = Opt::Activate {
+        slot: vehicle,
+        ability: ObjectAbility::own(0),
+    };
+    let first = g.give(me, CREWER.name, Zone::Battlefield);
+    assert!(offers(&mut g, crew));
+    assert!(!offers(&mut g, saddle(mount)));
+    let second = g.give(me, CREWER.name, Zone::Battlefield);
+    assert!(!offers(&mut g, saddle(mount)));
+    let third = g.give(me, CREWER.name, Zone::Battlefield);
+    assert!(offers(&mut g, saddle(mount)));
+    saddles(&mut g, mount, &[first, second, third]);
+    assert!(saddled(&g, mount));
+    for slot in [first, second, third] {
+        assert!(
+            g.s.object(slot).is_tapped(),
+            "each one's 1 power was needed"
+        );
+    }
 }
 
 /// Both "as though" effects apply (see CR 609.4a): the 0/1 counts as its toughness of 1 and 2

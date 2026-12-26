@@ -431,7 +431,8 @@ impl super::Scope<'_> {
 
 /// A look at the top of a library ([`Effect::Dig`]). Only the exile of cards face down is
 /// built for a library apart from the looker's: every other way takes cards into the looker's
-/// own hand or puts them in an order.
+/// own hand or puts them in an order. So the rest go to the bottom at random, except in the
+/// controller's own library, where they may go in any order.
 #[allow(clippy::too_many_lines)] // One exhaustive match of what each way of taking cards allows.
 pub(super) const fn dig(effect: &Effect) -> Checked {
     let Effect::Dig {
@@ -449,6 +450,12 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
     }
     match (take, rest) {
         (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Random)) if *top == 0 => Ok(()),
+        // Another player may know the order of their own library, which the looker would change.
+        (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Any))
+            if *top == 0 && matches!(library, None | Some(crate::Players::You)) =>
+        {
+            Ok(())
+        }
         (Taken::FaceDown(_), _) => Err(Malformed::Dig),
         // "Then shuffle" is worded only after a choice of cards to put somewhere.
         (take, LibraryRest::Shuffled) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
