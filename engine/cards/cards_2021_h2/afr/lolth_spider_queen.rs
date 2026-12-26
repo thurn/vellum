@@ -30,19 +30,21 @@ const LOST_THIS_TURN: Amount = Amount::Tally(Players::ThatPlayer, Tally::LifeLos
 
 static EMBLEM: CardDef = card(
     "Lolth, Spider Queen Emblem",
-    &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::combat_damage_batch(
-        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-        Players::EachOpponent,
-    ))
-    .only_if(&Condition::Compare(
-        LOST_THIS_TURN,
-        Comparison::LessThan,
-        Amount::Fixed(8),
-    ))
-    .effect(&Effect::LoseLife {
-        player: that_player(),
-        amount: Amount::Difference(&Amount::Fixed(8), &LOST_THIS_TURN),
-    })])],
+    &[
+        Face::EMPTY.abilities(&[Ability::triggered(&Trigger::combat_damage_batch(
+            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            Players::EachOpponent,
+        ))
+        .only_if(&Condition::Compare(
+            LOST_THIS_TURN,
+            Comparison::LessThan,
+            Amount::Fixed(8),
+        ))
+        .effect(&Effect::LoseLife {
+            player: that_player(),
+            amount: Amount::Difference(&Amount::Fixed(8), &LOST_THIS_TURN),
+        })]),
+    ],
 );
 
 pub static CARD: CardDef = Printed::LolthSpiderQueen

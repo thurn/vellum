@@ -17,10 +17,8 @@ use crate::prelude::*;
 const ATTACKING: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Attacking]);
 
 /// The target is one of the attacking creatures, so the others are one fewer.
-const OTHER_ATTACKERS: Amount = Amount::Difference(
-    &Amount::Count(&permanents(ATTACKING)),
-    &Amount::Fixed(1),
-);
+const OTHER_ATTACKERS: Amount =
+    Amount::Difference(&Amount::Count(&permanents(ATTACKING)), &Amount::Fixed(1));
 
 pub static CARD: CardDef = Printed::PaladinClass
     .abilities(&[
