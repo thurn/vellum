@@ -690,7 +690,10 @@ impl Ctx {
             let noun = self.noun(Filter::Types(types), Kind::Permanent);
             format!(" if it's {}", noun.indefinite(Kind::Permanent))
         });
-        format!(" with {} on {on}{only}", self.arrival_counters(onto.counters))
+        format!(
+            " with {} on {on}{only}",
+            self.arrival_counters(onto.counters)
+        )
     }
 
     /// "They are 5/5 Elemental creatures in addition to their other types", "it's a 1/1 Spirit
