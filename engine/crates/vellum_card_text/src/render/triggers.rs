@@ -668,7 +668,7 @@ impl Ctx {
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)
-                    && (self.this == super::plays::ANY_PERMANENT
+                    && (self.granted_to_any_permanent
                         || (self.face)
                             .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
                             && self.this != super::THIS_CREATURE

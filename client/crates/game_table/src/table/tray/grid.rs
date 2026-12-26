@@ -262,6 +262,13 @@ impl Table {
                 let pose = grid.pose_of(self.camera(), index, pose);
                 let rect = self.grid_box(pose);
                 let id = ElementId(u32::from(slot.0));
+                // A card buried at the end of a scrolling fan keeps its box in the grid,
+                // but no part of that box shows until the player scrolls it into view.
+                let clip = if grid.buried(index) {
+                    Some(Rect::default())
+                } else {
+                    clip
+                };
                 let shown = builder.resolved(
                     label,
                     region(ElementId(TRAY_CARD_BOX_IDS + id.0), parent, rect, clip),

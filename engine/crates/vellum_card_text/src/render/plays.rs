@@ -15,9 +15,6 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
-/// What an ability calls the permanent it is on, where that may be of any permanent type.
-pub(super) const ANY_PERMANENT: &str = "this permanent";
-
 /// How a permission for `cards`, said as `what`, that states no other duration lasts: what goes before
 /// the clause, how the clause names the cards, and what goes after it.
 pub(super) fn permitted_while_exiled(cards: Objects, what: String) -> (String, String, String) {
@@ -58,13 +55,15 @@ impl Ctx {
             with_article(&noun)
         );
         // Nothing says what kind of permanent the card becomes.
-        let this = std::mem::replace(&mut self.this, ANY_PERMANENT.to_owned());
+        let this = std::mem::replace(&mut self.this, "this permanent".to_owned());
+        let previous = std::mem::replace(&mut self.granted_to_any_permanent, true);
         let mut gains = Vec::new();
         for modification in play.changed {
             if let Modification::Grant(ix) = *modification {
                 gains.push(self.granted(ix));
             }
         }
+        self.granted_to_any_permanent = previous;
         self.this = this;
         if gains.is_empty() {
             line

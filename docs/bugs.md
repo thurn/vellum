@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Fortified Beachhead asked its controller to reveal a Soldier card in hand
+  but identified the entering land as the object of that choice. The offered
+  cards now identify the hand. The scenario check
+  `every_decision_says_a_prompt_its_shape_and_part_allow` rejects a pick whose
+  object set excludes its candidates.
+  [Fix](https://github.com/thurn/vellum/commit/27510f36825061924441ba7019b3445028947aa9).
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first

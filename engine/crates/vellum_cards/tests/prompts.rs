@@ -5,11 +5,13 @@
 use vellum_cards::props::Prop;
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::{Colors, Part, Place, Purpose, Shape};
+use vellum_engine::event::Event;
+use vellum_engine::ids::SlotId;
 use vellum_engine::layout::Queue;
 use vellum_engine::state::Pending;
 use vellum_engine::{
     Bitboard, Candidates, CardTable, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat,
-    State, Zone, ZoneKey, view,
+    State, Zone, ZoneKey, paused_events, view,
 };
 #[path = "fixtures/optional_payment.rs"]
 mod optional_payment;
@@ -180,6 +182,8 @@ struct CheckPrompt<'a> {
     prev_yes_no: bool,
     prev_yes_no_mana: bool,
     previous_hand: Option<(Seat, u32)>,
+    // The card a yes/no asked about and how many events preceded the question.
+    previous_card: Option<(usize, usize)>,
     prev_resolving: bool,
 }
 
@@ -191,11 +195,12 @@ impl DecisionVisitor for CheckPrompt<'_> {
             prev_yes_no,
             prev_yes_no_mana,
             previous_hand,
+            previous_card,
             prev_resolving,
         } = self;
         let at = format!("{card} / {scenario}: {d:?}");
         let (shape, part) = (d.prompt.shape(), d.prompt.part);
-        let mut scratch = Scratch::new();
+        let mut scratch = Scratch::recording();
         let visible = view(state, table, &mut scratch);
         let hand_count = visible.zone(ZoneKey::Of(d.player, Zone::Hand)).count();
         // A card drawn after a yes/no can itself be chosen: discarded, or one of Sylvan
@@ -227,6 +232,18 @@ impl DecisionVisitor for CheckPrompt<'_> {
         // the choice gated behind paying mana.
         let pays_offered_mana =
             *prev_yes_no_mana && matches!(state.pending(), Pending::Resolving(_));
+        // A player can decline to reveal a card. Once they show it to everyone, the next
+        // choice (such as which mana its colors supply) cannot undo that reveal. A paused
+        // resolution replays from the start, so count only events after the question.
+        let revealed_before_choice = previous_card.is_some_and(|(card, before)| {
+            paused_events(state, table, &mut scratch)
+                .iter()
+                .skip(before)
+                .any(|tagged| {
+                    matches!(tagged.event, Event::Reveal { player, slot, .. }
+                        if player == d.player && slot.index() == card)
+                })
+        });
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         if *prev_yes_no
             && same_player
@@ -235,6 +252,7 @@ impl DecisionVisitor for CheckPrompt<'_> {
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::Search
             && !drew_before_choice
+            && !revealed_before_choice
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
         {
             panic!("yes/no question followed directly by a choice: {at}");
@@ -243,6 +261,13 @@ impl DecisionVisitor for CheckPrompt<'_> {
         *prev_yes_no_mana = *prev_yes_no && !d.prompt.cost.is_zero();
         *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
+        *previous_card = if *prev_yes_no && *prev_resolving {
+            d.about
+                .sole()
+                .map(|slot| (slot.index(), paused_events(state, table, &mut scratch).len()))
+        } else {
+            None
+        };
         // Each part belongs to the shapes whose runs have it.
         let fits = match part {
             Part::Pick => !matches!(shape, Shape::Split),

@@ -176,6 +176,9 @@ struct Ctx {
     face: Option<&'static Face>,
     /// How the object refers to itself: "this creature", "Adeline", "Time Spiral".
     this: String,
+    /// Whether the ability is granted to a permanent of an unspecified type. The granting
+    /// face's types do not say whether that permanent is a creature.
+    granted_to_any_permanent: bool,
     /// Whether the object is an Aura or an Equipment, for what it is attached to.
     attached: Attached,
     /// The ability's targets, each instance of the word "target"
@@ -479,6 +482,7 @@ impl Ctx {
     fn bare(kind: AbilityKind) -> Ctx {
         Ctx {
             face: None,
+            granted_to_any_permanent: false,
             this: match kind {
                 AbilityKind::Spell => "this spell".to_owned(),
                 AbilityKind::Activated

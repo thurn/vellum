@@ -508,7 +508,8 @@ pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening
                     out.push(opening);
                 }
                 (
-                    TriggerEvent::BecomesBlocked { .. }
+                    TriggerEvent::Blocks { what: None }
+                    | TriggerEvent::BecomesBlocked { .. }
                     | TriggerEvent::BlocksOrBecomesBlocked { .. },
                     Subject::This,
                 ) => {
