@@ -213,7 +213,8 @@ impl CheckPrompt<'_> {
             previous_hand.is_some_and(|(player, count)| player == d.player && hand_count > count);
         // UI Conventions, exception 3 ("No question before a choice"): a standalone yes/no
         // ("may") must not be followed directly by a choice that the same ability makes
-        // (`Search` is excluded here because declining to search skips the shuffle).
+        // (a search is excluded here because declining to search skips the shuffle, and so is the
+        // choice of which zones it looks in, which comes first).
         // A trigger announces its targets after the resolving ability asked for payment.
         // A spell cast during resolution (madness) also asks for its own targets. A copy can
         // keep the original's target or take a new one once the player has agreed to make it.
@@ -247,13 +248,14 @@ impl CheckPrompt<'_> {
                         if player == d.player && slot.index() == card)
                 })
         });
+        let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         if *prev_yes_no
             && same_player
             && !asks_for_targets
             && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
-            && d.prompt.purpose != Purpose::Search
+            && !searches
             && !drew_before_choice
             && !revealed_before_choice
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
