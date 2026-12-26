@@ -74,6 +74,9 @@ pub(super) fn blocks_declared<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     s.settle_question();
+    // A static ability of "unblocked attacking creatures" applies before anything triggers.
+    s.unblocked_changed();
+    layers::refresh(s, t, sink)?;
     if t.can(Capability::BlockDeclarationRules) {
         block_declaration_rules(s, t, sink)?;
     }

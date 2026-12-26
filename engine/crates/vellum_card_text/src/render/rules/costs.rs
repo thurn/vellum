@@ -455,6 +455,12 @@ impl Ctx {
                 let amount = self.amount(*amount);
                 format!("this spell costs {{X}} more to cast, where X is {amount}")
             }
+            // "This effect can't reduce the amount of mana this spell costs by more than {5}."
+            SpellCost::LessBy(&Amount::AtMost(most, amount)) => format!(
+                "this spell costs {}. This effect can't reduce the amount of mana this spell \
+                 costs by more than {{{most}}}",
+                self.less_by(*amount, "cast")
+            ),
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
             }
@@ -536,6 +542,11 @@ impl Ctx {
                 }
                 format!("{{1}} less to {action} for each {each}")
             }
+            // "For each creature type among creatures you control".
+            Amount::Distinct(crate::Quality::CreatureType, objects) => format!(
+                "{{1}} less to {action} for each creature type among {}",
+                self.counted_objects(*objects)
+            ),
             Amount::Counters(objects, kind) => format!(
                 "{{1}} less to {action} for each {} counter on {}",
                 kind.name(),

@@ -8492,5 +8492,29 @@
       "least",
       "time"
     ]
+  },
+  "Bellowing Elk": {
+    "reason": "wording",
+    "note": "Another creature entered under your control this turn exactly when you had one enter.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Saddled Rimestag": {
+    "reason": "wording",
+    "note": "Another creature entered under your control this turn exactly when you had one enter.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
   }
 }

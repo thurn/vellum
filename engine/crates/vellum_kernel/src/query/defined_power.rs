@@ -233,10 +233,14 @@ impl<L: Layout> State<L> {
                 .fold(0, usize::saturating_add),
             Amount::Distinct(
                 vellum_card::Quality::Color,
-                &Objects::All {
+                &(Objects::All {
                     zone: Zone::Battlefield,
                     filter,
-                },
+                }
+                | Objects::Other(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                })),
             ) => {
                 let colors = self
                     .permanents_passing(t, filter, you, words)
@@ -249,10 +253,14 @@ impl<L: Layout> State<L> {
             // differently named lands you control".
             Amount::Distinct(
                 quality @ (vellum_card::Quality::BasicLandType | vellum_card::Quality::Name),
-                &Objects::All {
+                &(Objects::All {
                     zone: Zone::Battlefield,
                     filter,
-                },
+                }
+                | Objects::Other(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                })),
             ) => {
                 let permanents: Vec<_> = self.permanents_passing(t, filter, you, words).collect();
                 if quality == vellum_card::Quality::Name {

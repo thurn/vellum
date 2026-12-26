@@ -129,32 +129,39 @@ pub(super) fn defined<L: Layout>(
             .map(|i| s.counters_on_each(s.battlefield()[i], kind))
             .fold(0, usize::saturating_add),
         // "Each color among Allies you control", as layer 5 left them (see [CR 105.2]): "An object
-        // can be one or more of the five colors, or it can be no color at all."
+        // can be one or more of the five colors, or it can be no color at all." "Among other
+        // legendary permanents you control" leaves out the permanent with the ability. "The number
+        // of basic land types among lands you control", as layer 4 left them, and "the number of
+        // differently named lands you control".
         //
         // [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
         Amount::Distinct(
-            vellum_card::Quality::Color,
-            &Objects::All {
+            quality @ (vellum_card::Quality::Color
+            | vellum_card::Quality::BasicLandType
+            | vellum_card::Quality::Name),
+            objects @ &(Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            },
-        ) => {
-            let colors = (0..s.battlefield().len())
-                .filter(|&i| passes(s, t, filter, i, by))
-                .fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
-            colors.0.count_ones() as usize
-        }
-        // "The number of basic land types among lands you control", as layer 4 left them, and "the
-        // number of differently named lands you control".
-        Amount::Distinct(
-            quality @ (vellum_card::Quality::BasicLandType | vellum_card::Quality::Name),
-            &Objects::All {
+            }
+            | Objects::Other(&Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            },
+            })),
         ) => {
-            let passing = || (0..s.battlefield().len()).filter(|&i| passes(s, t, filter, i, by));
-            if quality == vellum_card::Quality::Name {
+            let left_out = if matches!(objects, Objects::Other(_)) {
+                by.at
+            } else {
+                None
+            };
+            let passing = || {
+                (0..s.battlefield().len())
+                    .filter(|&i| left_out != Some(i) && passes(s, t, filter, i, by))
+            };
+            if quality == vellum_card::Quality::Color {
+                let colors =
+                    passing().fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
+                colors.0.count_ones() as usize
+            } else if quality == vellum_card::Quality::Name {
                 s.names_among(t, passing().map(|i| s.battlefield()[i]))
             } else {
                 let has = |subtype| {

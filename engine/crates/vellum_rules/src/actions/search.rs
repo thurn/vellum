@@ -4,7 +4,7 @@
 
 mod described;
 
-use vellum_card::{Act, Amount, CastTerms, Found, Players, PutTo, prompt};
+use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -360,7 +360,8 @@ pub(crate) fn each_fills_a_place<S: SlotId>(
 
 /// The value that a stat in the filter of a search is compared with, settled once, before anyone
 /// searches: the amount it names, as "mana value equal to 1 plus the sacrificed artifact's
-/// mana value" ([`Filter::reads_amount`]), or else the X of the spell or ability. For a filter that
+/// mana value" ([`Filter::reads_amount`]), the source's power, as it last was if it has left (see
+/// CR 608.2h: [`Filter::reads_source_power`]), or else the X of the spell or ability. For a filter that
 /// asks for a color shared with the source ([`Filter::reads_this_colors`]), it is the source's
 /// colors, as they last were if it has left (see CR 608.2h). No card has
 /// a mana value equal to a negative number or below it, so there is none and the search finds
@@ -377,10 +378,14 @@ fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Opti
         });
         return Ok(Some(colors.into()));
     }
-    let Some(amount) = filter.reads_amount() else {
+    let amount = if filter.reads_source_power() {
+        Amount::Power(Objects::This)
+    } else if let Some(amount) = filter.reads_amount() {
+        *amount
+    } else {
         return run.scene().count_amount(Amount::X).map(Some);
     };
-    let value = run.scene().value(*amount)?;
+    let value = run.scene().value(amount)?;
     Ok((value >= 0).then(|| u32::try_from(value).unwrap_or(u32::MAX)))
 }
 

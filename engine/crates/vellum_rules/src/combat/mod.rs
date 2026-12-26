@@ -622,13 +622,22 @@ fn can_declare_blockers_as<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 ///
 /// With no player able to declare a blocker, the declaration is complete at once, so an
 /// "attacks and isn't blocked" ability of each attacker triggers then (see CR 509.3g).
-pub(crate) fn begin_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-    if let Some((_, done)) = defenders::next_blocking_player(s, t, PlayerSet::NOBODY) {
+pub(crate) fn begin_blockers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let first = defenders::next_blocking_player(s, t, PlayerSet::NOBODY);
+    if let Some((_, done)) = first {
         s.ask(Pending::DeclareBlockers {
             blocker: None,
             done,
         });
-    } else if t.listens_anywhere().hears(EventKind::Blocked) {
+    }
+    // No attacker is unblocked while the question is open, and each is from now on without one.
+    s.unblocked_changed();
+    layers::refresh(s, t, sink)?;
+    if first.is_none() && t.listens_anywhere().hears(EventKind::Blocked) {
         blocks::raise_blocked_pairs(s, t)?;
     }
     Ok(())

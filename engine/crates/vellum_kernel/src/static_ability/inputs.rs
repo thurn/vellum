@@ -101,7 +101,7 @@ impl Inputs {
     pub const LIBRARY: Inputs = Inputs(4096);
     /// Which creatures block which, which a filter asks
     /// ([`vellum_card::Filter::InCombatWith`]): "creatures blocking or blocked by this creature
-    /// have lifelink".
+    /// have lifelink", or which attackers are unblocked ([`vellum_card::Filter::Unblocked`]).
     pub const BLOCKS: Inputs = Inputs(8192);
     /// The counters a player has, which an "as long as" compares
     /// ([`vellum_card::Amount::PlayerCounters`]): "as long as an opponent has three or more
@@ -313,8 +313,8 @@ fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
             .any(|amount| amount_mentions(amount, mentions_attacking))
 }
 
-/// Whether the layers read which creatures block which as they apply `spec`: to find what it
-/// affects, for its "as long as" or for an amount.
+/// Whether the layers read [`Inputs::BLOCKS`] as they apply `spec`: to find what it affects, for its
+/// "as long as" or for an amount.
 fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
     affected_mentions(spec.affected, mentions_block)
         || (spec.condition.as_ref())

@@ -16,6 +16,28 @@ was not found and fixed in the same session. Newest first.
   scenario "Shiva returns as Jill to the player who controlled chapter III". No
   check catches the class, because the card text renders the same whether or not
   Oracle text names the owner.
+- "As long as another Knight entered the battlefield under your control this
+  turn" (Swordsworn Cavalier, Saddled Rimestag) did not begin to apply as the
+  Knight entered, but only when something else made the layers apply again. An
+  entry is noted after the layers have applied to the arrivals, and the fact
+  that a change in a tally marks their results stale (`Tallies::in_layers`) was
+  not set for `Condition::EnteredThisTurnUnder`. `tally_reader` in
+  `engine/crates/vellum_kernel/src/table/capability/facts/tallies.rs` now sets
+  it. Guard: the scenario check compares the layer results with a fresh
+  recompute after each action, and the scenarios of Saddled Rimestag and
+  Bellowing Elk in `engine/crates/vellum_cards/src/library/standing_reads.rs`
+  now have a creature enter while such an ability applies.
+
+- A search for a card "with mana value less than Sisay's power" (Sisay,
+  Weatherlight Captain) found nothing, whatever that power was. A filter that
+  names its source's power reads the number its reader passes in, and
+  `compared_with` in `engine/crates/vellum_rules/src/actions/search.rs` passed
+  the ability's X, which is 0. It now passes the source's power, or its last
+  known power once the source has left. Guard: the scenarios "Sisay finds only a
+  card with mana value strictly below its power" and "The search uses the power
+  Sisay had as it left the battlefield" in
+  `engine/crates/vellum_cards/src/library/standing_reads.rs`. No lint can find
+  the class, because a number passed in doesn't say what it counts.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in

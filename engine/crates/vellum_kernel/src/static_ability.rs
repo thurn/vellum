@@ -49,8 +49,8 @@ pub use graveyards::{
     owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
-use namesakes::counted_for_each;
 pub use namesakes::{SHARES_ITS_NAME, namesakes, others_than_it};
+use namesakes::{counted_for_each, permanents_or_others};
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.
@@ -462,31 +462,27 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             read_as_the_layer_applies(a, settled)
                 .and_then(|()| read_as_the_layer_applies(b, settled))
         }
-        // The permanents a filter accepts, the colors among them and the counters on them: a
-        // counter's change marks the results stale while an amount counts them
-        // ([`Inputs::ANY_COUNTERS`]).
-        Amount::Count(
-            &(Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }
-            | Objects::Other(&Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            })),
-        )
-        // The basic land types among them, which layer 4 settles, and their names, which no layer
-        // after the third changes.
+        // The permanents a filter accepts, or those of them other than the permanent with the
+        // ability.
+        Amount::Count(objects)
+        // The basic land types among them, which layer 4 settles, their colors, which layer 5
+        // does, and their names, which no layer after the third changes.
         | Amount::Distinct(
             vellum_card::Quality::Color
             | vellum_card::Quality::BasicLandType
             | vellum_card::Quality::Name,
-            &Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
+            objects,
         )
-        | Amount::UnlockedDoors(&Objects::All {
+        // The greatest mana value among them, which copy effects alone change, before every
+        // layer (see CR 202.3).
+        | Amount::Greatest(Stat::ManaValue, objects)
+            if permanents_or_others(objects).is_some_and(|filter| read_when(filter, settled)) =>
+        {
+            Ok(())
+        }
+        // A counter's change marks the results stale while an amount counts the counters on them
+        // ([`Inputs::ANY_COUNTERS`]).
+        Amount::UnlockedDoors(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         })
@@ -496,20 +492,6 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
                 filter,
             },
             _,
-        )
-        // The greatest mana value among the permanents a filter accepts, or those of them other
-        // than the permanent with the ability, which copy effects
-        // alone change, before every layer (see CR 202.3).
-        | Amount::Greatest(
-            Stat::ManaValue,
-            &(Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }
-            | Objects::Other(&Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            })),
         ) if read_when(filter, settled) => Ok(()),
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The
@@ -719,6 +701,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         // A creature that becomes a blocker marks the results stale as an attacker does.
         | Filter::InCombatWith(_, Objects::This | Objects::AttachedTo)
+        // So does a creature that becomes blocked, and the end of the declaration of blockers,
+        // which makes the other attackers unblocked ([`Inputs::BLOCKS`]).
+        | Filter::Unblocked
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // A creature that becomes an attacking creature or stops being one marks the results
@@ -739,7 +724,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasDealtDamage
         | Filter::InZone(_) => true,
         Filter::Chosen(kind) if crate::chosen::layers_read(kind) => true,
-        // The layers have no resolution X input and do not watch blocks or attack history. Reading power in earlier layers requires dependency ordering because
+        // The layers have no resolution X input and do not watch attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
         | Filter::HasDisguise
@@ -785,7 +770,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // Who controls an attacked planeswalker or protects a battle is no input of the layers.
         | Filter::ProtectedBy(_)
         | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
         | Filter::PutIntoGraveyardThisCombat

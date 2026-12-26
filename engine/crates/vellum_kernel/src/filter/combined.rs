@@ -40,28 +40,6 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// Whether `o` is an unblocked attacking creature (see [CR 509.1h]): "one with no creatures
-/// declared as blockers for it becomes an unblocked creature. This remains unchanged until
-/// the creature is removed from combat, an effect says that it becomes blocked or unblocked,
-/// or the combat phase ends". Before blockers are declared no attacker is either, so only
-/// the steps from declare blockers to the end of combat have one.
-///
-/// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
-#[cold]
-#[inline(never)]
-pub(super) fn unblocked<L: Layout>(s: &State<L>, o: &crate::object::Object<L>) -> bool {
-    use crate::state::TurnStep;
-    o.is_attacking()
-        && !o.is_blocked()
-        && matches!(
-            s.turn().step(),
-            TurnStep::DeclareBlockers
-                | TurnStep::FirstStrikeDamage
-                | TurnStep::CombatDamage
-                | TurnStep::EndOfCombat
-        )
-}
-
 /// [`Evaluate::matches_x`] for a filter made of other filters. Out of line: a loop that calls
 /// back into `matches_x` keeps its operands in saved registers, and inlined there it made
 /// every call save them, even for the single test most filters are.

@@ -89,6 +89,7 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         zone: Zone::Exile,
         filter: Filter::Owned(&Players::You),
     };
+    static OTHERS: Objects = Objects::Other(&PERMANENTS);
     static CARDS: Amount = Amount::Count(&YOUR_HAND);
     static SPEED: Amount = Amount::Speed(Players::You);
     static COUNTERS: Amount = Amount::Counters(Objects::This, CounterKind::PlusOne);
@@ -120,6 +121,7 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Count(&OWNED_IN_EXILE), Some(0)),
         (Amount::CardTypesAmong(&GRAVEYARDS), Some(0)),
         (Amount::Distinct(Quality::Color, &PERMANENTS), Some(0)),
+        (Amount::Distinct(Quality::Color, &OTHERS), Some(0)),
         (
             Amount::Distinct(Quality::BasicLandType, &PERMANENTS),
             Some(0),
