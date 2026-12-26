@@ -433,9 +433,10 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             },
             _,
         ) => i16::from(count),
-        Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. }) => kinds.len() as i16,
+        Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. })
+        | Taken::OneOfEachLooked(Filter::AnyOf(kinds)) => kinds.len() as i16,
         // One of the two picks takes a card; only the second names the hand.
-        Taken::MayTakeRevealed(_) | Taken::ChooseElse(..) => 1,
+        Taken::MayTakeRevealed(_) | Taken::ChooseElse(..) | Taken::OneOfEachLooked(_) => 1,
         // Exiled ones reach the hand too, but for the one cast.
         Taken::OneOfEachType | Taken::OneOfEachCastNoncreatureType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)

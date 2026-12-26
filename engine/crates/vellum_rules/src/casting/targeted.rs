@@ -109,6 +109,10 @@ pub(crate) fn targeted<L: Layout>(
             trigger::match_built(s, t, &event)?;
         }
     }
+    // "You and/or" a permanent of yours is one event of the targets together.
+    if !new.is_empty() {
+        trigger::you_or_yours(s, t, place.into(), new.objects, new.players)?;
+    }
     Ok(())
 }
 

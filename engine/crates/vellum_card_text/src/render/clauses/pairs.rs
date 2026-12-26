@@ -3,7 +3,9 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::number;
-use crate::effect::{Amount, Arrival, Condition, Effect, Objects, PickLimit, Players};
+use crate::effect::{
+    Amount, Arrival, ChoiceEffect, Condition, Effect, Objects, PickLimit, Players,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -49,6 +51,20 @@ impl Ctx {
             .or_else(|| self.this_way_pair(effect, next))
             .or_else(|| for_each_kept_on_top(previous, effect, next))
             .or_else(|| self.both_gain_life(effect, next))
+            .or_else(|| self.chosen_colors(effect, next))
+    }
+
+    /// "Target creature becomes the color or colors of your choice": the choice of the colors
+    /// and the instruction that gives them are one sentence.
+    fn chosen_colors(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        if !matches!(effect, Effect::Choice(ChoiceEffect::ChooseColors)) {
+            return None;
+        }
+        let clause = self.effect_clauses(next).join(". ");
+        Some(clause.replace(
+            "the color of your choice",
+            "the color or colors of your choice",
+        ))
     }
 }
 

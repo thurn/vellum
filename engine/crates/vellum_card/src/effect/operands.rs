@@ -187,6 +187,7 @@ impl Effect {
                 | crate::ChoiceEffect::ChooseUnchosenCardCopy(_)
                 | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
                 | crate::ChoiceEffect::ChooseLandOrNonlandRevealUntil
+                | crate::ChoiceEffect::ChooseColors
                 | crate::ChoiceEffect::FlipCoinsRange(_),
             )
             | Effect::RollAgain
@@ -675,6 +676,7 @@ impl Effect {
                     | Taken::MayTakeRevealed(_)
                     | Taken::MayCastFreeBelow(_)
                     | Taken::OneOfEach(..)
+                    | Taken::OneOfEachLooked(_)
                     | Taken::OneOfEachType
                     | Taken::OneOfEachCastNoncreatureType
                     | Taken::ExiledOneOfEachType

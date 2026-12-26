@@ -418,7 +418,8 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
             | Quality::BasicLandType
             | Quality::Color
             | Quality::CounterKind
-            | Quality::ColorPair,
+            | Quality::ColorPair
+            | Quality::ManaCost,
         )
         | None => {}
     }

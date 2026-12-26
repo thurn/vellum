@@ -189,6 +189,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         Taken::None
         | Taken::FaceDown(_)
         | Taken::OneOfEachType
+        | Taken::OneOfEachLooked(_)
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
         | Taken::Alternate { .. } => {}

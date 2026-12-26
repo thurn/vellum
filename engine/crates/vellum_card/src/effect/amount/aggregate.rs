@@ -66,6 +66,13 @@ pub enum Quality {
     ///
     /// [CR 105.5]: https://yawgatog.com/resources/magic-rules/#R1055
     ColorPair,
+    /// Mana costs ([CR 202.1]): "A card's mana cost is indicated by mana symbols near the top of
+    /// the card." Two costs differ when their symbols do, so {2}{B} and {1}{B}{B} are two
+    /// though both have mana value 3, and an object with no mana cost, such as a land, has none
+    /// to count. A split card has the combined cost of its halves. Embodiment of Agonies.
+    ///
+    /// [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
+    ManaCost,
 }
 
 impl Quality {
@@ -83,6 +90,7 @@ impl Quality {
             Quality::Controller => "controller",
             Quality::ColorPair => "color pair",
             Quality::ManaValue => "mana value",
+            Quality::ManaCost => "mana cost",
         }
     }
 }

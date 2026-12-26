@@ -7,6 +7,7 @@ use vellum_card::{BasicLandTypes, Colors, Keywords, Objects, Quality, Stat, Type
 use vellum_kernel::Number as _;
 
 use super::super::{Scene, distinct};
+use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
@@ -80,6 +81,25 @@ impl<L: Layout> Scene<'_, L> {
             had = had.union(Keywords::HEXPROOF);
         }
         (had.0 & listed.0).count_ones().into()
+    }
+
+    /// The different mana costs among those of `objects` that have one.
+    fn different_mana_costs(&self, objects: Bitboard<L::Slot>) -> i64 {
+        let costed = objects.filter(|slot| self.has_mana_cost(slot));
+        let n = distinct::different_values::<L, _>(costed, |slot| {
+            self.s.copiable(slot).mana_cost(self.t)
+        });
+        i64::try_from(n).unwrap_or(i64::MAX)
+    }
+
+    /// Whether the object in `slot` has a mana cost at all, as a land has none.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "whether the face has a mana cost is printed on it"
+    )]
+    fn has_mana_cost(&self, slot: L::Slot) -> bool {
+        let values = self.s.copiable(slot);
+        values.face(self.t).has_mana_cost && !values.lacks_mana_cost(self.t)
     }
 
     /// "The number of different [quality] among [objects]" ([`vellum_card::Amount::Distinct`]):
@@ -179,6 +199,12 @@ impl<L: Layout> Scene<'_, L> {
                 });
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
+            // See [CR 202.1]: "A card's mana cost is indicated by mana symbols near the top of the
+            // card." Each cost once, symbol for symbol, so {2}{B} and {1}{B}{B} are two. An
+            // object with no mana cost is left out, one with a cost of {0} is not.
+            //
+            // [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
+            Quality::ManaCost => self.different_mana_costs(slots),
             Quality::CounterKind => {
                 i64::try_from(distinct::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }

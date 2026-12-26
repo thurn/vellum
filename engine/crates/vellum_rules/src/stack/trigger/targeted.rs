@@ -76,7 +76,8 @@ pub(super) fn targeted<L: Layout>(
         | Zone::Merged
         | Zone::Outside => false,
     };
-    if !named || !whose(controller) || !subject.matches(object, words) {
+    // An "or you" trigger is matched against all the targets together ([`super::yours`]).
+    if trigger.or_you || !named || !whose(controller) || !subject.matches(object, words) {
         return None;
     }
     let zero = L::Count::ZERO;

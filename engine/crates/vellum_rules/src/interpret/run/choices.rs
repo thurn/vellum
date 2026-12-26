@@ -14,6 +14,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
+mod colors;
 mod kinds;
 
 use crate::actions::reveal::reveal;
@@ -80,6 +81,7 @@ pub(super) fn instruction<L: Layout>(
         }
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
+        ChoiceEffect::ChooseColors => colors::instruction(run),
     }
 }
 

@@ -48,8 +48,11 @@ impl Scope<'_> {
         {
             printed_only(filter)
         } else {
-            matches!(amount, Amount::Counters(Objects::This, _))
-                && !matches!(self.ability.kind(), crate::AbilityKind::Spell)
+            // And "with toughness less than this creature's toughness".
+            matches!(
+                amount,
+                Amount::Counters(Objects::This, _) | Amount::Toughness(Objects::This)
+            ) && !matches!(self.ability.kind(), crate::AbilityKind::Spell)
         }
     }
 

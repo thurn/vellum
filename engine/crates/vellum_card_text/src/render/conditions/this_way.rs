@@ -1,10 +1,12 @@
 //! Wording for a comparison that asks what the instruction before did, or how far a life total
 //! is above the starting one.
 
+use crate::filter::Filter;
 use crate::target::TargetKind;
 use crate::{Amount, Comparison, Objects, Players, SpecIx};
 
 use super::super::filters::Kind;
+use super::super::words::number;
 use super::Ctx;
 
 impl Ctx {
@@ -31,6 +33,19 @@ impl Ctx {
             // "If you sacrificed a permanent this way".
             (Amount::ThoseOf(Players::You), Amount::Fixed(1)) if self.sacrificed.is_some() => {
                 Some("you sacrificed a permanent this way".to_owned())
+            }
+            // "If you return four or more nontoken permanents you control this way".
+            (
+                Amount::Count(&Objects::ExceptThoseOf(
+                    &Objects::Matching(&Objects::Those, Filter::Not(&Filter::Token)),
+                    &Players::EachOpponent,
+                )),
+                Amount::Fixed(n),
+            ) => {
+                let n = number(n);
+                Some(format!(
+                    "you return {n} or more nontoken permanents you control this way"
+                ))
             }
             // "If at least one creature card was exiled this way".
             (Amount::Count(&Objects::Matching(&Objects::Those, filter)), Amount::Fixed(1))

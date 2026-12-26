@@ -739,7 +739,9 @@ impl Ctx {
     /// noncreature spell", "at the beginning of your upkeep"
     /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
     pub(in crate::render) fn trigger_text(&mut self, trigger: &Trigger) -> String {
-        let text = self.event_text(trigger);
+        let text = self
+            .you_and_or_becomes_target(trigger)
+            .unwrap_or_else(|| self.event_text(trigger));
         let casts = matches!(
             trigger.event,
             TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies

@@ -57,6 +57,16 @@ pub(super) fn compared<L: Layout>(
             s.last_known(that)?.derived.power.to_i64()
         };
         u64::try_from(power).ok()
+    } else if let Amount::Toughness(Objects::This) = amount {
+        // "Less than this creature's toughness", as it last existed once it has left (see CR
+        // 608.2h). Nothing is below a negative toughness.
+        let this = source?;
+        let toughness = if s.is_current(this) {
+            s.toughness(t, this.slot).to_i64()
+        } else {
+            s.last_known(this)?.derived.toughness.to_i64()
+        };
+        u64::try_from(toughness).ok()
     } else if let Amount::Counters(Objects::This, kind) = *amount {
         // "With mana value equal to the number of coin counters on this artifact".
         let this = source?;

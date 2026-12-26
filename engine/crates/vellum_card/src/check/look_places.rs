@@ -44,6 +44,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         // [`misplaced_total`] and the check of one card of each kind name the places they allow.
         Taken::ChooseTotal(_)
         | Taken::OneOfEach(..)
+        | Taken::OneOfEachLooked(_)
         | Taken::None
         | Taken::PutIf { .. }
         | Taken::IntoHand(_)

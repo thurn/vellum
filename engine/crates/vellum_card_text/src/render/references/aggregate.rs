@@ -96,6 +96,7 @@ impl Ctx {
             Quality::CounterKind => "different kinds of counters",
             Quality::Controller => "different controllers",
             Quality::ManaValue => "mana values",
+            Quality::ManaCost => "different mana costs",
             Quality::ColorPair => "different color pairs",
         };
         format!(
@@ -146,6 +147,7 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
         | Quality::Color
         | Quality::CounterKind
         | Quality::ColorPair
-        | Quality::ManaValue => None,
+        | Quality::ManaValue
+        | Quality::ManaCost => None,
     }
 }

@@ -250,6 +250,7 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::OneOfEach`]: reveal all the cards, then an optional pick for each kind named, and
 ///   the cards picked move together ([`put::choose_each`]).
+/// - [`Taken::OneOfEachLooked`]: the same picks, revealing only each card picked.
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
 /// - [`Taken::OneOfEachCastNoncreatureType`]: the same, restricted to card types among
@@ -336,6 +337,10 @@ pub fn dig<L: Layout>(
         }
         Taken::OneOfEach(kinds, to) => {
             revealed::reveal_dig(run.resolving().0, player, looked)?;
+            taken = put::choose_each(run, player, looked, *kinds, to)?;
+        }
+        Taken::OneOfEachLooked(kinds) => {
+            let to = PutTo::Hand { reveal: true };
             taken = put::choose_each(run, player, looked, *kinds, to)?;
         }
         Taken::ChooseElse(&first, &otherwise) => {

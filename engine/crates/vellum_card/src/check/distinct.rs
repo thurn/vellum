@@ -148,7 +148,8 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::Name
             | Quality::CounterKind
             | Quality::ColorPair
-            | Quality::ManaValue,
+            | Quality::ManaValue
+            | Quality::ManaCost,
         ) => false,
     };
     let totals = match spec.total {

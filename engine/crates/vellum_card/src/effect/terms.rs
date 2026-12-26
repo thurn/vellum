@@ -635,6 +635,14 @@ pub enum Taken {
     ///
     /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
     OneOfEach(&'static Filter, PutTo),
+    /// "You may reveal an Angel card, a Demon card, and/or a Dragon card from among them and put
+    /// them into your hand": as [`Taken::OneOfEach`], but the cards are only looked at
+    /// ([CR 701.20e]), so the other players see the chosen ones alone, each revealed as it goes
+    /// to hand ([CR 701.20a]). Kaalia, Zenith Seeker.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
+    OneOfEachLooked(&'static Filter),
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N
