@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   "Bloodfeather Phoenix stays when a cycled card that is no spell does damage".
   No check catches the class, because the filter for a card type cannot tell
   whether the Oracle text says "spell" or "card".
+
 - A full `vellum_scenario dump`, the listing the `oracle` check plays, died
   before writing any scenario on The World Tree: "player 0's deck has 102 cards,
   more than the 100 this layout holds". The generator builds a library with one
@@ -23,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   matches. Guard: the card's own `card-scenarios` check generates these
   scenarios, but it runs only when the card or the generator changes, so a new
   God alone cannot fail it any more.
+
 - A delayed triggered ability that names two events ("when you next cast an
   instant or sorcery spell or activate a loyalty ability") could only trigger on
   the first: `match_delayed` read the head of `Trigger::also` alone. It now
@@ -30,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   "Repeated Reverberation copies a loyalty ability twice". The step and
   leaves-the-battlefield matchers of delayed abilities still read the head event
   only, which no card needs.
+
 - When several creatures in one token stack became renowned, each of two alike
   watching tokens ("whenever a creature you control becomes renowned, put a
   +1/+1 counter on this creature") got one counter instead of one for each
@@ -42,6 +45,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+
 - A modal spell whose targets must share a creature type or have different
   controllers kept no record of one that had left, so the other was wrongly
   illegal: Raise the Draugr returned neither card after one was exiled in
@@ -9608,6 +9612,7 @@ was not found and fixed in the same session. Newest first.
   `Players::ControllerOf(Objects::TriggeredOn)` now reads the row kept as the
   permanent left (see CR 608.2h) first. Guard: the stolen-creature scenario in
   Impending Doom's card file.
+
 - When the AI sampled a hidden library in a game for ante, a card that had
   changed owner lost its first owner to whatever card was dealt into its slot,
   and the slot told the AI where the real card was. `redeal` in
