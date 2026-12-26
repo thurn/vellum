@@ -44,9 +44,11 @@ pub enum PermanentRule {
     CantGetCounters(CounterKind),
     /// "[It] can't have counters put on it for as long as [this permanent] remains on the
     /// battlefield.": forbid placement of any counter while this rule applies ([CR 122.1],
-    /// [CR 122.6]). Only a resolving effect says it, of each permanent it targeted or acted on, so
+    /// [CR 122.6]). A resolving effect says it of each permanent it targeted or acted on, so
     /// the permanent keeps the rule under a new controller, and a card that leaves and returns is
-    /// a new object without it (see CR 400.7). Suncleanser.
+    /// a new object without it (see CR 400.7). Suncleanser. Or a static ability says it of the
+    /// permanents a filter accepts, as [`PermanentRule::CantGetCounters`] is said of one kind:
+    /// "Counters can't be put on artifacts, creatures, enchantments, or lands." Solemnity.
     ///
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
@@ -73,6 +75,19 @@ pub enum PermanentRule {
 }
 
 impl PermanentRule {
+    /// Whether it keeps counters of `kind` from being put on its permanents.
+    pub fn stops_counters(self, kind: CounterKind) -> bool {
+        match self {
+            PermanentRule::CantGetCounters(of) => of == kind,
+            PermanentRule::CantGetAnyCounters => true,
+            PermanentRule::ActivateAsThoughHasty
+            | PermanentRule::AttackedByAtMost(_)
+            | PermanentRule::ActivateLoyaltyTwice
+            | PermanentRule::LethalDamageByPower
+            | PermanentRule::BoastTwice => false,
+        }
+    }
+
     /// What a player it is for is like, for a card's prompt and for an unchecked rule's message:
     /// "with loyalty abilities they may activate twice each turn".
     pub(super) fn words(self) -> String {

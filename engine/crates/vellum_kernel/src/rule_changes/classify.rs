@@ -478,6 +478,12 @@ impl RuleKind {
             } else {
                 RuleKind::CantActivateFiltered
             }),
+            // "Enchanted player can't activate abilities that aren't mana or loyalty abilities."
+            (Governed::ActivateAbilitiesExceptManaAndLoyalty(AbilitySources::Any), When::Never)
+                if supported_players || rule.players == Players::Enchanted =>
+            {
+                Ok(RuleKind::CantActivateExceptLoyalty)
+            }
             // "Its activated abilities can't be activated for as long as it remains tapped": asked of
             // the permanent a resolving effect named, whoever would activate them.
             (Governed::ActivateAbilitiesOf(_), When::Never) => {
@@ -688,6 +694,7 @@ impl RuleKind {
                 | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::ActivateAbilities { .. }
+                | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
                 | Governed::ActivateAbilitiesOf(_)
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }

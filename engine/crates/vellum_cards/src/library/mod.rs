@@ -20,6 +20,7 @@ mod attack_history;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
+mod bans_and_partial_prevention;
 pub mod barred_attacks;
 mod barred_counters;
 mod barred_hands;
@@ -320,6 +321,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,
     attacking::BY_CARD,
+    bans_and_partial_prevention::BY_CARD,
     barred_attacks::BY_CARD,
     barred_hands::BY_CARD,
     base_power::BY_CARD,

@@ -1,7 +1,9 @@
 //! "If a source would deal damage to you, prevent that damage and put a charge counter on this
 //! enchantment" ([CR 615.5]): "Some prevention effects also include an additional effect". Each
 //! source puts one counter however much it would deal, sources that deal damage together put one
-//! each, and damage that can't be prevented puts one too (see CR 615.12).
+//! each, and damage that can't be prevented puts one too (see CR 615.12). And "If a source would
+//! deal damage to you, prevent 1 of that damage" (see CR 615.10), which is a prevention with no
+//! additional effect that leaves the rest of each source's damage.
 //!
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
@@ -76,6 +78,19 @@ static HYDRA: CardDef = card(
         )],
     )],
 );
+/// "If a source would deal damage to you, prevent 1 of that damage."
+static GUARD: CardDef = card(
+    "Test Guard",
+    &[enchantment(&[Ability::replacing(
+        &Replacement::prevents_some_damage(
+            &DamageMatch {
+                to: Some(Recipients::Players(Players::You)),
+                ..DamageMatch::ANY
+            },
+            1,
+        ),
+    )])],
+);
 static BEAR: CardDef = card("Test Bear", &[creature(2, 2, &[])]);
 static OGRE: CardDef = card("Test Ogre", &[creature(3, 3, &[])]);
 static GIANT: CardDef = card("Test Giant", &[creature(5, 5, &[])]);
@@ -114,6 +129,7 @@ static CARDS: CardTable = CardTable::new(&[
     &CHASM,
     &FURNACE,
     &UNPREVENTABLE,
+    &GUARD,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -126,6 +142,7 @@ const DECK: &Decklist = &[
     (1, CHASM.name),
     (1, FURNACE.name),
     (1, UNPREVENTABLE.name),
+    (2, GUARD.name),
 ];
 
 /// The game after a Test Bear and a Test Ogre of the other player attack the starting player, who
@@ -209,6 +226,34 @@ fn damage_that_cant_be_prevented_is_dealt_and_puts_a_counter_on_each() {
     assert_eq!(my_life(&g), 15, "2 + 3");
     assert_eq!(asked, 0);
     assert_eq!([charges(&g, mine[0]), charges(&g, mine[1])], [2, 2]);
+}
+
+/// The Test Bear's 2 and the Test Ogre's 3 are separate events, each 1 less.
+#[test]
+fn an_amount_is_prevented_of_each_sources_damage() {
+    let (g, _, asked) = attacked(&[GUARD.name]);
+    assert_eq!((my_life(&g), asked), (17, 0), "1 + 2");
+}
+
+/// Each applies once to each source's damage, in either order alike, so nothing is asked.
+#[test]
+fn two_that_prevent_an_amount_both_apply() {
+    let (g, _, asked) = attacked(&[GUARD.name, GUARD.name]);
+    assert_eq!((my_life(&g), asked), (19, 0), "0 + 1");
+}
+
+/// Doubling first and preventing after it leaves more, so the affected player chooses the order
+/// for each source (see CR 616.1). The last answer doubles first.
+#[test]
+fn an_amount_prevented_and_a_doubling_are_ordered_by_the_affected_player() {
+    let (g, _, asked) = attacked(&[GUARD.name, FURNACE.name]);
+    assert_eq!((my_life(&g), asked), (12, 2), "2 * 2 - 1 + 3 * 2 - 1");
+}
+
+#[test]
+fn an_amount_is_not_prevented_of_damage_that_cant_be_prevented() {
+    let (g, _, asked) = attacked(&[GUARD.name, UNPREVENTABLE.name]);
+    assert_eq!((my_life(&g), asked), (15, 0), "2 + 3");
 }
 
 /// Outside combat, and only for the player and the permanent each names.

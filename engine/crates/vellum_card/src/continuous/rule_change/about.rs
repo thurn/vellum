@@ -165,6 +165,7 @@ impl Governed {
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::ActivateAbilities { .. }
+            | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::CounterAny
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards

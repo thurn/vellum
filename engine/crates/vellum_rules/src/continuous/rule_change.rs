@@ -76,7 +76,8 @@ pub(crate) use legends::exempt_legends;
 pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
 pub(crate) use locks::{
-    Lock, loyalty_prohibited, mana_locked, prohibitions, simple_lock_types, unprohibited,
+    Lock, loyalty_alone, loyalty_prohibited, mana_locked, only_loyalty, prohibitions,
+    simple_lock_types, unprohibited,
 };
 pub(crate) use makers::{
     each_maker, library_makers, makers, permissions, unused_ability, unused_library_maker,
@@ -276,6 +277,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::SpellCap { .. }

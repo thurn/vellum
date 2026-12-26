@@ -8,7 +8,7 @@
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
 use vellum_card::effect::build::{destroy, target};
-use vellum_card::prelude::{Governed, RuleChange, When, card};
+use vellum_card::prelude::{DamageMatch, Governed, Objects, Recipients, RuleChange, When, card};
 use vellum_card::{Amount, Regeneration, Replacement, TargetKind, TargetSpec};
 
 use super::LAND;
@@ -73,6 +73,26 @@ static UNPREVENTABLE: CardDef = card(
             when: When::Never,
         })])],
 );
+/// "If a source would deal damage to a creature you control, prevent 1 of that damage."
+static GUARD: CardDef = card(
+    "Test Guard",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::prevents_some_damage(
+            &DamageMatch {
+                to: Some(Recipients::Permanents(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ]),
+                })),
+                ..DamageMatch::ANY
+            },
+            1,
+        ))])],
+);
 const ANY_CREATURE: &[TargetSpec] = &[TargetSpec::one(
     TargetKind::Permanent,
     Filter::Types(Types::CREATURE),
@@ -95,6 +115,7 @@ static CARDS: CardTable = CardTable::new(&[
     &ASSASSIN,
     &UNPREVENTABLE,
     &REMOVAL,
+    &GUARD,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -103,6 +124,7 @@ const DECK: &Decklist = &[
     (1, ASSASSIN.name),
     (1, UNPREVENTABLE.name),
     (2, REMOVAL.name),
+    (1, GUARD.name),
 ];
 
 pub(super) fn game() -> Game {
@@ -332,5 +354,19 @@ fn a_destruction_that_forbids_regeneration_still_removes_a_counter() {
     // creature."
     destroy_all(&mut game, one, Regeneration::Forbidden).unwrap();
     assert_eq!(g.s.object(shielded).zone(), Zone::Battlefield);
+    assert_eq!(shields(&g, shielded), 0);
+}
+
+/// Another effect that prevents all the damage there is spares the counter, and one that would
+/// leave some damage does not (see CR 616.1).
+#[test]
+fn an_effect_that_prevents_all_the_damage_there_is_spares_a_counter() {
+    let mut g = game();
+    let shielded = protector(&mut g, 1);
+    g.give(g.me, GUARD.name, Zone::Battlefield);
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    assert_eq!(deal(&mut g, bear, shielded, 1), 0);
+    assert_eq!(shields(&g, shielded), 1);
+    assert_eq!(deal(&mut g, bear, shielded, 2), 0);
     assert_eq!(shields(&g, shielded), 0);
 }

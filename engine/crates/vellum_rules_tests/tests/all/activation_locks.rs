@@ -125,6 +125,66 @@ static RELIC: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "You can't activate abilities that aren't mana abilities or loyalty abilities.", as an
+/// enchantment.
+static MUTE: CardDef = vellum_card::definition::card(
+    "Test Mute",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::ActivateAbilitiesExceptManaAndLoyalty(AbilitySources::Any),
+            when: When::Never,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "+1: You gain 1 life." and "{0}: You gain 1 life.", a planeswalker with an ability of each
+/// kind.
+static SAGE: CardDef = vellum_card::definition::card(
+    "Test Sage",
+    &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(3),
+        abilities: &[
+            Ability::loyalty(1).effect(&gain_life(you(), 1)),
+            Ability::activated(Cost::mana(vellum_card::mana("{0}"))).effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Cycling {0}", a card with an ability that works in a hand.
+static CYCLER: CardDef = vellum_card::definition::card(
+    "Test Cycler",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{9}"),
+        abilities: &[Ability::cycling(vellum_card::mana("{0}"))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Suspend 1—{0}", a card with a special action.
+static SUSPENDED: CardDef = vellum_card::definition::card(
+    "Test Suspended",
+    &[Face {
+        types: Types::INSTANT,
+        cost: vellum_card::mana("{9}"),
+        abilities: &[
+            Ability::suspend(1, vellum_card::mana("{0}")),
+            vellum_card::prelude::SUSPEND_UPKEEP,
+            vellum_card::prelude::SUSPEND_CAST,
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "{T}: Add {W}.", an artifact.
 static MOX: CardDef = vellum_card::definition::card(
     "Test Mox",
@@ -186,6 +246,7 @@ static TWO: CardDef = vellum_card::definition::card(
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO, &HUSH, &WALKER, &RELIC,
+        &MUTE, &SAGE, &CYCLER, &SUSPENDED,
     ]);
     let deck = &[
         (20, LAND.name),
@@ -200,6 +261,10 @@ fn game() -> Game {
         (2, RELIC.name),
         (2, LAMP.name),
         (2, TWO.name),
+        (2, MUTE.name),
+        (2, SAGE.name),
+        (2, CYCLER.name),
+        (2, SUSPENDED.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
 }
@@ -336,4 +401,61 @@ fn a_ban_on_planeswalkers_loyalty_abilities_stops_nothing_else() {
         assert_eq!(offers(walker, 1), allowed);
         assert!(offers(walker, 0) && offers(relic, 0) && offers(relic, 1));
     }
+}
+
+/// How many abilities of the object in `slot` the player with priority is offered.
+fn abilities_offered(g: &mut Game, slot: Slot) -> usize {
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::Priority);
+    (0..d.len())
+        .filter(|&i| {
+            matches!(
+                d.candidates.option(Choice::at(i)),
+                Some(Opt::Activate { slot: s, .. }) if s == slot
+            )
+        })
+        .count()
+}
+
+/// Of a planeswalker's two abilities the loyalty ability alone is left, and of a permanent and a
+/// card in hand with no loyalty ability none is, while an artifact still makes mana.
+#[test]
+fn a_lock_on_all_but_mana_and_loyalty_abilities_is_asked_of_each_ability() {
+    let (mut g, _, two) = paying_with(MOX.name, LAND.name);
+    let lamp = g.give(g.me, LAMP.name, Zone::Battlefield);
+    let sage = g.give(g.me, SAGE.name, Zone::Battlefield);
+    let cycler = g.give(g.me, CYCLER.name, Zone::Hand);
+    refresh(&mut g);
+    assert_eq!(
+        [lamp, sage, cycler].map(|s| abilities_offered(&mut g, s)),
+        [1, 2, 1]
+    );
+    g.give(g.me, MUTE.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert_eq!(
+        [lamp, sage, cycler].map(|s| abilities_offered(&mut g, s)),
+        [0, 1, 0]
+    );
+    assert!(g.offers_cast(two));
+}
+
+#[test]
+fn a_lock_on_all_but_mana_and_loyalty_abilities_is_for_the_players_it_names() {
+    let mut g = game();
+    let lamp = g.give(g.me, LAMP.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Hand);
+    g.give(g.them, MUTE.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert_eq!(abilities_offered(&mut g, lamp), 1);
+}
+
+/// To suspend a card is a special action (see CR 116.2f), which no ban on activating stops.
+#[test]
+fn a_lock_on_all_but_mana_and_loyalty_abilities_leaves_special_actions() {
+    let mut g = game();
+    let card = g.give(g.me, SUSPENDED.name, Zone::Hand);
+    assert_eq!(abilities_offered(&mut g, card), 1);
+    g.give(g.me, MUTE.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert_eq!(abilities_offered(&mut g, card), 1);
 }

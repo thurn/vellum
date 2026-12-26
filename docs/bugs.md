@@ -98,6 +98,17 @@ was not found and fixed in the same session. Newest first.
     took any effect that prevents all the damage first, which is right only
     where nothing is lost by it. Scenarios now play both orders.
 
+- An opponent could still pay tribute for a creature that can't have +1/+1
+  counters put on it (Blightbeetle), so "if tribute wasn't paid" failed though
+  no counter was put. `tribute` in
+  `engine/crates/vellum_rules/src/replacement/entry_choice.rs` only added the
+  counters to those the creature enters with, which the ban took away later. It
+  now asks about the ban before the opponent does. Guard: the scenario "An
+  opponent can't pay tribute" in
+  `engine/crates/vellum_cards/src/library/bans_and_partial_prevention.rs`. No
+  type stops the class, because the ban is on an event and a choice comes before
+  it.
+
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them
   before they were computed again. A release build would have read the old

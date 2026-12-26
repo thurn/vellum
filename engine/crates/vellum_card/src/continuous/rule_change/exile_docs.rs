@@ -25,6 +25,15 @@
 //! With `any_mana`, "mana of any type can be spent to cast those spells". Made with
 //! [`When::AsUsual`] for "you", as Tinybones, Bauble Burglar says it during your turn.
 //!
+//! # `CastFromExile`
+//!
+//! "You may cast spells from among cards in exile your opponents own with ice counters on them":
+//! as [`Governed::PlayFromExile`], for spells alone, so no land card is played under it. With
+//! `snow_as_any_color`, "you may spend mana from snow sources as though it were mana of any color
+//! to cast those spells" ([CR 609.4b]): snow mana of any type pays each colored and hybrid symbol,
+//! `{C}` still asks for colorless mana, and other mana pays what its own type does. A spell cast
+//! under another permission gains nothing. Draugr Necromancer.
+//!
 //! # `PlayFromExileOnceEachTurn`
 //!
 //! "Once each turn, you may play a card from exile with a collection counter on it if it was

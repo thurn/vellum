@@ -140,6 +140,10 @@ pub enum Governed {
     ///
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     ActivateAbilitiesOf(Objects),
+    /// Activating these sources' activated abilities but their mana and loyalty abilities, as
+    /// "can't activate abilities that aren't mana abilities or loyalty abilities" says (see
+    /// CR 602.5). Made with [`When::Never`], of [`AbilitySources::Any`]. Overwhelming Splendor.
+    ActivateAbilitiesExceptManaAndLoyalty(AbilitySources),
     /// Countering these spells ([CR 701.6a]): "To counter a spell or ability means to cancel
     /// it, removing it from the stack." With [`When::Never`], "that spell can't be
     /// countered". With [`Objects::This`], the rule applies to counter attempts by any
@@ -757,13 +761,7 @@ pub enum Governed {
     /// "You may play cards you don't own with stash counters on them from exile". [Rules](exile_docs#playfromexile).
     PlayFromExile { cards: Filter, any_mana: bool },
     /// "You may cast spells from among cards in exile your opponents own with ice counters on
-    /// them": as [`Governed::PlayFromExile`], for spells alone, so no land card is played under it.
-    /// With `snow_as_any_color`, "you may spend mana from snow sources as though it were mana of any
-    /// color to cast those spells" ([CR 609.4b]): snow mana of any type pays each colored and
-    /// hybrid symbol, `{C}` still asks for colorless mana, and other mana pays what its own type
-    /// does. A spell cast under another permission gains nothing. Draugr Necromancer.
-    ///
-    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    /// them". [Rules](exile_docs#castfromexile).
     CastFromExile {
         cards: Filter,
         snow_as_any_color: bool,
