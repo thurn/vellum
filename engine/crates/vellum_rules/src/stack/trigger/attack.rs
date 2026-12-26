@@ -79,22 +79,8 @@ pub(super) fn attack_trigger<L: Layout>(
             } else {
                 L::Count::ZERO
             };
-            // For "the player or planeswalker it's attacking" (`Recipients::AttackedByThis`),
-            // record what the creature was attacking now (see CR 508.1b, see CR 508.5):
-            // `amount == 0` with `player` for a player, `amount == 1` with `Some(walker)` for a
-            // planeswalker, or `amount == 1` with `None` for a battle (which is neither).
             if names_attacked_by_this(ability) {
-                return Ok(Some(match s.object(slot).attack_target() {
-                    Some(AttackTarget::Player(target)) => {
-                        TriggerInfo::new(None, target, L::Count::ZERO)
-                    }
-                    Some(AttackTarget::Planeswalker(walker)) => {
-                        TriggerInfo::new(Some(s.object_ref(walker)), defending, L::Count::ONE)
-                    }
-                    Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {
-                        TriggerInfo::new(None, defending, L::Count::ONE)
-                    }
-                }));
+                return Ok(Some(attacked_target_info(s, slot, defending)));
             }
             Some(TriggerInfo::new(
                 Some(s.object_ref(slot)),
@@ -306,6 +292,24 @@ fn names_carried(ability: &vellum_card::Ability) -> bool {
     named
 }
 
+/// For "the player or planeswalker it's attacking" ([`vellum_card::Recipients::AttackedByThis`]),
+/// records what the creature in `slot` was attacking at trigger time (see CR 508.1b, see
+/// CR 508.5): `amount == 0` with `target` for a player, `amount == 1` with `Some(walker)` for a
+/// planeswalker, or `amount == 1` with `None` for a battle (which is neither).
+#[cold]
+#[inline(never)]
+fn attacked_target_info<L: Layout>(s: &State<L>, slot: L::Slot, defending: Seat) -> TriggerInfo<L> {
+    match s.object(slot).attack_target() {
+        Some(AttackTarget::Player(target)) => TriggerInfo::new(None, target, L::Count::ZERO),
+        Some(AttackTarget::Planeswalker(walker)) => {
+            TriggerInfo::new(Some(s.object_ref(walker)), defending, L::Count::ONE)
+        }
+        Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {
+            TriggerInfo::new(None, defending, L::Count::ONE)
+        }
+    }
+}
+
 /// Whether `ability` deals damage to [`vellum_card::Recipients::AttackedByThis`].
 fn names_attacked_by_this(ability: &vellum_card::Ability) -> bool {
     let vellum_card::Behavior::Data(effect) = ability.body() else {
@@ -316,23 +320,32 @@ fn names_attacked_by_this(ability: &vellum_card::Ability) -> bool {
 
 fn effect_names_attacked_by_this(effect: &vellum_card::Effect) -> bool {
     use vellum_card::{Effect, Recipients};
-    match effect {
+    if matches!(
+        effect,
         Effect::DealDamage {
             to: Recipients::AttackedByThis,
             ..
-        } => true,
-        Effect::Sequence(effects) => effects.iter().any(effect_names_attacked_by_this),
-        Effect::If {
-            then, otherwise, ..
-        } => {
-            effect_names_attacked_by_this(then)
-                || otherwise.is_some_and(effect_names_attacked_by_this)
         }
-        Effect::May { effect, .. }
-        | Effect::ForEachPlayer { effect, .. }
-        | Effect::Unless { effect, .. } => effect_names_attacked_by_this(effect),
-        _ => false,
+    ) {
+        return true;
     }
+    if let Effect::Sequence(effects) = effect {
+        return effects.iter().any(effect_names_attacked_by_this);
+    }
+    if let Effect::If {
+        then, otherwise, ..
+    } = effect
+    {
+        return effect_names_attacked_by_this(then)
+            || otherwise.is_some_and(effect_names_attacked_by_this);
+    }
+    if let Effect::May { effect, .. }
+    | Effect::ForEachPlayer { effect, .. }
+    | Effect::Unless { effect, .. } = effect
+    {
+        return effect_names_attacked_by_this(effect);
+    }
+    false
 }
 
 /// Has `pending`, a "whenever one or more creatures you control deal combat damage to a player"
