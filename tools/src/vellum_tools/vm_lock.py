@@ -87,7 +87,7 @@ fi"""
     if background is None:
         background = vm_host.background()
     if not background:
-        take = """if ! flock -n 9; then
+        take = f"""if ! flock -n 9; then
   {progress("VM queue: next in line, waiting for the run that holds the VM")}
   while ! flock -w 300 9; do
     echo "bench: still waiting for the VM lock" >&2
@@ -99,7 +99,7 @@ exec 9>"{VM_LOCK}"
 {in_turn("waited-for", take)}
 {progress("VM turn: this run holds the VM")}
 {script}"""
-    take = """waited=""
+    take = f"""waited=""
 while :; do
   flock -x 8
   if flock -n 9; then flock -u 8; break; fi

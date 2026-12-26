@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import bench, calibration, champion_counts, paths, system, vm_host
 from .deps import CANNOT_RUN
+from .vm_lock import progress
 
 # The instruction-count gate. Its bar, and when to move it, are in
 # GATE_FILE's comments.
