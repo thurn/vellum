@@ -71,8 +71,9 @@ impl Ctx {
             .filter(|part| !part.is_empty())
             .collect();
         let cast = cast.join(" ");
-        if nth.is_some() || matches!(change, SpellCost::NextLessBy(_)) {
-            // "The first creature spell with flying you cast": after what the spell is.
+        if nth.is_some() || matches!(change, SpellCost::NextLessBy(_)) || names_a_keyword(spells) {
+            // "The first creature spell with flying you cast" and "creature spells with flying
+            // you cast": after what the spell is.
             noun.suffix(cast.clone());
         } else if !cast.is_empty() {
             noun.prepend_suffix(cast.clone());
@@ -661,4 +662,13 @@ fn less_colored(mana: &crate::mana::ManaCost) -> String {
         "{} less to cast. This effect reduces only the amount of colored mana you pay",
         super::super::words::mana_text(*mana)
     )
+}
+
+/// Whether the filter asks for a keyword, which is said with the noun: "spells with flying".
+fn names_a_keyword(filter: Filter) -> bool {
+    match filter {
+        Filter::Keywords(_) => true,
+        Filter::All(parts) => parts.iter().any(|&part| names_a_keyword(part)),
+        _ => false,
+    }
 }
