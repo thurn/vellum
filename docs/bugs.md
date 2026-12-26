@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+- **An Aura's "when enchanted creature dies, return that card" returned
+  nothing.** Demonic Vigor's trigger resolved and left the creature card in the
+  graveyard, which XMage and Forge both moved. "That card" named only the
+  permanent the ability triggered on, which was gone. It now also finds the card
+  that permanent became in the graveyard (see CR 400.7e). Guard: the scenario
+  "Demonic Vigor returns the card its dead creature became" in
+  `engine/cards/cards_2018/dom/demonic_vigor.rs`, which XMage and Forge play.
 
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
