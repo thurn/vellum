@@ -45,7 +45,8 @@ pub enum Measure {
     CardTypes(u8),
     /// This many or more, as Altar of the Wretched's craft materials "one or more creatures"
     /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
-    /// reads how many its player took as the count of [`Objects::Paid`].
+    /// reads how many its player took as the count of [`Objects::Paid`]. As "any number", none
+    /// included, it is 0 ([`CostPart::sacrifice_any_number`]).
     AtLeast(u8),
     /// One object for each of these filters, each object standing for one of them, as the craft
     /// materials "a Dinosaur, a Merfolk, a Pirate, and a Vampire" ([CR 702.167a]): "[materials] is
@@ -120,6 +121,22 @@ impl Chosen {
 }
 
 impl CostPart {
+    /// "Sacrifice any number of [filter]s", none if the player likes, sacrificed together: Corpse
+    /// Cobble's "As an additional cost to cast this spell, sacrifice any number of creatures." Only
+    /// a spell's additional cost has it, and its effect reads their powers as
+    /// [`crate::Amount::TotalPowerPaid`].
+    pub const fn sacrifice_any_number(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::AtLeast(0),
+            },
+        )
+    }
+
     /// "Exile one or more other [filter] with total mana value X"
     /// ([`Measure::TotalManaValueX`]), permanents of the player paying, never the one the cost
     /// is on.

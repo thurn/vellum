@@ -162,6 +162,7 @@ impl Ctx {
             other @ (Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -242,6 +243,7 @@ impl Ctx {
             Amount::X => format!("X mana {colors}"),
             other @ (Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -379,6 +381,7 @@ impl Ctx {
                         | Amount::X
                         | Amount::ThatMany
                         | Amount::CountersPaid
+                        | Amount::TotalPowerPaid
                         | Amount::KeptOnTop
                         | Amount::Carried
                         | Amount::ThoseOf(_)
@@ -657,6 +660,7 @@ impl Ctx {
                 other @ (Amount::X
                 | Amount::ThatMany
                 | Amount::CountersPaid
+                | Amount::TotalPowerPaid
                 | Amount::KeptOnTop
                 | Amount::Carried
                 | Amount::ThoseOf(_)
@@ -745,6 +749,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)

@@ -9,8 +9,8 @@ use vellum_card::{
 };
 
 /// Whether a face has an ability other than those the solver taps for, which tapping it for
-/// mana would cost. Abilities that work only from a hand, such as cycling, don't count. A mana
-/// ability that does more than add mana ([`is_costly`]) counts too: its source is a class of its
+/// mana would cost. Abilities that work only from a hand, such as cycling, don't count, nor does a
+/// mana ability that works only from a graveyard. A mana ability that does more than add mana ([`is_costly`]) counts too: its source is a class of its
 /// own, never interchangeable with a source that only adds the same mana.
 pub fn has_other_ability(face: &Face) -> bool {
     face.abilities.iter().any(|a| {
@@ -18,6 +18,7 @@ pub fn has_other_ability(face: &Face) -> bool {
             && (!is_simple(a) || is_costly(a))
             && !a.cost().does(CostAction::Discard)
             && !is_hand_mana(a)
+            && !super::is_graveyard_mana(a)
     })
 }
 

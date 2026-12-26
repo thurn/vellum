@@ -4,7 +4,7 @@
 //! Implements: none. Pays the parts the parent module declares.
 
 use super::decision::{choices, end_substitutes, pay_with};
-use super::paid::{keeps_paid, record_paid};
+use super::paid::{keeps_paid, record_paid, sacrificed_power};
 use super::{
     Bitboard, CastStep, Casting, CostAction, Full, GameTable, Layout, Measure, Opt, Pending, Sink,
     State, Zone, among, convoke, mana, materials, part_at, part_being_paid, pay, pay_with_all,
@@ -159,7 +159,8 @@ pub(super) fn pay_with_object<L: Layout>(
 /// ([`Measure::AtLeast`]): `picked` joins those chosen, and with no pick, or nothing left to
 /// pick, all of them pay the part at once ([CR 601.2h]): "The player pays the total cost." An
 /// effect that counts them reads the number as the X of the ability's entry, which has no other
-/// ([`keeps_paid`]).
+/// ([`keeps_paid`]). A spell's effect reads the total power of what it sacrificed there
+/// ([`sacrificed_power`]).
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[cold]
@@ -195,8 +196,12 @@ fn pay_at_least<L: Layout>(
         return pay(s, t, sink, c, paying.part + 1);
     }
     if keeps_paid(t, top(s), action, part) {
-        let count = L::Count::try_from_u64(paying.chosen.count().into()).ok_or(Full::here())?;
-        s.announce_x(count);
+        let kept = if top(s).spell().is_some() {
+            sacrificed_power(s, t, sink, paying.chosen)?
+        } else {
+            paying.chosen.count().into()
+        };
+        s.announce_x(L::Count::try_from_u64(kept).ok_or(Full::here())?);
     }
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
     link_paid(s, t, sink, action, paying.chosen)?;

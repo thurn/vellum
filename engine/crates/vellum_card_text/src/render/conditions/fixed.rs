@@ -312,6 +312,7 @@ impl Ctx {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)

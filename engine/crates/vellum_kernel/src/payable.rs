@@ -17,6 +17,7 @@ use vellum_card::{
 mod activation;
 mod modes;
 pub(crate) mod outlets;
+mod paid_power;
 
 use crate::table::{
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_hand_mana,
@@ -241,6 +242,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Sacrifice any number of creatures", which may be none.
+        | CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::AtLeast(0),
+                ..
+            },
+        )
         | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
@@ -383,11 +393,12 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 }
 
 /// Whether `a` is a mana ability that a module of its own pays: one activated only as an instant,
-/// of a card in a hand, that reveals cards, or that removes as many counters as its controller
+/// of a card in a hand or a graveyard, that reveals cards, or that removes as many counters as its controller
 /// says.
 fn is_paid_apart(a: &Ability) -> bool {
     is_instant_mana(a)
         || is_hand_mana(a)
+        || crate::table::is_graveyard_mana(a)
         || crate::table::reveal_mana(a).is_some()
         || crate::table::counted_removal(a).is_some()
 }
@@ -402,7 +413,8 @@ fn is_paid_apart(a: &Ability) -> bool {
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}
 /// ([`is_energy_price`]), reveals cards from its controller's hand
 /// ([`crate::table::reveal_mana`]), or exiles its card from its owner's hand
-/// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
+/// ([`is_hand_mana`]), or from its owner's graveyard for a mana price
+/// ([`crate::table::is_graveyard_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if is_paid_apart(a) {
@@ -535,7 +547,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.is_enlist() {
         return true;
     }
-    if a.kind() != AbilityKind::Activated {
+    if a.kind() != AbilityKind::Activated || paid_power::reads(a) {
         return false;
     }
     let mut chosen = a.cost().parts().iter().filter_map(|part| match *part {
@@ -653,7 +665,10 @@ fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
         ) => CostAction::Exile,
         _ => return false,
     };
-    a.kind() == AbilityKind::Spell && names_only(a, action) && counts_paid(a) == 0
+    a.kind() == AbilityKind::Spell
+        && names_only(a, action)
+        && counts_paid(a) == 0
+        && !paid_power::reads(a)
 }
 
 /// Whether the casting steps can pay for `face` with objects as its keywords say. Delve
@@ -711,7 +726,8 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         substitutes(face)?;
         for a in face.abilities.iter().chain(face.grants) {
             match ability(a) {
-                Err(Unpayable::Named) if keeps_what_it_names(face, a) => {}
+                Err(Unpayable::Named)
+                    if keeps_what_it_names(face, a) || paid_power::keeps(face, a) => {}
                 paid => paid?,
             }
             if let Some(modal) = a.modes() {

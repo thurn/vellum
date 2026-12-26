@@ -5,7 +5,9 @@
 
 use vellum_card::{BasicLandTypes, Face, Words};
 
-use super::{has_dynamic_kinds, has_other_ability, is_consumed, is_planned, is_simple};
+use super::{
+    has_dynamic_kinds, has_other_ability, is_consumed, is_graveyard_mana, is_planned, is_simple,
+};
 
 /// What a face makes as a source, found once per game ([`GameTable::facts`]) for the
 /// many faces the mana solver reads: most implemented permanents are not sources, or sources whose
@@ -43,7 +45,8 @@ impl ManaFace {
 impl ManaFace {
     /// What `face` makes as a source, with its basic land types' mana ([`land_mana`]).
     pub fn of(face: &Face) -> ManaFace {
-        if face.abilities.iter().any(is_planned) {
+        // One that works only in a graveyard makes nothing of a permanent.
+        if (face.abilities.iter()).any(|a| is_planned(a) && !is_graveyard_mana(a)) {
             return ManaFace::Priced;
         }
         let intrinsic = land_mana(face, &Words::NONE);

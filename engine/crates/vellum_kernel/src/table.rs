@@ -30,6 +30,7 @@ mod counter_durations;
 mod dungeons;
 mod face_facts;
 mod goals;
+mod graveyard_mana;
 mod inherent;
 mod layer_faces;
 mod listeners;
@@ -48,6 +49,7 @@ pub use capability::{Capabilities, Capability};
 pub use cards::CardTable;
 pub use counted_mana::{counted_removal, counted_term, least_removed};
 pub use face_facts::FaceFacts;
+pub use graveyard_mana::is_graveyard_mana;
 pub use layer_faces::LayerFace;
 pub use mana_abilities::{
     MOST_X_IN_PAYMENT, announces_x, has_dynamic_kinds, has_other_ability, is_bare_mana_price,

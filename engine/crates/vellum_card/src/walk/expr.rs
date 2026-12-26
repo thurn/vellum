@@ -224,6 +224,7 @@ impl Players {
 
 impl Amount {
     /// Calls `visit` with this amount and then with every part inside it.
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub fn walk(&self, visit: Visit) {
         visit(Node::Amount(self));
         match self {
@@ -231,6 +232,7 @@ impl Amount {
             | Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::TimesResolvedThisTurn

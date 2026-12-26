@@ -515,6 +515,16 @@ pub(super) fn pay<L: Layout>(
             {
                 super::x_from_cost::pay(s, t, sink, chosen)?;
             }
+            // "Sacrifice any number of creatures" where there is none to sacrifice.
+            CostPart::Chosen(
+                action,
+                ref chosen @ Chosen {
+                    measure: Measure::AtLeast(0),
+                    ..
+                },
+            ) if top(s).object().is_some_and(|spell| {
+                candidates(s, t, c.player, spell.slot, action, chosen).is_empty()
+            }) => {}
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
                 // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one

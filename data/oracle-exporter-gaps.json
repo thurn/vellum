@@ -5585,5 +5585,11 @@
     "card": "Ballroom Brawlers",
     "scenario": "generated 35: attack with a legal trigger target on the battlefield",
     "gap": "With no second target chosen, Forge has nothing left on the stack after the choice of keyword, so the script's next resolve finds an empty stack ('Resolve with an empty stack at step 8')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jack-o'-Lantern",
+    "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
+    "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
   }
 ]

@@ -207,6 +207,36 @@ pub(super) fn activate_product<L: Layout>(
     )
 }
 
+/// Adds the mana of `printed`, a mana ability of `source` that `player` activated with no {T} in
+/// its cost and whose cost is paid, for a source that is no permanent and so has no marks: asks for
+/// the kinds the ability leaves open. No effect adds to mana that no permanent was tapped for.
+pub(super) fn add_untapped<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    printed: &'static Ability,
+    words: vellum_card::Words,
+) -> Result<(), Full> {
+    let production = ManaProduction {
+        words,
+        exiled_colors: 0,
+        terms: printed.product(),
+        multiplier: L::Mana::ONE,
+        fixed: [L::Mana::ZERO; 6],
+        type_produced: L::Mana::ZERO,
+        if_produced: [L::Mana::ZERO; 6],
+        any_color: L::Mana::ZERO,
+        produced: 0,
+        tapped: false,
+        restricted: None,
+        marks: 0,
+        x: 0,
+    };
+    continue_product(s, t, sink, source, player, production, None)
+}
+
 /// Moves the permanent in `slot` off the battlefield as the cost of its mana ability `printed`
 /// ([`crate::table::is_consumed`]): sacrificed, or exiled for "Exile this artifact".
 pub(super) fn consume<L: Layout>(

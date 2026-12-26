@@ -367,7 +367,7 @@ pub(crate) fn keeps_own_ability<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> bool {
-    s.permanent_at(slot).is_some()
+    (s.permanent_at(slot).is_some() || super::graveyard::is_ability(s, t, slot, ability))
         && matches!(ability, ObjectAbility::Own(_))
         && s.abilities(t, slot).any(|(own, _)| own == ability)
 }

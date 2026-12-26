@@ -160,6 +160,7 @@ impl Scope<'_> {
             | Amount::ChosenNumber
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)

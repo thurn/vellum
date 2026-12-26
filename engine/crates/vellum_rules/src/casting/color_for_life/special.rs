@@ -83,9 +83,8 @@ fn ask<L: Layout>(
 /// The player who makes the payment.
 pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
     match *paying {
-        ColorForLife::FacingUp { slot, .. } | ColorForLife::Price { slot, .. } => {
-            s.controller(slot)
-        }
+        ColorForLife::FacingUp { slot, .. } => s.controller(slot),
+        ColorForLife::Price { slot, .. } => mana::payer(s, slot),
         ColorForLife::Unlocking { player, .. } | ColorForLife::Plotting { player, .. } => player,
         ColorForLife::Attacking { .. } => s.turn().active(),
     }
@@ -259,9 +258,6 @@ pub(crate) fn perform<L: Layout>(
             ability,
             cost,
             x,
-        } => {
-            let permanent = s.permanent_at(slot).expect("the mana source asked about");
-            mana::pay_price(s, t, sink, permanent, ability, paid.left_of(cost), x)
-        }
+        } => mana::pay_price(s, t, sink, slot, ability, paid.left_of(cost), x),
     }
 }

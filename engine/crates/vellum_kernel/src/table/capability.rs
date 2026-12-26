@@ -455,4 +455,7 @@ with_first_capabilities! {
     LimitsCastTargets = 231,
     /// Damage from all sources must be gathered before its results are applied.
     GatherDamage = 232,
+    /// A card has a mana ability with a mana price that works from its owner's graveyard
+    /// ([`crate::table::is_graveyard_mana`]), so the mana solver looks there for sources.
+    GraveyardMana = 233,
 }

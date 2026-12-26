@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Corpse Cobble made a 0/0 Zombie however many creatures were sacrificed to cast
+  it. The size of an X/X token is a second amount of its instruction
+  (`Operands::size`), and `Operands::names_paid` did not ask it whether it reads
+  what a cost took. The spell therefore kept nothing, and the card table
+  accepted the definition instead of refusing it. Guard:
+  `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
+  `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its
   splice ability as exercised, not the spell ability whose text the spell gains.
@@ -31,6 +39,7 @@ was not found and fixed in the same session. Newest first.
   Surveillance's ability can't target the enchanted player" in
   `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
   whose copy must be offered another player.
+
 - A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
   though the Signet's mana pays {1} and the snow land {S}. A payment that
   activates mana abilities in sequence chose which mana to spend by color alone,
@@ -229,6 +238,7 @@ was not found and fixed in the same session. Newest first.
   check that moves nothing. Guard:
   `a_completion_is_heard_from_where_cards_are_after_the_same_state_based_actions`
   in `engine/crates/vellum_rules_tests/tests/all/dungeon_completion.rs`.
+
 - Two unblocked attackers could deal lethal damage together and leave the
   defending player below 3 life after a replacement set their life to 3. Each
   source applied the replacement separately. The damage step now combines the

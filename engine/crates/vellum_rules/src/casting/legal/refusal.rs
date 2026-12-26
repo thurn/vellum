@@ -42,7 +42,7 @@ pub(super) fn keep_furthest<L: Layout>(most: &mut Option<Refusal<L>>, r: Refusal
 /// casting it, by face and casting options, that passes the most checks, or `land`, why they
 /// may not play it as a land, if that passes as many. None if one way is legal, if they may
 /// activate one of its abilities where it lies (cycling from a hand, or a mana ability from a
-/// hand that priority offers), or if the card has no
+/// hand or a graveyard that priority offers), or if the card has no
 /// face to cast and `land` is none.
 pub(crate) fn refusal<L: Layout>(
     s: &State<L>,
@@ -52,7 +52,10 @@ pub(crate) fn refusal<L: Layout>(
     land: Option<Refusal<L>>,
 ) -> Result<Option<Refusal<L>>, Full> {
     let now = Situation::of(player);
-    if activates_now(s, t, &now, slot) || crate::mana::offered_in_hand(s, t, player, slot) {
+    if activates_now(s, t, &now, slot)
+        || crate::mana::offered_in_hand(s, t, player, slot)
+        || crate::mana::offered_in_graveyard(s, t, player, slot)
+    {
         return Ok(None);
     }
     cast(s, t, &now, slot, land, &mut false)

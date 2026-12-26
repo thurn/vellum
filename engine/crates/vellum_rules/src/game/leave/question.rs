@@ -72,8 +72,8 @@ impl<L: Layout> Before<L> {
             }
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
-            | Pending::ManaPrice { slot, .. }
             | Pending::Outlet { slot, .. } => Some(s.controller(slot)),
+            Pending::ManaPrice { slot, .. } => Some(crate::mana::payer(s, slot)),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
