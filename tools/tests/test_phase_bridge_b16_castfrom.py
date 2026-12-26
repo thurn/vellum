@@ -1,5 +1,6 @@
 """Casts of a targeted graveyard card (`bridge/b16_castfrom.py`), "target opponent or
-planeswalker" and an exact mana value from counters, fed Phase's own JSON for each card."""
+planeswalker" and an exact mana value from counters, fed Phase's own JSON for each card.
+"""
 
 import copy
 import json
@@ -47,8 +48,7 @@ def test_an_opponent_or_a_planeswalker_is_one_target() -> None:
 def test_a_free_cast_of_a_graveyard_card_that_is_exiled_instead() -> None:
     drafted = draft("Torrential Gearhulk", "triggers")
     assert drafted.effects == (
-        "may_cast_on(you(), target(), "
-        "&const { CastTerms::FREE.exiled_instead() })",
+        "may_cast_on(you(), target(), " "&const { CastTerms::FREE.exiled_instead() })",
     )
 
 
