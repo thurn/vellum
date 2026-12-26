@@ -53,6 +53,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.explores(Objects::This) || ability.explores(Objects::TriggeredOn) {
         found |= Capability::ExploresAfterLeaving.bit();
     }
+    if (ability.trigger()).is_some_and(|trigger| trigger.that_phase) {
+        found |= Capability::WaitsForAddedCombat.bit();
+    }
     if (ability.trigger()).is_some_and(reads_damage_source) {
         found |= Capability::DamageTriggersReadSource.bit();
     }
@@ -420,6 +423,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_)) => {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
+        Node::Amount(Amount::AttacksThisTurn(_))
+        | Node::Players(Players::AttackedByThisTurn(_)) => Capability::RemembersAttacks.bit(),
         // Combat damage to a player is noted only in a game that counts it.
         Node::Players(Players::DealtCombatDamageByThisThisTurn)
         | Node::Filter(Filter::DealtCombatDamageToYouThisTurn) => {

@@ -217,7 +217,9 @@ impl Players {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife => {}
-            Players::ControllerOf(objects) | Players::OwnerOf(objects) => objects.walk(visit),
+            Players::ControllerOf(objects)
+            | Players::OwnerOf(objects)
+            | Players::AttackedByThisTurn(objects) => objects.walk(visit),
             Players::EachOther(players) => players.walk(visit),
         }
     }
@@ -320,6 +322,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)

@@ -118,6 +118,7 @@ impl Trigger {
             next_turn: false,
             exact_turn: false,
             this_turn: false,
+            that_phase: false,
             cast_number: None,
             until: None,
             chosen_name: false,

@@ -468,4 +468,11 @@ with_first_capabilities! {
     /// An ability asks whether its source exploited the creature that died
     /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
     AsksExploited = 236,
+    /// A card asks how often a permanent attacked this turn ([`vellum_card::Amount::AttacksThisTurn`])
+    /// or whom ([`vellum_card::Players::AttackedByThisTurn`]), kept in [`crate::Memo::Attacks`].
+    RemembersAttacks = 238,
+    /// An ability triggers at the beginning of a combat its effect added
+    /// ([`vellum_card::Trigger::beginning_of_that_combat`]), so the turn asks whether that combat
+    /// is still to come.
+    WaitsForAddedCombat = 237,
 }

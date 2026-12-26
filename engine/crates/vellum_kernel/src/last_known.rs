@@ -79,6 +79,9 @@ pub struct LastKnown<L: Layout = Small> {
     /// The players to whom it dealt combat damage the turn it left
     /// ([`State::combat_damaged`]), in a game with a card that asks.
     pub combat_damaged: PlayerSet,
+    /// The players it had attacked that turn ([`State::players_attacked`]), in a game with a card
+    /// that asks.
+    pub players_attacked: PlayerSet,
     /// The modes chosen for its ability that says "choose one that hasn't been chosen" and waited
     /// as it left, a bit each by the mode's printed place ([`State::keep_modes_chosen`]). The
     /// waiting triggers of that ability choose among the others and add theirs
@@ -141,6 +144,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if !self.combat_damaged.is_empty() {
             self.combat_damaged.hash(h);
         }
+        if !self.players_attacked.is_empty() {
+            self.players_attacked.hash(h);
+        }
         if self.modes_chosen != 0 {
             self.modes_chosen.hash(h);
         }
@@ -201,6 +207,7 @@ impl<L: Layout> LastKnown<L> {
             && self.damage_taken == other.damage_taken
             && self.standing == other.standing
             && self.combat_damaged == other.combat_damaged
+            && self.players_attacked == other.players_attacked
             && self.modes_chosen == other.modes_chosen
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
@@ -379,6 +386,7 @@ impl<L: Layout> State<L> {
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
             combat_damaged: self.combat_damaged(slot),
+            players_attacked: self.players_attacked(slot),
             modes_chosen: 0,
             copiable: self.copiable(slot),
         };

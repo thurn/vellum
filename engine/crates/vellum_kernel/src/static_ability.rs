@@ -425,6 +425,7 @@ fn reads_member(amount: &Amount) -> bool {
             amount,
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
+                | Amount::AttacksThisTurn(Objects::Those)
                 | Amount::Counters(Objects::Those, _)
         ) || matches!(amount, Amount::Count(objects)
             if namesakes(objects).is_some() || attached_to_it(objects).is_some())
@@ -516,6 +517,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Fixed(_)
         | Amount::ManaValue(Objects::Those)
         | Amount::CreatureTypesOf(Objects::Those)
+        // Each attack marks the results stale (`State::count_attack`).
+        | Amount::AttacksThisTurn(Objects::Those)
         | Amount::Counters(Objects::This | Objects::Those, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Speed(vellum_card::Players::You)
@@ -621,6 +624,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn

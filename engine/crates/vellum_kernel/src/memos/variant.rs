@@ -19,6 +19,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpentFrom(_, x)
             | Memo::ConvokedBy(x)
             | Memo::DamageTaken(x)
+            | Memo::Attacks(_, x)
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
@@ -247,6 +248,7 @@ impl<L: Layout> Memo<L> {
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
             Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
+            Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),

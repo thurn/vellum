@@ -229,6 +229,8 @@ impl<L: Layout> Scene<'_, L> {
             Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
+            // The card table allows it of the ability's source alone.
+            Players::AttackedByThisTurn(_) => self.attacked_by_source(),
             // No card says it of a resolution yet, which would read the same record.
             Players::OpponentsWhoAttackedYou => self.s.attackers_of(self.t, self.you()),
             Players::Unable => self.registers.unable,
@@ -254,6 +256,21 @@ impl<L: Layout> Scene<'_, L> {
             return self.s.combat_damaged(source.slot);
         }
         (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.combat_damaged)
+    }
+
+    /// The players the ability's source attacked this turn, read as [`Self::damaged_by_source`]
+    /// reads those it damaged. What the card becomes after it left is another object, which
+    /// attacked nobody (see CR 400.7).
+    #[cold]
+    #[inline(never)]
+    fn attacked_by_source(&self) -> PlayerSet {
+        let Some(source) = self.subject.of.source else {
+            return PlayerSet::NOBODY;
+        };
+        if self.s.is_current(source) {
+            return self.s.players_attacked(source.slot);
+        }
+        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.players_attacked)
     }
 
     /// "That player": the player an instruction is being done for, or the player the

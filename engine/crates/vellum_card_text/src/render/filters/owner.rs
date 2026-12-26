@@ -23,6 +23,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => (self.player(other), true),
         };
@@ -53,6 +54,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => self.possessive(other),
         }

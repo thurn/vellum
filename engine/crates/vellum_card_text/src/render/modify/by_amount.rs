@@ -113,6 +113,11 @@ impl Ctx {
             let whose = self.possessive(players);
             return format!("+1/+0 for each creature in {whose} party");
         }
+        // "+1/+0 for each time it has attacked this turn".
+        if let (Amount::AttacksThisTurn(objects), Amount::Fixed(0)) = (power, toughness) {
+            let who = self.objects(objects);
+            return format!("+1/+0 for each time {who} has attacked this turn");
+        }
         if let Some(one_sided) = self.one_side_by(power, toughness) {
             return one_sided;
         }

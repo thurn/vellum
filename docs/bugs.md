@@ -36,6 +36,15 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
   class.
 
+- A creature that "gets +1/+0 for each time it has attacked this turn" kept its
+  old power as it attacked for the first time, and kept the bonus into the next
+  turn. The memo of its attacks was not listed as something the layers read
+  (`Memo::layer_input` in `engine/crates/vellum_kernel/src/memos/memo.rs`), so
+  neither writing it nor ending it made the layer results stale. It now is. No
+  type links an amount the layers read to the memo behind it. Guard: the
+  scenario "the first attack counts at once, and the next turn begins with none"
+  in `engine/crates/vellum_cards/src/library/attack_history.rs`.
+
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its
   splice ability as exercised, not the spell ability whose text the spell gains.

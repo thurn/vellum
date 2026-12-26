@@ -508,6 +508,10 @@ pub enum Memo<L: Layout = Small> {
     /// itself be phased out, and the permanent then waits on, since that is no leaving
     /// (see CR 702.26d). It names one object ([`Link`]), and may name the permanent itself.
     PhasedOutUntil(Link<L>),
+    /// The players this permanent attacked this turn, and how many times, never 0, it was declared
+    /// as an attacker ([`State::count_attack`]). The layers read the number. Only with
+    /// [`crate::Capability::RemembersAttacks`], and ended as the next turn begins.
+    Attacks(PlayerSet, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -563,6 +567,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
+            | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
@@ -664,6 +669,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
+            | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
@@ -703,6 +709,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Solved
             | Memo::Monstrous
             | Memo::AttackedBattle
+            | Memo::Attacks(..)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::ChosenAsEntered(_)

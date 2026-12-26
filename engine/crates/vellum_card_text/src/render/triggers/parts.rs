@@ -469,6 +469,7 @@ impl Ctx {
                     | Players::Unable
                     | Players::Unpaid
                     | Players::DealtCombatDamageByThisThisTurn
+                    | Players::AttackedByThisTurn(_)
                     | Players::OpponentsWhoAttackedYou
                     | Players::EachOther(_) => "their",
                 };
@@ -539,6 +540,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => (self.player(other), true),
         }
@@ -584,6 +586,9 @@ impl Ctx {
     /// a delayed trigger "the next end step", "your next main phase" or "that turn's end step"
     /// (CR 603.7).
     pub(super) fn whose_step(&mut self, trigger: &Trigger, step: &str) -> String {
+        if trigger.that_phase {
+            return format!("that {step}");
+        }
         if trigger.exact_turn {
             return format!("that turn's {step}");
         }

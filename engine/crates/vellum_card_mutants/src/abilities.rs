@@ -710,8 +710,8 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         .collect()
 }
 
-/// A trigger about a card name or a creature type that the resolution making it chose, without
-/// that limit.
+/// A trigger about a card name, a creature type or a phase that the resolution making it chose or
+/// added, without that limit.
 fn chosen_value(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> {
     let mut any = *trigger;
     let (field, name) = if trigger.chosen_name {
@@ -720,6 +720,9 @@ fn chosen_value(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigge
     } else if trigger.chosen_type {
         any.chosen_type = false;
         ("trigger chosen type", "any type")
+    } else if trigger.that_phase {
+        any.that_phase = false;
+        ("trigger that phase", "the next such phase")
     } else {
         return None;
     };

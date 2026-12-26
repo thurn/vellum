@@ -729,8 +729,8 @@ fn part_of_becoming(modification: Modification) -> bool {
     )
 }
 
-/// Whether `modification` raises each permanent by the number of its own creature types, or of what
-/// is attached to it, which a card says of "each" permanent.
+/// Whether `modification` raises each permanent by the number of its own creature types, of its own
+/// attacks this turn, or of what is attached to it, which a card says of "each" permanent.
 pub(super) fn counts_its_own(modification: &Modification) -> bool {
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
@@ -740,8 +740,10 @@ pub(super) fn counts_its_own(modification: &Modification) -> bool {
         amount.walk(&mut |node| {
             found |= matches!(
                 node,
-                crate::Node::Amount(Amount::CreatureTypesOf(Objects::Those))
-                    | crate::Node::Filter(Filter::AttachedTo(Objects::Those))
+                crate::Node::Amount(
+                    Amount::CreatureTypesOf(Objects::Those)
+                        | Amount::AttacksThisTurn(Objects::Those)
+                ) | crate::Node::Filter(Filter::AttachedTo(Objects::Those))
             );
         });
     }

@@ -26,6 +26,13 @@ impl Scope<'_> {
             Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
                 "the players dealt combat damage by this other than as whose permanents",
             )),
+            Players::AttackedByThisTurn(objects @ Objects::This) if !self.casting() => {
+                self.objects(objects)
+            }
+            // Only the source of an ability keeps its last-known information for it.
+            Players::AttackedByThisTurn(_) => Err(Malformed::NotYet(
+                "Players::AttackedByThisTurn of anything but Objects::This",
+            )),
             Players::OpponentsWhoAttackedYou => Err(Malformed::NotYet(
                 "the opponents who attacked you other than as those a static ability keeps from casting",
             )),
@@ -122,6 +129,7 @@ impl Scope<'_> {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
+            | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::ColorsSpent
@@ -478,6 +486,15 @@ impl Scope<'_> {
             // Only the source of an ability keeps its last-known information for it.
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageTakenThisTurn of anything but Objects::This",
+            )),
+            // The layers read it of each permanent an ability affects.
+            Amount::AttacksThisTurn(Objects::Those)
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
+            {
+                Ok(())
+            }
+            Amount::AttacksThisTurn(_) => Err(Malformed::NotYet(
+                "Amount::AttacksThisTurn outside what a static ability changes of each permanent",
             )),
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             // `instruction.rs` checks the one place it is legal, as it does the next.

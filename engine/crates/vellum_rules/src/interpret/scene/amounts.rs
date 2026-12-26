@@ -240,6 +240,10 @@ impl<L: Layout> Scene<'_, L> {
                 Some(slot) => self.s.damage_taken(slot).to_i64(),
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
+            // The card table leaves it to the layers, which read each permanent's own.
+            Amount::AttacksThisTurn(_) => {
+                unreachable!("only a static ability counts a permanent's attacks")
+            }
             // Remembered by the spell as it became cast (`casting::steps::counts`).
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),

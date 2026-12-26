@@ -44,6 +44,9 @@ impl Ctx {
                     self.this_word()
                 )
             }
+            Players::AttackedByThisTurn(objects) => {
+                format!("each player {} attacked this turn", self.objects(objects))
+            }
             Players::OpponentsWhoAttackedYou => {
                 "each opponent who attacked you or a planeswalker you control this turn".to_owned()
             }
@@ -88,6 +91,7 @@ impl Ctx {
                 | Players::Unable
                 | Players::Unpaid
                 | Players::DealtCombatDamageByThisThisTurn
+                | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
@@ -130,6 +134,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }

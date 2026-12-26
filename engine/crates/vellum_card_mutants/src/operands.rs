@@ -72,7 +72,9 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .collect(),
         // Whoever's permanents it is, whether or not the source damaged them.
         // And every opponent, whether or not they attacked.
-        Players::DealtCombatDamageByThisThisTurn | Players::OpponentsWhoAttackedYou => {
+        Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
+        | Players::OpponentsWhoAttackedYou => {
             vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
@@ -265,6 +267,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],

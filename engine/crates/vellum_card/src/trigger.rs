@@ -84,6 +84,8 @@ pub struct Trigger {
     pub exact_turn: bool,
     /// Whether a one-shot delayed trigger expires with the turn that created it.
     pub this_turn: bool,
+    /// Whether it waits for the step of the phase just added ([`Trigger::beginning_of_that_combat`]).
+    pub that_phase: bool,
     /// The ordinal and scope of a cast event, if this trigger counts spells this turn.
     pub cast_number: Option<CastNumber>,
     /// How long a delayed triggered ability with a stated duration lasts ([`Trigger::until`]):

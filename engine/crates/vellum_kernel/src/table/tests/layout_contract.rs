@@ -50,7 +50,7 @@ fn layout_contract() {
     // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
     // spells were cast with it.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
-    assert_eq!(size_of::<State<Small>>(), 21_288);
+    assert_eq!(size_of::<State<Small>>(), 21_320);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -239,6 +239,7 @@ fn numbers() {
         (Memo::NotedLife(crate::memos::PackedLife(-1)), 86),
         (Memo::FaceUnderCopy(vellum_card::FaceIx::BACK), 87),
         (Memo::PhasedOutUntil(link), 88),
+        (Memo::Attacks(PlayerSet::only(Seat::P0), 1), 89),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
