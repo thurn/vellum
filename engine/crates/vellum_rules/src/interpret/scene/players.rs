@@ -191,15 +191,12 @@ impl<L: Layout> Scene<'_, L> {
                     // "That source's controller": a source that was never a permanent, as a spell,
                     // has no row, and its controller is who controlled it as it dealt the damage.
                     if ability.trigger().is_some_and(|trigger| {
-                        matches!(
-                            trigger.event,
-                            TriggerEvent::BecomesTargetOfSpell
-                                | TriggerEvent::BecomesTargetOfSpellOrAbility
-                        ) || matches!(
-                            trigger.event,
-                            TriggerEvent::IsDealtDamage { to, .. }
-                                if to.names_the_sources_controller()
-                        )
+                        trigger.event.records_what_targeted()
+                            || matches!(
+                                trigger.event,
+                                TriggerEvent::IsDealtDamage { to, .. }
+                                    if to.names_the_sources_controller()
+                            )
                     }) {
                         who.insert(self.subject.info.player());
                     }

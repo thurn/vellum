@@ -225,10 +225,17 @@ impl Ctx {
 
     /// "Any opponent may sacrifice a creature of their choice. If a player does, ..." and "any
     /// opponent may tap an untapped creature they control. If they do, ...": each opponent may in
-    /// turn, and what follows happens once if any did.
+    /// turn, and what follows happens once if any did. After a sacrifice it may also happen "if no
+    /// one does".
     fn any_opponent_may(&mut self, each: &crate::Effect, then: &crate::Effect) -> Option<String> {
         use crate::cost::{CostAction, CostPart};
         use crate::effect::{Comparison, Effect};
+        /// "If a player does": an opponent sacrificed something.
+        const SOMEONE_DID: Condition = Condition::Compare(
+            Amount::ThoseOf(Players::EachOpponent),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        );
         let (
             &Effect::ForEachPlayer {
                 players: Players::EachOpponent,
@@ -248,15 +255,13 @@ impl Ctx {
             player: Players::ThatPlayer,
             effect: sacrifice @ &Effect::SacrificeChosen { .. },
         } = offer
-            && let Condition::Compare(
-                Amount::ThoseOf(Players::EachOpponent),
-                Comparison::AtLeast,
-                Amount::Fixed(1),
-            ) = condition
-        {
+            && let (Some(who_did), _) | (_, Some(who_did)) = (
+                (condition == SOMEONE_DID).then_some("a player does"),
+                (condition == Condition::Not(&SOMEONE_DID)).then_some("no one does"),
+            ) {
             let offered = self.effect(sacrifice).join(", then ");
             let offered = offered.strip_prefix("that player sacrifices ")?;
-            (format!("sacrifice {offered}"), "a player does")
+            (format!("sacrifice {offered}"), who_did)
         } else if let &Effect::MayPay {
             player: Players::ThatPlayer,
             cost,

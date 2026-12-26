@@ -379,6 +379,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.players(players).in_seat_order().map(mana).sum()
             }
             Amount::ExcessDamage(objects) => self.excess_damage(objects),
+            Amount::AbilitiesAmong(listed, objects) => self.abilities_among(listed, *objects),
             Amount::GreatestSharingCreatureType(objects) => {
                 self.greatest_sharing_creature_type(*objects)
             }

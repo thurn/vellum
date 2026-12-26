@@ -277,13 +277,16 @@ impl Ctx {
 
     /// "Becomes the target of a spell or ability an opponent controls", or "of a backup
     /// ability" ([CR 702.165](https://yawgatog.com/resources/magic-rules/#R702165)).
-    pub(super) fn becomes_target(trigger: &Trigger) -> String {
-        let mut verb = match trigger.event {
-            TriggerEvent::BecomesTargetOfBackupAbility => "becomes the target of a backup ability",
-            event if event.targets_with_either() => "becomes the target of a spell or ability",
-            _ => "becomes the target of a spell",
-        }
-        .to_owned();
+    pub(super) fn becomes_target(&mut self, trigger: &Trigger) -> String {
+        let what = match trigger.event {
+            TriggerEvent::BecomesTargetOfBackupAbility => "a backup ability".to_owned(),
+            TriggerEvent::BecomesTargetOfSpellOf(filter) => {
+                self.noun(*filter, Kind::Spell).indefinite(Kind::Spell)
+            }
+            event if event.targets_with_either() => "a spell or ability".to_owned(),
+            _ => "a spell".to_owned(),
+        };
+        let mut verb = format!("becomes the target of {what}");
         if trigger.whose == Players::EachOpponent {
             verb.push_str(" an opponent controls");
         } else if trigger.whose == Players::You {
@@ -325,6 +328,30 @@ impl Ctx {
         let enters = self.trigger_text(second);
         let enters = enters.strip_prefix("whenever ").unwrap_or(&enters);
         Some(format!("{transforms} or {enters}"))
+    }
+
+    /// "Whenever this creature enters or becomes the target of an Aura spell" and "whenever this
+    /// Aura enters or enchanted creature becomes the target of an Aura spell": one ability with
+    /// those two events.
+    pub(in crate::render) fn enters_or_becomes_target(
+        &mut self,
+        trigger: &Trigger,
+    ) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        if first.event != TriggerEvent::Enters
+            || !matches!(first.subject, Subject::This)
+            || !matches!(second.event, TriggerEvent::BecomesTargetOfSpellOf(_))
+            || events.next().is_some()
+        {
+            return None;
+        }
+        let targeted = self.trigger_text(second);
+        let mut targeted = targeted.strip_prefix("whenever ").unwrap_or(&targeted);
+        if matches!(second.subject, Subject::This) {
+            targeted = (targeted.strip_prefix(&self.this)).map_or(targeted, str::trim_start);
+        }
+        Some(format!("whenever {} enters or {targeted}", self.this))
     }
 
     /// "becomes blocked", or "becomes blocked by a non-Wall creature" with the filter the

@@ -256,6 +256,9 @@ was not found and fixed in the same session. Newest first.
   accepted the definition instead of refusing it. Guard:
   `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
   `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+  `engine/crates/vellum_kernel/src/payable/paid_power.rs`, and `names_paid`
+  names every field of `Operands`, so a new field that it doesn't read stops the
+  build.
 
 - A creature that "gets +1/+0 for each time it has attacked this turn" kept its
   old power as it attacked for the first time, and kept the bonus into the next

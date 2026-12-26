@@ -186,8 +186,7 @@ pub(in crate::derive) enum Recipe {
     },
     /// The player unlocks the second door of a Room of theirs beside the source.
     FullyUnlockRoom(Seat),
-    /// Player 0 casts the source, an Aura, from hand on a creature of this player's, then
-    /// attacks.
+    /// Player 0 casts the source, an Aura, on a creature of this player's, then attacks.
     EnchantThenAttack(Seat),
 }
 
@@ -369,6 +368,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::BecomesTarget
         | TriggerEvent::BecomesTargetOfSpell
         | TriggerEvent::BecomesTargetOfSpellPermanent
+        | TriggerEvent::BecomesTargetOfSpellOf(_)
         | TriggerEvent::BecomesTargetOfSpellOrAbility => on(event, Recipe::TargetSource),
         TriggerEvent::Mutates => vec![Recipe::Mutate],
         TriggerEvent::DealsDamage {

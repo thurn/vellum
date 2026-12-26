@@ -1,10 +1,10 @@
 //! The opponent a gift is promised to, the choices several opponents make before anything
 //! happens to any of them, and a commander returned to the command zone instead of a hand.
 
-use vellum_card::{Castings, FaceIx};
+use vellum_card::{Castings, FaceIx, TurnStep};
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Scenario};
-use vellum_scenario_types::{Player, Resolve};
+use vellum_scenario_types::{Player, Resolve, advance_to};
 
 use super::{ADELINE, POD, REKI, URZA};
 use crate::names;
@@ -139,3 +139,40 @@ pub const SABERTOOTH_COMMANDER: &[Scenario] = &[POD
         Resolve,
         Player(P0).controls(SABERTOOTH, 1),
     ])];
+
+/// "Any opponent may sacrifice a creature of their choice. If no one does, transform this
+/// creature." Every opponent is asked, and one who sacrifices is enough to stop it, whatever the
+/// opponents after them choose.
+pub const ANY_OPPONENT_SACRIFICES: &[Scenario] = &[
+    TRAVELER_UPKEEP
+        .titled("one of two opponents sacrifices a creature, and Innocent Traveler stays")
+        .actions(&[
+            advance_to(4, TurnStep::Upkeep),
+            Resolve,
+            Player(P1).yes(),
+            Player(P2).no(),
+            Player(P1).has(Zone::Graveyard, BEARS, 1),
+            Player(P2).controls(SAMBAR, 1),
+            Player(P0).controls(names::INNOCENT_TRAVELER, 1),
+        ]),
+    TRAVELER_UPKEEP
+        .titled("neither of two opponents sacrifices, and Innocent Traveler transforms")
+        .actions(&[
+            advance_to(4, TurnStep::Upkeep),
+            Resolve,
+            Player(P1).no(),
+            Player(P2).no(),
+            Player(P0).controls("Malicious Invader", 1),
+        ]),
+];
+
+/// P0's Innocent Traveler, which triggers in P0's next upkeep, and a creature of each opponent.
+const TRAVELER_UPKEEP: Scenario = POD
+    .at(3, P2, TurnStep::End)
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::INNOCENT_TRAVELER])
+    .battlefield(P1, &[BEARS])
+    .battlefield(P2, &[SAMBAR])
+    .library(P0, &[names::SWAMP])
+    .library(P1, &[names::SWAMP])
+    .library(P2, &[names::SWAMP]);

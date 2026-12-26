@@ -147,6 +147,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)

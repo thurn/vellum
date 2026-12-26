@@ -392,6 +392,7 @@ impl Scope<'_> {
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::GreatestSharingCreatureType(objects)
+            | Amount::AbilitiesAmong(_, objects)
             | Amount::AllCounters(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::DamageTakenThisTurn(objects @ Objects::This) => self.objects(objects),

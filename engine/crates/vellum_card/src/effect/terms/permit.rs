@@ -1,7 +1,22 @@
 //! What a permission to cast makes the card it is about ([`super::CastTerms`]).
 
+use crate::characteristics::Types;
 use crate::effect::CastTerms;
-use crate::{Filter, Types};
+use crate::filter::Filter;
+use crate::words::ColorWords;
+
+impl CastTerms {
+    /// The color of "you may cast red spells from among them", a kind of spell that a permission
+    /// that lasts can keep ([`CastTerms::spell`]). `None` for spells of either of two colors, which
+    /// no permission keeps.
+    #[must_use]
+    pub const fn of_one_color(&self) -> Option<ColorWords> {
+        match self.spell {
+            Some(&Filter::ColorWords(color)) if color.is_one() => Some(color),
+            _ => None,
+        }
+    }
+}
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
 /// or warped. A card is one of these only while such a permission is on it.

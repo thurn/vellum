@@ -6453,5 +6453,17 @@
     "card": "Mount Velus Manticore",
     "scenario": "generated 143: wait for a step twice on the battlefield",
     "gap": "XMage asks for the card to discard with no yes-or-no question first (`discard(0, 1, ...)`), and the exporter scripts Vellum's yes before the pick, which the test player rejects as a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Dressed to Kill",
+    "scenario": "generated 11: activate ability 0 on the battlefield with a shield counter",
+    "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Dressed to Kill",
+    "scenario": "generated 27: activate ability 0 on the battlefield with filter partners",
+    "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
   }
 ]

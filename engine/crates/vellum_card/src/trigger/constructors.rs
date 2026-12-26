@@ -31,6 +31,14 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTargetOfBackupAbility, subject)
     }
 
+    /// "Whenever [subject] becomes the target of a [filter] spell"
+    /// ([`TriggerEvent::BecomesTargetOfSpellOf`]). An effect names the spell as
+    /// [`crate::Objects::TriggeredOn`], and the player is its controller. Brine Comber's "an Aura
+    /// spell".
+    pub const fn becomes_target_of_spell(subject: Subject, filter: &'static Filter) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesTargetOfSpellOf(filter), subject)
+    }
+
     /// "At the beginning of [whose] main phase."
     pub const fn main_phase(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::MainPhase, Subject::A(Filter::Any)).whose(whose)

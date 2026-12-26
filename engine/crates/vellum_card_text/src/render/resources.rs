@@ -192,6 +192,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
@@ -275,6 +276,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
@@ -417,6 +419,7 @@ impl Ctx {
                         | Amount::UnspentMana(_)
                         | Amount::ExcessDamage(_)
                         | Amount::GreatestSharingCreatureType(_)
+                        | Amount::AbilitiesAmong(..)
                         | Amount::UnlockedDoors(_)
                         | Amount::ManaValue(_)
                         | Amount::TotalToxic(_)
@@ -518,8 +521,7 @@ impl Ctx {
         format!("half {whole}, rounded {direction}")
     }
 
-    /// The terms of a product as Oracle text lists them: "{W}{U}", "{C} and one mana of any
-    /// color".
+    /// A product's terms as Oracle text lists them: "{W}{U}", "{C} and one mana of any color".
     fn product_text(&mut self, terms: impl Iterator<Item = Term>) -> String {
         let mut parts: Vec<String> = Vec::new();
         for term in terms {
@@ -712,6 +714,7 @@ impl Ctx {
                 | Amount::UnspentMana(_)
                 | Amount::ExcessDamage(_)
                 | Amount::GreatestSharingCreatureType(_)
+                | Amount::AbilitiesAmong(..)
                 | Amount::UnlockedDoors(_)
                 | Amount::ManaValue(_)
                 | Amount::TotalToxic(_)

@@ -653,6 +653,7 @@ fn amount_reads(amount: &Amount) -> Quantities {
     | Amount::Greatest(_, objects)
     | Amount::Distinct(_, objects)
     | Amount::GreatestSharingCreatureType(objects)
+    | Amount::AbilitiesAmong(_, objects)
     | Amount::UnlockedDoors(objects) = amount
     {
         return objects_read(objects);

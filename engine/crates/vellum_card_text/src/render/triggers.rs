@@ -150,6 +150,7 @@ impl Ctx {
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
@@ -509,7 +510,8 @@ impl Ctx {
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { lands: false, .. }
-            | TriggerEvent::BecomesTargetOfSpell => "that spell",
+            | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellOf(_) => "that spell",
             TriggerEvent::BecomesTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
             TriggerEvent::CreatesTokenEach => "that token",
@@ -682,8 +684,7 @@ impl Ctx {
             }
             TriggerEvent::Dies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
-            // "Whenever an artifact is put into a graveyard from the battlefield or is put
-            // into exile from the battlefield": only creatures and planeswalkers die.
+            // An artifact is "put into a graveyard": only creatures and planeswalkers die.
             TriggerEvent::DiesOrExiled
                 if matches!(
                     trigger.subject,
@@ -732,8 +733,9 @@ impl Ctx {
             TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::BecomesTargetOfSpellOrAbility
-            | TriggerEvent::BecomesTargetOfBackupAbility => Self::becomes_target(trigger),
+            | TriggerEvent::BecomesTargetOfBackupAbility => self.becomes_target(trigger),
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesTapped

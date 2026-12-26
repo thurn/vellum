@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 105.5, CR 305.6
 
-use vellum_card::{BasicLandTypes, Colors, Objects, Quality, Stat, Types};
+use vellum_card::{BasicLandTypes, Colors, Keywords, Objects, Quality, Stat, Types};
 use vellum_kernel::Number as _;
 
 use super::super::{Scene, distinct};
@@ -65,6 +65,21 @@ impl<L: Layout> Scene<'_, L> {
         (self.t.subtypes().creature_types())
             .map(|(_, subtype)| sharing(&|slot| self.s.has_subtype(self.t, slot, subtype)))
             .fold(sharing(&every), i64::max)
+    }
+
+    /// "The number of abilities from among [keywords] found among [objects]"
+    /// ([`vellum_card::Amount::AbilitiesAmong`]). A "hexproof from [quality]" is found as hexproof
+    /// (see CR 702.11e), which counts once.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn abilities_among(&self, listed: Keywords, objects: Objects) -> i64 {
+        let mut had = self.objects(objects).fold(Keywords::NONE, |had, slot| {
+            had.union(self.s.keywords(self.t, slot))
+        });
+        if had.hexproof_from_quality() {
+            had = had.union(Keywords::HEXPROOF);
+        }
+        (had.0 & listed.0).count_ones().into()
     }
 
     /// "The number of different [quality] among [objects]" ([`vellum_card::Amount::Distinct`]):

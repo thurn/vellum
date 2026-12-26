@@ -581,6 +581,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

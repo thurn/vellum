@@ -474,7 +474,10 @@ impl Ctx {
                     Subject::AttachedTo => return self.attached_is(noun),
                     _ => Filter::Any,
                 };
-                if trigger.event == TriggerEvent::BecomesTargetOfSpell {
+                if matches!(
+                    trigger.event,
+                    TriggerEvent::BecomesTargetOfSpell | TriggerEvent::BecomesTargetOfSpellOf(_)
+                ) {
                     return noun == ReferenceNoun::Spell;
                 }
                 (filter, trigger.event.is_cast())

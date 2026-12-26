@@ -264,6 +264,7 @@ impl Amount {
             Amount::WereAttached(filter) => filter.walk(visit),
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
+            | Amount::AbilitiesAmong(_, objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)

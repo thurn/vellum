@@ -272,6 +272,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::UnspentMana(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }

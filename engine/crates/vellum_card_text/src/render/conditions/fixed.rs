@@ -360,6 +360,7 @@ impl Ctx {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::AbilitiesAmong(..)
             | Amount::ModesChosen
             | Amount::ChosenNumber
             | Amount::TimesReplicated
