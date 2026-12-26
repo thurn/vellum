@@ -125,6 +125,79 @@ impl<L: Layout> Scene<'_, L> {
         self.s.last_known(object)
     }
 
+    /// The controllers of `objects` (see CR 109.5): "The words 'you' and 'your' on an object
+    /// refer to the object's controller".
+    fn controllers(&self, objects: Objects) -> PlayerSet {
+        // An Aura's "enchanted creature dies" also names the new card in the graveyard,
+        // which has no controller but its owner, so the dead permanent is read first.
+        if objects == Objects::TriggeredOn
+            && let Some(row) = self.departed_triggering()
+        {
+            return PlayerSet::only(row.derived.controller);
+        }
+        let moved = objects == Objects::Those;
+        let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
+            who.insert(if objects == Objects::Each {
+                self.last_controller(s)
+            } else {
+                self.controller(s, moved)
+            });
+            who
+        });
+        // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
+        // object’s last known information." A permanent the ability triggered on
+        // that has left the battlefield is read from the row kept as it left
+        // (`look_back::keep_triggering_objects`). A becomes-target-of-a-spell trigger
+        // remembers that spell's controller even if the spell has been countered.
+        // An ability on the stack the trigger recorded is controlled by the player
+        // the trigger recorded (see CR 113.8).
+        if objects == Objects::TriggeredOn && self.subject.info.stack_entry().is_some() {
+            who.insert(self.subject.info.player());
+        }
+        if who == PlayerSet::NOBODY
+            && objects == Objects::TriggeredOn
+            && let Some(object) = self.subject.info.object
+        {
+            if let Some(row) = self.s.last_known(object) {
+                who.insert(row.derived.controller);
+                return who;
+            }
+            let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+            // "That source's controller": a source that was never a permanent, as a spell,
+            // has no row, and its controller is who controlled it as it dealt the damage.
+            if ability.trigger().is_some_and(|trigger| {
+                trigger.event.records_what_targeted()
+                    || matches!(
+                        trigger.event,
+                        TriggerEvent::IsDealtDamage { to, .. }
+                            if to.names_the_sources_controller()
+                    )
+            }) {
+                who.insert(self.subject.info.player());
+            }
+        }
+        // What granted the ability may have left, as the Aura whose "controller
+        // sacrifices it and draws a card": the player still draws.
+        if objects == Objects::Granter
+            && who == PlayerSet::NOBODY
+            && let Some(row) = (self.paid_object()).and_then(|it| self.s.last_known(it))
+        {
+            who.insert(row.derived.controller);
+        }
+        // "Enchanted permanent's controller", once that permanent has left: the player
+        // who last controlled it, who may not own it, and also a token's.
+        if objects == Objects::AttachedTo
+            && who == PlayerSet::NOBODY
+            && let Some(row) = self.departed_host()
+        {
+            who.insert(row.derived.controller);
+        }
+        for known in self.moved(objects) {
+            who.insert(known.controller);
+        }
+        who
+    }
+
     /// The players `players` names.
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
@@ -172,76 +245,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 608.2h: "the effect uses the object's last known information." A target the
             // effect moved is known as it last was, and so is one of `Those` the instruction
             // moved ([`Scene::controller`]). What any other name names is read where it is.
-            Players::ControllerOf(objects) => {
-                // An Aura's "enchanted creature dies" also names the new card in the graveyard,
-                // which has no controller but its owner, so the dead permanent is read first.
-                if objects == Objects::TriggeredOn
-                    && let Some(row) = self.departed_triggering()
-                {
-                    return PlayerSet::only(row.derived.controller);
-                }
-                let moved = objects == Objects::Those;
-                let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
-                    who.insert(if objects == Objects::Each {
-                        self.last_controller(s)
-                    } else {
-                        self.controller(s, moved)
-                    });
-                    who
-                });
-                // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
-                // object’s last known information." A permanent the ability triggered on
-                // that has left the battlefield is read from the row kept as it left
-                // (`look_back::keep_triggering_objects`). A becomes-target-of-a-spell trigger
-                // remembers that spell's controller even if the spell has been countered.
-                // An ability on the stack the trigger recorded is controlled by the player
-                // the trigger recorded (see CR 113.8).
-                if objects == Objects::TriggeredOn && self.subject.info.stack_entry().is_some() {
-                    who.insert(self.subject.info.player());
-                }
-                if who == PlayerSet::NOBODY
-                    && objects == Objects::TriggeredOn
-                    && let Some(object) = self.subject.info.object
-                {
-                    if let Some(row) = self.s.last_known(object) {
-                        who.insert(row.derived.controller);
-                        return who;
-                    }
-                    let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
-                    // "That source's controller": a source that was never a permanent, as a spell,
-                    // has no row, and its controller is who controlled it as it dealt the damage.
-                    if ability.trigger().is_some_and(|trigger| {
-                        trigger.event.records_what_targeted()
-                            || matches!(
-                                trigger.event,
-                                TriggerEvent::IsDealtDamage { to, .. }
-                                    if to.names_the_sources_controller()
-                            )
-                    }) {
-                        who.insert(self.subject.info.player());
-                    }
-                }
-                // What granted the ability may have left, as the Aura whose "controller
-                // sacrifices it and draws a card": the player still draws.
-                if objects == Objects::Granter
-                    && who == PlayerSet::NOBODY
-                    && let Some(row) = (self.paid_object()).and_then(|it| self.s.last_known(it))
-                {
-                    who.insert(row.derived.controller);
-                }
-                // "Enchanted permanent's controller", once that permanent has left: the player
-                // who last controlled it, who may not own it, and also a token's.
-                if objects == Objects::AttachedTo
-                    && who == PlayerSet::NOBODY
-                    && let Some(row) = self.departed_host()
-                {
-                    who.insert(row.derived.controller);
-                }
-                for known in self.moved(objects) {
-                    who.insert(known.controller);
-                }
-                who
-            }
+            Players::ControllerOf(objects) => self.controllers(objects),
             Players::OwnerOf(objects) => self.owners(objects),
             // See CR 102.1: everyone in the game, but them.
             Players::EachOther(players) => {
