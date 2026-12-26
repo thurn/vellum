@@ -854,4 +854,6 @@ pub enum Governed {
     CantBeTargetedByOpponents(Objects),
     /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).
     IgnoreOpponentHexproof,
+    /// Ignore opponents' hexproof and that of matching permanents they control when this rule's controller chooses targets ([rules](opponent_docs#ignoreopponenthexprooffor)).
+    IgnoreOpponentHexproofFor(Filter),
 }

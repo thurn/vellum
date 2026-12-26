@@ -26,6 +26,13 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     if let (Governed::IgnoreOpponentHexproof, When::AsUsual) = (what, when) {
         return Ok(RuleKind::IgnoresOpponentHexproof);
     }
+    if let (Governed::IgnoreOpponentHexproofFor(filter), When::AsUsual) = (what, when) {
+        return if of_a_permanent(filter) {
+            Ok(RuleKind::IgnoresOpponentHexproof)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
     if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
         return if of_battlefield_or_graveyard(objects) {
             Ok(RuleKind::CantBeTargetedByOpponents)

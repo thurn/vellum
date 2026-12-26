@@ -22,7 +22,12 @@ use vellum_scenario_types::Player;
 
 use crate::{names, props};
 
-const fn castable(player: Player, zone: Zone, card: &'static str, available: bool) -> Action {
+pub(super) const fn castable(
+    player: Player,
+    zone: Zone,
+    card: &'static str,
+    available: bool,
+) -> Action {
     Action::assert(Assertion::CastAvailable {
         player: player.seat(),
         card,

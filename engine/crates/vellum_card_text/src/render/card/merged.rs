@@ -6,6 +6,7 @@ use super::super::words;
 use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
+use crate::effect::Effect;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
 
@@ -212,6 +213,46 @@ pub(super) fn continues_paragraph(
     third_rule(ctx, before, ability, lines)
         || after_crew_ban(ctx, before, ability, lines)
         || and_with_haste(ability, lines)
+        || uncounterable_and_unpreventable(ctx, before, ability, lines)
+}
+
+/// "Banefire deals X damage to any target." and in a paragraph of its own "If X is 5 or more, this
+/// spell can't be countered and the damage can't be prevented.": a spell whose damage can't be
+/// prevented under the condition of the ability after it, which keeps it from being countered.
+fn uncounterable_and_unpreventable(
+    ctx: &mut Ctx,
+    before: &Ability,
+    ability: &Ability,
+    lines: &mut [String],
+) -> bool {
+    let Behavior::Data(&Effect::If {
+        condition,
+        then: &Effect::DealDamageUnpreventable { to, amount },
+        otherwise: Some(dealt),
+    }) = before.body()
+    else {
+        return false;
+    };
+    let same_damage =
+        matches!(*dealt, Effect::DealDamage { to: t, amount: a } if t == to && a == amount);
+    let (Some(rule), Some(last)) = (ability.rule(), lines.last_mut()) else {
+        return false;
+    };
+    if !same_damage
+        || !matches!(rule.what, Governed::Counter(Objects::This))
+        || ability.condition() != Some(&condition)
+    {
+        return false;
+    }
+    let first = ctx.paragraph(&before.effect(dealt));
+    ctx.begin(&[], None);
+    let kept = ctx.rule_change(rule);
+    let second = words::sentence(&format!(
+        "if {}, {kept} and the damage can't be prevented",
+        ctx.condition(condition)
+    ));
+    *last = format!("{first}\n{second}");
+    true
 }
 
 /// "Enchanted permanent can't attack, block, or crew Vehicles. Its activated abilities can't be

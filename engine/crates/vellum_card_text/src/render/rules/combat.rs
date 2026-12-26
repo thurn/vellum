@@ -133,6 +133,7 @@ impl Ctx {
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::IgnoreOpponentHexproof
+            | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::PreventDamage { .. }
             | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }

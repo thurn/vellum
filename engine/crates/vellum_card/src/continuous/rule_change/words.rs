@@ -142,6 +142,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::IgnoreOpponentHexproof
+        | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }
@@ -748,7 +749,7 @@ impl RuleChange {
             (Governed::CantBeTargetedByOpponents(_), _) => {
                 "with objects opponents' spells and abilities can't target".to_owned()
             }
-            (Governed::IgnoreOpponentHexproof, _) => {
+            (Governed::IgnoreOpponentHexproof | Governed::IgnoreOpponentHexproofFor(_), _) => {
                 "able to target opponents and their permanents as though they didn't have hexproof"
                     .to_owned()
             }

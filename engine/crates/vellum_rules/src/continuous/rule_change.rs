@@ -305,6 +305,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::IgnoreOpponentHexproof
+        | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::TakeStep(_)

@@ -2,6 +2,7 @@
 //! rule change said in one sentence with the replacement that goes with it.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::continuous::Governed;
 use crate::effect::{Effect, Players};
 
@@ -83,6 +84,22 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             "spells and abilities your opponents control can't cause you to discard cards or \
              sacrifice permanents"
                 .to_owned()
+        }
+        // "Creatures your opponents control can be the targets of spells and abilities as though
+        // they didn't have hexproof."
+        Governed::IgnoreHexproof(objects) => {
+            format!(
+                "{} can be the targets of spells and abilities as though they didn't have hexproof",
+                ctx.group(objects)
+            )
+        }
+        Governed::IgnoreOpponentHexproofFor(filter) => {
+            let kind = Kind::Permanent;
+            format!(
+                "your opponents and {} your opponents control with hexproof can be the targets of \
+                 spells and abilities you control as though they didn't have hexproof",
+                ctx.noun(filter, kind).plural(kind)
+            )
         }
         Governed::IgnoreOpponentHexproof => {
             "your opponents and permanents your opponents control with hexproof can be the \

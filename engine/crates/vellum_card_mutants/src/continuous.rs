@@ -797,6 +797,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::ExtraDevotion(added) => small::extra_devotion(added),
         G::MaximumHandSize(size) => small::maximum_hand_size(size),
         G::SpendAsAnyColor(f) => filters_of(f, G::SpendAsAnyColor),
+        G::IgnoreOpponentHexproofFor(f) => filters_of(f, G::IgnoreOpponentHexproofFor),
         G::DyingCausesNoTriggers(f) => filters_of(f, G::DyingCausesNoTriggers),
         G::EnteringCausesNoTriggers(f) => filters_of(f, G::EnteringCausesNoTriggers),
         G::EnteringCausesNoTriggersOf { .. } | G::OfPermanents { .. } => permanent_rules(what),

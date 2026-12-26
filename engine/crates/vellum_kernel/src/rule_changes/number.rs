@@ -121,13 +121,15 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 
 /// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
 /// ([`vellum_card::Named::SpellChosen`]), a number of further spells this turn
-/// ([`Governed::MoreSpellsThisTurn`]), or a lower cost for the next spell a player casts
-/// ([`SpellCost::NextLessBy`]).
+/// ([`Governed::MoreSpellsThisTurn`]), a lower cost for the next spell a player casts
+/// ([`SpellCost::NextLessBy`]), or hexproof ignored for the permanents a filter accepts
+/// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::CastNamed(vellum_card::Named::SpellChosen)
             | Governed::MoreSpellsThisTurn(_)
+            | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_),
                 ..

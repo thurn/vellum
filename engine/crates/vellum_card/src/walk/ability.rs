@@ -619,6 +619,7 @@ impl crate::RuleChange {
             | Governed::SpellCap { spells: filter, .. }
             | Governed::PreventDamageBy { source: filter, .. }
             | Governed::SpendAsAnyColor(filter)
+            | Governed::IgnoreOpponentHexproofFor(filter)
             | Governed::UntapAtMost {
                 permanents: filter, ..
             }
