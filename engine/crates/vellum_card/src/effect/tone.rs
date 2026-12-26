@@ -757,6 +757,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
+        | Governed::RequireBlock { .. }
         | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }
         | Governed::MustAttack(_)

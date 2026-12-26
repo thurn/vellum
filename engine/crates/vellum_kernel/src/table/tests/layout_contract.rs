@@ -248,6 +248,8 @@ fn numbers() {
         (Memo::BlockedThisTurn, 93),
         (Memo::EmblemOf(link), 94),
         (Memo::DeclaredThisCombat, 95),
+        (Memo::ExileViewers(PlayerSet::only(Seat::P0)), 96),
+        (Memo::BlockedEarlierBy(link), 97),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

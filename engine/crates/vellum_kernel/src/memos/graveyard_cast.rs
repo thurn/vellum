@@ -724,6 +724,7 @@ impl<L: Layout> State<L> {
                         | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::DamagedBy(_)
                         | Memo::WasBlocking(_)
+                        | Memo::BlockedEarlierBy(_)
                         | Memo::WasBlockedBy(_)
                         | Memo::CombatDamaged(_)
                         | Memo::Attacks(..)

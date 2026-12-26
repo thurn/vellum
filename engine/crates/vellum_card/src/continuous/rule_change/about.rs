@@ -110,6 +110,9 @@ impl Governed {
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
+            | Governed::RequireBlock {
+                attackers: objects, ..
+            }
             | Governed::BeBlocked(objects)
             | Governed::BlockedBy {
                 attackers: objects, ..

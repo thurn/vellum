@@ -203,7 +203,9 @@ impl Objects {
                 players.walk(visit);
                 count.walk(visit);
             }
-            Objects::Other(objects) | Objects::ExceptThose(objects) => objects.walk(visit),
+            Objects::Other(objects)
+            | Objects::ExceptThose(objects)
+            | Objects::BlockedEarlierBy(objects) => objects.walk(visit),
             Objects::ExceptThoseOf(objects, players) => {
                 objects.walk(visit);
                 players.walk(visit);

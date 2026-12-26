@@ -558,6 +558,8 @@ pub enum RuleKind {
     ///
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateLoyalty,
+    /// One creature of a specified set must block the attacker if able (see CR 509.1c).
+    RequireBlock,
 }
 
 impl RuleKind {
@@ -565,5 +567,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantActivateLoyalty as usize + 1;
+    pub(super) const COUNT: usize = Self::RequireBlock as usize + 1;
 }

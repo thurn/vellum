@@ -231,3 +231,44 @@ fn additional_blocks_add_up() {
     let blocked = |&&slot: &&Slot| g.s.object(lookout).blocks(slot);
     assert_eq!(bears.iter().filter(blocked).count(), 3);
 }
+
+#[test]
+fn only_declarations_in_this_combat_are_remembered() {
+    use vellum_card::{Cost, Effect, ManaCost};
+    static READER: CardDef = vellum_card::definition::card(
+        "History reader",
+        &[Face {
+            types: Types::CREATURE,
+            power: Some(1),
+            toughness: Some(1),
+            abilities: &[Ability::activated(Cost::mana(ManaCost::generic(1)))
+                .effect(&Effect::Tap(Objects::BlockedEarlierBy(&Objects::This)))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static WITH_READER: CardTable = CardTable::new(&[&BEAR, &GUARD, &READER]);
+    let deck = &[(14, "Bear"), (4, "Test Guard"), (2, "History reader")];
+    let table = GameTable::new(Format::CONSTRUCTED, &WITH_READER, [deck, deck]).unwrap();
+    let check = |mut game: Game, records: bool| {
+        let attacker = game.put(game.attacker, "Bear");
+        let guard = game.put(game.defender(), "Test Guard");
+        let blocker = game.s.object_ref(guard);
+        game.pass_to_combat();
+        game.pick(DecisionKind::Attacker, Opt::attack(attacker));
+        game.pick(DecisionKind::Blocker, Opt::Block(guard));
+        stop_at(&mut game, TurnStep::DeclareBlockers);
+        game.s
+            .remove_from_combat(game.s.permanent_at(attacker).unwrap());
+        assert!(!game.s.object(guard).blocks(attacker));
+        assert_eq!(
+            game.s.blocked_earlier_by(blocker).contains(attacker),
+            records
+        );
+        game.pick(DecisionKind::Priority, Opt::Pass);
+        game.finish_combat();
+        assert!(game.s.blocked_earlier_by(blocker).is_empty());
+    };
+    check(guard_game(), false);
+    check(Game::with_table(table, 1), true);
+}

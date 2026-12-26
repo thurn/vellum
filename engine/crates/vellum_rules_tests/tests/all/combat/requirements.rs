@@ -361,7 +361,10 @@ static ARBITER_BLK2: CardDef = CardDef {
     tokens: &[],
 };
 
+mod filtered;
+
 const POOL: &[&CardDef] = &[
+    &filtered::NEEDS_FLIER,
     &VANILLA,
     &HERDER,
     &INCITER,

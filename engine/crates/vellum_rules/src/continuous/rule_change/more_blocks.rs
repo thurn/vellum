@@ -33,7 +33,16 @@ pub(crate) fn multiple_blocks_possible(t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 pub(crate) fn more_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
-    if can_block_any_number(s, t, slot) {
+    // See CR 509.1a: "For each of the chosen creatures, the defending player chooses one
+    // creature for it to block". A resolving spell can lift that limit for its target.
+    let grants = t.rules_of(RuleKind::BlockAnyNumber);
+    if can_block_any_number(s, t, slot)
+        || (!grants.is_empty()
+            && !s
+                .effect_rules_on(s.object_ref(slot))
+                .common(grants)
+                .is_empty())
+    {
         return usize::MAX;
     }
     let additional = additional(s, t, slot);

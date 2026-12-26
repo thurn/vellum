@@ -20,6 +20,7 @@ use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
 mod additional;
+mod filtered;
 mod search;
 mod single;
 use search::best_block;
@@ -142,6 +143,8 @@ pub(super) struct BlockBoard<L: Layout> {
     /// Each requirement of a creature to block one attacker, as (blocker, attacker): the
     /// attacker is always tracked.
     pairs: Vec<BlockPair<L::Slot>>,
+    /// Each attacker with a set of blockers, any one of which satisfies the requirement.
+    groups: Vec<(L::Slot, Bitboard<L::Slot>)>,
     /// Each creature that must block if able and how many requirements say so, each obeyed once
     /// it blocks anything. Every attacker is tracked while there is one.
     any: Vec<(L::Slot, u16)>,
@@ -167,16 +170,18 @@ impl<L: Layout> BlockBoard<L> {
         let limit = block_limit(s, t, player);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
+        let filtered = t.rules_of(RuleKind::RequireBlock);
         let waived = block_cost::in_force(s, t, player);
         let kinds = if waived {
             Rules::NONE
         } else {
-            must_block.union(must_be_blocked)
+            must_block.union(must_be_blocked).union(filtered)
         };
         let mut board = Self {
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
             pairs: Vec::new(),
+            groups: Vec::new(),
             any: if waived {
                 Vec::new()
             } else {
@@ -212,12 +217,21 @@ impl<L: Layout> BlockBoard<L> {
             let mb = u16::try_from(rules.common(must_block).iter().count()).unwrap_or(u16::MAX);
             let mbb =
                 u16::try_from(rules.common(must_be_blocked).iter().count()).unwrap_or(u16::MAX);
+            let grouped = !rules.common(filtered).is_empty();
+            if grouped {
+                let groups =
+                    crate::continuous::combat_rules::required_blockers(s, t, slot, player, rules);
+                board
+                    .groups
+                    .extend(groups.into_iter().map(|set| (slot, set)));
+            }
             let (minimum, maximum) = blocker_counts(s, t, slot);
             if mb != 0
                 || mbb != 0
                 || minimum > 1
                 || maximum != u16::MAX
                 || paired
+                || grouped
                 || !board.any.is_empty()
             {
                 board.tracked.push((
@@ -257,6 +271,11 @@ impl<L: Layout> BlockBoard<L> {
             return false;
         }
         let mut obeyed = self.pairs_obeyed(s);
+        for &(attacker, set) in &self.groups {
+            if set.any(|blocker| s.object(blocker).blocks(attacker)) {
+                obeyed += 1;
+            }
+        }
         for &(blocker, count) in &self.any {
             if self.declared.contains(blocker) {
                 obeyed += count;
@@ -361,8 +380,10 @@ impl<L: Layout> BlockBoard<L> {
         move |extra, goal| {
             if let Some(single) = &single {
                 single.best(extra)
+            } else if self.groups.is_empty() {
+                best_block(self, s, t, extra, goal, &self.pairs)
             } else {
-                best_block(self, s, t, extra, goal)
+                self.best_grouped(s, t, extra, goal)
             }
         }
     }

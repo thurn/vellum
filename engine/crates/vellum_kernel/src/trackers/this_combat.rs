@@ -93,6 +93,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
         }
+        if t.can(Capability::ReadsEarlierBlocks) {
+            self.forget_block_pairs();
+        }
         if t.can(Capability::ReadsCombatArrivals) {
             self.forget_combat_arrivals();
         }

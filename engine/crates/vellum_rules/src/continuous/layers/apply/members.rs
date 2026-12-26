@@ -116,6 +116,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)
+        | Objects::BlockedEarlierBy(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked

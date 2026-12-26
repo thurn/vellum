@@ -8214,5 +8214,28 @@
       "613.7). Note that dependency may alter the order in which effects are ",
       "applied within a layer. (See rule 613.8.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ride Down",
+    "scenario": [
+      "both attackers trample after their shared blocker is destroyed"
+    ],
+    "reason": [
+      "XMage leaves the defender at 18 life because RideDownEffect.apply ",
+      "breaks after the first combat group containing the blocker. Both ",
+      "attackers were blocked by that creature this combat and gain trample. ",
+      "With the blocker destroyed, both deal 2 damage to the defender, ",
+      "leaving 16 life."
+    ],
+    "code": "Mage.Sets/src/mage/cards/r/RideDown.java#RideDownEffect.apply",
+    "cr": [
+      "CR 702.19d (https://yawgatog.com/resources/magic-rules/#R70219d): \"If ",
+      "an attacking creature with trample or trample over planeswalkers is ",
+      "blocked, but there are no creatures blocking it when damage is ",
+      "assigned, its damage is assigned to the defending player and/or ",
+      "planeswalker as though all blocking creatures have been assigned ",
+      "lethal damage.\""
+    ]
   }
 ]

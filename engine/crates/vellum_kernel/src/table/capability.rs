@@ -579,4 +579,6 @@ with_first_capabilities! {
     /// ([`Condition::CastAnotherOfThisName`]), so the Trackers store counts each player's casts
     /// of that name ([`crate::State::note_named_cast`]).
     NamedCastsThisGame = 269,
+    /// A card names creatures blocked earlier this combat, even after the block ends.
+    ReadsEarlierBlocks = 270,
 }

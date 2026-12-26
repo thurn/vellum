@@ -36,6 +36,22 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // Of the creature with the ability, or of the creature an effect names as it
         // resolves: the card table refuses a static ability about another ([`super::registration::named_by`]).
         Governed::MustBeBlocked(_) => for_controller(rule, RuleKind::MustBeBlocked),
+        Governed::RequireBlock { blockers, .. } => {
+            let Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            } = blockers
+            else {
+                return Err(Unchecked::Rule);
+            };
+            if !of_a_permanent(*filter)
+                || filter.needs_a_resolution()
+                || filter.reads_source_power()
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::RequireBlock)
+        }
         // Of a group too: "Blue creatures you control can't be blocked.", whose filter is read as
         // blockers are declared.
         what @ Governed::BeBlocked(_) => {

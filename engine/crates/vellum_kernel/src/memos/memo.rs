@@ -545,6 +545,9 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExileViewers(PlayerSet),
+    /// This attacker was blocked by the linked permanent this combat. Unlike the last known
+    /// block, this survives removal from combat and ends with the combat.
+    BlockedEarlierBy(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -622,6 +625,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
@@ -682,6 +686,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
@@ -797,6 +802,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)

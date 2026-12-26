@@ -148,6 +148,15 @@ fn number_for(
     let is_static = ability.kind() == AbilityKind::Static;
     // A static ability of the blocker, or of what is attached to it, is still there to read its
     // controller and words from. An effect that has resolved leaves only the rule's number.
+    if let Governed::RequireBlock {
+        attackers,
+        blockers: &Objects::All { filter, .. },
+    } = rule.what
+        && !(is_static && matches!(attackers, Objects::This | Objects::AttachedTo))
+        && reads_block_rule_source(filter)
+    {
+        return Err(Unchecked::Filter);
+    }
     if let Governed::BlocksOnly {
         blockers,
         attackers,

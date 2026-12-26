@@ -29,6 +29,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
         | Objects::ExceptThose(_)
+        | Objects::BlockedEarlierBy(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked

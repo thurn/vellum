@@ -3,6 +3,8 @@
 //! [CR 506]: https://yawgatog.com/resources/magic-rules/#R506
 //! [CR 511]: https://yawgatog.com/resources/magic-rules/#R511
 
+mod blocking;
+
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -786,4 +788,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::WALL_OF_ONE_THOUSAND_CUTS, DEFENDER_WAIVER),
     (names::BLOODROCK_CYCLOPS, MUST_ATTACK),
     (names::PROPAGANDA, ATTACK_COST),
+    (names::GIVE_NO_GROUND, blocking::EXTRA),
+    (names::SLAYERS_CLEAVER, blocking::REQUIRED),
+    (names::RIDE_DOWN, blocking::EARLIER),
 ];

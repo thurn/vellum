@@ -55,6 +55,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
             | Memo::WasBlockedBy(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
@@ -181,6 +182,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
+            | (Memo::BlockedEarlierBy(a), Memo::BlockedEarlierBy(b))
             | (Memo::WasBlockedBy(a), Memo::WasBlockedBy(b))
             | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
@@ -263,6 +265,7 @@ impl<L: Layout> Memo<L> {
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
+            Memo::BlockedEarlierBy(link) => Memo::BlockedEarlierBy(link.relayout()),
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
             Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),
             Memo::PutIntoGraveyardThisCombat => Memo::PutIntoGraveyardThisCombat,
