@@ -423,6 +423,8 @@ vellum_card::bit_kinds! {
         RollDie,
         /// A choice of which permanent transforms to replace a lethal loss of life.
         LethalLifeLoss,
+        /// Damage reducing a life total below a number (`vellum_card`'s `Rewrite::DamageLifeFloor`).
+        DamageLifeFloor,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

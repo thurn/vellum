@@ -356,6 +356,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::DamageLifeFloor(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
@@ -713,6 +714,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::DamageLifeFloor(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)

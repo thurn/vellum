@@ -306,6 +306,7 @@ impl Change {
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::DamageLifeFloor(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }

@@ -133,6 +133,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::DamageLifeFloor(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

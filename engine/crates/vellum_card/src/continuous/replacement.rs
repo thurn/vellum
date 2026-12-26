@@ -688,6 +688,8 @@ pub enum Rewrite {
     /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
     /// still dealt.
     LeaveOneLoyalty,
+    /// Keeps the damage from reducing a life total below this ([`Replacement::damage_life_floor`]).
+    DamageLifeFloor(u8),
     /// Deals the damage ([`Replaced::DamageTo`], [`Replaced::Damage`]) to this permanent instead, a redirection effect
     /// ([CR 614.9]): "Some effects replace damage dealt to one battle, creature, planeswalker, or
     /// player with the same damage dealt to another battle, creature, planeswalker, or player;

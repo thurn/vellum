@@ -74,6 +74,7 @@ pub mod crew_and_day;
 pub mod crimes;
 pub mod damage;
 pub mod damage_and_life;
+pub mod damage_life_floors;
 pub mod delayed_triggers;
 pub mod departed_values;
 pub mod designations;
@@ -351,6 +352,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     crimes::BY_CARD,
     damage::BY_CARD,
     damage_and_life::BY_CARD,
+    damage_life_floors::BY_CARD,
     delayed_triggers::BY_CARD,
     departed_values::BY_CARD,
     instructions::BY_CARD,

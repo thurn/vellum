@@ -45,7 +45,8 @@ mod finality;
 pub(crate) mod lasting;
 mod tokens;
 pub(crate) use amounts::{
-    cards_milled, gains_in_any_order, life_gained, life_lost, times_proliferating, wins_flips,
+    cards_milled, gains_in_any_order, life_gained, life_lost, life_to_gain, times_proliferating,
+    wins_flips,
 };
 pub(crate) use counters::{
     Counters, Entering, counters, entering_counters, may_modify_entering_counters, player_counters,

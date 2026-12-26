@@ -121,6 +121,21 @@ impl Replacement {
         }
     }
 
+    /// "Damage that would reduce your life total to less than [n] reduces it to [n] instead"
+    /// ([`Rewrite::DamageLifeFloor`]), "you" being the controller of the permanent or emblem with
+    /// the ability. See [CR 614.1a]: "Effects that use the word 'instead' are replacement
+    /// effects." It prevents no damage: only the life the damage has its player lose changes. A
+    /// life total that is already below `n` is reduced as usual, and so is one that something
+    /// other than damage reduces.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn damage_life_floor(n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageTo(Players::You),
+            rewrite: Rewrite::DamageLifeFloor(n),
+        }
+    }
+
     /// "All damage that would be dealt to [players] is dealt to [objects] instead"
     /// ([`Rewrite::DealtTo`]), "you" being the permanent's controller: With Great Power's
     /// "All damage that would be dealt to you is dealt to enchanted creature instead."

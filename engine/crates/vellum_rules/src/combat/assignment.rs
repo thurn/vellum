@@ -491,8 +491,8 @@ trait Tally<L: Layout> {
         controller: Seat,
         amount: L::Count,
     ) -> Result<(), Full>;
-    /// Gains the life the kept lifelink gives, once for each source.
-    fn gain(&self, game: &mut Game<'_, L>) -> Result<(), Full>;
+    /// Gains the life the kept lifelink gives, once for each source of the damage `assigned`.
+    fn gain(&self, game: &mut Game<'_, L>, assigned: &[Assignment<L>]) -> Result<(), Full>;
     /// Offers what was kept to the triggers, once all the damage is dealt.
     fn offer(&self, s: &mut State<L>, t: &GameTable) -> Result<(), Full>;
 }
@@ -514,7 +514,7 @@ impl<L: Layout> Tally<L> for () {
     }
 
     #[inline]
-    fn gain(&self, _: &mut Game<'_, L>) -> Result<(), Full> {
+    fn gain(&self, _: &mut Game<'_, L>, _: &[Assignment<L>]) -> Result<(), Full> {
         Ok(())
     }
 
@@ -577,12 +577,14 @@ impl<L: Layout> Tally<L> for Totals<L> {
     /// Damage dealt by a source with lifelink makes its controller gain that much life
     /// (see CR 702.15b), and each source is a separate life gain event (see CR 702.15e). So a
     /// source that dealt damage to several recipients gains life once, for all of it. A token
-    /// stack is a source for each token, and so as many life gain events.
-    fn gain(&self, game: &mut Game<'_, L>) -> Result<(), Full> {
+    /// stack is a source for each token, and so as many life gain events: as many as assigned the
+    /// damage, since those dealt lethal damage at the same time are no longer in the stack.
+    fn gain(&self, game: &mut Game<'_, L>, assigned: &[Assignment<L>]) -> Result<(), Full> {
         for &(source, controller, amount) in self.gains.iter().flat_map(|gains| gains.iter()) {
             let life = amount.to_layout().ok_or_else(Full::here)?;
-            let members = if L::Multiplicity::SUPPORTED && game.state.is_current(source) {
-                game.state.multiplicity(source.slot)
+            let members = if L::Multiplicity::SUPPORTED {
+                let of_source = assigned.iter().find(|a| a.source == source);
+                of_source.map_or(1, |a| a.source_mult.get())
             } else {
                 1
             };
@@ -680,7 +682,7 @@ fn deal_keeping<L: Layout>(
             note(a.source, to, amount, lifelink)
         })
     };
-    let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink)));
+    let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink), assigned));
     let dealt = dealt.and_then(|()| match poison {
         Some(poison) => poison.give(&mut Game::new(s, t, sink)),
         None => Ok(()),

@@ -355,6 +355,14 @@ impl Ctx {
                      {name} counters on it"
                 )]
             }
+            // The condition stands before it: "if you control a creature, damage that would ...".
+            (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) => {
+                let whose = self.possessive(players);
+                vec![format!(
+                    "damage that would reduce {whose} life total to less than {n} reduces it to \
+                     {n} instead"
+                )]
+            }
             (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
                 let kind = Kind::Permanent;
                 let whom = self.noun(*filter, kind).indefinite(kind);
@@ -480,6 +488,7 @@ impl Ctx {
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::DamageLifeFloor(_)
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
@@ -751,6 +760,7 @@ impl Count {
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::DamageLifeFloor(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
