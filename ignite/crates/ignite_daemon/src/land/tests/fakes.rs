@@ -378,6 +378,8 @@ pub struct CacheGate {
     pub broken_by: Mutex<Vec<(&'static str, &'static str, &'static str)>>,
     /// Checks that return `Outcome::Incomplete` in a tree where a file holds the given text.
     pub incomplete_by: Mutex<Vec<(&'static str, &'static str, &'static str)>>,
+    /// Checks absent from the listing in a tree where a file holds the given text (removed).
+    pub absent_by: Mutex<Vec<(&'static str, &'static str, &'static str)>>,
     /// Families whose listing is incomplete in a tree where a file holds the given text.
     pub incomplete_family_by: Mutex<Vec<(&'static str, &'static str, &'static str)>>,
     /// The checks each `run_checks` ran, not answered from the cache, with the tree it ran in.
@@ -636,7 +638,7 @@ impl LandGate for CacheGate {
         let mut verdicts = Vec::new();
         let mut ran = Vec::new();
         for (name, paths) in &self.checks {
-            if !checks.iter().any(|c| c.as_str() == *name) {
+            if !checks.iter().any(|c| c.as_str() == *name) || self.absent(ctx, &tree.path, name) {
                 continue;
             }
             let key = key(ctx, &tree.path, name, paths);
@@ -757,6 +759,10 @@ impl CacheGate {
 
     fn incomplete(&self, ctx: &Context, path: &Path, name: &str) -> bool {
         Self::matches_file(&self.incomplete_by, ctx, path, name)
+    }
+
+    fn absent(&self, ctx: &Context, path: &Path, name: &str) -> bool {
+        Self::matches_file(&self.absent_by, ctx, path, name)
     }
 
     fn family_incomplete(&self, ctx: &Context, path: &Path, family: &str) -> bool {

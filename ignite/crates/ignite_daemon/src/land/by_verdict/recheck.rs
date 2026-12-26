@@ -168,7 +168,7 @@ impl Landing {
             turns.note_recheck(ran.seconds);
             let keep = turns.keeps_tree() || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
-                && all_passed(&recheck.judged(&ran.verdicts), &ran.verdicts);
+                && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
             if keep && passed {
                 turns.kept.set(ran.tree);
             }
@@ -346,7 +346,7 @@ impl Landing {
             super::super::recovery::require_passes(recheck.repairs, &replay)?;
         }
         let checks = &recheck.judged(&replay);
-        if all_passed(checks, &replay) {
+        if all_cleared(checks, recheck.left, &replay) {
             lines.push(line(
                 "recheck",
                 format!(
@@ -478,6 +478,7 @@ impl Landing {
         report_recheck(
             candidate,
             judged,
+            recheck.left,
             &replay,
             &baseline,
             &regressions,
@@ -485,7 +486,13 @@ impl Landing {
             switch_on,
             lines,
         )
-        .map(|lines| Checked::Ready(lines, held, passed_checks(checks, &replay)))
+        .map(|lines| {
+            Checked::Ready(
+                lines,
+                held,
+                cleared_checks(checks, recheck.left, &replay),
+            )
+        })
     }
 }
 
@@ -528,6 +535,7 @@ pub(super) fn does_not_compile(check: &CheckName, onto: &Commit) -> (String, Str
 fn report_recheck(
     candidate: &Rebased,
     checks: &[CheckName],
+    left: &[CheckName],
     replay: &[CheckVerdict],
     baseline: &Result<Vec<CheckVerdict>, Error>,
     regressions: &ReplayRegressions,
@@ -540,6 +548,13 @@ fn report_recheck(
     let mut fleet_only = false;
     for check in checks {
         let result = replay.iter().find(|result| result.check == *check);
+        if result.is_none() && left.contains(check) {
+            lines.push(line(
+                "recheck",
+                format!("{check} no longer exists on {}", short(&candidate.head)),
+            ));
+            continue;
+        }
         let outcome = verdict(replay, check).unwrap_or(Outcome::Incomplete);
         let reason = match outcome {
             Outcome::Pass | Outcome::Flaky => {
@@ -678,26 +693,31 @@ fn refused_for_fleet(
     refusal
 }
 
-/// Whether every one of `checks` passed, or was flaky, in `verdicts`.
-fn all_passed(checks: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
-    checks.iter().all(|check| {
-        matches!(
-            verdict(verdicts, check),
-            Some(Outcome::Pass | Outcome::Flaky)
-        )
-    })
+/// Whether `check` passed, was flaky, or was left to the replay from an older base and no longer
+/// exists on the replay commit (absent from `verdicts`, which only omits checks whose family
+/// listed cleanly without them).
+fn is_cleared(check: &CheckName, left: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
+    match verdict(verdicts, check) {
+        Some(Outcome::Pass | Outcome::Flaky) => true,
+        None => left.contains(check),
+        Some(Outcome::Fail | Outcome::Incomplete) => false,
+    }
 }
 
-/// The checks among `checks` that passed, or were flaky, in `verdicts`.
-fn passed_checks(checks: &[CheckName], verdicts: &[CheckVerdict]) -> Vec<CheckName> {
+/// Whether every one of `checks` passed, was flaky, or was retired from `left` in `verdicts`.
+fn all_cleared(checks: &[CheckName], left: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
+    checks.iter().all(|check| is_cleared(check, left, verdicts))
+}
+
+/// The checks among `checks` that passed, were flaky, or were retired from `left` in `verdicts`.
+fn cleared_checks(
+    checks: &[CheckName],
+    left: &[CheckName],
+    verdicts: &[CheckVerdict],
+) -> Vec<CheckName> {
     checks
         .iter()
-        .filter(|check| {
-            matches!(
-                verdict(verdicts, check),
-                Some(Outcome::Pass | Outcome::Flaky)
-            )
-        })
+        .filter(|check| is_cleared(check, left, verdicts))
         .cloned()
         .collect()
 }

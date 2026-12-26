@@ -596,6 +596,7 @@ impl Landing {
                 held: if rechecks_held { &switch_on } else { &[] },
                 repairs: &repairs,
                 checks: &named,
+                left: &left_to_replay,
                 families,
                 sides: &sides,
                 known: &[],

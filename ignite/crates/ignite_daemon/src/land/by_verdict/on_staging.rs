@@ -80,6 +80,7 @@ impl Landing {
             let first = Recheck {
                 repairs: &[],
                 checks: left,
+                left: &[],
                 families: &[],
                 sides: &Sides::default(),
                 known: &[],

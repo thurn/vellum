@@ -11,6 +11,10 @@ pub(super) struct Recheck<'a> {
     /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
     /// common path, and the checks the gate left to the replay because they fail at its base.
     pub checks: &'a [CheckName],
+    /// The subset of `checks` the gate left to the replay because they failed or were incomplete
+    /// at its older base. One absent from a clean listing on the replay was removed on `staging`
+    /// and is cleared rather than treated as incomplete.
+    pub left: &'a [CheckName],
     /// The families declared `builds = true` that the gate judged, when commits have landed
     /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
     /// these say whether it still compiles with what landed since.

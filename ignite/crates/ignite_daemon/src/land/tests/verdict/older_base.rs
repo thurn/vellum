@@ -334,3 +334,23 @@ fn a_check_still_incomplete_on_the_replay_refuses_the_landing() {
     assert!(world.git.pushes().is_empty());
     assert!(world.hub.hub.regressions().is_empty());
 }
+
+/// A check left to the replay from an older base may have been deleted on `staging` since.
+/// When the replay's family lists cleanly without it, it is cleared rather than refusing the
+/// landing as incomplete.
+#[test]
+fn a_check_left_to_the_replay_that_no_longer_exists_is_cleared() {
+    let world = incomplete_at_base(&[("b.txt", "deleted")]);
+    world
+        .gate
+        .absent_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", "deleted"));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(world.hub.hub.regressions().is_empty());
+}
