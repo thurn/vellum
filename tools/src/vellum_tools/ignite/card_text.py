@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import sys
 from pathlib import Path
 from typing import cast
@@ -55,6 +58,44 @@ def list_checks(selected: list[str] | None = None) -> list[Listed]:
 
 # Above this many card comparisons, one full render is cheaper than selecting individual cards.
 RENDER_ALL_LIMIT = 100
+
+# The last render of every card, which later commands on the same renderer reuse.
+RENDER_CACHE = paths.REPO / "engine/target/card-text-renders.json"
+
+
+def _rendered_all(binary: Path) -> render_diff.Rendered | str:
+    """Every card's rendered faces. Ignite splits a large selection into several commands, and
+    each would render the whole pool again, so the render is saved under a digest of `binary`,
+    which holds every card definition and the renderer."""
+    try:
+        with binary.open("rb") as program:
+            key = hashlib.file_digest(program, "sha256").hexdigest()
+    except OSError:
+        return render_diff.rendered([], binary)
+    try:
+        saved = json.loads(RENDER_CACHE.read_text(encoding="utf-8"))
+        if saved["binary"] == key:
+            return [
+                (name, [render_diff.Face(*face) for face in faces])
+                for name, faces in saved["cards"]
+            ]
+    except OSError, ValueError:
+        pass
+    texts = render_diff.rendered([], binary)
+    if not isinstance(texts, str):
+        cards = [(name, [(f.name, f.text) for f in faces]) for name, faces in texts]
+        # Commands may run at once: each writes its own file and renames it into place.
+        partial = RENDER_CACHE.with_name(f"{RENDER_CACHE.name}.{os.getpid()}")
+        try:
+            partial.parent.mkdir(parents=True, exist_ok=True)
+            partial.write_text(
+                json.dumps({"binary": key, "cards": cards}), encoding="utf-8"
+            )
+            partial.replace(RENDER_CACHE)
+        except OSError as error:
+            partial.unlink(missing_ok=True)
+            print(f"card-text: the render was not saved: {error}", file=sys.stderr)
+    return texts
 
 
 def card_path(check: str) -> Path:
@@ -143,7 +184,7 @@ def run(checks: list[str]) -> list[Result]:
         if check_allowlist:
             requested.extend(name for name in allowlist if name not in records)
         if len(records) > RENDER_ALL_LIMIT:
-            texts = render_diff.rendered([], binary)
+            texts = _rendered_all(binary)
         elif requested:
             texts = render_diff.rendered_written(requested, binary)
         else:
