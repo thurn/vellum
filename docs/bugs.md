@@ -9,11 +9,12 @@ was not found and fixed in the same session. Newest first.
 - In a game that keeps identical tokens as one stack (the `Large` layout), a
   stack of tokens with toxic that hit a player gave the poison counters of one
   token. The damage was multiplied by the size of the stack and the toxic value
-  was not. Now `toxic_total` in `engine/crates/vellum_rules/src/combat/damage.rs`
-  multiplies it. Guard:
+  was not. Now `toxic_total` in
+  `engine/crates/vellum_rules/src/combat/damage.rs` multiplies it. Guard:
   `each_token_of_a_stack_with_toxic_gives_poison_counters` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/sources.rs`. No type
   says which results of damage are for each token.
+
 - In a game of three or more, a player who left the game with no permanent on
   the battlefield went on counting as an opponent for static abilities that ask
   about "an opponent", such as "as long as an opponent has 10 or less life",
@@ -23,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   "Apostle of Invasion loses double strike as the only corrupted opponent
   leaves" in `engine/crates/vellum_cards/src/library/toxic.rs`, and the check
   that every scenario makes of the layer results against a fresh recompute.
+
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as
@@ -36,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/payment/any_color.rs`. No type
   says which parts of a cost are paid already, but the random games that shrink
   found this and still look for its class.
+
 - Fuzzed games with Fountain of Cho and Damping Sphere stopped with "the
   payability prefilter disagrees with the sequence reference". The engine was
   right. The reference removed every storage counter, since more mana is
@@ -55,6 +58,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_tapped_toad_is_sacrificed_for_two_kinds_of_mana` in
   `engine/crates/vellum_search/tests/all/payment_references.rs`, and the check
   of the cached funds against the reference that every fuzzed game makes.
+
 - When two creatures fought and an ability of the second prevented the damage to
   it and changed its counters, the counters changed before the second creature
   dealt its own damage, so it could lose or gain a keyword too early. The fight
@@ -63,14 +67,16 @@ was not found and fixed in the same session. Newest first.
   "Magma Pummeler loses its counters after both halves of a fight"; no type says
   which damage is dealt at the same time.
 
-- "The exiled cards" left out a card that a search had exiled earlier in the same
-  effect, so an instruction about them, such as Kotose, the Silent Spider's
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
+
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
   `vellum_rules_tests/tests/all/play_limits.rs`.
+
 - With one Island, a 3-power creature and Killian, Ink Duelist ("Spells you cast
   that target a creature cost {2} less to cast"), Ureni's Rebuff could not be
   cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays
