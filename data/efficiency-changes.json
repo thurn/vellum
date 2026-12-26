@@ -4175,5 +4175,10 @@
     "label": "The `recording-references` commands read and parse each file at most once, and read card files only when they need them. On a cloud container on December 26, 2026, the listing for a one-card edit went from 24,560 reads and 4,642 parses to 20,286 and 1,757 (1.08 to 0.99 CPU-seconds); for a library-only edit to 370 parses; for any other edit to none. The `corpus-references` check of the corpus file went from 19,918 card file reads to 968 (0.60 to 0.13 CPU-seconds), and a passing run of one card's check from 19,918 to none.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Full oracle listings stream contiguous uncached pages from one `vellum_scenario dump --pages` process instead of starting a new process and re-enumerating all cards, static scenarios and definitions for each page. On a cold 512-card sample split into 8 pages of 64 cards on 2 cores, process count fell from 8 to 1, wall time from 25.17 s to 23.96 s, system CPU from 0.64 s to 0.26 s, and total CPU from 47.30 s to 45.47 s with byte-for-byte identical output. On a full cold listing, repeated enumeration across pages drops from one pass per page to one pass total.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

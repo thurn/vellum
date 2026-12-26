@@ -1,10 +1,13 @@
 //! Card and scenario selectors for scoped oracle dumps.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound::{Included, Unbounded};
 use std::process::ExitCode;
 
-use super::{Dump, usage};
+use vellum_scenario::Scenario;
+
+use super::{Dump, REPORTED, crew, report, usage, witnesses_of, write_wanted};
+use vellum_cards::{derive, generate};
 
 pub(super) struct Cards<'a> {
     exact: BTreeSet<&'a str>,
@@ -77,6 +80,28 @@ pub(super) fn take_lines_flag<T: FromIterator<String>>(
     Ok(Some(lines))
 }
 
+/// All card names in the union of the dump's sources that match `dump`'s card filters,
+/// sorted in exact name order.
+pub(super) fn all_card_names(dump: &Dump<'_>) -> Vec<&'static str> {
+    let table = &vellum_cards::CARDS;
+    let names: BTreeSet<_> = table
+        .cards()
+        .iter()
+        .chain(
+            table
+                .from_store()
+                .iter()
+                .filter(|def| dump.named.contains(def.name)),
+        )
+        .map(|def| def.name)
+        .chain(vellum_cards::scenarios().iter().map(|&(card, _)| card))
+        .chain(vellum_cards::library::by_card().map(|(card, _)| card))
+        .chain([vellum_cards::generate::CARD])
+        .filter(|card| dump.wants_card(card))
+        .collect();
+    names.into_iter().collect()
+}
+
 /// Page over the union of the dump's sources, including cards with no witnesses.
 /// Use exact names so a front and a full name cannot select each other across pages.
 pub(super) struct Page {
@@ -95,24 +120,127 @@ impl Page {
             return Err(usage());
         };
         args.drain(i..i + 3);
-        let table = &vellum_cards::CARDS;
-        let names: BTreeSet<_> = table
-            .cards()
-            .iter()
-            .chain(
-                table
-                    .from_store()
-                    .iter()
-                    .filter(|def| dump.named.contains(def.name)),
-            )
-            .map(|def| def.name)
-            .chain(vellum_cards::scenarios().iter().map(|&(card, _)| card))
-            .chain(vellum_cards::library::by_card().map(|(card, _)| card))
-            .chain([vellum_cards::generate::CARD])
-            .filter(|card| dump.wants_card(card))
-            .collect();
+        let names = all_card_names(dump);
         let more = names.len() > offset.saturating_add(size);
         let cards = names.into_iter().skip(offset).take(size).collect();
         Ok(Some(Self { cards, more }))
+    }
+}
+
+/// Stream consecutive pages starting at `offset`, each with `size` cards and its own
+/// `# <rows> <true|false>` trailer, reusing one card enumeration and scenario index.
+pub(super) struct PageStream {
+    pub offset: usize,
+    pub size: usize,
+}
+
+impl PageStream {
+    pub(super) fn take(args: &mut Vec<String>) -> Result<Option<Self>, ExitCode> {
+        let Some(i) = args.iter().position(|a| a == "--pages") else {
+            return Ok(None);
+        };
+        let offset = args.get(i + 1).and_then(|a| a.parse::<usize>().ok());
+        let size = args.get(i + 2).and_then(|a| a.parse::<usize>().ok());
+        let (Some(offset), Some(size @ 1..)) = (offset, size) else {
+            return Err(usage());
+        };
+        args.drain(i..i + 3);
+        Ok(Some(Self { offset, size }))
+    }
+}
+
+/// Streams consecutive card pages from one process, enumerating card names and indexing
+/// definitions and static scenarios once across all pages.
+pub(super) fn write_pages(
+    dump: &Dump<'_>,
+    stream: &PageStream,
+    out: &mut impl std::io::Write,
+) -> std::io::Result<()> {
+    let names = all_card_names(dump);
+    if stream.offset >= names.len() {
+        writeln!(out, "# 0 false")?;
+        return out.flush();
+    }
+    let mut static_scenarios: BTreeMap<&'static str, Vec<&'static [Scenario]>> = BTreeMap::new();
+    for &(card, scenarios) in vellum_cards::scenarios() {
+        static_scenarios.entry(card).or_default().push(scenarios);
+    }
+    for (card, of_entry) in vellum_cards::library::by_card() {
+        static_scenarios.entry(card).or_default().push(of_entry);
+    }
+    let mut card_defs: BTreeMap<&'static str, Vec<&'static vellum_card::CardDef>> = BTreeMap::new();
+    for &def in vellum_cards::CARDS.cards() {
+        if dump.named.is_empty() || dump.named.contains(def.name) {
+            card_defs.entry(def.name).or_default().push(def);
+        }
+    }
+    let mut store_defs: BTreeMap<&'static str, Vec<&'static vellum_card::CardDef>> =
+        BTreeMap::new();
+    for &def in vellum_cards::CARDS.from_store() {
+        if dump.named.contains(def.name) {
+            store_defs.entry(def.name).or_default().push(def);
+        }
+    }
+    let mut offset = stream.offset;
+    loop {
+        let end = offset.saturating_add(stream.size).min(names.len());
+        let more = end < names.len();
+        let page_names = &names[offset..end];
+        let mut defs = Vec::new();
+        let mut page_store = Vec::new();
+        let mut has_generated = false;
+        for &card in page_names {
+            if card == generate::CARD {
+                has_generated = true;
+            }
+            if let Some(found) = card_defs.get(card) {
+                defs.extend_from_slice(found);
+            }
+            if let Some(found) = store_defs.get(card) {
+                page_store.extend_from_slice(found);
+            }
+        }
+        let random = if has_generated && dump.generated > 0 {
+            generate::scenarios(dump.generated, dump.seed)
+        } else {
+            Vec::new()
+        };
+        let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = Vec::new();
+        for part in defs.chunks(REPORTED) {
+            derived.extend(crew().map(part, |&def| (def, derive::of_card(def))));
+            report("generated scenarios for", derived.len(), defs.len());
+        }
+        derived.retain(|(_, scenarios)| !scenarios.is_empty());
+        for def in page_store {
+            derived.push((def, derive::for_card(def).scenarios.leak()));
+        }
+        let witnesses = witnesses_of(&derived);
+        let mut wanted: Vec<(&str, &Scenario)> = Vec::new();
+        for &card in page_names {
+            if let Some(groups) = static_scenarios.get(card) {
+                for &scenarios in groups {
+                    wanted.extend(scenarios.iter().map(|s| (card, s)));
+                }
+            }
+        }
+        for (card, scenarios) in &witnesses {
+            wanted.extend(scenarios.iter().map(|s| (*card, s)));
+        }
+        if has_generated {
+            wanted.extend(random.iter().map(|s| (generate::CARD, s)));
+        }
+        wanted.retain(|(card, s)| dump.wants(card, s.name));
+        wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
+        let rows = wanted.len();
+        write_wanted(&wanted, |line| {
+            out.write_all(line.as_bytes())?;
+            out.write_all(b"\n")
+        })?;
+        writeln!(out, "# {rows} {more}")?;
+        out.flush()?;
+        if !more {
+            return Ok(());
+        }
+        offset = end;
     }
 }

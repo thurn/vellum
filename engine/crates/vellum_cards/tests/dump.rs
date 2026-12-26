@@ -36,6 +36,34 @@ fn dump(named: [&str; 2], filters: Option<(&str, &str)>, offset: Option<usize>) 
     String::from_utf8(out.stdout).unwrap()
 }
 
+fn dump_stream(named: [&str; 2], filters: Option<(&str, &str)>, offset: usize) -> String {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vellum_scenario"));
+    command.args(["dump", "--generated", "2", "--seed", "17"]);
+    for name in named {
+        command.args(["--card", name]);
+    }
+    command.args(["--pages", &offset.to_string(), "1"]);
+    let dir = std::env::temp_dir().join(format!("vellum-dump-stream-{}", std::process::id()));
+    if let Some((names, cards)) = filters {
+        fs::create_dir_all(&dir).unwrap();
+        for (flag, lines) in [("--names", names), ("--cards", cards)] {
+            let path = dir.join(flag);
+            fs::write(&path, lines).unwrap();
+            command.arg(flag).arg(path);
+        }
+    }
+    let out = command.output().unwrap();
+    if filters.is_some() {
+        fs::remove_dir_all(dir).unwrap();
+    }
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
 #[test]
 fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     let full = dump([LIGHTNING_BOLT, CUT_RIBBONS], None, None);
@@ -82,13 +110,20 @@ fn scoped_dump_preserves_witnesses_and_generated_seeds_in_order() {
     assert_eq!(scoped.lines().collect::<Vec<_>>(), expected);
 
     let mut pages = String::new();
+    let mut expected_stream = String::new();
     for offset in 0..=cards.lines().count() {
         let output = dump([&split, cut], filters, Some(offset));
+        expected_stream.push_str(&output);
         let (rows, trailer) = output.rsplit_once("# ").unwrap();
         pages.push_str(rows);
         let count = rows.lines().count();
         if trailer == format!("{count} false\n") {
             assert_eq!(pages, scoped);
+            assert_eq!(dump_stream([&split, cut], filters, 0), expected_stream);
+            assert_eq!(
+                dump_stream([&split, cut], filters, offset + 1),
+                "# 0 false\n"
+            );
             return;
         }
         assert_eq!(trailer, format!("{count} true\n"));

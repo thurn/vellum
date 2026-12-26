@@ -306,16 +306,19 @@ def dump_lines(
     names: Iterable[str] | None = None,
     cards: Iterable[str] | None = None,
     page: int | None = None,
+    pages: bool = False,
 ) -> Iterator[bytes]:
     """The lines `vellum_scenario dump` writes, one scenario each, as it writes them: with the
     random scenarios of `generated` seeds from `seed` on (from the binary's own first seed
     when None), only the scenarios `names` gives as labels when it is not None, and only the
     cards `cards` names when it is not None. A page starts at a card offset and includes
-    the row count trailer that `oracle_listing.Page` verifies."""
+    the row count trailer that `oracle_listing.Page` verifies; with `pages=True`, streams
+    consecutive pages from that offset onward in one process."""
     with tempfile.TemporaryDirectory(prefix="vellum-ignite-oracle-") as work:
         command = [*dump_command(repo), "--generated", str(generated)]
         if page is not None:
-            command += ["--page", str(page), str(oracle_listing.PAGE_CARDS)]
+            flag = "--pages" if pages else "--page"
+            command += [flag, str(page), str(oracle_listing.PAGE_CARDS)]
         if seed is not None:
             command += ["--seed", str(seed)]
         if names is not None:
@@ -530,6 +533,9 @@ def list_checks(
                 cache,
                 kept,
                 exported,
+                dump_pages=lambda start: dump_lines(
+                    repo, generated, page=start, pages=True
+                ),
             )
         else:
             stream = (

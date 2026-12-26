@@ -278,37 +278,99 @@ def full(
     return picked
 
 
+def _commit_page(
+    cache: Cache, key: str, page_start: int, items: list[Listed], more: bool
+) -> None:
+    cache.save_page(key, page_start, items, more)
+    print(
+        f"oracle: listed the cards from {page_start}, {len(items)} scenarios",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
+def _stream_pages(
+    key: str,
+    start: int,
+    source: Iterable[bytes],
+    cache: Cache,
+    keep: Callable[[dict[str, object]], dict[str, object]],
+    export: Export,
+    picked: list[Listed],
+) -> int | None:
+    """Read consecutive uncached pages from `source`, returning the next cached offset or
+    `None` when the listing finished."""
+    stream = iter(source)
+    pending: tuple[int, list[Listed], bool] | None = None
+    try:
+        while True:
+            first = next(stream, None)
+            if first is None:
+                raise ValueError(f"missing dump trailer at card {start}")
+            if pending is not None:
+                prev_start, prev_items, prev_more = pending
+                _commit_page(cache, key, prev_start, prev_items, prev_more)
+                pending = None
+            page = Page()
+            items = full(page.read_one(first, stream), cache, keep, export)
+            if page.more is None:
+                raise ValueError(f"missing dump trailer at card {start}")
+            picked.extend(items)
+            if not page.more:
+                _commit_page(cache, key, start, items, False)
+                return None
+            next_start = start + PAGE_CARDS
+            if cache.page(key, next_start) is not None:
+                _commit_page(cache, key, start, items, True)
+                return next_start
+            pending = (start, items, True)
+            start = next_start
+    finally:
+        close = getattr(source, "close", None)
+        if callable(close):
+            close()
+
+
 def nightly(
     key: str,
     dump: Callable[[int], Iterable[bytes]],
     cache: Cache,
     keep: Callable[[dict[str, object]], dict[str, object]],
     export: Export,
+    dump_pages: Callable[[int], Iterable[bytes]] | None = None,
 ) -> list[Listed]:
     """Resume at a whole card so indices restart at one. Read through process exit
-    before committing even a page with a valid trailer. Each page dumped here prints a line,
+    before committing even a page with a valid trailer. When `dump_pages` is provided,
+    streams consecutive uncached pages from one process and commits each page once the
+    next page starts or the process exits cleanly. Each page dumped here prints a line,
     because Ignite kills a listing whose output stays silent for 15 minutes, and all the pages
     together can take longer than that on the one core a scheduled sweep gets."""
     picked: list[Listed] = []
     start = 0
     while True:
         saved = cache.page(key, start)
-        if saved is None:
-            page = Page()
-            items = full(page.read(dump(start)), cache, keep, export)
-            if page.more is None:
-                raise ValueError(f"missing dump trailer at card {start}")
-            more = page.more
-            cache.save_page(key, start, items, more)
-            print(
-                f"oracle: listed the cards from {start}, {len(items)} scenarios",
-                file=sys.stderr,
-                flush=True,
-            )
-        else:
+        if saved is not None:
             items, more = saved
+            picked.extend(items)
+            if not more:
+                return picked
+            start += PAGE_CARDS
+            continue
+        if dump_pages is not None:
+            next_start = _stream_pages(
+                key, start, dump_pages(start), cache, keep, export, picked
+            )
+            if next_start is None:
+                return picked
+            start = next_start
+            continue
+        page = Page()
+        items = full(page.read(dump(start)), cache, keep, export)
+        if page.more is None:
+            raise ValueError(f"missing dump trailer at card {start}")
+        _commit_page(cache, key, start, items, page.more)
         picked.extend(items)
-        if not more:
+        if not page.more:
             return picked
         start += PAGE_CARDS
 
@@ -318,9 +380,19 @@ class Page:
     more: bool | None = None
 
     def read(self, stream: Iterable[bytes]) -> Iterator[bytes]:
+        lines = iter(stream)
+        first = next(lines, None)
+        if first is None:
+            return
+        yield from self.read_one(first, lines)
+        if next(lines, None) is not None:
+            raise ValueError("unexpected or truncated dump output")
+
+    def read_one(self, first: bytes, stream: Iterator[bytes]) -> Iterator[bytes]:
         rows = 0
-        for line in stream:
-            if self.more is not None or not line.endswith(b"\n"):
+        line: bytes | None = first
+        while line is not None:
+            if not line.endswith(b"\n"):
                 raise ValueError("unexpected or truncated dump output")
             if line.startswith(b"#"):
                 if line not in (
@@ -329,11 +401,14 @@ class Page:
                 ):
                     raise ValueError("invalid dump trailer")
                 self.more = line.endswith(b"true\n")
-            else:
-                if not line.strip():
-                    raise ValueError("empty dump line")
-                rows += 1
-                yield line
+                if not self.more and next(stream, None) is not None:
+                    raise ValueError("unexpected or truncated dump output")
+                return
+            if not line.strip():
+                raise ValueError("empty dump line")
+            rows += 1
+            yield line
+            line = next(stream, None)
 
 
 # The most export processes one listing starts. `ProcessPoolExecutor` allows 61 on Windows.

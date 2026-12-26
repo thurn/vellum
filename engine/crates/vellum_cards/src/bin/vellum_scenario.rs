@@ -75,7 +75,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
-use selectors::{Cards, Page, take_lines_flag};
+use selectors::{Cards, Page, PageStream, take_lines_flag, write_pages};
 
 use vellum_cards::crew::Crew;
 use vellum_cards::{derive, generate};
@@ -85,7 +85,7 @@ use vellum_scenario::Scenario;
 const SEED: u64 = 1;
 
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
-                     [--names FILE] [--cards FILE] [--page OFFSET SIZE] \
+                     [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
                      | same FILE | render [--json] [NAME]... | inventory";
 
@@ -143,11 +143,19 @@ fn main() -> ExitCode {
         only: only.as_ref(),
         only_cards: only_cards.as_ref().map(Cards::new),
         page: None,
+        pages: None,
+    };
+    dump.pages = match PageStream::take(&mut args) {
+        Ok(pages) => pages,
+        Err(code) => return code,
     };
     dump.page = match Page::take(&mut args, &dump) {
         Ok(page) => page,
         Err(code) => return code,
     };
+    if dump.page.is_some() && dump.pages.is_some() {
+        return usage();
+    }
     match (args.as_slice(), named.as_slice()) {
         ([command], []) if command == "inventory" => inventory(),
         ([command], []) if command == "sources" => sources(),
@@ -185,6 +193,7 @@ struct Dump<'a> {
     only: Option<&'a BTreeSet<String>>,
     only_cards: Option<Cards<'a>>,
     page: Option<Page>,
+    pages: Option<PageStream>,
 }
 
 impl Dump<'_> {
@@ -217,18 +226,23 @@ impl Dump<'_> {
 
 /// Writes the dump to `out` (`path` names it in an error), as [`dump_lines`] gives it.
 fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode {
-    let mut rows = 0;
-    let written = dump_lines(dump, |line| {
-        rows += 1;
-        out.write_all(line.as_bytes())?;
-        out.write_all(b"\n")
-    });
-    match written.and_then(|()| {
-        if let Some(page) = &dump.page {
-            writeln!(out, "# {rows} {}", page.more)?;
-        }
-        out.flush()
-    }) {
+    let written = if let Some(stream) = &dump.pages {
+        write_pages(dump, stream, &mut out)
+    } else {
+        let mut rows = 0;
+        dump_lines(dump, |line| {
+            rows += 1;
+            out.write_all(line.as_bytes())?;
+            out.write_all(b"\n")
+        })
+        .and_then(|()| {
+            if let Some(page) = &dump.page {
+                writeln!(out, "# {rows} {}", page.more)?;
+            }
+            out.flush()
+        })
+    };
+    match written {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("vellum_scenario: {path}: {e}");
@@ -243,10 +257,7 @@ fn write_dump(dump: &Dump, mut out: impl std::io::Write, path: &str) -> ExitCode
 /// ([`vellum_scenario::entry_json`]) passed to `write`, sorted by card, then by scenario name.
 /// Threads play the scenarios a chunk at a time, so the lines stream out in order while only a
 /// chunk of them is held.
-fn dump_lines(
-    dump: &Dump,
-    mut write: impl FnMut(&str) -> std::io::Result<()>,
-) -> std::io::Result<()> {
+fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> std::io::Result<()> {
     let random = if dump.generated > 0 && dump.wants_card(generate::CARD) {
         generate::scenarios(dump.generated, dump.seed)
     } else {
@@ -290,7 +301,14 @@ fn dump_lines(
     wanted.retain(|(card, s)| dump.wants(card, s.name));
     wanted.sort_by(|a, b| (a.0, a.1.name).cmp(&(b.0, b.1.name)));
 
-    let mut rest = wanted.as_slice();
+    write_wanted(&wanted, write)
+}
+
+fn write_wanted(
+    wanted: &[(&str, &Scenario)],
+    mut write: impl FnMut(&str) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    let mut rest = wanted;
     while !rest.is_empty() {
         // Asked for each chunk, because the grant can change while the dump runs.
         let threads = cores();

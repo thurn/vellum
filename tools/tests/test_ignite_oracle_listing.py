@@ -48,28 +48,61 @@ def card_ok(card):
         for c in cards
     )
 lines = open(lines_file, "rb").readlines()
-if "--page" in args:
-    i = args.index("--page")
+if "--pages" in args:
+    i = args.index("--pages")
     start, size = map(int, args[i+1:i+3])
     keys = sorted(set(json.loads(line)["card"] for line in lines))
-    page = set(keys[start:start+size])
-    more = start + size < len(keys)
-    lines = [line for line in lines if json.loads(line)["card"] in page]
-rows = 0
-for line in lines:
-    entry = json.loads(line)
-    if entry["card"] == "Generated" and generated == 0:
-        continue
-    if not card_ok(entry["card"]):
-        continue
-    if names is None or f"{entry['card']} / {entry['name']}" in names:
-        sys.stdout.buffer.write(line)
-        rows += 1
-if "--page" in args:
-    sys.stdout.buffer.write(f"# {rows} {str(more).lower()}\\n".encode())
-    import os
-    if os.environ.get("FAIL_PAGE") == str(start):
-        sys.exit(1)
+    if start >= len(keys):
+        sys.stdout.buffer.write(b"# 0 false\\n")
+        sys.stdout.buffer.flush()
+    else:
+        offset = start
+        while offset < len(keys):
+            page = set(keys[offset:offset+size])
+            more = offset + size < len(keys)
+            rows = 0
+            for line in lines:
+                entry = json.loads(line)
+                if entry["card"] not in page:
+                    continue
+                if entry["card"] == "Generated" and generated == 0:
+                    continue
+                if not card_ok(entry["card"]):
+                    continue
+                if names is None or f"{entry['card']} / {entry['name']}" in names:
+                    sys.stdout.buffer.write(line)
+                    rows += 1
+            sys.stdout.buffer.write(f"# {rows} {str(more).lower()}\\n".encode())
+            sys.stdout.buffer.flush()
+            import os
+            if os.environ.get("FAIL_PAGE") == str(offset):
+                sys.exit(1)
+            if not more:
+                break
+            offset += size
+else:
+    if "--page" in args:
+        i = args.index("--page")
+        start, size = map(int, args[i+1:i+3])
+        keys = sorted(set(json.loads(line)["card"] for line in lines))
+        page = set(keys[start:start+size])
+        more = start + size < len(keys)
+        lines = [line for line in lines if json.loads(line)["card"] in page]
+    rows = 0
+    for line in lines:
+        entry = json.loads(line)
+        if entry["card"] == "Generated" and generated == 0:
+            continue
+        if not card_ok(entry["card"]):
+            continue
+        if names is None or f"{entry['card']} / {entry['name']}" in names:
+            sys.stdout.buffer.write(line)
+            rows += 1
+    if "--page" in args:
+        sys.stdout.buffer.write(f"# {rows} {str(more).lower()}\\n".encode())
+        import os
+        if os.environ.get("FAIL_PAGE") == str(start):
+            sys.exit(1)
 """
 
 ENTRIES: list[dict[str, object]] = [
@@ -517,13 +550,17 @@ def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
         calls = [json.loads(line) for line in args.read_text().splitlines()]
         args.unlink()
         assert all(call[call.index("--generated") + 1] == "100" for call in calls)
-        return [int(call[call.index("--page") + 1]) for call in calls]
+        return [
+            int(call[call.index("--pages" if "--pages" in call else "--page") + 1])
+            for call in calls
+        ]
 
-    # A failure after a valid trailer still leaves that page unfinished.
+    # A failure after a valid trailer still leaves that page unfinished, and a cold
+    # run starts only one dump process for pages 0, 2 and 4.
     monkeypatch.setenv("FAIL_PAGE", "4")
     with pytest.raises(RuntimeError, match="failed"):
         listing()
-    assert pages() == [0, 2, 4]
+    assert pages() == [0]
     assert len(fake.exported) == 104
     # Each finished page prints a line, so a long listing is not killed as silent.
     printed = capsys.readouterr().err
@@ -544,16 +581,17 @@ def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
     assert listing()[4]["inputs"] == [files["Front"]]
     files["Front"] = "engine/cards/front.rs"
 
-    # A rebuild changes the same binary path. Only the changed line needs export.
+    # A rebuild changes the same binary path. Only the changed line needs export,
+    # and all uncached pages stream from one process.
     fake.write([{**pool[0], "changed": True}, *pool[1:]])
     fake.exported.clear()
     assert listing() != resumed
-    assert pages() == [0, 2, 4]
+    assert pages() == [0]
     assert fake.exported == ["Front / cast"]
     (fake.repo / MODULE).write_text("# exporter changed")
     fake.exported.clear()
     listing()
-    assert pages() == [0, 2, 4]
+    assert pages() == [0]
     assert len(fake.exported) == len(pool)
 
     fake.write(pool)
@@ -561,6 +599,7 @@ def test_nightly_retry_skips_completed_cards_and_preserves_the_whole_listing(
         adapter.oracle_listing, "path", lambda: tmp_path / "fresh.sqlite"
     )
     assert adapter.list_checks("oracle-nightly", fake.repo, "legacy") == resumed
+    assert pages() == [0]
 
 
 def test_repeated_labels_do_not_poison_the_first_lines_export(
@@ -596,7 +635,7 @@ def test_nightly_seed_count_and_page_size_invalidate_saved_pages(
     assert listing() == full[2:]
     monkeypatch.setattr(adapter.oracle_listing, "PAGE_CARDS", 1)
     assert listing() == full[2:]
-    assert len(log.read_text().splitlines()) == 3
+    assert len(log.read_text().splitlines()) == 1
     # One page fits. Adding a new build must evict the older pages even if
     # the new listing fails before it can prune the export cache.
     with sqlite3.connect(adapter.oracle_listing.path()) as db:
@@ -608,3 +647,78 @@ def test_nightly_seed_count_and_page_size_invalidate_saved_pages(
             listing()
         size = db.execute("SELECT SUM(length(payload)) FROM pages").fetchone()[0]
         assert 0 < size <= limit
+
+
+def test_nightly_streaming_skips_cached_middle_page_and_matches_single_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool: list[dict[str, object]] = [
+        dict[str, object](card=f"Card {i}", name="cast") for i in range(6)
+    ]
+    fake: Fake = Fake(tmp_path, monkeypatch, pool)
+    monkeypatch.setattr(adapter.oracle_listing, "PAGE_CARDS", 2)
+    monkeypatch.setattr(adapter, "card_paths", lambda _: {})
+    log: Path = Path(str(fake.lines) + ".args")
+
+    # Warm the cache with single-page mode as reference output.
+    single_db = tmp_path / "single.sqlite"
+    monkeypatch.setattr(adapter.oracle_listing, "path", lambda: single_db)
+    key = adapter.oracle_listing.exporter_key(
+        fake.repo, [o.commit for o in adapter.oracles.ORACLES]
+    )
+    page_k = adapter.oracle_listing.page_key(
+        adapter.binary(fake.repo), adapter.oracles.GENERATED, key
+    )
+    with adapter.oracle_listing.Cache.open(single_db, key) as cache:
+        expected = adapter.oracle_listing.nightly(
+            page_k,
+            lambda start: adapter.dump_lines(
+                fake.repo, adapter.oracles.GENERATED, page=start
+            ),
+            cache,
+            adapter.kept,
+            adapter.exported,
+        )
+    assert len(log.read_text().splitlines()) == 3
+    log.unlink()
+
+    # Streaming mode yields the identical listing in 1 process.
+    stream_db = tmp_path / "stream.sqlite"
+    monkeypatch.setattr(adapter.oracle_listing, "path", lambda: stream_db)
+    with adapter.oracle_listing.Cache.open(stream_db, key) as cache:
+        streamed = adapter.oracle_listing.nightly(
+            page_k,
+            lambda start: adapter.dump_lines(
+                fake.repo, adapter.oracles.GENERATED, page=start
+            ),
+            cache,
+            adapter.kept,
+            adapter.exported,
+            dump_pages=lambda start: adapter.dump_lines(
+                fake.repo, adapter.oracles.GENERATED, page=start, pages=True
+            ),
+        )
+    assert streamed == expected
+    assert len(log.read_text().splitlines()) == 1
+    log.unlink()
+
+    # Drop pages 0 and 4 while keeping page 2 cached: streams [0] (stops before 2) and [4].
+    with sqlite3.connect(stream_db) as db:
+        db.execute("DELETE FROM pages WHERE start IN (0, 4)")
+        db.commit()
+    with adapter.oracle_listing.Cache.open(stream_db, key) as cache:
+        resumed = adapter.oracle_listing.nightly(
+            page_k,
+            lambda start: adapter.dump_lines(
+                fake.repo, adapter.oracles.GENERATED, page=start
+            ),
+            cache,
+            adapter.kept,
+            adapter.exported,
+            dump_pages=lambda start: adapter.dump_lines(
+                fake.repo, adapter.oracles.GENERATED, page=start, pages=True
+            ),
+        )
+    assert resumed == expected
+    calls = [json.loads(line) for line in log.read_text().splitlines()]
+    assert [int(c[c.index("--pages") + 1]) for c in calls] == [0, 4]

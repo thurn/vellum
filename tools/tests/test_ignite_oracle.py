@@ -494,7 +494,9 @@ def fake_listing(
     new exporter key for each listing when `fresh`."""
     import secrets
 
-    def dump(*args: object, page: int | None = None) -> list[bytes]:
+    def dump(
+        *args: object, page: int | None = None, pages: bool = False
+    ) -> list[bytes]:
         lines = [(json.dumps(e) + "\n").encode() for e in ENTRIES]
         if page is not None:
             lines.append(f"# {len(lines)} false\n".encode())
