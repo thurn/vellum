@@ -835,3 +835,13 @@ def test_an_equipped_creature_is_not_an_enchanted_permanent_elsewhere() -> None:
     oracle = "equipped creature has flying ."
     rendered = "enchanted permanent has flying ."
     assert not card_words.difference(compared(oracle, rendered)).same
+
+
+def test_a_sum_over_exile_and_graveyard_is_the_total_of_both() -> None:
+    assert card_words.spoken(
+        "equal to the number of instant or sorcery cards you own in exile plus the number"
+        " of instant and sorcery cards in your graveyard."
+    ) == card_words.spoken(
+        "equal to the total number of instant and sorcery cards you own in exile and in"
+        " your graveyard."
+    )
