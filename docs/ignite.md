@@ -3690,7 +3690,8 @@ The steps, in order:
    `crate-closure` family that leaves the packages whose closure holds a crate
    each side edits, which on 2026-12-10 was `vellum_scenario`. The inputs are
    the paths each check's result key hashes on the replayed commit, plus the
-   check manifests, which hold every check's command. A path one side deleted
+   check manifests that declare its family and the products the family needs,
+   which hold its commands. A path one side deleted
    counts against each check that reads anything in the nearest directory above
    it that is left. Running every check of each family cost about 42 core-hours
    a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed

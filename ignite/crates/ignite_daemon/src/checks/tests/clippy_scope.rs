@@ -35,6 +35,8 @@ inputs = ["crate-closure", "rust/Cargo.toml", "rust/Cargo.lock", "data/embedded.
 "#;
 
 const TRACKED: &[&str] = &[
+    "checks/test.toml",
+    "checks/unrelated.toml",
     "data/embedded.txt",
     "data/runtime.txt",
     "rust/Cargo.toml",
@@ -321,7 +323,13 @@ fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
         )
     };
 
-    for landed in ["data/runtime.txt", "rust/other/src/lib.rs"] {
+    // A manifest that declares neither the family nor a product it needs holds none of its
+    // commands.
+    for landed in [
+        "data/runtime.txt",
+        "rust/other/src/lib.rs",
+        "checks/unrelated.toml",
+    ] {
         let (ran, builds, runners) = recheck(landed, &[]);
         assert!(ran.is_empty(), "{landed}: {ran:?}");
         assert!(builds.is_empty(), "{landed}: {builds:?}");
@@ -334,11 +342,14 @@ fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
     assert_eq!(builds, [vec!["dep".to_owned()]]);
     assert_eq!(runners, ["clippy:dep"]);
 
-    // Both the changed package and its dependent compile the shared data.
-    let (ran, builds, runners) = recheck("data/embedded.txt", &[]);
-    assert_eq!(ran, ["clippy:dep", "clippy:leaf"]);
-    assert_eq!(builds, [vec!["dep".to_owned(), "leaf".to_owned()]]);
-    assert_eq!(runners, ["clippy:dep", "clippy:leaf"]);
+    // Both the changed package and its dependent compile the shared data, and run the commands
+    // of the manifest that declares the family.
+    for landed in ["data/embedded.txt", "checks/test.toml"] {
+        let (ran, builds, runners) = recheck(landed, &[]);
+        assert_eq!(ran, ["clippy:dep", "clippy:leaf"], "{landed}");
+        assert_eq!(builds, [vec!["dep".to_owned(), "leaf".to_owned()]]);
+        assert_eq!(runners, ["clippy:dep", "clippy:leaf"]);
+    }
 
     // An explicitly named check still runs when the landing touches none of its inputs.
     let (ran, builds, runners) = recheck("data/runtime.txt", &[name("clippy:other")]);

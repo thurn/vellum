@@ -14,13 +14,12 @@
 //!
 //! `checks/reach.rs` decides what a side touches, a path it deletes included.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use ignite_core::ids::CheckName;
 
 use crate::checks::reach::{Side, keyed_inputs};
 use crate::checks::{OpenTree, Prepared};
-use crate::server::Context;
 
 /// The paths each side of a replay edits, by verdict: the change's own on the replayed commit,
 /// and those the commits landed since its gated base edit.
@@ -41,25 +40,27 @@ impl Sides {
     }
 
     /// Keeps, of the checks in `prepared` of the `whole` families that `named` does not name,
-    /// only those whose inputs in `tree` both sides touch. A check manifest counts as an input
-    /// of every check, since it holds the check's command.
+    /// only those whose inputs in `tree` both sides touch. The files `command_files` names for
+    /// a family, the check manifests that hold its commands, count as inputs of each of its
+    /// checks. Every manifest used to count, so a landed edit to any of them ran again every
+    /// check the change touched, and built its packages again.
     pub(crate) fn narrow(
         &self,
-        ctx: &Context,
+        command_files: impl Fn(&str) -> BTreeSet<String>,
         tree: &OpenTree,
         prepared: &mut [Prepared],
         named: &[CheckName],
         whole: &[&str],
     ) {
         let touching = self.at(tree.tracked.iter().map(String::as_str));
-        let manifests = ctx.config.repository.checks.to_string_lossy();
-        let manifests = manifests.replace('\\', "/");
         for listed in prepared {
+            let manifests = command_files(&listed.family);
             listed.keyed.retain(|keyed| {
                 let check = &keyed.listed.check;
                 named.contains(check)
                     || !whole.contains(&check.family())
-                    || touching.both(keyed_inputs(keyed).chain([manifests.as_str()]))
+                    || touching
+                        .both(keyed_inputs(keyed).chain(manifests.iter().map(String::as_str)))
             });
         }
     }

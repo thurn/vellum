@@ -4250,5 +4250,10 @@
     "label": "Ignite lets writers proceed while checks run from copied programs, wait for other directories or save their final results.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A replay (the recheck of a landing on a newer `staging`) counted every check manifest under `ignite/checks/` as an input of every check, so a landed edit to a manifest that holds none of Clippy's commands ran Clippy again for each package the change edits. It now counts the manifests that declare the family and the products it needs. In the reproducer a change to one package, replayed over an edit to an unrelated manifest, goes from one Clippy build of 2 packages and 2 checks to none. 55 of the 2,016 commits in the 48 hours before December 26, 2026 edited a check manifest.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

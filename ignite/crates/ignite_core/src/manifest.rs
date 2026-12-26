@@ -536,6 +536,8 @@ pub struct DeclaredFamily {
 pub struct Manifest {
     pub families: BTreeMap<String, DeclaredFamily>,
     pub products: BTreeMap<String, Product>,
+    /// The group (file stem) that declared each product.
+    pub product_groups: BTreeMap<String, String>,
     /// Each family's `covered_by`, if set. Tip verification runs the covering family's checks,
     /// which detect every fault the covered family's checks detect.
     pub covered_by: BTreeMap<String, String>,
@@ -661,6 +663,7 @@ impl Manifest {
                         format!("already declared in {}", first.display()),
                     ));
                 }
+                manifest.product_groups.insert(name.clone(), group.clone());
                 manifest.products.insert(name, product);
             }
         }

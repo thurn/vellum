@@ -475,10 +475,34 @@ impl Checks {
     /// The manifest file that declares the family, relative to the checkout's root.
     pub(super) fn manifest_file(&self, ctx: &Context, name: &str) -> Option<String> {
         let declared = self.settings.manifest.families.get(name)?;
-        let file =
-            Path::new(&ctx.config.repository.checks).join(format!("{}.toml", declared.group));
-        Some(file.to_str()?.replace('\\', "/"))
+        group_file(ctx, &declared.group)
     }
+
+    /// The manifest files that hold the family's commands: the one that declares it, and those
+    /// that declare the products it needs to list and to run. A family that no manifest
+    /// declares gets the whole manifest directory.
+    pub(crate) fn command_files(&self, ctx: &Context, name: &str) -> BTreeSet<String> {
+        let manifest = &self.settings.manifest;
+        let Some(declared) = manifest.families.get(name) else {
+            let directory = ctx.config.repository.checks.to_string_lossy();
+            return BTreeSet::from([directory.replace('\\', "/")]);
+        };
+        let family = &declared.family;
+        let products = family
+            .needs
+            .iter()
+            .chain(family.list_needs.iter().flatten());
+        products
+            .filter_map(|product| manifest.product_groups.get(product))
+            .chain([&declared.group])
+            .filter_map(|group| group_file(ctx, group))
+            .collect()
+    }
+}
+
+fn group_file(ctx: &Context, group: &str) -> Option<String> {
+    let file = Path::new(&ctx.config.repository.checks).join(format!("{group}.toml"));
+    Some(file.to_str()?.replace('\\', "/"))
 }
 
 fn reads_deleted(paths: &[String], deleted: &ChangedPaths) -> bool {

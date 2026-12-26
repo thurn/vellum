@@ -59,6 +59,7 @@ fn parses_the_document_examples() {
     assert_eq!(shots.platforms, Platforms::Each(vec![Os::Macos]));
     assert_eq!(shots.inputs[2], InputPattern::Crate("game_cli".to_owned()));
     assert_eq!(manifest.products["rust-tests"].outputs, ["rust/target"]);
+    assert_eq!(manifest.product_groups["rust-tests"], "rust");
 }
 
 #[test]

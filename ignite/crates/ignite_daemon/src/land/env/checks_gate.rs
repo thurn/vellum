@@ -48,7 +48,8 @@ fn narrow(
     checks: &[CheckName],
     whole: &[&str],
 ) {
-    sides.narrow(ctx, open, prepared, checks, whole);
+    let command_files = |family: &str| runner.command_files(ctx, family);
+    sides.narrow(command_files, open, prepared, checks, whole);
     runner.narrow_replay_packages(ctx, open, sides, prepared, checks, whole);
     for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
         if whole.contains(&name) {
