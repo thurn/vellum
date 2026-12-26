@@ -145,9 +145,22 @@ impl Scope<'_> {
 
     /// Checks an `amount` that a filter compares a number of an object with, `value` of the
     /// filter: the comparisons that read one are the ones with a bound the object may reach.
-    const fn stat_amount(self, cmp: Comparison, value: StatValue, amount: &Amount) -> Checked {
+    const fn stat_amount(
+        self,
+        stat: Stat,
+        cmp: Comparison,
+        value: StatValue,
+        amount: &Amount,
+    ) -> Checked {
         match cmp {
-            Comparison::MoreThan | Comparison::Prime => Err(Malformed::StatValue(value)),
+            Comparison::Prime => Err(Malformed::StatValue(value)),
+            Comparison::MoreThan => {
+                if matches!(stat, Stat::ManaValue) && matches!(amount, Amount::ManaValue(_)) {
+                    self.amount(amount)
+                } else {
+                    Err(Malformed::StatValue(value))
+                }
+            }
             Comparison::Equal | Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
                 self.amount(amount)
             }
@@ -181,10 +194,10 @@ impl Scope<'_> {
                 }
             }
             Filter::Stat {
+                stat,
                 cmp,
                 value: value @ StatValue::Amount(amount),
-                ..
-            } => self.stat_amount(*cmp, *value, amount),
+            } => self.stat_amount(*stat, *cmp, *value, amount),
             Filter::Stat {
                 stat: Stat::ManaValue | Stat::Toughness | Stat::PowerPlusToughness,
                 value: value @ StatValue::BasePower,

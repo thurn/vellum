@@ -74,11 +74,22 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 /// [CR 614.17c]: https://yawgatog.com/resources/magic-rules/#R61417c
 pub fn draw<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: L::Count) -> Result<(), Full> {
+    draw_with_cycled(game, player, cards, None)
+}
+
+/// As [`draw`], carrying the cycled card when the draw is caused by a cycling ability (see
+/// CR 702.29a).
+fn draw_with_cycled<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: L::Count,
+    cycled: Option<replacement::CycledDraw<L>>,
+) -> Result<(), Full> {
     let table_replacements = game.table.replaces_any();
     if table_replacements.replaces(ReplacementKind::DrawCount) {
-        return draw_with_replaced_count(game, player, cards);
+        return draw_with_replaced_count(game, player, cards, cycled);
     }
-    draw_cards(game, player, cards.to_u64())
+    draw_cards(game, player, cards.to_u64(), cycled)
 }
 
 /// Rewrites the instruction once and keeps that replacement history across all of its draws.
@@ -90,15 +101,21 @@ fn draw_with_replaced_count<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: L::Count,
+    cycled: Option<replacement::CycledDraw<L>>,
 ) -> Result<(), Full> {
     rule_change::settle_for_draws(game.state, game.table, game.sink)?;
     let cards = rule_change::draws_allowed(game.state, game.table, player, cards);
     let plan = replacement::draw_count(game, player, cards)?;
-    plan.with_applied(game, |game| draw_cards(game, player, plan.cards))
+    plan.with_applied(game, |game| draw_cards(game, player, plan.cards, cycled))
 }
 
 /// Draws a count that has already been offered to replacements of the whole instruction.
-fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Result<(), Full> {
+fn draw_cards<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: u64,
+    cycled: Option<replacement::CycledDraw<L>>,
+) -> Result<(), Full> {
     let table_replacements = game.table.replaces_any();
     let dredge = game.table.can(Capability::Dredge);
     let remembers = game.table.can(Capability::DrawnMemo);
@@ -158,7 +175,7 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
                 || (table_replacements.replaces(ReplacementKind::Draw)
                     && game.state.has_next_draws())
             {
-                replaced = replacement::draw(game, player)?;
+                replaced = replacement::draw(game, player, cycled)?;
                 if replaced.is_some() {
                     break;
                 }
@@ -199,7 +216,7 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
         let Some(replacement) = replaced else {
             return Ok(());
         };
-        instead(game, player, replacement)?;
+        instead(game, player, replacement, cycled)?;
         if game.state.outcome().is_some() {
             return Ok(());
         }
@@ -224,6 +241,7 @@ fn instead<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     replacement: DrawnInstead<L>,
+    cycled: Option<replacement::CycledDraw<L>>,
 ) -> Result<(), Full> {
     let replacement = match replacement {
         DrawnInstead::Static(replacement) => replacement,
@@ -247,7 +265,7 @@ fn instead<L: Layout>(
         }
         Ok(Instead::Instructions) => {
             game.sink.applied.push(replacement.applied())?;
-            let done = static_instructions(game, player, replacement);
+            let done = static_instructions(game, player, replacement, cycled);
             game.sink.applied.pop();
             done?;
         }
@@ -284,7 +302,7 @@ fn next_instead<L: Layout>(
         ability: TriggeredAbility::of(number),
         controller: of.you.into(),
     };
-    instructions(game, player, made, ability, effect)
+    instructions(game, player, made, ability, effect, None)
 }
 
 /// Carries out the instructions of the static ability `replacement` in place of `player`'s draw
@@ -293,6 +311,7 @@ fn static_instructions<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     replacement: DrawReplacement<L>,
+    cycled: Option<replacement::CycledDraw<L>>,
 ) -> Result<(), Full> {
     let Behavior::Data(effect) = replacement.ability.body() else {
         return Ok(());
@@ -309,7 +328,14 @@ fn static_instructions<L: Layout>(
         ability: TriggeredAbility::own(index),
         controller: replacement.controller.into(),
     };
-    instructions(game, player, of, replacement.ability, effect)
+    instructions(
+        game,
+        player,
+        of,
+        replacement.ability,
+        effect,
+        cycled.map(|c| c.current),
+    )
 }
 
 /// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw.
@@ -319,11 +345,15 @@ fn instructions<L: Layout>(
     of: AbilityRef<L, TriggeredAbility>,
     ability: &'static Ability,
     effect: &'static Effect,
+    cycled: Option<crate::state::ObjectRef<L>>,
 ) -> Result<(), Full> {
     let source = of.source;
+    let info = cycled.map_or_else(TriggerInfo::default, |card| {
+        TriggerInfo::new(Some(card), player, L::Count::ZERO)
+    });
     let of = PendingTrigger {
         of,
-        info: TriggerInfo::default(),
+        info,
         words: None,
         batch: Default::default(),
     };
@@ -406,10 +436,21 @@ pub(crate) fn instruction<L: Layout>(
     {
         return alternately(run, &drawers, count);
     }
+    let cycled = if run
+        .game()
+        .table
+        .replaces_any()
+        .replaces(ReplacementKind::Draw)
+    {
+        let (game, resolving) = run.resolving();
+        cycling_source(game.state, game.table, &resolving.entry)
+    } else {
+        None
+    };
     for player in drawers {
         let game = run.game();
         let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
-        draw(game, player, count)?;
+        draw_with_cycled(game, player, count, cycled)?;
         drawn |= game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !hand;
         // See CR 104.1: "A game ends immediately when a player wins".
         if game.state.outcome().is_some() {
@@ -417,6 +458,32 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), drawn))
+}
+
+/// The card whose cycling ability is resolving, if `entry` is one (see CR 702.29a).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the activated ability by the card and face its stack entry recorded"
+)]
+fn cycling_source<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    entry: &crate::state::StackEntry<L>,
+) -> Option<replacement::CycledDraw<L>> {
+    let crate::state::StackItem::Activated { of, .. } = &entry.item else {
+        return None;
+    };
+    let source = of.source?;
+    let face = t.def(of.card).face(of.face);
+    face.ability(of.ability)
+        .is_cycling()
+        .then(|| replacement::CycledDraw {
+            original: source,
+            current: s.object_ref(source.slot),
+            is_land: face.types.contains(vellum_card::Types::LAND),
+        })
 }
 
 /// `drawers`, two or more players in turn order, each draw `count` cards one at a time in turn,
@@ -490,9 +557,9 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
                 if round >= plan.cards {
                     continue;
                 }
-                plan.with_applied(game, |game| draw_cards(game, player, 1))?;
+                plan.with_applied(game, |game| draw_cards(game, player, 1, None))?;
             } else {
-                draw_cards(game, player, 1)?;
+                draw_cards(game, player, 1, None)?;
             }
             drawn |= game.state.zone(zone) & !hand;
             if game.state.outcome().is_some() {

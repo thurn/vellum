@@ -515,6 +515,22 @@ impl Scope<'_> {
                 Some(_) => Ok(()),
                 // "And that land gains indestructible": what would have been destroyed.
                 None if self.ability.replaces_destroyed() => Ok(()),
+                // "That shares a card type with the cycled card": the card whose cycling
+                // ability caused the draw.
+                None if matches!(objects, Objects::TriggeredOn)
+                    && matches!(
+                        self.ability.replacement(),
+                        Some(crate::Replacement {
+                            replaces: crate::Replaced::Draw(
+                                _,
+                                crate::Draws::FromCyclingOtherNonland
+                            ),
+                            ..
+                        })
+                    ) =>
+                {
+                    Ok(())
+                }
                 None => Err(Malformed::TriggeredOn),
             },
             Objects::Carried | Objects::CarriedYouControl => {

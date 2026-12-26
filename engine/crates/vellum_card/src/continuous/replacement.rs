@@ -195,6 +195,15 @@ impl Replacement {
         }
     }
 
+    /// "If a cycling ability of another nonland card would cause [players] to draw a card,
+    /// instead [the ability's body]." In the body, [`Objects::TriggeredOn`] is the cycled card.
+    pub const fn draws_from_cycling_other_nonland(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(players, Draws::FromCyclingOtherNonland),
+            rewrite: Rewrite::Instead,
+        }
+    }
+
     /// "If [players] would draw one or more cards, they draw that many cards plus N instead."
     pub const fn draws_plus(players: Players, n: u8) -> Replacement {
         Replacement {

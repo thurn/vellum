@@ -73,6 +73,7 @@ pub mod counters_of;
 pub mod craft;
 pub mod crew_and_day;
 pub mod crimes;
+pub mod cycling_and_planeswalkers;
 pub mod damage;
 pub mod damage_and_life;
 pub mod damage_life_floors;
@@ -561,6 +562,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,
     scry_and_triggers::BY_CARD,
+    cycling_and_planeswalkers::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

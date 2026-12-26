@@ -77,6 +77,16 @@ impl<L: Layout> DrawReplacement<L> {
     }
 }
 
+/// Context of a draw caused by a cycling ability (see CR 702.29a): the card's object reference
+/// when activated (for "another" checks, see CR 400.7), its current object reference (for
+/// [`vellum_card::Objects::TriggeredOn`]), and whether its cycled face was a land.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct CycledDraw<L: Layout> {
+    pub original: ObjectRef<L>,
+    pub current: ObjectRef<L>,
+    pub is_land: bool,
+}
+
 /// What happens instead of a draw.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum DrawnInstead<L: Layout> {
@@ -272,6 +282,7 @@ pub(crate) fn draw_count<L: Layout>(
 pub(crate) fn draw<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
+    cycled: Option<CycledDraw<L>>,
 ) -> Result<Option<DrawnInstead<L>>, Full> {
     // The draw may follow an instruction that changed a layer input during resolution.
     layers::refresh(game.state, game.table, game.sink)?;
@@ -283,7 +294,7 @@ pub(crate) fn draw<L: Layout>(
             ..
         } if replacement::replaces_draws(ability)
             && filter::is_for(&players, player, s.controller(slot))
-            && replaces_this_draw(s, t, player, draws) =>
+            && replaces_this_draw(s, t, slot, player, draws, cycled) =>
         {
             Some(())
         }
@@ -368,7 +379,14 @@ fn choose_draw_replacement<L: Layout>(
 ///
 /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
-fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draws: Draws) -> bool {
+fn replaces_this_draw<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    draws: Draws,
+    cycled: Option<CycledDraw<L>>,
+) -> bool {
     match draws {
         Draws::Each => true,
         Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => {
@@ -391,6 +409,12 @@ fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draw
                 player,
             )) + 1;
             next == i64::from(n) || (matches!(draws, Draws::FirstTo(_)) && next < i64::from(n))
+        }
+        // See CR 702.29a: cycling is an activated ability whose resolution instructs the player
+        // to draw a card. "Another nonland card" excludes this permanent (see CR 400.7) and any
+        // land card.
+        Draws::FromCyclingOtherNonland => {
+            cycled.is_some_and(|card| card.original != s.object_ref(slot) && !card.is_land)
         }
     }
 }

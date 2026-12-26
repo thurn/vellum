@@ -6782,5 +6782,36 @@
       "back"
     ],
     "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Lukka, Coppercoat Outcast": {
+    "reason": "wording",
+    "note": "Permitting cast of the exiled creature cards while controlling a Lukka planeswalker, revealing until a creature with mana value greater than the exiled creature's, and having all creatures you control each deal damage equal to their power match Oracle text.",
+    "missing": [],
+    "extra": [
+      "among",
+      "remain"
+    ],
+    "order": "exile, exile, exile, reveal, reveal, deal -> exile, exile, reveal, reveal, deal"
+  },
+  "Unpredictable Cyclone": {
+    "reason": "wording",
+    "note": "\"It\" refers to the cycled card and \"those cards\" on the bottom of their owner's library names the exiled cards that weren't cast.",
+    "missing": [
+      "cycled",
+      "exiled",
+      "weren't"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Vivien, Monsters' Advocate": {
+    "reason": "wording",
+    "note": "Putting a reach, vigilance, or trample counter on the token asks the controller to choose one of those three counter kinds.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
   }
 }

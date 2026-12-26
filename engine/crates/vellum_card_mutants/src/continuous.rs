@@ -273,7 +273,8 @@ fn replacement_events(
                 Draws::ExceptFirstInDrawStep
                 | Draws::FirstInDrawStep
                 | Draws::Nth(_)
-                | Draws::FirstTo(_) => Draws::Each,
+                | Draws::FirstTo(_)
+                | Draws::FromCyclingOtherNonland => Draws::Each,
             },
         )),
         Replaced::Enters { objects, not_cast } => Some(Replaced::Enters {

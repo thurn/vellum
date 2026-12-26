@@ -123,13 +123,21 @@ pub(crate) fn until_instruction<L: Layout>(
     let Some(revealer) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
-    // "A card that shares a card type with it" compares with the types passed as X.
+    // "A card that shares a card type with it" compares with the types passed as X, and a stat
+    // comparison against an amount ("with greater mana value") passes that amount as X (see
+    // CR 608.2h).
     let shared =
         (filter.shares_card_type_with()).map(|objects| run.scene().types_among(objects).0.into());
+    let compared = match filter.reads_amount() {
+        Some(amount) => u32::try_from(run.scene().value(*amount)?).ok(),
+        None => None,
+    };
+    let no_match = filter.reads_amount().is_some() && compared.is_none();
     let (game, resolving) = run.resolving();
     let words = resolving.words(game);
     let you = resolving.entry.controller();
     let x = shared
+        .or(compared)
         .unwrap_or_else(|| vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x));
     let mut shown = Bitboard::EMPTY;
     let mut last = None;
@@ -142,7 +150,7 @@ pub(crate) fn until_instruction<L: Layout>(
         let Some(slot) = next else { break };
         reveal(game, revealer, slot);
         shown.insert(slot);
-        if filter.matches_x(game.state, game.table, slot, you, &words, x) {
+        if !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x) {
             last = Some(slot);
             matched.insert(slot);
             wanted -= 1;

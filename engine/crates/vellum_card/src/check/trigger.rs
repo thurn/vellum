@@ -14,10 +14,19 @@ use super::{Checked, Malformed};
 /// ([`offers_choice`]). "For the first time each turn" needs a trigger whose first time the game records
 /// ([`crate::Trigger::takes_first_time`]). A simultaneous zone-change trigger needs a subject that can describe several objects. A
 /// counters-put trigger's "one or more" is about the counters, so any subject may have it.
+#[allow(clippy::too_many_lines, reason = "checks each trigger shape in one pass")]
 pub(super) const fn check(ability: &Ability) -> Checked {
     let Some(trigger) = ability.trigger() else {
         return Ok(());
     };
+    if matches!(
+        trigger.event,
+        TriggerEvent::Draws(crate::Draws::FromCyclingOtherNonland)
+    ) {
+        return Err(Malformed::NotYet(
+            "a trigger on draws from a cycling ability",
+        ));
+    }
     if matches!(ability.limit(), Limit::FirstTimeEachTurn) && !trigger.takes_first_time() {
         return Err(Malformed::FirstTime);
     }

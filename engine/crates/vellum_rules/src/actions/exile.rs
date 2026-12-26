@@ -131,22 +131,19 @@ pub(crate) fn until_instruction<L: Layout>(
         }
         ExileMatch::Card { filter, below } => {
             let below = below.map(|below| run.scene().value(below)).transpose()?;
+            let shared = (filter.shares_card_type_with())
+                .map(|objects| u32::from(run.scene().types_among(objects).0));
             let (game, resolving) = run.resolving();
             let words = resolving.words(game);
             let you = resolving.entry.controller();
-            let x = resolving.entry.x;
+            let x = shared.unwrap_or_else(|| {
+                vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x)
+            });
             from_top_until(game, player, |game, slot| {
                 below.is_none_or(|below| {
                     i64::try_from(game.state.mana_value(game.table, slot)).unwrap_or(i64::MAX)
                         < below
-                }) && filter.matches_x(
-                    game.state,
-                    game.table,
-                    slot,
-                    you,
-                    &words,
-                    vellum_kernel::UnsignedNumber::to_u32_saturating(x),
-                )
+                }) && filter.matches_x(game.state, game.table, slot, you, &words, x)
             })?
         }
         ExileMatch::SharesTypeWithTriggeringSpell => {

@@ -717,6 +717,9 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
             let places: Vec<String> = (1..=n).map(ordinal).collect();
             format!("{their} {} card each turn", places.join(" or "))
         }
+        (Draws::FromCyclingOtherNonland, _) => {
+            "a card from a cycling ability of another nonland card".to_owned()
+        }
     }
 }
 

@@ -354,9 +354,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Draws(Draws::FirstInDrawStep) => {
             on(event, |player| Recipe::Step(player, TurnStep::Draw))
         }
-        TriggerEvent::Draws(Draws::Each | Draws::Nth(_) | Draws::FirstTo(_)) => {
-            on(event, Recipe::Draw)
-        }
+        TriggerEvent::Draws(
+            Draws::Each | Draws::Nth(_) | Draws::FirstTo(_) | Draws::FromCyclingOtherNonland,
+        ) => on(event, Recipe::Draw),
         TriggerEvent::Draws(Draws::ExceptFirstInDrawStep) => {
             let mut recipes = on(event, Recipe::Draw);
             recipes.extend(on(event, |player| Recipe::Step(player, TurnStep::Draw)));

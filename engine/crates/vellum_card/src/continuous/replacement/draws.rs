@@ -29,4 +29,10 @@ pub enum Draws {
     /// turn" (Lady Octopus, Inspired Inventor). They are counted as [`Draws::Nth`] counts them,
     /// and a draw of two cards holds both.
     FirstTo(u8),
+    /// A draw caused by a cycling ability of another nonland card
+    /// ([CR 702.29a](https://yawgatog.com/resources/magic-rules/#R70229a)): "Cycling is an
+    /// activated ability that functions only while the card with cycling is in a player's hand.
+    /// 'Cycling [cost]' means '[Cost], Discard this card: Draw a card.'" In the replacement's
+    /// body, [`crate::Objects::TriggeredOn`] is the cycled card. Unpredictable Cyclone.
+    FromCyclingOtherNonland,
 }

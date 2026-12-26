@@ -77,7 +77,8 @@ pub(crate) mod turns;
 pub(crate) use damage::ability_of;
 pub use draws::dredges;
 pub(crate) use draws::{
-    DrawReplacement, DrawnInstead, ability_card, draw, draw_count, dredge, next_instruction,
+    CycledDraw, DrawReplacement, DrawnInstead, ability_card, draw, draw_count, dredge,
+    next_instruction,
 };
 pub(crate) use enchant::{
     Attaches, Enchants, enchants, has_nothing_to_enchant, may_enter_attached,

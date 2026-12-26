@@ -38,6 +38,24 @@ impl Ctx {
         players: Players,
         draws: Draws,
     ) -> Vec<String> {
+        let condition = ability
+            .condition()
+            .map(|&c| format!(" while {}", self.condition(c)))
+            .unwrap_or_default();
+        if draws == Draws::FromCyclingOtherNonland {
+            let who = if players == Players::You {
+                "you"
+            } else {
+                "that player"
+            };
+            let mut instead = self.body(ability.body());
+            if let Some(first) = instead.first_mut() {
+                *first = format!(
+                    "if a cycling ability of another nonland card would cause {who} to draw a card{condition}, instead {first}"
+                );
+                return instead;
+            }
+        }
         let card = match draws {
             Draws::Each => "a card".to_owned(),
             Draws::ExceptFirstInDrawStep => {
@@ -64,12 +82,10 @@ impl Ctx {
                 };
                 format!("{their} {} card each turn", ordinal(n))
             }
-            Draws::FirstTo(_) => super::triggers::drawn_card(draws, players),
+            Draws::FirstTo(_) | Draws::FromCyclingOtherNonland => {
+                super::triggers::drawn_card(draws, players)
+            }
         };
-        let condition = ability
-            .condition()
-            .map(|&c| format!(" while {}", self.condition(c)))
-            .unwrap_or_default();
         let who = self.would_draw(players);
         let mut instead = self.body(ability.body());
         if let Some(first) = instead.first_mut() {

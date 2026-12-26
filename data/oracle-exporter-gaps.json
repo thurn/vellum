@@ -6719,5 +6719,23 @@
     "card": "Chandra, Heart of Fire",
     "scenario": "generated 24: activate ability 1 on the battlefield with a creature of toughness 10",
     "gap": "Forge names this ability \"+1: Chandra, Heart of Fire deals 2 damage to any target.\" and the script looks for the Oracle text's \"+1: Chandra deals 2\", so it finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vivien, Monsters' Advocate",
+    "scenario": "generated 10: activate ability 2 on the battlefield with a land on top of the library",
+    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vivien, Monsters' Advocate",
+    "scenario": "generated 11: activate ability 2 on the battlefield with a land on top of the library",
+    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vivien, Monsters' Advocate",
+    "scenario": "generated 12: activate ability 2 on the battlefield with a land on top of the library",
+    "gap": "Forge finishes resolving Vivien's +1 counter-kind choice before the exported Resolve step, reporting 'Resolve with an empty stack at step 3'. XMage plays the scenario."
   }
 ]
