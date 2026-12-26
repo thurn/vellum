@@ -6813,5 +6813,40 @@
       "your"
     ],
     "extra": []
+  },
+  "Bloodchief's Thirst": {
+    "reason": "wording",
+    "note": "The text describes target selection for each casting cost before a shared destroy instruction, which destroys only the legal target chosen for that cast.",
+    "diff": [
+      "Bloodchief's Thirst: [-destroy-] {+choose+} target creature or planeswalker with mana value 2 or less . if ~ was kicked , [-destroy-] {+choose+} target creature or planeswalker instead . {+destroy the chosen creature or planeswalker .+}"
+    ]
+  },
+  "Moss-Pit Skeleton": {
+    "reason": "wording",
+    "note": "The renderer leaves out the zone from the existence check for this specific card in your graveyard, whose owner is the player putting it on top of their library.",
+    "diff": [
+      "Moss-Pit Skeleton: whenever one or more +1/+1 counters are put on a creature you control , if {+there are one or more+} ~ [-is in your graveyard-] , you may put ~ on top of [-your-] {+its owner's+} library ."
+    ]
+  },
+  "Reclaim the Wastes": {
+    "reason": "wording",
+    "note": "A search for two cards with a stated quality can find fewer under CR 701.23b, so the alternate search count applies to the same reveal, move and shuffle.",
+    "diff": [
+      "Reclaim the Wastes: search your library for a basic land card {+. if ~ was kicked+} , {+search your library for up to two basic land cards instead .+} reveal [-it-] {+that card+} , put it into your hand , then shuffle . [-if ~ was kicked , search your library for two basic land cards instead of one .-]"
+    ]
+  },
+  "Sea Gate Stormcaller": {
+    "reason": "wording",
+    "note": "The second branch repeats the next-spell trigger with the same qualifications and uses two copies with separate target choices when the creature was kicked.",
+    "diff": [
+      "Sea Gate Stormcaller: when ~ enters , [-copy the-] {+when you+} next {+cast an+} instant or sorcery spell with mana value 2 or less [-you cast-] this turn [-when-] {+, copy it and+} you [-cast it-] {+may choose new targets for the copy+} . if [-~-] {+it+} was kicked , {+when you next cast an instant or sorcery spell with mana value 2 or less this turn ,+} copy [-that spell-] {+it+} twice [-instead .-] {+and+} you may choose new targets for the copies {+instead+} ."
+    ]
+  },
+  "Verazol, the Split Current": {
+    "reason": "wording",
+    "note": "Both wordings give Verazol one +1/+1 counter for each mana actually spent to cast it.",
+    "diff": [
+      "Verazol, the Split Current: ~ enters with a {+number of+} +1/+1 [-counter-] {+counters+} on it [-for each-] {+equal to the amount of+} mana spent to cast it ."
+    ]
   }
 }
