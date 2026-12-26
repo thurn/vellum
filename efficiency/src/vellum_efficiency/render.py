@@ -48,6 +48,11 @@ FIELDS: dict[str, str] = {
     "dollars, so never added to a total. Per ticket: the median over closed tickets",
     "rework_percent": "rework as a percent of the ticket's direct dollars",
     "rework_from": "the tickets whose direct dollars the rework is part of, and by which rule",
+    "subagent_requests": "the ticket's requests that its sessions' subagents made",
+    "subagent_dollars": "the part of the ticket's dollars that its sessions' subagents spent",
+    "subagent_percent": "subagent dollars as a percentage of the ticket's dollars",
+    "subagents": "each subagent's share of the ticket, costliest first; a subagent goes to "
+    "the ticket its parent session was working when it first ran",
     "commits": "commits the ticket landed, from its enact_commits",
     "cards": "card files under engine/cards/ that the ticket's commits added first",
     "queue_minutes": "minutes from the ticket's creation to its start",

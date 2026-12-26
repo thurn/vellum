@@ -1497,6 +1497,9 @@ just efficiency coverage
   their trends, the time split, the dollar split and the epics.
 - `epic`, `bead` and `session` are the drill-down levels. `session` lists each
   request and tool call in order.
+- `bead` breaks out what the subagents of the ticket's sessions spent. Its
+  dollars and requests already include theirs, and each subagent goes to the
+  ticket its parent session was working when it first ran.
 - `time` takes `--by` with any of: `kind`, `model`, `tier`, `role`, `lane`,
   `epic`, `day`. `dollars` takes those and `class`, `source` and `purpose`.
 - `machine` shows cores in use, saturation, queued core hours and shared CPU.

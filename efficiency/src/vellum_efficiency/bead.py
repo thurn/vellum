@@ -1,10 +1,12 @@
 """`just efficiency bead <id>`: one ticket's agent minutes by what the sessions were doing, its
-dollars split each way, its requests and tokens, and the sessions that worked it. An epic's
+dollars split each way, its requests and tokens, and the sessions that worked it, with what
+their subagents spent of those dollars broken out. An epic's
 figures include the orchestration charged to it. A ticket that ran on a host the store has no
 data from says so instead of showing zeros."""
 
 from __future__ import annotations
 
+import bisect
 import sqlite3
 import statistics
 from collections import defaultdict
@@ -40,6 +42,20 @@ class Worked:
     start: str
     end: str | None
     minutes: float
+
+
+@dataclass
+class Subagent:
+    """A subagent of one of the ticket's sessions: its own transcript, and its share of the
+    ticket's requests and dollars."""
+
+    host: str
+    provider: str
+    transcript: str
+    start: str
+    requests: int
+    dollars: float
+    lower_bound: bool
 
 
 @dataclass
@@ -113,6 +129,10 @@ class BeadReport:
     sessions: list[Worked]
     strip: list[Stretch]
     contexts: list[Context]
+    subagent_requests: int | None
+    subagent_dollars: float | None
+    subagent_percent: float | None
+    subagents: list[Subagent]
     pushes: list[Push] = field(default_factory=list)
 
 
@@ -212,6 +232,46 @@ def timeline(
     ], contexts
 
 
+def subagents_of(
+    db: sqlite3.Connection, facts: Facts, bead: str, windows: list[Window]
+) -> list[Subagent]:
+    """The subagents whose dollars `windows` count, costliest first. As the token accounting
+    does (`tokens.account`), a subagent's requests all go to the window of its parent that
+    holds its first request, or to the parent's first window when it started earlier."""
+    chosen = {(w.host, w.provider, w.transcript, w.start) for w in windows}
+    starts: defaultdict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for w in facts.windows:
+        starts[(w.host, w.provider, w.transcript)].append(w.start)
+    found: list[Subagent] = []
+    for host, provider, transcript, parent, start, count, dollars, priced in db.execute(
+        """SELECT r.host, r.provider, r.transcript, t.parent, min(r.time), count(*),
+            coalesce(sum(r.dollars), 0), count(r.dollars)
+        FROM requests AS r JOIN transcripts AS t ON t.host = r.host
+            AND t.provider = r.provider AND t.transcript = r.transcript
+        WHERE t.parent IS NOT NULL AND r.bead = ?
+        GROUP BY r.host, r.provider, r.transcript""",
+        (bead,),
+    ):
+        held = sorted(starts.get((str(host), str(provider), str(parent)), []))
+        if not held:
+            continue
+        holding = held[max(bisect.bisect_right(held, str(start)) - 1, 0)]
+        if (host, provider, parent, holding) not in chosen:
+            continue
+        found.append(
+            Subagent(
+                str(host),
+                str(provider),
+                str(transcript),
+                str(start),
+                int(count),
+                money(float(dollars)),
+                priced < count,
+            )
+        )
+    return sorted(found, key=lambda s: (-s.dollars, s.start, s.transcript))
+
+
 def report(db: sqlite3.Connection, bead: str, scope: Scope | None = None) -> Result:
     return report_from(db, load(db), scope or Scope(), bead)
 
@@ -255,6 +315,8 @@ def report_from(
     lead = facts.lead(bead)
     direct = None if no_data else money(whole.dollars)
     strip, marks = timeline(db, bead, windows)
+    spawned = subagents_of(db, facts, bead, windows)
+    spent = None if no_data else money(sum(s.dollars for s in spawned))
     result = BeadReport(
         bead,
         found.title if found else None,
@@ -305,6 +367,10 @@ def report_from(
         ],
         strip,
         marks,
+        None if no_data else sum(s.requests for s in spawned),
+        spent,
+        float(round(100 * spent / direct)) if spent is not None and direct else None,
+        spawned,
         pushes(db, facts, Scope(range=scope.range), bead),
     )
     sessions = sorted({w.session for w in windows})
@@ -324,6 +390,10 @@ def report_from(
             "rework",
             "rework_percent",
             "rework_from",
+            "subagent_requests",
+            "subagent_dollars",
+            "subagent_percent",
+            "subagents",
             "commits",
             "cards",
             "queue_minutes",
@@ -371,6 +441,19 @@ def lines(b: BeadReport) -> list[str]:
         + f"{number(b.work_minutes, 1)} | to master {number(b.to_master_minutes, 1)}"
         + f"   commits {b.commits}   cards {b.cards}",
         *(
+            [
+                f"subagents dollars {number(b.subagent_dollars, 2, b.lower_bound)}"
+                + (
+                    f" ({b.subagent_percent:.0f}%)"
+                    if b.subagent_percent is not None
+                    else ""
+                )
+                + f"   requests {b.subagent_requests}"
+            ]
+            if b.subagents
+            else []
+        ),
+        *(
             wrap(
                 "rework    from: ",
                 [f"{c.fixer} {c.rule} {c.dollars:.2f}" for c in b.rework_from],
@@ -397,5 +480,19 @@ def lines(b: BeadReport) -> list[str]:
         *table(
             ["session", "title", "kind", "start", "minutes"],
             [[s.session, s.title, s.kind, s.start, s.minutes] for s in b.sessions],
+        ),
+        *(
+            [
+                "",
+                *table(
+                    ["subagent", "start", "requests", "dollars"],
+                    [
+                        [s.transcript, s.start, s.requests, s.dollars]
+                        for s in b.subagents
+                    ],
+                ),
+            ]
+            if b.subagents
+            else []
         ),
     ]

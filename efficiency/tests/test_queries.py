@@ -470,6 +470,31 @@ def test_the_bead_query_follows_the_designs_layout(
     assert "no data: it ran on cygnus" in unknown
 
 
+def test_a_ticket_breaks_out_what_its_subagents_spent(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shown, alone = run(capsys, "bead", "by-e.1")
+    assert alone["subagents"] == [] and "subagent" not in shown
+    for name, minute in (("agent-one", 12), ("agent-two", 45)):
+        sub = root / "projects" / PROJECT / "t1" / "subagents" / f"{name}.jsonl"
+        Transcript(sub).request(
+            at(15, 10, minute), name, usage(40_000, 1_000), model=OPUS
+        ).save()
+    assert cli.main(["ingest"]) == 0
+    capsys.readouterr()
+    shown, found = run(capsys, "ticket", "by-e.1")
+    spent = number(found, "subagent_dollars")
+    assert spent > 0 and found["subagent_requests"] == 1
+    assert number(found, "dollars") == pytest.approx(
+        number(alone, "dollars") + spent, abs=0.011
+    )
+    assert number(found, "subagent_percent") == pytest.approx(
+        100 * spent / number(found, "dollars"), abs=1
+    )
+    assert f"subagents dollars {spent:.2f}" in shown
+    assert "t1/agent-one" in shown and "agent-two" not in shown
+
+
 def test_a_session_lists_its_rows_in_order(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
