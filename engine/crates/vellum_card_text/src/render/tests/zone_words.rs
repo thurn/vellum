@@ -108,3 +108,30 @@ fn a_permanents_own_ability_stops_your_next_untap() {
         "This spell doesn't untap during your next untap step."
     );
 }
+
+#[test]
+fn returning_cards_as_creatures_names_the_targets_only_once() {
+    use crate::effect::build::{if_else, onto_battlefield, put_onto_battlefield};
+    use crate::{Amount, Comparison, Condition, Modification, PutOnto};
+
+    static BACK: Effect = if_else(
+        Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(3)),
+        &put_onto_battlefield(&PutOnto {
+            changed: &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(3)),
+            ],
+            ..onto_battlefield(target())
+        }),
+        &return_to_battlefield(target()),
+    );
+    static CARDS: TargetSpec = TargetSpec::up_to_x(
+        TargetKind::GraveyardCard,
+        Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CARDS).effect(&BACK)),
+        "Return up to X target artifact cards from your graveyard to the battlefield. \
+         If X is 3 or more, those permanents are 2/3 creatures in addition to their other types."
+    );
+}

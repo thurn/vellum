@@ -154,7 +154,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::ExiledWithThis
                 | Counted::Hand
                 | Counted::Library
-                | Counted::GraveyardCards(_)
+                | Counted::GraveyardCards(..)
                 | Counted::MostOpposingGraveyard(_)
                 | Counted::OwnedInExile(_)
                 | Counted::GraveyardTypes(_)

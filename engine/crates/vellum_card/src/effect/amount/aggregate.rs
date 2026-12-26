@@ -6,8 +6,8 @@
 pub enum Quality {
     /// Card types ([CR 300.1]): "The card types are artifact, battle, conspiracy, creature,
     /// dungeon, enchantment, instant, kindred, land, phenomenon, plane, planeswalker, scheme,
-    /// sorcery, and vanguard." Tokens are not cards and count for nothing, as Tarmogoyf and
-    /// Dragon's Rage Channeler read it.
+    /// sorcery, and vanguard." Token permanents contribute their types on the battlefield.
+    /// A token in a graveyard is not a card, so it contributes nothing there.
     ///
     /// [CR 300.1]: https://yawgatog.com/resources/magic-rules/#R3001
     CardType,

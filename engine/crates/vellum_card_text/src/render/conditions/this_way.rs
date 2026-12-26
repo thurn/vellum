@@ -69,6 +69,9 @@ impl Ctx {
                 "your life total is greater than or equal to the last noted life total for {}",
                 self.objects(objects)
             )),
+            (Amount::Life(Players::You), Amount::StartingLife(Players::You)) => Some(
+                "your life total is greater than or equal to your starting life total".to_owned(),
+            ),
             // "If you have at least 10 life more than your starting life total".
             (Amount::Life(Players::You), Amount::Plus(n, &Amount::StartingLife(Players::You))) => {
                 Some(format!(

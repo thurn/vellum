@@ -9172,5 +9172,17 @@
       "were"
     ],
     "extra": []
+  },
+  "So Tiny": {
+    "reason": "wording",
+    "note": "The two mutually exclusive conditions give the enchanted creature -2/-0 below seven cards in its controller's graveyard and -6/-0 instead at seven or more.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "7",
+      "not",
+      "true"
+    ]
   }
 }

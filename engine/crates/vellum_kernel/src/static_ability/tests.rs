@@ -584,6 +584,20 @@ fn a_condition_that_counts_mana_values_or_counters_among_permanents_is_watched()
 }
 
 #[test]
+fn each_aura_watches_its_own_hosts_graveyard() {
+    use vellum_card::effect::build::graveyard_of;
+    const HOST: Players = Players::ControllerOf(Objects::AttachedTo);
+    let condition = at_least(Amount::Count(&const { graveyard_of(&HOST) }), 7);
+    assert!(super::condition::supported(&condition));
+    assert!(reads_results(&condition));
+    assert!(watched(&condition) && !shared(&condition));
+    assert_eq!(
+        super::condition::inputs_read(&condition),
+        Inputs::GRAVEYARDS
+    );
+}
+
+#[test]
 fn a_granted_ability_cannot_define_power_and_toughness() {
     static SPEC: LayerSpec = LayerSpec {
         affected: Objects::This,
@@ -692,7 +706,7 @@ fn large_life_and_counters_compare_in_i64() {
         fn you(&self) -> Seat {
             self.0
         }
-        fn own_graveyard_cards(&self, _: Filter) -> usize {
+        fn graveyard_cards(&self, _: GraveyardScope, _: Filter) -> usize {
             0
         }
 

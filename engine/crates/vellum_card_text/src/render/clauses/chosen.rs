@@ -717,7 +717,9 @@ impl Ctx {
         self.may = true;
         Some(self.clause(Players::You, ("put", "puts"), |ctx| {
             let kind = Kind::Card(Some(Zone::Exile));
-            // The kind "a card in exile" is said as "card", which "exiled" goes before.
+            if filter == Filter::HasAdventure {
+                return "a card that has an Adventure that player owns from exile into that player's graveyard".to_owned();
+            }
             let card = ctx.noun(filter, kind).indefinite(kind);
             let card = card.replacen(" card", " exiled card", 1);
             format!("{card} they own into their graveyard")

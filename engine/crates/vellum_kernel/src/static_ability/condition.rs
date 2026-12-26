@@ -357,7 +357,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| {
                 matches!(
                     n,
-                    Counted::GraveyardCards(_)
+                    Counted::GraveyardCards(..)
                         | Counted::MostOpposingGraveyard(_)
                         | Counted::GraveyardTypes(_)
                         | Counted::GraveyardManaValues(_)
@@ -412,6 +412,7 @@ pub fn shared(condition: &Condition) -> bool {
                 Counted::Counters(_)
                     | Counted::AllCounters
                     | Counted::Others(_)
+                    | Counted::GraveyardCards(super::GraveyardScope::AttachedController, _)
                     | Counted::ExiledWithThisTypes
                     | Counted::ExiledWithThis
             )
@@ -606,7 +607,9 @@ fn read_amount<L: Layout>(
         Some(Counted::Hand) => i64::from(results.own_hand()),
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
-        Some(Counted::GraveyardCards(filter)) => wide(results.own_graveyard_cards(filter)),
+        Some(Counted::GraveyardCards(scope, filter)) => {
+            wide(results.graveyard_cards(scope, filter))
+        }
         Some(Counted::MostOpposingGraveyard(filter)) => {
             wide(results.most_opposing_graveyard_cards(filter))
         }

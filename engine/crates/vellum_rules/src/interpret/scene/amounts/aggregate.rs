@@ -110,12 +110,16 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn distinct(&self, quality: Quality, objects: Objects) -> i64 {
         let slots = self.objects(objects);
         match quality {
-            // See CR 300.1: each card type once, among the cards: a token is none (see CR
-            // 108.2).
+            // See CR 300.1: count each card type once. Tokens contribute card types among
+            // permanents (see CR 110.1), but not among cards (see CR 108.2).
             // See CR 110.4 for permanent types: the same count, cut to those six.
             Quality::CardType | Quality::PermanentType => {
                 let types = slots
-                    .filter(|slot| !self.s.object(slot).is_token())
+                    .filter(|slot| {
+                        let object = self.s.object(slot);
+                        !object.is_token()
+                            || (quality == Quality::CardType && object.on_battlefield())
+                    })
                     .fold(Types::NONE, |types, slot| {
                         types.union(self.s.types(self.t, slot))
                     });

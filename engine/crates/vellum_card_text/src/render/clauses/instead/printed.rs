@@ -32,6 +32,30 @@ impl Ctx {
         };
         let mut clauses = self.effect(otherwise);
         let condition = said_of_you(self.condition(condition));
+        if let (
+            Effect::DealDamage {
+                to,
+                amount: Amount::Divided { spec, .. },
+            },
+            Effect::DealDamage {
+                to: same,
+                amount: Amount::Fixed(n),
+            },
+        ) = (otherwise, then)
+            && to == same
+            && *to == Recipients::target(*spec)
+            && self
+                .targets
+                .get(spec.index())
+                .is_some_and(|target| target.kind == crate::TargetKind::PermanentOrPlayer)
+            && !condition_last
+        {
+            clauses.push(format!(
+                "if {condition}, instead {} deals {n} damage to each of those permanents and/or players",
+                self.this_word()
+            ));
+            return Some(clauses);
+        }
         let mut alternative = self.effect(then);
         self.name_target_again(then, &mut alternative);
         if condition_last && self.this.starts_with("this ") {

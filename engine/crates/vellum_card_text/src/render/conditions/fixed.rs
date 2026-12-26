@@ -236,7 +236,13 @@ impl Ctx {
                 quality @ (crate::Quality::CardType | crate::Quality::PermanentType),
                 objects,
             ) => {
-                let among = self.counted_objects(*objects);
+                let among = if let Objects::And(left, right) = *objects {
+                    let first = self.counted_objects(*left);
+                    let second = self.counted_objects(*right);
+                    format!("{first} and/or {second}")
+                } else {
+                    self.counted_objects(*objects)
+                };
                 let types = quality.singular();
                 Some(format!("there are {many} {types}s among {among}"))
             }

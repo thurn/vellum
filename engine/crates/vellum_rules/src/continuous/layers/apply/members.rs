@@ -467,8 +467,8 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         i64::from(self.t.format().starting_life())
     }
 
-    fn own_graveyard_cards(&self, filter: Filter) -> usize {
-        let (scope, you) = (GraveyardScope::Controller, Some(self.by.you));
+    fn graveyard_cards(&self, scope: GraveyardScope, filter: Filter) -> usize {
+        let (scope, you) = self.graveyards(scope);
         (self.s).graveyard_cards_passing(self.t, scope, you, filter, &self.by.words)
     }
 
