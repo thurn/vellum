@@ -694,6 +694,8 @@ impl Scope<'_> {
                 self.objects(&Objects::TriggeredOn),
             ),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
+            Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
+            Condition::ExploitedByThis => trigger::exploited_by_this(self.ability),
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }

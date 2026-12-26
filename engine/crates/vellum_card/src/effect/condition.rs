@@ -315,6 +315,26 @@ pub enum Condition {
     /// one of the colors the spell had as its cost was paid. A colorless spell has none. Boreal
     /// Outrider.
     SpentSnowManaOfSpellsColor,
+    /// "If that spell's mana cost or that ability's activation cost contains {X}", the intervening
+    /// "if" of an ability that triggers on a spell being cast or an ability being activated: an
+    /// {X} symbol is in the spell's mana cost, or in the ability's activation cost
+    /// ([CR 602.2b]): "An activated ability's analog to a spell's mana cost (as referenced in rule
+    /// 601.2f) is its activation cost." X announced as 0 is still an {X}. "−X" and "Pay X life"
+    /// have no {X} symbol, and an additional cost is no part of a mana cost. The cost does not
+    /// change, so the ability need not ask again as it resolves
+    /// ([`Condition::settled_by_event`]). Unbound Flourishing.
+    ///
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    ActivationCostHasX,
+    /// "If it exploited that creature", in the effect of an ability that triggers as a creature
+    /// dies: the death was the sacrifice to the exploit ability of this ability's source
+    /// ([CR 702.110b]): "A creature with exploit “exploits a creature” when the controller of the
+    /// exploit ability sacrifices a creature as that ability resolves." It is a fact of the one
+    /// death, which the trigger carries, so neither another creature's death nor a creature that
+    /// another permanent exploited counts. Silumgar Scavenger.
+    ///
+    /// [CR 702.110b]: https://yawgatog.com/resources/magic-rules/#R702110b
+    ExploitedByThis,
     Not(&'static Condition),
     /// Every one of them: "if ... and ...".
     All(&'static [Condition]),
@@ -592,6 +612,8 @@ impl Condition {
             | Condition::ActivationSpentFrom(_)
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor
+            | Condition::ActivationCostHasX
+            | Condition::ExploitedByThis
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
@@ -688,11 +710,13 @@ impl Condition {
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::ChoseOtherRingBearer
+                | Condition::ActivationCostHasX
                 | Condition::Not(
                     Condition::FirstCountersThisTurn(_)
                         | Condition::FirstCountersOfKindThisTurn(..)
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::ChoseOtherRingBearer
+                        | Condition::ActivationCostHasX
                 )
         )
     }
@@ -714,6 +738,8 @@ impl Condition {
                 | Condition::ActivationSpentFrom(_)
                 | Condition::SpentSnowMana
                 | Condition::SpentSnowManaOfSpellsColor
+                | Condition::ActivationCostHasX
+                | Condition::ExploitedByThis
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
                 | Condition::HasAnotherActivatedAbility

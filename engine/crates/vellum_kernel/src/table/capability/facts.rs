@@ -82,7 +82,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
     }
     if let Some(trigger) = ability.trigger() {
-        found |= abilities_watched(trigger.event);
+        // "Whenever you cast a spell or activate an ability" watches by its second event.
+        for event in trigger.events() {
+            found |= abilities_watched(event.event);
+        }
     }
     if ability.modes().is_some_and(|modal| modal.choose.unchosen) || ability.copies_unchosen_card()
     {
@@ -221,6 +224,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),
         Node::Condition(Condition::TurnsBegun(..)) => Capability::TurnsBegun.bit(),
         Node::Condition(Condition::EchoDue) => Capability::Echo.bit(),
+        Node::Condition(Condition::ExploitedByThis) => Capability::AsksExploited.bit(),
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {
             Capability::EnteredThisTurn.bit()
         }

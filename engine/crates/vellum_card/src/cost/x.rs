@@ -18,6 +18,13 @@ impl Cost {
             || self.exactly_x().is_some()
     }
 
+    /// Whether the cost contains the mana symbol {X}, whatever is announced for it: "{X}, {T}:"
+    /// does, and "−X:" and "Pay X life:" do not.
+    #[inline]
+    pub const fn has_x_symbol(&self) -> bool {
+        self.mana.x > 0
+    }
+
     /// Whether a part is "Pay X life" ([`CostPart::LifeX`]).
     #[inline]
     pub const fn pays_x_life(&self) -> bool {

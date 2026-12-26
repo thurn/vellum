@@ -354,6 +354,8 @@ impl Condition {
             | Condition::ActivationSpentFrom(_)
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor
+            | Condition::ActivationCostHasX
+            | Condition::ExploitedByThis
             | Condition::FirstOfTurn(_)
             | Condition::During { turn: None, .. } => {}
             Condition::During {

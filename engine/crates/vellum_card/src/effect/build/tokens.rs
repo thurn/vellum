@@ -183,6 +183,12 @@ pub const fn copy_spell(spells: Objects) -> Effect {
     copy_spell_for(Players::You, spells)
 }
 
+/// "Double the value of X", of a spell on the stack
+/// ([`StackEffect::DoubleX`](crate::StackEffect::DoubleX)).
+pub const fn double_x(spell: Objects) -> Effect {
+    Effect::OnStack(crate::StackEffect::DoubleX(spell))
+}
+
 /// [`Effect::CopySpell`] of one copy with no choice of new targets: "Copy [spell]."
 pub const fn copy_spell_keeping_targets(spells: Objects) -> Effect {
     Effect::CopySpell {

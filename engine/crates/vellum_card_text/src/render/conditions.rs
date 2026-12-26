@@ -88,6 +88,8 @@ impl Ctx {
             Condition::SpentSnowManaOfSpellsColor => {
                 "{S} of any of that spell's colors was spent to cast it".to_owned()
             }
+            Condition::ActivationCostHasX => format!("{} contains {{X}}", self.triggering_costs()),
+            Condition::ExploitedByThis => "it exploited that creature".to_owned(),
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }
@@ -408,6 +410,10 @@ impl Ctx {
             Condition::SpentSnowManaOfSpellsColor => {
                 "{S} of any of that spell's colors wasn't spent to cast it".to_owned()
             }
+            Condition::ActivationCostHasX => {
+                format!("{} doesn't contain {{X}}", self.triggering_costs())
+            }
+            Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_) => {

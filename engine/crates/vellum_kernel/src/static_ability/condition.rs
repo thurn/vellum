@@ -50,6 +50,8 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -144,6 +146,8 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -233,6 +237,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
@@ -509,6 +515,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -807,6 +815,8 @@ pub fn holds<L: Layout>(
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)

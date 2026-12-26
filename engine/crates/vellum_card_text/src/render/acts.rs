@@ -42,6 +42,31 @@ impl Ctx {
         }
         self.object_trigger_text(trigger)
     }
+
+    /// The costs an ability asks for {X} in: "that spell's mana cost", "that ability's activation
+    /// cost", or both for one that triggers on either.
+    pub(super) fn triggering_costs(&self) -> &'static str {
+        let Some(trigger) = self.trigger else {
+            return "its activation cost";
+        };
+        let activates = |t: &Trigger| matches!(t.event, TriggerEvent::Acts(_));
+        if casts_or_activates(trigger) {
+            "that spell's mana cost or that ability's activation cost"
+        } else if activates(trigger) {
+            "that ability's activation cost"
+        } else {
+            "that spell's mana cost"
+        }
+    }
+}
+
+/// Whether `trigger` is "whenever [who] cast [a spell] or activate [an ability]".
+pub(super) fn casts_or_activates(trigger: &Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::Casts)
+        && trigger.alternative.is_some_and(|other| {
+            other.whose == trigger.whose
+                && matches!(other.event, TriggerEvent::Acts(acts) if acts.within(Acts::ACTIVATIONS))
+        })
 }
 
 /// "Whenever [who] expend N" or "whenever [who] expends N", for [`TriggerEvent::Expends`].

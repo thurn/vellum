@@ -283,6 +283,10 @@ pub(crate) fn ability_mutates_self(ability: &Ability) -> bool {
 /// Whether `effect` mutates only `Objects::This` (the source permanent itself), so a `per_member`
 /// trigger on a token stack applies once to the whole stack when uninterrupted, or once to a
 /// split sub-stack when peeled/interrupted.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "conservatively returns false for any other effect"
+)]
 pub(super) fn mutates_self(effect: &Effect) -> bool {
     matches!(
         effect,
@@ -301,7 +305,18 @@ pub(super) fn mutates_self(effect: &Effect) -> bool {
             | Effect::Exile(Objects::This)
             | Effect::Airbend(Objects::This)
             | Effect::Sacrifice(Objects::This)
-    )
+    ) || match effect {
+        // "Put a +1/+1 counter on this creature. It gains haste until end of turn if it exploited
+        // that creature": every step is about the source, and the condition is the same for every
+        // copy, because the trigger itself carries it.
+        Effect::Sequence(steps) => !steps.is_empty() && steps.iter().all(mutates_self),
+        Effect::If {
+            condition: Condition::ExploitedByThis,
+            then,
+            otherwise,
+        } => mutates_self(then) && otherwise.is_none_or(mutates_self),
+        _ => false,
+    }
 }
 
 /// Whether `condition` is guaranteed to remain unchanged across repeated executions of `branch`.

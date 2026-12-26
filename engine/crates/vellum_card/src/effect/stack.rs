@@ -4,8 +4,8 @@
 use crate::effect::Objects;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
-/// or ability, gaining control of a spell, giving a spell rebound, and having one become plotted
-/// as it resolves.
+/// or ability, gaining control of a spell, giving a spell rebound, having one become plotted as it
+/// resolves, and doubling the X of one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackEffect {
     /// Ward's effect (see CR 702.21a): "counter that spell or ability unless that player pays
@@ -58,6 +58,17 @@ pub enum StackEffect {
     ///
     /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
     CopyTargeting { of: Objects, to: Objects },
+    /// "Double the value of X", of the spell its ability's trigger recorded
+    /// ([`Objects::TriggeredOn`]), as Unbound Flourishing says of a permanent spell. While a
+    /// spell is on the stack, every X of it has its announced value ([CR 107.3a]): "While a spell
+    /// is on the stack, any X in its mana cost or in any alternative cost or additional cost it
+    /// has equals the announced value." So its mana value, its own abilities that read X and the
+    /// permanent it becomes ([CR 107.3m]) all read the new value from then on. What was paid for
+    /// it and its targets stay as they were. Nothing happens to a spell that has left the stack.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+    DoubleX(Objects),
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

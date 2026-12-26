@@ -51,6 +51,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/colored_mana.rs`, whose other
   tests compare every payment check with a small matcher.
 
+- When a creature died beside a stack of identical tokens whose trigger does two
+  things to its own token, such as "put a +1/+1 counter on this creature. It
+  gains haste until end of turn if it exploited that creature", every trigger
+  acted on all the tokens. `mutates_self` in
+  `engine/crates/vellum_rules/src/stack/batch/sequence.rs` splits off the token
+  that a trigger belongs to, but it recognized a single instruction and not a
+  sequence of them. It now accepts a sequence whose every step acts on the
+  token. Guard: `one_token_of_a_stack_that_exploits_gains_haste_alone` in
+  `engine/crates/vellum_rules_tests/tests/all/stacks.rs`. No type says which
+  effects act on their source alone, so none stops the class.
+
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter

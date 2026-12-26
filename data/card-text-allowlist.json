@@ -4903,5 +4903,13 @@
       "permanent"
     ],
     "extra": []
+  },
+  "Unbound Flourishing": {
+    "reason": "escalated",
+    "note": "A trigger on activating a mana ability, and copying that ability onto the stack, is not implemented, so the renderer says \"an ability that isn't a mana ability\". The \"with {X} in its mana cost\" of the first ability means the same as \"with a mana cost that contains {X}\".",
+    "missing": [],
+    "extra": [
+      "not"
+    ]
   }
 }

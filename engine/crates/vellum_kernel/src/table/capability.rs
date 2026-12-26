@@ -465,4 +465,7 @@ with_first_capabilities! {
     /// A trigger counts what was attached to a permanent that died
     /// ([`vellum_card::Amount::WereAttached`]), so it keeps that number as it triggers.
     CountsFormerAttachments = 235,
+    /// An ability asks whether its source exploited the creature that died
+    /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
+    AsksExploited = 236,
 }

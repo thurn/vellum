@@ -356,6 +356,12 @@ impl Acts {
     pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
         .or(Acts::of(Act::ExploresNonland))
         .or(Acts::of(Act::ExploresNoCard));
+    /// Activating an ability that goes on the stack, of any kind that is raised apart. A mana
+    /// ability is none of them.
+    pub const ACTIVATIONS: Acts = Acts::of(Act::ActivatesAbility)
+        .or(Acts::of(Act::ActivatesExhaust))
+        .or(Acts::of(Act::ActivatesNinjutsu))
+        .or(Acts::of(Act::ActivatesLoyalty));
 
     /// The set of one act.
     pub const fn of(act: Act) -> Acts {

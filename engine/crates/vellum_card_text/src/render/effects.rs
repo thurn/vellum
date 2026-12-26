@@ -48,6 +48,10 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 vec![format!("{} gains rebound", self.objects(spells))]
             }
+            // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
+            Effect::OnStack(crate::StackEffect::DoubleX(_)) => {
+                vec!["double the value of X".to_owned()]
+            }
             Effect::OnStack(crate::StackEffect::PlotAsResolves(spells)) => vec![format!(
                 "exile {} instead of putting it into your graveyard as it resolves. If you do, it \
                  becomes plotted",

@@ -606,3 +606,44 @@ fn base_powers_follow_a_stack_that_splits_and_merges() {
     assert_eq!(s.base_power(&t, other), 5);
     assert_eq!(s.base_power(&t, last), 7);
 }
+
+/// A stack of three identical tokens triggers together on a creature dying, and the exploit
+/// ability of one of them sacrificed it (see CR 702.110b): one trigger is set apart as that
+/// token's, and the triggers of another source or on another creature are not noted.
+#[test]
+fn one_token_of_a_stack_exploits_a_creature() {
+    let (t, mut s) = dealt_large();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let tokens = make_battlefield_stack(&t, &mut s, Seat::P0, 3, what);
+    let other = make_battlefield_stack(&t, &mut s, Seat::P0, 1, what);
+    let (source, dead) = (s.object_ref(tokens), s.object_ref(other));
+    let waiting = |source, object, count| PendingTrigger::<Large> {
+        of: AbilityRef {
+            source: Some(source),
+            ..AbilityRef::default()
+        },
+        info: TriggerInfo::new(Some(object), Seat::P1, 0),
+        words: None,
+        batch: Batch::of(count, true).unwrap(),
+    };
+    for trigger in [
+        waiting(source, dead, 3),
+        waiting(source, source, 3),
+        waiting(dead, dead, 1),
+    ] {
+        s.queue_trigger(trigger).unwrap();
+    }
+    s.note_exploited(source, dead).unwrap();
+    let found: Vec<_> = (s.triggers().iter())
+        .map(|tr| (tr.info.by_own_exploit(), tr.batch.count(), tr.info.player()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (false, 2, Seat::P1),
+            (false, 3, Seat::P1),
+            (false, 1, Seat::P1),
+            (true, 1, Seat::P1)
+        ]
+    );
+}

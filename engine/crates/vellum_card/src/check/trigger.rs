@@ -6,7 +6,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
-use crate::trigger::{Dealing, DealtTo, Declared, Subject, TriggerEvent};
+use crate::trigger::{Acts, Dealing, DealtTo, Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
@@ -325,6 +325,71 @@ pub(super) const fn chose_other_ring_bearer(ability: &Ability) -> Checked {
         Ok(())
     } else {
         Err(Malformed::OtherRingBearer)
+    }
+}
+
+/// "If that spell's mana cost or that ability's activation cost contains {X}" is about the spell
+/// cast or the ability activated: it is the whole intervening "if" of an ability whose every event
+/// is a cast or an activation that uses the stack.
+pub(super) const fn activation_cost_has_x(ability: &Ability) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let mut event = ability.trigger();
+    let mut matches = whole && event.is_some();
+    while let Some(trigger) = event {
+        matches = matches
+            && if let TriggerEvent::Acts(acts) = trigger.event {
+                acts.within(Acts::ACTIVATIONS)
+            } else {
+                trigger.event.is_cast()
+            };
+        event = trigger.alternative;
+    }
+    if matches {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::ActivationCostHasX anywhere but as the whole `only_if` of a trigger on casting a spell or activating an ability",
+        ))
+    }
+}
+
+/// "Double the value of X" is of the spell whose casting made the ability trigger.
+pub(super) const fn doubles_x(ability: &Ability, spells: &Objects) -> Checked {
+    let cast = match ability.trigger() {
+        Some(trigger) => trigger.event.is_cast() && trigger.alternative.is_none(),
+        None => false,
+    };
+    if cast && matches!(spells, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "doubling the X of other than \"that spell\"",
+        ))
+    }
+}
+
+/// "If it exploited that creature" is about one creature's death, and is known only once the
+/// exploit ability has sacrificed it, after the ability has triggered: it is asked in the effect
+/// of an ability that triggers on each creature dying, and never as an intervening "if".
+pub(super) const fn exploited_by_this(ability: &Ability) -> Checked {
+    let each_death = match ability.trigger() {
+        Some(trigger) => {
+            matches!(trigger.event, TriggerEvent::Dies)
+                && trigger.alternative.is_none()
+                && !trigger.batched
+                && !trigger.delayed
+        }
+        None => false,
+    };
+    if each_death && ability.condition().is_none() {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::ExploitedByThis outside the effect of an ability that triggers as each creature dies",
+        ))
     }
 }
 
