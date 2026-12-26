@@ -1,7 +1,7 @@
 """Step 1 of the landing rule: the card file compiles.
 
 It builds `vellum_scenario` (and `vellum_cli`) using `paths.CLI_BUILD`'s `--profile test`
-package selection and `--lib` flag, so it shares Cargo units with `engine-bins` and the test
+package selection and `--lib` flag, so it shares Cargo units with `engine-scenario`, `engine-cli` and the test
 builds instead of compiling a second copy in the `dev` profile. In the `test` profile,
 `vellum_cards` enables its `scenarios` feature through its own dev-dependency. A
 compile error names its file: the card of that file is rejected, its file deleted and the binary
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from ..report import Report
 
 # Built with the same `--profile test`, package selection and `--lib` flag as `paths.CLI_BUILD`
-# (and `engine-bins`) so Cargo reuses their units, plus `--keep-going` so one round reports
+# (and `engine-scenario`) so Cargo reuses their units, plus `--keep-going` so one round reports
 # errors from every independent card crate.
 COMMAND: list[str] = ["cargo", "build", "--keep-going", *paths.CLI_BUILD[2:]]
 

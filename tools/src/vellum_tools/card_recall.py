@@ -16,7 +16,7 @@ drafted again. The translator is deterministic, so recall does this for every ma
 
 It first makes the drafts that need no rendered card, which builds nothing. Only when a draft
 borrows an ability from a hand-written card, or a file is to be rewritten, does it have Ignite
-build the `engine-bins` product (`engine_bins`), and it renders cards with that product's
+build the `engine-scenario` product (`build_scenario`), and it renders cards with that product's
 `vellum_scenario`. It never runs a cargo build of its own to draft.
 
 Then it runs `driver.verify` (every step of the landing rule) over the rewritten files,
@@ -70,9 +70,9 @@ Verify = Callable[[list[driver.Card], Report, bool], list[driver.Card]]
 # How many files one drafting process takes at a time.
 CHUNK = 100
 # `ignite test` builds the products of the checks it runs, and skips a build the tree already
-# holds. This check is the cheapest one that needs `engine-bins`, and `--rerun` keeps a cached
+# holds. This check is the cheapest one that needs `engine-scenario`, and `--rerun` keeps a cached
 # pass from skipping the build.
-ENGINE_BINS: tuple[str, ...] = ("ignite", "test", "--rerun", "card-text:allowlist")
+SCENARIO_BUILD: tuple[str, ...] = ("ignite", "test", "--rerun", "card-text:allowlist")
 
 RECALL = "run `just card recall`"
 EDITED = "this file was changed by hand: read it and run `just set read`"
@@ -268,19 +268,19 @@ class Recall:
     edited: list[Path] = field(default_factory=list)
 
 
-def engine_bins() -> Path:
-    """The `vellum_scenario` of the `engine-bins` product, built by Ignite when the tree's is
+def build_scenario() -> Path:
+    """The `vellum_scenario` of the `engine-scenario` product, built by Ignite when the tree's is
     missing or old."""
     # Imported here: only a recall that renders cards needs it.
     from .ignite.rust import SCENARIO_PROGRAM
 
     # Its output goes through, so that a wait for cores or a build error is seen.
     try:
-        built = subprocess.run(ENGINE_BINS, cwd=paths.REPO, check=False)
+        built = subprocess.run(SCENARIO_BUILD, cwd=paths.REPO, check=False)
     except OSError as error:
-        raise Unavailable(f"engine-bins was not built: {error}") from error
+        raise Unavailable(f"engine-scenario was not built: {error}") from error
     if built.returncode != 0:
-        raise Unavailable(f"`{' '.join(ENGINE_BINS)}` exited {built.returncode}")
+        raise Unavailable(f"`{' '.join(SCENARIO_BUILD)}` exited {built.returncode}")
     return system.exe(paths.ENGINE.parent / SCENARIO_PROGRAM)
 
 
@@ -299,7 +299,7 @@ def recall(
     cards."""
     make = make or drafter
     verify = verify or driver.verify
-    build = build or engine_bins
+    build = build or build_scenario
     found = marked(sources)
     drafts: list[Redraft] = []
     if found:

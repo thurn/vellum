@@ -55,7 +55,7 @@ from .. import paths
 RESULTS_ENV = "IGNITE_RESULTS"
 CARDS = "engine/cards"
 FIXTURES = "data/client/fixtures.json"
-# What a fixture check reads beyond its definitions, the card files and `engine-bins`' inputs.
+# What a fixture check reads beyond its definitions, the card files and `engine-cli`' inputs.
 FIXTURE_DATA = ("docs/sample-decks",)
 # The seats of a card's moment, as `vellum_cli` names them.
 SEATS = ("yours", "theirs")
@@ -201,7 +201,7 @@ def used_files(
 
 
 def binary(root: Path) -> Path:
-    """The debug `vellum_cli` the `engine-bins` product builds."""
+    """The debug `vellum_cli` the `engine-cli` product builds."""
     if target := os.environ.get("CARGO_TARGET_DIR"):
         name = "vellum_cli.exe" if os.name == "nt" else "vellum_cli"
         return Path(target) / "debug" / name
@@ -314,7 +314,7 @@ def fixture_checks(root: Path) -> list[dict[str, Any]]:
 
     A fixture plays whole decks, so any card file can change what it records: each fixture
     check reads every card file (`CARDS`, a directory whose git tree ID covers them all). It
-    also reads the data files the `engine-bins` build does not: the sample decks a fixture may
+    also reads the data files the `engine-cli` build does not: the sample decks a fixture may
     deal.
     """
     fixtures = json.loads((root / FIXTURES).read_text())["fixtures"]

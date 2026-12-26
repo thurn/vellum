@@ -22,7 +22,7 @@
 # already seen. A candidate whose play panicked is listed as a check of its own, which fails:
 # before, a panic dropped the candidate from the moments, so its check left the listing instead.
 #
-# Before, the checks inherited every card crate and engine crate through the `engine-bins`
+# Before, the checks inherited every card crate and engine crate through the `engine-cli`
 # product, so any edit to `engine/` gave all 8,606 checks new keys. In the 24 hours to
 # 2026-12-10 05:13Z the gate ran the family in 119 landings for 6.1 core-hours (with 3.9 more in
 # `ignite check` and 3.8 in `ignite test`). Matched to the landings on staging by time, 59 of
@@ -32,8 +32,8 @@
 # checks whose keys had no result yet because an earlier engine landing had changed every key.
 #
 # A fixture check records a whole game, which costs as much as its check, so fixture checks
-# have no digest. They keep the `engine-bins` inputs whole and read `data/client/fixtures.json`,
-# every card file and the two data files `engine-bins` does not read, as their own inputs.
+# have no digest. They keep the `engine-cli` inputs whole and read `data/client/fixtures.json`,
+# every card file and the two data files `engine-cli` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
@@ -74,17 +74,17 @@ kind = "regression"
 budget = { landing_seconds = 60, landing_billions = 1800 }
 adapter = "jsonl"
 platforms = "any"
-needs = ["engine-bins", "python-env"]
+needs = ["engine-cli", "python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list script"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.script run script {checks}"
 # What the digest of a moment's play is computed from, beyond the adapter: the inputs of
-# `engine-bins`, which builds `vellum_cli`, and the data files it reads at run time. Fixture
-# checks, which have no digest, still hash the `engine-bins` inputs whole.
+# `engine-cli`, which builds `vellum_cli`, and the data files it reads at run time. Fixture
+# checks, which have no digest, still hash the `engine-cli` inputs whole.
 #
-# The crates are the ones `engine-bins` builds from, named the same way, so that a change can
+# The crates are the ones `engine-cli` builds from, named the same way, so that a change can
 # affect the family only through what the program it plays with is built from. A change confined
 # to `client/`, `ignite/`, `docs/` outside the sample decks, `tools/` outside the adapter and its
 # Python environment, or `data/` outside the files below touches none of them, and the gate
@@ -139,7 +139,7 @@ inputs = [
 # still lists every card on a fleet machine, because its author asked for it.
 list_cpu_seconds = 5400
 # Every input a check prints of its own: a fixture check's definitions, card files and the two
-# data files `engine-bins` does not read (`fixture_checks` in the adapter). Moment checks print
+# data files `engine-cli` does not read (`fixture_checks` in the adapter). Moment checks print
 # none. Declared, they let a landing whose tree has no kept listing judge the family without
 # listing it, which plays every moment from both seats (about 2.6 trillion instructions on a Mac,
 # 200 to 300 CPU-seconds). Before, a landing that edited nothing the family reads listed it

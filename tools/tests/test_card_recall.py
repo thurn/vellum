@@ -143,7 +143,7 @@ def unavailable_drafter(_: card.Sources, **__: object) -> draft.Drafter:
 
 
 def no_build() -> Path:
-    """Stands in for `engine_bins`. The fake drafters render nothing, so the path is never
+    """Stands in for `build_scenario`. The fake drafters render nothing, so the path is never
     run."""
     return Path("vellum_scenario")
 
@@ -195,7 +195,7 @@ def test_recall_exits_2_when_a_file_was_edited(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(card_recall, "drafter", fake_drafter)
-    monkeypatch.setattr(card_recall, "engine_bins", no_build)
+    monkeypatch.setattr(card_recall, "build_scenario", no_build)
     monkeypatch.setattr(card_recall, "granted_cores", lambda: 1)
     monkeypatch.setattr(driver, "verify", Verify())
     args = argparse.Namespace(report=str(tmp_path / "recall.json"))
@@ -324,7 +324,7 @@ class Borrowing:
             command: list[str], *args: object, **kwargs: object
         ) -> subprocess.CompletedProcess[str]:
             self.commands.append([str(part) for part in command])
-            if tuple(command) == card_recall.ENGINE_BINS:
+            if tuple(command) == card_recall.SCENARIO_BUILD:
                 return subprocess.CompletedProcess[str](
                     command, self.build_status, "no", ""
                 )
@@ -352,7 +352,7 @@ class Borrowing:
         return sum(Path(c[0]).stem == program for c in self.commands)
 
 
-def test_recall_renders_with_the_engine_bins_binary_and_never_runs_cargo(
+def test_recall_renders_with_the_engine_scenario_binary_and_never_runs_cargo(
     sources: card.Sources, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     borrowing = Borrowing(monkeypatch, tmp_path / "engine")

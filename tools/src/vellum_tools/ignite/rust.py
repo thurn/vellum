@@ -163,7 +163,7 @@ def clippy_env(*, client: bool = False) -> dict[str, str] | None:
     return {**config["env"], **os.environ}
 
 
-# Where the `engine-bins` product leaves `vellum_scenario`, relative to `rust/`: it builds in
+# Where the `engine-scenario` product leaves `vellum_scenario`, relative to `rust/`: it builds in
 # the `test` profile (paths.CLI_BUILD), whose binaries land in target/debug.
 SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 

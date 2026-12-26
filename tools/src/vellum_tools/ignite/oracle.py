@@ -24,7 +24,7 @@ keeps every XMage check's hash. It also covers the engine and the entries of
 
 The family's `inputs` are only `RUN_MODULES`, the modules whose code still decides a verdict
 once the scenario is exported. The modules that only build the exported text, and the inputs
-of the `engine-bins` product that dumps the scenarios, are `digest_inputs`: an edit to one of
+of the `engine-scenario` product that dumps the scenarios, are `digest_inputs`: an edit to one of
 them relists the family, and reruns only the checks whose exported text changed.
 
 The listing streams the dump, one scenario per line, and takes each line's export digest from
@@ -274,7 +274,7 @@ def lines(
 
 
 def binary(repo: Path) -> Path:
-    """The `vellum_scenario` binary the `engine-bins` build product makes."""
+    """The `vellum_scenario` binary the `engine-scenario` build product makes."""
     return paths.built_program(repo, "engine/target/debug/vellum_scenario")
 
 

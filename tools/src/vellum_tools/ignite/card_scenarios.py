@@ -56,7 +56,7 @@ LIBRARY = "(rules library)"
 
 
 def binary() -> Path:
-    """The `vellum_scenario` binary the `engine-bins` product builds."""
+    """The `vellum_scenario` binary the `engine-scenario` product builds."""
     return paths.built_program(paths.REPO, SCENARIO_PROGRAM)
 
 

@@ -154,7 +154,7 @@ def package_versions(units: dict[UnitKey, set[Settings]]) -> dict[str, set[str]]
 
 def engine_units() -> dict[UnitKey, set[Settings]]:
     found: dict[UnitKey, set[Settings]] = {}
-    commands = [cli_commands()["engine-bins"], RUST_TESTS_BUILD]
+    commands = [paths.CLI_BUILD, RUST_TESTS_BUILD]
     for command in commands:
         for key, value in shared_units(unit_graph(command, paths.ENGINE)).items():
             found.setdefault(key, set()).update(value)
@@ -312,7 +312,7 @@ def test_default_builds_leave_out_vellum_search_frozen() -> None:
     from vellum_tools.ignite import client_build
 
     builds = [
-        ("engine-bins", cli_commands()["engine-bins"], paths.ENGINE),
+        ("CLI_BUILD", paths.CLI_BUILD, paths.ENGINE),
         ("client", client.SHARED_BUILD, CLIENT_DIR),
         ("client-headless", client_build.HEADLESS_BUILD, CLIENT_DIR),
         ("rust-tests", RUST_TESTS_BUILD, paths.ENGINE),
@@ -347,3 +347,29 @@ def test_static_count_benchmarks_build_without_openssl() -> None:
     ]
     packages = {package(unit["pkg_id"])[0] for unit in unit_graph(build, paths.ENGINE)}
     assert "openssl-sys" not in packages
+
+
+def test_a_product_of_one_program_compiles_nothing_only_the_other_needs() -> None:
+    """A gate that runs only `vellum_scenario` compiles no `vellum_cli` library and links no
+    `vellum_cli`, and the other way round. Every unit both products do compile has the same
+    settings, so whichever builds second reuses the first one's libraries."""
+    graphs = {}
+    for name in ("engine-scenario", "engine-cli"):
+        units = unit_graph(cli_commands()[name], paths.ENGINE)
+        graphs[name] = {
+            (package(u["pkg_id"])[0], u["target"]["name"], tuple(u["target"]["kind"])): u
+            for u in units
+            if u["mode"] == "build"
+        }
+    scenario, cli = graphs["engine-scenario"], graphs["engine-cli"]
+    cli_library = ("vellum_cli", "vellum_cli", ("lib",))
+    cli_program = ("vellum_cli_main", "vellum_cli", ("bin",))
+    scenario_program = ("vellum_cards", "vellum_scenario", ("bin",))
+    assert cli_library in cli and cli_program in cli and scenario_program in scenario
+    assert cli_library not in scenario and cli_program not in scenario
+    assert scenario_program not in cli
+    shared = scenario.keys() & cli.keys()
+    assert ("vellum_cards", "vellum_cards", ("lib",)) in shared
+    for key in shared:
+        assert scenario[key]["features"] == cli[key]["features"], key
+        assert scenario[key]["profile"] == cli[key]["profile"], key

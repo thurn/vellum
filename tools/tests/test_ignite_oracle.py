@@ -446,7 +446,7 @@ def test_xmage_classpath_naming_a_moved_cache_is_resolved_again(
     assert (root / "xmage-test.cp").read_text().strip() == cp
 
 
-def test_oracle_manifest_digest_inputs_cover_engine_bins() -> None:
+def test_oracle_manifest_digest_inputs_cover_engine_scenario() -> None:
     import tomllib
 
     manifest = tomllib.loads(
