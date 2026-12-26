@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
   casts it with a nonzero X.
+
 - Gruesome Menagerie offered an end to the picks even when a mana value still
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
@@ -128,6 +129,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A land card in a graveyard was marked as castable, and the client showed it
   beside the hand, while a permission to cast spells from the graveyard accepted
   something its face has (an artifact land under Noctis, Prince of Lucis, or a
