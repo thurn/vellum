@@ -6473,5 +6473,32 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rise and Shine",
+    "scenario": [
+      "generated 4: cast with options 1 from hand with filter partners"
+    ],
+    "reason": [
+      "OverloadedEffect#apply collects the noncreature artifacts again for ",
+      "each effect, so after the first effect makes them creatures the base ",
+      "power, toughness and counter effects find none, and each artifact dies ",
+      "as a creature without them."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/OverloadAbility.java#apply"
+    ],
+    "cr": [
+      "CR 702.96a (https://yawgatog.com/resources/magic-rules/#R70296a): ",
+      "\"Overload is a keyword that represents two static abilities that ",
+      "function while the spell with overload is on the stack. Overload ",
+      "[cost] means 'You may choose to pay [cost] rather than pay this ",
+      "spell's mana cost' and 'If you chose to pay this spell's overload ",
+      "cost, change its text by replacing all instances of the word 'target' ",
+      "with the word 'each.'' Casting a spell using its overload ability ",
+      "follows the rules for paying alternative costs in rules 601.2b and ",
+      "601.2f-h.\""
+    ]
   }
 ]

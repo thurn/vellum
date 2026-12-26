@@ -5626,5 +5626,53 @@
     "extra": [
       "amount"
     ]
+  },
+  "Arcbound Tracker": {
+    "reason": "wording",
+    "note": "A spell other than your first each turn is a spell cast while you have cast two or more this turn.",
+    "missing": [
+      "first",
+      "other",
+      "your"
+    ],
+    "extra": [
+      "2",
+      "least",
+      "while"
+    ]
+  },
+  "Chrome Courier": {
+    "reason": "wording",
+    "note": "With two cards revealed the other card is the rest, and \"it\" is the one card that went to your hand.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Fae Offering": {
+    "reason": "wording",
+    "note": "The one ability creates the three tokens in the same order, written as three instructions.",
+    "missing": [],
+    "extra": [],
+    "order": "create, food, treasure -> create, create, food, create, treasure"
+  },
+  "Rise and Shine": {
+    "reason": "wording",
+    "note": "Only noncreature artifacts are affected, so each one that became a creature this way is \"it\".",
+    "missing": [
+      "became"
+    ],
+    "extra": []
+  },
+  "Tireless Provisioner": {
+    "reason": "wording",
+    "note": "Creating one token or the other is creating your choice of them.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "your"
+    ]
   }
 }

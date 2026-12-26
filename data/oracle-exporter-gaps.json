@@ -6231,5 +6231,35 @@
     "card": "Grafted Identity",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "Forge never takes the scripted pick for the creature Grafted Identity's additional cost sacrifices, so the exporter's sacrifice pick is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Power Depot",
+    "scenario": "generated 9: destroy a creature on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Power Depot",
+    "scenario": "generated 11: tap ability 1 for mana on the battlefield with filter partners",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Power Depot",
+    "scenario": "generated 12: spend restricted White mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steel Dromedary",
+    "scenario": "generated 107: begin your turn with the source tapped on the battlefield with 1 counters",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tireless Provisioner",
+    "scenario": "generated 2: play a land on the battlefield",
+    "gap": "XMage asks whether to create a Food token or a Treasure token as a yes-or-no question, and the exporter has no answer to it, so XMage does not create the Food token."
   }
 ]
