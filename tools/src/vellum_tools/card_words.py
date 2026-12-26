@@ -51,6 +51,13 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # A count over two zones is rendered as two counts added: the cards in exile and the
+    # cards in the graveyard are disjoint, so the sum is the total the card names.
+    (
+        r"\bnumber of instant or sorcery cards you own in exile plus the number of instant"
+        r" and sorcery cards in your graveyard\b",
+        r"total number of instant and sorcery cards you own in exile and in your graveyard",
+    ),
     # An Aura that gives an enchanted Equipment an ability, as the Runes do: the renderer names
     # what that ability is attached to from the Aura's side.
     (

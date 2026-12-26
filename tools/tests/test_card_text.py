@@ -849,3 +849,13 @@ def test_mana_of_the_same_color_is_any_of_the_five() -> None:
         "if at least three mana of the same color was spent to cast it, draw a card."
     )
     assert card_words.spoken(rendered) == card_words.spoken(printed)
+
+
+def test_a_sum_over_exile_and_graveyard_is_the_total_of_both() -> None:
+    assert card_words.spoken(
+        "equal to the number of instant or sorcery cards you own in exile plus the number"
+        " of instant and sorcery cards in your graveyard."
+    ) == card_words.spoken(
+        "equal to the total number of instant and sorcery cards you own in exile and in"
+        " your graveyard."
+    )

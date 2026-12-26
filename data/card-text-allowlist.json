@@ -6272,16 +6272,6 @@
       "much"
     ]
   },
-  "Crackling Drake": {
-    "reason": "wording",
-    "note": "The sum of instant and sorcery cards you own in exile plus instant and sorcery cards in your graveyard is the total number of instant and sorcery cards you own in exile and in your graveyard.",
-    "missing": [
-      "total"
-    ],
-    "extra": [
-      "plu"
-    ]
-  },
   "The Book of Vile Darkness": {
     "reason": "wording",
     "note": "The renderer names each exiled artifact as its own cost part, and prints Vecna's abilities as quoted token text with its subtypes in enum order.",
@@ -8627,5 +8617,61 @@
     "missing": [],
     "extra": [],
     "order": "lose, add, add -> lose, lose, add, add"
+  },
+  "Discovery // Dispersal": {
+    "reason": "wording",
+    "note": "The renderer lists every permanent type where the card says \"permanents they control\", and says each opponent chooses the permanent and then returns it, which is the same return.",
+    "missing": [],
+    "extra": [
+      "artifact",
+      "battle",
+      "creature",
+      "enchantment",
+      "land",
+      "planeswalker",
+      "player"
+    ]
+  },
+  "Glowspore Shaman": {
+    "reason": "wording",
+    "note": "Choosing up to one land card from your graveyard and putting it on top of its owner's library is what \"you may put a land card from your graveyard on top of your library\" does.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "owner",
+      "up"
+    ]
+  },
+  "Hypothesizzle": {
+    "reason": "wording",
+    "note": "Choosing a nonland card in your hand that its owner then discards is discarding a nonland card.",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
+  },
+  "Mission Briefing": {
+    "reason": "wording",
+    "note": "Choosing a card from among the instant or sorcery cards in your graveyard is choosing an instant or sorcery card there.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Mnemonic Betrayal": {
+    "reason": "wording",
+    "note": "The renderer says the exiled cards go to their owners' graveyards at the next end step without saying \"if any of those cards remain exiled\": a card that left exile is a new object, which the instruction does not move.",
+    "missing": [
+      "among",
+      "exiled",
+      "remain"
+    ],
+    "extra": []
   }
 }

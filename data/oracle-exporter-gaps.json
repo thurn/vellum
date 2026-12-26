@@ -7676,5 +7676,23 @@
     "card": "Grimdancer",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for the pair of counter kinds in one choice. The exporter sends Vellum's two choices separately, so XMage cannot find the first single kind among its pairs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glowspore Shaman",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks yes or no whether to put a land card on top and only then which one. Vellum asks one choice of up to one card, so the exporter does not answer the first question and XMage leaves the land in the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hypothesizzle",
+    "scenario": "generated 17: cast from hand with a creature of toughness 10",
+    "gap": "XMage asks yes or no whether to discard and only then which card. Vellum asks one choice of up to one nonland card, so the exported script stops with its later commands unplayed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hypothesizzle",
+    "scenario": "generated 29: choose from hand with only P1 holding permanent cards from hand",
+    "gap": "XMage asks yes or no whether to discard and only then which card. Vellum asks one choice of up to one nonland card, so the exported script stops with its later commands unplayed."
   }
 ]
