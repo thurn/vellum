@@ -579,15 +579,6 @@ impl Face {
         }
     }
 
-    /// A planeswalker's printed loyalty.
-    #[must_use]
-    pub const fn loyalty(self, loyalty: u8) -> Face {
-        Face {
-            loyalty: Some(loyalty),
-            ..self
-        }
-    }
-
     #[must_use]
     pub const fn keywords(self, keywords: Keywords) -> Face {
         Face { keywords, ..self }
