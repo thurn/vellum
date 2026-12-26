@@ -406,6 +406,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_) => continue,

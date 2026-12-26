@@ -451,6 +451,7 @@ impl Condition {
                 left.walk(visit);
                 right.walk(visit);
             }
+            Condition::ShareNameAtLeast { among, .. } => among.walk(visit),
             Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);

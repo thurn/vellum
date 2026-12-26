@@ -642,6 +642,8 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                 // "Create a token that's a copy of it. Then exile all other Nightmare tokens
                 // you control."
                 | (Effect::CreateCopies { .. }, Effect::Exile(Objects::ExceptThose(_)))
+                // "Create a token that's a copy ... Then if ..., you win the game."
+                | (Effect::CreateCopies { .. }, Effect::If { then: Effect::WinGame(_), .. })
                 // "Put X +1/+1 counters on Sita Varma. Then you may have the base power and
                 // toughness of each other creature you control become ..."
                 | (

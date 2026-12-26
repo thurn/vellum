@@ -23,7 +23,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::continuous::layers;
 use crate::fixed::Full;
-use crate::ids::{Seat, SlotId};
+use crate::ids::Seat;
 use crate::keywords::madness::{self, Madness};
 use crate::layout::{Layout, Queue, Small};
 use crate::replacement::{self, discarded, entry_choice::Tribute};
@@ -57,7 +57,11 @@ use prepared::prepare_arrivals;
 mod face_down;
 use face_down::face_down;
 mod start_copy;
+mod state_based;
 use start_copy::start_copy;
+use state_based::MoveReasons;
+pub use state_based::move_state_based;
+pub(crate) use state_based::move_with_exile;
 mod moved_triggers;
 mod returning;
 use moved_triggers::zone_change;
@@ -385,32 +389,10 @@ pub(crate) fn move_batch_to<L: Layout>(
         place,
         MoveReasons {
             ordinary: reason,
-            sacrifices: None,
+            special: None,
         },
         entry,
     )
-}
-
-/// The reason the objects in a batch move. A state-based action batch can also
-/// sacrifice Sagas (see CR 704.5s), which move in the same batch (see CR 704.3).
-#[derive(Clone, Copy)]
-struct MoveReasons<'a, S: SlotId> {
-    ordinary: Reason,
-    sacrifices: Option<&'a Bitboard<S>>,
-}
-
-impl<S: SlotId> MoveReasons<'_, S> {
-    #[inline]
-    fn for_slot(self, slot: S) -> Reason {
-        if self
-            .sacrifices
-            .is_some_and(|sacrifices| sacrifices.contains(slot))
-        {
-            Reason::Sacrifice
-        } else {
-            self.ordinary
-        }
-    }
 }
 
 /// Moves objects together while preserving each object's reason for moving. With `SHARED`, the
@@ -464,7 +446,7 @@ pub(crate) fn discard_in_order<L: Layout>(
     layers::refresh(s, t, sink)?;
     let reasons = MoveReasons {
         ordinary: Reason::RandomDiscard,
-        sacrifices: None,
+        special: None,
     };
     let (to, place, entry) = (Zone::Graveyard, Place::Top, Entry::default());
     if s.shares_zones() {
@@ -474,31 +456,6 @@ pub(crate) fn discard_in_order<L: Layout>(
         return result;
     }
     move_ordered::<L, 128, false>(s, t, sink, ordered, to, place, reasons, entry)
-}
-
-/// Moves permanents simultaneously as state-based actions, preserving which were sacrificed.
-#[cold]
-#[inline(never)]
-pub fn move_state_based<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    graveyard: Bitboard<L::Slot>,
-    sacrifices: Bitboard<L::Slot>,
-) -> Result<(), Full> {
-    move_batch_with_reasons::<L, false>(
-        s,
-        t,
-        sink,
-        graveyard,
-        Zone::Graveyard,
-        Place::Top,
-        MoveReasons {
-            ordinary: Reason::StateBased,
-            sacrifices: Some(&sacrifices),
-        },
-        Entry::default(),
-    )
 }
 
 /// A prepared move: the slot, the old and new zones, and how it enters.
@@ -564,6 +521,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         if to == Zone::Battlefield {
             entry.face = crate::objects::room::entering(s, t, slot, entry.face);
         }
+        let exile = reasons
+            .special
+            .is_some_and(|moves| moves.exile.contains(slot));
+        let to = if exile { Zone::Exile } else { to };
         let mut proposal = replacement::Move {
             slot,
             from,

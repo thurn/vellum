@@ -172,6 +172,17 @@ fn replacements<L: Layout>(
     Ok(options)
 }
 
+/// A replacement of a state-based destruction prevents a competing move to the
+/// graveyard (see CR 614.8 and CR 702.89a).
+pub(crate) fn saves_from_damage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<bool, Full> {
+    let permanent = s.permanent_at(slot).expect("a loss replacement source");
+    Ok(!replacements(s, t, permanent, Cause::DAMAGE)?.is_empty())
+}
+
 /// The object by which `option` of the permanent in `slot` is remembered: an Aura, or the
 /// permanent itself for its shield counters or its regeneration shield, which a state-based
 /// action never offers together.

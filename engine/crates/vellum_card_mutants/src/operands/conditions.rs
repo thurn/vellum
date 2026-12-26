@@ -170,6 +170,15 @@ fn parts_with(
             object_condition(which, Condition::HasSingleTarget, rebuild, valid)
         }
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
+        Condition::ShareNameAtLeast { among, count } => {
+            [count.checked_sub(1), count.checked_add(1)]
+                .into_iter()
+                .flatten()
+                .map(|n| (n, Condition::ShareNameAtLeast { among, count: n }))
+                .filter(|&(_, changed)| valid(rebuild(changed)))
+                .map(|(n, changed)| (format!("at least {n} with a common name"), changed))
+                .collect()
+        }
         Condition::ShareCardType(which) => {
             object_condition(which, Condition::ShareCardType, rebuild, valid)
         }

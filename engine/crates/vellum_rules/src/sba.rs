@@ -4,7 +4,7 @@
 
 mod attachments;
 mod by_power;
-mod losses;
+pub(crate) mod losses;
 pub(crate) mod replaced;
 mod roles;
 
@@ -109,7 +109,7 @@ fn check_with<L: Layout>(
         let completed = before.dungeons && crate::game::dungeon::complete_finished(s, t)?;
         return Ok(before.acted || completed || annihilated);
     }
-    perform(s, t, sink, graveyard, tokens, extra, legends, chosen)
+    perform(s, t, sink, graveyard, tokens, extra, legends, chosen, None)
 }
 
 /// What [`before_state_actions`] did, and what it leaves for the end of the check.
@@ -242,9 +242,10 @@ fn perform<L: Layout>(
     Extra { loose, sacrifices }: Extra<L>,
     legends: bool,
     chosen: Bitboard<L::Slot>,
+    exile: Option<Bitboard<L::Slot>>,
 ) -> Result<bool, Full> {
     let replaces = t.can(Capability::ReplacesDestruction);
-    if replaces && replaced::ask(s, t, chosen)? {
+    if exile.is_none() && replaces && replaced::ask(s, t, chosen)? {
         return Ok(true);
     }
     let mut graveyard = graveyard | sacrifices;
@@ -273,7 +274,7 @@ fn perform<L: Layout>(
             attach::unattach(s, attached);
         }
     }
-    if graveyard.is_empty() && tokens.is_empty() {
+    if exile.is_none() && graveyard.is_empty() && tokens.is_empty() {
         if legends {
             s.ask(Pending::LegendRule {
                 kept: Bitboard::EMPTY,
@@ -303,6 +304,10 @@ fn perform<L: Layout>(
     // "As a single event": the one batch below is every action of this check that has an
     // event, and a batch's events are kept as one group (`event::move_batch`).
     s.reclaim_tokens(tokens)?;
+    if let Some(exile) = exile {
+        event::move_with_exile(s, t, sink, graveyard, sacrifices, exile)?;
+        return Ok(true);
+    }
     if graveyard.is_empty() {
         // Reclaiming a token can end a layer input even when no permanent moves.
         layers::refresh(s, t, sink)?;
@@ -333,8 +338,8 @@ type Doomed<L> = (
 );
 
 /// Each of `leaving` leaves a game that goes on without them, in turn order, for their cause
-/// in `causes`. A capacity that runs out stalls the game: only `Large`, the widest layout,
-/// seats players who can leave.
+/// in `causes`. A card returning from exile when its exiler leaves may ask a question
+/// (see CR 610.3). Let the caller distinguish a pause from a capacity failure.
 #[cold]
 #[inline(never)]
 fn go_on_without<L: Layout>(
@@ -343,15 +348,13 @@ fn go_on_without<L: Layout>(
     sink: &mut Sink<L>,
     leaving: PlayerSet,
     causes: &Causes<L>,
-) {
+) -> Result<(), Full> {
     // The order is settled before anyone leaves: it borrows nothing of the state.
     for player in s.players_in_turn_order(leaving) {
         let cause = causes[player.index()].expect("a player who loses has a cause");
-        if crate::game::leave::leave(s, t, sink, player, cause).is_err() {
-            s.end_game(Outcome::Stalled(StallReason::Capacity));
-            return;
-        }
+        crate::game::leave::leave(s, t, sink, player, cause)?;
     }
+    Ok(())
 }
 
 /// The legendary permanents each player controls.
@@ -580,7 +583,10 @@ pub(crate) fn end_game<L: Layout>(
 ) {
     let mut causes: Causes<L> = Table::filled(None);
     causes[loser.index()] = Some(cause);
-    end(s, t, sink, &causes);
+    // Concessions run outside a replay. Any return that asks waits for the next check.
+    if end(s, t, sink, &causes).is_err() {
+        s.end_game(Outcome::Stalled(StallReason::Capacity));
+    }
 }
 
 /// Ends the game as an effect has each of `losers` lose it
@@ -592,16 +598,16 @@ pub(crate) fn lose_game<L: Layout>(
     sink: &mut Sink<L>,
     losers: PlayerSet,
     cause: LossCause<L>,
-) {
+) -> Result<(), Full> {
     if losers.is_empty() {
-        return;
+        return Ok(());
     }
     let mut causes: Causes<L> = Table::filled(None);
     // Every one of them gets the one cause: the result is the same in any order.
     for loser in losers.in_seat_order() {
         causes[loser.index()] = Some(cause);
     }
-    end(s, t, sink, &causes);
+    end(s, t, sink, &causes)
 }
 
 /// Ends the game as each player with a cause loses it. The one player left wins
@@ -612,7 +618,12 @@ pub(crate) fn lose_game<L: Layout>(
 ///
 /// The format determines whether the remaining players constitute one side. While it does
 /// not, the game goes on, and each loser leaves it, in turn order (see CR 800.4a; `leave`).
-fn end<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>, causes: &Causes<L>) {
+fn end<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    causes: &Causes<L>,
+) -> Result<(), Full> {
     let left = s
         .players()
         .filter(|player| causes[player.index()].is_none());
@@ -620,8 +631,7 @@ fn end<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>, causes: &
         .players()
         .filter(|player| causes[player.index()].is_some());
     let Some(outcome) = t.format().outcome_after_loss(left) else {
-        go_on_without(s, t, sink, leaving, causes);
-        return;
+        return go_on_without(s, t, sink, leaving, causes);
     };
     // A designation a loser holds passes on as they leave (see CR 726.4, and see CR 727.4).
     crate::game::designations::leave(s, sink, leaving);
@@ -636,6 +646,7 @@ fn end<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>, causes: &
         });
     }
     sink.apart();
+    Ok(())
 }
 
 /// The legendary permanents each player controls that the legend rule applies to.

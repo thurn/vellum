@@ -69,6 +69,7 @@ impl Condition {
             Condition::PutCounterThisTurn(players, objects, _) => {
                 players.names_paid() || objects.names_paid()
             }
+            Condition::ShareNameAtLeast { among, .. } => among.names_paid(),
             // "If its mana value is less than the sacrificed permanent's mana value".
             Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.names_paid() || filter_names_paid(Some(filter))

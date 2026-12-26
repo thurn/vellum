@@ -58,7 +58,9 @@ pub(crate) use destruction::destruction;
 pub(crate) use tokens::{
     AddedTokens, Tokens, copies_instead, only_multiplied, tokens, tokens_of_kinds,
 };
-pub(crate) use umbra_armor::{destroyed_for_damage, named, unresolved_destruction};
+pub(crate) use umbra_armor::{
+    destroyed_for_damage, named, saves_from_damage, unresolved_destruction,
+};
 
 mod discarded;
 pub(crate) use discarded::in_game as discards_onto_battlefield;
@@ -610,18 +612,12 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 
 /// [`may_ask`] for every cause but miracle and dredge, each of which can come up in any run.
 ///
-/// A replacement of draws by instructions ([`ReplacementKind::DrawInstructions`]) may ask
-/// ("discards a card"), and the drawing player chooses the order of it and another
-/// replacement of the draw ([`draw`]), so this holds in every game with a card that has one:
-/// such a card may enter the battlefield during the run. So does a game with a card whose
-/// static ability replaces damage ([`ReplacementKind::Damage`]), token creation
-/// ([`ReplacementKind::Tokens`]), counters being put ([`ReplacementKind::Counters`]) or additions to life
-/// gains ([`ReplacementKind::LifeGainPlus`]): the affected player chooses the order of replacements
-/// when different orders change the result ([`damage`], [`tokens`], [`counters`],
-/// [`life_gained`]). A game whose cards have none of these pays one
-/// AND. So does a game with a move replacement whose result can differ from another's
-/// ([`ReplacementKind::MoveChoice`]): one that exiles with a counter, a card's shuffle of
-/// itself into its owner's library, or a madness that another card gives.
+/// A player may choose a source to replace a loss or order draw replacements.
+/// A replacement can enter during the run, so check the table. A card whose
+/// static ability replaces damage, token creation, counters, life gain or loss,
+/// or a zone change (as a madness that another card gives does) can also give the
+/// affected player a choice when the order changes the result (see CR 616.1). A
+/// game without any of these pays one AND.
 #[inline]
 fn may_ask_in_any_run(t: &GameTable) -> bool {
     let replaces = t.replaces_any();
@@ -632,6 +628,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::Counters,
         ReplacementKind::LifeGainPlus,
         ReplacementKind::LethalLifeLoss,
+        ReplacementKind::LosingGame,
         ReplacementKind::MoveChoice,
     ])
 }

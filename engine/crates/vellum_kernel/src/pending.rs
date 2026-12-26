@@ -454,6 +454,9 @@ pub enum Pending<L: Layout = Small> {
         slot: L::Slot,
         remaining: ManaCost,
     },
+    /// A state-based loss replacement can ask which source or life replacement
+    /// to apply. Replay the check from before any of its simultaneous actions.
+    ReplacingLoss(Resolving<L>),
 }
 
 impl Copy for Pending<Small> {}
@@ -468,6 +471,8 @@ pub enum PausedRun {
     TurnStart,
     /// [`Pending::Returning`].
     Returning,
+    /// [`Pending::ReplacingLoss`].
+    ReplacingLoss,
 }
 
 impl<L: Layout> Pending<L> {
@@ -478,6 +483,7 @@ impl<L: Layout> Pending<L> {
             Pending::Resolving(r)
             | Pending::StepActions(r)
             | Pending::TurnStart(r)
+            | Pending::ReplacingLoss(r)
             | Pending::Returning(r) => Some(r),
             Pending::None
             | Pending::PlayOrDraw { .. }
@@ -532,6 +538,7 @@ impl<L: Layout> State<L> {
                     | Pending::Resolving(_)
                     | Pending::StepActions(_)
                     | Pending::TurnStart(_)
+                    | Pending::ReplacingLoss(_)
                     | Pending::Returning(_)
             ),
             "a question to open"
@@ -612,6 +619,7 @@ impl<L: Layout> State<L> {
             PausedRun::StepActions => Pending::StepActions(paused),
             PausedRun::TurnStart => Pending::TurnStart(paused),
             PausedRun::Returning => Pending::Returning(paused),
+            PausedRun::ReplacingLoss => Pending::ReplacingLoss(paused),
         };
     }
 
@@ -644,6 +652,7 @@ impl<L: Layout> State<L> {
         if let Pending::Resolving(r)
         | Pending::StepActions(r)
         | Pending::TurnStart(r)
+        | Pending::ReplacingLoss(r)
         | Pending::Returning(r) = &mut self.pending
         {
             r.record = Default::default();
@@ -666,6 +675,7 @@ impl<L: Layout> State<L> {
         let (Pending::Resolving(r)
         | Pending::StepActions(r)
         | Pending::TurnStart(r)
+        | Pending::ReplacingLoss(r)
         | Pending::Returning(r)) = &mut self.pending
         else {
             unreachable!("a paused resolution or step");

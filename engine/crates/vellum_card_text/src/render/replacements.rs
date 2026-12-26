@@ -114,6 +114,12 @@ impl Ctx {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
+            (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(amount)) => {
+                vec![format!(
+                    "if you would lose the game, instead exile {this} and your life total becomes equal to {}",
+                    self.amount(*amount)
+                )]
+            }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n)) => vec![
                 format!(
                     "if your life total would be reduced to 0 or less, instead transform {this} and your life total becomes {n}"
@@ -535,6 +541,7 @@ impl Ctx {
                 | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
@@ -551,6 +558,7 @@ impl Ctx {
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
+                | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
@@ -752,6 +760,7 @@ impl Ctx {
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
             | Replaced::GainLife(_)
+            | Replaced::LosingGame(_)
             | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }

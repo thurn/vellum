@@ -639,6 +639,7 @@ impl Scope<'_> {
             | Condition::WasControlledBy(o, _)
             | Condition::AnyWasControlledBy(o, _)
             | Condition::ShareCardType(o) => self.objects(o),
+            Condition::ShareNameAtLeast { among, .. } => self.objects(among),
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::Not(condition) => self.condition(condition),
             Condition::All(conditions) | Condition::Any(conditions) => self.conditions(conditions),

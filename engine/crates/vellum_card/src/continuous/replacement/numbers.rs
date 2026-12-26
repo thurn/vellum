@@ -44,6 +44,19 @@ impl crate::Ability {
 }
 
 impl Replacement {
+    /// "If an effect would create one or more tokens under [players'] control, it creates
+    /// [rewrite] instead." (Parallel Lives)
+    pub const fn tokens_created(players: Players, rewrite: Rewrite) -> Replacement {
+        Replacement {
+            replaces: Replaced::Tokens {
+                players,
+                first_each_turn: false,
+                of: None,
+            },
+            rewrite,
+        }
+    }
+
     /// "If one or more [kind] counters would be put on [a permanent the filter accepts], [rewrite]
     /// instead", with `kind` `None` for counters of any kind. With `only_effects`, only counters
     /// an effect puts: "If an effect would put one or more counters on a permanent you

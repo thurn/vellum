@@ -350,31 +350,42 @@ fn list_instant_options<L: Layout>(
     let has_priced = t.can(Capability::PricedMana);
     let funds = std::cell::OnceCell::new();
     let funds = &funds;
-    let instant = |slot: L::Slot| {
-        // Each of its abilities: its own, a merged card's, and one granted or lent to it. In a
-        // game with no instant-only mana ability, only an outlet is offered, which few faces
-        // have.
-        let abilities = if has_instant {
+    // Each of a permanent's abilities: its own, a merged card's, and one granted or lent to it.
+    // In a game with no instant-only mana ability, only an outlet is offered, which few faces
+    // have.
+    let abilities = |slot: L::Slot| {
+        if has_instant {
             s.abilities(t, slot)
         } else {
             super::sources::abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
-        };
-        abilities.filter(move |&(ability, a)| {
-            // What the ability is first, which rules out nearly every one, then whether it
-            // may be activated now.
-            let is_instant = has_instant && is_instant_mana(a);
-            let is_outlet = has_priced && is_outlet_mana(a);
-            ((is_instant || is_outlet)
-                && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds))
-                || (has_instant
-                    && is_sorcery_mana(a)
-                    && super::sorcery::can_activate(s, t, player, slot, (ability, a), funds))
-        })
+        }
     };
-    let objects = unlocked(s, t, player, |slot, _| instant(slot).next().is_some());
+    let offered = |slot: L::Slot, ability: ObjectAbility, a: &'static Ability| {
+        // What the ability is first, which rules out nearly every one, then whether it
+        // may be activated now.
+        let is_instant = has_instant && is_instant_mana(a);
+        let is_outlet = has_priced && is_outlet_mana(a);
+        ((is_instant || is_outlet)
+            && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds))
+            || (has_instant
+                && is_sorcery_mana(a)
+                && super::sorcery::can_activate(s, t, player, slot, (ability, a), funds))
+    };
+    // The loops are written out: through `filter`, whether the compiler inlined the iterator
+    // changed with unrelated code, and cost the champion benchmark 0.3% of its instructions.
+    let objects = unlocked(s, t, player, |slot, _| {
+        for (ability, a) in abilities(slot) {
+            if offered(slot, ability, a) {
+                return true;
+            }
+        }
+        false
+    });
     Candidates::<L>::extend_options(out, crate::engine::collapse(s, objects), |out, slot| {
-        for (ability, _) in instant(slot) {
-            out.push(Opt::Activate { slot, ability })?;
+        for (ability, a) in abilities(slot) {
+            if offered(slot, ability, a) {
+                out.push(Opt::Activate { slot, ability })?;
+            }
         }
         Ok(())
     })

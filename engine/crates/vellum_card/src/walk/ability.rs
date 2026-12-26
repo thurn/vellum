@@ -199,6 +199,7 @@ impl Ability {
                 | Replaced::Tokens { players, .. }
                 | Replaced::Mill(players)
                 | Replaced::GainLife(players)
+                | Replaced::LosingGame(players)
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
                 | Replaced::SearchLibrary(players)
@@ -289,7 +290,9 @@ impl Ability {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }
-                Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => amount.walk(visit),
+                Rewrite::ExileSourceAndSetLife(amount)
+                | Rewrite::PlusAmount(amount)
+                | Rewrite::AtLeast(amount) => amount.walk(visit),
                 Rewrite::LookAtHand(players)
                 | Rewrite::PreventAndMill(players)
                 | Rewrite::PreventAndMillTimes { players, .. } => {

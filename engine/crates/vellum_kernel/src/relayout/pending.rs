@@ -285,6 +285,7 @@ impl<L: Layout> Relayout for Pending<L> {
             Pending::Resolving(r) => Pending::Resolving(r.relayout()),
             Pending::StepActions(r) => Pending::StepActions(r.relayout()),
             Pending::TurnStart(r) => Pending::TurnStart(r.relayout()),
+            Pending::ReplacingLoss(r) => Pending::ReplacingLoss(r.relayout()),
             Pending::Returning(r) => Pending::Returning(r.relayout()),
             &Pending::TurningFaceUp {
                 slot: s,

@@ -652,6 +652,7 @@ impl<L: Layout> Scene<'_, L> {
                 };
                 State::<L>::crewed_by_kind(self.t, filter, kinds)
             }
+            Condition::ShareNameAtLeast { among, count } => self.share_name_at_least(*among, count),
             Condition::ShareCardType(objects) => self.share_card_type(objects),
             Condition::FirstCastThisTurn {
                 filters,

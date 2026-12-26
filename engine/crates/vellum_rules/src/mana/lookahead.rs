@@ -319,6 +319,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ScryFirst(_)
             | Rewrite::ExileLinked
             | Rewrite::NoteLifeTotal
+            | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

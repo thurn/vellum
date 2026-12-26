@@ -434,6 +434,8 @@ vellum_card::bit_kinds! {
         RollDie,
         /// A choice of which permanent transforms to replace a lethal loss of life.
         LethalLifeLoss,
+        /// A player would lose the game.
+        LosingGame,
         /// Damage reducing a life total below a number (`vellum_card`'s `Rewrite::DamageLifeFloor`).
         DamageLifeFloor,
         /// A player searching a library (`vellum_card`'s `Replaced::SearchLibrary`).

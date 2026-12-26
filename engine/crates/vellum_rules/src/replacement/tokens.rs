@@ -22,8 +22,7 @@ use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
 use crate::zones::tokens::predefined;
 
-/// Token creation proposed before the tokens are made: the proposal that replacement effects
-/// of token creation rewrite ([`tokens`]).
+/// The proposed token creation that replacement effects rewrite ([`tokens`]).
 #[derive(Clone, Copy)]
 pub(crate) struct Tokens<'a, L: Layout> {
     pub controller: Seat,
@@ -32,8 +31,7 @@ pub(crate) struct Tokens<'a, L: Layout> {
     pub what: &'a Copiable<L>,
     /// The permanent they are made copies of instead ([`copies_instead`]), if any.
     pub copied: Option<L::Slot>,
-    /// True when an effect creates the tokens ("If an effect would create one or more
-    /// tokens...").
+    /// Whether an effect creates the tokens.
     pub by_effect: bool,
 }
 
@@ -296,6 +294,7 @@ impl Change {
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
+            | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

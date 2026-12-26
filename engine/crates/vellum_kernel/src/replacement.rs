@@ -501,6 +501,11 @@ fn kinds(
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
+            (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(
+                vellum_card::Amount::StartingLife(Players::You),
+            )) => {
+                mask = mask | ReplacementKind::LosingGame;
+            }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
                 mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
@@ -722,6 +727,7 @@ fn kinds(
                 | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
@@ -737,6 +743,7 @@ fn kinds(
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
+                | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay

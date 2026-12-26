@@ -102,6 +102,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .map(Recipe::GainLife)
             .collect(),
         // Damage makes a player lose life, in a turn of either player.
+        Replaced::LosingGame(_) => vec![Recipe::LethalDamage],
         Replaced::LifeReducedToZeroOrLess | Replaced::LoseLife(_) => {
             vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
         }

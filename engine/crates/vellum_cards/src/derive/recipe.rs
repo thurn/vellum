@@ -138,6 +138,8 @@ pub(in crate::derive) enum Recipe {
     PermitFromExileNextTurn,
     DamageCreature,
     DamagePlayer,
+    /// Deal lethal damage to the replacement's controller.
+    LethalDamage,
     Destroy(Seat),
     RemoveSource,
     /// Player 0 casts the source for the casting option at this index, then puts it into

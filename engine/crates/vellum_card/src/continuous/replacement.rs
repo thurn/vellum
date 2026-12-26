@@ -292,19 +292,6 @@ impl Replacement {
             rewrite: Rewrite::EntersWithCounters(kind, n),
         }
     }
-
-    /// "If an effect would create one or more tokens under [players'] control, it creates
-    /// [rewrite] instead." (Parallel Lives)
-    pub const fn tokens_created(players: Players, rewrite: Rewrite) -> Replacement {
-        Replacement {
-            replaces: Replaced::Tokens {
-                players,
-                first_each_turn: false,
-                of: None,
-            },
-            rewrite,
-        }
-    }
 }
 
 /// The event a replacement effect replaces.
@@ -424,6 +411,8 @@ pub enum Replaced {
     /// One of these players losing life, to an effect, to damage or by paying it
     /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.
     LoseLife(Players),
+    /// "If [player] would lose the game". Conceding and another player winning bypass this event.
+    LosingGame(Players),
     /// "If your life total would be reduced to 0 or less" (see CR 119.3).
     LifeReducedToZeroOrLess,
     /// One of these players flipping one or more coins at the bidding of one instruction
@@ -640,6 +629,8 @@ pub enum Rewrite {
     NoteLifeTotal,
     /// Transform and set your life total, then lose if this permanent failed to transform.
     TransformAndSetLifeOrLose(u8),
+    /// Exile this source first, then set the affected player's life total to the given amount.
+    ExileSourceAndSetLife(&'static Amount),
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be
     /// dealt to you." Damage that can't be prevented is still dealt (see CR 615.12).
     PreventAll,

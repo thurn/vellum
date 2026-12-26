@@ -9,6 +9,7 @@ use crate::mana::ManaCost;
 
 mod comparison;
 mod paid;
+mod settled;
 mod shorthand;
 mod turn_point;
 
@@ -592,6 +593,14 @@ pub enum Condition {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     ShareCardType(Objects),
+    /// At least `count` objects among these have one name in common. Each counts once
+    /// per name, and an object without a name contributes nothing.
+    ShareNameAtLeast {
+        /// The objects to count by their current names.
+        among: &'static Objects,
+        /// The number that must share a name.
+        count: u8,
+    },
     /// "If it's the first instant spell, the first sorcery spell, or the first Otter spell other
     /// than Alania you've cast this turn" (Alania, Divergent Storm): the spell that triggered
     /// the ability was, for one of `filters`, the first its caster cast this turn that the
@@ -691,6 +700,7 @@ impl Condition {
             Condition::PutCounterThisTurn(players, objects, _) => {
                 players.needs_a_resolution() || objects.needs_a_resolution()
             }
+            Condition::ShareNameAtLeast { among, .. } => among.needs_a_resolution(),
             Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }
@@ -733,35 +743,6 @@ impl Condition {
 impl Condition {
     /// The most times that [`Condition::CycledThisNameAtLeast`] can ask for.
     pub const CYCLES_COUNTED: u8 = 15;
-
-    /// Whether this asks only about the event that made an ability trigger, which nothing later
-    /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
-    /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
-    /// answer to such a question is then the same.
-    ///
-    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
-    pub const fn settled_by_event(&self) -> bool {
-        matches!(
-            self,
-            Condition::FirstCountersThisTurn(_)
-                | Condition::FirstCountersOfKindThisTurn(..)
-                | Condition::EnteredOrCastFromYour(_)
-                | Condition::ChoseOtherRingBearer
-                | Condition::ActivationCostHasX
-                // What damaged it this turn stays true, and once it has died nothing else says it.
-                | Condition::Is(
-                    Objects::TriggeredOn,
-                    Filter::DealtDamageByMatchingThisTurn(_)
-                )
-                | Condition::Not(
-                    Condition::FirstCountersThisTurn(_)
-                        | Condition::FirstCountersOfKindThisTurn(..)
-                        | Condition::EnteredOrCastFromYour(_)
-                        | Condition::ChoseOtherRingBearer
-                        | Condition::ActivationCostHasX
-                )
-        )
-    }
 
     /// Whether `test` holds of this condition or of one it is made of.
     pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
@@ -845,6 +826,7 @@ impl Condition {
                 | Condition::CycledThisNameAtLeast(_)
                 | Condition::CastAnotherOfThisName
                 | Condition::CrewedThisTurnBy(_)
+                | Condition::ShareNameAtLeast { .. }
                 | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. }
                 | Condition::RolledAtLeast(_) => false,

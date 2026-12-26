@@ -140,6 +140,9 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
             let decision = sba::replaced::decision(game.state, game.table, chosen)?;
             let option = (decision.candidates).option(resolution.answer(game, &decision)?);
             sba::replaced::answer(game.state, game.table, game.sink, chosen, option)?;
+            if game.state.outcome().is_some() {
+                return Ok(());
+            }
         }
         if let Pending::LegendRule { mut kept } = *game.state.pending() {
             while let Some(decision) = sba::legend_decision(game.state, game.table, kept) {

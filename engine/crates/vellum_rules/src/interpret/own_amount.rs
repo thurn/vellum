@@ -212,6 +212,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

@@ -676,6 +676,9 @@ impl<L: Layout> Runner<L> {
                 if self.s.outcome().is_some() {
                     return Err("the active game has already ended".to_owned());
                 }
+                if let Some(comparison) = &mut self.comparison {
+                    comparison.concede(player);
+                }
                 with_scratch(&mut self.events, |x| {
                     concede(&mut self.s, &self.t, x, player);
                 });

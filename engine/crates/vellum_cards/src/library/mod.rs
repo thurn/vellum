@@ -288,6 +288,7 @@ mod unpreventable_instruction;
 mod used_modes;
 mod vehicle_history;
 pub mod watched_player;
+mod winning_and_losing;
 pub mod x_costs;
 mod x_counters;
 pub mod you_tap;
@@ -601,6 +602,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     distinct_names_and_keeps::BY_CARD,
     tokens::BY_CARD,
     things_instead::BY_CARD,
+    winning_and_losing::BY_CARD,
     tokens_of_choice::BY_CARD,
     tokens_pay::BY_CARD,
     transforming::BY_CARD,

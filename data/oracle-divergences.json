@@ -8635,5 +8635,107 @@
       "(including the newcomers) are checked for any enters-the-battlefield ",
       "triggers that match the event.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Exquisite Archangel",
+    "scenario": "a failed draw does not cause another loss at the next check",
+    "reason": [
+      "XMage checks Library.isEmptyDraw on every state-based check without ",
+      "clearing it. After the Angel replaces the first loss, XMage counts the ",
+      "same failed draw again and the player loses before reaching the end ",
+      "step."
+    ],
+    "code": "Mage/src/main/java/mage/game/GameImpl.java#checkStateBasedActions",
+    "cr": [
+      "CR 704.5b (https://yawgatog.com/resources/magic-rules/#R7045b): \"If a ",
+      "player attempted to draw a card from a library with no cards in it ",
+      "since the last time state-based actions were checked, that player ",
+      "loses the game.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Exquisite Archangel",
+    "scenario": "one replacement covers both a failed draw and zero life",
+    "reason": [
+      "XMage reads Library.isEmptyDraw again after a loss has been replaced. ",
+      "Sign in Blood left the player at zero life and caused a failed draw in ",
+      "one resolution. Even with life restored, XMage repeats that same ",
+      "failed draw on subsequent checks until the player loses."
+    ],
+    "code": "Mage/src/main/java/mage/game/GameImpl.java#checkStateBasedActions",
+    "cr": [
+      "CR 704.5b (https://yawgatog.com/resources/magic-rules/#R7045b): \"If a ",
+      "player attempted to draw a card from a library with no cards in it ",
+      "since the last time state-based actions were checked, that player ",
+      "loses the game.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Exquisite Archangel",
+    "scenario": [
+      "the tenth poison counter still causes a loss on the next check"
+    ],
+    "reason": [
+      "Forge checks for losses before and after its loop over other ",
+      "state-based actions. Each of those two checks uses up one Angel. ",
+      "Neither forces another iteration, so the player gets priority with ten ",
+      "poison counters and no Angels left."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/GameAction.java#checkStateEffects"
+    ],
+    "cr": [
+      "CR 704.3 (https://yawgatog.com/resources/magic-rules/#R7043): ",
+      "\"Whenever a player would get priority (see rule 117, 'Timing and ",
+      "Priority'), the game checks for any of the listed conditions for ",
+      "state-based actions, then performs all applicable state-based actions ",
+      "simultaneously as a single event. If any state-based actions are ",
+      "performed as a result of a check, the check is repeated; otherwise all ",
+      "triggered abilities that are waiting to be put on the stack are put on ",
+      "the stack, then the check is repeated. Once no more state-based ",
+      "actions have been performed as the result of a check and no triggered ",
+      "abilities are waiting to be put on the stack, the appropriate player ",
+      "gets priority. This process also occurs during the cleanup step (see ",
+      "rule 514), except that if no state-based actions are performed as the ",
+      "result of the step's first check and no triggered abilities are ",
+      "waiting to be put on the stack, then no player gets priority and the ",
+      "step ends.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Mechanized Production",
+    "scenario": [
+      "destroying the Aura and its host together copies the last known ",
+      "artifact"
+    ],
+    "reason": [
+      "Forge resolves Enchanted by reading getEnchantingCard on the Aura ",
+      "without looking up the former attachment in last known information. ",
+      "When the Disk destroys both permanents together, Forge finds no ",
+      "artifact to copy. The 2017-02-09 ruling requires a copy of the ",
+      "artifact as it last existed on the battlefield."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java",
+      "#getDefinedCards"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

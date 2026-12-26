@@ -21,7 +21,7 @@ use crate::table::GameTable;
 
 /// The creatures with lethal damage, or damage from a source with deathtouch, that are not
 /// indestructible: those a check would destroy.
-fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+pub(super) fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let destructible = (s.permanents_with_derived())
         .filter(|(_, d)| !d.keywords.contains(Keywords::INDESTRUCTIBLE))
         .map(|(slot, _)| slot)

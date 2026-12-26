@@ -629,6 +629,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::Resolving(_)
         | Pending::StepActions(_)
         | Pending::TurnStart(_)
+        | Pending::ReplacingLoss(_)
         | Pending::Returning(_)
         | Pending::TurningFaceUp { .. }
         | Pending::OrderEntered { .. }

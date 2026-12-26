@@ -278,6 +278,7 @@ fn decision_of<L: Layout>(
         Pending::Resolving(ref r)
         | Pending::StepActions(ref r)
         | Pending::TurnStart(ref r)
+        | Pending::ReplacingLoss(ref r)
         | Pending::Returning(ref r) => Ok(r.question.clone()),
     }
 }
@@ -532,7 +533,10 @@ pub(super) fn perform_machine<L: Layout>(
             crate::resolution::record_choice(d, c, r.asks_hidden(), |word| s.record_answer(word))
                 .and_then(|()| resolve::resolve(s, t, x, a))
         }
-        Pending::StepActions(_) | Pending::TurnStart(_) | Pending::Returning(_) => {
+        Pending::StepActions(_)
+        | Pending::TurnStart(_)
+        | Pending::ReplacingLoss(_)
+        | Pending::Returning(_) => {
             crate::resolution::record_choice(d, c, false, |word| s.record_answer(word))
                 .and_then(|()| paused_step::run_again(s, t, x, a))
         }

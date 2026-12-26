@@ -87,6 +87,7 @@ impl<L: Layout> Before<L> {
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
             | Pending::TurnStart(_)
+            | Pending::ReplacingLoss(_)
             | Pending::Returning(_)
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
@@ -237,7 +238,10 @@ pub(super) fn settle<L: Layout>(
             }
             Ok(())
         }
-        Pending::StepActions(_) | Pending::TurnStart(_) | Pending::Returning(_) => {
+        Pending::StepActions(_)
+        | Pending::TurnStart(_)
+        | Pending::ReplacingLoss(_)
+        | Pending::Returning(_) => {
             s.forget_answers();
             Ok(())
         }
