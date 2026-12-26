@@ -488,7 +488,7 @@ fn a_writer_waits_only_for_the_live_reader_and_records_its_family() {
     fs::create_dir_all(f.dir.join("target")).unwrap();
     fs::write(f.dir.join(&tool), "first").unwrap();
     let hash = "ab".repeat(32).parse().unwrap();
-    programs::publish(&f.dir, "copy", &hash, &names(&["target/tool"])).unwrap();
+    programs::publish(&f.dir, "copy", &hash, &names(&["target/tool"]), true).unwrap();
     let _copy = crate::checks::program_reader(&f.dir, "copy");
     let live = crate::checks::program_reader(&f.dir, "live");
     let raw = product_lock(&f.dir).unwrap();

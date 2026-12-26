@@ -90,7 +90,7 @@ impl BuildManager {
         let held = lock(&self.state).held.contains_key(&whole);
         held && self
             .plan(tree, product, &[])
-            .is_ok_and(|plan| self.is_current(&plan))
+            .is_ok_and(|plan| self.is_current(&plan) || self.restores_programs(&plan))
     }
 
     pub(super) fn covered_by_packages(&self, plan: &Plan, requested: &[String]) -> bool {

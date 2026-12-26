@@ -27,6 +27,13 @@ pub(super) struct DisjointLauncher {
     suffix: Mutex<String>,
 }
 
+/// Puts a new file in a program's place, as Cargo does. A snapshot can be a hard link to the old
+/// file, which writing into it would change.
+fn replace_program(path: &Path, bytes: &[u8]) {
+    let _ = fs::remove_file(path);
+    fs::write(path, bytes).unwrap();
+}
+
 impl DisjointLauncher {
     fn write_output(&self, text: &str) -> PathBuf {
         let n = self.next.fetch_add(1, Ordering::Relaxed);
@@ -68,7 +75,7 @@ impl Launcher for DisjointLauncher {
             for pair in args.windows(2).filter(|pair| pair[0] == "--bin") {
                 let exe = format!("{}{}", pair[1], std::env::consts::EXE_SUFFIX);
                 let source = fs::read(self.dir.join("game/cards/src/lib.rs")).unwrap();
-                fs::write(self.dir.join("target").join(exe), source).unwrap();
+                replace_program(&self.dir.join("target").join(exe), &source);
             }
             self.builds.lock().unwrap().push(args.clone());
             let failed = self

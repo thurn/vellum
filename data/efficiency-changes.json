@@ -4280,5 +4280,10 @@
     "label": "`just card ingest` renders, compares and generates scenarios with the `vellum_scenario` binary its build step compiled. Its three `cargo run` calls had compiled every card crate and the engine a second time, in the `dev` profile, which took 373 s on 2 cores in one measurement on December 26, 2026.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A build tree keeps the programs of its last two inputs, so a landing that builds its base to compare a failed check, and then checks its unchanged change again, no longer compiles the change's programs twice. On December 26, 2026, repeated `engine-scenario` builds were part of 61 minutes that landings spent building that product in two hours.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

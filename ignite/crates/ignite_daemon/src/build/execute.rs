@@ -152,6 +152,9 @@ impl BuildManager {
         // The owner can finish before a host-build thread has dropped its reservation.
         let activity = crate::steps::current();
         let cancelled = crate::steps::leave::canceller();
+        if self.restores_programs(plan) {
+            return BuildResult::Current;
+        }
         let compiled = self.tree_control.get().is_some() && self.tracks_compiled_outputs(plan);
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
@@ -335,8 +338,8 @@ impl BuildManager {
             if let Some(group) = &group {
                 group.publish_programs(self);
             }
-            let product = &plan.request.product;
-            programs::after_build(&plan.path, product, &plan.hash, &plan.product.programs);
+            let programs = &plan.product.programs;
+            self.copy_built_programs(&plan.path, &plan.request, &plan.hash, programs);
         }
         // Publish what the tree holds before releasing its lock, so cleanup cannot
         // erase the outputs and then have this build record them as current.
