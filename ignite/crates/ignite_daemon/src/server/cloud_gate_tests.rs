@@ -217,6 +217,7 @@ fn finish_gate(machine: &Machine, socket: &str, handle: Handle) -> Reply {
         product: "compiler".to_owned(),
         packages: Vec::new(),
         next_packages: vec![],
+        next_program: None,
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

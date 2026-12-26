@@ -655,17 +655,17 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
     let handle = running(&db, "L-6");
     let daemon = daemon(&db, &runs, None);
     let tree = TreeId::new("landing-1").unwrap();
-    daemon
-        .builds
-        .script(&tree, "rust-tests", BuildResult::Current);
+    let product = "rust-tests";
+    daemon.builds.script(&tree, product, BuildResult::Current);
     let build = Build {
         handle: handle.clone(),
         request_id: RequestId::new(handle.clone(), 3),
         first_asked_at: T0,
         tree: tree.clone(),
-        product: "rust-tests".to_owned(),
+        product: product.to_owned(),
         packages: vec!["engine".to_owned()],
         next_packages: vec![],
+        next_program: None,
         count_crates: None,
         who: BuildWho {
             class: Class::Land,
@@ -676,15 +676,11 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
             sweep_cores: None,
         },
     };
-    loop {
-        match send(&daemon.registry, &build).unwrap() {
-            BuildReply::Waiting { .. } => {}
-            reply => {
-                assert_eq!(reply, BuildReply::Current);
-                break;
-            }
-        }
+    let mut reply = send(&daemon.registry, &build).unwrap();
+    while matches!(reply, BuildReply::Waiting { .. }) {
+        reply = send(&daemon.registry, &build).unwrap();
     }
+    assert_eq!(reply, BuildReply::Current);
     assert_eq!(send(&daemon.registry, &build).unwrap(), BuildReply::Current);
     assert_eq!(daemon.builds.requests().len(), 1);
 

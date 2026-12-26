@@ -65,6 +65,9 @@ pub struct Build {
     /// A second claimed selection to stage for this build. Older daemons build only the first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub next_packages: Vec<String>,
+    /// Another standalone program needed by the same group of checks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_program: Option<String>,
     /// A private measurement. An empty selection runs the uninstrumented baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count_crates: Option<Vec<String>>,

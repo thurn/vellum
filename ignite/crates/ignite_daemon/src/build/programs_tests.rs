@@ -228,3 +228,91 @@ fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
         assert_eq!(hold(&f.dir).is_some(), current, "{name}");
     }
 }
+
+fn staged_pair(name: &str, other: &str) -> Fixture {
+    let f = fixture(name, false);
+    fs::create_dir_all(f.dir.join("checks")).unwrap();
+    fs::write(
+        f.dir.join("checks/products.toml"),
+        format!(
+            r#"
+[product.programs]
+build = "cargo build --profile test -p b --lib --bin tool"
+inputs = ["crate-lib:b"]
+outputs = ["target"]
+programs = ["target/debug/tool"]
+
+[product.other]
+build = "{other}"
+inputs = ["crate-lib:b"]
+outputs = ["target"]
+programs = ["target/debug/other"]
+"#
+        ),
+    )
+    .unwrap();
+    write_tool(&f.dir, "tool");
+    let exe = format!("other{}", std::env::consts::EXE_SUFFIX);
+    fs::write(f.dir.join("target/debug").join(exe), "other").unwrap();
+    f
+}
+
+fn stage_pair(f: &Fixture) -> ignite_core::traits::PendingGuard {
+    let who = ignite_core::traits::BuildFor {
+        class: ignite_core::protocol::Class::Land,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: None,
+        sweep_cores: None,
+        family: None,
+    };
+    let requests = ["programs", "other"].map(|name| (name.to_owned(), Vec::new(), who.clone()));
+    f.manager.stage_pending(&tree(), &requests)
+}
+
+const OTHER: &str = "cargo build --profile test -p b --lib --bin other";
+
+#[test]
+fn a_program_only_adds_a_pending_target_with_matching_inputs_and_flags() {
+    for (case, command) in [
+        ("alone", OTHER),
+        (
+            "profile",
+            "cargo build --profile dev -p b --lib --bin other",
+        ),
+        ("edited", OTHER),
+    ] {
+        let f = staged_pair(case, command);
+        let _pending = (case != "alone").then(|| stage_pair(&f));
+        if case == "edited" {
+            f.git.set_object("b", oid('2'));
+        }
+        f.manager.ensure(&tree(), "programs", &[]);
+        assert_eq!(f.launcher.builds().len(), 1);
+        assert!(
+            !f.launcher.builds()[0].contains(&"other".to_owned()),
+            "{case}"
+        );
+        assert!(!f.manager.current(&tree(), "other", &[]), "{case}");
+    }
+}
+
+#[test]
+fn failed_combined_programs_retry_alone_without_publishing_the_other() {
+    let f = staged_pair("failed-programs", OTHER);
+    f.launcher
+        .with(|state| state.fail_with.push_back("compile error".into()));
+    let _pending = stage_pair(&f);
+    let result = f.manager.ensure(&tree(), "programs", &[]);
+    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    let calls = f.launcher.builds();
+    assert_eq!(calls.len(), 2);
+    assert!(calls[0].contains(&"other".to_owned()));
+    assert!(!calls[1].contains(&"other".to_owned()));
+    assert!(f.manager.current(&tree(), "programs", &[]));
+    assert!(!f.manager.current(&tree(), "other", &[]));
+    assert!(programs::hold(&f.dir, "other").unwrap().is_none());
+    f.manager.ensure(&tree(), "other", &[]);
+    assert_eq!(f.launcher.builds().len(), 3);
+}

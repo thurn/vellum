@@ -210,8 +210,9 @@ pub trait Builds: Send + Sync {
         let _ = (from, to, dirs);
     }
 
-    /// Registers compatible package requests already known to be about to build in `tree`, so
-    /// the first build that starts can combine them into one Cargo invocation without waiting.
+    /// Registers requests already known to be about to build in `tree`, so the first build
+    /// can combine compatible requests without waiting. An empty package selection here
+    /// represents a standalone program.
     /// Dropping the returned guard withdraws any requests that have not started.
     fn stage_pending(
         &self,

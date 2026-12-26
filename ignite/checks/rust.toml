@@ -511,8 +511,8 @@ outputs = ["engine/target/clippy"]
 # them does not link the other, and does not compile the `vellum_cli` library for
 # `vellum_scenario`. In one product, a card edit whose gate ran no script check still linked
 # `vellum_cli`. Both commands name the same packages, profile and `--lib`, so Cargo resolves the
-# same features and compiles each library once, whichever builds first; a gate that needs both
-# pays one more Cargo start unless the tests already linked the programs.
+# same features and compiles each library once, whichever builds first. When both requests are
+# pending, Ignite gives Cargo both `--bin` targets and saves each program under its own hash.
 # tools/tests/test_cli_build.py holds the two commands to that and to
 # `CLI_BUILD` (tools/src/vellum_tools/paths.py), and the two input lists to each other. The
 # selected packages share the Rust test build's library artifacts while skipping unrelated

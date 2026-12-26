@@ -59,6 +59,7 @@ fn a_finished_verb_releases_its_build_reservation_without_starting_a_command() {
         product: product.to_owned(),
         packages: vec![],
         next_packages: vec![],
+        next_program: None,
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

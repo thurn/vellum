@@ -332,6 +332,9 @@ impl BuildManager {
             })
         };
         if matches!(result, BuildResult::Built { .. }) {
+            if let Some(group) = &group {
+                group.publish_programs(self);
+            }
             let product = &plan.request.product;
             programs::after_build(&plan.path, product, &plan.hash, &plan.product.programs);
         }

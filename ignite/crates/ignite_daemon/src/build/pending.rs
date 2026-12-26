@@ -1,4 +1,4 @@
-//! Combine package subsets already waiting on an overlapping writer. There is no
+//! Combine program targets or package subsets already waiting on an overlapping writer. There is no
 //! delay to gather requests. The owner pays once and the other callers find their
 //! exact stamps after publication. A failed union cannot blame any one package.
 
@@ -12,7 +12,7 @@ use ignite_core::traits::{BuildFor, BuildResult};
 
 use super::flight::is_prebuild;
 use super::store::Change;
-use super::{BuildManager, Plan, State, lock};
+use super::{BuildManager, Plan, State, lock, programs};
 use crate::steps::{self, Activity, Work};
 
 #[derive(Default)]
@@ -36,7 +36,7 @@ pub(super) struct Waiting {
 
 fn eligible(plan: &Plan) -> bool {
     plan.measurement.is_none()
-        && !plan.request.packages.is_empty()
+        && (!plan.request.packages.is_empty() || programs::binary(plan).is_some())
         && plan.args.first().is_some_and(|arg| arg == "cargo")
         && !plan.product.outputs.is_empty()
         && !steps::current().as_deref().is_some_and(is_prebuild)
@@ -90,7 +90,11 @@ impl Pending {
                     && !other.activity.as_ref().is_some_and(|a| a.cancelled())
                     && other.plan.reserve == plan.reserve
                     && other.plan.sweep_cores == plan.sweep_cores
-                    && compatible(plan, &other.plan)
+                    && if plan.request.packages.is_empty() {
+                        program_pair(plan, &other.plan)
+                    } else {
+                        compatible(plan, &other.plan)
+                    }
             })
             .map(|other| other.plan.clone())
             .collect()
@@ -110,6 +114,13 @@ pub(super) fn compatible(a: &Plan, b: &Plan) -> bool {
         && a.exclude == b.exclude
 }
 
+fn program_pair(a: &Plan, b: &Plan) -> bool {
+    a.request.tree == b.request.tree
+        && a.path == b.path
+        && a.cargo_state == b.cargo_state
+        && programs::siblings(a, b)
+}
+
 pub(super) struct Group {
     combined: Plan,
     members: Vec<Plan>,
@@ -117,8 +128,8 @@ pub(super) struct Group {
 }
 
 impl BuildManager {
-    /// Registers known upcoming package requests for `tree` before concurrent callers start, so
-    /// the first Cargo invocation can combine compatible disjoint subsets without waiting.
+    /// Registers known program and package requests before concurrent callers start.
+    /// The first Cargo invocation can combine compatible requests without waiting.
     pub(super) fn stage_pending_requests(
         &self,
         tree: &TreeId,
@@ -127,7 +138,12 @@ impl BuildManager {
         if requests.len() < 2 {
             return Vec::new();
         }
-        // Only plan products that have at least two distinct non-empty package selections.
+        // Whole requests can only combine across distinct standalone programs.
+        let programs: BTreeSet<_> = requests
+            .iter()
+            .filter(|(_, packages, _)| packages.is_empty())
+            .map(|(name, _, _)| name)
+            .collect();
         let mut by_product: HashMap<&str, BTreeSet<Vec<String>>> = HashMap::new();
         for (product, packages, _) in requests {
             if packages.is_empty() {
@@ -143,10 +159,11 @@ impl BuildManager {
         }
         let mut planned = Vec::new();
         for (product, packages, who) in requests {
-            if packages.is_empty()
-                || by_product
-                    .get(product.as_str())
-                    .is_none_or(|sets| sets.len() < 2)
+            if (packages.is_empty() && programs.len() < 2)
+                || !packages.is_empty()
+                    && by_product
+                        .get(product.as_str())
+                        .is_none_or(|sets| sets.len() < 2)
             {
                 continue;
             }
@@ -158,7 +175,14 @@ impl BuildManager {
             }
             plan.reserve = who.reserve;
             plan.sweep_cores = who.sweep();
-            if self.whole_current(tree, product) || self.is_current(&plan) {
+            if self.is_current(&plan) {
+                continue;
+            }
+            if programs::binary(&plan).is_some() {
+                planned.push((plan, who.retry_failure));
+                continue;
+            }
+            if self.whole_current(tree, product) {
                 continue;
             }
             let covered = self.covered_packages(&plan, packages);
@@ -229,10 +253,23 @@ impl BuildManager {
             member.request != plan.request
                 && current(member)
                 && !self.is_current(member)
-                && !self.covered_by_packages(member, &member.request.packages)
+                && (member.request.packages.is_empty()
+                    || !self.covered_by_packages(member, &member.request.packages))
         });
         if members.is_empty() || !current(plan) {
             return None;
+        }
+        if programs::binary(plan).is_some() {
+            let mut combined = plan.clone();
+            for member in &members {
+                let name = programs::binary(member)?;
+                combined.args.extend(["--bin".into(), name.to_owned()]);
+            }
+            return Some(Group {
+                combined,
+                members,
+                succeeded: false,
+            });
         }
         let mut packages = plan.request.packages.clone();
         for member in &members {
@@ -289,12 +326,27 @@ pub(super) fn run_group(
 }
 
 impl Group {
+    /// Copy each additional binary under its standalone hash while the writer
+    /// still holds the outputs. The ordinary build path publishes the owner.
+    pub(super) fn publish_programs(&self, manager: &BuildManager) {
+        if self.succeeded && !self.combined.product.programs.is_empty() {
+            for member in &self.members {
+                manager.publish_program(member);
+            }
+        }
+    }
+
     pub(super) fn publish(self, manager: &BuildManager, state: &mut State, built: bool) {
         if !self.succeeded {
             state
                 .pending
                 .solo
                 .extend(self.members.iter().map(|plan| plan.request.clone()));
+        }
+        // A failed combined link says nothing about the individual programs.
+        // A successful one only counts for programs we copied above.
+        if !self.combined.product.programs.is_empty() {
+            return;
         }
         for plan in self.members.into_iter().chain([self.combined]) {
             let request = plan.request;

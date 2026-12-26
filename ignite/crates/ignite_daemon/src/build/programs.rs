@@ -386,21 +386,76 @@ impl super::BuildManager {
             if Some(after) == before {
                 continue;
             }
-            let request = plan.request;
-            if publish(
-                &plan.path,
-                &request.product,
-                &plan.hash,
-                &plan.product.programs,
-            )
-            .is_err()
-            {
-                continue;
-            }
-            let mut state = super::lock(&self.state);
-            state.failed.remove(&request);
-            state.hold(request.clone(), plan.hash.clone());
-            self.store_change(&request, &plan.hash, &super::store::Change::Held);
+            self.publish_program(&plan);
         }
     }
+
+    /// Another Cargo command also built this program. Only a successful copy can
+    /// answer its callers, since they may still be running the previous snapshot.
+    pub(super) fn publish_program(&self, plan: &Plan) {
+        let request = &plan.request;
+        if publish(
+            &plan.path,
+            &request.product,
+            &plan.hash,
+            &plan.product.programs,
+        )
+        .is_err()
+        {
+            return;
+        }
+        let mut state = super::lock(&self.state);
+        state.failed.remove(request);
+        state.hold(request.clone(), plan.hash.clone());
+        self.store_change(request, &plan.hash, &super::store::Change::Held);
+    }
+}
+
+/// A standalone program whose final Cargo argument selects its only binary.
+/// Keep the package selection explicit so adding a target cannot select a
+/// different set of packages or change dependency features.
+pub(super) fn binary(plan: &Plan) -> Option<&str> {
+    let [program] = plan.product.programs.as_slice() else {
+        return None;
+    };
+    let [cargo, build, flags @ .., bin, name] = plan.args.as_slice() else {
+        return None;
+    };
+    if cargo != "cargo"
+        || build != "build"
+        || bin != "--bin"
+        || Path::new(program).file_name()?.to_str()? != name
+    {
+        return None;
+    }
+    let mut args = flags.iter();
+    let mut package = false;
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--quiet" | "--locked" | "--lib" => {}
+            "--profile" => {
+                args.next()?;
+            }
+            "-p" | "--package" => {
+                args.next()?;
+                package = true;
+            }
+            _ => return None,
+        }
+    }
+    package.then_some(name)
+}
+
+/// The products must differ only in the binary target and the path they publish.
+pub(super) fn siblings(a: &Plan, b: &Plan) -> bool {
+    let (Some(first), Some(second)) = (binary(a), binary(b)) else {
+        return false;
+    };
+    if first == second || a.args[..a.args.len() - 1] != b.args[..b.args.len() - 1] {
+        return false;
+    }
+    let mut other = b.product.clone();
+    other.build.clone_from(&a.product.build);
+    other.programs.clone_from(&a.product.programs);
+    other == a.product && a.reads == b.reads
 }

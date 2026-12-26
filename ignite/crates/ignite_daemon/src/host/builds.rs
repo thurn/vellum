@@ -57,6 +57,13 @@ impl Host {
                     return Ok(builds.counted(&call.tree, &call.product, &crates)?.into());
                 }
                 let who = BuildFor::from(call.who);
+                let _programs = call.next_program.map(|other| {
+                    let requests = [
+                        (call.product.clone(), Vec::new(), who.clone()),
+                        (other, Vec::new(), who.clone()),
+                    ];
+                    builds.stage_pending(&call.tree, &requests)
+                });
                 let result = if call.next_packages.is_empty() {
                     builds.ensure_for(&call.tree, &call.product, &call.packages, &who)
                 } else {

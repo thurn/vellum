@@ -63,20 +63,7 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
     ) -> Vec<Prepared> {
-        let among: Vec<(&str, &Family)> = self
-            .families()
-            .filter(|(n, _)| families.contains(n))
-            .collect();
-        self.prepare_families(
-            ctx,
-            tree,
-            &among,
-            options,
-            run,
-            None,
-            &BTreeMap::new(),
-            None,
-        )
+        self.prepare_scoped(ctx, tree, families, &BTreeMap::new(), options, run)
     }
 
     /// [`Checks::prepare`], with package or group selectors from `ignite test <names>`.
@@ -290,6 +277,7 @@ impl Checks {
                 reuse: reuse.remove(name),
             })
             .collect();
+        let _programs = self.stage_listing_programs(ctx, tree, &work, options);
         let Some(defer) = defer else {
             let mut prepared = answered;
             prepared.extend(self.prepare_at_once(ctx, tree, work, options, run, only));

@@ -52,6 +52,7 @@ fn a_reused_request_id_for_another_build_runs_that_build() {
         product: "rust-tests".to_owned(),
         packages: vec![],
         next_packages: vec![],
+        next_program: None,
         count_crates: None,
         who: BuildWho {
             class: Class::Land,

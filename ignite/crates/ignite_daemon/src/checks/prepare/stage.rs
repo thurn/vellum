@@ -1,4 +1,4 @@
-//! Stage known package build requests before family listing or execution
+//! Stage known program and package requests before family listing or execution
 //! starts, so the first Cargo invocation can combine compatible subsets without waiting.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +31,9 @@ impl Checks {
         if matches!(options.class, Class::Agent | Class::Land) {
             let mut known = BTreeMap::<String, BTreeSet<String>>::new();
             requests.retain(|(product, packages, who)| {
+                if packages.is_empty() {
+                    return true;
+                }
                 if who
                     .family
                     .as_deref()
@@ -47,6 +50,42 @@ impl Checks {
                 set.extend(packages.iter().cloned());
                 true
             });
+        }
+        ctx.builds.stage_pending(&tree.id, &requests)
+    }
+
+    fn is_program(&self, product: &str) -> bool {
+        self.settings
+            .manifest
+            .products
+            .get(product)
+            .is_some_and(|p| !p.programs.is_empty())
+    }
+
+    /// The gate can start whole listing products before it starts the listing
+    /// threads. Stage those programs before either path asks for the first one.
+    pub(super) fn stage_listing_programs(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        work: &[FamilyWork<'_>],
+        options: &RunOptions,
+    ) -> PendingGuard {
+        let mut requests = Vec::new();
+        for one in work {
+            // A scoped request may use a cached partial listing.
+            if one.kept.is_some()
+                || one.reuse.is_some()
+                || one.scope.is_some()
+                || one.family.schedule_commit && options.verb == "native"
+            {
+                continue;
+            }
+            let needs = one.family.list_needs.as_ref().unwrap_or(&one.family.needs);
+            for product in needs.iter().filter(|p| self.is_program(p)) {
+                let who = execute::build_for(options, Some(one.name)).who;
+                requests.push((product.clone(), Vec::new(), who));
+            }
         }
         ctx.builds.stage_pending(&tree.id, &requests)
     }
@@ -96,14 +135,8 @@ impl Checks {
         options: &RunOptions,
         items: impl Iterator<Item = (&'a Keyed, Option<&'a CachedResult>)>,
     ) -> Vec<String> {
-        let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
         let mut packages: Vec<String> = items
-            .filter(|(keyed, hit)| {
-                !hit.is_some_and(|hit| {
-                    (!train || hit.key == keyed.key)
-                        && (hit.outcome != Outcome::Fail || hit.machine == ctx.machine)
-                })
-            })
+            .filter(|(keyed, hit)| pending(ctx, options, keyed, *hit))
             .filter_map(|(keyed, _)| keyed.listed.package.clone())
             .collect();
         packages.sort();
@@ -111,7 +144,7 @@ impl Checks {
         packages
     }
 
-    /// Registers the package builds that uncached checks across `families` are already known to
+    /// Registers the builds that uncached checks across `families` are already known to
     /// need, before each family starts on its own thread.
     pub(in crate::checks) fn stage_execution_builds(
         &self,
@@ -125,6 +158,18 @@ impl Checks {
             let Some(declared) = self.settings.manifest.families.get(name) else {
                 continue;
             };
+            let family = &declared.family;
+            if !family.gate_inputs_direct_nextest
+                && family.needs.iter().any(|p| self.is_program(p))
+                && items
+                    .iter()
+                    .any(|(key, hit)| pending(ctx, options, key, hit.as_ref()))
+            {
+                let who = execute::build_for(options, Some(name)).who;
+                for product in family.needs.iter().filter(|p| self.is_program(p)) {
+                    requests.push((product.clone(), Vec::new(), who.clone()));
+                }
+            }
             let packages = Self::pending_packages(
                 ctx,
                 options,
@@ -134,10 +179,18 @@ impl Checks {
                 continue;
             }
             let who = execute::build_for(options, Some(name)).who;
-            for product in &declared.family.needs {
+            for product in family.needs.iter().filter(|p| !self.is_program(p)) {
                 requests.push((product.clone(), packages.clone(), who.clone()));
             }
         }
         self.stage_families(ctx, tree, options, requests)
     }
+}
+
+fn pending(ctx: &Context, options: &RunOptions, keyed: &Keyed, hit: Option<&CachedResult>) -> bool {
+    let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
+    !hit.is_some_and(|hit| {
+        (!train || hit.key == keyed.key)
+            && (hit.outcome != Outcome::Fail || hit.machine == ctx.machine)
+    })
 }

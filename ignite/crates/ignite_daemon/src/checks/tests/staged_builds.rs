@@ -11,6 +11,7 @@ use super::*;
 use crate::build::{BuildManager, BuildSettings};
 
 mod mixed;
+mod programs;
 
 const CARDS_V1: &str = "//! The cards.\npub fn exile() {}\n";
 const CARDS_CODE: &str = "//! The cards.\npub fn exile() { let _ = 1; }\n";
@@ -63,7 +64,12 @@ impl Launcher for DisjointLauncher {
                 hung: false,
             };
         }
-        if args.starts_with(&["cargo".to_owned(), "test".to_owned()]) {
+        if matches!(args.get(1).map(String::as_str), Some("build" | "test")) {
+            for pair in args.windows(2).filter(|pair| pair[0] == "--bin") {
+                let exe = format!("{}{}", pair[1], std::env::consts::EXE_SUFFIX);
+                let source = fs::read(self.dir.join("game/cards/src/lib.rs")).unwrap();
+                fs::write(self.dir.join("target").join(exe), source).unwrap();
+            }
             self.builds.lock().unwrap().push(args.clone());
             let failed = self
                 .fail_packages
