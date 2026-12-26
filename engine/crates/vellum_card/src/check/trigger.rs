@@ -516,6 +516,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         | Branches::Repeat { .. }
         | Branches::Within(_)
         | Branches::Table(..)
+        | Branches::Flips(_)
         | Branches::Single => false,
     }
 }

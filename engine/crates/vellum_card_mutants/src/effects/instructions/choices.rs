@@ -2,7 +2,9 @@
 //! secret, for which players a permanent is chosen and which permanents, which tokens may be
 //! created, and which half of putting or removing a counter is done.
 
-use vellum_card::{Amount, ChoiceEffect, Effect, Filter, Modification, Objects, Players, Prompt};
+use vellum_card::{
+    Amount, ChoiceEffect, CoinFlips, Effect, Filter, Modification, Objects, Players, Prompt,
+};
 
 use super::super::super::leak_slice;
 use super::super::super::operands::objects;
@@ -140,6 +142,33 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 let fewer = Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(leak_slice(names)));
                 if accepted(fewer) {
                     add(Kind::SearchFilter, format!("without {left_out}"), fewer);
+                }
+            }
+        }
+        // One coin fewer or more to choose at each end, and one flip fewer to win.
+        ChoiceEffect::FlipCoinsRange(&flips) => {
+            let at_least = CoinFlips {
+                min: flips.min + 1,
+                ..flips
+            };
+            let at_most = CoinFlips {
+                max: flips.max - 1,
+                ..flips
+            };
+            let won = flips.if_all_won.map(|(n, effect)| CoinFlips {
+                if_all_won: Some((n - 1, effect)),
+                ..flips
+            });
+            let neighbours = [
+                ("one more at least", Some(at_least)),
+                ("one fewer at most", Some(at_most)),
+                ("one flip fewer won", won),
+            ];
+            for (name, flips) in neighbours {
+                let Some(flips) = flips else { continue };
+                let effect = Effect::flip_coins(Box::leak(Box::new(flips)));
+                if accepted(effect) {
+                    add(Kind::Amount, name.to_owned(), effect);
                 }
             }
         }

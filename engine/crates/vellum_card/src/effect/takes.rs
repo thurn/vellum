@@ -56,6 +56,10 @@ impl Effect {
                 }
                 false
             }
+            Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
+                let [won, lost, all] = flips.outcomes();
+                won.takes(target, how) || lost.takes(target, how) || all.takes(target, how)
+            }
             Effect::If {
                 then, otherwise, ..
             } => {

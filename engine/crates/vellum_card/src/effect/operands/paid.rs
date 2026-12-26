@@ -70,6 +70,9 @@ impl Effect {
                 }
                 false
             }
+            Branches::Flips([won, lost, all]) => {
+                won.names_paid() || lost.names_paid() || all.names_paid()
+            }
             Branches::Single => {
                 if let Effect::Reflexive {
                     condition: Some(condition),

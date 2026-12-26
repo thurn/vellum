@@ -176,6 +176,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::RingTempts
         // A roll of dice, or any spell the player casts.
         | Event::RolledDice
+        // A flip won, or any spell the player casts.
+        | Event::WinsCoinFlip
         // An act or expend, or any spell the player casts.
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,

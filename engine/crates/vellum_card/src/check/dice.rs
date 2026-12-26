@@ -59,6 +59,9 @@ const fn rolls_nothing_again(effect: &Effect) -> bool {
         | Branches::Unless(effect, _)
         | Branches::ForEachPlayer(effect)
         | Branches::ForEachObject(effect) => rolls_nothing_again(effect),
+        Branches::Flips([won, lost, all]) => {
+            rolls_nothing_again(won) || rolls_nothing_again(lost) || rolls_nothing_again(all)
+        }
         Branches::Table(..) | Branches::Single => false,
     }
 }

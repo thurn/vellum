@@ -354,6 +354,11 @@ impl Effect {
                 }
                 acc
             }
+            Effect::Choice(crate::ChoiceEffect::FlipCoinsRange(flips)) => (flips.outcomes())
+                .into_iter()
+                .fold(ToneAcc::None, |acc, effect| {
+                    acc.merge(effect.tone_acc(target, kind))
+                }),
             Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
                 acc.merge(effect.tone_acc(target, kind))
             }),

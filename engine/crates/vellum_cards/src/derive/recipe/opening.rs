@@ -675,6 +675,7 @@ pub(in crate::derive) fn open_recipe(
         Recipe::Crimes(player) => super::spells::crimes(def, place, player),
         Recipe::RingTempts(player) => super::spells::ring_tempts(def, place, player),
         Recipe::RollDie(player) => super::acts::roll_die(def, place, player),
+        Recipe::FlipCoins(player) => super::acts::flip_coins(def, place, player),
         Recipe::CopySpell(player) => super::spells::copy_spell(def, place, player),
         Recipe::Act(player, act) => super::spells::act(def, place, player, act)
             .or_else(|| super::acts::act(def, place, player, act))?,

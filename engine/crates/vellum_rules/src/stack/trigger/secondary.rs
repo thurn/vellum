@@ -1,6 +1,7 @@
 //! The events that trigger matching classifies only in a game whose cards listen to them
 //! ([`crate::replacement::event::Listens::SECONDARY`]): a permanent becoming tapped or untapped, a player gaining life,
-//! counters put on an object, a player getting counters and a player rolling a die.
+//! counters put on an object, a player getting counters, a player rolling a die and a player winning a
+//! coin flip.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 

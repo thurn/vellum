@@ -255,6 +255,8 @@ pub enum ClassifiedTrigger {
     RolledDice,
     /// A player rolls a natural `n` ([`TriggerEvent::RolledNatural`]).
     RolledNatural(u8),
+    /// A player wins a coin flip ([`TriggerEvent::WinsCoinFlip`]).
+    FlipWon,
     /// A player chooses a creature as their Ring-bearer ([`TriggerEvent::ChoosesRingBearer`]).
     RingBearerChosen,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
@@ -377,6 +379,7 @@ impl ClassifiedTrigger {
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
             TriggerEvent::Draws(draws) => Self::Draw(draws),
             TriggerEvent::RolledDice => Self::RolledDice,
+            TriggerEvent::WinsCoinFlip => Self::FlipWon,
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
@@ -516,6 +519,7 @@ impl ClassifiedTrigger {
             Self::Crime => EventKind::Crime,
             Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
             Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
+            Self::FlipWon => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,

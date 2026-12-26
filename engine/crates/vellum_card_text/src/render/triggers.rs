@@ -403,6 +403,7 @@ impl Ctx {
                 let card = drawn_card(draws, trigger.whose);
                 format!("whenever {} {card}", player_verb("draw"))
             }
+            TriggerEvent::WinsCoinFlip => format!("whenever {} a coin flip", player_verb("win")),
             TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
@@ -516,6 +517,7 @@ impl Ctx {
             TriggerEvent::Discards
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
+            | TriggerEvent::WinsCoinFlip
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
@@ -817,6 +819,7 @@ impl Ctx {
             | TriggerEvent::Discards
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
+            | TriggerEvent::WinsCoinFlip
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }

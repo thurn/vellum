@@ -738,8 +738,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::FlipCoin(player) => {
-            // `Event::CoinFlip`'s player is not observed by any trigger, so switching one
-            // player for another single player plays identically; switching between one player
+            // Only a trigger on winning a flip observes who flipped, so switching one player for
+            // another single player plays identically in most games; switching between one player
             // and both players changes how many coins are flipped.
             let other = if player == Players::EachPlayer {
                 Players::You

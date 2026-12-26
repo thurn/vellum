@@ -1,7 +1,7 @@
 //! The choices of [`vellum_card::ChoiceEffect`]: a creature type chosen in secret, which the
 //! source remembers and a cost reveals later, up to one permanent for each player, which token
-//! to create, whether to put a counter or remove one, a guess at the kind of the top card, and
-//! which card to copy by name.
+//! to create, whether to put a counter or remove one, a guess at the kind of the top card, which
+//! card to copy by name, and how many coins to flip.
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
@@ -64,6 +64,7 @@ pub(super) fn instruction<L: Layout>(
         } => separate_permanents(run, (separator, chooser), whose, among),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
+        ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
     }
 }
 

@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::{Kind, at as at_node, leak, leak_slice, noted, operands};
-use vellum_card::{Effect, Objects, Stop};
+use vellum_card::{ChoiceEffect, CoinFlips, Effect, Objects, Stop};
 
 /// Whether an instruction put in place of the one being examined leaves a definition that
 /// the definition check accepts.
@@ -229,6 +229,9 @@ pub(super) fn effect_neighbours(
             }
         }
         Effect::RollDie(roll) => roll_die_children(roll, at, out),
+        Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
+            coin_flip_children(*flips, at, out);
+        }
         _ => {}
     }
 }
@@ -350,6 +353,24 @@ fn roll_die_children(
     }
 }
 
+/// The neighbours of what each part of a [`CoinFlips`] does.
+fn coin_flip_children(flips: CoinFlips, at: &str, out: &mut Vec<(String, Kind, String, Effect)>) {
+    let rebuilt = |changed: CoinFlips| Effect::flip_coins(Box::leak(Box::new(changed)));
+    let won: Rebuild = Rc::new(move |per_win| rebuilt(CoinFlips { per_win, ..flips }));
+    visit_child(flips.per_win, &format!("{at}, flips won"), &won, out);
+    let lost: Rebuild = Rc::new(move |per_lose| rebuilt(CoinFlips { per_lose, ..flips }));
+    visit_child(flips.per_lose, &format!("{at}, flips lost"), &lost, out);
+    if let Some((n, effect)) = flips.if_all_won {
+        let all: Rebuild = Rc::new(move |effect| {
+            rebuilt(CoinFlips {
+                if_all_won: Some((n, effect)),
+                ..flips
+            })
+        });
+        visit_child(effect, &format!("{at}, all flips won"), &all, out);
+    }
+}
+
 /// The neighbours of the node `effect` itself, at `at`, with its sites recorded. A node of the
 /// instruction that `local` asks no neighbours for records a site with none ([`super::cover`]).
 fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, Effect)> {
@@ -414,6 +435,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             .iter()
             .chain(results.iter().flat_map(|result| result.effect))
             .collect(),
+        Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => flips.outcomes().to_vec(),
         _ => Vec::new(),
     }
 }

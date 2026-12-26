@@ -93,13 +93,14 @@ pub use definition::{
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::{
-    Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, ColorChooser, Comparison,
-    Condition, ControlSpan, CopyChange, CopyException, CounteredTokens, Defenders, Departure,
-    DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch, FaceDownWay, Found,
-    GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaInColorsOf,
-    Manifest, Objects, OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention,
-    PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
-    Tally, TargetChange, TimeOfDay, TransformedAttached, TurnPoint, ZoneMoves,
+    Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, CoinFlips, ColorChooser,
+    Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens, Defenders,
+    Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch, FaceDownWay,
+    Found, GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest,
+    ManaInColorsOf, Manifest, Objects, OneColorTerms, PermitStatus, PickLimit, Players,
+    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
+    StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TransformedAttached, TurnPoint,
+    ZoneMoves,
 };
 pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -172,11 +173,11 @@ pub mod prelude {
         ActivationReduction, Acts, Added, AlsoPays, Amount, Army, Arrival, Assigns, Attacking,
         BasicLandTypes, BlockedBy, Bring, ByType, CardDef, CastFace, CastNumber, CastTerms,
         CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose, Chosen, ChosenKind,
-        Colors, CombatSide, CommanderKeyword, Comparison, Condition, CopyChange, CopyException,
-        Cost, CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower,
-        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, Duration, EMBALMED,
-        ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face,
-        FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay,
+        CoinFlips, Colors, CombatSide, CommanderKeyword, Comparison, Condition, CopyChange,
+        CopyException, Cost, CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens,
+        CrewPower, DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, Duration,
+        EMBALMED, ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes,
+        Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay,
         HandSize, Join, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,
         LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost,
         ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, Objects,

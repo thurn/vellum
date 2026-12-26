@@ -347,8 +347,8 @@ pub enum Malformed {
     /// target's filter or the spells of a rule that changes spell costs.
     SpellTargets,
     /// An instruction that needs its ability's source object (`Effect::DealDamage`,
-    /// `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`,
-    /// `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
+    /// `Effect::FlipCoin`, `Effect::flip_coins`, `Effect::ExileLinked`,
+    /// `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
     /// ability that has no source: a dungeon room (CR 309.4c) or a designation's ability. An
     /// emblem's ability may use only the first.
     NeedsSource,

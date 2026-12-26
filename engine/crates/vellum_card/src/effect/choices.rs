@@ -132,4 +132,7 @@ pub enum ChoiceEffect {
     /// [CR 704.5e]: https://yawgatog.com/resources/magic-rules/#R7045e
     /// [CR 707.13]: https://yawgatog.com/resources/magic-rules/#R70713
     ChooseUnchosenCardCopy(&'static [&'static str]),
+    /// "Choose a number between 1 and 5. Flip that many coins", and what is done for each flip
+    /// won and lost ([`super::CoinFlips`]). Yusri, Fortune's Flame.
+    FlipCoinsRange(&'static super::CoinFlips),
 }

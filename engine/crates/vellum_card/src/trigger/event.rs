@@ -63,6 +63,7 @@ impl TriggerEvent {
                     // player."
                     | Self::Draws(_)
                     | Self::RolledDice
+                    | Self::WinsCoinFlip
                     | Self::RolledNatural(_)
                     // The attacking player, as in "Whenever a player attacks you, that player
                     // loses 1 life". A creature's `Attacks` is left out: the player it records

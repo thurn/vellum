@@ -547,6 +547,11 @@ impl Effect {
                     effect.walk(visit);
                 }
             }
+            Branches::Flips(outcomes) => {
+                for effect in outcomes {
+                    effect.walk(visit);
+                }
+            }
             Branches::Single => {
                 if let Effect::Reflexive {
                     condition: Some(condition),

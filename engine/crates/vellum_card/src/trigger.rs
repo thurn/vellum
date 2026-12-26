@@ -835,6 +835,8 @@ pub enum TriggerEvent {
     /// "When [whose] roll a natural [n]" (CR 706.2): fires when a die-rolling event has a
     /// non-ignored natural result equal to `n`. Allowed in `Zone::Graveyard` (Critical Hit).
     RolledNatural(u8),
+    /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
+    WinsCoinFlip,
 }
 
 impl Trigger {

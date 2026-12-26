@@ -234,6 +234,8 @@ vellum_card::bit_kinds! {
         ManaAbilityResolved = 55,
         /// A player rolling one or more dice ([`crate::event::Event::DieRolled`]).
         DieRolled = 56,
+        /// A player winning a coin flip ([`crate::event::Event::CoinFlip`]).
+        FlipWon = 57,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -273,7 +275,8 @@ impl Listens {
             | EventKind::LifeLostExactly.bit()
             | EventKind::CountersPut.bit()
             | EventKind::PlayerCounters.bit()
-            | EventKind::DieRolled.bit(),
+            | EventKind::DieRolled.bit()
+            | EventKind::FlipWon.bit(),
     );
 
     /// The kinds matched when a player loses life.

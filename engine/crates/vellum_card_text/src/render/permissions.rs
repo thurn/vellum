@@ -456,6 +456,11 @@ impl Ctx {
                 let clause = self.cast_from_graveyard(rule.players, Filter::Any, &[], None);
                 Some(format!("{clause} this turn"))
             }
+            // "You may cast spells from your hand this turn without paying their mana costs."
+            (Governed::AlternativeCost { cost: None, .. }, When::AsUsual) => {
+                let clause = self.rule_change(rule);
+                Some(clause.replacen(" without paying", " this turn without paying", 1))
+            }
             // Its words say "this turn" before what they say of the spell.
             (Governed::CastOnceFromGraveyard { .. }, When::AsUsual) => Some(self.rule_change(rule)),
             (Governed::MustBlock(objects), _) => {

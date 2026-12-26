@@ -1,6 +1,8 @@
 //! Read an instruction and visit the instructions it can run.
 
-use super::{Condition, Effect, Objects};
+mod needs;
+
+use super::{Condition, Effect};
 use crate::continuous::{Modification, RuleChange};
 use crate::cost::Cost;
 
@@ -32,6 +34,8 @@ pub(crate) enum Branches<'a> {
     Within(&'static Effect),
     /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
     Table(&'static [Effect], &'static [super::DieResult]),
+    /// What a [`super::CoinFlips`] does for the flips won, for those lost, and if all were won.
+    Flips([&'static Effect; 3]),
     Single,
 }
 
@@ -85,6 +89,9 @@ impl Effect {
                 results,
                 ..
             }) => Branches::Table(zero_or_less, results),
+            Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
+                Branches::Flips(flips.outcomes())
+            }
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
@@ -299,6 +306,9 @@ impl Effect {
                     row += 1;
                 }
                 false
+            }
+            Branches::Flips([won, lost, all]) => {
+                won.starts_subgame() || lost.starts_subgame() || all.starts_subgame()
             }
             Branches::Single => matches!(self, Effect::Subgame),
         }
@@ -546,56 +556,9 @@ impl Effect {
                         .iter()
                         .any(|row| row.effect.iter().any(|effect| effect.any_instruction(test)))
             }
+            Branches::Flips(outcomes) => outcomes.iter().any(|effect| effect.any_instruction(test)),
             Branches::Single => false,
         }
-    }
-
-    /// The objects its player must choose one of before it does anything else
-    /// ([`Effect::Choose`], not optional): with none of them it does nothing at all, which a
-    /// player about to pay for it can be told ([`crate::Ability::needs`]).
-    pub const fn needs(&self) -> Option<Objects> {
-        if let Branches::Sequence([first, ..]) = self.branches() {
-            return first.needs();
-        }
-        match self.choice() {
-            Some((among, false, _)) => Some(among),
-            Some(_) | None => None,
-        }
-    }
-
-    /// The mana its controller must pay for it to do anything: "you may pay [cost]. If you do,
-    /// [the rest]", with nothing else in it ([`Effect::MayPay`] of mana alone by [`crate::Players::You`],
-    /// then only [`Effect::If`] on [`Condition::Did`] with no otherwise). A controller who
-    /// can't pay is not asked, and the rest does nothing ([`crate::Ability::rests_on`]).
-    pub const fn rests_on(&self) -> Option<crate::ManaCost> {
-        let Branches::Sequence([first, rest @ ..]) = self.branches() else {
-            return None;
-        };
-        let Effect::MayPay {
-            player: crate::Players::You,
-            cost,
-        } = first
-        else {
-            return None;
-        };
-        if !cost.parts().is_empty() {
-            return None;
-        }
-        let mut i = 0;
-        while i < rest.len() {
-            if !matches!(
-                rest[i],
-                Effect::If {
-                    condition: Condition::Did,
-                    otherwise: None,
-                    ..
-                }
-            ) {
-                return None;
-            }
-            i += 1;
-        }
-        Some(cost.mana)
     }
 
     /// The first rule change this starts as it resolves ([`Effect::ChangeRule`]).
@@ -644,6 +607,10 @@ impl Effect {
                 }
                 None
             }
+            Branches::Flips([won, lost, all]) => match (won.starts(), lost.starts()) {
+                (Some(rule), _) | (None, Some(rule)) => Some(rule),
+                (None, None) => all.starts(),
+            },
             Branches::Single => self.started_rule(),
         }
     }

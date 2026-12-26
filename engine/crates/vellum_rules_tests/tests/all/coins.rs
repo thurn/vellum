@@ -1,0 +1,228 @@
+//! Flipping coins ([CR 705]): the trigger on a flip won, once for each, and an instruction that has
+//! its controller choose how many coins to flip.
+//!
+//! [CR 705]: https://yawgatog.com/resources/magic-rules/#R705
+
+use vellum_card::prelude::*;
+
+use super::LAND;
+use super::cast::Game;
+use crate::facade::card::ObjectAbility;
+use crate::facade::chance::{Chance, Random};
+use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Event;
+use crate::facade::state::ZoneKey;
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, Scratch};
+
+/// "Choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For
+/// each flip you lose, it deals 2 damage to you. If you won five flips this way, you gain 100
+/// life and may cast spells from your hand this turn without paying their mana costs."
+static FLIPS: Effect = Effect::flip_coins(&CoinFlips {
+    min: 1,
+    max: 5,
+    per_win: &Effect::Draw {
+        player: you(),
+        count: Amount::ThatMany,
+    },
+    per_lose: &Effect::DealDamage {
+        to: Recipients::Players(you()),
+        amount: Amount::Times(2, &Amount::ThatMany),
+    },
+    if_all_won: Some((
+        5,
+        &sequence(&[
+            gain_life(you(), 100),
+            change_rule(&FREE_SPELLS, Duration::EndOfTurn),
+        ]),
+    )),
+});
+
+static FREE_SPELLS: RuleChange =
+    RuleChange::cast_without_paying(Players::You, Filter::Any, Some(Zone::Hand));
+
+/// A creature for {9}, which no test here has the mana for.
+static COSTLY: CardDef = card(
+    "Test Costly Creature",
+    &[Face::EMPTY
+        .cost(mana("{9}"))
+        .types(Types::CREATURE)
+        .power_toughness(9, 9)],
+);
+
+/// "{0}: " and then [`FLIPS`].
+static FLIPPER: CardDef = card(
+    "Test Coin Flipper",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&FLIPS)])],
+);
+
+/// "{0}: Flip a coin."
+static ONE_COIN: CardDef = card(
+    "Test One Coin",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&flip_coin(you()))])],
+);
+
+/// "Whenever you win a coin flip, you gain 10 life."
+static WATCHER: CardDef = card(
+    "Test Flip Watcher",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::triggered(&Trigger::wins_coin_flip(Players::You))
+            .effect(&gain_life(you(), 10))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &COSTLY, &FLIPPER, &ONE_COIN, &WATCHER]);
+const DECK: &[(u8, &str)] = &[
+    (30, LAND.name),
+    (1, COSTLY.name),
+    (1, FLIPPER.name),
+    (1, ONE_COIN.name),
+    (3, WATCHER.name),
+];
+
+/// A game whose events are kept, with `name` on the battlefield and the next coins falling as
+/// `flips` says, won or lost.
+fn game(name: &str, flips: &[bool]) -> (Game, Slot) {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = game.me;
+    game.x = Scratch::recording();
+    let mut chance = Chance::default();
+    chance.replay(flips.iter().map(|&won| Random::Flip { player: me, won }));
+    game.x.events.set_chance(Some(chance));
+    let flipper = game.give(me, name, Zone::Battlefield);
+    (game, flipper)
+}
+
+/// Activates the flipper's ability and lets it resolve, or come to its question.
+fn activate(game: &mut Game, flipper: Slot) {
+    game.pick(Opt::Activate {
+        slot: flipper,
+        ability: ObjectAbility::own(0),
+    });
+    game.pass_both();
+}
+
+/// Chooses to flip `n` coins of the one to five offered.
+fn choose_coins(game: &mut Game, n: u16) {
+    let d = game.current();
+    assert_eq!(
+        (d.kind, d.len()),
+        (DecisionKind::Mode, 5),
+        "1 to 5 are offered"
+    );
+    game.choose(Choice(n - 1));
+}
+
+fn hand_size(game: &Game) -> u32 {
+    game.s.zone(ZoneKey::Of(game.me, Zone::Hand)).count()
+}
+
+fn life(game: &Game) -> i64 {
+    vellum_kernel::Number::to_i64(game.s.player(game.me).life())
+}
+
+/// Orders and resolves the triggered abilities the flips left waiting.
+fn settle_triggers(game: &mut Game) {
+    for _ in 0..12 {
+        if game.current().kind == DecisionKind::Priority {
+            if game.s.stack().is_empty() {
+                return;
+            }
+            game.pass_both();
+        } else {
+            game.choose(Choice(0));
+        }
+    }
+    panic!("the triggered abilities did not finish resolving");
+}
+
+/// Whether each flip among the events kept since the last call was won, and each damage dealt.
+fn happened(game: &mut Game) -> (Vec<bool>, Vec<i64>) {
+    let (mut flips, mut damage) = (Vec::new(), Vec::new());
+    for event in game.x.events.drain() {
+        if let Event::CoinFlip { won, .. } = event {
+            flips.push(won);
+        } else if let Event::Damage { amount, .. } = event {
+            damage.push(vellum_kernel::Number::to_i64(amount));
+        }
+    }
+    (flips, damage)
+}
+
+/// The player flips as many coins as they chose, draws for each flip won, and takes the damage of
+/// every flip lost at once: one source dealing damage to one player is one event. Winning them all
+/// does the last part only when that was five flips.
+#[test]
+fn the_chosen_number_of_coins_is_flipped_and_each_result_counted() {
+    for (flips, drawn, dealt, gained) in [
+        (&[true][..], 1, &[][..], 0),
+        (&[false], 0, &[2], 0),
+        (&[false, true, false, false], 1, &[6], 0),
+        (&[true, true, true, true], 4, &[], 0),
+        (&[true, true, true, true, true], 5, &[], 100),
+        (&[true, true, false, true, true], 4, &[2], 0),
+    ] {
+        let (mut game, flipper) = game(FLIPPER.name, flips);
+        let (hand, before) = (hand_size(&game), life(&game));
+        activate(&mut game, flipper);
+        choose_coins(&mut game, u16::try_from(flips.len()).unwrap());
+        assert_eq!(hand_size(&game), hand + drawn, "{flips:?}");
+        let lost: i64 = dealt.iter().sum();
+        assert_eq!(life(&game) - before, gained - lost, "{flips:?}");
+        assert_eq!(happened(&mut game), (flips.to_vec(), dealt.to_vec()));
+    }
+}
+
+/// Three flips won are three events, and one lost is none (see [CR 603.2c]): "An ability triggers
+/// only once each time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[test]
+fn each_flip_won_triggers_once() {
+    let (mut game, flipper) = game(FLIPPER.name, &[true, false, true, true]);
+    game.give(game.me, WATCHER.name, Zone::Battlefield);
+    let before = life(&game);
+    activate(&mut game, flipper);
+    choose_coins(&mut game, 4);
+    settle_triggers(&mut game);
+    assert_eq!(life(&game) - before, 30 - 2);
+}
+
+/// The instruction that flips one coin triggers it as well, and only the ability of the player who
+/// won the flip.
+#[test]
+fn a_flip_of_one_coin_triggers_only_for_the_winner() {
+    for (won, mine, gained) in [(true, true, 10), (false, true, 0), (true, false, 0)] {
+        let (mut game, flipper) = game(ONE_COIN.name, &[won]);
+        let owner = if mine { game.me } else { game.them };
+        game.give(owner, WATCHER.name, Zone::Battlefield);
+        let before = (life(&game), game.s.player(game.them).life());
+        activate(&mut game, flipper);
+        settle_triggers(&mut game);
+        assert_eq!(life(&game) - before.0, gained, "won {won}, mine {mine}");
+        assert_eq!(game.s.player(game.them).life(), before.1);
+    }
+}
+
+/// "If you won five flips this way, you may cast spells from your hand this turn without paying
+/// their mana costs": all five flips won let a spell be cast with no mana, and four of five don't.
+#[test]
+fn winning_every_flip_lets_spells_be_cast_free() {
+    for (last, free) in [(true, true), (false, false)] {
+        let (mut game, flipper) = game(FLIPPER.name, &[true, true, true, true, last]);
+        let costly = game.give(game.me, COSTLY.name, Zone::Hand);
+        assert!(!game.offers_cast(costly), "it can't be paid for");
+        activate(&mut game, flipper);
+        choose_coins(&mut game, 5);
+        assert_eq!(game.offers_cast(costly), free, "the fifth flip won: {last}");
+    }
+}

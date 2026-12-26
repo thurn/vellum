@@ -1,7 +1,7 @@
-//! Die rolls and their results tables.
+//! Die rolls and their results tables, and coins flipped together.
 
 use super::Ctx;
-use crate::effect::{Effect, Roll};
+use crate::effect::{Amount, CoinFlips, Effect, Roll};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -12,7 +12,54 @@ pub(super) fn rolled(rolls: &str, natural: Option<u8>) -> String {
     }
 }
 
+/// `amount` of what is done for one flip, where the instruction does it for all of them at once.
+fn for_one(amount: Amount) -> Amount {
+    if amount == Amount::ThatMany {
+        Amount::Fixed(1)
+    } else if let Amount::Times(n, &Amount::ThatMany) = amount {
+        Amount::Fixed(n)
+    } else {
+        amount
+    }
+}
+
 impl Ctx {
+    /// "Choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card.
+    /// For each flip you lose, it deals 2 damage to you. If you won five flips this way, ..."
+    pub(super) fn flip_coins(&mut self, flips: &CoinFlips) -> String {
+        let CoinFlips { min, max, .. } = *flips;
+        let won = self.for_each_flip(flips.per_win);
+        let lost = self.for_each_flip(flips.per_lose);
+        let mut text = format!(
+            "choose a number between {min} and {max}. Flip that many coins. For each flip you win, \
+             {won}. For each flip you lose, {lost}"
+        );
+        if let Some((n, effect)) = flips.if_all_won {
+            let then = self.effect(effect).join(". ");
+            let n = super::words::number(n);
+            for part in [". If you won ", &n, " flips this way, ", &then] {
+                text.push_str(part);
+            }
+        }
+        text
+    }
+
+    /// What is done for each flip won or lost, said of one flip.
+    fn for_each_flip(&mut self, effect: &Effect) -> String {
+        let one = match *effect {
+            Effect::Draw { player, count } => Effect::Draw {
+                player,
+                count: for_one(count),
+            },
+            Effect::DealDamage { to, amount } => Effect::DealDamage {
+                to,
+                amount: for_one(amount),
+            },
+            other => other,
+        };
+        self.effect(&one).join(". ")
+    }
+
     /// "Roll a d20." and then its results table a row to a line, as the card prints it:
     /// "1—9 | Draw a card." (see CR 706.3a), with "N+" for a row with no upper end.
     pub(super) fn roll_die(&mut self, roll: Roll) -> String {

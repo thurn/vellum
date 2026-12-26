@@ -72,6 +72,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::DoorUnlocked
             | EventKind::RingTempted
             | EventKind::DieRolled
+            | EventKind::FlipWon
             | EventKind::DesignationTaken
             | EventKind::DealtTotal
             | EventKind::DiscardBatch
