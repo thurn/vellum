@@ -29,10 +29,13 @@ pub static CARD: CardDef = Printed::OgreHeadHelm
             may(you(), &sacrifice(Objects::TriggeredOn)),
             if_then(
                 Condition::Did,
-                &sequence(&[Effect::Discard {
-                    player: you(),
-                    count: Amount::Count(&hand_of(&Players::You)),
-                }, draw(you(), 3)]),
+                &sequence(&[
+                    Effect::Discard {
+                        player: you(),
+                        count: Amount::Count(&hand_of(&Players::You)),
+                    },
+                    draw(you(), 3),
+                ]),
             ),
         ])),
         Ability::reconfigure_attach(mana("{3}")),
