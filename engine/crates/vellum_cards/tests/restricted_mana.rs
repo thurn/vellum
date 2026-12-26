@@ -1,9 +1,7 @@
 //! Payments in games whose cards make mana that is restricted, or that remember what made it.
 
 use vellum_cards::{CARDS, names};
-use vellum_scenario::prelude::{
-    ME, P0, P1, Permanent, Resolve, Scenario, TurnStep, Zone,
-};
+use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario, TurnStep, Zone};
 use vellum_scenario::run;
 
 fn check(scenario: &Scenario) {
