@@ -691,7 +691,12 @@ fn activate_outlet_whole<L: Layout>(
     }
     let controller = s.controller(slot);
     let source = permanent.into();
-    super::remembered::keep_source(s, t, permanent)?;
+    // A source that stays keeps no row, as its characteristics can still be read from it (see
+    // CR 608.2h): "the effect uses the current information of that object if it's in the public
+    // zone it was expected to be in".
+    if printed.cost().does(CostAction::Sacrifice) || taken.contains(slot) {
+        super::remembered::keep_source(s, t, permanent)?;
+    }
     let words = s.ability_words(t, slot, ability);
     let (card, face) = s.definition(slot).record(t);
     let way = way_paid(s, printed, taken);

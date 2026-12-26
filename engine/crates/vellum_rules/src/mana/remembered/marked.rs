@@ -346,7 +346,8 @@ fn counted_by_triggers<L: Layout>(
     (card, face): (L::Card, FaceIx),
     object: Option<(Spell<L>, Seat)>,
 ) -> u8 {
-    // The definition check holds the spells to those of a card type.
+    // Only an ability that asks about the mana has its spells matched: any other may filter
+    // them by something a card not yet on the stack has no answer to, such as their targets.
     let about = |spells: &Filter| match object {
         Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
         None => rule_change::accepts(*spells, t.def(card).face(face), 0),
@@ -361,15 +362,18 @@ fn counted_by_triggers<L: Layout>(
                 && trigger.event == TriggerEvent::Casts
                 && trigger.whose == Players::You
                 && let Subject::A(spells) = &trigger.subject
-                && about(spells)
             {
+                let mut asked = 0;
                 ability.walk(&mut |node| {
                     if let Some((Objects::TriggeredOn, mark)) = ManaMark::asked(node)
                         && let Some(mark) = t.mana_mark(mark)
                     {
-                        marks |= 1 << mark;
+                        asked |= 1 << mark;
                     }
                 });
+                if asked != 0 && about(spells) {
+                    marks |= asked;
+                }
             }
         }
     }

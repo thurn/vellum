@@ -30,6 +30,7 @@ mod forgetful_fish;
 mod frozen;
 mod game_structure;
 mod games;
+mod hidden_picks;
 mod greedy;
 mod hold;
 mod huge_numbers;

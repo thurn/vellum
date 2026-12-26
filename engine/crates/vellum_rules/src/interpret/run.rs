@@ -346,7 +346,23 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             self.game.sink.apart();
         }
         self.registers.outcome = outcome?;
+        if self.game.table.can(Capability::ReadsSourceStats) {
+            self.forget_source_that_stayed();
+        }
         Ok(())
+    }
+
+    /// [`Run::remember`] keeps a row of a source that an instruction is about to move. One that
+    /// stayed, being indestructible or regenerated, has no last-known information: "the effect
+    /// uses the current information of that object if it's in the public zone it was expected
+    /// to be in" (see CR 608.2h).
+    fn forget_source_that_stayed(&mut self) {
+        let s = &mut *self.game.state;
+        if let Some(source) = self.resolving.entry.source()
+            && let Some(permanent) = s.permanent(source)
+        {
+            s.forget_current_sources(core::iter::once(permanent.slot()).collect());
+        }
     }
 
     /// Has the event in progress go on through what each player does of `effect`, if it is one

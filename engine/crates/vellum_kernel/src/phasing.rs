@@ -192,7 +192,7 @@ impl<L: Layout> State<L> {
         }
         self.forget_phased_out_under(slots);
         self.forget_phased_out_until(slots);
-        self.forget_phased_in_sources(slots);
+        self.forget_current_sources(slots);
         self.flags.derived_dirty = true;
         Ok(())
     }

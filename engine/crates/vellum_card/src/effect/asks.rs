@@ -323,7 +323,11 @@ impl Effect {
                 found.set(Some(among));
                 true
             } else if let Effect::Dig {
-                take: crate::Taken::FaceDownPile { .. } | crate::Taken::RevealedPiles { .. },
+                take:
+                    crate::Taken::FaceDownPile { .. }
+                    | crate::Taken::RevealedPiles { .. }
+                    | crate::Taken::SeparatedBy { .. }
+                    | crate::Taken::OpponentSeparatesPiles,
                 ..
             } = effect
             {
