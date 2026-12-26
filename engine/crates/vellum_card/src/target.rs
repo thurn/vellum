@@ -1,5 +1,6 @@
 //! Targets: what one instance of the word "target" may choose.
 
+mod elsewhere;
 mod scaled;
 
 mod one_each;
@@ -50,6 +51,8 @@ pub enum TargetKind {
     /// [CR 115.2]: https://yawgatog.com/resources/magic-rules/#R1152
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExiledCard,
+    /// A card in the ante zone, whoever owns it: "target card in the ante". Darkpact.
+    AnteCard,
     /// A player. The filter is [`Filter::Any`] for "target player" or [`Filter::Whose`], read
     /// for players, for "target opponent".
     Player,
@@ -111,6 +114,7 @@ impl TargetKind {
             | TargetKind::PermanentOrGraveyardCard
             | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::ExiledCard
+            | TargetKind::AnteCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrOpponent => None,
@@ -694,20 +698,6 @@ impl TargetSpec {
                     .union(Types::BATTLE),
             ),
         )
-    }
-
-    /// "Target exiled card [that passes `filter`]", whoever owns it.
-    pub const fn exiled_card(filter: Filter) -> TargetSpec {
-        TargetSpec::one(TargetKind::ExiledCard, filter)
-    }
-
-    /// "Target [card that passes `filter`] exiled with this", linked to it by the ability that
-    /// exiled it ([`crate::effect::Objects::ExiledWithThis`]).
-    pub const fn exiled_with_this(filter: Filter) -> TargetSpec {
-        TargetSpec {
-            with_this: true,
-            ..TargetSpec::exiled_card(filter)
-        }
     }
 
     /// "Target creature".

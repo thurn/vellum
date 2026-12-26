@@ -526,7 +526,12 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
-        KeywordEffect::Ante(&AnteEffect::ReturnFromAnte { .. })
+        // Whether a new owner helps or harms depends on who owned the card before.
+        KeywordEffect::Ante(
+            &(AnteEffect::ReturnFromAnte { .. }
+            | AnteEffect::BecomeOwner { .. }
+            | AnteEffect::ExchangeWithLibraryTop(_)),
+        )
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::Clash { .. }

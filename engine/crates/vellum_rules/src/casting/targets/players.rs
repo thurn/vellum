@@ -148,6 +148,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
         | TargetKind::SpellOrPermanent
         | TargetKind::GraveyardCard
         | TargetKind::ExiledCard
+        | TargetKind::AnteCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::PermanentOrGraveyardCard
         | TargetKind::SpellPermanentOrGraveyardCard

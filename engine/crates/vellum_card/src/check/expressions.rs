@@ -50,6 +50,7 @@ impl Scope<'_> {
                     | TargetKind::Spell
                     | TargetKind::SpellOrPermanent
                     | TargetKind::ExiledCard
+                    | TargetKind::AnteCard
                     | TargetKind::GraveyardCard
                     | TargetKind::GraveyardOrExiledCard
                     | TargetKind::PermanentOrGraveyardCard

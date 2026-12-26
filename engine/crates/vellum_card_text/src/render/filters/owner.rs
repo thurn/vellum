@@ -8,6 +8,14 @@ use crate::Types;
 use crate::effect::Players;
 use crate::filter::Filter;
 
+/// "A permanent an opponent owns", but "permanents your opponents own".
+pub(super) fn opponents_own(noun: &mut Noun) {
+    noun.numbered_suffix(
+        "an opponent owns".to_owned(),
+        "your opponents own".to_owned(),
+    );
+}
+
 impl Ctx {
     /// The creatures matching a filter, including when it names no card type.
     pub(in crate::render) fn creatures_matching(&mut self, filter: Filter) -> String {

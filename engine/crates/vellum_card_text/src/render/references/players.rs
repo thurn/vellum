@@ -81,6 +81,9 @@ impl Ctx {
             Players::ControllerOf(objects) => {
                 format!("{} controller", self.objects_possessive(objects))
             }
+            Players::OwnerOf(Objects::Target(n)) if self.opponent_owns_target(n) => {
+                "that player".to_owned()
+            }
             Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
             Players::ThatPlayer => match self.group {
                 Some(group) => self.player(group),
@@ -194,13 +197,24 @@ impl Ctx {
     /// controller is then "that player": "Put target permanent an opponent controls on top
     /// of its owner's library. That player may search ...".
     pub(in crate::render) fn opponents_target(&self, n: SpecIx) -> bool {
-        let opponents = |filter: &Filter| matches!(filter, Filter::Whose(Players::EachOpponent));
+        self.target_says(n, Filter::Whose(&Players::EachOpponent))
+    }
+
+    /// Whether the `n`th target, already said, is an object an opponent owns, whose owner is then
+    /// "that player": "Exile this artifact and target nontoken permanent an opponent owns. That
+    /// player may pay 10 life."
+    fn opponent_owns_target(&self, n: SpecIx) -> bool {
+        self.target_says(n, Filter::Owned(&Players::EachOpponent))
+    }
+
+    /// Whether the `n`th target, already said, has `part` as its filter or as one part of it.
+    fn target_says(&self, n: SpecIx, part: Filter) -> bool {
         self.mentioned.get(n.index()).is_some_and(|&said| said)
             && self.targets.get(n.index()).is_some_and(|spec| {
                 if let Filter::All(filters) = spec.filter {
-                    filters.iter().any(opponents)
+                    filters.contains(&part)
                 } else {
-                    opponents(&spec.filter)
+                    spec.filter == part
                 }
             })
     }
