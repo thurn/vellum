@@ -27,7 +27,14 @@ from ..build import Build, Link
 from ..compose import ability
 from ..effects_players import counter_name
 from ..node import Json, Node, Unsupported, items, tag
-from ..registry import ABILITY_FIELDS, EFFECTS, TARGET_HEADS, AbilityFieldReader
+from ..registry import (
+    ABILITY_FIELDS,
+    EFFECTS,
+    TARGET_HEADS,
+    AbilityFieldReader,
+    OnAbility,
+    Wrapper,
+)
 from . import b13_origin as _  # noqa: F401  (registers `forward_result` first)
 from ..target_counts import TargetCounts
 from ..targets import subtype_filter, target
@@ -469,7 +476,9 @@ _older_forward: AbilityFieldReader = ABILITY_FIELDS.reader("forward_result")
 FORWARDING = ("ChangeZoneAll", "Dig", "ReturnThisFromGraveyard")
 
 
-def forward_result(value: object, build: Build, link_: Link) -> None:
+def forward_result(
+    value: object, build: Build, link_: Link
+) -> Wrapper | OnAbility | None:
     """A mass return onto the battlefield moves its cards as a targeted one does: "They're
     black Zombies" names them."""
     if value is True and link_.effect in FORWARDING:
