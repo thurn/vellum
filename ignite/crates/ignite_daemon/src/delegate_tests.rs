@@ -189,6 +189,21 @@ fn a_round_takes_one_command_and_sends_its_result() {
     assert!(result(&sent[0].1).error.is_some());
 }
 
+#[cfg(unix)]
+#[test]
+fn timing_out_ends_descendants_that_hold_output_pipes() {
+    let dir = tempdir("timeout-descendant");
+    // A launcher like `uv` starts a child that inherits stdout and stderr. Killing only the
+    // launcher would leave the child holding the pipes open, blocking the readers until it exits.
+    let program = vec![
+        "sh".to_owned(),
+        "-c".to_owned(),
+        "sleep 60 & wait".to_owned(),
+    ];
+    let output = run_program(&program, &[], &dir, Duration::from_millis(300)).unwrap();
+    assert!(output.timed_out);
+}
+
 fn tempdir(name: &str) -> PathBuf {
     let dir = ignite_core::test_files::temp_dir().join(format!(
         "ignite-delegate-{name}-{}-{}",

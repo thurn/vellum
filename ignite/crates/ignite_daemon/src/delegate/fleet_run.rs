@@ -19,7 +19,7 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -29,6 +29,7 @@ use ignite_core::protocol::delegation::{
     MAX_RESULT_BYTES, MAX_RUN_FILES, RUN_DELEGATE, encode,
 };
 use ignite_core::traits::Result;
+use ignite_os::proc::{Group, Processes as _};
 
 use super::DelegateHub;
 
@@ -209,18 +210,24 @@ fn execute(
     beat: &mut dyn FnMut(),
 ) -> std::result::Result<Output, String> {
     let (first, rest) = command.split_first().ok_or("no command")?;
-    let mut child = Command::new(first)
+    let mut process = Command::new(first);
+    process
         .args(rest)
         .current_dir(tree)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+        .stderr(Stdio::piped());
+    let native = ignite_os::Native;
+    let mut group = native
+        .spawn_group(&mut process)
         .map_err(|error| format!("could not start `{first}`: {error}"))?;
-    let stdout = read_stream(child.stdout.take().map(|s| Box::new(s) as _));
-    let stderr = read_stream(child.stderr.take().map(|s| Box::new(s) as _));
+    let stdout = read_stream(group.child.stdout.take().map(|s| Box::new(s) as _));
+    let stderr = read_stream(group.child.stderr.take().map(|s| Box::new(s) as _));
     let deadline = Instant::now() + Duration::from_secs(run.hang_limit_s) + PAST_LIMIT;
-    let (status, timed_out) = wait(&mut child, deadline, beat);
+    let (status, timed_out) = wait(&mut group, deadline, beat);
+    if !timed_out {
+        let _ = native.end_group(&mut group);
+    }
     Ok(Output {
         exit: status,
         stdout: stdout.join().unwrap_or_default(),
@@ -229,15 +236,15 @@ fn execute(
     })
 }
 
-fn wait(child: &mut Child, deadline: Instant, beat: &mut dyn FnMut()) -> (Option<i32>, bool) {
+fn wait(group: &mut Group, deadline: Instant, beat: &mut dyn FnMut()) -> (Option<i32>, bool) {
     beat();
     let mut next_beat = Instant::now() + BEAT;
     loop {
-        match child.try_wait() {
+        match group.child.try_wait() {
             Ok(Some(status)) => return (status.code(), false),
             Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                return (child.wait().ok().and_then(|s| s.code()), true);
+                let _ = ignite_os::Native.end_group(group);
+                return (group.child.wait().ok().and_then(|s| s.code()), true);
             }
             Ok(None) => {
                 if Instant::now() >= next_beat {

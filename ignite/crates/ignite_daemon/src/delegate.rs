@@ -24,6 +24,7 @@ use ignite_core::protocol::delegation::{
     MAX_RESULT_BYTES, encode, is_relative_file,
 };
 use ignite_core::traits::Result;
+use ignite_os::proc::Processes as _;
 
 /// How long a delegated command may run before it is killed. It is under the hub's own wait
 /// for a result, so the session hears why.
@@ -164,14 +165,17 @@ pub fn run_program(
     let (first, rest) = program
         .split_first()
         .ok_or("the delegate names no program")?;
-    let mut child = Command::new(first)
+    let mut command = Command::new(first);
+    command
         .args(rest)
         .args(args)
         .current_dir(cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
+        .stderr(Stdio::piped());
+    let native = ignite_os::Native;
+    let mut group = native
+        .spawn_group(&mut command)
         .map_err(|error| format!("could not start `{first}`: {error}"))?;
     let read = |stream: Option<Box<dyn std::io::Read + Send>>| {
         std::thread::spawn(move || {
@@ -187,22 +191,25 @@ pub fn run_program(
             String::from_utf8_lossy(&kept).into_owned()
         })
     };
-    let stdout = read(child.stdout.take().map(|s| Box::new(s) as _));
-    let stderr = read(child.stderr.take().map(|s| Box::new(s) as _));
+    let stdout = read(group.child.stdout.take().map(|s| Box::new(s) as _));
+    let stderr = read(group.child.stderr.take().map(|s| Box::new(s) as _));
     let deadline = Instant::now() + limit;
     let mut timed_out = false;
     let status = loop {
-        match child.try_wait() {
+        match group.child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) if Instant::now() >= deadline => {
                 timed_out = true;
-                let _ = child.kill();
-                break child.wait().ok();
+                let _ = native.end_group(&mut group);
+                break group.child.wait().ok();
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(50)),
             Err(_) => break None,
         }
     };
+    if !timed_out {
+        let _ = native.end_group(&mut group);
+    }
     Ok(Output {
         exit: status.and_then(|status| status.code()),
         stdout: stdout.join().unwrap_or_default(),
