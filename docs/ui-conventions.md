@@ -3509,12 +3509,12 @@ recordings do not show them.
   {what}." Equipment attached together: "Attach any number of {what}." A counter
   removed from each permanent picked: "Remove a {kind} counter from any number
   of {what}." Cards or creatures given up as a spell is cast, for a lower cost:
-  "Exile any number of white cards from your hand.", with the cards in a tray,
-  and "Tap any number of untapped creatures you control.", both with Cancel.
-  Each is ended by Submit and the number picked, Submit 0 included. Mana paid
-  and cards exiled as one cost while an ability resolves: "Pay {cost} and exile
-  {most:words} cards to transform {source}?", or "Pay {cost} and exile
-  {most:words} cards?" where it transforms nothing, over "Pay" and "Decline".
+  "Exile any number of {what}.", with the cards in a tray, and "Tap any number
+  of {what}.", both with Cancel. Each is ended by Submit and the number picked,
+  Submit 0 included. Mana paid and cards exiled as one cost while an ability
+  resolves: "Pay {cost} and exile {most:words} cards to transform {source}?", or
+  "Pay {cost} and exile {most:words} cards?" where it transforms nothing, over
+  "Pay" and "Decline".
 - **Words: assigning damage as though unblocked.** Before combat damage, the
   controller of a blocked creature that may assign damage as though it were
   unblocked sees "Assign damage as though unblocked?" with "Take Action" and
@@ -3544,8 +3544,8 @@ recordings do not show them.
 - **Words: choosing among opponents.** With several opponents, the avatar
   chooser offers only opponents. It asks "Choose an opponent." With one opponent
   the choice is automatic.
-- **Words: choosing colorless or a color.** A spell that gives "protection from
-  colorless or from the color of your choice" asks "Choose colorless or a color"
+- **Words: choosing colorless or a color.** A spell that gives protection from
+  colorless or from the color of your choice asks "Choose colorless or a color"
   over the color chooser. Colorless is a sixth entry after the five colors, with
   the colorless mana symbol beside it.
 - **Words: choosing what an entering Aura enchants.** When an Aura enters the

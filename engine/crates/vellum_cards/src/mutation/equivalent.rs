@@ -227,18 +227,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          under its thief's control, so owner and controller are the same player there",
     ),
     (
-        "Dread",
-        "ability 1",
-        "owner of Objects::AttachedTo",
-        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no scenario of this card has a card that reacts to a shuffle",
-    ),
-    (
-        "Green Sun's Zenith",
-        "ability 0, step 1",
-        "owner of Objects::AttachedTo",
-        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no scenario of this card has a card that reacts to a shuffle",
-    ),
-    (
         "Living End",
         "ability 3, step 0, inside",
         "Players::EachOther(ThatPlayer)",
@@ -250,12 +238,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "UntilYourNextTurn",
         "between cleanup and the start of your next turn, only other players can attack; \
          your creatures cannot deal combat damage to a player as blockers",
-    ),
-    (
-        "Green Sun's Zenith",
-        "ability 0, step 1",
-        "Players::ControllerOf",
-        "a card an effect puts into a library goes to its owner's library whoever shuffles it (CR 401.3), and the order a shuffle leaves is random, so a scenario sees the same library holding the spell either way",
     ),
     (
         "Tamiyo, Inquisitive Student",

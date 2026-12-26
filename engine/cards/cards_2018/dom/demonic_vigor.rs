@@ -42,6 +42,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Demonic Vigor returns the card its dead creature became")
+                .interaction(&[Card::GetLost])
                 .hand(P0, &[VIGOR, Card::GetLost])
                 .battlefield(
                     P0,
