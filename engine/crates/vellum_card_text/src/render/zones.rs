@@ -236,6 +236,15 @@ impl Ctx {
                 filter: Filter::Whose(&Players::EachOpponent),
             }) {
             "exile all opponents' graveyards".to_owned()
+        } else if objects
+            == (Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: &Players::EachPlayer,
+                filter: Filter::Any,
+            })
+        {
+            // The cards of every player's graveyard, where "all graveyards" names the zones.
+            "exile all cards from all graveyards".to_owned()
         } else {
             clause
         };

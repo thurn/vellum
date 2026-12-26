@@ -4,10 +4,12 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun, zone_name};
 use super::super::words::{plural, with_article};
+use crate::Types;
 use crate::characteristics::Subtype;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::words::Words;
 
 /// Whether `filter` says where or whose the permanents it accepts are, or what they are doing
 /// there, so that a count of them needs no "on the battlefield".
@@ -211,7 +213,7 @@ impl Ctx {
         } = objects
         {
             let noun = self.counted_noun(Zone::Battlefield, filter);
-            noun.some_of_each(Kind::Permanent)
+            joined_pair(filter, noun.some_of_each(Kind::Permanent), &self.words)
         } else if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -233,5 +235,33 @@ impl Ctx {
         };
         let noun = self.noun(filter, Kind::Card(None));
         format!("{} in {owner} {zone}", noun.every(Kind::Card(None), false))
+    }
+}
+
+/// `text`, which counts the permanents `filter` accepts, as it joins two kinds. Two creature
+/// types are "Wolves and Werewolves". A subtype beside a card type is "permanents you control
+/// that are Spirits and/or enchantments".
+fn joined_pair(filter: Filter, text: String, words: &Words) -> String {
+    let Filter::All(all) = filter else {
+        return text;
+    };
+    let pair = all.iter().find_map(|part| match *part {
+        Filter::AnyOf(&[first, second]) => Some((first, second)),
+        _ => None,
+    });
+    match pair {
+        Some((Filter::SubtypeWord(first), Filter::SubtypeWord(second)))
+            if [first, second]
+                .iter()
+                .all(|word| word.read(words).card_type().intersects(Types::CREATURE)) =>
+        {
+            text.replacen(" and/or ", " and ", 1)
+        }
+        Some((Filter::SubtypeWord(_), Filter::Types(_))) => match text.strip_suffix(" you control")
+        {
+            Some(kinds) => format!("permanents you control that are {kinds}"),
+            None => text,
+        },
+        _ => text,
     }
 }

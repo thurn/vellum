@@ -2194,14 +2194,6 @@
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
   },
-  "Eagle of Deliverance": {
-    "reason": "wording",
-    "note": "The renderer puts the power condition before the draw; it is still read from the target creature after the counter is put on it.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
   "Éomer of the Riddermark": {
     "reason": "wording",
     "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
@@ -2297,14 +2289,6 @@
     ],
     "extra": [
       "less"
-    ]
-  },
-  "Strider, Ranger of the North": {
-    "reason": "wording",
-    "note": "The renderer reads the power condition of the targeted creature as \"a permanent with\" it.",
-    "missing": [],
-    "extra": [
-      "permanent"
     ]
   },
   "The Balrog, Durin's Bane": {
@@ -3298,8 +3282,7 @@
       "instead"
     ],
     "extra": [
-      "otherwise",
-      "permanent"
+      "otherwise"
     ]
   },
   "Monument to Perfection": {
@@ -3397,8 +3380,7 @@
     "note": "The mana value is checked before destroy so a regenerated artifact still draws a card, and both branches destroy the target artifact first.",
     "missing": [],
     "extra": [
-      "otherwise",
-      "permanent"
+      "otherwise"
     ],
     "order": "destroy, draw -> destroy, draw, destroy"
   },
@@ -6083,5 +6065,14 @@
       "multicolored",
       "not"
     ]
+  },
+  "Corpse Appraiser": {
+    "reason": "wording",
+    "note": "Exiling up to one card puts at most one into exile, so \"a card was exiled this way\" asks whether one was.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }

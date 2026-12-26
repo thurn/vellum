@@ -5,6 +5,7 @@ use crate::continuous::{LayerSpec, Modification};
 use crate::effect::Objects;
 use crate::ids::Zone;
 use crate::render::protection::SaidBy;
+use crate::render::words::keywords;
 use crate::render::words::{list, with_article};
 
 impl Ctx {
@@ -215,6 +216,12 @@ impl Ctx {
                 && let Part::Predicate(predicate) = &part
                 && let Some(last) = predicates.last_mut()
             {
+                // Each keyword is an item of the list, not the two or three as one.
+                if let Modification::AddKeywords(set) = layer.modifications[at - 1]
+                    && listed.len() == 1
+                {
+                    listed = keywords(set).iter().map(ToString::to_string).collect();
+                }
                 listed.push(predicate.strip_prefix(has).unwrap_or(predicate).to_owned());
                 *last = format!("{has}{}", list(&listed, "and"));
                 after_keywords = false;
@@ -236,7 +243,14 @@ impl Ctx {
             }
         }
         self.this_is_it = saved_it;
-        if !predicates.is_empty() {
+        if self.where_x
+            && let [has_list, gets] = &predicates[..]
+            && has_list.contains(", and ")
+            && gets.starts_with("gets ")
+        {
+            // "Has flying, lifelink, and protection from Vampires, and it gets +X/+X".
+            clauses.push(format!("{who} {has_list}, and it {gets}"));
+        } else if !predicates.is_empty() {
             clauses.push(format!("{who} {}", list(&predicates, "and")));
         }
         list(&clauses, "and")
