@@ -4062,6 +4062,31 @@ def test_ability_text_stops_before_card_self_reference(
 @pytest.mark.parametrize(
     ("oracle", "expected"),
     [
+        ("Equip {2}", "Equip {2}"),
+        # CR 702.6c: "Equip [quality] creature" may target only such a creature, and
+        # XMage's rule text of the ability has the quality.
+        ("Equip legendary creature {2}", "Equip legendary creature {2}"),
+        ("Equip Knight {2} ({2}: Attach to target Knight you control.)", "Equip Knight {2}"),
+    ],
+)
+def test_the_selector_of_an_only_equip_line(oracle: str, expected: str) -> None:
+    ability: card_facts.Json = {
+        "index": "Own 0",
+        "kind": "Activated",
+        "cost": {"mana": "{2}", "parts": []},
+        "instructions": [{"kind": "Attach", "objects": "This"}],
+    }
+    name = "Made-Up Sword"
+    cards = card_facts.Cards(
+        {name: {"faces": [{"name": name, "abilities": [ability]}]}},
+        {name: oracle},
+    )
+    assert xmage_costs.ability_text(cards, name, "Own", 0) == expected
+
+
+@pytest.mark.parametrize(
+    ("oracle", "expected"),
+    [
         (
             '''Enchanted creature has "{T}: This creature deals 1 damage to any target."''',
             "{T}:",

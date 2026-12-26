@@ -3798,12 +3798,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Excalibur, Sword of Eden",
-    "scenario": "generated 1: activate ability 2 on the battlefield with filter partners",
-    "gap": "XMage names the ability \"Equip legendary creature {2}\", so the script does not find the command \"Equip {2}\"."
-  },
-  {
-    "oracle": "xmage",
     "card": "Chimil, the Inner Sun",
     "scenario": "generated 13: wait for a step on the battlefield",
     "gap": "Vellum asks whether to cast the discovered Portable Hole during the end step. XMage ends the scenario with the script's answer to that question still unused."

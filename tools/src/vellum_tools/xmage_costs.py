@@ -94,8 +94,9 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     """The start of an activated ability's rule text in XMage, which `activateAbility`
     matches (`Cards.ability_text`). XMage's rule text of unearth, embalm and eternalize
     starts with the keyword and its cost, "Unearth {B}", where its Oracle text's reminder
-    says what the ability does. Of a card with several equip lines, the line names one:
-    "Equip legendary creature {3}" (CR 702.6c)."""
+    says what the ability does. An equip ability with a quality is named by its whole line,
+    "Equip legendary creature {3}" (CR 702.6c), which also tells apart a card's several
+    equip lines."""
     ability = cards.ability(card, how, index) or {}
     if keyword := ability.get("graveyard_keyword"):
         cost = cast(Json, ability.get("cost", {}))
@@ -104,7 +105,8 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         cards, card, how, ability
     )
     if text is not None and text.startswith("Equip "):
-        return equip_line(cards.paragraphs(cards.written_on(card, how)), text) or text
+        paragraphs = cards.paragraphs(cards.written_on(card, how))
+        return equip_line(paragraphs, text, lone_quality=True) or text
     return text
 
 

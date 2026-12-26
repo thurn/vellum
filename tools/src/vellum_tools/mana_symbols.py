@@ -799,15 +799,19 @@ def rule_start(ability: Json, cost: Json, parts: list[Json]) -> tuple[str, str] 
     return oracle.replace("\u2014", "&mdash;", 1), oracle
 
 
-def equip_line(paragraphs: list[str], keyword: str) -> str | None:
+def equip_line(
+    paragraphs: list[str], keyword: str, *, lone_quality: bool = False
+) -> str | None:
     """The line of an equip ability among a card's Oracle `paragraphs`, "Equip {7}", or with
     its quality, "Equip legendary creature {3}" (CR 702.6c), which both oracles'
     descriptions repeat, on a card with several equip lines; None on a card with one, or
-    where no one line has the cost. `keyword` is "Equip" and the cost."""
+    where no one line has the cost. `keyword` is "Equip" and the cost. With `lone_quality`,
+    also a card's only equip line when it has a quality, which XMage's rule text repeats."""
     lines = [
         p.split(" (")[0] for p in paragraphs if p.startswith(("Equip ", "Equip\u2014"))
     ]
-    if len(lines) < 2:
+    qualified = any(not line.startswith(("Equip {", "Equip\u2014")) for line in lines)
+    if len(lines) < 2 and not (lone_quality and qualified):
         return None
     mana = keyword[len("Equip ") :]
     matching = [line for line in lines if line.endswith(" " + mana)]
