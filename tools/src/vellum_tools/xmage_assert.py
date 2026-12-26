@@ -6,7 +6,7 @@ import re
 
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_guards
+from . import xmage_guards, xmage_states
 from .card_facts import Json, Unsupported
 from .xmage_java import assertion_code, java_string, outcome_lines
 
@@ -37,7 +37,11 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         return
     if what == "PermanentState":
         xmage_guards.refuse_copied_changeling(exporter, assertion)
-    code = assertion_code(assertion, exporter.player, exporter.cards)
+        code = xmage_states.state_assertion(exporter, assertion)
+        if code is None:
+            return
+    else:
+        code = assertion_code(assertion, exporter.player, exporter.cards)
     who = exporter.retargeted or exporter.player(p.decider)
     exporter.prepare(who, p)
     if p.stack and exporter.resolver not in (None, who):

@@ -492,6 +492,7 @@
       "data/oracle-exporter-gaps.json",
       "data/oracle-unconfirmed.json",
       "ignite/checks/oracle.toml",
+      "tools/oracles/SnapshotMatcher.java",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",
       "tools/src/vellum_tools/ignite/stage_history.py"
@@ -1739,6 +1740,7 @@
       "data/oracle-token-names.json",
       "data/oracle-unconfirmed.json",
       "data/oracle-xmage-card-bugs.json",
+      "tools/oracles/SnapshotMatcher.java",
       "tools/oracles/VellumXmageRunner.java",
       "tools/src/vellum_tools/VellumScenarioTest.java",
       "tools/src/vellum_tools/card_diverge.py",
@@ -1774,6 +1776,10 @@
     ],
     "tools/tests/test_xmage_take.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_xmage_states.py": [
+      "data/oracle-token-names.json",
+      "tools/oracles/SnapshotMatcher.java"
     ]
   }
 }

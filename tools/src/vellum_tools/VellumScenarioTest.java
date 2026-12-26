@@ -2297,11 +2297,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 .orElseThrow(() -> new AssertionError(player.getName() + " has no " + name + " in " + zone));
     }
 
+    /** The permanents `player` controls that a snapshot calls `name`, or the face-down ones. */
+    private static Stream<Permanent> snapshotPermanents(Player player, String name) {
+        return currentGame.getBattlefield().getAllActivePermanents(player.getId()).stream()
+                .filter(p -> name == null ? p.isFaceDown(currentGame)
+                        : !p.isFaceDown(currentGame) && named(p, name));
+    }
+
     protected static MageObject snapshotObject(Player player, Zone zone, String name, int index) {
         Stream<? extends MageObject> objects = zone == Zone.BATTLEFIELD
-                ? currentGame.getBattlefield().getAllActivePermanents(player.getId()).stream()
-                        .filter(p -> name == null ? p.isFaceDown(currentGame)
-                                : !p.isFaceDown(currentGame) && named(p, name))
+                ? snapshotPermanents(player, name)
                 : player.getGraveyard().getCards(currentGame).stream().filter(card -> card.getName().equals(name));
         return objects.skip(index).findFirst().orElseThrow(() -> new AssertionError(
                 player.getName() + " has no " + (name == null ? "face-down permanent" : name)
@@ -2368,6 +2373,93 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     private static Set<String> snapshotNames(String names) {
         return names.isEmpty() ? Collections.emptySet() : new HashSet<>(Arrays.asList(names.split("[|]")));
+    }
+
+    /** The state a snapshot expects of one of several permanents (assertPermanentStates). */
+    protected static final class ExpectedPermanent {
+        final Player player;
+        final String name;
+        final int index;
+        /** The place of its host among the expected permanents, or -1 when `host` is its ID. */
+        final int hostPlace;
+        final String colors;
+        final String types;
+        final String subtypes;
+        final String keywords;
+        final boolean allCreatureTypes;
+        final int damage;
+        final UUID host;
+        final Integer power;
+        final Integer toughness;
+
+        ExpectedPermanent(Player player, String name, int index, int hostPlace, String colors,
+                String types, String subtypes, String keywords, boolean allCreatureTypes, int damage,
+                UUID host, Integer power, Integer toughness) {
+            this.player = player;
+            this.name = name;
+            this.index = index;
+            this.hostPlace = hostPlace;
+            this.colors = colors;
+            this.types = types;
+            this.subtypes = subtypes;
+            this.keywords = keywords;
+            this.allCreatureTypes = allCreatureTypes;
+            this.damage = damage;
+            this.host = host;
+            this.power = power;
+            this.toughness = toughness;
+        }
+
+        private String label() {
+            return player.getName() + "'s " + (name == null ? "face-down permanent" : name);
+        }
+    }
+
+    /**
+     * Each player's permanents of each name in `expected` are exactly the expected ones, in
+     * whatever order XMage holds them ({@link SnapshotMatcher}).
+     */
+    protected void assertPermanentStates(ExpectedPermanent... expected) {
+        List<ExpectedPermanent> wanted = Arrays.asList(expected);
+        Map<String, List<Permanent>> named = new java.util.LinkedHashMap<>();
+        for (ExpectedPermanent e : wanted) {
+            named.computeIfAbsent(e.label(), label ->
+                    snapshotPermanents(e.player, e.name).collect(Collectors.toList()));
+        }
+        named.forEach((label, found) -> Assert.assertEquals("number of " + label,
+                wanted.stream().filter(e -> e.label().equals(label)).count(), found.size()));
+        List<Permanent> actual = named.values().stream().flatMap(List::stream).collect(Collectors.toList());
+        int[] hosts = wanted.stream().mapToInt(e -> e.hostPlace).toArray();
+        if (SnapshotMatcher.match(wanted, actual,
+                (e, p) -> named.get(e.label()).contains(p) && hasState(p, e),
+                hosts, Permanent::getId, Permanent::getAttachedTo) != null) {
+            return;
+        }
+        // Say what differs, for a state that no permanent has if there is one.
+        for (ExpectedPermanent e : wanted) {
+            List<Permanent> found = named.get(e.label());
+            if (found.stream().noneMatch(p -> hasState(p, e))) {
+                assertState(found.get(e.index), e);
+            }
+        }
+        throw new AssertionError("no pairing gives each permanent its expected state and attachment: "
+                + String.join(", ", named.keySet()));
+    }
+
+    private boolean hasState(Permanent permanent, ExpectedPermanent expected) {
+        try {
+            assertState(permanent, expected);
+            return true;
+        } catch (AssertionError different) {
+            return false;
+        }
+    }
+
+    /** Checks `permanent` against `e`, except which of the expected permanents is its host. */
+    private void assertState(Permanent permanent, ExpectedPermanent e) {
+        UUID host = e.hostPlace < 0 ? e.host : permanent.getAttachedTo();
+        assertPermanentState(permanent, e.colors, e.types, e.subtypes, e.keywords,
+                e.allCreatureTypes, e.damage, host, e.power, e.toughness);
     }
 
     protected void assertPermanentState(Permanent permanent, String colors, String types,
