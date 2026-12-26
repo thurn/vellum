@@ -4,9 +4,9 @@
 use super::Ctx;
 use super::words::{colors_in_pair_order, list, plural, supertypes, types};
 use crate::ability::Ability;
-use crate::characteristics::{Colors, Subtype};
+use crate::characteristics::{Colors, Keywords, Subtype};
 use crate::continuous::ChosenKind;
-use crate::continuous::{Governed, Modification, Protection, SparedAuras};
+use crate::continuous::{Governed, Modification, PlayerRules, Protection, SparedAuras};
 use crate::effect::{Comparison, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
@@ -14,6 +14,9 @@ use crate::ids::Zone;
 /// What a spell with at least one color is in Oracle text: "spells that are one or more
 /// colors", "a spell that's one or more colors".
 pub(super) const ONE_OR_MORE_COLORS: &str = "one or more colors";
+
+/// What a static ability that gives a group of permanents hexproof does to each.
+const GIVES_HEXPROOF: &[Modification] = &[Modification::AddKeywords(Keywords::HEXPROOF)];
 
 /// Who says a protection: a static ability, which reads the color its permanent chose, or a
 /// resolving effect, whose controller chooses one as it begins.
@@ -78,22 +81,23 @@ impl Ctx {
         format!("{who} {have} {protection}")
     }
 
-    /// "You and creatures you control have protection from the chosen card type.": your
-    /// protection, and the same one that a static ability of the same paragraph gives a group
-    /// of permanents.
+    /// "You and creatures you control have protection from the chosen card type." and "You and
+    /// Humans you control have hexproof.": your protection or hexproof, and the same one that a
+    /// static ability of the same paragraph gives a group of permanents.
     pub(super) fn you_and_permanents_protected(
         &mut self,
         before: &Ability,
         ability: &Ability,
     ) -> Option<String> {
         let (rule, layer) = before.rule().zip(ability.layer())?;
-        let Governed::PlayerProtection(from) = rule.what else {
-            return None;
+        let hexproof = matches!(rule.what, Governed::Player(PlayerRules::HEXPROOF));
+        let same = if let (Governed::PlayerProtection(from), [Modification::AddProtection(given)]) =
+            (rule.what, layer.modifications)
+        {
+            *given == from
+        } else {
+            hexproof && layer.modifications == GIVES_HEXPROOF
         };
-        let same = matches!(
-            layer.modifications,
-            [Modification::AddProtection(given)] if *given == from
-        );
         if !same
             || rule.players != Players::You
             || before.condition().is_some()
@@ -103,8 +107,41 @@ impl Ctx {
             return None;
         }
         let permanents = self.modified_objects(layer.affected);
-        let protection = self.protection(from, SaidBy::Static);
+        let protection = if let Governed::PlayerProtection(from) = rule.what {
+            self.protection(from, SaidBy::Static)
+        } else {
+            "hexproof".to_owned()
+        };
         Some(format!("You and {permanents} have {protection}."))
+    }
+
+    /// "You, planeswalkers you control, and other creatures you control have hexproof.": a second
+    /// group of permanents that a static ability of the same paragraph gives hexproof, added to
+    /// the sentence that says you and the first ([`Ctx::you_and_permanents_protected`]).
+    pub(super) fn and_others_have_hexproof(
+        &mut self,
+        ability: &Ability,
+        lines: &mut [String],
+    ) -> bool {
+        let Some(layer) = ability.layer().filter(|layer| {
+            ability.shares_paragraph()
+                && layer.condition.is_none()
+                && layer.modifications == GIVES_HEXPROOF
+        }) else {
+            return false;
+        };
+        let Some(line) = lines.last_mut() else {
+            return false;
+        };
+        let Some(first) = (line.strip_prefix("You and "))
+            .and_then(|rest| rest.strip_suffix(" have hexproof."))
+            .map(str::to_owned)
+        else {
+            return false;
+        };
+        let second = self.modified_objects(layer.affected);
+        *line = format!("You, {first}, and {second} have hexproof.");
+        true
     }
 
     /// The quality of [`Protection::From`]: "multicolored", "Goblins", "each of your opponents".

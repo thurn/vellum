@@ -737,6 +737,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
+        | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }

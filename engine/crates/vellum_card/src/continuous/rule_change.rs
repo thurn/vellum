@@ -825,9 +825,7 @@ pub enum Governed {
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     CantTargetWhenCasting(Filter),
-    /// "It can't phase in for as long as you control this." ([CR 502.1]).
-    ///
-    /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
+    /// "It can't phase in for as long as you control this." (see CR 502.1).
     CantPhaseIn(Objects),
     /// "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
     ///
@@ -847,6 +845,8 @@ pub enum Governed {
     CantCauseDiscardOrSacrifice,
     /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).
     CantBeTargetedByOpponents(Objects),
+    /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).
+    CantTargetWithAbilities(Objects),
     /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).
     IgnoreOpponentHexproof,
     /// Ignore opponents' hexproof and that of matching permanents they control when this rule's controller chooses targets ([rules](opponent_docs#ignoreopponenthexprooffor)).

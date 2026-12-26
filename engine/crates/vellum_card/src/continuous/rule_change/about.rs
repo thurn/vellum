@@ -157,6 +157,7 @@ impl Governed {
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::CantBeTargetedByOpponents(objects)
+            | Governed::CantTargetWithAbilities(objects)
             | Governed::OfPermanents {
                 permanents: objects,
                 ..

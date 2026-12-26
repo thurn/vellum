@@ -614,6 +614,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(o) => objects_of(o, G::IgnoreHexproof),
         G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
+        G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
         G::TriggerWard(o) => objects_of(o, G::TriggerWard),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),

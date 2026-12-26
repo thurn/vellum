@@ -10,7 +10,7 @@ use super::{
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{TargetKind, TargetSpec};
-use crate::continuous::rule_change::targetable_in_graveyards;
+use crate::continuous::rule_change::{targetable_in_graveyards, without_untargetable};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
@@ -145,7 +145,7 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
-    within = crate::continuous::rule_change::without_opponent_untargetable(s, t, within, you);
+    within = without_untargetable(s, t, within, you, itself.is_ability());
     if s.may_protect()
         || t.can_any([
             Capability::Shroud,

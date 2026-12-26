@@ -85,7 +85,7 @@ pub(crate) use makers::{
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use opponent_rules::{
-    cant_cause_discard_or_sacrifice, cant_search_own_library, without_opponent_untargetable,
+    cant_cause_discard_or_sacrifice, cant_search_own_library, without_untargetable,
 };
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter,
@@ -307,6 +307,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
+        | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }

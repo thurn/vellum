@@ -221,6 +221,9 @@ impl Ctx {
                 return self.in_others_steps(rule.what);
             }
             Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
+            Governed::CantTargetWithAbilities(objects) => {
+                return steps::untargetable_by_abilities(self, rule.players, objects);
+            }
             Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantBeTargetedByOpponents(_)

@@ -238,7 +238,8 @@ fn third_rule(ctx: &mut Ctx, before: &Ability, ability: &Ability, lines: &mut [S
 }
 
 /// Says `ability` in the last paragraph, which says `before` and what came before it: a third rule
-/// change ([`third_rule`]) or haste beside the counters a permanent enters with.
+/// change ([`third_rule`]), haste beside the counters a permanent enters with, or hexproof of a
+/// second group of permanents.
 pub(super) fn continues_paragraph(
     ctx: &mut Ctx,
     before: &Ability,
@@ -248,6 +249,7 @@ pub(super) fn continues_paragraph(
     third_rule(ctx, before, ability, lines)
         || after_crew_ban(ctx, before, ability, lines)
         || and_with_haste(ability, lines)
+        || ctx.and_others_have_hexproof(ability, lines)
         || uncounterable_and_unpreventable(ctx, before, ability, lines)
 }
 

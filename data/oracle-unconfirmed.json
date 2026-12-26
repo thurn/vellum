@@ -2009,5 +2009,51 @@
       "zone, in any order. Then they pay all remaining costs in any order. ",
       "Partial payments are not allowed. Unpayable costs can't be paid.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Sisay's Legacy",
+    "scenario": [
+      "an opponent's activated ability can't target Shanna, and their spell ",
+      "can"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Before Royal Assassin's ability is on the stack, ",
+      "ShannaSisaysLegacyEffect finds no stack object for the source and so ",
+      "doesn't apply, and XMage lists the ability as playable with Shanna as ",
+      "its only target. Once the ability is on the stack the effect applies, ",
+      "so the activation can't be completed and the game goes on as in Vellum."
+    ],
+    "cr": [
+      "CR 115.1c (https://yawgatog.com/resources/magic-rules/#R1151c): \"An ",
+      "activated ability is targeted if it identifies something it will ",
+      "affect by using the phrase 'target [something],' where the 'something' ",
+      "is a phrase that describes an object and/or player. The target(s) are ",
+      "chosen as the ability is activated; see rule 602.2b.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Sisay's Legacy",
+    "scenario": [
+      "each opponent's abilities can't target Shanna, and the third seat's ",
+      "spell can"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Before Royal Assassin's ability is on the stack, ",
+      "ShannaSisaysLegacyEffect finds no stack object for the source and so ",
+      "doesn't apply, and XMage lists the ability as playable with Shanna as ",
+      "its only target. Once the ability is on the stack the effect applies, ",
+      "so the activation can't be completed and the game goes on as in Vellum."
+    ],
+    "cr": [
+      "CR 115.1c (https://yawgatog.com/resources/magic-rules/#R1151c): \"An ",
+      "activated ability is targeted if it identifies something it will ",
+      "affect by using the phrase 'target [something],' where the 'something' ",
+      "is a phrase that describes an object and/or player. The target(s) are ",
+      "chosen as the ability is activated; see rule 602.2b.\""
+    ]
   }
 ]

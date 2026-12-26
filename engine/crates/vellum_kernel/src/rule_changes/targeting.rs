@@ -35,7 +35,7 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     }
     if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
         return if of_battlefield_or_graveyard(objects) {
-            Ok(RuleKind::CantBeTargetedByOpponents)
+            Ok(RuleKind::CantBeTargeted)
         } else {
             Err(Unchecked::Filter)
         };
@@ -66,6 +66,26 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     } else {
         Err(Unchecked::Filter)
     }
+}
+
+/// The kind of a ban on targeting `objects` with abilities: the permanent that says it, or
+/// permanents that a filter accepts.
+pub(super) fn of_abilities(objects: Objects, when: When) -> Result<RuleKind, Unchecked> {
+    if when != When::Never {
+        return Err(Unchecked::Rule);
+    }
+    let checked = if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = objects
+    {
+        of_a_permanent(filter)
+    } else {
+        objects == Objects::This
+    };
+    checked
+        .then_some(RuleKind::CantBeTargeted)
+        .ok_or(Unchecked::Filter)
 }
 
 fn of_battlefield_or_graveyard(objects: Objects) -> bool {

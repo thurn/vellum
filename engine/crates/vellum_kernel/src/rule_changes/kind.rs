@@ -561,8 +561,9 @@ pub enum RuleKind {
     /// player to discard cards or sacrifice permanents (see CR 701.9, see CR 701.21, see CR 101.2).
     CantCauseDiscardOrSacrifice,
     /// Matching battlefield permanents and graveyard cards can't be the targets of spells or
-    /// abilities controlled by opponents of the maker's controller (see CR 115.1, see CR 101.2).
-    CantBeTargetedByOpponents,
+    /// abilities, or of abilities alone, that some players control (see CR 115.1, see CR 101.2).
+    /// Asked of the permanents that say it, as targets are chosen, changed or checked.
+    CantBeTargeted,
     /// Opponents and permanents opponents control with hexproof can be targeted by spells and
     /// abilities controlled by the affected player as though they didn't have hexproof
     /// (see CR 702.11).

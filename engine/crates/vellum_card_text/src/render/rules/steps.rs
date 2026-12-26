@@ -119,6 +119,31 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
     }
 }
 
+/// "[This creature] can't be the target of abilities your opponents control.", with whose
+/// abilities left out where it stops every player's.
+pub(super) fn untargetable_by_abilities(
+    ctx: &mut Ctx,
+    players: Players,
+    objects: crate::effect::Objects,
+) -> String {
+    let targets = if ctx.is_plural(objects) {
+        "targets"
+    } else {
+        "target"
+    };
+    let whose = if players == Players::EachPlayer {
+        ""
+    } else if players == Players::You {
+        " you control"
+    } else {
+        " your opponents control"
+    };
+    format!(
+        "{} can't be the {targets} of abilities{whose}",
+        ctx.group(objects)
+    )
+}
+
 fn targeted_zones(ctx: &mut Ctx, objects: crate::effect::Objects) -> String {
     match objects {
         crate::effect::Objects::And(one, other) => {

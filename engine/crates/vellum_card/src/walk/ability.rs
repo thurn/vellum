@@ -771,7 +771,8 @@ impl crate::RuleChange {
                 }
             }
             Governed::PlayerProtection(protection) => protection.walk(visit),
-            Governed::CantBeTargetedByOpponents(objects) => objects.walk(visit),
+            Governed::CantBeTargetedByOpponents(objects)
+            | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::InZone(_) | AbilitySources::Any,
                 ..

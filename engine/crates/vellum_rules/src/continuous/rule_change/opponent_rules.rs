@@ -8,7 +8,7 @@ use vellum_card::{Governed, Objects};
 use super::{GameTable, Layout, RuleKind, Rules, Seat, State, makers};
 use crate::bitboard::Bitboard;
 use crate::card::Words;
-use crate::filter::Evaluate;
+use crate::filter::{self, Evaluate};
 
 /// Whether spells and abilities `controller` controls can't cause `controller` to search their
 /// library (see [CR 101.2], see [CR 701.23]). One test while no card of the game says it.
@@ -46,24 +46,28 @@ pub(crate) fn cant_cause_discard_or_sacrifice<L: Layout>(
         && has_rule(s, of_kind, affected)
 }
 
-/// Removes battlefield permanents and graveyard cards that spells or abilities `you` control
-/// can't target because of a [`Governed::CantBeTargetedByOpponents`] rule (see [CR 101.2],
-/// see [CR 115.1]). Not hexproof, so effects that ignore hexproof do not bypass it. One test
-/// while no card of the game says it.
+/// Removes battlefield permanents and graveyard cards that the spell or ability `you` control
+/// can't target because of a [`Governed::CantBeTargetedByOpponents`] rule or, if it is an ability,
+/// a [`Governed::CantTargetWithAbilities`] rule (see [CR 101.2], see [CR 115.1]). Targets are
+/// chosen, changed and checked again through this, so a permanent that comes under such a rule
+/// is an illegal target from then on (see [CR 608.2b]). Not hexproof, so effects that ignore
+/// hexproof do not bypass it. One test while no card of the game says either.
 ///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 #[inline]
-pub(crate) fn without_opponent_untargetable<L: Layout>(
+pub(crate) fn without_untargetable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     objects: Bitboard<L::Slot>,
     you: Seat,
+    by_ability: bool,
 ) -> Bitboard<L::Slot> {
-    if t.rules_of(RuleKind::CantBeTargetedByOpponents).is_empty() || objects.is_empty() {
+    if t.rules_of(RuleKind::CantBeTargeted).is_empty() || objects.is_empty() {
         return objects;
     }
-    filter_opponent_untargetable(s, t, objects, you)
+    filter_untargetable(s, t, objects, you, by_ability)
 }
 
 #[cold]
@@ -74,22 +78,29 @@ fn has_rule<L: Layout>(s: &State<L>, of_kind: Rules, player: Seat) -> bool {
 
 #[cold]
 #[inline(never)]
-fn filter_opponent_untargetable<L: Layout>(
+fn filter_untargetable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     mut objects: Bitboard<L::Slot>,
     you: Seat,
+    by_ability: bool,
 ) -> Bitboard<L::Slot> {
-    for (maker, id, controller) in makers(s, t, RuleKind::CantBeTargetedByOpponents) {
-        if !s.opponents_of(controller).contains(you) {
+    for (maker, id, controller) in makers(s, t, RuleKind::CantBeTargeted) {
+        let rule = t.rule(id);
+        let (spec, stopped) = if let Governed::CantTargetWithAbilities(spec) = rule.what {
+            let stopped = by_ability && filter::is_for(&rule.players, you, controller);
+            (spec, stopped)
+        } else if let Governed::CantBeTargetedByOpponents(spec) = rule.what {
+            (spec, s.opponents_of(controller).contains(you))
+        } else {
+            unreachable!("a rule about what can't be targeted");
+        };
+        if !stopped {
             continue;
         }
-        let Governed::CantBeTargetedByOpponents(spec) = t.rule(id).what else {
-            unreachable!("a CantBeTargetedByOpponents rule");
-        };
         let words = s.words_of(maker);
-        objects =
-            objects.filter(|slot| !matches_targeted_objects(s, t, slot, controller, &words, spec));
+        objects = objects
+            .filter(|slot| !matches_targeted_objects(s, t, slot, maker, controller, &words, spec));
         if objects.is_empty() {
             break;
         }
@@ -97,10 +108,12 @@ fn filter_opponent_untargetable<L: Layout>(
     objects
 }
 
+/// Whether `objects`, said by `maker`, which `controller` controls, names the object in `slot`.
 fn matches_targeted_objects<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    maker: L::Slot,
     controller: Seat,
     words: &Words,
     objects: Objects,
@@ -108,9 +121,10 @@ fn matches_targeted_objects<L: Layout>(
     if let Objects::All { zone, filter } = objects {
         s.object(slot).zone() == zone && filter.matches(s, t, slot, controller, words)
     } else if let Objects::And(one, other) = objects {
-        matches_targeted_objects(s, t, slot, controller, words, *one)
-            || matches_targeted_objects(s, t, slot, controller, words, *other)
+        [one, other]
+            .into_iter()
+            .any(|&objects| matches_targeted_objects(s, t, slot, maker, controller, words, objects))
     } else {
-        false
+        objects == Objects::This && slot == maker
     }
 }

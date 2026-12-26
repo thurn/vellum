@@ -209,7 +209,7 @@ impl RuleKind {
                 | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
-                | RuleKind::CantBeTargetedByOpponents
+                | RuleKind::CantBeTargeted
         )
     }
 }

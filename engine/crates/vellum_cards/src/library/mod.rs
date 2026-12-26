@@ -6,6 +6,7 @@ use vellum_scenario::Scenario;
 
 mod abilities_asked_for;
 pub mod ability_costs;
+mod ability_shield;
 pub mod actions;
 pub mod adventures;
 pub mod again;
@@ -324,6 +325,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exile_return::BY_CARD,
     first_draw::BY_CARD,
     ability_costs::BY_CARD,
+    ability_shield::BY_CARD,
     opponent_rules::BY_CARD,
     scoped_exceptions::BY_CARD,
     once_names_and_searches::BY_CARD,

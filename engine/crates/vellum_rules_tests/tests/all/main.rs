@@ -16,6 +16,7 @@
 
 mod abilities_away;
 mod ability_removal;
+mod ability_shield;
 mod act_triggers;
 mod activated_and_transformed;
 mod activation_costs;

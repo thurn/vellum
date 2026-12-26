@@ -577,6 +577,9 @@ impl RuleKind {
                 _,
             ) => super::targeting::of_opponent_restriction(rule.what, rule.when)
                 .and_then(for_players),
+            (Governed::CantTargetWithAbilities(objects), when) => {
+                super::targeting::of_abilities(objects, when).and_then(for_players)
+            }
             (
                 Governed::IgnoreHexproof(_)
                 | Governed::TriggerWard(_)

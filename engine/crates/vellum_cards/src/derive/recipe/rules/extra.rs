@@ -1,5 +1,5 @@
 //! Late rule openings for player rules (`CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, `HEXPROOF`),
-//! extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
+//! bans on targeting a permanent with abilities, extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
 //! unlock cost changes, creatures that can boast twice,
 //! and untargeted/non-self unblockable grants. Appended at the end of [`super::rule_openings`] so
 //! earlier scenario numbers stay unchanged.
@@ -46,6 +46,9 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 match rule.what {
                     Governed::Player(rules) => {
                         player_rule_openings(def, place, rules, out);
+                    }
+                    Governed::CantTargetWithAbilities(Objects::This) => {
+                        targeting_ability_openings(def, place, out);
                     }
                     Governed::ExtraLandPlays(extra) => {
                         extra_land_play_openings(def, place, extra, out);
@@ -171,6 +174,34 @@ fn player_rule_openings(
             opening.stimuli.push(Stimulus::Keep);
             out.push(opening);
         }
+    }
+}
+
+/// Exercise `Governed::CantTargetWithAbilities(Objects::This)`: each player activates Master
+/// Decoy's "{W}, {T}: Tap target creature." on their own turn and aims it at the source. An
+/// opponent's can be aimed only at another creature.
+fn targeting_ability_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let tapper = names::MASTER_DECOY;
+    if def.name == tapper {
+        return;
+    }
+    for player in [P0, P1] {
+        let label = format!("{player} aims an ability at the source");
+        let mut opening = Opening::new(def, place, label);
+        opening.own_turn(player);
+        opening.permanent(player, tapper);
+        opening.permanent(player, names::PLAINS);
+        opening.admit(def, tapper);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate(player, tapper, 0)));
+        opening.stimuli.push(Stimulus::Aim(Action::choose(
+            player,
+            DecisionKind::Target,
+            source_name(def, place),
+        )));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
     }
 }
 
