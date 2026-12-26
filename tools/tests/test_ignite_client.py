@@ -1137,7 +1137,8 @@ def test_replay_output_forwards_progress_while_running(
 
 def test_frame_counts_are_keyed_by_what_a_count_reads() -> None:
     """A retry after an unrelated landing keeps the frame counts' key, so no board is counted
-    again. A change to anything a count reads gives a new key, so the next run measures."""
+    again. A change to anything a count reads gives a new key, so the next run measures.
+    """
     config = manifest()
     family = cast(list[str], config["family"]["client-frame-counts"]["inputs"])
     product = cast(list[str], config["product"]["client-headless"]["inputs"])
