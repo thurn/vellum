@@ -267,6 +267,16 @@ impl Ability {
         Ability::exile_to_copy(Cost::of(cost, &EXILE_THIS), except)
     }
 
+    /// Eternalize whose cost is more than mana, "Eternalize—{3}{U}{U}, Discard a card.".
+    /// `cost` ends with "Exile this card from your graveyard", after the parts printed.
+    pub const fn eternalize_cost(cost: Cost, except: u8) -> Ability {
+        assert!(
+            matches!(cost.parts().last(), Some(CostPart::This(CostAction::Exile))),
+            "an eternalize cost ends by exiling its card"
+        );
+        Ability::exile_to_copy(cost, except)
+    }
+
     /// The activated ability embalm and eternalize share, which the exception it names tells
     /// apart.
     const fn exile_to_copy(cost: Cost, except: u8) -> Ability {
@@ -288,8 +298,10 @@ impl Ability {
         if self.kind() != AbilityKind::Activated
             || self.zones() != ZoneSet::GRAVEYARD
             || self.timing() != Timing::Sorcery
-            || !(self.cost().parts() == EXILE_THIS.as_slice()
-                || self.cost().parts() == ITS_MANA_AND_EXILE_THIS.as_slice())
+            || !matches!(
+                self.cost().parts().last(),
+                Some(CostPart::This(CostAction::Exile))
+            )
         {
             return None;
         }

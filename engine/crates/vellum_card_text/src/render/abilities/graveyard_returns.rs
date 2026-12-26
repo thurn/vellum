@@ -2,6 +2,7 @@
 
 use super::{Ability, Ctx, mana_text};
 use crate::ability::GraveyardCopy;
+use crate::cost::{Cost, CostPart};
 use crate::words::Words;
 
 impl Ctx {
@@ -10,7 +11,7 @@ impl Ctx {
     /// [`Ability::embalm`] and [`Ability::eternalize`] make. Unearth's delayed exile is an
     /// ability an effect makes, which says nothing of its own.
     pub(super) fn graveyard_return_line(
-        &self,
+        &mut self,
         ability: &Ability,
         reminder: bool,
     ) -> Option<String> {
@@ -31,13 +32,24 @@ impl Ctx {
             GraveyardCopy::Embalm => ("Embalm", "a white Zombie"),
             GraveyardCopy::Eternalize => ("Eternalize", "a 4/4 black Zombie"),
         };
+        // The parts printed before the card exiles itself, as in "Eternalize—{2}{W}{W},
+        // Discard a card.".
+        let cost = ability.cost();
+        let parts = cost.parts().split_last().map_or(&[][..], |(_, rest)| rest);
+        // A cost equal to the card's mana cost is said by the ability that grants it.
+        let (line, paid) = if matches!(parts, [] | [CostPart::ItsManaCost]) {
+            (format!("{keyword} {mana}"), mana)
+        } else {
+            let paid = self.cost_text(&Cost::of(cost.mana, parts));
+            (format!("{keyword}\u{2014}{paid}."), paid)
+        };
         if !reminder {
-            return Some(format!("{keyword} {mana}"));
+            return Some(line);
         }
         let subtypes = (face.subtypes.read(&Words::NONE).iter())
             .fold(String::new(), |words, subtype| words + " " + subtype.name());
         Some(format!(
-            "{keyword} {mana} ({mana}, Exile this card from your graveyard: Create a token that's \
+            "{line} ({paid}, Exile this card from your graveyard: Create a token that's \
              a copy of it, except it's {what}{subtypes} with no mana cost. {keyword} only as a \
              sorcery.)"
         ))

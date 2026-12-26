@@ -8721,5 +8721,27 @@
       "contain instructions that can't be carried out, in which case the ",
       "impossible instruction is simply ignored.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Saving Grace",
+    "scenario": "Damage still goes to the creature after Saving Grace has left",
+    "reason": [
+      "XMage redirects only while Saving Grace is on the battlefield. The ",
+      "2017-07-14 ruling says damage keeps going to the creature it enchanted ",
+      "before it left."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SavingGrace.java#replaceEvent",
+    "cr": [
+      "CR 614.9 (https://yawgatog.com/resources/magic-rules/#R6149): \"Some ",
+      "effects replace damage dealt to one battle, creature, planeswalker, or ",
+      "player with the same damage dealt to another battle, creature, ",
+      "planeswalker, or player; such effects are called redirection effects. ",
+      "If one of those permanents is no longer on the battlefield when the ",
+      "damage would be redirected, or is no longer a battle, creature, or ",
+      "planeswalker when the damage would be redirected, the effect does ",
+      "nothing. If damage would be redirected to or from a player who has ",
+      "left the game, the effect does nothing.\""
+    ]
   }
 ]

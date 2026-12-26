@@ -402,8 +402,8 @@ fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Opti
 /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
 /// contains the search instruction doesn't also contain instructions to reveal the found
 /// card(s), then they're not revealed." A player who finds nothing shuffles all the same
-/// ([`shuffle::shuffle`]); one told to search for no cards does neither. The outcome is the
-/// cards found.
+/// ([`shuffle::shuffle`]); one told to search for no cards does neither, except for
+/// [`Found::DifferentNamesRevealToHand`]. The outcome is the cards found.
 #[allow(
     clippy::too_many_lines,
     reason = "one arm for each place a found card goes"
@@ -416,7 +416,9 @@ pub(crate) fn instruction<L: Layout>(
     found: Found,
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().count_amount(count)?;
-    if count == 0 {
+    // "Up to X creature cards with different names that each have mana value X" with X as 0
+    // finds nothing and still searches and shuffles.
+    if count == 0 && found != Found::DifferentNamesRevealToHand {
         return Ok(Outcome::NOTHING);
     }
     let x = compared_with(run, filter)?;

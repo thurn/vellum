@@ -175,7 +175,7 @@ pub(super) fn pay_with_source<L: Layout>(
                 return Ok(());
             }
             let player = top(s).controller();
-            crate::combat::attack_choices::mark_exerted(s, source.slot, player)
+            crate::combat::attack_choices::mark_exerted(s, t, source.slot, player)
         }
         CostAction::Sacrifice => {
             event::move_one(s, t, sink, source.slot, Zone::Graveyard, Reason::Sacrifice)

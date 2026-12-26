@@ -298,6 +298,12 @@ crate::bit_kinds! {
         /// A player activates an eternalize ability (see CR 702.129a), as
         /// [`Act::ActivatesEmbalm`] says of embalm.
         ActivatesEternalize,
+        /// A player exerts a creature ([CR 701.43a]): "To exert a permanent, you choose to have it
+        /// not untap during your next untap step." Raised each time, as it attacks or as a cost.
+        /// Resolute Survivors' and Vizier of the True's "whenever you exert a creature".
+        ///
+        /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
+        Exerts,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -345,7 +351,8 @@ impl Act {
             | Act::ActivatesBoast
             | Act::Investigate
             | Act::ActivatesEmbalm
-            | Act::ActivatesEternalize => None,
+            | Act::ActivatesEternalize
+            | Act::Exerts => None,
         }
     }
 
@@ -384,6 +391,7 @@ impl Acts {
         .or(Acts::of(Act::PaysLife))
         .or(Acts::of(Act::Foretells))
         .or(Acts::of(Act::Investigate))
+        .or(Acts::of(Act::Exerts))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -518,6 +526,11 @@ impl Trigger {
     /// "Whenever [whose] foretell a card" ([`Act::Foretells`]): Dream Devourer's.
     pub const fn foretells(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Foretells))
+    }
+
+    /// "Whenever [whose] exert a creature" ([`Act::Exerts`]).
+    pub const fn exerts(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Exerts))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

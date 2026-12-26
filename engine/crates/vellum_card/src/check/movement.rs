@@ -447,7 +447,17 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
         } => !matches!(count, Amount::Fixed(2)),
         // "A card named [first] and/or a card named [second]", from the zones the searcher
         // chooses, both put onto the battlefield.
+        // "A card named [first], a card named [second], and a card named [third]" from both
+        // zones, revealed and put into the searcher's hand.
         Effect::SearchZones {
+            zones: [Zone::Library, Zone::Graveyard],
+            filter: Filter::AnyOf([_, _, _]),
+            count: Amount::Fixed(3),
+            found: Found::OneOfEach(PutTo::Hand { reveal: true }),
+            either: false,
+            ..
+        }
+        | Effect::SearchZones {
             zones: [Zone::Graveyard, Zone::Hand, Zone::Library],
             filter: Filter::AnyOf([_, _]),
             count: Amount::Fixed(2),

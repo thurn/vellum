@@ -449,7 +449,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         super::super::reveal::reveal_for_payment(s, t, sink, player, slot, of, act.number);
     }
     if act.exerts {
-        crate::combat::attack_choices::mark_exerted(s, slot, player)?;
+        crate::combat::attack_choices::mark_exerted(s, t, slot, player)?;
     }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
     super::super::production::pay_cost_toll(s, t, sink, player, act.toll)?;

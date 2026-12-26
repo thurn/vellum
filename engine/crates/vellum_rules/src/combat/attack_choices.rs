@@ -31,7 +31,7 @@
 //! [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
 
 use vellum_card::{
-    Ability, AbilityIx, FaceAbility, Keywords, ObjectAbility, Prompt, Purpose, Types,
+    Ability, AbilityIx, Act, FaceAbility, Keywords, ObjectAbility, Prompt, Purpose, Types,
 };
 use vellum_kernel::{Number as _, Seat};
 
@@ -157,7 +157,8 @@ fn answer_in_group<L: Layout>(
 /// ([CR 701.43b]): "A permanent can be exerted even if it’s not tapped or has already been
 /// exerted in a turn. If you exert a permanent more than once before your next untap step, each
 /// effect causing it not to untap expires during the same untap step." So exerting it again
-/// replaces the mark.
+/// replaces the mark. A creature exerted is an act that "whenever you exert a creature"
+/// triggers on ([`Act::Exerts`]), however it was exerted.
 ///
 /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
 /// [CR 701.43b]: https://yawgatog.com/resources/magic-rules/#R70143b
@@ -165,11 +166,19 @@ fn answer_in_group<L: Layout>(
 #[inline(never)]
 pub(crate) fn mark_exerted<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     slot: L::Slot,
     player: Seat,
 ) -> Result<(), Full> {
     s.unmark(slot, ObjectMarks::EXERT);
-    s.mark(slot, ObjectMarks::exerted_by(player))
+    s.mark(slot, ObjectMarks::exerted_by(player))?;
+    if t.listens_anywhere().hears(EventKind::Acted)
+        && s.derived(slot).types.intersects(Types::CREATURE)
+    {
+        let exerted = s.object_ref(slot);
+        crate::stack::trigger::permanent_acted(s, t, player, Act::Exerts, exerted)?;
+    }
+    Ok(())
 }
 
 /// Exerts the attacker in `attacker` (see CR 701.43d) for the player who controls it
@@ -179,7 +188,7 @@ pub(crate) fn mark_exerted<L: Layout>(
 /// removed (see CR 603.3d).
 fn exert<L: Layout>(s: &mut State<L>, t: &GameTable, attacker: L::Slot) -> Result<(), Full> {
     let player = s.controller(attacker);
-    mark_exerted(s, attacker, player)?;
+    mark_exerted(s, t, attacker, player)?;
     let Some((at, ability, linked)) = exert_ability(s, t, attacker) else {
         return Ok(());
     };

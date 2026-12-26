@@ -14,7 +14,7 @@ from vellum_tools.trigger_facts import (
 )
 from vellum_tools.xmage_java import trigger_order_choice
 from vellum_tools.xmage_payment import cast_answers
-from vellum_tools import xmage_classes
+from vellum_tools import xmage_classes, xmage_costs
 from vellum_tools.xmage_take import choose_as_targets
 
 TAP: Json = {"action": "Tap", "of": "This"}
@@ -715,3 +715,29 @@ def test_a_tapped_source_is_named_as_xmage_spells_it() -> None:
     command = Cards.tap_source("1", "playerA", "Barad-dûr", "{T}: Add {B}")
 
     assert command == 'tapSource(1, playerA, "Barad-dur", "{T}: Add {B}");'
+
+
+def test_a_graveyard_keyword_with_more_than_mana_is_written_after_a_dash() -> None:
+    # XMage writes "Eternalize {4}{U}" alone, and "Eternalize &mdash; {3}{U}, Discard a card."
+    exile: Json = {"action": "Exile", "of": "This"}
+    discard: Json = {"action": "Discard"}
+    described: Json = {
+        "Gadget": card(
+            ability(
+                0,
+                "Activated",
+                graveyard_keyword="Eternalize",
+                cost={"mana": "{4}{U}", "parts": [exile]},
+            ),
+            ability(
+                1,
+                "Activated",
+                graveyard_keyword="Eternalize",
+                cost={"mana": "{3}{U}", "parts": [discard, exile]},
+            ),
+        ),
+    }
+    cards = Cards(described, {})
+    assert xmage_costs.ability_text(cards, "Gadget", "Own", 0) == "Eternalize {4}{U}"
+    text = xmage_costs.ability_text(cards, "Gadget", "Own", 1)
+    assert text == "Eternalize &mdash; {3}{U}"

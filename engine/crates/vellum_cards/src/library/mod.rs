@@ -117,6 +117,7 @@ pub mod equip_costs;
 mod excepted_copies;
 pub mod excess_and_next_copies;
 pub mod exempted;
+mod exerts_and_named_finds;
 pub mod exhaust;
 mod exile_for_life;
 mod exile_return;
@@ -441,6 +442,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     replaced_searches_and_counters::BY_CARD,
     entering_copies::BY_CARD,
     entry_choices::BY_CARD,
+    exerts_and_named_finds::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     random_returns::BY_CARD,

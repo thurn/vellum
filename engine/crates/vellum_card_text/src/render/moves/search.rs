@@ -197,6 +197,16 @@ impl Ctx {
                     opponent_shuffle(&cards, &whose, to_library)
                 );
             }
+            // "A card named Forest, a card named [second], and a card named [third]. Reveal
+            // those cards, put them into your hand", from every zone named.
+            if !either
+                && let (Found::OneOfEach(PutTo::Hand { reveal: true }), Filter::AnyOf(kinds)) =
+                    (found, filter)
+                && let Some(cards) = c.one_of_each(owner, kinds, Found::RevealOneOfEachToHand)
+            {
+                let zones = list(&names, "and");
+                return cards.replacen(" library for ", &format!(" {zones} for "), 1);
+            }
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle

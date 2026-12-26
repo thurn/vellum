@@ -104,7 +104,8 @@ fn stored<L: Layout>(
 }
 
 /// The instruction that deals damage to a permanent instead ([`Rewrite::DealtTo`]): that
-/// permanent is the one `to` names now, chosen earlier in the resolution. With none on the
+/// permanent is the one `to` names now, chosen earlier in the resolution or enchanted by the
+/// source, as it was last if the source has left. With none on the
 /// battlefield, nothing starts.
 fn redirection<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -204,12 +205,19 @@ fn accepts<L: Layout>(
 ) -> bool {
     let words = || Words::of_color_changes(at.effect.colors);
     let to = match p.to {
-        // "All damage that would be dealt to creatures you control": whichever are creatures
-        // its controller controls as they would be dealt it.
+        // A redirection: "all damage that would be dealt to creatures you control", or "to you
+        // and permanents you control": whichever are of that kind, under the control of the
+        // effect's controller, as they would be dealt it.
         to if at.to.is_some() => match (to, matching.to) {
+            (Recipient::Player(player), Some(Recipients::Both(Players::You, _))) => {
+                player == at.effect.controller
+            }
             (
                 Recipient::Permanent(r),
-                Some(Recipients::Permanents(Objects::All { filter, .. })),
+                Some(
+                    Recipients::Permanents(Objects::All { filter, .. })
+                    | Recipients::Both(Players::You, Objects::All { filter, .. }),
+                ),
             ) => s.is_current(r) && filter.matches(s, t, r.slot, at.effect.controller, &words()),
             _ => false,
         },

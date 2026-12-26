@@ -607,6 +607,15 @@ impl Ctx {
             Rewrite::Plus(n) => Dealt::Plus(n),
             Rewrite::PlusAmount(amount) => Dealt::PlusAmount(*amount),
             // "That creature" is the one chosen just before.
+            // "All damage that would be dealt this turn to you and permanents you control is
+            // dealt to enchanted creature instead."
+            Rewrite::DealtTo(to @ Objects::AttachedTo) if duration == Duration::EndOfTurn => {
+                return self.redirected_damage(*matching, to).replacen(
+                    "would be dealt to",
+                    "would be dealt this turn to",
+                    1,
+                );
+            }
             Rewrite::DealtTo(Objects::Those) => {
                 let clause = self.redirected_damage_to(*matching, "that creature");
                 let prefix = self.duration_prefix(duration);

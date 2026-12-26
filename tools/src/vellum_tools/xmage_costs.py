@@ -100,7 +100,12 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     ability = cards.ability(card, how, index) or {}
     if keyword := ability.get("graveyard_keyword"):
         cost = cast(Json, ability.get("cost", {}))
-        return f"{keyword} {cost.get('mana', '')}"
+        mana = cost.get("mana", "")
+        # A cost with more than mana before the card exiles itself is written after a
+        # dash, "Eternalize &mdash; {3}{U}{U}, Discard a card.".
+        if mana and len(cast(list[Json], cost.get("parts", []))) > 1:
+            return f"{keyword} &mdash; {mana}"
+        return f"{keyword} {mana}"
     text = cards.ability_text(card, how, index) or granted_text(
         cards, card, how, ability
     )

@@ -8095,5 +8095,11 @@
     "scenario": "Bolas exiles the first opponent's card and the second opponent's permanent together",
     "gap": "XMage asks whether to exile from hand before it asks which object to exile. The script has only the single pick of Forest, so it cannot select the hand first.",
     "failure": "(Exile PlayerC) Card counts are not equal (Forest). expected:<1> but was:<0>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nissa's Encouragement",
+    "scenario": "One card of each name is found in the library and the graveyard",
+    "gap": "XMage picks the library's cards in one search of up to three and then asks about each name still missing in the graveyard. Vellum picks them one at a time from both zones, and the exporter cannot end XMage's library search after two."
   }
 ]

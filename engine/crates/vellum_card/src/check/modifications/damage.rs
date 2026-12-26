@@ -5,7 +5,8 @@ use super::{
     about_the_object,
 };
 #[cfg(doc)]
-use crate::{Effect, Players};
+use crate::Effect;
+use crate::Players;
 
 impl Scope<'_> {
     /// An [`Effect::ReplaceDamage`], "[duration], if a source would deal damage to that player or
@@ -40,8 +41,12 @@ impl Scope<'_> {
         }
         // "All damage that would be dealt to creatures you control is dealt to that creature
         // instead": the creature chosen earlier in the resolution.
+        // "All damage that would be dealt this turn to you and permanents you control is dealt
+        // to enchanted creature instead": the creature enchanted as the instruction resolves.
         if let crate::Rewrite::DealtTo(to) = rewrite {
-            return if matches!(to, Objects::Those) && to_permanents_of_a_kind(matching) {
+            return if (matches!(to, Objects::Those) && to_permanents_of_a_kind(matching))
+                || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
+            {
                 Ok(())
             } else {
                 Err(Malformed::NotYet(
@@ -65,6 +70,20 @@ impl Scope<'_> {
                 "a lasting change of damage other than more damage",
             )),
         }
+    }
+}
+
+/// Whether `matching` is damage to you and the permanents of a kind.
+const fn to_you_and_yours(matching: &crate::DamageMatch) -> bool {
+    match &matching.to {
+        Some(Recipients::Both(
+            Players::You,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        )) => about_the_object(filter, true),
+        _ => false,
     }
 }
 

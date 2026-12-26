@@ -73,7 +73,7 @@ pub(super) fn activate_product<L: Layout>(
         event::untap(s, t, sink, permanent)?;
     }
     if printed.cost().does(CostAction::Exert) {
-        crate::combat::attack_choices::mark_exerted(s, slot, player)?;
+        crate::combat::attack_choices::mark_exerted(s, t, slot, player)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
     if let Some((kind, n)) = counted {
