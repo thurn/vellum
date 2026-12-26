@@ -44,13 +44,9 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         if ability.targets().is_empty() && ability.modes().is_none() {
             return None;
         }
-        match leaving_hand(s, t, slot) {
-            Ok(after) => Some(after),
-            Err(_) => {
-                self.probe.mark_incomplete();
-                None
-            }
-        }
+        leaving_hand(s, t, slot)
+            .inspect_err(|_| self.probe.mark_incomplete())
+            .ok()
     }
 }
 
