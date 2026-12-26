@@ -18,6 +18,7 @@ use crate::trigger::TriggerEvent;
 mod dig;
 mod linked_exile;
 mod put;
+mod returned;
 mod taking;
 
 impl Ctx {
