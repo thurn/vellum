@@ -9387,5 +9387,14 @@
     "extra": [
       "ability"
     ]
+  },
+  "Cherished Hatchling": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" name the same duration for the permission to cast Dinosaur spells as though they had flash.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

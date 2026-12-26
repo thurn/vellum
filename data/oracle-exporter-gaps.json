@@ -8656,5 +8656,17 @@
     "card": "Slaughter the Strong",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "XMage stops with \"Missing TARGET def\" when choosing which creatures to keep. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cherished Hatchling",
+    "scenario": "Two Hatchlings that died give the Dinosaur two fights",
+    "gap": "The exporter names a waiting trigger by matching it to a paragraph of the Oracle text. The cast trigger shares one paragraph with the dies trigger, so the exporter can't tell XMage which of the two Hatchlings' cast triggers goes on the stack first."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cherished Hatchling",
+    "scenario": "Two Hatchlings that died give the Dinosaur two fights",
+    "gap": "The exporter names a waiting trigger by matching it to a paragraph of the Oracle text. The cast trigger shares one paragraph with the dies trigger, so the exporter can't tell Forge which of the two Hatchlings' cast triggers goes on the stack first."
   }
 ]
