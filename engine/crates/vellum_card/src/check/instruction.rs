@@ -37,7 +37,7 @@ impl Scope<'_> {
             both(
                 super::prevention::rider(self, effect),
                 both(
-                    super::costs::restricted_mana(effect),
+                    super::costs::restricted_mana(self, effect),
                     both(self.bound(effect), self.followed(effect)),
                 ),
             ),

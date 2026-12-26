@@ -17,8 +17,8 @@ use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
 use crate::state::{
-    AbilityRef, Continuous, Duration, LayerChange, ObjectRef, PendingTrigger, State, Subject,
-    TriggerInfo, TriggeredAbility,
+    AbilityRef, Continuous, Duration, GrantRef, LayerChange, ObjectRef, PendingTrigger, State,
+    Subject, TriggerInfo, TriggeredAbility,
 };
 use crate::table::GameTable;
 
@@ -98,7 +98,15 @@ pub(super) fn ride<L: Layout>(
             modifications,
             duration,
             ..
-        } => gain(s, t, player, (source, spell), modifications, duration)?,
+        } => gain(
+            s,
+            t,
+            player,
+            (source, spell),
+            restriction,
+            modifications,
+            duration,
+        )?,
         Rider::Triggers { ability, .. } => {
             trigger(s, t, player, (source, spell), restriction, ability)?;
         }
@@ -120,11 +128,21 @@ fn gain<L: Layout>(
     t: &GameTable,
     player: Seat,
     (source, spell): (L::Card, Spell<L>),
+    restriction: &'static ManaRestriction,
     modifications: &'static [Modification],
     duration: vellum_card::Duration,
 ) -> Result<(), Full> {
     let duration = lasting(duration, player);
     for &modification in modifications {
+        // An ability is one that the face whose mana it is grants, numbered among those of the card.
+        let modification = if let Modification::Grant(grant) = modification {
+            let Some(face) = face_restricting::<L>(t, source, restriction) else {
+                continue;
+            };
+            Modification::Grant(GrantRef::<L>::on_face(t, source, face, grant).grant)
+        } else {
+            modification
+        };
         if let Resolved::Apply(change) =
             LayerChange::resolve(modification, t, player, &Words::NONE, &|| None)?
         {
@@ -248,7 +266,8 @@ pub(super) fn asks_about(
     })
 }
 
-/// The face of the card `source` whose mana ability is restricted by `restriction`.
+/// The face of the card `source` whose mana ability is restricted by `restriction`, or one of whose
+/// other abilities adds mana under it.
 fn face_restricting<L: Layout>(
     t: &GameTable,
     source: L::Card,
@@ -256,9 +275,12 @@ fn face_restricting<L: Layout>(
 ) -> Option<FaceIx> {
     let def = t.def(source);
     let face = def.face_ixs().zip(def.faces).find_map(|(ix, face)| {
-        (face.abilities.iter())
-            .any(|a| a.spend().is_some_and(|r| std::ptr::eq(r, restriction)))
-            .then_some(ix)
+        let makes = |a: &vellum_card::Ability| {
+            let mut found = a.spend().is_some_and(|r| std::ptr::eq(r, restriction));
+            a.restricted_mana(&mut |r| found |= std::ptr::eq(r, restriction));
+            found
+        };
+        face.abilities.iter().any(makes).then_some(ix)
     });
     debug_assert!(
         face.is_some(),

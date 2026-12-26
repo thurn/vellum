@@ -6,22 +6,55 @@ use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Objects, PermitStatus};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost};
+use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost, Modification, Rider};
 
 /// Whether the restriction on the mana an instruction adds is one the engine remembers with
-/// it: with no rider, which the rules number only for a mana ability, and no value its source
-/// chose, which a source that has left no longer has.
-pub(super) const fn restricted_mana(effect: &crate::Effect) -> Checked {
-    match effect.restricted_mana() {
-        Some(restriction)
-            if restriction.rider.is_some() || restriction.cast.chosen_values() > 0 =>
-        {
-            Err(Malformed::NotYet(
-                "a rider or a chosen value in the restriction of mana an instruction adds",
-            ))
-        }
-        Some(_) | None => Ok(()),
+/// it: with no value its source chose, which a source that has left no longer has, and with no
+/// rider but one that gives a spell keywords or abilities of the face ([`Rider::Gains`]). The rules
+/// number the others only for a mana ability. A granted ability gives none of the face's
+/// abilities, as its mana remembers the card that has the ability and not the one that grants it.
+pub(super) const fn restricted_mana(scope: Scope<'_>, effect: &crate::Effect) -> Checked {
+    let Some(restriction) = effect.restricted_mana() else {
+        return Ok(());
+    };
+    if restriction.cast.chosen_values() > 0 {
+        return Err(Malformed::NotYet(
+            "a chosen value in the restriction of mana an instruction adds",
+        ));
     }
+    let (spells, modifications) = match restriction.rider {
+        None => return Ok(()),
+        Some(Rider::Gains {
+            spells,
+            modifications,
+            ..
+        }) => (spells, modifications),
+        Some(Rider::Rule(_) | Rider::Triggers { .. } | Rider::WheneverCast { .. }) => {
+            return Err(Malformed::NotYet(
+                "a rider other than what a spell gains, on mana an instruction adds",
+            ));
+        }
+    };
+    if spells.chosen_values() > 0 {
+        return Err(Malformed::NotYet(
+            "a chosen value in the rider of mana an instruction adds",
+        ));
+    }
+    let mut i = 0;
+    while i < modifications.len() {
+        if !matches!(modifications[i], Modification::AddKeywords(_))
+            && (scope.granted || !matches!(modifications[i], Modification::Grant(_)))
+        {
+            return Err(Malformed::NotYet(
+                "mana an instruction adds that gives a spell other than keywords or the face's abilities",
+            ));
+        }
+        if let Err(malformed) = scope.modification(&modifications[i]) {
+            return Err(malformed);
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 /// Whether `filter` asks of what a cost took only its card types, supertypes, subtypes and

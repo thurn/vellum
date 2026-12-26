@@ -237,15 +237,6 @@
       "1"
     ]
   },
-  "Pictures of Spider-Man": {
-    "reason": "wording",
-    "note": "Revealing a card from among the looked-at cards is optional by its nature, because the player chooses up to two cards, so the rendered text omits \"you may\".",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": []
-  },
   "Point the Way": {
     "reason": "wording",
     "note": "Oracle names the upper bound as X and defines X as your speed. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards and puts them onto the battlefield tapped.",
@@ -2824,9 +2815,7 @@
     "note": "Revealing up to two cards is already optional, and mana value at most the number of creatures that convoked it is mana value X or less.",
     "missing": [
       "less",
-      "may",
-      "revealed",
-      "you"
+      "revealed"
     ],
     "extra": [
       "most"
@@ -4212,14 +4201,6 @@
       "most"
     ]
   },
-  "Elegant Entourage": {
-    "reason": "wording",
-    "note": "\"Another target creature\" on this ability excludes its source, which is what \"target creature other than this creature\" says.",
-    "missing": [
-      "other"
-    ],
-    "extra": []
-  },
   "Park Heights Pegasus": {
     "reason": "wording",
     "note": "\"If two or more creatures entered this turn under your control\" asks what \"if you had two or more creatures enter\" asks.",
@@ -4627,15 +4608,6 @@
       "dealt"
     ],
     "order": "deal, deal, destroy -> deal, destroy"
-  },
-  "Reality Heist": {
-    "reason": "wording",
-    "note": "Revealing cards from among the looked-at cards is optional, because the player chooses up to two, so the rendered text omits \"you may\".",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": []
   },
   "Shigeki, Jukai Visionary": {
     "reason": "wording",
@@ -5370,18 +5342,6 @@
       "beyond",
       "first",
       "long"
-    ]
-  },
-  "Wandering Troubadour": {
-    "reason": "wording",
-    "note": "A land entered under your control this turn exactly when you had one enter.",
-    "missing": [
-      "enter",
-      "had",
-      "you"
-    ],
-    "extra": [
-      "entered"
     ]
   },
   "Warlock Class": {
@@ -7232,15 +7192,6 @@
       "not"
     ]
   },
-  "Tazri, Beacon of Unity": {
-    "reason": "wording",
-    "note": "\"Reveal up to two\" allows revealing none, which is what \"you may\" says.",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": []
-  },
   "Kargan Intimidator": {
     "reason": "wording",
     "note": "\"Warriors can't be blocked by Cowards\" is the same restriction as \"Cowards can't block Warriors\".",
@@ -8798,30 +8749,6 @@
       "owner"
     ]
   },
-  "Bellowing Elk": {
-    "reason": "wording",
-    "note": "Another creature entered under your control this turn exactly when you had one enter.",
-    "missing": [
-      "enter",
-      "had",
-      "you"
-    ],
-    "extra": [
-      "entered"
-    ]
-  },
-  "Saddled Rimestag": {
-    "reason": "wording",
-    "note": "Another creature entered under your control this turn exactly when you had one enter.",
-    "missing": [
-      "enter",
-      "had",
-      "you"
-    ],
-    "extra": [
-      "entered"
-    ]
-  },
   "Kroxa, Titan of Death's Hunger": {
     "reason": "wording",
     "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\", and the discard and the loss of life are two instructions in the same order whether joined by \"then\" or by a period.",
@@ -9169,6 +9096,32 @@
     "missing": [],
     "extra": [
       "permanent"
+    ]
+  },
+  "Amplifire": {
+    "reason": "wording",
+    "note": "\"This creature has base power twice that card's power\" until your next turn is what \"its base power becomes twice that card's power\" says.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Rootwise Survivor": {
+    "reason": "wording",
+    "note": "A land that becomes a creature \"in addition to its other types\" is still a land, which is how the renderer says it.",
+    "missing": [],
+    "extra": [
+      "still"
+    ]
+  },
+  "Summon: Titan": {
+    "reason": "wording",
+    "note": "\"+1/+1 for each land you control\" is +X/+X where X is the number of lands you control, and both count them once, as the chapter resolves.",
+    "missing": [
+      "+x/+x"
+    ],
+    "extra": [
+      "+1/+1"
     ]
   }
 }

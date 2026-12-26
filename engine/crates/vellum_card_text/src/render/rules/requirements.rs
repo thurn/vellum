@@ -251,6 +251,25 @@ impl Ctx {
         bans.then(|| format!("{} this combat", self.rule_change(rule)))
     }
 
+    /// "Count the number of +1/+1 counters on creatures you control. Creatures your opponents
+    /// control with power less than or equal to that number can't block this turn.": the number is
+    /// counted once, as the effect begins, which its own sentence says.
+    pub(in crate::render) fn counted_block_ban(
+        &mut self,
+        rule: &RuleChange,
+    ) -> Option<Vec<String>> {
+        let (Governed::Block(_), When::Never) = (rule.what, rule.when) else {
+            return None;
+        };
+        let amount = *rule.what.started_group()?.reads_amount()?;
+        let number = self.amount(amount);
+        let ban = self.block_ban_this_turn(rule)?;
+        Some(vec![
+            format!("count {number}"),
+            ban.replacen(&number, "that number", 1),
+        ])
+    }
+
     /// "It can't be blocked this turn." and "Target creature can't block this turn."
     pub(in crate::render) fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
         if let Governed::BeBlocked(attackers) = rule.what {

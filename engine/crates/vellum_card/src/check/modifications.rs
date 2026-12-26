@@ -256,6 +256,16 @@ impl Scope<'_> {
         {
             return both(self.spell_filter(&spells), self.condition(condition));
         }
+        if let Some(filter) = rule.what.started_group()
+            && let Some(amount) = filter.reads_amount()
+        {
+            // Only a resolving effect counts it, once, and keeps the number.
+            return if matches!(self.ability.kind(), crate::AbilityKind::Static) {
+                Err(Malformed::StatValue(crate::StatValue::Amount(amount)))
+            } else {
+                self.set_filter(&filter)
+            };
+        }
         if let Governed::CastSpells(filter) = rule.what
             && matches!(rule.when, When::Never)
         {

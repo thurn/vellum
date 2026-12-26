@@ -899,6 +899,18 @@ def test_a_sum_over_exile_and_graveyard_is_the_total_of_both() -> None:
     )
 
 
+def test_you_may_reveal_up_to_some_cards_is_revealing_up_to_them() -> None:
+    assert card_words.spoken(
+        "you may reveal up to two creature cards from among them and put them into your hand."
+    ) == card_words.spoken(
+        "reveal up to two creature cards from among them and put them into your hand."
+    )
+    # An offer with no number of cards to choose keeps its words.
+    assert card_words.spoken("you may reveal a card.") != card_words.spoken(
+        "reveal a card."
+    )
+
+
 def test_mana_equal_to_the_life_lost_is_mana_for_each_life_lost() -> None:
     assert card_words.spoken(
         "add an amount of {r} equal to the amount of life each opponent lost this turn."

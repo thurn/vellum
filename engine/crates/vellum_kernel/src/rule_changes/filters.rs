@@ -142,6 +142,23 @@ pub(super) fn of_a_permanent_or_the_chosen_type(filter: Filter) -> bool {
     }
 }
 
+/// Whether `filter` is [`of_a_permanent`], but for a comparison of a stat with an amount, which a
+/// resolving effect reads once as it starts the rule (see CR 608.2h) and keeps with it
+/// ([`crate::effects::Continuous::RuleBy`]).
+pub(super) fn of_a_permanent_or_an_amount(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter().copied()).all(of_a_permanent_or_an_amount)
+    } else {
+        matches!(
+            filter,
+            Filter::Stat {
+                value: StatValue::Amount(_),
+                ..
+            }
+        ) || of_a_permanent(filter)
+    }
+}
+
 /// Whether a block filter needs the controller (see CR 109.5) or rules text (see CR 612.1)
 /// of the object that makes it. A rule on another object keeps only its number.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
