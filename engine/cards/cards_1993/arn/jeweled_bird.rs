@@ -38,7 +38,7 @@ pub mod scenarios {
             .ante(P1, &[Card::Mountain])
             .library(P0, &[Card::Forest])
             .actions(&[
-                ME.activates(Card::JeweledBird, 0),
+                ME.activates(Card::JeweledBird, 1),
                 Resolve,
                 ME.has(Zone::Ante, Card::JeweledBird, 1),
                 ME.has(Zone::Ante, Card::Plains, 0),
@@ -48,6 +48,7 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Forest, 1),
             ]),
         Scenario::new("A controller who does not own the Bird can't ante it")
+            .interaction(&[Card::StealArtifact])
             .battlefield(P0, &[Card::Island; 4])
             .hand(P0, &[Card::StealArtifact])
             .battlefield(P1, &[Card::JeweledBird])
@@ -57,7 +58,7 @@ pub mod scenarios {
                 ME.casts(Card::StealArtifact),
                 ME.targets(Card::JeweledBird),
                 Resolve,
-                ME.activates(Card::JeweledBird, 0),
+                ME.activates(Card::JeweledBird, 1),
                 Resolve,
                 ME.controls(Card::JeweledBird, 1),
                 ME.has(Zone::Ante, Card::Plains, 1),
