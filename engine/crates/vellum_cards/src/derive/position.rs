@@ -4,7 +4,7 @@
 use vellum_card::{Amount, CostAction, CostPart, Measure, Replaced};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, Objects,
-    Players, Rewrite, Supertypes, TriggerEvent, Types,
+    Players, Rewrite, TriggerEvent, Types,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
@@ -13,7 +13,7 @@ use vellum_scenario::{P0, P1, Permanent, PlayerSetup, Scenario};
 use super::PREFIX;
 use super::play::Stimulus;
 use super::witness::Witness;
-use crate::{names, props};
+use crate::{names, props, scenario_names};
 
 use funds::{colorless_symbols, more_lands};
 
@@ -652,19 +652,12 @@ pub(super) fn with_object_payment(
     Some(scenario)
 }
 
-/// Name added cards outside the props and the basic lands as explicit interactions.
+/// Name added cards as explicit interactions, but for those any scenario may name. It asks what
+/// the naming check asks, so a card complete from the store is declared when a card file makes
+/// a token of its name.
 fn interaction_cards(cards: impl Iterator<Item = &'static str>) -> Vec<&'static str> {
-    /// The cards written in files, but the basic lands.
-    static NAMED: std::sync::LazyLock<std::collections::BTreeSet<&str>> =
-        std::sync::LazyLock::new(|| {
-            (crate::CARDS.cards().iter())
-                .filter(|def| !def.front().supertypes.contains(Supertypes::BASIC))
-                .map(|def| def.name)
-                .collect()
-        });
     let mut cards: Vec<_> = cards
-        .filter(|card| !props::ALL.iter().any(|prop| prop.card == *card))
-        .filter(|card| NAMED.contains(card))
+        .filter(|card| scenario_names::is_handwritten(card) && !scenario_names::is_shared(card))
         .collect();
     cards.sort_unstable();
     cards.dedup();
