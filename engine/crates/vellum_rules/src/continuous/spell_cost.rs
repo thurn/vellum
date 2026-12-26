@@ -127,16 +127,17 @@ impl<L: Layout> SpellCosts<L> {
                 overflow: false,
             };
         }
+        let overflow = |any, active| SpellCosts {
+            any,
+            active,
+            len: 0,
+            started,
+            overflow: true,
+        };
         if t.can(Capability::GrantsRule) {
             for tax in granted_taxes(s, t, player) {
                 if len == active.len() {
-                    return SpellCosts {
-                        any,
-                        active,
-                        len: 0,
-                        started,
-                        overflow: true,
-                    };
+                    return overflow(any, active);
                 }
                 active[len] = Some(tax);
                 len += 1;
@@ -180,13 +181,7 @@ impl<L: Layout> SpellCosts<L> {
                     continue;
                 }
                 if len == active.len() {
-                    return SpellCosts {
-                        any,
-                        active,
-                        len: 0,
-                        started,
-                        overflow: true,
-                    };
+                    return overflow(any, active);
                 }
                 // Other dynamic amounts still need the permanent that makes the rule.
                 if matches!(spells, Filter::Any)
@@ -210,13 +205,7 @@ impl<L: Layout> SpellCosts<L> {
         if t.can(Capability::EmblemStatics)
             && !add_emblem_rules(s, t, player, rules, &mut any, &mut active, &mut len)
         {
-            return SpellCosts {
-                any,
-                active,
-                len: 0,
-                started,
-                overflow: true,
-            };
+            return overflow(any, active);
         }
         SpellCosts {
             any,
