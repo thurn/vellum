@@ -6740,5 +6740,89 @@
       "\"A creature with exploit 'exploits a creature' when the controller of ",
       "the exploit ability sacrifices a creature as that ability resolves.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wild Shape",
+    "scenario": "generated 1: cast from hand with filter partners",
+    "reason": [
+      "WildShapeEffect removes the creature types and then adds Human in the ",
+      "type layer, whichever form was chosen, so the creature is a Human and ",
+      "not a Turtle, Spider or Elephant."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WildShape.java#apply",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wild Shape",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "reason": [
+      "WildShapeEffect removes the creature types and then adds Human in the ",
+      "type layer, whichever form was chosen, so the creature is a Human and ",
+      "not a Turtle, Spider or Elephant."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WildShape.java#apply",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wild Shape",
+    "scenario": "generated 11: cast from hand with exclusive partners",
+    "reason": [
+      "WildShapeEffect removes the creature types and then adds Human in the ",
+      "type layer, whichever form was chosen, so the creature is a Human and ",
+      "not a Turtle, Spider or Elephant."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WildShape.java#apply",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]

@@ -6125,5 +6125,56 @@
       "not",
       "you"
     ]
+  },
+  "Leather Armor": {
+    "reason": "wording",
+    "note": "The renderer leaves \"Activate only once each turn\" off an equip line; the equip ability has that limit.",
+    "missing": [
+      "activate",
+      "once",
+      "only",
+      "turn"
+    ],
+    "extra": [],
+    "order": "activate -> "
+  },
+  "Minimus Containment": {
+    "reason": "wording",
+    "note": "The renderer says each change on its own: the types become artifact alone with the Treasure subtype, other abilities are lost, and the Treasure ability is granted.",
+    "missing": [],
+    "extra": [
+      "card",
+      "type"
+    ],
+    "order": "treasure, sacrifice, add, lose -> lose, treasure, lose, sacrifice, add"
+  },
+  "Thieves' Tools": {
+    "reason": "wording",
+    "note": "The renderer words \"as long as its power\" by naming the equipped creature and permanent again; the condition is the same.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Wild Shape": {
+    "reason": "wording",
+    "note": "The renderer writes each form's power, type and ability into its own mode instead of the shared first sentence.",
+    "missing": [
+      "ability",
+      "type"
+    ],
+    "extra": []
+  },
+  "You Meet in a Tavern": {
+    "reason": "wording",
+    "note": "Revealing up to five of the five cards looked at is the same choice as revealing any number of them, none included.",
+    "missing": [
+      "any",
+      "may"
+    ],
+    "extra": [
+      "5",
+      "up"
+    ]
   }
 }
