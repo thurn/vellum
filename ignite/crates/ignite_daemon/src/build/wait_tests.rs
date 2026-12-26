@@ -611,3 +611,96 @@ fn a_request_that_joined_an_ended_build_builds_again() {
     assert!(matches!(owner.join().unwrap(), BuildResult::Failed { .. }));
     assert!(matches!(joined.join().unwrap(), BuildResult::Built { .. }));
 }
+
+/// A waiter whose inputs match a running build reuses the completed output without rebuilding.
+/// A waiter for the same product with changed inputs builds separately instead of joining it.
+#[test]
+fn matching_waiter_reuses_output_while_incompatible_inputs_build_separately() {
+    let f = fixture("shared-vs-incompatible", true);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    let check = || steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    let ensure = |work: &Arc<crate::steps::Activity>| {
+        let (manager, work) = (f.manager.clone(), work.clone());
+        thread::spawn(move || {
+            let _entered = work.enter();
+            manager.ensure(&tree(), "tests", &[])
+        })
+    };
+
+    let owner = check();
+    let building = ensure(&owner);
+    f.launcher.wait_for(|s| s.active == 1);
+
+    let matching = check();
+    let matching_wait = ensure(&matching);
+    until_waiting(&f.manager, (1, 0));
+
+    // Change an input object so the next request has a different hash and cannot join.
+    f.git.set_object("a", oid('2'));
+    let incompatible = check();
+    let incompatible_wait = ensure(&incompatible);
+    until_waiting(&f.manager, (1, 1));
+
+    clock.advance(10.0);
+    f.launcher.release_one();
+    assert!(matches!(
+        building.join().unwrap(),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(matching_wait.join().unwrap(), BuildResult::Current);
+    assert_eq!(matching.waited_for("shared-build"), Some(10.0));
+    assert_eq!(matching.waited_for("build-outputs"), None);
+
+    f.launcher.wait_for(|s| s.builds == 2);
+    clock.advance(5.0);
+    f.launcher.release_one();
+    assert!(matches!(
+        incompatible_wait.join().unwrap(),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(incompatible.waited_for("build-outputs"), Some(10.0));
+    assert_eq!(incompatible.waited_for("shared-build"), None);
+    assert_eq!(f.launcher.builds().len(), 2);
+}
+
+/// If the owner of a flight drops its guard without finishing (as on a panic), any joined waiter
+/// is released promptly with a failure, the flight is cleared, and the next request builds fresh.
+#[test]
+fn a_vanished_owner_releases_a_joined_waiter() {
+    let f = fixture("vanished-owner", false);
+    let plan = f.manager.plan(&tree(), "tests", &[]).unwrap();
+    let flight = Arc::new(Flight::new(
+        plan.product.outputs.clone(),
+        Some("gone-owner".to_owned()),
+        None,
+    ));
+    lock(&f.manager.state).flights.insert(
+        (plan.request.clone(), plan.hash.clone()),
+        Arc::clone(&flight),
+    );
+    let guard = flight::FlightGuard::new(&f.manager, plan.request, plan.hash, flight);
+
+    let manager = Arc::clone(&f.manager);
+    let waiter = thread::spawn(move || manager.ensure(&tree(), "tests", &[]));
+    until_waiting(&f.manager, (1, 0));
+
+    drop(guard);
+
+    let result = waiter.join().unwrap();
+    let BuildResult::Failed { output, .. } = result else {
+        panic!("expected failure when owner vanishes, got {result:?}");
+    };
+    let text = fs::read_to_string(output).unwrap();
+    assert!(text.contains("the build stopped without a result"), "{text}");
+    {
+        let state = lock(&f.manager.state);
+        assert!(state.flights.is_empty());
+        assert!(state.reservations.is_empty());
+    }
+    assert!(matches!(
+        f.manager.ensure(&tree(), "tests", &[]),
+        BuildResult::Built { .. }
+    ));
+    assert_eq!(f.launcher.builds().len(), 1);
+}

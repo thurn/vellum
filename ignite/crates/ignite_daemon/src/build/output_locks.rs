@@ -15,7 +15,7 @@ use std::collections::BTreeSet;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, PoisonError, Weak};
 
 use ignite_core::traits::BuildResult;
 
@@ -210,11 +210,12 @@ impl BuildManager {
         let mut readers = None;
         let mut build = None;
         while !stopped() {
-            match guard.take_turn(plan) {
+            let waiting_on_build = match guard.take_turn(plan) {
                 Turn::Ours => return true,
                 Turn::Build(flight, request) => {
                     readers = None;
                     record_output_wait(&mut build, &flight, &request, &plan.request);
+                    true
                 }
                 Turn::Readers => {
                     build = None;
@@ -228,9 +229,19 @@ impl BuildManager {
                             )
                         })
                         .still_waiting();
+                    false
                 }
+            };
+            if waiting_on_build {
+                // Wake as soon as the blocking build finishes instead of waiting out the poll.
+                let state = lock(&self.state);
+                let _ = self
+                    .ended
+                    .wait_timeout(state, STOP_RECHECK)
+                    .unwrap_or_else(PoisonError::into_inner);
+            } else {
+                std::thread::sleep(STOP_RECHECK);
             }
-            std::thread::sleep(STOP_RECHECK);
         }
         false
     }
