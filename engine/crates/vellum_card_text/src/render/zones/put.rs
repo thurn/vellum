@@ -163,7 +163,7 @@ impl Ctx {
             } else {
                 let noun = c.noun(choose.filter, kind);
                 let cards = match (choose.count, choose.up_to) {
-                    (u8::MAX, _) => format!("any number of {}", noun.plural(kind)),
+                    (u8::MAX, _) => format!("any number of {}", noun.any_of_them(kind)),
                     (1, _) => noun.indefinite(kind),
                     (n, true) => {
                         let most = most.map_or_else(|| number(n), str::to_owned);

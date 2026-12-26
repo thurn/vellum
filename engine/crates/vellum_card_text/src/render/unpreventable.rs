@@ -1,8 +1,11 @@
-//! The instruction that deals damage that can't be prevented: "it deals 10 damage to that permanent
-//! or player and the damage can't be prevented".
+//! Damage that can't be prevented: "it deals 10 damage to that permanent or player and the damage
+//! can't be prevented", and the prohibition "damage can't be prevented".
 
 use super::Ctx;
+use super::filters::Kind;
+use super::prevention::{asks_for_creatures, damage_kind};
 use crate::effect::{Amount, Recipients};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "It deals 10 damage to that permanent or player and the damage can't be prevented."
@@ -24,5 +27,24 @@ impl Ctx {
             last.push_str(" and the damage can't be prevented");
         }
         clauses
+    }
+
+    /// A prohibition may apply to every source or only the ones the rule names.
+    pub(super) fn unpreventable(&mut self, combat_only: bool, source: Option<Filter>) -> String {
+        let damage = damage_kind(combat_only.then_some(true));
+        let by = source.map_or_else(String::new, |filter| {
+            format!(" that would be dealt by {}", self.damage_sources(filter))
+        });
+        format!("{damage}{by} can't be prevented")
+    }
+
+    /// "By creatures" and "by artifact creatures", but "by artifact sources".
+    pub(super) fn damage_sources(&mut self, source: Filter) -> String {
+        let kind = if asks_for_creatures(source) {
+            Kind::Permanent
+        } else {
+            Kind::Source
+        };
+        self.noun(source, kind).plural(kind)
     }
 }

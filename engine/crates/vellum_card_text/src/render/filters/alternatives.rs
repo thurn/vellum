@@ -306,6 +306,19 @@ impl Ctx {
 }
 
 impl Noun {
+    /// What any number is taken of: "land and/or legendary permanent cards", since a pick of
+    /// several may hold both alternatives.
+    pub(in crate::render) fn any_of_them(&self, kind: Kind) -> String {
+        let several = self.plural(kind);
+        if self.alternatives.is_empty() {
+            return several;
+        }
+        // Only the "or" between the alternatives changes, not one that an alternative or what
+        // they share says, as "mana value 3 or less" does.
+        let joined = |joiner| self.alternatives_phrase(kind, |one| one.plural(kind), joiner);
+        several.replacen(&joined("or"), &joined("and/or"), 1)
+    }
+
     /// Several, whole alternatives joined too: "basic land cards and/or Town cards".
     pub(in crate::render) fn some_of_each(&self, kind: Kind) -> String {
         if self.alternatives.is_empty() {

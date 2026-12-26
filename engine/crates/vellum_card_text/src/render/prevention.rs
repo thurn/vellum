@@ -377,13 +377,18 @@ impl Ctx {
         {
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
         }
-        // "Prevent all damage that would be dealt to you this turn by a source of your choice."
-        if prevention == Prevention::All
+        // "Prevent all damage that would be dealt to you this turn by a source of your choice",
+        // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
+        if matches!(prevention, Prevention::All | Prevention::Next(_))
             && side == PreventSide::To
             && let Some(source) = &source
         {
+            let most = match prevention {
+                Prevention::Next(n) => format!("the next {n}"),
+                _ => "all".to_owned(),
+            };
             return format!(
-                "prevent all {damage} that would be dealt to {subject} this turn by {source}"
+                "prevent {most} {damage} that would be dealt to {subject} this turn by {source}"
             );
         }
         let event = match (side, source.as_deref()) {
@@ -440,25 +445,6 @@ impl Ctx {
             "prevent all damage that would be dealt to {}",
             self.player(players)
         )
-    }
-
-    /// A prohibition may apply to every source or only the ones the rule names.
-    pub(super) fn unpreventable(&mut self, combat_only: bool, source: Option<Filter>) -> String {
-        let damage = damage_kind(combat_only.then_some(true));
-        let by = source.map_or_else(String::new, |filter| {
-            format!(" that would be dealt by {}", self.damage_sources(filter))
-        });
-        format!("{damage}{by} can't be prevented")
-    }
-
-    /// "By creatures" and "by artifact creatures", but "by artifact sources".
-    fn damage_sources(&mut self, source: Filter) -> String {
-        let kind = if asks_for_creatures(source) {
-            Kind::Permanent
-        } else {
-            Kind::Source
-        };
-        self.noun(source, kind).plural(kind)
     }
 
     /// The clause of a static prevention of the damage that `matching` matches
@@ -655,7 +641,7 @@ fn of_any_battle(objects: Objects) -> bool {
 }
 
 /// Whether `filter` asks for creatures, whose damage a card says without "sources".
-fn asks_for_creatures(filter: Filter) -> bool {
+pub(super) fn asks_for_creatures(filter: Filter) -> bool {
     let creatures = Filter::Types(Types::CREATURE);
     // "By creatures with first strike": creatures and no other type.
     filter == creatures
