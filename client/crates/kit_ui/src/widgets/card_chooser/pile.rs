@@ -162,7 +162,9 @@ pub(super) fn pile<T: Clone + PartialEq + std::fmt::Debug + 'static>(
                 .name(&card.name)
                 .background([0; 4])
                 .border(([0; 4], 0.0))
-                .width(shown)
+                // The last button sets the row's remaining width. Whole points keep
+                // adjacent edges flush when the row is centered.
+                .width(shown.floor())
                 .height(tall)
                 .shrink(0.0)
                 .overflow(Overflow::Clip);
