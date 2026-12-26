@@ -10,8 +10,11 @@ digest is kept in a SQLite file, `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, 
   scenarios in the dump, which the XMage method's name carries (`xmage_export.export_all`);
 - `exporter_key`, a hash of everything else an export reads: the source of the modules that
   build exports (the Python modules in the family's `digest_inputs`, and `oracle_exports`),
-  the data files they read (`EXPORT_DATA`) and both engines' sides (`oracle.side`), whose pins
-  decide which cards XMage implements.
+  the data files they read (`EXPORT_DATA`) and both engines' pinned commits, which decide
+  which cards XMage implements. The Java harness files are left out: they play an export and
+  build none of it, and each check's digest covers its engine's own (`oracle.side`). With them
+  in the key, an edit to a harness exported every scenario again, and dumped them all again
+  though the binary had not changed.
 
 A line whose keys hit gives its digest without being exported. A line that misses keeps its
 parsed scenario until selection or export. Export workers process batches of misses, and the
@@ -77,7 +80,7 @@ def path() -> Path:
     return oracles.root() / "ignite" / "exports.sqlite"
 
 
-def exporter_key(repo: Path, sides: Sequence[str]) -> str:
+def exporter_key(repo: Path, pins: Sequence[str]) -> str:
     """A hash of what every export reads besides its line (see the module's docstring)."""
     manifest = tomllib.loads((repo / "ignite" / "checks" / "oracle.toml").read_text())
     declared = cast(list[str], manifest["family"]["oracle"]["digest_inputs"])
@@ -94,8 +97,8 @@ def exporter_key(repo: Path, sides: Sequence[str]) -> str:
         digest.update(name.encode() + b"\0")
         digest.update(file.read_bytes() if file.is_file() else b"missing")
         digest.update(b"\0")
-    for side in sides:
-        digest.update(side.encode() + b"\0")
+    for pin in pins:
+        digest.update(pin.encode() + b"\0")
     return digest.hexdigest()
 
 

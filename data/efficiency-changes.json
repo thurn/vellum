@@ -4105,5 +4105,10 @@
     "label": "A cloud tree no longer swaps in a newer build pack that would save no compiling: one no newer than the tree's last successful build, one whose changed files have changed again since, or one without the directory the next build compiles into. A landing's record says for each pack whether the start or a refresh took it and which folders it left out. Baseline: cloud landings spent 3.08 hours waiting for build packs over the day to 10:11 PM Pacific on December 25, 2026. Judge it 24 hours after it lands by the hours of cloud landings' waits for build packs, which should fall, with no rise in the seconds cloud landings spend building.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "An edit to an oracle Java harness no longer makes the `oracle` listing dump and export every scenario again: the export cache is keyed by the two oracles' pins instead of their harness files. On December 26, 2026 a cloud container on 2 cores took 1,416 s wall and 2,719 CPU-seconds to list 44,783 scenarios with nothing saved and 3 s with everything saved. This does not shorten a release train's first round when the engine or an exporter module changed, which is the usual case: the engine changed in all 57 three-hour windows of the week before, and an exporter module or its data in 42.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

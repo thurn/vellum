@@ -183,6 +183,30 @@ def test_an_exporter_edit_reexports_everything(
     assert fake.listed() == []
 
 
+def test_a_harness_edit_neither_dumps_nor_exports_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    fake.listed()
+    before = fake.found
+    dumps = Path(f"{fake.lines}.args")
+    dumps.unlink()
+    harness = fake.repo / adapter.ENGINE_SIDES["forge"][0]
+    harness.parent.mkdir(parents=True)
+    harness.write_text("// edited\n")
+    assert fake.listed() == []
+    assert not dumps.exists()
+    edited = fake.found
+    assert [a["check"] for a, b in zip(edited, before) if a != b] == [
+        a["check"] for a in before if str(a["check"]).endswith("/forge")
+    ]
+    monkeypatch.setattr(
+        adapter.oracle_listing, "path", lambda: tmp_path / "fresh.sqlite"
+    )
+    assert len(fake.listed()) == len(ENTRIES)
+    assert fake.found == edited
+
+
 def test_run_dumps_only_the_scenarios_its_checks_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

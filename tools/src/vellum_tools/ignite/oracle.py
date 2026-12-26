@@ -519,7 +519,7 @@ def list_checks(
                 print("oracle: listed 0 scenarios, exported 0", file=sys.stderr)
                 return []
             generated = oracles.GENERATED if GENERATED in cards else 0
-    key = oracle_listing.exporter_key(repo, [side(repo, e) for e in ENGINES])
+    key = oracle_listing.exporter_key(repo, [o.commit for o in oracles.ORACLES])
     with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
         if stage in {"author", "nightly", "legacy"}:
             # Every scenario, a page of cards at a time: in one dump, minutes pass before the
