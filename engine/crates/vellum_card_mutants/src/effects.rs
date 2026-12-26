@@ -117,6 +117,21 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::UnlessAny {
+            effect,
+            players,
+            cost,
+        } => {
+            child(
+                effect,
+                format!("{at}, inside"),
+                Rc::new(move |effect| Effect::UnlessAny {
+                    effect,
+                    players,
+                    cost,
+                }),
+            );
+        }
         Effect::EachMayPay {
             players,
             cost,
@@ -433,6 +448,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         } => std::iter::once(then).chain(otherwise).collect(),
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
+        | Effect::UnlessAny { effect, .. }
         | Effect::EachMayPay {
             then_unpaid: effect,
             ..

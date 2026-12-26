@@ -101,12 +101,8 @@ impl<L: Layout> Run<'_, '_, L> {
                     self.registers.outcome
                 }
             }
-            Effect::Unless {
-                effect,
-                player,
-                cost,
-            } => {
-                payment::unless_instruction(self, effect, player, cost)?;
+            Effect::Unless { .. } | Effect::UnlessAny { .. } => {
+                payment::unless(self, effect)?;
                 self.registers.outcome
             }
             Effect::EachMayPay {

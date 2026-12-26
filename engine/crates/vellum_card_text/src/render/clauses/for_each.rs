@@ -26,9 +26,11 @@ impl Ctx {
             return clauses;
         }
         let (each, reference) = self.for_each_named(objects);
+        // Cards revealed from your own library are "that card", put into your hand.
+        let revealed = objects == Objects::Those && self.revealed_yours;
         let saved = self.each.replace(EachObject {
-            yours: objects == Objects::Those && self.those_yours,
-            reference,
+            yours: revealed || objects == Objects::Those && self.those_yours,
+            reference: if revealed { "that card" } else { reference },
         });
         let mut clauses = if let Effect::Unless {
             effect,

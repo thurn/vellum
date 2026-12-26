@@ -75,6 +75,18 @@ pub const fn unless(effect: &'static Effect, player: Players, cost: Cost) -> Eff
     }
 }
 
+/// [`Effect::UnlessAny`]: "[effect] unless any [player of `players`] [pays a cost]". Each of
+/// them is asked in turn order until one pays (see [CR 118.12a]).
+///
+/// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+pub const fn unless_any(effect: &'static Effect, players: Players, cost: Cost) -> Effect {
+    Effect::UnlessAny {
+        effect,
+        players,
+        cost,
+    }
+}
+
 /// [`Effect::Repeat`] that [`Stop::PlayerChooses`]: "[body]. [Player] may repeat this
 /// process any number of times."
 pub const fn may_repeat(player: Players, body: &'static Effect) -> Effect {

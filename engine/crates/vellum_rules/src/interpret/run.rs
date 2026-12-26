@@ -114,6 +114,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self
     }
 
+    /// Makes `player` "that player" and returns who was, for the caller to put back.
+    pub(crate) fn as_that_player(&mut self, player: Option<Seat>) -> Option<Seat> {
+        std::mem::replace(&mut self.registers.that_player, player)
+    }
+
     /// The count `amount` says for `player`, who is "that player" in it: "each player sacrifices
     /// half the non-God creatures they control".
     pub(crate) fn count_for(&mut self, player: Seat, amount: Amount) -> Result<u32, Full> {

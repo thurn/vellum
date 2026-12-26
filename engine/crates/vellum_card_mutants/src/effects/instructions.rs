@@ -76,6 +76,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         } => flow::reflexive(condition, ability, carrying, object, &mut add),
         Effect::May { player, effect } => flow::may(player, effect, &mut add),
         Effect::Unless { effect, player, cost } => flow::unless(effect, player, cost, &mut add),
+        Effect::UnlessAny { effect, .. } => {
+            add(Kind::Unless, "without the unless".to_owned(), *effect);
+        }
         each @ Effect::EachMayPay { .. } => flow::each_may_pay(each, &mut add),
         Effect::Repeat { player, body, stop } => flow::repeat(player, body, stop, &mut add),
         Effect::RollDie(roll) => flow::roll_die(roll, &mut add),

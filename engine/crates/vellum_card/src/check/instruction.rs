@@ -539,6 +539,7 @@ impl Scope<'_> {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }

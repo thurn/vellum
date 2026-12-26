@@ -240,6 +240,7 @@ impl Effect {
             | Effect::ExiledInstead { .. }
             | Effect::Transform(_)
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }

@@ -397,6 +397,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }
+        | Effect::UnlessAny { .. }
         | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }

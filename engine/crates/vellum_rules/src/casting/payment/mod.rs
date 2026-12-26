@@ -292,6 +292,19 @@ pub(crate) fn unless_instruction<L: Layout>(
     player: Players,
     cost: Cost,
 ) -> Flow {
+    let paid = offer_unless(run, effect, player, cost)?;
+    run.carry_out_or_nothing((!paid).then_some(effect))?;
+    run.paid_instead(paid);
+    Ok(())
+}
+
+/// Offers `player` the cost that keeps `effect` from happening, and returns whether they paid.
+fn offer_unless<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Players,
+    cost: Cost,
+) -> Result<bool, Stop> {
     let paid = match (run.one(player), cost.parts()) {
         (None, _) => false,
         (Some(player), _) if has_left(run.state(), player) => false,
@@ -393,6 +406,49 @@ pub(crate) fn unless_instruction<L: Layout>(
         }
         _ => no_primitive(&cost),
     };
+    Ok(paid)
+}
+
+/// The instruction of an [`Effect::Unless`] or an [`Effect::UnlessAny`].
+pub(crate) fn unless<L: Layout>(run: &mut Run<'_, '_, L>, instruction: &'static Effect) -> Flow {
+    match *instruction {
+        Effect::Unless {
+            effect,
+            player,
+            cost,
+        } => unless_instruction(run, effect, player, cost),
+        Effect::UnlessAny {
+            effect,
+            players,
+            cost,
+        } => unless_any(run, effect, players, cost),
+        _ => unreachable!("an unless instruction"),
+    }
+}
+
+/// [`Effect::UnlessAny`]: "[Effect] unless any opponent pays [cost]". Each of `players` is
+/// offered the cost in turn order, as "that player", until one pays
+/// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)); a player who can't pay
+/// is not asked. If none does, `effect` happens
+/// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): "This means the same
+/// thing as '[A player may do something else]. If [that player doesn't], [do something].'"
+#[inline(never)]
+fn unless_any<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    players: Players,
+    cost: Cost,
+) -> Flow {
+    let outer = run.as_that_player(None);
+    let mut paid = false;
+    for player in run.in_turn_order(players) {
+        run.as_that_player(Some(player));
+        paid = offer_unless(run, effect, Players::ThatPlayer, cost)?;
+        if paid {
+            break;
+        }
+    }
+    run.as_that_player(outer);
     run.carry_out_or_nothing((!paid).then_some(effect))?;
     run.paid_instead(paid);
     Ok(())
@@ -427,8 +483,11 @@ fn unless_life_about<L: Layout>(
     run: &Run<'_, '_, L>,
     effect: &'static Effect,
 ) -> (Prompt, Bitboard<L::Slot>) {
-    let Effect::PutIntoLibrary { objects, position } = *effect else {
-        return (UNLESS_LIFE, Bitboard::EMPTY);
+    let (objects, position) = match *effect {
+        Effect::PutIntoLibrary { objects, position } => (objects, position),
+        // "Put that card into your hand unless any opponent pays 3 life": which card.
+        Effect::ReturnToHand(objects) => return (UNLESS_LIFE, run.scene().objects(objects)),
+        _ => return (UNLESS_LIFE, Bitboard::EMPTY),
     };
     let end = match position {
         LibraryPosition::Top | LibraryPosition::TopAnyOrder => Place::Top,

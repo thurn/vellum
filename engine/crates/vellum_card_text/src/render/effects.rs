@@ -52,13 +52,7 @@ impl Ctx {
                 otherwise,
             } => self.conditional(condition, then, otherwise, None),
             Effect::May { player, effect } => self.may(player, effect),
-            Effect::Unless {
-                effect,
-                player,
-                cost,
-            } => self
-                .offered_before_return(effect, player, cost)
-                .unwrap_or_else(|| self.unless_clauses(effect, player, cost)),
+            Effect::Unless { .. } | Effect::UnlessAny { .. } => self.unless_form(effect),
             Effect::EachMayPay {
                 players,
                 cost,

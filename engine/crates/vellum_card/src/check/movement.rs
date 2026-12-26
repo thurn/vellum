@@ -91,6 +91,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }
+        | Effect::UnlessAny { .. }
         | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
@@ -379,7 +380,11 @@ impl Moved {
 
     /// The references available after a single instruction and which of them it moved.
     pub(super) const fn after(self, effect: &Effect) -> Moved {
-        if matches!(effect, Effect::LookAt { .. }) {
+        // Revealing from the top of a library shows cards that "the rest" then reads.
+        if matches!(
+            effect,
+            Effect::LookAt { .. } | Effect::Reveal(Objects::LibraryTop { .. })
+        ) {
             return self.or(Moved::LOOKED);
         }
         match moved_by(effect) {

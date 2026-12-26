@@ -62,6 +62,7 @@ impl Effect {
             },
             Effect::May { effect, .. } => Branches::May(effect),
             Effect::Unless { effect, cost, .. }
+            | Effect::UnlessAny { effect, cost, .. }
             | Effect::EachMayPay {
                 then_unpaid: effect,
                 cost,
@@ -345,6 +346,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
@@ -674,6 +676,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }

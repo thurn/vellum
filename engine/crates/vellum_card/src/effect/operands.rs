@@ -285,6 +285,11 @@ impl Effect {
                 Operands::of_players(players).amount(times)
             }
             Effect::Unless { player, cost, .. }
+            | Effect::UnlessAny {
+                players: player,
+                cost,
+                ..
+            }
             | Effect::MayPay { player, cost }
             | Effect::EachMayPay {
                 players: player,

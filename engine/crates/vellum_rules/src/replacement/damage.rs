@@ -597,6 +597,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         } => find(then).or_else(|| otherwise.and_then(find)),
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
+        | Effect::UnlessAny { effect, .. }
         | Effect::EachMayPay {
             then_unpaid: effect,
             ..
