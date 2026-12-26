@@ -36,10 +36,7 @@ pub static CARD: CardDef = Printed::MoonveilRegent
             .target(&TargetSpec::any_target())
             .effect(&Effect::DealDamage {
                 to: Recipients::target(SpecIx::new(0)),
-                amount: Amount::Distinct(
-                    Quality::Color,
-                    &permanents(Filter::Whose(&Players::You)),
-                ),
+                amount: Amount::Distinct(Quality::Color, &permanents(Filter::Whose(&Players::You))),
             }),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

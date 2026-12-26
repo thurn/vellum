@@ -24,8 +24,11 @@ pub static CARD: CardDef = Printed::SlogurkTheOverslime
             },
         )
         .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
-        Ability::activated(Cost::of_parts(&[CostPart::remove_n(CounterKind::PlusOne, 3)]))
-            .effect(&return_to_hand(this())),
+        Ability::activated(Cost::of_parts(&[CostPart::remove_n(
+            CounterKind::PlusOne,
+            3,
+        )]))
+        .effect(&return_to_hand(this())),
         Ability::triggered(&Trigger::LEAVES)
             .target(&TargetSpec::up_to(
                 3,

@@ -22,12 +22,15 @@ static OOZE: CardDef = Token::OozeToken
 pub static CARD: CardDef = Printed::ConsumingBlob
     .abilities(&[
         Ability::static_ability(&LayerSpec {
-        affected: Objects::This,
-        condition: None,
-        modifications: &[pt_are(&TYPES, &Amount::Plus(1, &TYPES))],
-    }),
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .effect(&create_tokens(you(), &OOZE, 1)),
+            affected: Objects::This,
+            condition: None,
+            modifications: &[pt_are(&TYPES, &Amount::Plus(1, &TYPES))],
+        }),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&create_tokens(
+            you(),
+            &OOZE,
+            1,
+        )),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card()

@@ -9,21 +9,20 @@
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::SilverBolt
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{3}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .target(&TargetSpec::creature())
-    .effect(&sequence(&[
-        Effect::DealDamage {
-            to: Recipients::Permanents(target()),
-            amount: Amount::Fixed(3),
-        },
-        if_then(
-            Condition::Is(Objects::Those, Filter::Subtype(Subtype::Werewolf)),
-            &destroy(Objects::Those),
-        ),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                Effect::DealDamage {
+                    to: Recipients::Permanents(target()),
+                    amount: Amount::Fixed(3),
+                },
+                if_then(
+                    Condition::Is(Objects::Those, Filter::Subtype(Subtype::Werewolf)),
+                    &destroy(Objects::Those),
+                ),
+            ])),
+    ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
 

@@ -13,25 +13,28 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SunstreakPhoenix
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS), Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
-        .in_graveyard()
-        .effect(&sequence(&[
-            may_pay(you(), mana("{1}{R}")),
-            if_then(
-                if_you_do(),
-                &put_onto_battlefield(&PutOnto {
-                    objects: this(),
-                    under: None,
-                    tapped: true,
-                    linked: false,
-                    attacking: None,
-                    counters: &[],
-                    changed: &[],
-                    attacking_if: None,
-                    counters_if: None,
-                }),
-            ),
-        ]))])
+    .abilities(&[
+        Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
+        Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
+            .in_graveyard()
+            .effect(&sequence(&[
+                may_pay(you(), mana("{1}{R}")),
+                if_then(
+                    if_you_do(),
+                    &put_onto_battlefield(&PutOnto {
+                        objects: this(),
+                        under: None,
+                        tapped: true,
+                        linked: false,
+                        attacking: None,
+                        counters: &[],
+                        changed: &[],
+                        attacking_if: None,
+                        counters_if: None,
+                    }),
+                ),
+            ])),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

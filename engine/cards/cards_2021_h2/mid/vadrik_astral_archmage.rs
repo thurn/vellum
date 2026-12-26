@@ -11,7 +11,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::VadrikAstralArchmage
-    .abilities(&[Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
+    .abilities(&[
+        Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
         Ability::rule_change(&RuleChange::spell_costs(
             Players::You,
             Filter::Types(Types::INSTANT.union(Types::SORCERY)),
