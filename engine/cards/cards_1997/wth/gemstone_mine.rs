@@ -74,6 +74,21 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Prop::Flier, 1),
             ]),
+        // Activated by itself, not as a payment: its player chooses the color although the
+        // instruction after the mana has already sacrificed it.
+        Scenario::new("Gemstone Mine makes the chosen color with its last mining counter")
+            .permanents(P0, ONE)
+            .hand(P0, &[Prop::Flier])
+            .actions(&[
+                ME.activates(MINE, 1),
+                ME.chooses_color(Colors::WHITE),
+                Action::assert(Assertion::ManaPool {
+                    player: P0,
+                    amounts: [1, 0, 0, 0, 0, 0],
+                }),
+                ME.controls(MINE, 0),
+                ME.has(Zone::Graveyard, MINE, 1),
+            ]),
         // With no mining counter its cost can't be paid, and it is not sacrificed. The Swamp in
         // hand gives the player priority, as a land to play.
         Scenario::new("Gemstone Mine with no mining counters makes no mana and stays")
