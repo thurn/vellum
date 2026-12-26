@@ -98,8 +98,8 @@ was not found and fixed in the same session. Newest first.
   takes `ChosenValue::x`, the number plus one, and it dropped a choice of
   "another creature type", so a changeling stayed in the graveyard. A bare `u32`
   let the two be confused. Guard: the changeling scenario in
-  `engine/cards/cards_2002/ons/patriarchs_bidding.rs`.
-  legal targets when the opponent casts the Adventure.
+  `engine/cards/cards_2002/ons/patriarchs_bidding.rs`. legal targets when the
+  opponent casts the Adventure.
 
 - A creature that has the activated abilities of another permanent did not have
   those that the other one had only from a third. A Scheming Fence that chose a
