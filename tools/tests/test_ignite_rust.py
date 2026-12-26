@@ -412,6 +412,57 @@ def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
     assert render_calls == [["Beta"], []]
 
 
+def test_card_text_list_digests_isolate_unrelated_card_edits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import tomllib
+    from vellum_tools import card_files, card_store, card_text, paths
+
+    cards = tmp_path / "engine/cards/c/m20"
+    cards.mkdir(parents=True)
+    alpha, beta = cards / "alpha.rs", cards / "beta.rs"
+    alpha.write_text("", encoding="utf-8")
+    beta.write_text("", encoding="utf-8")
+    store_path = tmp_path / "card-store.tsv"
+    rec = lambda n: {
+        "name": n,
+        "scryfall_id": n,
+        "first_set": "m20",
+        "faces": [{"name": n, "oracle_text": ""}],
+    }
+    card_store.write(
+        store_path,
+        [card_store.line("card", n, rec(n)) for n in ("Alpha", "Beta", "Gamma")],
+    )
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text(json.dumps({"Alpha": {"reason": "wording", "note": "n"}}))
+    monkeypatch.setattr(paths, "REPO", tmp_path)
+    monkeypatch.setattr(card_files, "CARDS", tmp_path / "engine/cards")
+    monkeypatch.setattr(card_store, "STORE", store_path)
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
+
+    first = {item.check: item for item in rust.card_text_list()}
+    assert first["card-text:c/m20/alpha"].inputs == ["engine/cards/c/m20/alpha.rs"]
+    assert first["card-text:c/m20/alpha"].digest == rust.CARD_TEXT_DIGEST
+    assert first[rust.ALLOWLIST_CHECK].inputs == ["engine/cards/c/m20/alpha.rs"]
+    assert first[rust.ALLOWLIST_CHECK].digest is not None
+
+    (cards / "gamma.rs").write_text("", encoding="utf-8")
+    second = {item.check: item for item in rust.card_text_list()}
+    assert second["card-text:c/m20/alpha"] == first["card-text:c/m20/alpha"]
+    assert second[rust.ALLOWLIST_CHECK] == first[rust.ALLOWLIST_CHECK]
+
+    alpha.unlink()
+    third = {item.check: item for item in rust.card_text_list()}
+    assert third[rust.ALLOWLIST_CHECK].inputs == []
+    assert third[rust.ALLOWLIST_CHECK].digest != first[rust.ALLOWLIST_CHECK].digest
+
+    manifest = tomllib.loads(
+        (Path(__file__).resolve().parents[2] / "ignite/checks/rust.toml").read_text()
+    )
+    assert manifest["family"]["card-text"]["digest_inputs"] == ["engine/cards/*/*/*.rs"]
+
+
 def test_report_appends_to_the_results_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

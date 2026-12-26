@@ -31,14 +31,23 @@ so the list always says exactly what is pinned.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
-from collections.abc import Container, Iterable
+from collections.abc import Container, Iterable, Sequence
 from pathlib import Path
 from typing import cast
 
-from . import card_files, card_store, card_words, paths, provisional, render_diff
+from . import (
+    card_files,
+    card_store,
+    card_words,
+    paths,
+    provisional,
+    render_diff,
+    set_groups,
+)
 from .card_ingest import marker
 
 ALLOWLIST: Path = paths.REPO / "data" / "card-text-allowlist.json"
@@ -183,6 +192,39 @@ def affected(packages: list[str] | None) -> bool:
 
 def load(path: Path) -> Json:
     return cast(Json, json.loads(path.read_text())) if path.exists() else {}
+
+
+ALLOWLIST_DIGEST_VERSION = "card-text-allowlist-v1"
+
+
+def allowlist_inputs(card_paths: Sequence[Path], repo: Path = paths.REPO) -> list[str]:
+    """Sorted repository-relative paths of card files named in `data/card-text-allowlist.json`."""
+    allowlist = load(ALLOWLIST)
+    if not allowlist:
+        return []
+    by_stem: dict[tuple[str, str], list[str]] = {}
+    for path in card_paths:
+        rel = path.relative_to(repo).as_posix()
+        by_stem.setdefault((path.parent.name, path.stem), []).append(rel)
+    matched: set[str] = set()
+    with card_store.Store(card_store.STORE) as store:
+        for name in allowlist:
+            record = store.card(name)
+            if not record:
+                continue
+            first_set = set_groups.set_module(str(record["first_set"]))
+            stems = {set_groups.card_module(name)}
+            if " // " in name:
+                stems.add(set_groups.card_module(name.split(" // ", 1)[0]))
+            for stem in stems:
+                matched.update(by_stem.get((first_set, stem), ()))
+    return sorted(matched)
+
+
+def allowlist_digest(matched: Sequence[str]) -> str:
+    """Digest of `card-text:allowlist` over its matched card files."""
+    payload = json.dumps([ALLOWLIST_DIGEST_VERSION, list(matched)]).encode()
+    return hashlib.sha256(payload).hexdigest()
 
 
 def step(*args: str) -> int:

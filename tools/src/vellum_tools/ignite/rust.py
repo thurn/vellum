@@ -624,14 +624,18 @@ def card_check(path: Path) -> str:
     return "card-text:" + path.relative_to(card_files.CARDS).with_suffix("").as_posix()
 
 
-def card_text_list() -> list[Listed]:
-    from .. import card_files
+CARD_TEXT_DIGEST = "card-text-v1"
 
-    checks = [
-        Listed(card_check(path), [path.relative_to(paths.REPO).as_posix()])
-        for path in card_files.files()
-    ]
-    return [*checks, Listed(ALLOWLIST_CHECK)]
+
+def card_text_list() -> list[Listed]:
+    from .. import card_files, card_text
+
+    files = card_files.files(card_files.CARDS)
+    rel = lambda p: [p.relative_to(paths.REPO).as_posix()]
+    checks = [Listed(card_check(p), rel(p), digest=CARD_TEXT_DIGEST) for p in files]
+    allow = card_text.allowlist_inputs(files, paths.REPO)
+    digest = card_text.allowlist_digest(allow)
+    return [*checks, Listed(ALLOWLIST_CHECK, allow, digest=digest)]
 
 
 # Maximum number of named cards to pass to `vellum_scenario render --json`. Above this (or when

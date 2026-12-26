@@ -4220,5 +4220,10 @@
     "label": "A landing that lost a pass asks for the protected landings before its next checks, and waits there while one still conflicts with it. When `staging` moves during that wait it only rebases and compares again. Before, each new tip cost a whole recheck: from 4:01 to 4:06 AM Pacific on December 26, 2026, one landing ran three of them, 326 seconds in all, beside a protected landing that had not ended. In the two hours before the change was planned, 29.5 landings an hour landed, in 21.7 minutes at the median and 119 at the 90th percentile. Judge it 24 hours after it lands by the passes per landing whose reason names a wait for a protected landing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The `card-text` check family declares `digest_inputs = [\"engine/cards/*/*/*.rs\"]` and emits per-card digests plus allowlist-scoped inputs and digest for `card-text:allowlist`. Previously `card-text` inherited every card file from `engine-scenario`'s `crate-lib:vellum_cards`, so any card edit or landing invalidated every `card-text` check and forced `engine-scenario` to rebuild on rechecks (35 recheck builds and 38 `card-text` builds totaling 108 wall and 282 CPU minutes in two hours, plus `land:build-outputs` and `land:shared-build` waits). Unchanged cards now hit the result cache across unrelated card landings with zero `engine-scenario` builds, while binary input edits and broken cards still rebuild and fail. Judge it by `engine-scenario` recheck builds for `card-text` and `land:build-outputs` / `land:shared-build` waits in `ignite_records`.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

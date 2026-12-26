@@ -298,6 +298,12 @@ needs = ["python-env", "engine-scenario"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text run {checks}"
+# Each card's rendered text depends on its own file and the renderer, not on other card files.
+# Excluding card files from `engine-scenario`'s inherited `crate-lib:vellum_cards` keeps an
+# unrelated card edit or landing from invalidating every `card-text` check and forcing
+# `engine-scenario` to rebuild on rechecks. Each per-card check lists its own file and carries
+# a digest; `card-text:allowlist` lists and hashes only the files of allowlisted cards.
+digest_inputs = ["engine/cards/*/*/*.rs"]
 inputs = [
   "crate:vellum_scenario",
   "Cargo.toml",
