@@ -1164,7 +1164,9 @@ def test_frame_counts_are_keyed_by_what_a_count_reads() -> None:
     again. A change to anything a count reads gives a new key, so the next run measures.
     """
     config = manifest()
-    family: list[str] = cast(list[str], config["family"]["client-frame-counts"]["inputs"])
+    family: list[str] = cast(
+        list[str], config["family"]["client-frame-counts"]["inputs"]
+    )
     product: list[str] = cast(list[str], config["product"]["client-headless"]["inputs"])
 
     def keyed(path: str) -> bool:
