@@ -9,4 +9,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::PracticedTactics.card();
+pub static CARD: CardDef = Printed::PracticedTactics
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::permanent(Filter::All(&[
+            creature(),
+            Filter::AnyOf(&[Filter::Attacking, Filter::Blocking]),
+        ])))
+        .effect(&Effect::DealDamage {
+            to: Recipients::Permanents(target()),
+            amount: Amount::Times(2, &Amount::Party(Players::You)),
+        })])
+    .card();

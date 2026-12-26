@@ -21,7 +21,7 @@ const UNATTACH_AND_TAP: Effect = sequence(&[
         Prompt::new(Purpose::Choose).most(1),
     ),
     Effect::Unattach(those()),
-    tap(Objects::Each),
+    Effect::Tap(Objects::Each),
     modify(
         Objects::Each,
         &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],

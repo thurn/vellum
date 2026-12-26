@@ -46,6 +46,6 @@ pub static CARD: CardDef = Printed::KarganIntimidator
             permanents(Filter::Subtype(Subtype::Warrior)),
             BlockedBy::Matching(&Filter::Subtype(Subtype::Coward)),
         )),
-        Ability::activated(Cost::mana(mana("{1}"))).choosing(&MODES),
+        Ability::activated_modal(Cost::mana(mana("{1}")), &MODES),
     ])
     .card();

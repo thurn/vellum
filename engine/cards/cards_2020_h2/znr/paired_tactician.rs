@@ -11,10 +11,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::PairedTactician
     .abilities(&[Ability::triggered(&Trigger::attacks_with_other(
         vellum_card::Subject::This,
-        &Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Subtype(Subtype::Warrior),
-        ]),
+        &Filter::Subtype(Subtype::Warrior),
         Players::You,
     ))
     .effect(&add_counters(this(), CounterKind::PlusOne, 1))])
