@@ -7519,5 +7519,26 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Orzhov Locket",
+    "scenario": [
+      "generated 7: cannot activate ability 1 while tapped on the battlefield"
+    ],
+    "reason": [
+      "Forge's card leaves {T} out of the cost of the sacrifice ability, so ",
+      "it offers to activate a tapped Orzhov Locket."
+    ],
+    "code": "forge-gui/res/cardsfolder/o/orzhov_locket.txt#Draw",
+    "cr": [
+      "CR 107.5 (https://yawgatog.com/resources/magic-rules/#R1075): \"The ",
+      "tap symbol is {T}. The tap symbol in an activation cost means 'Tap ",
+      "this permanent.' A permanent that's already tapped can't be tapped ",
+      "again to pay the cost. A creature's activated ability with the tap ",
+      "symbol in its activation cost can't be activated unless the creature ",
+      "has been under its controller's control continuously since their most ",
+      "recent turn began. See rule 302.6.\""
+    ]
   }
 ]

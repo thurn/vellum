@@ -7216,5 +7216,46 @@
       "control",
       "owner"
     ]
+  },
+  "Awaken the Erstwhile": {
+    "reason": "wording",
+    "note": "For each player, that player discards the cards in their own hand and then creates as many Zombies as they discarded, which is what the card says of each player.",
+    "missing": [
+      "card"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Kaya, Orzhov Usurper": {
+    "reason": "wording",
+    "note": "\"The greatest number of cards you own in exile among target player\" reads the count with the one targeted player as \"you\", so it is the number of cards that player owns in exile, both for the damage and for the life gained.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "among",
+      "greatest"
+    ],
+    "order": "exile, deal, exile -> exile, deal, exile, exile"
+  },
+  "Priest of Forgotten Gods": {
+    "reason": "wording",
+    "note": "Each targeted player loses 2 life and sacrifices a creature that they choose, and the ability's controller adds {B}{B} and draws; the renderer leaves out \"of their choice\" and the unsaid \"you\".",
+    "missing": [
+      "choice",
+      "you"
+    ],
+    "extra": []
+  },
+  "Tithe Taker": {
+    "reason": "wording",
+    "note": "\"Abilities that aren't mana abilities\" are the abilities other than those the card excepts with \"unless they're mana abilities\", and both cost increases apply only during your turn.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }
