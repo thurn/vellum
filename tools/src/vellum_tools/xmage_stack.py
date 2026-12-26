@@ -20,18 +20,19 @@ def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
     player holds priority, and its stack clauses name only spells, so without a wait the
     command would run over an earlier ability: a player answering a land's scry trigger would
     act while the fetch land before it was still waiting to resolve. The wait is needed only
-    if the stack was different at some position since the player's last command."""
+    if the stack was different at some position since the player's last command. A permanent
+    spell and its own enters trigger share a name, so being a spell is part of the difference."""
     if not p.stack or p.stack[-1]["spell"]:
         return
     seat = exporter.actions[exporter.index].get("player")
-    names = [item["name"] for item in p.stack]
+    objects = [(item["name"], item["spell"]) for item in p.stack]
     for i in range(exporter.index - 1, -1, -1):
         q, action = exporter.trace[i], exporter.actions[i]
         if (q.turn, q.step) != (p.turn, p.step):
             return
         if action["action"] in _COMMANDS and action.get("player") == seat:
             return
-        if q.stack and [item["name"] for item in q.stack] != names:
+        if q.stack and [(item["name"], item["spell"]) for item in q.stack] != objects:
             break
     else:
         return

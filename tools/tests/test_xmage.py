@@ -4767,6 +4767,24 @@ def test_a_response_to_an_ability_waits_for_it_to_be_on_top(
     assert lines == [expected] * waits
 
 
+def test_a_response_to_a_permanents_own_trigger_waits_for_its_spell_to_resolve() -> None:
+    # The spell and the trigger share a name: the responder would otherwise tap its mana over
+    # the spell, which hands the caster a priority that runs their next command too early.
+    top = position(stack=[stacked("Temple")])
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        index=1,
+        actions=[{"action": "Resolve"}, {"action": "Cast", "player": 1}],
+        trace=[position(stack=[stacked("Temple", spell=True)]), top],
+        emit=lines.append,
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    xmage_stack.wait_for_top(cast(Any, exporter), "playerB", top)
+    assert lines == [
+        'waitStackTop(1, PhaseStep.PRECOMBAT_MAIN, playerB, 0, 1, "Temple");'
+    ]
+
+
 @pytest.mark.parametrize("activated", [0, 1])
 def test_trigger_order_and_activation_identify_each_copy(activated: int) -> None:
     card = "Connecting the Dots"
