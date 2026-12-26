@@ -76,6 +76,13 @@ was not found and fixed in the same session. Newest first.
   the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
   checks the offer before activation and unlocks the door afterward.
 
+- A player controlling another player's turn lost sight of a card the other
+  player manifested. After the move to the battlefield, `manifest_together`
+  hid the face from everyone except the player who manifested it and anyone
+  who already knew it. It now also keeps the face visible to the player who
+  controls that turn. The shared-library test in `entering_visibility.rs`
+  checks both players' knowledge against a fresh layer calculation.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

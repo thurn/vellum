@@ -163,3 +163,33 @@ fn show_and_tell_reveals_nonactive_players_card_before_active_player_names_a_car
         Some(expected_card)
     );
 }
+
+/// CR 724.4 gives the player controlling the turn the same view of the face-down
+/// permanent as the player who manifests it (CR 708.5).
+#[test]
+fn controlling_a_turn_reveals_the_card_manifested_from_the_shared_library() {
+    use vellum_cards::names::{FOREST, ISLAND, MASTERY_OF_THE_UNSEEN, MINDSLAVER, PLAINS};
+    use vellum_scenario::Live;
+    use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario, THEM, advance_to};
+
+    let scenario = Scenario::new("manifest during a controlled turn")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[MINDSLAVER, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[MASTERY_OF_THE_UNSEEN, PLAINS, PLAINS, PLAINS, PLAINS])
+        .shared_library(&[ISLAND, FOREST, PLAINS]);
+    let mut game = Live::new(&CARDS, &scenario).unwrap();
+    game.act(ME.activates(MINDSLAVER, 0)).unwrap();
+    game.act(ME.targets_player(THEM)).unwrap();
+    game.act(Resolve).unwrap();
+    game.act(advance_to(2, TurnStep::PrecombatMain)).unwrap();
+    let card = game.state().library_cards_from_top(P1).next().unwrap();
+    assert!(!game.state().knows(P0, card));
+    game.act(ME.activates(MASTERY_OF_THE_UNSEEN, 1)).unwrap();
+    game.act(Resolve).unwrap();
+    let s = game.state();
+    assert_eq!(s.controller(card), P1);
+    assert!(s.object(card).face().is_face_down());
+    assert!(s.knows(P1, card));
+    assert!(s.knows(P0, card));
+    vellum_engine::check_references(s, game.table()).unwrap();
+}

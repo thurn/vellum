@@ -397,7 +397,7 @@ impl<L: Layout> State<L> {
     ///
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
     #[inline]
-    pub(crate) fn sharer(&self, player: Seat) -> Option<Seat> {
+    pub fn sharer(&self, player: Seat) -> Option<Seat> {
         self.turn.controller.filter(|_| player == self.turn.active)
     }
 

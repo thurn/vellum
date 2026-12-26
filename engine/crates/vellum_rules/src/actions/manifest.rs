@@ -71,9 +71,13 @@ pub(super) fn allowed<L: Layout>(
 /// The battlefield is a public zone, but a face-down card isn't seen
 /// (see [CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Public zones are zones in
 /// which all players can see the cards' faces, except for those cards that some rule or effect
-/// specifically allow to be face down." Its controller may look at it (CR 708.5); another
-/// player knows it only if they already did. A card a replacement effect put somewhere else
-/// instead is not face down, and stays known to whoever saw it go there.
+/// specifically allow to be face down." Its controller may look at it (CR 708.5), as may
+/// whoever controls that player (see [CR 724.4]). If information would be visible to
+/// the controlled player, "it's visible to both that player and the controller of the player."
+/// Other players know it only if they already did. A card a replacement effect put somewhere
+/// else instead stays known to whoever saw it go there.
+///
+/// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
 pub fn manifest<L: Layout>(
     game: &mut Game<'_, L>,
     card: L::Slot,
@@ -126,8 +130,13 @@ pub(super) fn manifest_together<L: Layout>(
         let o = s.object(card);
         o.zone() == Zone::Battlefield && o.face().is_face_down()
     });
-    // Each forgets alone: the result is the same in any order.
-    for p in s.players().filter(|p| p != player).in_seat_order() {
+    let sharer = s.sharer(player);
+    // Each player forgets independently, so the order makes no difference.
+    for p in s
+        .players()
+        .filter(|p| p != player && Some(p) != sharer)
+        .in_seat_order()
+    {
         let unseen = entered.filter(|card| !knew[p.index()].contains(card));
         unseen.fold(&mut *s, |s, card| {
             s.forget(p, card);
