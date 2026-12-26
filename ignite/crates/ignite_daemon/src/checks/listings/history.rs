@@ -11,7 +11,7 @@ use std::{
     fs,
     io::Write,
     path::PathBuf,
-    sync::{Mutex, atomic::Ordering},
+    sync::{Arc, Mutex, atomic::Ordering},
 };
 
 struct File {
@@ -29,6 +29,7 @@ pub(in crate::checks) struct Signals {
     stage: RunStage,
     pub(in crate::checks) required: BTreeSet<CheckName>,
     files: Mutex<BTreeMap<String, Option<File>>>,
+    pub(in crate::checks) history: Option<Arc<crate::checks::GateHistory>>,
 }
 
 impl Signals {
@@ -37,6 +38,7 @@ impl Signals {
             stage,
             required: BTreeSet::new(),
             files: Mutex::default(),
+            history: None,
         }
     }
 
@@ -62,13 +64,23 @@ impl Signals {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let file = files
             .entry(name.into())
-            .or_insert_with(|| self.read(checks, ctx, tree, name));
+            .or_insert_with(|| self.read(checks, ctx, tree, name, &base));
         let content = file.as_ref().map_or("unavailable", |f| f.bytes.as_str());
         hash::listing_key(&base, "stage discovery", content, None, None)
     }
 
-    fn read(&self, checks: &Checks, ctx: &Context, tree: &OpenTree, name: &str) -> Option<File> {
-        let response = checks.history.stage_history(name);
+    fn read(
+        &self,
+        checks: &Checks,
+        ctx: &Context,
+        tree: &OpenTree,
+        name: &str,
+        base: &InputHash,
+    ) -> Option<File> {
+        let response = match &self.history {
+            Some(history) => history.stage_history(checks.history.as_ref(), name, base),
+            None => checks.history.stage_history(name),
+        };
         let available = response.is_some();
         let mut history = response.unwrap_or_default();
         if self.stage == RunStage::Gate {

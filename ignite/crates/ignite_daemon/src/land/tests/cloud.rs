@@ -295,6 +295,29 @@ fn a_refused_cloud_gate_keeps_its_hub_wait_and_does_not_push() {
     assert_eq!(waits[0].started, Timestamp::EPOCH);
 }
 
+#[test]
+fn a_required_hub_read_failure_stops_cloud_publication() {
+    let container = Container::new(Fixture::checkout_only(1), vec![("unit:a", vec!["a.txt"])]);
+    let head = Fixture::edit(&container.lease.path, &[("a.txt", "changed\n")], "change a");
+    let tip = container.ctx.git.tip("main").unwrap();
+    let hub = Arc::clone(&container.hub);
+    container
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            hub.emergency_down.store(true, Ordering::SeqCst);
+        }));
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert_eq!(container.ctx.git.tip("main").unwrap(), tip);
+    assert!(container.hub.hub.landings().is_empty());
+    container.assert_back_on_branch(&head);
+}
+
 /// The cloud parent owns the readings while its child pushes. A second delivery must still
 /// describe the original gate even after both activities are gone.
 #[test]

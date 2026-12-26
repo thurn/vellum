@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use ignite_core::ids::InputHash;
 use ignite_core::protocol::hub::{CheckFix, CheckStatsReply};
+use ignite_core::score::shares::StageHistory;
 use ignite_core::score::{self, ProductCatch};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Result};
@@ -65,7 +67,10 @@ impl StatsKey {
 
 /// The records one landing's gate passes have read whole, and the time spent reading them.
 #[derive(Default)]
-pub struct GateHistory(Mutex<Spent>);
+pub struct GateHistory {
+    scoring: Mutex<Spent>,
+    discovery: Mutex<BTreeMap<String, (InputHash, StageHistory)>>,
+}
 
 #[derive(Default)]
 struct Spent {
@@ -78,6 +83,29 @@ struct Spent {
 }
 
 impl GateHistory {
+    /// Reuse the hub's historical signals across passes with the same listing inputs.
+    /// Changed paths and current regression requirements are added by each pass.
+    pub(crate) fn stage_history(
+        &self,
+        history: &dyn CheckHistory,
+        family: &str,
+        inputs: &InputHash,
+    ) -> Option<StageHistory> {
+        let mut discovery = self
+            .discovery
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some((previous, snapshot)) = discovery.get(family)
+            && previous == inputs
+        {
+            return Some(snapshot.clone());
+        }
+        discovery.remove(family);
+        let snapshot = history.stage_history(family)?;
+        discovery.insert(family.to_owned(), (inputs.clone(), snapshot.clone()));
+        Some(snapshot)
+    }
+
     /// Keep either the fixes or the failure that spent the timeout. Callers still see
     /// that failure and fall back to scoring without the fixes.
     pub(super) fn product_fixes(
@@ -85,7 +113,7 @@ impl GateHistory {
         history: &dyn CheckHistory,
         clock: &dyn Clock,
     ) -> Result<Vec<CheckFix>> {
-        let mut spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut spent = self.scoring.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(fixes) = &spent.product_fixes {
             return fixes.clone();
         }
@@ -112,7 +140,7 @@ impl GateHistory {
         areas: &[String],
         catches: &[ProductCatch],
     ) -> BTreeMap<String, Arc<CheckStatsReply>> {
-        let mut spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut spent = self.scoring.lock().unwrap_or_else(PoisonError::into_inner);
         let families: BTreeSet<&str> = families.collect();
         let key_areas = StatsKey::normalized_areas(areas);
         let missing: Vec<&str> = families

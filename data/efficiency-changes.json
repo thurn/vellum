@@ -1,5 +1,10 @@
 [
   {
+    "label": "Landing rechecks reuse discovery history for families with unchanged listing inputs.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Edits to Ignite check declarations no longer rerun the release manifest tests after the test that read those declarations was removed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4352,11 +4357,6 @@
     "expect": "down"
   },
   {
-    "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
-    "metric": "ignite.gate-wait-seconds",
-    "expect": "down"
-  },
-  {
     "label": "A named `ignite test` remembers what it listed of each package in its tree, so the next name lists, and builds for listing, only the packages the earlier ones did not answer or whose test names could have changed.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4368,6 +4368,11 @@
   },
   {
     "label": "Ignite makes released and lent cores available to builds while every queued request for a class floor is blocked on memory or a resource.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }
