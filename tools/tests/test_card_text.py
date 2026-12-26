@@ -874,4 +874,6 @@ def test_a_sum_over_exile_and_graveyard_is_the_total_of_both() -> None:
 def test_mana_equal_to_the_life_lost_is_mana_for_each_life_lost() -> None:
     assert card_words.spoken(
         "add an amount of {r} equal to the amount of life each opponent lost this turn."
-    ) == card_words.spoken("add an amount of {r} equal to the number of 1 life your opponent have lost thi turn.")
+    ) == card_words.spoken(
+        "add an amount of {r} equal to the number of 1 life your opponent have lost thi turn."
+    )

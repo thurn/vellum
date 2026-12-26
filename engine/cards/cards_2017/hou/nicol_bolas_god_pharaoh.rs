@@ -54,5 +54,8 @@ pub static CARD: CardDef = Printed::NicolBolasGodPharaoh
             Filter::Whose(&Players::EachOpponent),
         ])))),
     ])
-    .wordings(&[Wording::of(0).refers(&[(1, Reference::That(ReferenceNoun::Card)), (2, Reference::It)])])
+    .wordings(&[Wording::of(0).refers(&[
+        (1, Reference::That(ReferenceNoun::Card)),
+        (2, Reference::It),
+    ])])
     .card();
