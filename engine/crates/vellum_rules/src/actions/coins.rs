@@ -2,14 +2,15 @@
 //!
 //! Implements: CR 705.2, CR 705.3
 
-use vellum_card::Players;
+use vellum_card::{Amount, ChosenKind, CoinFlips, Players};
 
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::chance;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, named};
 use crate::layout::Layout;
 use crate::replacement::event::Event;
 use crate::state::ObjectRef;
@@ -62,4 +63,47 @@ pub(crate) fn instruction<L: Layout>(
         won += u32::from(flip(run.game(), player, source, wins)?);
     }
     Outcome::of(Bitboard::EMPTY, won)
+}
+
+/// "Choose a number between [min] and [max]. Flip that many coins", then what is done for each
+/// flip won and each flip lost ([`CoinFlips`]). The controller chooses the number as the
+/// instruction is reached (see CR 608.2d) and flips the coins one after another, each of them won
+/// or lost on its own ([CR 705.2]) and each a win for "whenever you win a coin flip". Only then is
+/// anything done about them, once for the flips won and once for those lost. The outcome is the
+/// flips won.
+///
+/// As for [`instruction`], an ability with no source does nothing here, and what makes "the first
+/// time you flip one or more coins each turn" a win is read once for all the coins.
+///
+/// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+pub(crate) fn flip_chosen<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    flips: &'static CoinFlips,
+) -> Result<Outcome<L>, Stop> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let CoinFlips { min, max, .. } = *flips;
+    named::instruction(run, Players::You, ChosenKind::Number { min, max }, None)?;
+    let coins = u32::from(run.scene().byte_amount(Amount::ChosenNumber)?);
+    let wins = crate::replacement::wins_flips(run.game(), player)?;
+    let mut won = 0;
+    for _ in 0..coins {
+        won += u32::from(flip(run.game(), player, source, wins)?);
+    }
+    for (n, effect) in [(won, flips.per_win), (coins - won, flips.per_lose)] {
+        if n > 0 {
+            run.carry_out_after(Outcome::of(Bitboard::EMPTY, n)?, effect)?;
+        }
+    }
+    let outcome = Outcome::of(Bitboard::EMPTY, won)?;
+    if let Some((all, effect)) = flips.if_all_won
+        && won == u32::from(all)
+    {
+        run.carry_out_after(outcome, effect)?;
+    }
+    Ok(outcome)
 }

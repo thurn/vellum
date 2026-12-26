@@ -609,6 +609,11 @@ pub(super) fn fires<L: Layout>(
                 || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural);
             (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
         }
+        // Once for each flip won (see CR 705.2).
+        MatchedEvent::FlipWon { player, source } => {
+            let heard = matches!(classified, ClassifiedTrigger::FlipWon);
+            (heard && whose(player)).then(|| info(Some(source), player, L::Count::ONE))
+        }
         // A spell cast, or a copy of one put on the stack (see CR 707.10), which its
         // controller copied.
         MatchedEvent::Copied {

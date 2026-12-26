@@ -591,6 +591,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         }
         // "Roll a d20", then the instructions of `zero_or_less` and every row of its results table.
         Effect::RollDie(roll) => walk_roll(roll, shape, out),
+        // "Flip that many coins", then what is done about them.
+        Effect::Choice(vellum_card::ChoiceEffect::FlipCoinsRange(flips)) => {
+            out.push(instruction("FlipCoins", shape));
+            for effect in flips.outcomes() {
+                walk(effect, shape, out);
+            }
+        }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,

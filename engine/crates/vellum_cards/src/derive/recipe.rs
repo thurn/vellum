@@ -153,6 +153,8 @@ pub(in crate::derive) enum Recipe {
     RingTempts(Seat),
     /// The player activates Arcane Investigator's ability, which rolls a d20.
     RollDie(Seat),
+    /// The player activates the abilities of three Tavern Swindlers, each of which flips a coin.
+    FlipCoins(Seat),
     /// The player casts Lightning Bolt and copies it with Fork.
     CopySpell(Seat),
     /// The player performs the act with a spell of their own: a scry, a surveil, a search of
@@ -341,6 +343,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
         TriggerEvent::RolledDice | TriggerEvent::RolledNatural(_) => on(event, Recipe::RollDie),
+        TriggerEvent::WinsCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.
         TriggerEvent::Acts(acts) => acts::ALL

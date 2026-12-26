@@ -75,6 +75,7 @@ impl Ctx {
                      of {onto}"
                 )
             }
+            ChoiceEffect::FlipCoinsRange(flips) => self.flip_coins(flips),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

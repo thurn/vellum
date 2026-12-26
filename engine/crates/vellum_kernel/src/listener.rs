@@ -269,6 +269,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The player who rolled the dice.
         | ClassifiedTrigger::RolledDice
         | ClassifiedTrigger::RolledNatural(_)
+        // The player who won the flip.
+        | ClassifiedTrigger::FlipWon
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         // An ability triggered as a permanent entered, and nothing says which permanent.
@@ -600,6 +602,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DoorUnlocked
         | EventKind::RingTempted
         | EventKind::DieRolled
+        | EventKind::FlipWon
         | EventKind::Acted
         | EventKind::TappedForMana
         | EventKind::ManaAbilityResolved

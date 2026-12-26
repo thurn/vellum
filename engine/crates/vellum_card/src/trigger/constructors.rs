@@ -350,6 +350,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::RolledDice, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] win a coin flip", once for each flip won
+    /// ([`TriggerEvent::WinsCoinFlip`]): Chance Encounter and Tavern Scoundrel.
+    pub const fn wins_coin_flip(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::WinsCoinFlip, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "When [whose] roll a natural [n]."
     pub const fn rolled_natural(whose: Players, n: u8) -> Trigger {
         Trigger::of(TriggerEvent::RolledNatural(n), Subject::A(Filter::Any)).whose(whose)

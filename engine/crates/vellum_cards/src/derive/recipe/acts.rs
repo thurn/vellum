@@ -163,6 +163,22 @@ pub(super) fn roll_die(def: &'static CardDef, place: Place, player: Seat) -> Ope
     out
 }
 
+/// `player` activates Tavern Swindler's "{T}, Pay 3 life: Flip a coin." with each of three, so that
+/// flips are both won and lost: the seed says how each falls.
+pub(super) fn flip_coins(def: &'static CardDef, place: Place, player: Seat) -> Opening {
+    let swindler = ("flip coins", names::TAVERN_SWINDLER, 0);
+    let mut out = activate_other(def, place, player, swindler);
+    for _ in 0..2 {
+        out.permanent(player, names::TAVERN_SWINDLER);
+        (out.stimuli).push(Stimulus::Try(Action::activate(
+            player,
+            names::TAVERN_SWINDLER,
+            0,
+        )));
+    }
+    out
+}
+
 /// `player` activates ability `index` of `card`, a permanent of theirs, which the card can
 /// pay for by tapping: Smuggler's Copter's crew or Caustic Bronco's saddle.
 fn activate_other(

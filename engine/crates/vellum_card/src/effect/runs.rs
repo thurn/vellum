@@ -34,6 +34,7 @@ impl Effect {
                         .iter()
                         .any(|row| row.effect.iter().any(|effect| effect.runs(is)))
             }
+            Branches::Flips(outcomes) => outcomes.iter().any(|effect| effect.runs(is)),
             Branches::Single => false,
         }
     }
@@ -95,6 +96,9 @@ impl Effect {
                 .iter()
                 .chain((rows.iter()).flat_map(|row| row.effect))
                 .find_map(|effect| effect.permission(read)),
+            Branches::Flips(outcomes) => {
+                (outcomes.iter()).find_map(|effect| effect.permission(read))
+            }
             Branches::Single => read(self),
         }
     }

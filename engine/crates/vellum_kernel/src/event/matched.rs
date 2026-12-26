@@ -238,6 +238,11 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         bearer: Option<ObjectRef<L>>,
     },
+    /// `player` won a coin flip ([`Event::CoinFlip`]).
+    FlipWon {
+        player: Seat,
+        source: ObjectRef<L>,
+    },
     /// `player` rolled a die ([`Event::DieRolled`]).
     DieRolled {
         player: Seat,
@@ -382,6 +387,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
             Self::DieRolled { .. } => EventKind::DieRolled,
+            Self::FlipWon { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
@@ -597,9 +603,10 @@ impl<L: Layout> Event<L> {
 
     /// Classifies the events [`Self::matched`] returns `None` for that a trigger may still
     /// listen to ([`super::Listens::SECONDARY`]): a permanent tapping or untapping, a player gaining
-    /// life, counters put on an object, a player getting counters and a player rolling a die. Out of
-    /// line, as the trigger matcher asks it only in a game whose cards listen to one of those kinds.
+    /// life, counters put on an object, a player getting counters, a player rolling a die and a player
+    /// winning a coin flip. Out of line, as the trigger matcher asks it only in a game whose cards listen to one of those kinds.
     #[cold]
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of event.
     pub fn matched_secondary(&self) -> Option<MatchedEvent<L>> {
         Some(match *self {
             Event::Tap { object, by } => MatchedEvent::Tapped { object, by },
@@ -634,6 +641,12 @@ impl<L: Layout> Event<L> {
                 count: amount,
                 by,
             },
+            // A flip lost is no event a trigger names.
+            Event::CoinFlip {
+                player,
+                won: true,
+                source,
+            } => MatchedEvent::FlipWon { player, source },
             Event::DieRolled {
                 player,
                 sides,

@@ -17,7 +17,7 @@ mod instead;
 mod keyword;
 mod may;
 mod modal;
-mod named;
+pub(crate) mod named;
 mod one_of;
 mod own_amount;
 mod repeat;

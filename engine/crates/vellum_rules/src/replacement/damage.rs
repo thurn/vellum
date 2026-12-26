@@ -588,6 +588,9 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
             .iter()
             .chain(results.iter().flat_map(|row| row.effect))
             .find_map(find),
+        Effect::Choice(vellum_card::ChoiceEffect::FlipCoinsRange(flips)) => {
+            flips.outcomes().into_iter().find_map(find)
+        }
         Effect::If {
             then, otherwise, ..
         } => find(then).or_else(|| otherwise.and_then(find)),

@@ -301,7 +301,7 @@ impl Malformed {
                 "a cast condition cannot read this permanent, its payments or a resolving spell"
             }
             Malformed::NeedsSource => {
-                "a dungeon room or a designation's ability has no source object, and an emblem is a source only of damage, so they cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
+                "a dungeon room or a designation's ability has no source object, and an emblem is a source only of damage, so they cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::flip_coins`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::WardCost => {
                 "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"

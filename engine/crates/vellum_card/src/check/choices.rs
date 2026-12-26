@@ -36,6 +36,12 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::PutEachKindAmong { .. }
         | ChoiceEffect::SeparatePermanents { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => Ok(()),
+        // With no coin to flip, or more flips to win than coins, a clause could never happen.
+        ChoiceEffect::FlipCoinsRange(flips) => match flips.if_all_won {
+            _ if flips.min == 0 || flips.min > flips.max => Err(Malformed::Chosen),
+            Some((n, _)) if n == 0 || n > flips.max => Err(Malformed::Chosen),
+            Some(_) | None => Ok(()),
+        },
         ChoiceEffect::CreateOneOf { tokens } => {
             if tokens.len() > 1 && all_different(tokens) {
                 Ok(())
@@ -156,6 +162,7 @@ const fn chooses_secretly(effect: &Effect) -> bool {
         | Branches::Repeat { .. }
         | Branches::Within(_)
         | Branches::Table(..)
+        | Branches::Flips(_)
         | Branches::Single => false,
     }
 }

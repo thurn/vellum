@@ -103,7 +103,7 @@ fn secondary_events_classify_only_through_matched_secondary() {
         slot: Slot::new(0),
         incarnation: 1,
     };
-    let events: [(Event<Small>, EventKind); 6] = [
+    let events: [(Event<Small>, EventKind); 7] = [
         (Event::Tap { object, by: None }, EventKind::Tapped),
         (Event::Untap { object }, EventKind::Untapped),
         (
@@ -139,6 +139,14 @@ fn secondary_events_classify_only_through_matched_secondary() {
                 source: None,
             },
             EventKind::DieRolled,
+        ),
+        (
+            Event::CoinFlip {
+                player: Seat::P0,
+                won: true,
+                source: object,
+            },
+            EventKind::FlipWon,
         ),
     ];
     for (event, kind) in events {

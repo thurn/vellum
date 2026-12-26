@@ -270,6 +270,21 @@ impl Scope<'_> {
         Ok(moved)
     }
 
+    /// What is done about coins flipped, each part read after what was moved before the flips
+    /// because the outcome it follows is a number of flips, of no object.
+    const fn flips(self, outcomes: [&Effect; 3]) -> Result<Moved, Malformed> {
+        let mut moved = self.moved;
+        let mut i = 0;
+        while i < outcomes.len() {
+            match self.effect(outcomes[i]) {
+                Ok(one) => moved = moved.or(one),
+                Err(malformed) => return Err(malformed),
+            }
+            i += 1;
+        }
+        Ok(moved)
+    }
+
     /// The instructions of a choice of one, each read after what was moved before the choice.
     /// The answer is what any one of them may have moved.
     const fn one_of(self, effects: &[Effect]) -> Result<Moved, Malformed> {
@@ -389,6 +404,7 @@ impl Scope<'_> {
             // Each row is read after what the instructions before the roll moved, and the
             // answer is what any one of them may have moved.
             Branches::Table(zero_or_less, rows) => self.table(zero_or_less, rows),
+            Branches::Flips(outcomes) => self.flips(outcomes),
             Branches::Single => Ok(match moved_by(effect) {
                 Some(objects) => self.moved.with(objects),
                 None => self.moved,

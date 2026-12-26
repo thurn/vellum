@@ -32,6 +32,8 @@ pub(crate) enum Branches<'a> {
     Within(&'static Effect),
     /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
     Table(&'static [Effect], &'static [super::DieResult]),
+    /// What a [`super::CoinFlips`] does for the flips won, for those lost, and if all were won.
+    Flips([&'static Effect; 3]),
     Single,
 }
 
@@ -85,6 +87,9 @@ impl Effect {
                 results,
                 ..
             }) => Branches::Table(zero_or_less, results),
+            Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
+                Branches::Flips(flips.outcomes())
+            }
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
@@ -296,6 +301,9 @@ impl Effect {
                     row += 1;
                 }
                 false
+            }
+            Branches::Flips([won, lost, all]) => {
+                won.starts_subgame() || lost.starts_subgame() || all.starts_subgame()
             }
             Branches::Single => matches!(self, Effect::Subgame),
         }
@@ -540,6 +548,7 @@ impl Effect {
                         .iter()
                         .any(|row| row.effect.iter().any(|effect| effect.any_instruction(test)))
             }
+            Branches::Flips(outcomes) => outcomes.iter().any(|effect| effect.any_instruction(test)),
             Branches::Single => false,
         }
     }
@@ -638,6 +647,10 @@ impl Effect {
                 }
                 None
             }
+            Branches::Flips([won, lost, all]) => match (won.starts(), lost.starts()) {
+                (Some(rule), _) | (None, Some(rule)) => Some(rule),
+                (None, None) => all.starts(),
+            },
             Branches::Single => self.started_rule(),
         }
     }

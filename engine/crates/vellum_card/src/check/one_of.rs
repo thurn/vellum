@@ -84,6 +84,7 @@ const fn in_effect(effect: &Effect) -> usize {
             }
             choices
         }
+        Branches::Flips([won, lost, all]) => in_effect(won) + in_effect(lost) + in_effect(all),
         Branches::Single => 0,
     }
 }

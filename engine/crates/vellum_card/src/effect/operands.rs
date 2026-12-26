@@ -185,7 +185,8 @@ impl Effect {
                 | crate::ChoiceEffect::NoteUnnotedCreatureType
                 | crate::ChoiceEffect::CreateOneOf { .. }
                 | crate::ChoiceEffect::ChooseUnchosenCardCopy(_)
-                | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
+                | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                | crate::ChoiceEffect::FlipCoinsRange(_),
             )
             | Effect::RollAgain
             | Effect::EndTurn => Operands::NONE,

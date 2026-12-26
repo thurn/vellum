@@ -154,6 +154,15 @@ const fn after(effect: &Effect, stale: bool) -> Result<bool, Malformed> {
             }
             Ok(true)
         }
+        // Each part follows the number of flips won or lost, not one flip.
+        Branches::Flips([won, lost, all]) => {
+            match (after(won, true), after(lost, true), after(all, true)) {
+                (Err(malformed), ..) | (_, Err(malformed), _) | (.., Err(malformed)) => {
+                    Err(malformed)
+                }
+                (Ok(_), Ok(_), Ok(_)) => Ok(true),
+            }
+        }
         Branches::Single => Ok(true),
     };
     match held {

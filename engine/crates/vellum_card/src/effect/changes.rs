@@ -62,6 +62,9 @@ impl Effect {
                 .iter()
                 .chain(rows.iter().flat_map(|row| row.effect))
                 .find_map(|effect| effect.find_mana_change(visit)),
+            Branches::Flips(outcomes) => {
+                (outcomes.into_iter()).find_map(|effect| effect.find_mana_change(visit))
+            }
             Branches::Single => None,
         }
     }

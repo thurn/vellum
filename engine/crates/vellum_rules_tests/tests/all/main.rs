@@ -75,6 +75,7 @@ mod chosen_players;
 mod class_level;
 mod class_protection;
 mod cleave;
+mod coins;
 mod collect_evidence;
 mod colorless_as_color;
 mod colorless_protection;
