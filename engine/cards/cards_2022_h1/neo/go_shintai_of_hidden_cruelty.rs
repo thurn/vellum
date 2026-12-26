@@ -6,6 +6,7 @@
 //! At the beginning of your end step, you may pay {1}. When you do, destroy target creature with
 //! toughness X or less, where X is the number of Shrines you control.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

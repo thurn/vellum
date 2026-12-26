@@ -7,6 +7,7 @@
 //! graveyard to the battlefield, where X is the number of modified creatures you control.
 //! (Equipment, Auras you control, and counters are modifications.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -34,3 +35,27 @@ pub static CARD: CardDef = Printed::UnforgivingOne
         .effect(&return_to_battlefield(target()))
         .where_x()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Unforgiving One returns a creature no dearer than your modified creatures",
+    )
+    .permanents(
+        P0,
+        &[Permanent::new(Card::UnforgivingOne).counters(CounterKind::PlusOne, 1)],
+    )
+    .graveyard(P0, &[Card::LlanowarElves, Card::GrizzlyBears])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(Card::UnforgivingOne),
+        ME.done_attacking(),
+        ME.targets(Card::LlanowarElves),
+        Resolve,
+        ME.controls(Card::LlanowarElves, 1),
+        ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+    ])];
+}
