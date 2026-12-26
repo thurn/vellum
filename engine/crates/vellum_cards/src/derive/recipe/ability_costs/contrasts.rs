@@ -579,8 +579,10 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
                 if let Some(card) = admit_card.filter(|_| fodders > 0) {
                     admit_fodder(&mut short, def, fodder, card);
                 }
+                // Tried only: a cheaper sacrifice of the permanent's can be offered beside this
+                // one, and a card with nothing else to do here gets no priority to ask at.
                 short.stimuli = vec![
-                    Stimulus::Act(ME.can_activate(source, false)),
+                    Stimulus::Try(ME.can_activate(source, false)),
                     Stimulus::Keep,
                 ];
                 openings.push(short);

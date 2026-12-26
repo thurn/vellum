@@ -47,8 +47,8 @@ def test_a_switch_lasts_the_turn() -> None:
 def test_a_flip_says_each_result() -> None:
     assert read("frenetic efreet") == (
         "Ability::activated(Cost::mana(ManaCost::NONE)).effect(&sequence(&["
-        "flip_coin(you()), if_then(if_you_win_the_flip(), &phase_out(this())), "
-        "if_then(if_you_lose_the_flip(), &sacrifice(this()))]))"
+        "flip_coin(you()), if_else(if_you_win_the_flip(), &phase_out(this()), "
+        "&sacrifice(this()))]))"
     )
 
 

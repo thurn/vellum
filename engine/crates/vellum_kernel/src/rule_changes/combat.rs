@@ -66,12 +66,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::IgnoresDefender)
         }
-        // Of the creature with the ability, or of the creatures an effect names as it resolves
-        // ("target creature attacks this turn if able", "that token attacks this combat if
-        // able"): the card table refuses a static ability about another, as for `MustBeBlocked`.
-        Governed::MustAttack(Objects::This | Objects::Target(_) | Objects::Those) => {
-            for_controller(rule, RuleKind::MustAttack)
-        }
+        // Of the creature with the ability, of the one that is enchanted or equipped by the
+        // permanent with it ("Enchanted creature attacks each combat if able."), or of the
+        // creatures an effect names as it resolves ("target creature attacks this turn if able",
+        // "that token attacks this combat if able"): the card table refuses a static ability
+        // about another, as for `MustBeBlocked`.
+        Governed::MustAttack(
+            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+        ) => for_controller(rule, RuleKind::MustAttack),
         // "Goblin creatures attack each combat if able.": the filter is read as attackers are
         // declared.
         what @ Governed::MustAttack(_) if let Some(group) = what.group() => {

@@ -53,6 +53,7 @@ def flip_coins(code: Node, build: Build) -> str:
         ("if_you_lose_the_flip()", code.take("lose_effect")),
     )
     steps = ["flip_coin(you())"]
+    bodies: list[str] = []
     # The nested abilities are read with this effect's own "may" and text put back after.
     saved = (build.description, build.optional, build.chose_itself)
     for test, node in results:
@@ -61,7 +62,12 @@ def flip_coins(code: Node, build: Build) -> str:
         effects = ability(node, build, parent=True).effects
         body = effects[0] if len(effects) == 1 else f"sequence(&[{', '.join(effects)}])"
         steps.append(f"if_then({test}, &{body})")
+        bodies.append(body)
         build.description, build.optional, build.chose_itself = saved
+    if len(bodies) == 2:
+        # Both results read the flip, so the definition check takes them only as one
+        # instruction right after it.
+        steps[1:] = [f"if_else({results[0][0]}, &{bodies[0]}, &{bodies[1]})"]
     if len(steps) == 1:
         return steps[0]
     return f"sequence(&[{', '.join(steps)}])"

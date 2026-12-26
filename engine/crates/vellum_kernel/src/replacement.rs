@@ -13,8 +13,8 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
-    Replaced, Replacement, Rewrite, Types, Zone,
+    Ability, Behavior, CardDef, ChosenKind, DamageMatch, Draws, Effect, Filter, Objects, Players,
+    Recipients, Replaced, Replacement, Rewrite, Types, Zone,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -32,14 +32,28 @@ pub enum Unreplaced {
     Players,
 }
 
+/// Whether the rules can read which damage `matching` is about. A source said to be one object is
+/// the permanent with the ability or the one it is attached to: a filter read without a
+/// resolution knows no other, and would accept no source.
+fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
+    if let Filter::OneOf(objects) = matching.source
+        && !matches!(objects, Objects::This | Objects::AttachedTo)
+    {
+        return Err(Unreplaced::Rewrite);
+    }
+    damage_recipients(matching.to)
+}
+
 /// Whether the rules can read who a damage replacement's damage would be dealt to
 /// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
-/// permanents on the battlefield a filter accepts, or the permanent with the ability. A division
-/// is made by a spell as it is cast, which a static ability never is.
+/// permanents on the battlefield a filter accepts, the permanent with the ability, or the one it
+/// is attached to ("dealt to enchanted creature"). A division is made by a spell as it is cast,
+/// which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
         // "Other permanents you control" leaves out the permanent with the ability.
         if let Objects::This
+        | Objects::AttachedTo
         | Objects::All {
             zone: Zone::Battlefield,
             ..
@@ -442,11 +456,11 @@ fn kinds(
                 mask = mask | ReplacementKind::BeginTurn;
             }
             (Replaced::Damage(matching), Rewrite::Multiply(n)) if n > 1 => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (Replaced::Damage(matching), Rewrite::Plus(n)) if n > 0 => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (
@@ -456,7 +470,7 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (
@@ -467,7 +481,7 @@ fn kinds(
                     times: 2..,
                 },
             ) => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
@@ -477,7 +491,7 @@ fn kinds(
                 if matching.source == Filter::OneOf(&Objects::This)
                     && matches!(matching.to, Some(Recipients::Players(_))) =>
             {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             // A redirection (see CR 614.9) is to the permanent with the ability or its host.

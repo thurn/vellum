@@ -149,7 +149,7 @@ pub(super) fn x_options<L: Layout>(
         if chosen.measure == Measure::TotalManaValueX {
             return exact_total_options(s, t, c, ability, least, |x| pay_at(x, Raise::NONE));
         }
-        return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, Raise::NONE));
+        return exactly_x_options(s, t, c, ability, least, |x| pay_at(x, Raise::NONE));
     }
     // An ability's targets that X counts or compares with leave the same gaps as a spell's, and
     // an X larger than the number of legal targets can't be announced (see CR 601.2c, and see
@@ -399,18 +399,25 @@ fn exact_total_options<L: Layout>(
 /// could pay once the source has paid its own part and the mana is paid. A permanent tapped for
 /// mana can't be tapped again (see
 /// [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)), and a card in a graveyard
-/// makes no mana.
+/// makes no mana. Where X also counts or limits the targets of `ability`, as "Tap X untapped
+/// Knights you control: Destroy target creature with power X or less" says, only a value with
+/// which every target has something to choose is offered (see [CR 601.2c], which [CR 602.2b]
+/// applies to an ability).
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 #[cold]
 #[inline(never)]
 fn exactly_x_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
-    cost: Cost,
+    ability: &Ability,
     least: u64,
     can_pay: impl Fn(u64) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
+    let cost = *ability.cost();
     let (action, chosen) = cost
         .exactly_x()
         .expect("a part paid with exactly X objects");
@@ -438,7 +445,7 @@ fn exactly_x_options<L: Layout>(
         })
     };
     let count = s.count_objects(able);
-    let out = affordable_x_options::<L>(least, |x| {
+    let covers = |x: u64| -> Result<bool, Full> {
         Ok(x <= count
             && can_pay(x)?
             && (action != CostAction::Tap
@@ -450,7 +457,17 @@ fn exactly_x_options<L: Layout>(
                     kept,
                     &pays,
                 )))
-    })?;
+    };
+    let targets = if t.can(Capability::XTargets) {
+        let source = entry.source();
+        XTargets::of_ability(s, t, ability, c.player, Itself::top(entry), source, words)
+    } else {
+        None
+    };
+    let out = match &targets {
+        Some(targets) => targeted_x_options(targets, least, |x, _| covers(x)),
+        None => affordable_x_options::<L>(least, covers),
+    }?;
     full.get().map_or(Ok(out), Err)
 }
 

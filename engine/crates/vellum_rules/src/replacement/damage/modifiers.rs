@@ -132,6 +132,11 @@ fn accepts<L: Layout>(
         if p.source.slot != slot || !s.is_current(p.source) {
             return false;
         }
+    } else if matching.source == Filter::OneOf(&Objects::AttachedTo) {
+        // "Dealt by enchanted creature": the permanent this one is attached to.
+        if s.object(slot).attached_to() != Some(p.source.slot) || !s.is_current(p.source) {
+            return false;
+        }
     } else if matching.source != Filter::Any
         && !accepts_source_x(
             s,
@@ -155,7 +160,9 @@ fn accepts<L: Layout>(
         } else if let Objects::All { filter, .. } = objects {
             filter.matches(s, t, r, you, &words)
         } else {
-            objects == Objects::This && r == slot
+            // "Dealt to enchanted creature": the permanent this one is attached to.
+            (objects == Objects::This && r == slot)
+                || (objects == Objects::AttachedTo && s.object(slot).attached_to() == Some(r))
         }
     };
     match (to, p.to) {

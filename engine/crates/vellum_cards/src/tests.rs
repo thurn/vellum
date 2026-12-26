@@ -31,6 +31,7 @@ mod naming;
 mod piles;
 mod plan;
 mod playable;
+mod playable_forms;
 mod props;
 mod render;
 mod slot_order;

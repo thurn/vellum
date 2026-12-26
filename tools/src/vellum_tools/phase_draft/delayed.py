@@ -15,7 +15,7 @@ import json
 import re
 from collections.abc import Callable
 
-from . import refused
+from . import engine_forms, refused
 from .build import Ability, Build
 from .node import Node, Unsupported, node_kind
 
@@ -280,6 +280,8 @@ def placed(
     listed = paired([resolved(text) for text in [*own, *delayed]])
     if statics is not None:
         statics[:] = paired_statics([resolved(text) for text in statics], listed)
+        statics[:] = [engine_forms.respelled(text) for text in statics]
+    listed = [engine_forms.respelled(text) for text in listed]
     for text in [*listed, *(statics or [])]:
         refused.check(text)
     # The definition check refuses a `reflexive(..)` of any other ability, but drafts are

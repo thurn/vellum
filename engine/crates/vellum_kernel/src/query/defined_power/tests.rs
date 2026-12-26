@@ -79,6 +79,11 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
     static PERMANENTS: Objects = all(Zone::Battlefield);
     static LIBRARIES: Objects = all(Zone::Library);
     static GRAVEYARDS: Objects = all(Zone::Graveyard);
+    static EVERY_GRAVEYARD: Objects = Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: &Players::EachPlayer,
+        filter: Filter::Any,
+    };
     static EXILED: Objects = all(Zone::Exile);
     static OWNED_IN_EXILE: Objects = Objects::All {
         zone: Zone::Exile,
@@ -110,6 +115,8 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         ),
         (Amount::Count(&PERMANENTS), Some(0)),
         (Amount::Count(&GRAVEYARDS), Some(0)),
+        (Amount::Count(&EVERY_GRAVEYARD), Some(0)),
+        (Amount::CardTypesAmong(&EVERY_GRAVEYARD), Some(0)),
         (Amount::Count(&OWNED_IN_EXILE), Some(0)),
         (Amount::CardTypesAmong(&GRAVEYARDS), Some(0)),
         (Amount::Distinct(Quality::Color, &PERMANENTS), Some(0)),

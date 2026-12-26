@@ -19,7 +19,7 @@ mod activations;
 mod finish;
 mod names;
 mod openings;
-mod silent;
+pub(super) mod silent;
 
 use names::{is, label, names_card};
 use openings::{battlefield_openings, face_up_openings};

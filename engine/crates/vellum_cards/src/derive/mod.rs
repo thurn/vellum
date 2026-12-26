@@ -201,6 +201,14 @@ pub fn malformed(def: &CardDef) -> Vec<String> {
 
 pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     let (mut generated, _) = play_all(cards, def, None);
+    // A card that no game can be dealt with has no openings to fail, so its own table says why it
+    // has no scenarios.
+    if generated.scenarios.is_empty()
+        && generated.failures.is_empty()
+        && let Err(e) = Walk::new(cards, &start(def, Place::Hand, None), &[])
+    {
+        (generated.failures).push(format!("no game can be dealt with it: {e}"));
+    }
     // A step may take out a card that an earlier one declared as an interaction, or add a land
     // for {C}, so what each scenario declares is settled here, once its setup and actions are
     // final.
