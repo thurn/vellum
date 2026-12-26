@@ -7421,5 +7421,17 @@
     "card": "Agonizing Remorse",
     "scenario": "Agonizing Remorse exiles a nonland card from a hand",
     "gap": "XMage first asks whether to exile from the hand or from the graveyard, then asks for the card. Vellum asks once, for a card from either, so the exporter has no answer to the first question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lead the Stampede",
+    "scenario": "generated 13: cast from hand",
+    "gap": "The script picks the creature card to reveal as one answer, and XMage's test player takes no card from it, so the card goes to the bottom with the rest. Forge plays the same script as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "General Kudro of Drannith",
+    "scenario": "generated 21: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "The ability targets a Human that is then sacrificed to pay for it, along with General Kudro, which CR 601.2c and 602.2b allow. The script cannot make Forge's AI activate it that way."
   }
 ]

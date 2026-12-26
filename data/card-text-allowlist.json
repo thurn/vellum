@@ -8281,5 +8281,48 @@
       "owner",
       "revealed"
     ]
+  },
+  "Call of the Death-Dweller": {
+    "reason": "wording",
+    "note": "The renderer says \"choose that creature\" for each counter, and the choice is among the creatures the spell returned, which is what \"either of them\" offers.",
+    "missing": [
+      "either"
+    ],
+    "extra": []
+  },
+  "Exuberant Wolfbear": {
+    "reason": "wording",
+    "note": "Setting the target's base power and toughness to this creature's is what having them \"become equal to\" means.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "General Kudro of Drannith": {
+    "reason": "wording",
+    "note": "\"General Kudro\" is the card's short name for itself, which the renderer writes as ~.",
+    "missing": [
+      "general",
+      "kudro"
+    ],
+    "extra": []
+  },
+  "Inspired Ultimatum": {
+    "reason": "wording",
+    "note": "The caster draws the five cards either way: \"draw five cards\" without a subject is an instruction to \"you\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Lead the Stampede": {
+    "reason": "wording",
+    "note": "Any number includes none, so \"reveal any number\" is already optional, and the cards put into your hand are the revealed ones.",
+    "missing": [
+      "may",
+      "revealed",
+      "you"
+    ],
+    "extra": []
   }
 }
