@@ -535,6 +535,9 @@ pub enum Memo<L: Layout = Small> {
     /// and ended as the next turn begins. It is no [`crate::trackers::Tracker`], since each of
     /// those makes the state of every game larger.
     BlockedThisTurn,
+    /// The permanent the link names gave its controller this emblem as it entered, and the emblem
+    /// speaks of the cards exiled with that permanent ([`State::exiled_with_giver`]).
+    EmblemOf(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -609,6 +612,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
+            | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
             | Memo::WasBlockedBy(_)
             | Memo::ChosenAsEntered(_)
@@ -711,6 +715,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(_)
             | Memo::CraftMaterial => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
+            Memo::EmblemOf(_) => Zone::Command,
             Memo::DiscardedOn { .. }
             | Memo::BuriedWith(_)
             | Memo::PutIntoGraveyardThisCombat
@@ -779,6 +784,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
+            | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
             | Memo::WasBlockedBy(_)
             | Memo::Modes(_)

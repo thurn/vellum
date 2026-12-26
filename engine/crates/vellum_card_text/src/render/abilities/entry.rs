@@ -94,6 +94,8 @@ impl Ctx {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }

@@ -72,6 +72,9 @@ impl Capability {
                 capabilities |= Self::SpellsCast.bit() | Self::LifeLost.bit();
             }
         }
+        if defs.iter().any(|def| gives_linked_emblem(def)) {
+            capabilities |= Self::LinksEmblems.bit();
+        }
         if defs.iter().any(|def| gives_static_emblem(def)) {
             capabilities |= Self::EmblemStatics.bit();
         }
@@ -438,6 +441,14 @@ impl Capability {
 fn gives_static_emblem(def: &CardDef) -> bool {
     let mut found = false;
     def.emblems(&mut |emblem| found |= crate::static_ability::emblem_has_static(emblem));
+    found
+}
+
+/// Whether `def` gives a player an emblem about the cards exiled with the permanent that gave it
+/// ([`Capability::LinksEmblems`]).
+fn gives_linked_emblem(def: &CardDef) -> bool {
+    let mut found = false;
+    def.emblems(&mut |emblem| found |= crate::static_ability::speaks_of_giver(emblem));
     found
 }
 

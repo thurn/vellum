@@ -73,6 +73,22 @@ impl CastTerms {
         matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::CREATURE.0)
     }
 
+    /// "You may play lands from among those cards": these terms for land cards alone. A card is
+    /// played as a land with any face that is one ([CR 712.9]), and no spell is a land, so none is
+    /// cast under them ([`CastTerms::spell`]).
+    ///
+    /// [CR 712.9]: https://yawgatog.com/resources/magic-rules/#R7129
+    #[must_use]
+    pub const fn lands_alone(self) -> CastTerms {
+        self.played().spells(&Filter::Types(Types::LAND))
+    }
+
+    /// Whether they are for playing lands alone ([`CastTerms::lands_alone`]).
+    #[must_use]
+    pub const fn of_lands(&self) -> bool {
+        self.played && matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::LAND.0)
+    }
+
     /// The permission of a foretold card whose foretell cost is its mana cost reduced by {2}: on a
     /// later turn, for that cost ([`PermitStatus::ForetoldForLess`]).
     pub const FORETOLD_FOR_LESS: CastTerms = CastTerms {

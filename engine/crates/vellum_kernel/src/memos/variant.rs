@@ -53,6 +53,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
+            | Memo::EmblemOf(_)
             | Memo::WasBlocking(_)
             | Memo::WasBlockedBy(_)
             | Memo::Really(_)
@@ -258,6 +259,7 @@ impl<L: Layout> Memo<L> {
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
+            Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
             Memo::PutIntoGraveyardThisTurn(from) => Memo::PutIntoGraveyardThisTurn(from),

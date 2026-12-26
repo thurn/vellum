@@ -5,12 +5,15 @@
 use vellum_card::{CastTerms, Filter, Prompt, Purpose};
 
 use crate::actions::reveal;
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason};
 use crate::state::Zone;
+use crate::zone::Place;
+use crate::zones::library;
 
 /// A wish offers the controller each eligible name once, with a way to decline. The chosen
 /// occurrence is revealed to everyone and moves into its owner's hand. No objects are made
@@ -33,6 +36,28 @@ pub(crate) fn wish_for<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    bring_in(run, player, filter, Zone::Hand)
+}
+
+/// [`KeywordEffect::WishOntoLibrary`](vellum_card::KeywordEffect::WishOntoLibrary): [`wish`] for a
+/// card that goes on top of its owner's library. The effect does not say to reveal it, so its owner
+/// alone knows which card it is.
+pub(crate) fn wish_onto_library<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.resolution().controller();
+    bring_in(run, player, filter, Zone::Library)
+}
+
+/// Offers `player` each card they own outside the game that passes `filter`, and moves the one they
+/// choose to `to`: revealed into their hand, or unrevealed onto the top of their library.
+fn bring_in<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+    filter: Filter,
+    to: Zone,
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     // See [CR 724.4]: "If information about cards outside the game would be visible to
@@ -84,15 +109,14 @@ pub(crate) fn wish_for<L: Layout>(
             vellum_kernel::UnsignedNumber::to_u8_saturating(index),
         )?
         .expect("the wish chose an available sideboard occurrence");
-    reveal::reveal(game, player, slot);
-    event::move_one(
-        game.state,
-        game.table,
-        game.sink,
-        slot,
-        Zone::Hand,
-        Reason::Effect,
-    )?;
+    if to == Zone::Library {
+        let card = game.state.object_ref(slot);
+        library::put_into(game, player, card, Place::Top)?;
+        super::look_at(game, player, Bitboard::single(slot));
+    } else {
+        reveal::reveal(game, player, slot);
+        event::move_one(game.state, game.table, game.sink, slot, to, Reason::Effect)?;
+    }
     Ok(Outcome::acted_on(
         game.state,
         std::iter::once(slot).collect(),

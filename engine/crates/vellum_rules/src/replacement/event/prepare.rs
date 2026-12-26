@@ -152,6 +152,7 @@ pub(super) fn prepare_move<L: Layout>(
                 sink.copies.retain(|copy| copy.copier != slot);
                 sink.exiled.retain(|&(by, _)| by != slot);
                 sink.chosen_permanents.retain(|&(by, _)| by != slot);
+                sink.emblems.retain(|&(by, ..)| by != slot);
                 if from != Zone::Stack {
                     stay(s, slot);
                     return Ok(None);

@@ -46,6 +46,13 @@ impl Ctx {
         ability: &crate::Ability,
     ) -> String {
         if let (Some(trigger), Some(&condition)) = (ability.trigger(), ability.condition()) {
+            // "Whenever a land you control enters, if Cosima is exiled": an ability it has only there.
+            if ability.zones() == crate::ZoneSet::EXILE
+                && condition
+                    == crate::Condition::Is(crate::effect::Objects::This, crate::Filter::Any)
+            {
+                return format!("{lead}, if {} is exiled", self.this);
+            }
             // "Whenever this creature attacks while saddled": a status of the object the
             // trigger names is said by its adjective alone.
             if ability.condition_at_trigger_only()

@@ -33,6 +33,7 @@ mod discarded;
 mod each_object;
 mod exchanged;
 mod exiled;
+mod exiled_source;
 mod instructions;
 mod paid;
 mod power_before;
@@ -671,10 +672,10 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// A controller is read through the layers, which an instruction before may have
     /// changed, so they are brought up to date first, as the move itself would.
     pub(crate) fn remember(&mut self, leaving: Bitboard<L::Slot>) -> Result<(), Full> {
+        self.keep_exiled_source(leaving);
         let game = &mut *self.game;
         layers::refresh(game.state, game.table, game.sink)?;
-        // The resolving ability is off the stack, so nothing else keeps a row for its source,
-        // whose power and toughness a later instruction may still read (see CR 608.2h).
+        // The ability is off the stack, so nothing else keeps its source's row (see CR 608.2h).
         if game.table.can(Capability::ReadsSourceStats)
             && let Some(source) = self.resolving.entry.source()
             && leaving.contains(source.slot)
@@ -682,8 +683,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             game.state.record_last_known(permanent)?;
         }
-        // Nor for what granted it, as an Aura its own ability sacrifices, whose controller a
-        // later instruction still names.
+        // Nor for what granted it, as an Aura its own ability sacrifices.
         if game.table.can(Capability::ReadsGranter)
             && let Some(granter) = self.resolving.entry.paid()
             && leaving.contains(granter.slot)

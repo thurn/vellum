@@ -542,4 +542,8 @@ with_first_capabilities! {
     /// A card reads the colors of mana spent on any spell, not only its own, as Void Mirror
     /// does, so each cast records them.
     ColorsSpentOnAnySpell = 258,
+    /// A permanent gives an emblem as it enters that speaks of the cards exiled with it
+    /// ([`crate::Memo::EmblemOf`]), so a card its ability exiles is linked to it though it has left,
+    /// and playing cards from exile looks at the emblems.
+    LinksEmblems = 259,
 }

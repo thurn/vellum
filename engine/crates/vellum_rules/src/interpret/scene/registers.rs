@@ -97,6 +97,10 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
     /// after another. Empty until such a choice.
     pub(crate) picked: Vec<L::Slot>,
+    /// The counters on the ability's source as an instruction took it out of exile, in a game with
+    /// an ability that a card has there ([`vellum_card::KeywordEffect::GainInExile`]). Boxed, so
+    /// that a resolution without one carries a null pointer.
+    pub(crate) source_counters: Option<Box<vellum_kernel::counters::CountersHeld<L>>>,
     /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
     pub(crate) roll_again: bool,
 }
@@ -132,6 +136,7 @@ impl<L: Layout> Default for Registers<L> {
             paid_x: None,
             kept_on_top: L::Count::from(0_u8),
             picked: Vec::new(),
+            source_counters: None,
             roll_again: false,
         }
     }

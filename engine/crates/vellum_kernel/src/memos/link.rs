@@ -271,6 +271,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
             | Memo::SoleTarget(link)
+            | Memo::EmblemOf(link)
             | Memo::WasBlocking(link)
             | Memo::WasBlockedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
@@ -317,6 +318,27 @@ impl<L: Layout> crate::state::State<L> {
     #[inline]
     pub fn linked(&self, kind: LinkKind, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
+    }
+
+    /// The cards in exile that were exiled with the permanent that gave the emblem in `slot` as it
+    /// entered ([`Memo::EmblemOf`]), also once that permanent has left (see [CR 607.2a]): the emblem
+    /// "refers only to cards in the exile zone that were put there as a result of an instruction to
+    /// exile them in the first ability". Empty for an emblem that nothing gave so.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_with_giver(&self, emblem: L::Slot) -> Bitboard<L::Slot> {
+        let giver = (self.memos.of(Kinds::CONVOKED).iter()).find_map(|e| {
+            if let Memo::EmblemOf(giver) = e.memo {
+                (e.slot == emblem).then_some(giver)
+            } else {
+                None
+            }
+        });
+        giver.map_or(Bitboard::EMPTY, |giver| {
+            (self.memos).remembering(Kinds::EXILED_WITH, Memo::ExiledWith(giver))
+        })
     }
 
     /// Whether every target of the resolving instant or sorcery `spell` is `object`

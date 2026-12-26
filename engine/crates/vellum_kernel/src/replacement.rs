@@ -245,6 +245,15 @@ fn kinds(
                         ..
                     })
                 ) => {}
+            // "As Tibalt enters, you get an emblem", given once the permanent is there.
+            (Replaced::ThisEnters, Rewrite::Also)
+                if matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::GetEmblem {
+                        player: Players::You,
+                        ..
+                    })
+                ) => {}
             // "As this creature enters, turn all other nontoken creatures face down", on
             // permanents already there.
             (Replaced::ThisEnters, Rewrite::Also)

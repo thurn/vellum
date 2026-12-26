@@ -1,5 +1,5 @@
 //! The instructions carried out as a permanent enters ([`vellum_card::Rewrite::Also`]): turning
-//! other permanents face down, and milling.
+//! other permanents face down, milling, and giving an emblem.
 //!
 //! Implements: none. Carries out what its parent module finds.
 //!
@@ -62,6 +62,32 @@ pub(super) fn also<L: Layout>(
             super::others::count::<L>(n)?
         };
         crate::actions::mill::mill(&mut Game::new(s, t, sink), controller, n)?;
+    } else if let Effect::GetEmblem { emblem, .. } = *effect {
+        crate::coverage::hit(effect);
+        let card = t.index_of(emblem);
+        let card = card.expect("an emblem missing from its card's tokens");
+        // The emblem may speak of the permanent, which is a new object once it has entered.
+        sink.emblems.push((slot, controller, card));
+    }
+    Ok(())
+}
+
+/// Gives the emblems of the permanents that have just entered ([`also`]), each linked to its
+/// permanent where the emblem speaks of the cards exiled with it. One whose permanent did not enter
+/// is not given.
+#[cold]
+#[inline(never)]
+pub(in crate::replacement) fn give_emblems<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    for (giver, player, card) in std::mem::take(&mut sink.emblems) {
+        if s.permanent_at(giver).is_none() {
+            continue;
+        }
+        let giver = s.object_ref(giver);
+        crate::zones::emblems::create_from(&mut Game::new(s, t, sink), player, card, giver)?;
     }
     Ok(())
 }

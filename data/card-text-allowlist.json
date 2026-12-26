@@ -7144,5 +7144,42 @@
       "permanent"
     ],
     "order": " -> deal"
+  },
+  "Cosima, God of the Voyage // The Omenkeel": {
+    "reason": "wording",
+    "note": "The renderer spells out that a card returns under its owner's control, which is the default, and names each number of voyage counters rather than calling it X.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "The Raven's Warning": {
+    "reason": "wording",
+    "note": "The renderer says \"one or more players\" of a trigger that is still put on the stack once for each player dealt damage.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
+  },
+  "Tibalt's Trickery": {
+    "reason": "wording",
+    "note": "The renderer says \"isn't a card with the same name\" for \"a card with a different name\", and calls the exiled cards \"those\".",
+    "missing": [
+      "different",
+      "exiled"
+    ],
+    "extra": [
+      "not",
+      "owner",
+      "same"
+    ]
+  },
+  "Valki, God of Lies // Tibalt, Cosmic Impostor": {
+    "reason": "wording",
+    "note": "The renderer chooses the card in the revealed hand and then exiles it, which is one choice and one exile for each opponent.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   }
 }

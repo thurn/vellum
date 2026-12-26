@@ -1,0 +1,88 @@
+//! The predefined tokens that keyword actions create.
+
+use super::KeywordEffect;
+use crate::definition::CardDef;
+use crate::effect::{Amount, Effect, Players};
+
+impl KeywordEffect {
+    /// The predefined token it creates, which its card lists among what it creates
+    /// ([`CardDef::creates`]).
+    pub const fn token(&self) -> Option<&'static CardDef> {
+        match *self {
+            KeywordEffect::Incubate { token, .. }
+            | KeywordEffect::Investigate { token, .. }
+            | KeywordEffect::InvestigateTimes { token, .. }
+            | KeywordEffect::CreateAttached { token, .. }
+            | KeywordEffect::Fabricate { token, .. }
+            | KeywordEffect::Endure { token, .. } => Some(token),
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Blight { .. }
+            | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Learn(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
+        }
+    }
+}
+
+impl Effect {
+    /// Who creates which token and how many, when the instruction creates tokens of one
+    /// definition: "create a Clue token" and "investigate" alike.
+    pub const fn created_tokens(&self) -> Option<(Players, &'static CardDef, Amount)> {
+        if let Effect::CreateTokens {
+            player,
+            token,
+            count,
+            ..
+        } = *self
+        {
+            Some((player, token, count))
+        } else if let Effect::Keyword(&KeywordEffect::Investigate {
+            player,
+            count,
+            token,
+        }) = *self
+        {
+            Some((player, token, Amount::Fixed(count)))
+        } else if let Effect::Keyword(&KeywordEffect::InvestigateTimes {
+            player,
+            times,
+            token,
+        }) = *self
+        {
+            Some((player, token, *times))
+        } else {
+            None
+        }
+    }
+}

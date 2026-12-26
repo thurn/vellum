@@ -175,6 +175,10 @@ pub struct Sink<L: Layout = Small> {
     /// ([`vellum_card::Rewrite::ChoosePermanent`]), each after the one that chose it, until that
     /// has entered. Empty without allocating, as `linked` is.
     pub chosen_permanents: Vec<(L::Slot, L::Slot)>,
+    /// The emblems that the permanents of the batch of moves under way give as they enter
+    /// ([`vellum_card::Rewrite::Also`]), each with the permanent, the player who gets it and its
+    /// card, until that permanent has entered. Empty without allocating, as `linked` is.
+    pub emblems: Vec<(L::Slot, Seat, L::Card)>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw
@@ -314,6 +318,7 @@ impl<L: Layout> Sink<L> {
             entered_once: Vec::new(),
             exiled: Vec::new(),
             chosen_permanents: Vec::new(),
+            emblems: Vec::new(),
             applied: Default::default(),
             taker: None,
             discard_by: None,

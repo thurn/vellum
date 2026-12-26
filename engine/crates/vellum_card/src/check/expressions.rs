@@ -475,6 +475,11 @@ impl Scope<'_> {
             {
                 self.objects(objects)
             }
+            // A card that leaves exile as its own ability there resolves keeps its counters for the
+            // rest of the effect (`vellum_rules`' `Registers::source_counters`).
+            Amount::Counters(objects @ Objects::This, _) if self.works_in_exile_alone() => {
+                self.objects(objects)
+            }
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)

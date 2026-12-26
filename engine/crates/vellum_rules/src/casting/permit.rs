@@ -208,7 +208,9 @@ pub(super) fn allows_face<L: Layout>(
         | FacesPermitted::Creatures
         | FacesPermitted::ThreeColors
         | FacesPermitted::OfColor(_) => allows_that_face(s, t, terms, slot, face),
-        FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, &Face::EMPTY),
+        FacesPermitted::Any | FacesPermitted::NotAdventure | FacesPermitted::Lands => {
+            terms.allows_face(face, &Face::EMPTY)
+        }
     }
 }
 

@@ -42,7 +42,7 @@ pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
-pub(crate) use emblems::{check_emblem, has_static as emblem_has_static};
+pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
 pub use graveyards::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, owned_quality, reads_printed,
 };

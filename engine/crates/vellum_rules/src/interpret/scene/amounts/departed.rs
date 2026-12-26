@@ -19,6 +19,20 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(0, read)
     }
 
+    /// The counters of `kind` that the source last had: as an instruction of this effect took it
+    /// out of exile, or on the battlefield (see [CR 608.2h]): "if it's no longer in that zone ...
+    /// the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_source_counters(&self, kind: vellum_card::CounterKind) -> i64 {
+        match &self.registers.source_counters {
+            Some(counters) => counters.get(kind).to_i64(),
+            None => self.departed_this(|row| row.counters.get(kind).to_i64()),
+        }
+    }
+
     /// The last known information of the object the ability triggered on, once it has left its
     /// zone and is a new object (see CR 400.7).
     pub(crate) fn departed_triggered_on_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {

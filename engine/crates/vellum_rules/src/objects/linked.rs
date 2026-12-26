@@ -89,7 +89,10 @@ pub fn link<L: Layout>(
     let ends_earlier = link == LinkKind::ExiledWith
         && game.table.can(Capability::UntilAnotherExiled)
         && !moved.is_empty();
-    if game.state.current(source).is_none() && !ends_earlier {
+    // An emblem speaks of the cards exiled with the permanent that gave it whether or not that
+    // permanent is still there, so one that its last ability exiles is linked to it too.
+    let emblem_asks = link == LinkKind::ExiledWith && game.table.can(Capability::LinksEmblems);
+    if game.state.current(source).is_none() && !ends_earlier && !emblem_asks {
         return Ok(());
     }
     if ends_earlier {

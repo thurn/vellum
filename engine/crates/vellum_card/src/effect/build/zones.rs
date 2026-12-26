@@ -568,6 +568,14 @@ pub const fn wish(filter: Filter) -> Effect {
     Effect::Wish { filter }
 }
 
+/// [`crate::KeywordEffect::WishOntoLibrary`] of any card: "you may put a card you own from outside
+/// the game on top of your library".
+pub const fn wish_onto_library() -> Effect {
+    Effect::Keyword(&crate::KeywordEffect::WishOntoLibrary {
+        filter: Filter::Any,
+    })
+}
+
 /// [`Effect::Search`] for one card. [`Found`] says where it goes and when to shuffle.
 ///
 /// "[Player] searches their library for [count] [filter] cards" ([`Found`] says

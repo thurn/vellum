@@ -81,6 +81,8 @@ pub enum FacesPermitted {
     ///
     /// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
     OfColor(ManaColor),
+    /// "You may play lands from among those cards" ([`CastTerms::lands_alone`]): no face is cast.
+    Lands,
 }
 
 impl FacesPermitted {
@@ -95,6 +97,8 @@ impl FacesPermitted {
             FacesPermitted::ThreeColors
         } else if terms.of_creatures() {
             FacesPermitted::Creatures
+        } else if terms.of_lands() {
+            FacesPermitted::Lands
         } else if terms.adventure_only {
             FacesPermitted::AdventureOnly
         } else {
@@ -319,6 +323,9 @@ impl std::hash::Hash for Permission {
         if let FacesPermitted::OfColor(color) = self.faces {
             ("of color", color).hash(h);
         }
+        if self.faces == FacesPermitted::Lands {
+            "lands alone".hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -459,6 +466,7 @@ impl Permission {
             FacesPermitted::Creatures => face.types.contains(Types::CREATURE),
             FacesPermitted::ThreeColors => face.colors.0.count_ones() == 3,
             FacesPermitted::OfColor(color) => face.colors.contains(Colors::EACH[color.index()]),
+            FacesPermitted::Lands => false,
             // An Adventure is known by its subtype, which no other back face has.
             FacesPermitted::AdventureOnly => {
                 ix == FaceIx::BACK

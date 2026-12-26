@@ -6893,5 +6893,17 @@
     "card": "Shifting Ceratops",
     "scenario": "generated 4: activate ability 2 on the battlefield",
     "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tibalt's Trickery",
+    "scenario": "Tibalt's Trickery passes over a card with the name of the spell",
+    "gap": "Vellum and XMage use independent random number generators, so each chose its own number of 1, 2 and 3 for the controller to mill, and the graveyards hold different numbers of cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tibalt's Trickery",
+    "scenario": "generated 10: respond to Leonin Scimitar spell from hand",
+    "gap": "Vellum and XMage use independent random number generators, so each chose its own number of 1, 2 and 3 for the controller to mill, and the graveyards hold different numbers of cards."
   }
 ]

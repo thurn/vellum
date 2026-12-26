@@ -154,6 +154,19 @@ impl Ctx {
                 };
                 vec![format!("{what} {gain} {}", self.granted(given.grant))]
             }
+            KeywordEffect::WishOntoLibrary { filter } => vec![self.wish_onto_library(filter)],
+            // "Choose 1, 2, or 3 at random"
+            KeywordEffect::ChooseRandomNumber { min, max } => {
+                let numbers: Vec<String> = (min..=max).map(|n| n.to_string()).collect();
+                let numbers = match numbers.as_slice() {
+                    [one, two] => format!("{one} or {two}"),
+                    [most @ .., last] if !most.is_empty() => {
+                        format!("{}, or {last}", most.join(", "))
+                    }
+                    one => one.concat(),
+                };
+                vec![format!("choose {numbers} at random")]
+            }
             // The Oracle text leaves it to the rules of linked abilities.
             KeywordEffect::LinkExiled { .. } => Vec::new(),
             KeywordEffect::NextSpellCantBeCountered(player) => {

@@ -34,6 +34,16 @@ pub enum PickLimit {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     OneOfEach,
+    /// Any number up to the count, none included, that all have different names: "any number of
+    /// artifact tokens and/or creature tokens you control with different names". Only an object
+    /// that differs in name from each one picked is offered, and an object with no name, such as a
+    /// face-down permanent, never is ([CR 201.2b]): "Those objects have different names only if
+    /// each of them has at least one name and no two objects in that group have a name in common."
+    /// One object alone is no group whose names could be the same, and yet with no name it has no
+    /// name that differs. For targets the same words are [`crate::TargetSpec::different`].
+    ///
+    /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+    DifferentNames,
 }
 
 impl PickLimit {

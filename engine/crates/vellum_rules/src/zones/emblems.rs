@@ -10,7 +10,8 @@ use crate::game::Game;
 use crate::ids::{Seat, SlotId as _};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::Zone;
+use crate::state::{ObjectRef, Zone};
+use crate::table::Capability;
 
 use super::tokens::reclaim_token_slots;
 
@@ -20,11 +21,37 @@ use super::tokens::reclaim_token_slots;
 /// command zone. The emblem is both owned and controlled by that player."
 #[inline]
 pub fn create<L: Layout>(game: &mut Game<'_, L>, player: Seat, card: L::Card) -> Result<(), Full> {
+    make_room(game)?;
+    game.state.add_emblem(player, card)
+}
+
+/// [`create`] of an emblem that `giver`, a permanent that has just entered, gives. In a game with an
+/// emblem that speaks of the cards exiled with the permanent that gave it, it remembers which that
+/// was.
+#[cold]
+#[inline(never)]
+pub(crate) fn create_from<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    card: L::Card,
+    giver: ObjectRef<L>,
+) -> Result<(), Full> {
+    make_room(game)?;
+    if game.table.can(Capability::LinksEmblems) {
+        game.state.add_linked_emblem(player, card, giver)
+    } else {
+        game.state.add_emblem(player, card)
+    }
+}
+
+/// The emblem's object takes a slot of the pool the tokens share, so one that a token has left is
+/// freed if there is no other.
+#[inline]
+fn make_room<L: Layout>(game: &mut Game<'_, L>) -> Result<(), Full> {
     if !L::Slot::pool().any(|slot| game.state.object(slot).zone() == Zone::Nowhere) {
-        // The emblem's object takes a slot of the pool the tokens share.
         reclaim_token_slots(game.state, game.table, game.sink, Bitboard::EMPTY)?;
     }
-    game.state.add_emblem(player, card)
+    Ok(())
 }
 
 /// [`Effect::GetEmblem`](vellum_card::Effect::GetEmblem): "[Player] gets an emblem with
