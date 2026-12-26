@@ -397,13 +397,13 @@ The verbs an agent uses while working:
   own matches are always included. When no package can hold the name by these
   rules, the packages with tests that mention each piece anywhere are listed. Of
   those packages, only the ones changed since the newest listing are built to be
-  listed, and the result is not kept. `<family>:` and
-  `<family>:*` list the whole family, as does a name that no package could hold.
-  Before this, a prefixed name listed every package changed since the newest
-  listing, which was most of the workspace once a tree moved to a newer base: in
-  the 24 hours to 10:30 AM Pacific on 2026-12-23, 176 builds that compiled the
-  test programs of eight or more packages took 36 of the 56 core-hours of the
-  agents' Rust test builds.
+  listed, and the result is not kept. `<family>:` and `<family>:*` list the
+  whole family, as does a name that no package could hold. Before this, a
+  prefixed name listed every package changed since the newest listing, which was
+  most of the workspace once a tree moved to a newer base: in the 24 hours to
+  10:30 AM Pacific on 2026-12-23, 176 builds that compiled the test programs of
+  eight or more packages took 36 of the 56 core-hours of the agents' Rust test
+  builds.
 
   A name that matches no listed check is refused only when every family it
   needed was listed. When a family could not be listed, because its `list`
