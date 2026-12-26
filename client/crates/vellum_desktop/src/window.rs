@@ -662,6 +662,13 @@ impl ApplicationHandler<UserEvent> for App {
                 event_loop.exit();
                 return;
             }
+            // winit releases held keys before it reports the focus lost; `focus_changed`
+            // releases them after.
+            WindowEvent::KeyboardInput {
+                event: key,
+                is_synthetic: true,
+                ..
+            } if key.state == ElementState::Released => Vec::new(),
             WindowEvent::KeyboardInput { event: key, .. } => {
                 let KeyEvent {
                     physical_key,

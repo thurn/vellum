@@ -8,8 +8,8 @@ use kit_frame::frame::{Material, Role};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::PointerPhase::{Cancel, Down, Move, Up};
 use kit_ui::input::{
-    Key, KeyCode, KeyPhase, Modifiers, Nav, NavPhase, PadButton, PadDirection, PadEvent, PadMove,
-    PadStick,
+    Key, KeyCode, KeyPhase, Lifecycle, Modifiers, Nav, NavPhase, PadButton, PadDirection, PadEvent,
+    PadMove, PadStick,
 };
 use vellum_protocol::prompt::{Click, Purpose, ShapeBody};
 use vellum_protocol::protocol::ObjectId;
@@ -272,8 +272,7 @@ fn throws_by(event: impl Fn(Option<Nav>, NavPhase) -> DeviceInput) {
     client.frame(1300 * MS);
     client.handle(Input::Device(event(None, NavPhase::Up)));
     client.frame(1310 * MS);
-    let early = answers(&mut client);
-    assert!(early.is_empty(), "{early:?}");
+    assert!(answers(&mut client).is_empty());
     finish(&mut client, 3000);
     let [SessionCommand::Click(request)] = &answers(&mut client)[..] else {
         panic!("one throw")
@@ -316,9 +315,34 @@ fn a_keyboard_completes_a_throw() {
             } else {
                 KeyPhase::Down
             },
-            modifiers: Modifiers::default(),
+            // A modifier pressed mid-charge does not strand the meter.
+            modifiers: Modifiers {
+                shift: phase == NavPhase::Up,
+                ..Modifiers::default()
+            },
         })
     });
+}
+
+#[test]
+fn losing_focus_while_the_meter_runs_throws_nothing() {
+    let (mut client, _) = mat();
+    let confirm = |phase| {
+        Input::Device(DeviceInput::Key(Key {
+            code: KeyCode::Enter,
+            phase,
+            modifiers: Modifiers::default(),
+        }))
+    };
+    client.handle(confirm(KeyPhase::Down));
+    client.frame(1000 * MS);
+    client.handle(Input::Device(DeviceInput::Lifecycle(Lifecycle::Focused(
+        false,
+    ))));
+    client.handle(confirm(KeyPhase::Up));
+    finish(&mut client, 3000);
+    assert!(answers(&mut client).is_empty());
+    assert!(pickup_shown(&mut client, 3100));
 }
 
 #[test]

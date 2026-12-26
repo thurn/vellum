@@ -247,13 +247,14 @@ impl Running {
         if let Some(gamepad) = &self.gamepad {
             gamepad.set_focused(focused);
         }
-        for release in self.focus.set_focused(focused) {
-            self.frames.handle(release);
-        }
+        // The client hears of the loss first, so that no release acts as a player's own.
         self.frames
             .handle(Input::Device(DeviceInput::Lifecycle(Lifecycle::Focused(
                 focused,
             ))));
+        for release in self.focus.set_focused(focused) {
+            self.frames.handle(release);
+        }
     }
 }
 
@@ -571,9 +572,13 @@ impl<S: FnOnce(&mut Renderer, Opening) -> Chosen> ApplicationHandler<UserEvent> 
                         text,
                         ..
                     },
+                is_synthetic,
                 ..
             } => {
-                if mode == WindowMode::Background {
+                // winit releases held keys before it reports the focus lost; `focus_changed`
+                // releases them after.
+                let released = *is_synthetic && *state == ElementState::Released;
+                if mode == WindowMode::Background || released {
                     return;
                 }
                 let modifiers = running.translator.modifiers();
