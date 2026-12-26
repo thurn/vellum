@@ -63,9 +63,9 @@ pub struct Trackers<L: Layout = Small> {
     turn_flags: L::PerPlayer<u16>,
     /// Each player's spell count for the entire game.
     game_spells_cast: L::PerPlayer<L::Count>,
-    /// How often each player cycled each card that a card of the game asks about, for the entire
-    /// game ([`cycles`]).
-    game_cycles: L::PerPlayer<L::Count>,
+    /// How often each player cycled, and cast, each card that a card of the game asks that about,
+    /// for the entire game ([`cycles`]).
+    game_names: L::PerPlayer<L::Count>,
     /// The colors of the spells each player cast this turn, kept in a game with
     /// [`Capability::SpellColorsCast`]. The turn clears them.
     colors_cast: L::PerPlayer<Colors>,
@@ -140,9 +140,9 @@ impl<L: Layout> Hash for Trackers<L> {
             4u8.hash(h);
             self.noncreature_types_cast.iter().for_each(|t| t.hash(h));
         }
-        if self.game_cycles.iter().any(|&n| !n.is_zero()) {
+        if self.game_names.iter().any(|&n| !n.is_zero()) {
             5u8.hash(h);
-            self.game_cycles.iter().for_each(|n| n.hash(h));
+            self.game_names.iter().for_each(|n| n.hash(h));
         }
     }
 }
@@ -152,7 +152,7 @@ impl Copy for Trackers<Small> {}
 
 /// The store is 120 bytes in [`Small`]: a set of slots for each kind keyed by permanent, then
 /// for each of the two players a byte for each of five places of counts, two bytes of turn
-/// flags, a byte of spells cast this game, a byte of cards cycled this game, a byte of colors cast,
+/// flags, a byte of spells cast this game, a byte of cards cycled and cast by name this game, a byte of colors cast,
 /// and two bytes of noncreature spell types cast (24 bytes). The state's room (the crate's
 /// contract, "Stores") counts on it.
 const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 24);
@@ -166,7 +166,7 @@ impl<L: Layout> Trackers<L> {
     pub(crate) fn next_turn(&self, t: &GameTable, ending: Seat) -> Result<Self, Full> {
         let mut next = Trackers {
             game_spells_cast: self.game_spells_cast.clone(),
-            game_cycles: self.game_cycles.clone(),
+            game_names: self.game_names.clone(),
             ..Self::empty()
         };
         if t.tallies().carries() {
@@ -272,7 +272,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
             counts: Table::filled(L::NO_TALLIES),
             turn_flags: Table::filled(0),
             game_spells_cast: Table::filled(L::Count::ZERO),
-            game_cycles: Table::filled(L::Count::ZERO),
+            game_names: Table::filled(L::Count::ZERO),
             colors_cast: Table::filled(Colors::NONE),
             noncreature_types_cast: Table::filled(Types::NONE),
         }
@@ -311,7 +311,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
 
     /// Whether every tracked count fits layout `M`, at a place `M` has.
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
-        for &n in self.game_spells_cast.iter().chain(self.game_cycles.iter()) {
+        for &n in self.game_spells_cast.iter().chain(self.game_names.iter()) {
             fits_number::<M::Count>("a count of the game", n.to_i64())?;
         }
         let capacity = M::NO_TALLIES.as_ref().len();
@@ -370,7 +370,9 @@ impl<L: Layout> Store<L> for Trackers<L> {
                 self.turn_flags[p.index()] & !turn_kept == 0
                     && (self.game_spells_cast[p.index()].is_zero()
                         || t.can(Capability::SpellsCastThisGame))
-                    && (self.game_cycles[p.index()].is_zero() || !t.tallies().cycled().is_empty())
+                    && (self.game_names[p.index()].is_zero()
+                        || !t.tallies().cycled().is_empty()
+                        || !t.tallies().named_casts().is_empty())
                     && (self.colors_cast[p.index()] == Colors::NONE
                         || t.can(Capability::SpellColorsCast))
                     && (self.noncreature_types_cast[p.index()] == Types::NONE
@@ -477,7 +479,7 @@ impl<L: Layout> Relayout for Trackers<L> {
             ),
             turn_flags: per_player(&self.turn_flags, |&flags| flags, || 0),
             game_spells_cast: per_player(&self.game_spells_cast, |&n| number(n), || M::Count::ZERO),
-            game_cycles: per_player(&self.game_cycles, |&n| number(n), || M::Count::ZERO),
+            game_names: per_player(&self.game_names, |&n| number(n), || M::Count::ZERO),
             colors_cast: per_player(&self.colors_cast, |&colors| colors, || Colors::NONE),
             noncreature_types_cast: per_player(
                 &self.noncreature_types_cast,

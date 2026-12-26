@@ -50,6 +50,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
@@ -193,6 +194,7 @@ pub(super) fn spell_has_chosen(
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast

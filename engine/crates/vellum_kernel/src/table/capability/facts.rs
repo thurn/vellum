@@ -343,7 +343,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::RemembersCastZone.bit()
                 | Capability::RemembersEntryZone.bit()
         }
-        Node::Condition(Condition::YouDiscarded(_)) => Capability::Mayhem.bit(),
+        Node::Condition(Condition::YouDiscarded(_))
+        | Node::Filter(Filter::DiscardedByYouThisTurn) => Capability::Mayhem.bit(),
+        // Whether the spell that asks was itself cast tells which of the casts is another one.
+        Node::Condition(Condition::CastAnotherOfThisName) => {
+            Capability::NamedCastsThisGame.bit() | Capability::RemembersCast.bit()
+        }
         Node::Filter(Filter::Stat {
             value: StatValue::SourcePower,
             ..
@@ -600,6 +605,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
     let mut found = HistoryFilters {
         as_cast: AsCast::asked_by(defs)?,
         cycled: super::turn_facts::asking_cycles(defs),
+        named_casts: super::turn_facts::asking_named_casts(defs),
         ..HistoryFilters::default()
     };
     for def in defs {

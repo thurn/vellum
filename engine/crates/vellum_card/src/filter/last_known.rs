@@ -67,6 +67,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::Equipped
             | Filter::EquippedWith(_)
             | Filter::FaceDown

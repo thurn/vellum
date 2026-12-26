@@ -152,6 +152,36 @@ pub(crate) fn whether<L: Layout>(
     Ok(question.candidates.option(choice) == Some(Opt::Yes))
 }
 
+/// Has the one card in `cards`, if it is in a graveyard, remember that `player` discarded it this turn, once
+/// the resolving `ability` is madness's and put it there instead of casting it ([CR 702.35c]):
+/// "After resolving a madness triggered ability, if the exiled card wasn't cast and was moved to a
+/// public zone, effects referencing the discarded card can find that card." The discard itself
+/// noted nothing, as the card went to exile. The ability resolves on the turn of the discard, since
+/// no turn ends with it on the stack. Only a game with [`Capability::Mayhem`] writes anything.
+///
+/// [CR 702.35c]: https://yawgatog.com/resources/magic-rules/#R70235c
+///
+/// # Errors
+///
+/// [`Full`] if the memo store has no room.
+#[inline]
+pub(crate) fn remember_uncast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    ability: &vellum_card::Ability,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if t.can(Capability::Mayhem)
+        && is_cast(ability)
+        && let Some(slot) = cards.sole()
+        && s.object(slot).zone() == Zone::Graveyard
+    {
+        s.remember_discarded(slot, player)?;
+    }
+    Ok(())
+}
+
 /// Whether `ability` is madness's triggered ability ([`MADNESS_CAST`]).
 #[inline]
 pub(crate) fn is_cast(ability: &vellum_card::Ability) -> bool {

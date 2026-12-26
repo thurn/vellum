@@ -202,6 +202,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }

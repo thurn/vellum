@@ -274,6 +274,11 @@ fn player_condition_parts(
             .flatten()
             .map(|n| (format!("{n} or more"), Condition::CycledThisNameAtLeast(n)))
             .collect(),
+        // The first spell with the name is enough.
+        Condition::CastAnotherOfThisName => vec![(
+            "not cast another".to_owned(),
+            Condition::Not(&Condition::CastAnotherOfThisName),
+        )],
         Condition::PowerBecameThisWay(n) => [n.checked_sub(1), n.checked_add(1)]
             .into_iter()
             .flatten()

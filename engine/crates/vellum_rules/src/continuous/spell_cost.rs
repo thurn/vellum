@@ -405,6 +405,7 @@ fn last_drop_in_filter(
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast

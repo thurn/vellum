@@ -62,6 +62,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::HasWarp
         | Filter::HasForetell
         | Filter::WasKicked
@@ -155,6 +156,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DiscardedByYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::ProtectedBy(_)
         | Filter::EnchantedByYou => true,

@@ -8080,5 +8080,28 @@
       "'Interaction of Continuous Effects,' and rule 707, 'Copying ",
       "Objects.')\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shadow of the Grave",
+    "scenario": [
+      "Shadow of the Grave leaves a card that was cast for its madness cost"
+    ],
+    "reason": [
+      "XMage's watcher keeps each discarded card by its ID, which does not ",
+      "change with its zone. A card that was discarded, cast for its madness ",
+      "cost and put into the graveyard as it resolved is a new object that ",
+      "nobody discarded, but XMage still returns it to the hand."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/watchers/common/",
+      "CardsCycledOrDiscardedThisTurnWatcher.java#watch"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

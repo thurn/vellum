@@ -26,9 +26,11 @@ impl Filter {
 
     /// Whether this says outright that a card was put into its graveyard this turn
     /// ([`Filter::put_there_from`]), or that it was or wasn't this combat
-    /// ([`Filter::PutIntoGraveyardThisCombat`]).
+    /// ([`Filter::PutIntoGraveyardThisCombat`]), or that you discarded it this turn
+    /// ([`Filter::DiscardedByYouThisTurn`]).
     pub fn says_put_there(&self) -> bool {
         self.put_there_from().is_some()
+            || self.requires(Filter::DiscardedByYouThisTurn)
             || self.requires(Filter::PutIntoGraveyardThisCombat)
             || self.requires(Filter::Not(&Filter::PutIntoGraveyardThisCombat))
     }
@@ -106,6 +108,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -240,6 +243,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -352,6 +356,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -492,6 +497,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
@@ -592,6 +598,7 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::DiscardedByYouThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast

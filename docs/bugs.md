@@ -131,6 +131,15 @@ was not found and fixed in the same session. Newest first.
   the types printed on the card. It now asks `Spelled::of`, as the rules about
   what spells cost do. Guard: the scenario in `realmwalker.rs`. Found and fixed
   in the session that added the permission.
+- A card with madness that its owner discarded and then chose not to cast was not
+  remembered as discarded, so nothing that asks "you discarded this turn" (mayhem,
+  Shadow of the Grave) found it in the graveyard. The engine noted a discard only
+  for a card that went straight from the hand to the graveyard, and madness exiles
+  the card first. CR 702.35c says that such effects can find the card. Madness's
+  triggered ability now notes the discard as it puts the card into the graveyard
+  (`remember_uncast` in `engine/crates/vellum_rules/src/keywords/madness.rs`).
+  Guard: the scenario "Shadow of the Grave returns a card whose madness was
+  declined" in `engine/crates/vellum_cards/src/library/discards_and_named_casts.rs`.
 
 - An opponent who had seen a player's hand still knew which of its cards was
   cloaked or manifested from it (Vannifar, Evolved Enigma), though the card went

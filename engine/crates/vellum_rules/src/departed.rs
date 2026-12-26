@@ -133,6 +133,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DealtDamageByThisThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)

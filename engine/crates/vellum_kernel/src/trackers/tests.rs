@@ -527,6 +527,28 @@ fn the_cycles_of_a_third_card_need_large() {
 
     let mut large: Trackers<Large> = s.trackers.relayout();
     assert_eq!(large.fits::<Small>(), Ok(()));
-    large.game_cycles[0] += 1 << 8;
+    large.game_names[0] += 1 << 8;
     assert!(large.fits::<Small>().is_err());
+}
+
+/// The casts by name share a player's number with the cycles, each card at bits of its own, and
+/// stop at the most a card can tell apart.
+#[test]
+fn casts_by_name_and_cycles_do_not_mix() {
+    let (mut t, mut s) = counting(false);
+    t.ask_cycles(&[0]);
+    t.ask_named_casts(&[0, 1, 2]);
+    let card = crate::CardIx::new;
+    s.note_cycled(&t, Seat::P0, card(0)).unwrap();
+    for _ in 0..5 {
+        s.add_named_cast(&t, Seat::P0, 1).unwrap();
+    }
+    s.add_named_cast(&t, Seat::P1, 0).unwrap();
+    // The third card's count has no room in `Small`.
+    assert!(s.add_named_cast(&t, Seat::P0, 2).is_err());
+    assert_eq!(s.times_cycled(&t, Seat::P0, card(0)), 1);
+    assert_eq!(s.times_cycled(&t, Seat::P1, card(0)), 0);
+    let casts = |player| [0, 1, 2, 7].map(|at| s.named_casts(&t, player, card(at)));
+    assert_eq!(casts(Seat::P0), [0, 3, 0, 0]);
+    assert_eq!(casts(Seat::P1), [1, 0, 0, 0]);
 }

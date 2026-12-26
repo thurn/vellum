@@ -282,6 +282,7 @@ pub(super) fn combined<L: Layout>(
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn { from } => s.put_into_graveyard_this_turn(slot, from),
+        Filter::DiscardedByYouThisTurn => s.discarded_this_turn_by(slot) == Some(you),
         Filter::PutIntoGraveyardThisCombat => s.put_into_graveyard_this_combat(slot),
         Filter::BlockedThisTurn => s.blocked_this_turn(slot),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
@@ -583,6 +584,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast

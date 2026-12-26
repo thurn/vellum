@@ -371,6 +371,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DiscardedByYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::Targets { .. } => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),

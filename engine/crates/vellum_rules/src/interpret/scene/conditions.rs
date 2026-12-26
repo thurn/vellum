@@ -126,6 +126,12 @@ impl<L: Layout> Scene<'_, L> {
                 let of = &self.subject.of;
                 self.s.times_cycled(self.t, of.controller.seat(), of.card) >= n
             }
+            // This spell is one of the casts counted, unless it is a copy or another player cast it.
+            Condition::CastAnotherOfThisName => {
+                let (you, card) = (self.you(), self.subject.of.card);
+                let own = self.objects(Objects::This).any(|slot| self.was_cast(slot));
+                self.s.named_casts(self.t, you, card) > u8::from(own)
+            }
             Condition::RolledAtLeast(n) => self.subject.info.amount.to_i64() >= i64::from(n),
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).

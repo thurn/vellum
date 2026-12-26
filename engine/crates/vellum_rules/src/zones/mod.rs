@@ -589,6 +589,9 @@ pub(crate) fn put_into_graveyard_instruction<L: Layout>(
             moved |= pile;
         }
     }
+    let (you, (game, resolution)) = (run.you(), run.resolving());
+    let ability = resolution.ability;
+    crate::keywords::madness::remember_uncast(game.state, game.table, ability, you, moved)?;
     Ok(Outcome::acted_on(run.state(), moved))
 }
 
