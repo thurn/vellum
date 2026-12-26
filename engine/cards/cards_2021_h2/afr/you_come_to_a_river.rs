@@ -18,18 +18,22 @@ static UNBLOCKABLE: RuleChange = RuleChange {
 
 pub static CARD: CardDef = Printed::YouComeToARiver
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &return_to_hand(target()),
-                &[TargetSpec::permanent(nonland())],
-            )
-            .costed(ManaCost::NONE, Some("Fight the Current")),
-            Mode::new(
-                &sequence(&[
-                    modify(target(), &[Modification::ModifyPt(1, 0)], Duration::EndOfTurn),
-                    change_rule(&UNBLOCKABLE, Duration::EndOfTurn),
-                ]),
-                &[TargetSpec::creature()],
-            )
-            .costed(ManaCost::NONE, Some("Find a Crossing")),
+        Mode::new(
+            &return_to_hand(target()),
+            &[TargetSpec::permanent(nonland())],
+        )
+        .costed(ManaCost::NONE, Some("Fight the Current")),
+        Mode::new(
+            &sequence(&[
+                modify(
+                    target(),
+                    &[Modification::ModifyPt(1, 0)],
+                    Duration::EndOfTurn,
+                ),
+                change_rule(&UNBLOCKABLE, Duration::EndOfTurn),
+            ]),
+            &[TargetSpec::creature()],
+        )
+        .costed(ManaCost::NONE, Some("Find a Crossing")),
     ]))])
     .card();

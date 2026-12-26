@@ -12,26 +12,29 @@
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::YouHappenOnAGlade
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &Effect::Search {
-                    player: Players::You,
-                    filter: Filter::All(&[
-                        Filter::Types(Types::LAND),
-                        Filter::Supertypes(Supertypes::BASIC),
-                    ]),
-                    count: Amount::Fixed(2),
-                    found: Found::RevealToHand,
-                },
-                &[],
-            )
-            .costed(ManaCost::NONE, Some("Journey On")),
-            Mode::new(
-                &return_to_hand(target()),
-                &[TargetSpec::one(
-                    TargetKind::GraveyardCard,
-                    Filter::All(&[Filter::Types(Types::PERMANENT), Filter::Whose(&Players::You)]),
-                )],
-            )
-            .costed(ManaCost::NONE, Some("Make Camp")),
+        Mode::new(
+            &Effect::Search {
+                player: Players::You,
+                filter: Filter::All(&[
+                    Filter::Types(Types::LAND),
+                    Filter::Supertypes(Supertypes::BASIC),
+                ]),
+                count: Amount::Fixed(2),
+                found: Found::RevealToHand,
+            },
+            &[],
+        )
+        .costed(ManaCost::NONE, Some("Journey On")),
+        Mode::new(
+            &return_to_hand(target()),
+            &[TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::All(&[
+                    Filter::Types(Types::PERMANENT),
+                    Filter::Whose(&Players::You),
+                ]),
+            )],
+        )
+        .costed(ManaCost::NONE, Some("Make Camp")),
     ]))])
     .card();

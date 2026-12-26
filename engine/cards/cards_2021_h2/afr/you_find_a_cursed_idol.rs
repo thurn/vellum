@@ -15,21 +15,21 @@ use crate::tokens::TREASURE;
 
 pub static CARD: CardDef = Printed::YouFindACursedIdol
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
-            )
-            .costed(ManaCost::NONE, Some("Smash It")),
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
-            )
-            .costed(ManaCost::NONE, Some("Lift the Curse")),
-            Mode::new(
-                &sequence(&[create_tokens(you(), &TREASURE, 1), venture(you())]),
-                &[],
-            )
-            .costed(ManaCost::NONE, Some("Steal Its Eyes")),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
+        )
+        .costed(ManaCost::NONE, Some("Smash It")),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))],
+        )
+        .costed(ManaCost::NONE, Some("Lift the Curse")),
+        Mode::new(
+            &sequence(&[create_tokens(you(), &TREASURE, 1), venture(you())]),
+            &[],
+        )
+        .costed(ManaCost::NONE, Some("Steal Its Eyes")),
     ]))])
     .card()
     .creating(&[

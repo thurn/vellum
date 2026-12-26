@@ -13,24 +13,24 @@
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::YouFindSomePrisoners
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &destroy(target()),
-                &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
-            )
-            .costed(ManaCost::NONE, Some("Break Their Chains")),
-            Mode::new(
-                &sequence(&[
-                    exile(top_of_library(&target_player(), 3)),
-                    choose(you(), those(), Prompt::new(Purpose::Choose).most(1)),
-                    permit_cast(
-                        you(),
-                        those(),
-                        Duration::EndOfYourNextTurn,
-                        CastTerms::PLAIN.played().any_color(),
-                    ),
-                ]),
-                &[TargetSpec::opponent()],
-            )
-            .costed(ManaCost::NONE, Some("Interrogate Them")),
+        Mode::new(
+            &destroy(target()),
+            &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
+        )
+        .costed(ManaCost::NONE, Some("Break Their Chains")),
+        Mode::new(
+            &sequence(&[
+                exile(top_of_library(&target_player(), 3)),
+                choose(you(), those(), Prompt::new(Purpose::Choose).most(1)),
+                permit_cast(
+                    you(),
+                    those(),
+                    Duration::EndOfYourNextTurn,
+                    CastTerms::PLAIN.played().any_color(),
+                ),
+            ]),
+            &[TargetSpec::opponent()],
+        )
+        .costed(ManaCost::NONE, Some("Interrogate Them")),
     ]))])
     .card();

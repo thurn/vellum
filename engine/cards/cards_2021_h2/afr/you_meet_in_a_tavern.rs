@@ -23,19 +23,19 @@ static CREATURES: Choose = Choose {
 
 pub static CARD: CardDef = Printed::YouMeetInATavern
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &dig(you(), 5, Taken::Choose(&CREATURES), LibraryOrder::Random),
-                &[],
-            )
-            .costed(ManaCost::NONE, Some("Form a Party")),
-            Mode::new(
-                &modify(
-                    permanents(creature_you_control()),
-                    &[Modification::ModifyPt(2, 2)],
-                    Duration::EndOfTurn,
-                ),
-                &[],
-            )
-            .costed(ManaCost::NONE, Some("Start a Brawl")),
+        Mode::new(
+            &dig(you(), 5, Taken::Choose(&CREATURES), LibraryOrder::Random),
+            &[],
+        )
+        .costed(ManaCost::NONE, Some("Form a Party")),
+        Mode::new(
+            &modify(
+                permanents(creature_you_control()),
+                &[Modification::ModifyPt(2, 2)],
+                Duration::EndOfTurn,
+            ),
+            &[],
+        )
+        .costed(ManaCost::NONE, Some("Start a Brawl")),
     ]))])
     .card();

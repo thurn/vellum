@@ -16,41 +16,41 @@ const YOURS: &[TargetSpec] = &[TargetSpec::permanent(creature_you_control())];
 
 pub static CARD: CardDef = Printed::WildShape
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-            Mode::new(
-                &modify(
-                    target(),
-                    &[
-                        Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(3)),
-                        Modification::SetSubtype(Subtype::Turtle),
-                        Modification::AddKeywords(Keywords::HEXPROOF),
-                    ],
-                    Duration::EndOfTurn,
-                ),
-                YOURS,
+        Mode::new(
+            &modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(3)),
+                    Modification::SetSubtype(Subtype::Turtle),
+                    Modification::AddKeywords(Keywords::HEXPROOF),
+                ],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[
-                        Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(5)),
-                        Modification::SetSubtype(Subtype::Spider),
-                        Modification::AddKeywords(Keywords::REACH),
-                    ],
-                    Duration::EndOfTurn,
-                ),
-                YOURS,
+            YOURS,
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(5)),
+                    Modification::SetSubtype(Subtype::Spider),
+                    Modification::AddKeywords(Keywords::REACH),
+                ],
+                Duration::EndOfTurn,
             ),
-            Mode::new(
-                &modify(
-                    target(),
-                    &[
-                        Modification::SetBasePt(&Amount::Fixed(3), &Amount::Fixed(3)),
-                        Modification::SetSubtype(Subtype::Elephant),
-                        Modification::AddKeywords(Keywords::TRAMPLE),
-                    ],
-                    Duration::EndOfTurn,
-                ),
-                YOURS,
+            YOURS,
+        ),
+        Mode::new(
+            &modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(3), &Amount::Fixed(3)),
+                    Modification::SetSubtype(Subtype::Elephant),
+                    Modification::AddKeywords(Keywords::TRAMPLE),
+                ],
+                Duration::EndOfTurn,
             ),
+            YOURS,
+        ),
     ]))])
     .card();
