@@ -1,7 +1,6 @@
 //! Starts rule changes created by a resolving spell or ability.
 //!
-//! Implements: none. Applies rule changes for the duration their instructions specify
-//! (see CR 611.2a).
+//! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
 use vellum_card::{Governed, Objects, Players, RuleChange};
 
