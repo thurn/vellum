@@ -111,18 +111,9 @@ impl ChecksGate {
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> Vec<CheckVerdict> {
-        let started = Stopwatch::start(ctx);
-        let _covered = crate::steps::uncovered::covered();
-        let phase = if reads.is_some() {
-            "replay"
-        } else {
-            "baseline"
-        };
         let (runner, open) = match self.checks.open(ctx, &tree.tree) {
             Ok(opened) => opened,
             Err(error) => {
-                self.checks
-                    .record_apart(ctx, &tree.tree, options, phase, started);
                 // A tree whose crate graph cannot be read, such as one whose replay left a
                 // `Cargo.toml` with a duplicate key, gives every check this reason, so the
                 // refusal says what to fix instead of only that the check did not complete.
@@ -222,7 +213,6 @@ impl ChecksGate {
                 verdicts.push(unfinished(&check, reason));
             }
         }
-        runner.record_apart(ctx, &tree.tree, options, phase, started);
         verdicts
     }
 }
@@ -374,7 +364,9 @@ impl LandGate for ChecksGate {
         both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
-        self.run_noting_reads(ctx, tree, checks, whole, both, options, None)
+        self.apart(ctx, tree, options, "baseline", || {
+            self.run_noting_reads(ctx, tree, checks, whole, both, options, None)
+        })
     }
 
     fn run_replay(
@@ -387,7 +379,9 @@ impl LandGate for ChecksGate {
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
-        self.run_noting_reads(ctx, tree, checks, whole, Some(sides), options, Some(reads))
+        self.apart(ctx, tree, options, "replay", || {
+            self.run_noting_reads(ctx, tree, checks, whole, Some(sides), options, Some(reads))
+        })
     }
 
     fn run_family(
