@@ -9020,5 +9020,40 @@
     "diff": [
       "Vivien, Arkbow Ranger: +1 : distribute two +1/+1 counters among [-up to two-] {+any number of+} target creatures . they gain trample until end of turn ."
     ]
+  },
+  "Dispossess": {
+    "reason": "wording",
+    "note": "\"That name\" is the name just chosen.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Gideon, Martial Paragon": {
+    "reason": "wording",
+    "note": "The creatures that get +1/+1 are the creatures you control that were just untapped, and adding the creature type leaves Gideon a planeswalker.",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": []
+  },
+  "Liliana, Death's Majesty": {
+    "reason": "wording",
+    "note": "The returned creature becomes black and a Zombie on top of its other colors and types, which is what the card says it is.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Rhonas the Indomitable": {
+    "reason": "wording",
+    "note": "A creature with power 4 or greater other than Rhonas is another creature with that power.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

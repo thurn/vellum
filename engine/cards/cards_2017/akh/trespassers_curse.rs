@@ -40,7 +40,7 @@ pub mod scenarios {
         .library(P1, &[Card::Island; 3])
         .actions(&[
             ME.casts(CURSE),
-            ME.targets(THEM),
+            ME.targets_player(THEM),
             Resolve,
             advance_to(1, TurnStep::PostcombatMain),
             THEM.casts(Prop::ColorlessCreature),
