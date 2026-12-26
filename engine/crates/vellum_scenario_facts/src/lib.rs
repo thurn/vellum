@@ -126,8 +126,7 @@ pub struct AbilityFacts {
     pub gift: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub targets: Vec<TargetFacts>,
-    /// Whether its controller chooses among modes, as it is cast, activated or put on the stack
-    /// (see CR 700.2).
+    /// Whether its controller chooses modes as it goes on the stack (see CR 700.2).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub modal: bool,
     /// Of a modal ability, what each printed mode targets.
@@ -180,8 +179,7 @@ pub struct AbilityFacts {
     /// which an oracle names by its keyword rather than as an equip ability.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reconfigure: Option<&'static str>,
-    /// Whether it has a spell become plotted as it resolves, which an oracle's name of the card's
-    /// next cast says.
+    /// Whether it has a spell become plotted as it resolves, which the next cast says.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub plots_spells: bool,
     /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword
@@ -201,8 +199,7 @@ pub struct ManaFacts {
 #[derive(Debug, Serialize)]
 pub struct CastingFacts {
     pub bit: usize,
-    /// The keyword, the option's `OptionKind`: Kicker, Offspring, Impending, Overload, Evoke and
-    /// so on.
+    /// The option's `OptionKind`: Kicker, Offspring, Impending, Overload, Evoke and so on.
     pub keyword: String,
     /// Paid rather than the mana cost; else on top of it.
     pub alternative: bool,
@@ -210,8 +207,7 @@ pub struct CastingFacts {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub conditional: bool,
     pub cost: CostFacts,
-    /// What counters the option's cost takes from among permanents, which each oracle asks for
-    /// in its own way.
+    /// The counters its cost takes from among permanents, which each oracle asks for its way.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub counters_among: Vec<PartFacts>,
     /// The cost that morph, megamorph or disguise grants for turning a permanent face up.
@@ -653,7 +649,6 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             });
             walk(effect, shape, out);
         }
-        // The number is kept, then the body reads it.
         Effect::WithSavedCount(_, body) => {
             out.push(instruction("WithSavedCount", shape));
             walk(body, shape, out);

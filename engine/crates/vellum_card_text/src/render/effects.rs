@@ -89,9 +89,7 @@ impl Ctx {
             } => vec![self.choose_value_noting_type(player, kind, among)],
             Effect::Choice(choice) => vec![self.choice(&choice)],
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
-            Effect::ChooseRandomUpTo { among, count } => {
-                self.choose_several_at_random(among, count)
-            }
+            Effect::ChooseRandomUpTo { among, count } => self.choose_randoms(among, count),
             Effect::WithSavedCount(count, body) => self.with_saved_count(*count, body),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
@@ -522,8 +520,7 @@ impl Ctx {
                 })]
             }
             Effect::Mill { player, count } => {
-                // After the trigger names the player dealt combat damage, the mill says
-                // who puts cards into their graveyard.
+                // Once the trigger names the damaged player, a mill says whose graveyard gets the cards.
                 self.state_you |= player == Players::You
                     && self.trigger.is_some_and(|trigger| {
                         matches!(

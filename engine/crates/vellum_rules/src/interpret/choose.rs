@@ -209,7 +209,7 @@ pub(super) fn at_random_instruction<L: Layout>(
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[cold]
 #[inline(never)]
-pub(super) fn several_at_random<L: Layout>(
+pub(super) fn randoms<L: Layout>(
     run: &mut Run<'_, '_, L>,
     among: Objects,
     count: Amount,

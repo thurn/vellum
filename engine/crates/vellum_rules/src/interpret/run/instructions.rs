@@ -27,8 +27,7 @@ use crate::zones::{self, counters, drawing, emblems, library, proliferate, token
 use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
-    /// Carries out one instruction: the table of the entries, each naming its arm. The outcome is
-    /// what the instruction after reads: of one that holds others, that of the last carried out.
+    /// Carries out one instruction and returns what the next one reads, the last one's outcome.
     #[inline]
     #[allow(clippy::too_many_lines)] // A line or five per entry.
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
@@ -185,9 +184,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 prompt,
             } => choose_cards::cards_instruction(self, player, among, count, (limit, prompt))?,
             Effect::ChooseAtRandom(among) => choose::at_random_instruction(self, among)?,
-            Effect::ChooseRandomUpTo { among, count } => {
-                choose::several_at_random(self, among, count)?
-            }
+            Effect::ChooseRandomUpTo { among, count } => choose::randoms(self, among, count)?,
             Effect::ChooseFor(card) => choose::remember_instruction(self, card)?,
             Effect::LookAt { player, cards } => zones::look_at_instruction(self, player, cards),
             Effect::ChooseValue {

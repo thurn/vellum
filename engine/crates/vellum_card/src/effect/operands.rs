@@ -166,8 +166,7 @@ impl Effect {
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::ChangeRule { .. }
-            // Its condition is read where the instruction's branches are walked.
-            // Its ability's expressions are that ability's own.
+            // Its condition is read with its branches, and its ability's expressions are its own.
             | Effect::GrantTrigger { player: None, .. }
             | Effect::AdditionalStep(_)
             | Effect::Subgame
