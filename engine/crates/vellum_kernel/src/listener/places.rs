@@ -84,6 +84,12 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                 || ((ability.is_madness() || ability.replaces_opposing_discard())
                     && ability.zones() == ZoneSet::of(Zone::Hand))
                 || (ability.replaces_own_move() && !ability.zones().is_empty())
+                // Learn looks in its player's graveyard for a card that returns instead (see
+                // CR 614.1a).
+                || (ability.zones() == ZoneSet::GRAVEYARD
+                    && ability
+                        .replacement()
+                        .is_some_and(|r| matches!(r.replaces, vellum_card::Replaced::Learn)))
         }
         AbilityKind::Spell | AbilityKind::ManaChange => ability.works_where_its_kind_does(),
     }

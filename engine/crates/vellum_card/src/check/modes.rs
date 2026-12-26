@@ -125,11 +125,32 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     if count.min == 0 || count.min > count.max || count.max > crate::ModePicks::MAX_PICKS {
         return false;
     }
+    // "Each mode must target a different player" says players, one for each mode, and "you may
+    // choose" a counted number.
+    if count.distinct_targets && !targets_one_player(modal) {
+        return false;
+    }
+    if count.or_none && count.is_range() {
+        return false;
+    }
     if !count.is_range() {
         return modal.repeat || count.max as usize <= modes;
     }
     // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
     count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
+}
+
+/// Whether each mode of `modal` has one target, a player.
+const fn targets_one_player(modal: &crate::Modal) -> bool {
+    let mut i = 0;
+    while i < modal.modes.len() {
+        let targets = modal.modes[i].targets;
+        if targets.len() != 1 || !matches!(targets[0].kind, crate::TargetKind::Player) {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 /// Whether escalate fits `modal`: a spell that chooses "one or more" of modes that each cost

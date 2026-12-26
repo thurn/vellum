@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, CostAction, ManaCost, Timing};
+use crate::card::{AbilityKind, CostAction, ManaCost};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -462,7 +462,7 @@ fn permanent<L: Layout>(
         let words = s.ability_words(t, slot, ability);
         if a.kind() != AbilityKind::Mana
             || is_graveyard_mana(a)
-            || a.timing() == Timing::AsInstant
+            || a.timing().needs_priority()
             || crate::reference::limits::used_up(s, t, slot, ability, a)
             || !spendable(s, t, paying, slot, a)
             || !controls(s, t, player, slot, a, &words)

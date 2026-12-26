@@ -192,17 +192,11 @@ impl Ctx {
             (_, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.enters_with_counters(&this, kind, *n)]
             }
-            (_, Rewrite::EntersTappedUnlessRevealOrControl(filter)) => {
-                let kind = Kind::Card(None);
-                let card = self.noun(*filter, kind).indefinite(kind);
-                vec![
-                    format!("as {this} enters, you may reveal {card} from your hand"),
-                    format!(
-                        "{this} enters tapped unless you revealed {card} this way or you control {}",
-                        self.controlled(1, *filter)
-                    ),
-                ]
-            }
+            (
+                _,
+                Rewrite::EntersTappedUnlessRevealOrControl(_)
+                | Rewrite::EntersTappedUnlessReveal(_),
+            ) => self.reveal_clauses(&this, rewrite),
             (
                 _,
                 Rewrite::RevealOrControlCounter {
@@ -224,6 +218,10 @@ impl Ctx {
                     ),
                 ]
             }
+            (Replaced::Learn, Rewrite::ReturnToBattlefield) => vec![format!(
+                "as long as {this} is in your graveyard, if you would learn, you may instead \
+                 return {this} to the battlefield"
+            )],
             (_, Rewrite::EntersTappedUnlessPayLife(n)) => vec![
                 format!("as {this} enters, you may pay {n} life"),
                 "if you don't, it enters tapped".to_owned(),
@@ -493,6 +491,7 @@ impl Ctx {
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
+                | Replaced::Learn
                 | Replaced::Destroyed(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
@@ -554,7 +553,8 @@ impl Ctx {
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::RevealAndShuffleIntoLibrary
-                | Rewrite::MayCreateCopiesOf(_),
+                | Rewrite::MayCreateCopiesOf(_)
+                | Rewrite::ReturnToBattlefield,
             ) => self.body(ability.body()),
         };
         if let Some(&condition) = ability.condition() {
@@ -705,6 +705,7 @@ impl Ctx {
             | Replaced::DiscardedByOpponent
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
+            | Replaced::Learn
             | Replaced::Destroyed(_)
             | Replaced::NextEnter(_)
             | Replaced::BeginTurn
@@ -813,6 +814,8 @@ impl Count {
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
+            | Rewrite::EntersTappedUnlessReveal(_)
+            | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::RemoveCounterToUntap(_)

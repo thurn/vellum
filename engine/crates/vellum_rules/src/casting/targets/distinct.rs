@@ -12,7 +12,7 @@
 //! Implements: none. Applies the parent module's rule on one target for several target words.
 
 use vellum_card::check::MOST_LINKED;
-use vellum_card::{SpecIx, TargetSpec, Words};
+use vellum_card::{Modal, ModePicks, SpecIx, TargetSpec, Words};
 use vellum_kernel::UnsignedNumber as _;
 
 use crate::PlayerSet;
@@ -210,6 +210,131 @@ pub(super) fn announce<L: Layout>(
     }
 }
 
+/// Whether the modes `picks` of `modal` can each be given targets that no other of them has
+/// ([`vellum_card::ModeCount::distinct_targets`]).
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(in crate::casting) fn modes_fillable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    modal: &Modal,
+    picks: ModePicks,
+    you: Seat,
+    itself: Itself<L>,
+    x: u64,
+    source: Option<ObjectRef<L>>,
+    words: Words,
+) -> bool {
+    let mut sets = [(TargetSet::<L>::empty(), 0); MOST_LINKED];
+    let mut n = 0;
+    for spec in modal
+        .chosen(picks)
+        .flat_map(|mode| mode.targets)
+        .take(MOST_LINKED)
+    {
+        sets[n] = (
+            candidates_through(s, t, spec, you, itself, x, source, words),
+            u8::try_from(required(s, t, spec, itself, x)).unwrap_or(u8::MAX),
+        );
+        n += 1;
+    }
+    hall(s, &sets[..n], TargetSet::empty())
+}
+
+/// The modes of `legal` that may follow `picks` and still let each chosen mode have targets
+/// of its own ([`vellum_card::ModeCount::distinct_targets`]).
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(in crate::casting) fn offers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    modal: &Modal,
+    picks: ModePicks,
+    legal: u8,
+    player: crate::ids::Seat,
+    itself: Itself<L>,
+    x: u64,
+    source: Option<ObjectRef<L>>,
+) -> u8 {
+    let bounds = (modal.choose.min, modal.choose.max);
+    crate::casting::modal::payable_modes(modal, picks, legal, bounds, |picks| {
+        let words = super::printed_on(s, itself, source);
+        Ok(modes_fillable(
+            s, t, modal, picks, player, itself, x, source, words,
+        ))
+    })
+    .unwrap_or_default()
+}
+
+/// Narrows `set`, the options of the spec at `spec` of a modal ability whose modes must have
+/// different targets: not what another chosen mode targets, and only what leaves the later
+/// modes something to target.
+#[cold]
+#[inline(never)]
+pub(super) fn across_modes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    modal: &Modal,
+    entry: &StackEntry<L>,
+    spec: SpecIx,
+    itself: Itself<L>,
+    set: &mut TargetSet<L>,
+) {
+    let (taken, start, len) = other_modes(s, modal, entry, spec);
+    *set = set.minus(taken);
+    let mut later = [(TargetSet::<L>::empty(), 0); MOST_LINKED];
+    let specs = modal
+        .chosen(s.entry_modes(entry))
+        .flat_map(|mode| mode.targets)
+        .skip(start + len);
+    let mut n = 0;
+    for spec in specs.take(MOST_LINKED) {
+        later[n] = (
+            entry_candidates(s, t, entry, spec, itself),
+            required(s, t, spec, itself, entry.x.to_u64())
+                .try_into()
+                .unwrap_or(u8::MAX),
+        );
+        n += 1;
+    }
+    let later = &later[..n];
+    let leaves = |choice: TargetSet<L>| hall(s, later, taken.or(choice));
+    set.objects = set
+        .objects
+        .filter(|slot| leaves(TargetSet::of_objects(Bitboard::single(slot))));
+    set.players = set
+        .players
+        .filter(|player| leaves(TargetSet::of_players(PlayerSet::only(player))));
+}
+
+/// The targets chosen for the chosen modes of `modal` other than the one holding the spec at
+/// `spec`, with that mode's first spec and number of specs among all the chosen modes' specs.
+fn other_modes<L: Layout>(
+    s: &State<L>,
+    modal: &Modal,
+    entry: &StackEntry<L>,
+    spec: SpecIx,
+) -> (TargetSet<L>, usize, usize) {
+    let mut start = 0;
+    let mut len = 0;
+    for mode in modal.chosen(s.entry_modes(entry)) {
+        len = mode.targets.len();
+        if spec.index() < start + len {
+            break;
+        }
+        start += len;
+    }
+    let mut taken = TargetSet::empty();
+    for &target in entry.targets.iter() {
+        if !(start..start + len).contains(&target.spec().index()) {
+            taken.add(target);
+        }
+    }
+    (taken, start, len)
+}
+
 /// Narrows `set`, the new targets the target at `place` of `entry` may have, for the spec at
 /// `spec`: as it is distinct, not what earlier specs of its ability or mode now have, and not
 /// what a later distinct spec of them now has, which must differ from it (see CR 115.7a, and
@@ -224,6 +349,13 @@ pub(super) fn change<L: Layout>(
     place: TargetPlace,
     set: &mut TargetSet<L>,
 ) {
+    if let Some(modal) = entry
+        .ability_in(t)
+        .and_then(vellum_card::Ability::modes)
+        .filter(|modal| modal.choose.distinct_targets)
+    {
+        *set = set.minus(other_modes(s, modal, entry, spec).0);
+    }
     let Some((specs, start)) = group(s, t, entry, spec) else {
         return;
     };

@@ -118,6 +118,17 @@ pub enum Timing {
     AsCastable,
 }
 
+impl Timing {
+    /// Whether a mana ability with this timing may be activated only while its controller has
+    /// priority, so never while a cost is paid: "only as an instant" and "only as a sorcery"
+    /// (see [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a)). The mana solver
+    /// never plans with such an ability.
+    #[inline]
+    pub const fn needs_priority(self) -> bool {
+        matches!(self, Timing::AsInstant | Timing::Sorcery)
+    }
+}
+
 /// The most mana of one kind [`Ability::tap_for_mana`] makes.
 const MOST_MANA: u8 = 4;
 
@@ -623,11 +634,12 @@ impl Ability {
     /// "Activate only as a sorcery"
     /// ([CR 602.5d](https://yawgatog.com/resources/magic-rules/#R6025d)): "Activated
     /// abilities that read 'Activate only as a sorcery' mean the player must follow the
-    /// timing rules for casting a sorcery spell".
+    /// timing rules for casting a sorcery spell". A mana ability may say it too: it still
+    /// resolves at once, without the stack (see CR 605.3a), but only then.
     #[must_use]
     pub const fn as_a_sorcery(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated),
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Mana),
             "only an activated ability is activated as a sorcery"
         );
         Ability {

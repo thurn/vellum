@@ -2,15 +2,21 @@
 //!
 //! [CR 701.48]: https://yawgatog.com/resources/magic-rules/#R70148
 
-use vellum_card::{Filter, Players, Prompt, Purpose, Subtype};
+use vellum_card::{Filter, Players, Prompt, Purpose, Replaced, Rewrite, Subtype};
 
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
+use crate::replacement::answer;
+use crate::replacement::event::Reason;
 use crate::state::{Zone, ZoneKey};
-use crate::zones::{drawing, outside};
+use crate::zones::{self, drawing, outside};
 
 /// What learn may bring in from outside the game: a Lesson card.
 const LESSON: Filter = Filter::Subtype(Subtype::Lesson);
@@ -35,6 +41,10 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut gained = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
+        // A card that returns instead means the player doesn't learn.
+        if returned_instead(run.resolving().0, player)? {
+            continue;
+        }
         let lesson = outside::owns_outside(run, player, LESSON);
         let hand = run
             .state()
@@ -70,4 +80,43 @@ pub(super) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), gained))
+}
+
+/// Offers `player` the cards in their graveyard that may return to the battlefield instead of
+/// this learn ([`Replaced::Learn`]; see [CR 614.1a]), and returns the one they choose. Whether
+/// one returned. The card must be in the graveyard as the player is told to learn, and one
+/// learn is replaced at most once.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+fn returned_instead<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Full> {
+    let (s, t) = (&*game.state, game.table);
+    let cards = s
+        .only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)))
+        .filter(|slot| {
+            s.abilities(t, slot).any(|(_, a)| {
+                a.zones().contains(Zone::Graveyard)
+                    && a.replacement().is_some_and(|r| {
+                        matches!(r.replaces, Replaced::Learn)
+                            && matches!(r.rewrite, Rewrite::ReturnToBattlefield)
+                    })
+            })
+        });
+    if cards.is_empty() {
+        return Ok(false);
+    }
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Done)?;
+    Candidates::<L>::extend_options(&mut options, cards, |out, slot| out.push(Opt::Object(slot)))?;
+    let d = Decision::options(
+        player,
+        DecisionKind::ChooseUpTo,
+        options,
+        Prompt::new(Purpose::Replace),
+    );
+    let Some(Opt::Object(card)) = d.candidates.option(answer(game.state, game.sink, &d)?) else {
+        return Ok(false);
+    };
+    let card = Bitboard::single(card);
+    zones::move_all_by(game, player, card, Zone::Battlefield, Reason::Effect)?;
+    Ok(true)
 }

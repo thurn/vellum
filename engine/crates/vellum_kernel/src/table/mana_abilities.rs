@@ -43,7 +43,7 @@ pub fn is_hand_mana(a: &Ability) -> bool {
         && a.spend().is_none()
         && a.condition().is_none()
         && a.only_if_you_control().is_none()
-        && a.timing() != vellum_card::Timing::AsInstant
+        && !a.timing().needs_priority()
         && a.produces().colors != 0
 }
 
@@ -514,4 +514,17 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
         }
     }
     Ok(())
+}
+
+/// Whether an ability is a mana ability activated only as a sorcery whose cost is mana and the
+/// return of its permanent to its owner's hand, as "{R}, Return this creature to its owner's
+/// hand: Add {C}{C}{R}. Activate only as a sorcery." The mana solver never activates one:
+/// priority offers it as an activation of its own, at sorcery timing.
+#[inline]
+pub fn is_sorcery_mana(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && a.timing() == vellum_card::Timing::Sorcery
+        && !a.cost().mana.is_zero()
+        && a.cost().mana.x == 0
+        && matches!(a.cost().parts(), [CostPart::RETURN_THIS])
 }

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Classifies mana abilities for the mana solver.
 
-use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Limit, Timing, ZoneSet};
+use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Limit, ZoneSet};
 
 /// Whether an ability is a mana ability of a card in its owner's graveyard whose cost is a fixed
 /// mana price and exiling that card, as "{1}, Exile this card from your graveyard: Add one mana of
@@ -22,7 +22,7 @@ fn exiles_for_mana(a: &Ability) -> bool {
         && a.spend().is_none()
         && a.condition().is_none()
         && a.only_if_you_control().is_none()
-        && a.timing() != Timing::AsInstant
+        && !a.timing().needs_priority()
         && a.limit() == Limit::None
         && a.after_mana().is_empty()
         && a.produces().colors != 0

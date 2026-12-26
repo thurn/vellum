@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::bitboard::Bitboard;
 #[cfg(test)]
 use crate::card::Amount;
-use crate::card::{AbilityKind, CostAction, CostPart, ManaCost, Timing};
+use crate::card::{AbilityKind, CostAction, CostPart, ManaCost};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -304,7 +304,7 @@ fn activations<L: Layout>(
                 || is_graveyard_mana(a)
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
-                || a.timing() == Timing::AsInstant
+                || a.timing().needs_priority()
                 || super::limits::used_up(s, t, slot, ability, a)
                 || super::outlets::is_outlet(a)
                 || !spendable(s, t, paying, slot, a)

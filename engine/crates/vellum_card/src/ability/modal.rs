@@ -22,6 +22,10 @@ pub struct ExtraModes {
 ///
 /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate clause a modal prints"
+)]
 pub struct ModeCount {
     pub min: u8,
     pub max: u8,
@@ -42,6 +46,12 @@ pub struct ModeCount {
     ///
     /// [CR 700.2i]: https://yawgatog.com/resources/magic-rules/#R7002i
     pub budget: u8,
+    /// "You may choose two": the player chooses no mode at all, or the counted number
+    /// ([`ModeCount::or_none`]).
+    pub or_none: bool,
+    /// "Each mode must target a different player": no two chosen modes may share a target
+    /// ([`Modal::distinct_targets`]).
+    pub distinct_targets: bool,
 }
 
 impl ModeCount {
@@ -85,6 +95,20 @@ impl ModeCount {
             unchosen: false,
             this_turn: false,
             budget: 0,
+            or_none: false,
+            distinct_targets: false,
+        }
+    }
+
+    /// "You may choose two —": no mode, or the count ([CR 700.2b]): "If no mode is chosen, the
+    /// ability is removed from the stack." Shadrix Silverquill.
+    ///
+    /// [CR 700.2b]: https://yawgatog.com/resources/magic-rules/#R7002b
+    #[must_use]
+    pub const fn or_none(self) -> ModeCount {
+        ModeCount {
+            or_none: true,
+            ..self
         }
     }
 
@@ -403,6 +427,20 @@ impl Modal {
             shared: None,
             spree: false,
             escalate: ManaCost::NONE,
+        }
+    }
+
+    /// "Each mode must target a different player": the targets of one chosen mode can't be
+    /// chosen for another (see [CR 700.2d](https://yawgatog.com/resources/magic-rules/#R7002d)),
+    /// and a set of modes that can't be given different targets can't be chosen.
+    #[must_use]
+    pub const fn distinct_targets(self) -> Self {
+        Self {
+            choose: ModeCount {
+                distinct_targets: true,
+                ..self.choose
+            },
+            ..self
         }
     }
 

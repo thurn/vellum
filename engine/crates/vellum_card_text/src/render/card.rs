@@ -579,11 +579,11 @@ impl Ctx {
         let Effect::Sequence(
             [
                 Effect::Draw {
-                    player: Players::You,
+                    player: drawer,
                     count: count @ Amount::Fixed(_),
                 },
                 Effect::LoseLife {
-                    player: Players::You,
+                    player: loser,
                     amount: amount @ Amount::Fixed(_),
                 },
             ],
@@ -591,9 +591,19 @@ impl Ctx {
         else {
             return None;
         };
+        let subject = match (drawer, loser) {
+            (Players::You, Players::You) => None,
+            _ if *drawer == crate::effect::build::target_player() && drawer == loser => {
+                Some("Target player")
+            }
+            _ => return None,
+        };
         let cards = self.count_of(*count, "card", "cards");
         let life = self.quantity(*amount, "life");
-        Some(format!("You draw {cards} and you lose {life}."))
+        Some(match subject {
+            Some(subject) => format!("{subject} draws {cards} and loses {life}."),
+            None => format!("You draw {cards} and you lose {life}."),
+        })
     }
 
     pub(super) fn modal(
@@ -668,11 +678,16 @@ impl Ctx {
                 " as you cast this spell"
             };
             format!("Choose {count}. If {condition}{when}, {choose}.")
+        } else if modal.choose.or_none {
+            format!("You may choose {count}.")
         } else if modal.repeat {
             format!("Choose {count}. You may choose the same mode more than once.")
         } else {
             format!("Choose {count} —")
         };
+        if modal.choose.distinct_targets {
+            text.push_str(" Each mode must target a different player.");
+        }
         if modal.escalates() {
             text = format!(
                 "Escalate {} (Pay this cost for each mode chosen beyond the first.)\n{text}",

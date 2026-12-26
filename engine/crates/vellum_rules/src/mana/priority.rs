@@ -5,7 +5,6 @@
 use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility,
-    Timing,
 };
 use crate::continuous::ability_cost::{Begins, is_raised, mana_life_added};
 use crate::decision::{Candidates, OPTIONS, Opt};
@@ -17,8 +16,8 @@ use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, counted_removal, has_dynamic_kinds, has_price,
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana,
-    is_life_price, is_outlet_mana, is_planned, is_simple, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, removed_counter, reveal_mana,
+    is_life_price, is_outlet_mana, is_planned, is_simple, is_sorcery_mana, is_tap_for_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -63,7 +62,7 @@ fn is_restricted_product(a: &Ability) -> bool {
 /// plain mana options cannot express, a condition the plain sources do not read ("Activate
 /// only if ..."), counts the cards its cost reveals ([`reveal_mana`]), or shares a source that needs individual options.
 fn is_tap_product(a: &Ability, individual: bool) -> bool {
-    a.timing() != Timing::AsInstant
+    !a.timing().needs_priority()
         && (is_restricted_product(a)
             || reveal_mana(a).is_some()
             || (is_simple(a)
@@ -126,7 +125,7 @@ fn has_tap_product<L: Layout>(
 /// is payable, or need be neither ([`prices_untapped`]). The cost may also sacrifice or exert
 /// the source.
 fn is_mana_priced(a: &Ability) -> bool {
-    a.timing() != Timing::AsInstant
+    !a.timing().needs_priority()
         && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || prices_untapped(a))
 }
 
@@ -231,7 +230,7 @@ fn has_mana_priced<L: Layout>(
     let untap = !tap && super::sources::can_untap(s, t, player, slot, d);
     s.abilities(t, slot).any(|(ability, a)| {
         if t.can(Capability::ActivationTax) && is_raised(s, t, player, slot, a) {
-            return a.timing() != Timing::AsInstant
+            return !a.timing().needs_priority()
                 && !is_outlet_mana(a)
                 && can_activate(s, t, player, slot, (ability, a), funds);
         }
@@ -344,8 +343,11 @@ fn list_instant_options<L: Layout>(
             // may be activated now.
             let is_instant = has_instant && is_instant_mana(a);
             let is_outlet = has_priced && is_outlet_mana(a);
-            (is_instant || is_outlet)
-                && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds)
+            ((is_instant || is_outlet)
+                && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds))
+                || (has_instant
+                    && is_sorcery_mana(a)
+                    && super::sorcery::can_activate(s, t, player, slot, (ability, a), funds))
         })
     };
     let objects = unlocked(s, t, player, |slot, _| instant(slot).next().is_some());
@@ -407,7 +409,7 @@ pub(crate) fn begin_instant<L: Layout>(
     {
         return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
-    if t.can(Capability::PricedMana) && is_mana_priced(printed) {
+    if t.can(Capability::PricedMana) && (is_mana_priced(printed) || is_sorcery_mana(printed)) {
         return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
     if t.can(Capability::PricedMana)
@@ -556,8 +558,9 @@ fn is_priority_mana<L: Layout>(
     ability: ObjectAbility,
 ) -> bool {
     (t.can(Capability::InstantMana)
-        && s.abilities(t, slot)
-            .any(|(a, printed)| a == ability && is_instant_mana(printed)))
+        && s.abilities(t, slot).any(|(a, printed)| {
+            a == ability && (is_instant_mana(printed) || is_sorcery_mana(printed))
+        }))
         || (t.can(Capability::PricedMana)
             && s.abilities(t, slot)
                 .any(|(a, printed)| a == ability && is_outlet_mana(printed)))
@@ -633,7 +636,7 @@ fn tapped_sacrifice<L: Layout>(
     s.abilities(t, slot).find_map(|(ability, a)| {
         (is_consumed(a)
             && a.cost().does(CostAction::Tap)
-            && a.timing() != Timing::AsInstant
+            && !a.timing().needs_priority()
             && a.produces().colors != 0
             && !is_raised(s, t, player, slot, a)
             && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability)))

@@ -22,6 +22,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         | Replaced::ThisTransforms
         | Replaced::ThisTurnedFaceUp
         | Replaced::NextEnter(_)
+        | Replaced::Learn
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner discard it.

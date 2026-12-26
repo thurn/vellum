@@ -66,7 +66,13 @@ pub(crate) fn new_targets<L: Layout>(
             set.remove(target);
         }
     }
-    if spec.distinct || super::distinct::later(s, t, entry, spec_ix) {
+    if spec.distinct
+        || super::distinct::later(s, t, entry, spec_ix)
+        || entry
+            .ability_in(t)
+            .and_then(vellum_card::Ability::modes)
+            .is_some_and(|modal| modal.choose.distinct_targets)
+    {
         super::distinct::change(s, t, entry, spec_ix, place, &mut set);
     }
     if super::together::compared(spec) {

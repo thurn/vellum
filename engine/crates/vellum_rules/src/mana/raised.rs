@@ -8,7 +8,7 @@
 //! Implements: none. Offers the activations of CR 605.3, which `mana::priority` carries out.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityKind, CostAction, ObjectAbility, Timing};
+use crate::card::{Ability, AbilityKind, CostAction, ObjectAbility};
 use crate::continuous::ability_cost::{Begins, is_raised};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -90,7 +90,7 @@ pub(super) fn options<L: Layout>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for (ability, a) in s.abilities(t, slot) {
-        if a.timing() != Timing::AsInstant
+        if !a.timing().needs_priority()
             && !is_outlet_mana(a)
             && can_activate(s, t, player, slot, (ability, a), funds)
         {
@@ -164,7 +164,7 @@ pub(super) fn is_toll_mana_now<L: Layout>(
     (is_life_price(a) || is_energy_price(a))
         && s.controller(slot) == player
         && super::toll::can_pay(s, t, player, slot, a)
-        && a.timing() != Timing::AsInstant
+        && !a.timing().needs_priority()
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
@@ -188,7 +188,7 @@ pub(super) fn is_counter_mana_now<L: Layout>(
     let counted = counted_removal(a).is_some() && a.cost().mana.is_zero();
     (counted || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into()))
         && super::counted::source_pays(s, t, player, slot, a)
-        && a.timing() != Timing::AsInstant
+        && !a.timing().needs_priority()
         && (counted || a.spend().is_none())
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))

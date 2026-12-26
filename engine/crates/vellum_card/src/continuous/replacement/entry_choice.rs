@@ -128,6 +128,20 @@ impl Replacement {
         })
     }
 
+    /// "As this enters, you may reveal a [card `filter` accepts] from your hand. If you don't,
+    /// this enters tapped." (the Snarl lands). Its controller is asked only while they hold
+    /// such a card.
+    pub const fn enters_tapped_unless_reveal(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersTappedUnlessReveal(filter))
+    }
+
+    /// "As long as this card is in your graveyard, if you would learn, you may instead return
+    /// this card to the battlefield." The ability that says it works in a graveyard.
+    pub const LEARN_RETURNS_THIS: Replacement = Replacement {
+        replaces: super::Replaced::Learn,
+        rewrite: Rewrite::ReturnToBattlefield,
+    };
+
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
     /// one sacrificed this way." A card with devour [quality] keeps it in a static and hands it
@@ -219,6 +233,7 @@ impl Rewrite {
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
+                | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)

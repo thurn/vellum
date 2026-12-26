@@ -6923,5 +6923,23 @@
     "card": "Purphoros, Bronze-Blooded",
     "scenario": "generated 62: put a permanent from hand with only P0 holding a match on the battlefield",
     "gap": "XMage asks a yes-or-no question before the choice of the card. The script has no answer to it, so the choice of the card is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Retriever Phoenix returns instead of a learn",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Retriever Phoenix may be left in the graveyard",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retriever Phoenix",
+    "scenario": "Declining Retriever Phoenix leaves the learn to take its usual course",
+    "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
   }
 ]

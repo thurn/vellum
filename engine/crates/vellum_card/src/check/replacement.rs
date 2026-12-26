@@ -53,6 +53,7 @@ impl Scope<'_> {
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
+                | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::EntersWithCounters(
                     _,
                     Amount::Fixed(_)
@@ -125,6 +126,7 @@ impl Scope<'_> {
                 | Rewrite::Instead
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
+                | Rewrite::ReturnToBattlefield
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::MaySkipTurnToUntap
