@@ -16,6 +16,7 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
                 "Teferi, Time Raveler",
                 "Remote Isle",
                 "Slickshot Show-Off",
+                "Lion Sash",
             ]
             .map(str::to_owned)
             .to_vec(),
@@ -64,6 +65,24 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
     let plot = faces.get(plot).unwrap().plate.as_ref().unwrap();
     assert_eq!(plot.rules, "Plot {1}{R}");
     assert!(plot.kind == PlateKind::Action && plot.choice);
+    // Reconfigure's one paragraph says two abilities. The stack shows either as the keyword and
+    // its cost, and the chooser says which one each option is (`sybcO8S7x6A 15:32.83`).
+    let sash = plates("Lion Sash");
+    assert_eq!(sash.len(), 2, "{sash:?}");
+    assert_eq!(sash[1].1, "Reconfigure {2}");
+    assert_eq!(
+        list.plate("Lion Sash", None, false, 1),
+        list.plate("Lion Sash", None, false, 2)
+    );
+    let choice = |nth| {
+        let face = list.choice_plate("Lion Sash", None, nth).unwrap();
+        &faces.get(face).unwrap().plate.as_ref().unwrap().rules
+    };
+    assert_eq!(
+        choice(1),
+        "Reconfigure {2} (Attach to target creature you control.)"
+    );
+    assert_eq!(choice(2), "Reconfigure {2} (Unattach from a creature.)");
     // Each plate face is a picture of its own in the compressed cache.
     let mut keys: Vec<&str> = faces.faces.iter().map(|f| f.key.as_str()).collect();
     keys.sort_unstable();

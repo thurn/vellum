@@ -4,13 +4,13 @@
 //! from what the screen shows, and checks that the clicks end where the picks a UI
 //! holding the prompt's state itself would send end.
 
-use crate::play;
+use crate::{common::english, play};
 
 use play::{Play, cards};
 use vellum_cards::names::{
-    COUNTERSPELL, ELDRAZI_TEMPLE, ELITE_SPELLBINDER, ISLAND, KOZILEKS_COMMAND,
-    MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, PLAINS, REMOTE_ISLE, SNAPCASTER_MAGE, SWAMP,
-    TEFERI_TIME_RAVELER, THIEVING_SKYDIVER, TROLL_OF_KHAZAD_DUM,
+    COUNTERSPELL, ELDRAZI_TEMPLE, ELITE_SPELLBINDER, GRIZZLY_BEARS, ISLAND, KOZILEKS_COMMAND,
+    LIZARD_BLADES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, PLAINS, REMOTE_ISLE, SNAPCASTER_MAGE,
+    SWAMP, TEFERI_TIME_RAVELER, THIEVING_SKYDIVER, TROLL_OF_KHAZAD_DUM,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::state::CounterKind;
@@ -255,6 +255,44 @@ fn a_planeswalker_shows_the_abilities_it_cannot_use() {
     picked.choose(|c| matches!(c, Candidate::Activate { .. }));
     assert_eq!(play.press(option(plus)), None);
     assert_eq!(play.game.replay().log, picked.game.replay().log);
+}
+
+/// Your first main phase with Lizard Blades, a creature to attach it to and two Islands to pay
+/// Reconfigure {2} once.
+const RECONFIGURE: Scenario = Scenario::new("reconfigure")
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(
+        P0,
+        &[
+            Permanent::new(LIZARD_BLADES),
+            Permanent::new(GRIZZLY_BEARS),
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+        ],
+    )
+    .library(P0, &[ISLAND; 6])
+    .library(P1, &[ISLAND; 6]);
+
+/// Reconfigure's two abilities cost the same, so Choose One names each by what it does, over its
+/// frame, and dims the one that can't be activated now (`sybcO8S7x6A 15:32.83`).
+#[test]
+fn reconfigures_abilities_are_named_attach_and_unattach() {
+    let mut play = Play::scenario(&RECONFIGURE);
+    let blades = play.named(LIZARD_BLADES, ZoneName::Battlefield, Side::YOU)[0];
+    let attach = index(&play, |c| matches!(c, Candidate::Activate { .. }));
+    let ways = format!(
+        "mode act: Choose One\n\
+         about #{blades}\n\
+         {attach}[Attach] ability1(Unattach) decline[Cancel]\n"
+    );
+    assert_eq!(play.on(blades).as_deref(), Some(ways.as_str()));
+    let ShapeBody::Mode { displays, .. } = &play.decision().prompt.body else {
+        panic!("not a choice among ways");
+    };
+    let captions: Vec<_> = (displays.iter())
+        .flat_map(|way| way.captions.iter().map(|caption| english(&caption.name)))
+        .collect();
+    assert_eq!(captions, ["Attach", "Unattach"]);
 }
 
 /// The opponent's main phase with Troll of Khazad-dûm in hand and one Island to pay
