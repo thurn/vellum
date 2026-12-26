@@ -213,7 +213,7 @@ fn kinds(
             }
             // A land being played asks what it chooses before it moves, as a catalog
             // (`Pending::EnterChoosing`), which a permanent is not.
-            (Replaced::ThisEnters, Rewrite::ChoosePermanent(_))
+            (Replaced::ThisEnters, Rewrite::ChoosePermanent { .. })
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
             {
                 return Err(Unreplaced::Rewrite);
@@ -283,7 +283,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
-                | Rewrite::ChoosePermanent(_)
+                | Rewrite::ChoosePermanent { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
@@ -630,7 +630,7 @@ fn kinds(
                 | Rewrite::Compleated
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
-                | Rewrite::ChoosePermanent(_)
+                | Rewrite::ChoosePermanent { .. }
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)

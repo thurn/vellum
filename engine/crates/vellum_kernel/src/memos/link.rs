@@ -278,6 +278,11 @@ impl<L: Layout> Memo<L> {
 }
 
 impl<L: Layout> crate::state::State<L> {
+    /// The permanent chosen as `maker` entered, if still present (see CR 607.2d).
+    pub fn chosen_as_entered(&self, maker: L::Slot) -> Bitboard<L::Slot> {
+        self.linked(LinkKind::ChosenAsEntered, self.object_ref(maker)) & self.permanents().slots()
+    }
+
     /// The objects linked to `source` as `kind` says: the cards exiled with it, or the
     /// permanents put onto the battlefield with it (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability

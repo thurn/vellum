@@ -234,6 +234,7 @@ pub(super) fn mana_locked<L: Layout>(
                             AbilitySources::Matching(sources) => {
                                 sources.matches(s, t, slot, controller, &s.words_of(maker))
                             }
+                            AbilitySources::ChosenPermanent => s.chosen_as_entered(maker).contains(slot),
                             AbilitySources::AttachedTo => {
                                 s.object(maker).attached_to() == Some(slot)
                             }

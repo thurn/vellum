@@ -484,16 +484,15 @@ impl Scope<'_> {
                 crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
                     self.filter(filter)
                 }
-                crate::LentFrom::Battlefield(filter) => match lent.which {
-                    crate::Lends::Activated
-                    | crate::Lends::ActivatedNonMana
-                    | crate::Lends::ActivatedOnceEachTurn
-                    | crate::Lends::ActivatedAnyColor => self.filter(filter),
-                    crate::Lends::ActivatedAndTriggered => Err(Malformed::NotYet(
+                crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_)
+                    if lent.which.triggered() =>
+                {
+                    Err(Malformed::NotYet(
                         "triggered abilities lent from permanents on the battlefield",
-                    )),
-                },
-                crate::LentFrom::LastChosen => Ok(()),
+                    ))
+                }
+                crate::LentFrom::Battlefield(filter) => self.filter(filter),
+                crate::LentFrom::ChosenPermanent | crate::LentFrom::LastChosen => Ok(()),
             },
             Modification::BorrowKeywords { keywords, from } => {
                 if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 {
@@ -561,9 +560,9 @@ impl Scope<'_> {
             crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
                 self.filter(filter)
             }
-            crate::LentFrom::Battlefield(_) => Err(Malformed::NotYet(
-                "keywords borrowed from permanents on the battlefield",
-            )),
+            crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_) => Err(
+                Malformed::NotYet("keywords borrowed from permanents on the battlefield"),
+            ),
             crate::LentFrom::LastChosen => Ok(()),
         }
     }

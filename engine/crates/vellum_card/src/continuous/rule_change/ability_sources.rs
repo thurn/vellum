@@ -27,6 +27,9 @@ pub enum AbilitySources {
     /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
     /// artifact" says.
     AttachedTo,
+    /// The permanent chosen as the maker entered (see CR 607.2d). The restriction
+    /// follows that object even if its controller changes (see CR 602.5).
+    ChosenPermanent,
     /// Every source, wherever it is, as "Abilities you activate" says.
     Any,
 }
@@ -39,6 +42,7 @@ impl AbilitySources {
             AbilitySources::Matching(_) => "some permanents",
             AbilitySources::Others(_) => "some other permanents",
             AbilitySources::AttachedTo => "the permanent it is attached to",
+            AbilitySources::ChosenPermanent => "the chosen permanent",
             AbilitySources::Any => "any source",
         }
     }

@@ -263,6 +263,7 @@ fn locked_by_makers<L: Layout>(
                         out |= matching(s, t, sources, d.controller, &s.words_of(maker));
                     }
                     // "Enchanted permanent['s] ... activated abilities can't be activated."
+                    AbilitySources::ChosenPermanent => out |= s.chosen_as_entered(maker),
                     AbilitySources::AttachedTo => {
                         if let Some(host) = s.object(maker).attached_to() {
                             out.insert(host);

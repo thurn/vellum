@@ -499,7 +499,7 @@ pub(super) fn chosen_permanents(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
-    let Rewrite::ChoosePermanent(among) = replacement.rewrite else {
+    let Rewrite::ChoosePermanent { among, optional } = replacement.rewrite else {
         return;
     };
     let changed = targets::filters_in(*among, targets::Scope::Battlefield);
@@ -509,7 +509,10 @@ pub(super) fn chosen_permanents(
             Kind::ReplacementRewrite,
             name,
             Replacement {
-                rewrite: Rewrite::ChoosePermanent(leak(among)),
+                rewrite: Rewrite::ChoosePermanent {
+                    among: leak(among),
+                    optional,
+                },
                 ..*replacement
             },
         )

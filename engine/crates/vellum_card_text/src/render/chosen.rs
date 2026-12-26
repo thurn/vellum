@@ -21,7 +21,7 @@ impl Ctx {
     pub(super) fn chosen_permanent(&self) -> String {
         let creature = self.face.is_some_and(|face| {
             face.abilities.iter().any(|ability| {
-                let Some(&Rewrite::ChoosePermanent(among)) = ability
+                let Some(&Rewrite::ChoosePermanent { among, .. }) = ability
                     .replacement()
                     .map(|replacement| &replacement.rewrite)
                 else {

@@ -243,7 +243,7 @@ impl Inputs {
                 m,
                 Modification::Lend(lent) if matches!(
                     lent.from,
-                    LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
+                    LentFrom::ChosenPermanent | LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
                 )
             ) || matches!(
                 m,

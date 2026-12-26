@@ -28,6 +28,9 @@ pub(super) fn offered_way<L: Layout>(
 
 /// The message for option `o` of `d`, where the options of its purpose are always worded alike.
 pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg> {
+    if d.prompt.purpose == Purpose::Choose && d.prompt.most == 1 && o == Opt::Done {
+        return Some(Msg::prompt_decline());
+    }
     let Opt::Number(option) = o else {
         return None;
     };

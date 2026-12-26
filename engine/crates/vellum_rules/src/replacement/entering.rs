@@ -305,8 +305,8 @@ pub(super) fn entering<L: Layout>(
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
-            Rewrite::ChoosePermanent(among) => {
-                choose::permanent(s, t, sink, slot, controller, among)?;
+            Rewrite::ChoosePermanent { among, optional } => {
+                choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }
             // The one body the card table accepts here turns other permanents face down.
             Rewrite::Also => {
@@ -681,7 +681,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
-            | Rewrite::ChoosePermanent(_)
+            | Rewrite::ChoosePermanent { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)

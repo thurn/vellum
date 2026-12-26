@@ -9,13 +9,14 @@ use vellum_card::{
 };
 
 use super::LAND;
-use super::cast::{Game, index_of};
+use super::cast::{Game, cast, index_of};
 use crate::facade::decision::DecisionKind;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Decklist, Opt, Profile, continuous::layers, reference};
+use vellum_card::{AbilitySources, Governed, Replacement, Rewrite, RuleChange, When};
 
 const fn card(name: &'static str, face: &'static Face) -> CardDef {
     vellum_card::prelude::card(name, std::slice::from_ref(face))
@@ -158,9 +159,56 @@ static PLAIN: CardDef = card(
         })]),
 );
 
+static CHOOSER: CardDef = card(
+    "Test Chooser",
+    &CREATURE.abilities(&[
+        Ability::replacing(&Replacement::this_enters(Rewrite::ChoosePermanent {
+            among: &vellum_card::effect::build::nonland(),
+            optional: true,
+        })),
+        Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::ActivateAbilities {
+                sources: AbilitySources::ChosenPermanent,
+                mana_abilities: true,
+            },
+            when: When::Never,
+        }),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::Lend(&Lent {
+                from: LentFrom::ChosenPermanent,
+                which: Lends::NonloyaltyAnyColor,
+            })],
+        }),
+        Ability::activated(Cost::NONE).effect(&gain_life(you(), 3)),
+    ]),
+);
+
+static DONOR: CardDef = card(
+    "Test Donor",
+    &CREATURE.abilities(&[
+        Ability::activated(Cost::NONE).effect(&gain_life(you(), 1)),
+        Ability::loyalty(1).effect(&gain_life(you(), 2)),
+    ]),
+);
+
+static ROCK: CardDef = card(
+    "Test Rock",
+    &Face::EMPTY
+        .types(Types::ARTIFACT)
+        .cost(vellum_card::ManaCost::NONE)
+        .abilities(&[Ability::tap_for_mana(vellum_card::ManaSet::one(
+            vellum_card::ManaColor::White,
+        ))]),
+);
+
+static ONE: CardDef = card("Test One", &CREATURE.cost(vellum_card::mana("{1}")));
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &MIMIC, &TWIN, &ONCE_A, &ONCE_B, &GROWER, &ARBOR, &TEACHER, &VANILLA, &PLAIN, &COACH_A,
-    &COACH_B,
+    &COACH_B, &CHOOSER, &DONOR, &ROCK, &ONE,
 ]);
 
 const DECK: &Decklist = &[
@@ -176,6 +224,10 @@ const DECK: &Decklist = &[
     (2, "Test Coach A"),
     (2, "Test Coach B"),
     (4, "Test Land"),
+    (4, "Test Chooser"),
+    (4, "Test Donor"),
+    (4, ROCK.name),
+    (4, ONE.name),
 ];
 
 fn game() -> Game {
@@ -339,4 +391,76 @@ fn the_mana_ability_of_a_basic_land_type_is_lent() {
         .unwrap();
     refresh(&mut g);
     assert_eq!(g.s.intrinsic_mana(&g.t, mimic), 0);
+}
+
+fn choose_on_entry(g: &mut Game, choice: Opt) -> Slot {
+    let slot = g.give(g.me, "Test Chooser", Zone::Hand);
+    g.pick(cast(slot));
+    g.pass_both();
+    assert_eq!(g.current().kind, DecisionKind::ChooseUpTo);
+    g.pick(choice);
+    refresh(g);
+    slot
+}
+
+#[test]
+fn declining_leaves_the_only_donor_unlocked() {
+    let mut g = game();
+    let donor = put(&mut g, "Test Donor");
+    let chooser = choose_on_entry(&mut g, Opt::Done);
+    assert!(lent(&g, chooser).is_empty());
+    assert!(offers(&mut g, donor, ObjectAbility::own(0)));
+}
+
+#[test]
+fn only_the_chosen_object_lends_and_only_its_nonloyalty_ability() {
+    let mut g = game();
+    let donor = put(&mut g, "Test Donor");
+    let other = put(&mut g, "Test Donor");
+    let chooser = choose_on_entry(&mut g, Opt::Object(donor));
+    assert_eq!(lenders(&g, chooser), ["Test Donor"]);
+    let borrowed = lent_by(&g, chooser, "Test Donor");
+    assert!(g.s.lent_any_color(&g.t, borrowed));
+    assert!(!g.s.lent_any_color(&g.t, ObjectAbility::own(3)));
+    assert!(!offers(&mut g, donor, ObjectAbility::own(0)));
+    assert!(offers(&mut g, other, ObjectAbility::own(0)));
+    assert!(offers(&mut g, chooser, borrowed));
+
+    for zone in [Zone::Exile, Zone::Battlefield] {
+        g.s.move_object(&mut Sink::off(), donor, zone, Place::Top)
+            .unwrap();
+        refresh(&mut g);
+        assert!(lent(&g, chooser).is_empty());
+    }
+    assert!(offers(&mut g, donor, ObjectAbility::own(0)));
+}
+
+#[test]
+fn only_the_borrower_can_tap_for_mana() {
+    let mut g = game();
+    let rock = put(&mut g, ROCK.name);
+    let spell = g.give(g.me, ONE.name, Zone::Hand);
+    assert!(g.offers_cast(spell));
+    let chooser = choose_on_entry(&mut g, Opt::Object(rock));
+    // The original is locked and the borrower is summoning sick.
+    assert!(!g.offers_cast(spell));
+    g.s.board().set_sick(chooser, false);
+    assert!(g.offers_cast(spell));
+}
+
+#[test]
+fn mutual_choices_do_not_lend_the_same_ability_back() {
+    use vellum_kernel::memos::{LinkKind, Memo};
+    let mut g = game();
+    let first = put(&mut g, CHOOSER.name);
+    let second = put(&mut g, CHOOSER.name);
+    for (maker, donor) in [(first, second), (second, first)] {
+        let link = Memo::linked(LinkKind::ChosenAsEntered, g.s.object_ref(maker));
+        g.s.remember(donor, link).unwrap();
+    }
+    refresh(&mut g);
+    for slot in [first, second] {
+        assert_eq!(lenders(&g, slot), [CHOOSER.name]);
+        assert!(!offers(&mut g, slot, ObjectAbility::own(3)));
+    }
 }
