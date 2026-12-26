@@ -38,7 +38,7 @@ use evidence::{Source, cached_evidence, observed_failure};
 
 /// The metadata key of a request for the fleet to verify staging failures. Its value is a
 /// [`Request`].
-pub(crate) const VERIFICATION_KEY: &str = "baseline_verification";
+pub(crate) use ignite_store::hub::staging_comparisons::VERIFICATION_KEY;
 
 /// Whether `ticket` asks the fleet to verify staging failures.
 pub fn verifies_staging(ticket: &Ticket) -> bool {

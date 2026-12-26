@@ -30,7 +30,7 @@ use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression, StagingPass,
+    KnownRegression, StagingPass, VerifiedRun,
 };
 
 use super::base::Pass;
@@ -280,7 +280,14 @@ impl Landing {
 
     /// The newest failure of the check of `row` that a landing saw on `staging` at an ancestor of
     /// `onto`, when nothing between the two may have fixed it: no commit changed the check's own
-    /// file or belongs to the ticket of its regression, and the check passed at none.
+    /// file or belongs to the ticket of its regression, the check passed at none, and no fleet
+    /// verification superseded the failure. A fleet run on other inputs at `seen` or later does
+    /// that. So does a fleet failure on the same inputs when its regression did not hold the
+    /// check, because it is closed or not filed yet.
+    ///
+    /// Until 2026-12-26 a failure that a newer fleet pass had superseded was reported again by
+    /// every landing. The hub could not use it, and three finished landings were released to
+    /// wait for a repair that nobody was going to file.
     ///
     /// A verdict used to answer only where none of the check's inputs differs. Between 11:08 and
     /// 11:35 AM Pacific on 2026-12-24, eight cloud landings built the same product at eight
@@ -300,6 +307,19 @@ impl Landing {
             }
             let passes = row.passes.iter().map(StagingPass::ran_on);
             if row.repairs.iter().chain(passes).any(|c| after(c, seen)) {
+                return None;
+            }
+            // The hub answers such a failure only by asking for a comparison at the tip.
+            let hash = verdict.failed_key.as_ref().map(|key| &key.hash);
+            let superseded = |fleet: &VerifiedRun| {
+                if Some(&fleet.hash) == hash {
+                    // A pass on the same inputs already says that only containers fail the check.
+                    fleet.outcome == Outcome::Fail
+                } else {
+                    within(seen, &fleet.commit) && within(&fleet.commit, onto)
+                }
+            };
+            if row.verified.iter().any(superseded) {
                 return None;
             }
             let changed = ctx.git.changed(seen, onto).ok()?;

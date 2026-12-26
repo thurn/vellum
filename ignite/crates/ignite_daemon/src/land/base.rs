@@ -716,11 +716,13 @@ fn file(
     let evidence = evidence(tip, verdict, candidate, false);
     if let Some(resolved) = ctx.hub.resolve_cloud_baseline(evidence.as_ref())? {
         return match (&resolved, &verdict.seen_at) {
-            // Not a move of the tip: the fleet confirmed the older failure, and the hub files its
-            // repair within minutes.
+            // Not a move of the tip: the fleet ran the check again after the landing asked what
+            // is known of it. That run may have passed or failed, so no repair is promised here.
+            // The next comparison sees the run and compares the check at the tip.
             (BaselineResolution::Moved { tip: now }, Some(seen)) if now == tip => {
                 Err(Error::Conflict(format!(
-                    "the fleet confirmed the failure at {}, and its repair is being filed",
+                    "a newer fleet run superseded the failure seen at {}, so the next landing \
+                     runs the check at the tip",
                     short(seen)
                 )))
             }

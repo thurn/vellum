@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::ResultKey;
 use crate::config::Os;
-use crate::ids::{CheckName, Commit, TicketId};
+use crate::ids::{CheckName, Commit, InputHash, TicketId};
 use crate::protocol::Outcome;
 use crate::time::Timestamp;
 
@@ -77,6 +77,11 @@ pub struct KnownCheck {
     /// Every commit landed by the ticket of the check's last regression, open or not.
     #[serde(default)]
     pub repairs: Vec<Commit>,
+    /// The runs of the last day that fleet machines made to verify a failure of the check on
+    /// `staging`, newest first. They are not among `passes`: a failure that only containers see
+    /// says nothing against a change.
+    #[serde(default)]
+    pub verified: Vec<VerifiedRun>,
     /// The check has an open regression, or was seen failing on `staging` in the last two hours,
     /// so `passes` do not say that a change is at fault.
     #[serde(default)]
@@ -84,6 +89,14 @@ pub struct KnownCheck {
     /// The ticket's last landing was refused for this check without a comparison.
     #[serde(default)]
     pub refused: bool,
+}
+
+/// A fleet machine's run of a check for a request to verify its failure on `staging`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerifiedRun {
+    pub commit: Commit,
+    pub hash: InputHash,
+    pub outcome: Outcome,
 }
 
 /// A pass of a check on `staging`. For a gate, `commit` is the one its change landed as.

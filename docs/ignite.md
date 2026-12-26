@@ -3830,8 +3830,10 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   check's inputs differs, which includes every file inside an input directory. A
   failure answers for every later commit, whatever inputs changed, until a
   commit changes the check's own file, the ticket of the check's regression
-  lands, or the check passes on `staging` after it. The landing reports such a
-  failure at the commit where it was seen. Cloud containers and fleet machines
+  lands, the check passes on `staging` after it, or a fleet machine runs the
+  check on newer inputs to verify a failure. The next landing then compares the
+  check at the tip. The landing reports an older failure at the commit where it
+  was seen. Cloud containers and fleet machines
   do not share verdicts, and neither do operating systems, because a check can
   fail only in a container. An earlier pass on a fleet machine does count for a
   container's landing. A comparison that ends without a verdict, or that has run

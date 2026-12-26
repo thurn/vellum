@@ -57,6 +57,29 @@ fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
     }
 }
 
+/// `landing` can learn that the fleet ran the check of `ran` to verify it, so it does not report an
+/// older failure again. The run is not listed as a pass that would blame the landing's change.
+fn assert_learns_of(hubs: &Hubs, landing: &Tokens, ran: &BaselineFailure, outcome: Outcome) {
+    use ignite_core::protocol::hub::{ComparisonReply, ComparisonRequest, ComparisonStep};
+    let look = ComparisonRequest {
+        ticket: landing.ticket.parse().unwrap(),
+        os: ignite_core::config::Os::Linux,
+        step: ComparisonStep::Look {
+            checks: vec![ran.key.check.clone()],
+        },
+    };
+    let body = serde_json::to_vec(&look).unwrap();
+    let reply = hubs.cloud("POST", "/comparisons", Some(&landing.work), &body);
+    assert_eq!(reply.status, 200, "{}", reply.text());
+    let known: ComparisonReply = serde_json::from_slice(&reply.body).unwrap();
+    let run = &known.checks[0].verified[0];
+    assert_eq!(
+        (&run.commit, &run.hash, run.outcome),
+        (&ran.baseline, &ran.key.hash, outcome)
+    );
+    assert!(known.checks[0].passes.is_empty());
+}
+
 /// A second landing can use a closed request's answer even if the fleet ran after the
 /// comparison. Only the inputs the fleet actually ran can pass the check or file a repair.
 #[test]
@@ -86,6 +109,7 @@ fn a_newer_fleet_run_answers_a_repeated_comparison_after_the_request_closes() {
         old.superseded = true;
         old.candidate_hash = "d".repeat(64).parse().unwrap();
         assert_eq!(send_report(&hubs, &second, &old), moved);
+        assert_learns_of(&hubs, &second, &ran, outcome);
 
         let staging = ignite_hub::staging_landings::StagingRepo {
             repo: hubs.dir.join("checkout"),

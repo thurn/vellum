@@ -352,6 +352,106 @@ fn a_failure_seen_on_staging_stops_answering_once_something_may_have_fixed_it() 
     }
 }
 
+/// A fleet machine ran `unit:both` at `commit` under a verification request, on inputs that hash
+/// to `digit` repeated.
+fn verified_by_fleet(world: &World, commit: &Commit, digit: &str, outcome: &str) {
+    let db = world.hub.comparison_db.lock().unwrap();
+    let conn = db.as_ref().unwrap();
+    let now = world.clock.now().to_string();
+    conn.execute(
+        "INSERT OR IGNORE INTO tickets (id, title, status, created_at, created_by, updated_at,
+                                        version, metadata)
+         VALUES ('Tverify', 'Verify', 'closed', 'x', 'ignite-upkeep', 'x', 0,
+                 '{\"baseline_verification\": {}}')",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO records (machine, ticket, verb, class, family, queued_s, wall_s, cpu_s,
+                              peak_mb, commit_sha, ignite, at)
+         VALUES ('m-9', 'Tverify', 'test', 'agent', 'unit', 0, 0, 0, 0, ?1, 'x', ?2)",
+        [commit.as_str(), &now],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO results (check_name, hash, outcome, machine, record, at, last_lookup)
+         VALUES ('unit:both', ?1, ?2, 'm-9', last_insert_rowid(), ?3, ?3)",
+        [&digit.repeat(64), outcome, &now],
+    )
+    .unwrap();
+}
+
+/// The fleet verified an old container failure on newer inputs, so the hub can no longer use it.
+/// The first landing runs the check once at the tip and reports that failure, the second uses
+/// the same verdict, and a tip with other inputs that the fleet has run is compared again.
+#[test]
+fn a_failure_superseded_by_a_fleet_run_is_compared_once_at_the_tip() {
+    for outcome in ["pass", "fail"] {
+        let (world, bad) = broken_on_staging();
+        compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
+        world.git.land_other(&[("lib/deep/b.txt", "later")]);
+        let tip = world.git.tip_now();
+        verified_by_fleet(&world, &tip, "c", outcome);
+        let answer = || BaselineResolution::Verification {
+            ticket: "Tagain".parse().unwrap(),
+        };
+        let answers = [answer(), answer(), answer()];
+        *world.hub.cloud_baselines.lock().unwrap() = Some(answers.into());
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+        world.hold("tree-02", "t.2", "local_b", &[("a.txt", "yours")]);
+
+        for (tree, session) in [("tree-01", "local_a"), ("tree-02", "local_b")] {
+            let reply = world.land_as(tree, session);
+            assert!(reply.text.contains("Tagain"), "{outcome}: {}", reply.text);
+            assert_eq!(runs(&world), 1, "{outcome}");
+        }
+        world.git.land_other(&[("b.txt", "broken again")]);
+        let moved = world.git.tip_now();
+        verified_by_fleet(&world, &moved, "d", outcome);
+        world
+            .gate
+            .broken_by
+            .lock()
+            .unwrap()
+            .push(("unit:both", "b.txt", "broken again"));
+        land(&world, "mine");
+
+        assert_eq!(runs(&world), 2, "{outcome}");
+        let reports = world.hub.baseline_reports.lock().unwrap();
+        let seen: Vec<_> = reports
+            .iter()
+            .map(|r| (&r.baseline, r.superseded))
+            .collect();
+        assert_eq!(
+            seen,
+            [(&tip, false), (&tip, false), (&moved, false)],
+            "{outcome}"
+        );
+        assert!(world.hub.hub.regressions().is_empty());
+    }
+}
+
+/// The fleet's run can reach the hub between the landing's question and its report. The landing
+/// then promises no repair, since that run may have passed.
+#[test]
+fn a_report_superseded_since_the_question_promises_no_repair() {
+    let (world, bad) = broken_on_staging();
+    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
+    world.git.land_other(&[("lib/deep/b.txt", "later")]);
+    let answer = BaselineResolution::Moved {
+        tip: world.git.tip_now(),
+    };
+    *world.hub.cloud_baselines.lock().unwrap() = Some([answer].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+
+    let reply = land(&world, "mine");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let said = "a newer fleet run superseded the failure";
+    assert!(reply.text.contains(said), "{}", reply.text);
+    assert!(!reply.text.contains("being filed"), "{}", reply.text);
+}
+
 /// A world with a hub that shares comparisons, in which the change `a.txt` = "bad" breaks
 /// `unit:both`, which passes on `staging`.
 fn own_fault() -> World {

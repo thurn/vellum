@@ -20,7 +20,7 @@ use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression, ResultKey, StagingPass,
+    KnownRegression, ResultKey, StagingPass, VerifiedRun,
 };
 use ignite_core::time::Timestamp;
 
@@ -42,8 +42,14 @@ const DISPUTED_S: f64 = 2.0 * 3_600.0;
 /// How many passes of one check a reply holds. The landing uses those in its base's history.
 const PASSES: usize = 50;
 
+/// How many fleet verifications of one check a reply holds.
+const VERIFIED: i64 = 50;
+
 /// How many comparisons of one check a reply holds.
 const RUNS: i64 = 5;
+
+/// The metadata key of a ticket that asks the fleet to verify failures on `staging`.
+pub const VERIFICATION_KEY: &str = "baseline_verification";
 
 /// The longest verdict stored. A check reads up to a few thousand paths.
 const MAX_VERDICT_BYTES: usize = 1024 * 1024;
@@ -173,6 +179,7 @@ fn named(check: &CheckName) -> KnownCheck {
         runs: Vec::new(),
         passes: Vec::new(),
         repairs: Vec::new(),
+        verified: Vec::new(),
         disputed: false,
         refused: false,
     }
@@ -291,6 +298,7 @@ fn look(
         runs,
         passes: passes(conn, place, os, check, now)?,
         repairs,
+        verified: verified(conn, os, check, now)?,
         disputed: open || failed_lately(conn, check, now)?,
         refused,
     })
@@ -373,6 +381,56 @@ fn passes(
         }
     }
     Ok(passes)
+}
+
+/// The runs of `check` that fleet machines made in the last [`KEPT_S`] seconds under a request to
+/// verify its failure, newest first.
+fn verified(
+    conn: &Connection,
+    os: Os,
+    check: &CheckName,
+    now: Timestamp,
+) -> Result<Vec<VerifiedRun>> {
+    let rows = conn
+        .prepare_cached(
+            "SELECT b.commit_sha, r.hash, r.outcome = 'pass'
+             FROM results r JOIN records b ON b.id = r.record AND b.machine = r.machine
+             JOIN tickets t ON t.id = b.ticket
+             WHERE r.check_name = ?1 AND r.platform IN ('', ?2) AND r.at >= ?3
+               AND r.outcome IN ('pass', 'fail') AND r.machine NOT GLOB 'cloud-*'
+               AND b.verb = 'test' AND b.family = ?4 AND b.commit_sha IS NOT NULL
+               AND t.created_by = 'ignite-upkeep' AND json_extract(t.metadata, ?5) IS NOT NULL
+             ORDER BY r.at DESC, r.record DESC LIMIT ?6",
+        )?
+        .query_map(
+            params![
+                check.as_str(),
+                os.as_str(),
+                now.plus_seconds(-KEPT_S).to_string(),
+                check.family(),
+                format!("$.{VERIFICATION_KEY}"),
+                VERIFIED,
+            ],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, bool>(2)?,
+                ))
+            },
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    // A run whose commit or hash can't be read proves nothing about `staging`.
+    Ok(rows
+        .into_iter()
+        .filter_map(|(commit, hash, passed)| {
+            Some(VerifiedRun {
+                commit: commit.parse().ok()?,
+                hash: hash.parse().ok()?,
+                outcome: if passed { Outcome::Pass } else { Outcome::Fail },
+            })
+        })
+        .collect())
 }
 
 /// The check's last regression.

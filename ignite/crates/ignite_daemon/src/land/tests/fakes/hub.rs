@@ -422,7 +422,7 @@ impl Hub for LeaseHub {
             // As the hub does, which files no repair at a commit that `staging` has moved past.
             let asks = matches!(
                 replies.front(),
-                Some(BaselineResolution::Verification { .. })
+                Some(BaselineResolution::Verification { .. } | BaselineResolution::Moved { .. })
             ) && self.verifies_superseded.load(Ordering::SeqCst);
             if evidence.is_some_and(|sent| sent.superseded) && !asks {
                 let tip = evidence.unwrap().baseline.clone();
