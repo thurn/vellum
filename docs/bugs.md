@@ -64,6 +64,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/casting/legal/library_top.rs`). Guard: two
   scenarios of Xanathar, Guild Kingpin, one beside Assemble the Players and one
   with a shared library.
+
 - Corpse Cobble made a 0/0 Zombie however many creatures were sacrificed to cast
   it. The size of an X/X token is a second amount of its instruction
   (`Operands::size`), and `Operands::names_paid` did not ask it whether it reads
@@ -71,6 +72,7 @@ was not found and fixed in the same session. Newest first.
   accepted the definition instead of refusing it. Guard:
   `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
   `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+
 - A creature that "gets +1/+0 for each time it has attacked this turn" kept its
   old power as it attacked for the first time, and kept the bonus into the next
   turn. The memo of its attacks was not listed as something the layers read
@@ -79,6 +81,7 @@ was not found and fixed in the same session. Newest first.
   type links an amount the layers read to the memo behind it. Guard: the
   scenario "the first attack counts at once, and the next turn begins with none"
   in `engine/crates/vellum_cards/src/library/attack_history.rs`.
+
 - "Whenever an Aura you control enters, if you cast it" did nothing when the
   Aura had left the battlefield before the trigger resolved, and The Sibsig
 
