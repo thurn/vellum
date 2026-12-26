@@ -42,6 +42,7 @@ impl PlayerView {
             },
             events: Vec::new(),
             undone: false,
+            settlement: Vec::new(),
             script: None,
         }
     }

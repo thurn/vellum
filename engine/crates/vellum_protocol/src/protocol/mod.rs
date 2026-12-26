@@ -14,6 +14,7 @@ mod players;
 mod shown;
 mod side;
 mod stops;
+mod transfer;
 mod view;
 
 pub use cost_target::*;
@@ -26,6 +27,7 @@ pub use player_facts::*;
 pub use players::*;
 pub use side::Side;
 pub use stops::*;
+pub use transfer::TransferView;
 pub use view::*;
 
 pub(super) const fn one_u64() -> u64 {

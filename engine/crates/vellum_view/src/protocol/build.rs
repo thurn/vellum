@@ -35,7 +35,7 @@ use objects::{
     class_bars, combat_view, cost_to_cast, counter_views, designations, doors, face_down_ward,
     saga_chapters,
 };
-use players::{companion_payer, player_state};
+use players::{companion_payer, player_state, settlement};
 pub use players::{side, side_in};
 
 /// Where the game stands, as the session knows it: what [`player_view`] turns into a [`Status`].
@@ -170,6 +170,10 @@ pub fn player_view_after<L: Layout>(
             let slots = slots_by_id(slots);
             objects.extend(slots.map(|slot| drawing.object(slot)));
         }
+        // The one ante zone is shared, and each card in it keeps its own owner (CR 400.1).
+        let anted = obs.ante_zone();
+        let anted = slots_by_id(anted).filter(|&slot| obs.object(slot).owner() == Some(p));
+        objects.extend(anted.map(|slot| drawing.object(slot)));
         state
     };
     // Every seated player, those who left included, by side: the viewer, then each other
@@ -228,6 +232,7 @@ pub fn player_view_after<L: Layout>(
         _ => None,
     };
     PlayerView {
+        settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
         handling,
         shared,

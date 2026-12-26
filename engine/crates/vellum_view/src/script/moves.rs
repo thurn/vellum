@@ -727,7 +727,11 @@ fn resolves_into_library(from: ZoneName, to: ZoneName, why: Why) -> bool {
 fn public(zone: ZoneName) -> bool {
     matches!(
         zone,
-        ZoneName::Battlefield | ZoneName::Stack | ZoneName::Graveyard | ZoneName::Exile
+        ZoneName::Battlefield
+            | ZoneName::Stack
+            | ZoneName::Graveyard
+            | ZoneName::Exile
+            | ZoneName::Ante
     )
 }
 

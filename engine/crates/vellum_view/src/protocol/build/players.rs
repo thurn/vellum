@@ -8,7 +8,7 @@ use vellum_engine::{
 
 use super::super::{
     ActivatedEmblem, CommanderDamage, CompanionView, DungeonView, ManaPool, NamedCounter, ObjectId,
-    PlayerDesignation, PlayerState, Side, slots, slots_by_id,
+    PlayerDesignation, PlayerState, Side, TransferView, slots, slots_by_id,
 };
 
 /// The player whose open decision offers the companion special action.
@@ -44,6 +44,18 @@ fn activated_emblems<L: Layout>(
                 place: u8::try_from(place).ok()?,
                 slot: ObjectId::of(object.slot),
             })
+        })
+        .collect()
+}
+
+/// The cards whose owner the finished game changed ([`State::settlement`]).
+pub(super) fn settlement<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<TransferView> {
+    let transfers = obs.shown().settlement().into_iter();
+    transfers
+        .map(|transfer| TransferView {
+            name: t.def(transfer.card).name.to_owned(),
+            from: side(obs, transfer.from),
+            to: side(obs, transfer.to),
         })
         .collect()
 }

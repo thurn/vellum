@@ -612,8 +612,9 @@ fn motion(
     // (`tovCPHl-gOM 26:20.0`), so a long mill is compressed to the same total.
     let from_pile = |act: &Act| {
         matches!(act, Act::Fly { from, object, .. }
-            if matches!(from, ZoneName::Graveyard | ZoneName::Exile)
-                || (*from == ZoneName::Library && object.zone == ZoneName::Exile))
+            if matches!(from, ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante)
+                || (*from == ZoneName::Library
+                    && matches!(object.zone, ZoneName::Exile | ZoneName::Ante)))
     };
     // A mill's first-to-last span is capped, so a few cards keep 0.4 s (`tovCPHl-gOM 14:55.15`).
     let milled = |act: &Act| {
