@@ -362,8 +362,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "Whenever a source you control deals noncombat damage to a creature": one event for each
-        // source and creature, matched against the source.
+        // "Whenever a source you control deals noncombat damage to a creature" and "whenever a
+        // creature you control deals combat damage to a planeswalker": one event for each source
+        // and permanent, matched against the source.
         (About::This, Subject::A(_) | Subject::Another(_))
             if to_a_permanent_from_any_source(trigger) =>
         {
@@ -532,13 +533,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
 }
 
-/// Whether `trigger` is on noncombat damage dealt to a permanent, or on the damage a spell deals
-/// to its only target, which is noncombat damage too.
+/// Whether `trigger` is on combat or on noncombat damage dealt to a permanent, or on the damage a
+/// spell deals to its only target, which is noncombat damage too. How often a stack of tokens
+/// triggers it depends on which of the two it is, so damage of either kind is refused.
 const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
     matches!(
         trigger.event,
         TriggerEvent::DealsDamage {
-            dealing: vellum_card::Dealing::Noncombat,
+            dealing: vellum_card::Dealing::Noncombat | vellum_card::Dealing::Combat,
             to: vellum_card::DealtTo::Permanent(_),
             ..
         } | TriggerEvent::DealsDamage {

@@ -20,11 +20,16 @@ use crate::facade::card::{
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
-use crate::facade::replacement::event::Recipient;
+use crate::facade::replacement::event::{Recipient, Sink};
 use crate::facade::state::Zone;
 use crate::facade::{
-    CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Replay, Step, TurnStep, next,
+    CardTable, Choice, DecisionKind, Decklist, Large, Opt, Profile, Replay, Scratch, Step,
+    TurnStep, next,
 };
+use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
+use vellum_kernel::query::Copiable;
+use vellum_kernel::stacks::TriggerBatch as _;
+use vellum_kernel::zone::Place;
 
 const PLANESWALKER: Filter = Filter::Types(Types::PLANESWALKER);
 
@@ -119,6 +124,21 @@ static HUNTER: CardDef = creature!(
         DealtTo::Permanent(&PLANESWALKER),
     ))],
 );
+/// "Whenever a creature you control deals combat damage to a planeswalker, ..."
+static CAPTAIN: CardDef = creature!(
+    "Test Captain",
+    2,
+    2,
+    Keywords::NONE,
+    &[counting(&Trigger::deals_damage(
+        Subject::A(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        Dealing::Combat,
+        DealtTo::Permanent(&PLANESWALKER),
+    ))],
+);
 /// "Prevent all damage that would be dealt to creatures this turn."
 static FOG: CardDef = vellum_card::definition::card(
     "Test Fog",
@@ -147,7 +167,7 @@ static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static WALL: CardDef = creature!("Test Wall", 1, 4, Keywords::NONE, &[]);
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &COBRA, &STRIKER, &SLAYER, &SCORCHER, &HUNTER, &FOG, &WALKER, &BEAR, &WALL,
+    &LAND, &COBRA, &STRIKER, &SLAYER, &SCORCHER, &HUNTER, &CAPTAIN, &FOG, &WALKER, &BEAR, &WALL,
 ]);
 
 const DECK: &Decklist = &[
@@ -157,6 +177,7 @@ const DECK: &Decklist = &[
     (1, SLAYER.name),
     (1, SCORCHER.name),
     (1, HUNTER.name),
+    (1, CAPTAIN.name),
     (1, FOG.name),
     (1, WALKER.name),
     (4, BEAR.name),
@@ -367,4 +388,64 @@ fn noncombat_damage_to_a_player_matches_a_burn_source_and_not_combat_damage() {
     assert_eq!(g.s.triggers()[0].info.player(), g.them);
     resolve_all(&g.t, &mut g.s, &mut g.x);
     assert_eq!(g.s.player(g.me).life(), 20 + 10 + 2);
+}
+
+/// "Whenever a creature you control deals combat damage to a planeswalker" is matched against each
+/// source: not an opponent's creature or a noncreature permanent. Noncombat damage and damage to
+/// a creature do not match it either.
+#[test]
+fn each_creature_you_control_that_damages_a_planeswalker_triggers_once() {
+    let mut g = game();
+    let captain = mine(&mut g, CAPTAIN.name);
+    let bear = mine(&mut g, BEAR.name);
+    let land = mine(&mut g, LAND.name);
+    let enemy = theirs(&mut g, WALL.name);
+    let walker = theirs(&mut g, WALKER.name);
+    let to_walker = permanent(&g, walker);
+    let to_enemy = permanent(&g, enemy);
+    deal(&mut g, enemy, to_walker, 1, true);
+    deal(&mut g, land, to_walker, 1, true);
+    deal(&mut g, bear, to_walker, 1, false);
+    deal(&mut g, bear, to_enemy, 1, true);
+    assert_eq!(g.s.triggers().len(), 0);
+    deal(&mut g, bear, to_walker, 1, true);
+    deal(&mut g, captain, to_walker, 1, true);
+    assert_eq!(g.s.triggers().len(), 2);
+    assert_eq!(g.s.triggers()[0].info.player(), g.them);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.player(g.me).life(), 20 + 2 * 10 + 2);
+}
+
+/// Each token of a stack is a creature of its own (see CR 603.2c), so five that deal a
+/// planeswalker combat damage trigger "whenever a creature you control deals combat damage to a
+/// planeswalker" five times.
+#[test]
+fn each_token_of_a_stack_that_damages_a_planeswalker_triggers() {
+    let mut g = game();
+    mine(&mut g, CAPTAIN.name);
+    theirs(&mut g, WALKER.name);
+    let mut large = g.s.widen();
+    let walker = (large.battlefield().iter().copied())
+        .find(|&slot| large.definition_name(&g.t, slot) == WALKER.name)
+        .expect("the planeswalker is on the battlefield");
+    let card = g.t.index_of::<LargeCardIx>(&BEAR).unwrap();
+    let slot = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, slot, g.me, Copiable::of_card(card), 5)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let source = large.object_ref(slot);
+    let to = Recipient::Permanent(large.object_ref(walker));
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::combat::damage::deal(&mut game, source, to, 1, true).unwrap();
+    let counts: Vec<u64> = (large.triggers().iter())
+        .map(|trigger| trigger.batch.count())
+        .collect();
+    assert_eq!(counts, [5]);
 }

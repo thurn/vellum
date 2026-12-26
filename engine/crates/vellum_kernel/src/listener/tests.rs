@@ -226,6 +226,32 @@ fn an_entry_that_causes_a_trigger_names_no_permanent() {
     assert_eq!(listens_to(&by_a_creature, B), Err(Unmatched::Subject));
 }
 
+/// "Whenever a creature you control deals combat damage to a planeswalker" is matched against the
+/// source of each damage, as noncombat damage to a permanent is. Damage of either kind is refused.
+#[test]
+fn a_filtered_creature_dealing_damage_to_a_permanent_is_matched() {
+    let to_a_planeswalker = |dealing| {
+        Trigger::deals_damage(
+            Subject::A(Filter::Types(Types::CREATURE)),
+            dealing,
+            vellum_card::DealtTo::Permanent(&const { Filter::Types(Types::PLANESWALKER) }),
+        )
+    };
+    for dealing in [
+        vellum_card::Dealing::Combat,
+        vellum_card::Dealing::Noncombat,
+    ] {
+        assert_eq!(
+            listens_to(&to_a_planeswalker(dealing), B),
+            Ok(Some(EventKind::Damage))
+        );
+    }
+    assert_eq!(
+        listens_to(&to_a_planeswalker(vellum_card::Dealing::Any), B),
+        Err(Unmatched::Subject)
+    );
+}
+
 /// Combat damage to a player is matched against a filter of the creature that dealt it, as
 /// the monarch's "whenever a creature deals combat damage to the monarch" says.
 #[test]

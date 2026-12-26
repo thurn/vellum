@@ -27,7 +27,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     match rule.what {
         // The combat requirements and restrictions are asked of the creature they are about,
         // so each is for "you" or for nobody, as "This creature can't block." is.
-        Governed::MustBlock(Objects::This | Objects::AttachedTo) => {
+        // Or of the creature an effect names as it resolves ("all creatures able to block target
+        // creature this turn do so"): the card table refuses a static ability about it, as for
+        // `MustBeBlocked`.
+        Governed::MustBlock(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
             for_controller(rule, RuleKind::MustBlock)
         }
         // Of the creature with the ability, or of the creature an effect names as it

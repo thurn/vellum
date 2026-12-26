@@ -56,8 +56,10 @@
 //! defending player checks each creature they control to see whether it's affected by
 //! any requirements (effects that say a creature must block, or that it must block if
 //! some condition is met)." Made with [`When::AsUsual`]. Of the creature with the
-//! ability ([`Objects::This`]) or the one its Aura or Equipment is attached to
-//! ([`Objects::AttachedTo`]).
+//! ability ([`Objects::This`]), the one its Aura or Equipment is attached to
+//! ([`Objects::AttachedTo`]), or the target of the effect that starts it ("all creatures able
+//! to block target creature this turn do so"). The creatures that must block are read as
+//! blockers are declared, so one that enters after the effect began must block too.
 //!
 //! # `MustBeBlocked`
 //!

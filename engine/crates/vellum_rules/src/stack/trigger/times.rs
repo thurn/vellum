@@ -644,6 +644,26 @@ pub(super) fn batch<L: Layout>(
         {
             ms.saturating_mul(members(object)).saturating_mul(base)
         }
+        // "Whenever a creature you control deals combat damage to a planeswalker": each token of a
+        // stack is a source of its own. A stack of blockers or attackers fights one to one, so
+        // the larger stack holds the pairs.
+        MatchedEvent::Damage {
+            source: dmg_source,
+            to: Recipient::Permanent(object),
+            combat: true,
+            ..
+        } if matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            && matches!(
+                trigger.event,
+                TriggerEvent::DealsDamage {
+                    to: vellum_card::DealtTo::Permanent(_),
+                    ..
+                }
+            ) =>
+        {
+            let pairs = members(dmg_source).max(members(object));
+            pair_count(source, dmg_source, &trigger.subject, ms, pairs).saturating_mul(base)
+        }
         MatchedEvent::Damage {
             source: dmg_source, ..
         }

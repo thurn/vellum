@@ -16,7 +16,7 @@ use crate::facade::{CardTable, Choice, Decklist, GameTable, Opt, Payment, Profil
 use vellum_card::prelude::{creature_you_control, permanents};
 use vellum_card::{
     Ability, CardDef, Cost, CostPart, Face, Filter, LayerSpec, ManaColor, ManaSet, Modification,
-    ObjectAbility, Objects, Players, Purpose, Subtype, Subtypes, Types, mana as cost,
+    ObjectAbility, Objects, Players, Purpose, Subtype, Subtypes, TargetSpec, Types, mana as cost,
 };
 use vellum_kernel::format::Format;
 
@@ -207,5 +207,51 @@ fn a_table_refuses_the_ability_granted_to_creatures() {
     assert_eq!(
         GameTable::new(Format::CONSTRUCTED, &REFUSED, [deck, deck]).err(),
         Some(TableError::Granted { card: "Test Rite" })
+    );
+}
+
+/// "Enchanted land has '{T}, Pay 1 life: Add one mana of any color.'" gives the ability to lands
+/// alone, so a table accepts it. "Enchanted creature has ..." is refused, as a grant to creatures
+/// is.
+#[test]
+fn a_table_reads_the_ability_an_aura_gives_only_to_a_land() {
+    const ENCHANTED_HAS: Ability = Ability::static_ability(&LayerSpec {
+        affected: Objects::AttachedTo,
+        condition: None,
+        modifications: &[Modification::grant(0)],
+    });
+    static OF_A_LAND: CardDef = vellum_card::definition::card(
+        "Test Land Aura",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(Subtypes::of(&[Subtype::Aura]))
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::LAND))),
+                ENCHANTED_HAS,
+            ])
+            .grants(&LIFE_MANA)],
+    );
+    static OF_A_CREATURE: CardDef = vellum_card::definition::card(
+        "Test Creature Aura",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(Subtypes::of(&[Subtype::Aura]))
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                ENCHANTED_HAS,
+            ])
+            .grants(&LIFE_MANA)],
+    );
+    static AURAS: CardTable = CardTable::new(&[&OF_A_LAND, &OF_A_CREATURE]);
+    let refused = |name| {
+        let deck: &Decklist = &[(1, name)];
+        GameTable::new(Format::CONSTRUCTED, &AURAS, [deck, deck]).err()
+    };
+    assert_eq!(refused("Test Land Aura"), None);
+    assert_eq!(
+        refused("Test Creature Aura"),
+        Some(TableError::Granted {
+            card: "Test Creature Aura"
+        })
     );
 }

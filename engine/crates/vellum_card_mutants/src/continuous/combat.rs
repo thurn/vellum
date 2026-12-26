@@ -192,7 +192,15 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
     match what {
         G::MustBlock(o) => {
             let mut out = vec![("must be blocked".to_owned(), G::MustBeBlocked(o))];
-            out.extend(self_or_attached(o, G::MustBlock));
+            if is_static {
+                out.extend(self_or_attached(o, G::MustBlock));
+            } else {
+                out.extend(
+                    operands::objects(o)
+                        .into_iter()
+                        .map(|(name, o)| (name, G::MustBlock(o))),
+                );
+            }
             out
         }
         G::MustBeBlocked(o) => {

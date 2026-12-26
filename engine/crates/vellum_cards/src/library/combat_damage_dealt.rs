@@ -3,11 +3,14 @@
 //! states and actions rather than considering the current game state." Sidequest: Play Blitzball
 //! and Blitzball.
 //!
+//! Also "whenever a creature you control deals combat damage to a planeswalker" (Zagras, Thief of
+//! Heartbeats).
+//!
 //! [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
 
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, Pick, Scenario};
+use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -135,7 +138,47 @@ const BY_A_LEGEND: &[Scenario] = &[
         ]),
 ];
 
+const ZAGRAS: &str = names::ZAGRAS_THIEF_OF_HEARTBEATS;
+const WALKER: &str = props::PLANESWALKER.card;
+const SORCERER: &str = names::PRODIGAL_SORCERER;
+
+/// "Whenever a creature you control deals combat damage to a planeswalker, destroy that
+/// planeswalker" triggers for a creature other than Zagras too, whatever loyalty is left.
+const TO_A_PLANESWALKER: &[Scenario] = &[
+    Scenario::new(
+        "combat damage to a planeswalker destroys it with Zagras, and to its controller does not",
+    )
+    .battlefield(P0, &[ZAGRAS, props::VANILLA.card, THREE])
+    .battlefield(P1, &[WALKER])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(THREE),
+        ME.answers(DecisionKind::AttackTarget, Pick::DefendingPlayer),
+        ME.attacks_with(props::VANILLA.card),
+        ME.chooses(DecisionKind::AttackTarget, WALKER),
+        ME.done_attacking(),
+        advance_to(1, TurnStep::PostcombatMain),
+        THEM.life(17),
+        THEM.has(Zone::Graveyard, WALKER, 1),
+    ]),
+    Scenario::new("noncombat damage to a planeswalker does not trigger Zagras")
+        .interaction(&[SORCERER])
+        .battlefield(P0, &[ZAGRAS, SORCERER])
+        .battlefield(P1, &[WALKER])
+        .actions(&[
+            ME.activates(SORCERER, 0),
+            ME.targets(WALKER),
+            Resolve,
+            stack(0),
+            THEM.has_loyalty(WALKER, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(SIDEQUEST, SIX_OR_MORE), (BLITZBALL, BY_A_LEGEND)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (SIDEQUEST, SIX_OR_MORE),
+    (BLITZBALL, BY_A_LEGEND),
+    (ZAGRAS, TO_A_PLANESWALKER),
+];
