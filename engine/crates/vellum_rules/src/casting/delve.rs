@@ -18,6 +18,7 @@ use crate::objects::linked::link;
 use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_card::Types;
 use vellum_card::mana::HybridCounts as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
@@ -375,4 +376,43 @@ pub(super) fn link_exiled<L: Layout>(
         spell,
         LinkKind::ExiledWith,
     )
+}
+
+/// Has the spell on top of the stack record the keywords of the creature cards among `cards`,
+/// which its delve has just exiled ([`vellum_card::LentFrom::DelvePayment`]), for the permanent it
+/// becomes to have (see [CR 400.7d](https://yawgatog.com/resources/magic-rules/#R4007d)): "An
+/// ability of a permanent can reference information about the spell that became that permanent as it
+/// resolved, including what costs were paid to cast that spell or what mana was spent to pay those
+/// costs." The keywords are those each card prints, and not those one of its abilities would give
+/// it on the battlefield. They are read now because a card may leave exile before the spell
+/// resolves or while the permanent is on the battlefield. A card that something put elsewhere
+/// than in exile was not exiled, so it adds nothing.
+///
+/// A spell whose face does not ask for them records nothing.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the face being cast, and the front face of each card in exile"
+)]
+pub(super) fn remember_keywords<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let entry = super::steps::top(s);
+    let Some(spell) = entry.spell() else {
+        return Ok(());
+    };
+    if !(t.def(entry.card()).face(entry.face())).reads_delved_keywords() {
+        return Ok(());
+    }
+    let exiled = cards & s.in_zone(Zone::Exile);
+    let keywords = exiled.fold(Keywords::NONE, |found, slot| {
+        match s.card_def(t, slot).map(|def| def.face(FaceIx::FRONT)) {
+            Some(face) if face.types.intersects(Types::CREATURE) => found.union(face.keywords),
+            _ => found,
+        }
+    });
+    s.remember_delved(spell.slot, keywords)
 }

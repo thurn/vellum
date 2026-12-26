@@ -538,6 +538,9 @@ impl Scope<'_> {
                 crate::LentFrom::LibraryTop(_) if lent.which.triggered() => Err(Malformed::NotYet(
                     "triggered abilities lent from the top of a library",
                 )),
+                crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
+                    "abilities lent by the cards delve exiled",
+                )),
                 crate::LentFrom::ExiledWithThis(filter)
                 | crate::LentFrom::Graveyards(filter)
                 | crate::LentFrom::Battlefield(filter)
@@ -547,6 +550,16 @@ impl Scope<'_> {
             Modification::BorrowKeywords { keywords, from } => {
                 if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 {
                     return Err(Malformed::LostKeywords);
+                }
+                if matches!(from, crate::LentFrom::DelvePayment) {
+                    // The spell records these alone.
+                    return if keywords.0 & !crate::LentFrom::DELVE_KEYWORDS.0 == 0 {
+                        Ok(())
+                    } else {
+                        Err(Malformed::NotYet(
+                            "another keyword of the cards delve exiled",
+                        ))
+                    };
                 }
                 self.borrowed_from(from)
             }
@@ -618,6 +631,9 @@ impl Scope<'_> {
             // The layers keep what they borrow, and no change of a library makes them apply again.
             crate::LentFrom::LibraryTop(_) => Err(Malformed::NotYet(
                 "keywords borrowed from the top card of a library",
+            )),
+            crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
+                "protection borrowed from the cards delve exiled",
             )),
             crate::LentFrom::LastChosen => Ok(()),
         }

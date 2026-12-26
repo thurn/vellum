@@ -558,6 +558,13 @@ pub enum Memo<L: Layout = Small> {
     ReturnSource(Link<L>),
     /// Dealt combat damage to a creature this turn: only with [`crate::Capability::CombatDamagedCreature`].
     CombatDamagedCreature,
+    /// The keywords, but for each "hexproof from [quality]", of the creature cards that the delve
+    /// of the spell exiled, or of the spell that became the permanent
+    /// ([`vellum_card::LentFrom::DelvePayment`]). Written only for a spell whose face reads them,
+    /// and packed so that an entry keeps its size ([`super::delved`]). Never empty.
+    DelvedKeywords([u8; 2]),
+    /// Each "hexproof from [quality]" of those cards, packed likewise. Never empty.
+    DelvedHexproof([u8; 2]),
 }
 
 impl<L: Layout> Memo<L> {
@@ -650,6 +657,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
             | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
@@ -707,6 +716,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
             | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_)

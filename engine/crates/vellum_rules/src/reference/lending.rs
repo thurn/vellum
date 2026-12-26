@@ -204,6 +204,9 @@ fn lent_by_cards<L: Layout>(
                 .filter(|&top| s.known_to_all(top) && !s.is_casting_from_library_of(you));
             (top.map_or(Bitboard::EMPTY, Bitboard::single), f)
         }
+        LentFrom::DelvePayment => {
+            unreachable!("the definition check refuses abilities lent by a delve payment")
+        }
     };
     let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
     let ordered = s.in_game_order(t, matching).ok()?;
@@ -261,6 +264,7 @@ fn lent_by_permanents<L: Layout>(
         | LentFrom::Graveyards(_)
         | LentFrom::Battlefield(_)
         | LentFrom::LibraryTop(_)
+        | LentFrom::DelvePayment
         | LentFrom::LastChosen => return None,
     };
     for (&donor, lent) in s.battlefield().iter().zip(loans) {

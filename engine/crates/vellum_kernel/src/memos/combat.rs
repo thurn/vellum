@@ -190,6 +190,8 @@ impl<L: Layout> State<L> {
                 | Memo::ColorSpent(_, _)
                 | Memo::ManaSpentFrom(_, _)
                 | Memo::ConvokedBy(_)
+                | Memo::DelvedKeywords(_)
+                | Memo::DelvedHexproof(_)
                 | Memo::ControlledBy(_)
                 | Memo::Convoked(_)
                 | Memo::ChosenAsEntered(_)

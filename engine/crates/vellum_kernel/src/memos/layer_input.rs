@@ -8,7 +8,8 @@ impl<L: Layout> Memo<L> {
     /// Whether the layers read it: a static ability may apply only while a cost was paid,
     /// as one with impending does
     /// (see [CR 702.176a](https://yawgatog.com/resources/magic-rules/#R702176a)), while a
-    /// creature is paired or is a Ring-bearer, or while it is renowned or saddled.
+    /// creature is paired or is a Ring-bearer, or while it is renowned or saddled, or may give the
+    /// keywords of the cards its spell delved.
     #[inline]
     #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn layer_input(self) -> bool {
@@ -23,6 +24,8 @@ impl<L: Layout> Memo<L> {
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::ChosenAsEntered(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::RingBearer(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)

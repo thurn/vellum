@@ -9743,5 +9743,27 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulflayer",
+    "scenario": "Soulflayer keeps flying after the delved card leaves exile",
+    "reason": [
+      "Forge gives Soulflayer the keywords of the delved creature cards that ",
+      "are in exile each time it applies the static ability ",
+      "(SharedKeywordsZone Exile), so Soulflayer loses flying and lifelink ",
+      "once a card it delved is put into a graveyard. The ability asks what ",
+      "was exiled as the spell was paid for, and that does not change."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/staticability/",
+      "StaticAbilityContinuous.java#applyContinuousAbility"
+    ],
+    "cr": [
+      "CR 400.7d (https://yawgatog.com/resources/magic-rules/#R4007d): \"An ",
+      "ability of a permanent can reference information about the spell that ",
+      "became that permanent as it resolved, including what costs were paid ",
+      "to cast that spell or what mana was spent to pay those costs.\""
+    ]
   }
 ]

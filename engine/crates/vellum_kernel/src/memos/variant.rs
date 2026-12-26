@@ -12,6 +12,7 @@ impl<L: Layout> Memo<L> {
     /// Whether it says something, and of an exiler that is where such a memo needs it:
     /// what the store's invariant holds each memo to, given the zone of the object in a
     /// slot.
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn holds(self, zone: impl Fn(L::Slot) -> Zone) -> bool {
         match self {
             Memo::Resolutions(_,x) | Memo::X(x)
@@ -35,6 +36,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(paid) => !paid.is_empty(),
             Memo::Marks(marks) => !marks.is_empty(),
             Memo::Modes(picks) => !picks.is_empty(),
+            Memo::DelvedKeywords(packed) | Memo::DelvedHexproof(packed) => packed != [0; 2],
             // Some color, and only the five.
             Memo::ColorsSpent(colors) => colors != 0 && colors < 1 << 5,
             Memo::Chosen(value) => value.holds(),
@@ -146,6 +148,8 @@ impl<L: Layout> Memo<L> {
                     | Memo::ColorSpent(_, _)
                     | Memo::ManaSpentFrom(_, _)
                     | Memo::ConvokedBy(_)
+                    | Memo::DelvedKeywords(_)
+                    | Memo::DelvedHexproof(_)
                     | Memo::Cast
                     | Memo::CastFrom(_)
                     | Memo::HeldAsCast(_)
@@ -290,6 +294,8 @@ impl<L: Layout> Memo<L> {
             Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
             Memo::ManaSpentFrom(mark, count) => Memo::ManaSpentFrom(mark, number(count)),
             Memo::ConvokedBy(creatures) => Memo::ConvokedBy(number(creatures)),
+            Memo::DelvedKeywords(packed) => Memo::DelvedKeywords(packed),
+            Memo::DelvedHexproof(packed) => Memo::DelvedHexproof(packed),
             Memo::Drawn => Memo::Drawn,
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),

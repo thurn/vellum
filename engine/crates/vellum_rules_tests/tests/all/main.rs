@@ -140,6 +140,7 @@ mod defender_of_damage;
 mod defender_waiver;
 mod defined_toughness;
 mod delayed;
+mod delved_keywords;
 mod designations;
 mod destruction_replaced;
 mod devoid;

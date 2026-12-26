@@ -255,6 +255,8 @@ fn numbers() {
         (Memo::ExiledFaceDownWith(link), 98),
         (Memo::ReturnSource(link), 99),
         (Memo::CombatDamagedCreature, 100),
+        (Memo::DelvedKeywords([1, 0]), 101),
+        (Memo::DelvedHexproof([1, 0]), 102),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

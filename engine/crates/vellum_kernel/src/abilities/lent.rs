@@ -604,6 +604,9 @@ impl<L: Layout> State<L> {
                 Filter::Any,
             ),
             LentFrom::LibraryTop(filter) => (self.lending_top(self.controller(lender)), filter),
+            LentFrom::DelvePayment => {
+                unreachable!("the definition check refuses abilities lent by a delve payment")
+            }
         }
     }
 

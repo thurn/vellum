@@ -221,6 +221,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
             | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::RingBearer(_)

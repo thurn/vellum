@@ -68,6 +68,23 @@ impl Face {
         reads.get()
     }
 
+    /// Whether the permanent this face's spell becomes has the keywords of the creature cards
+    /// exiled with the spell's delve ability ([`LentFrom::DelvePayment`]).
+    pub fn reads_delved_keywords(&self) -> bool {
+        (self.abilities.iter())
+            .filter_map(Ability::layer)
+            .flat_map(|spec| spec.modifications)
+            .any(|modification| {
+                matches!(
+                    modification,
+                    Modification::BorrowKeywords {
+                        from: LentFrom::DelvePayment,
+                        ..
+                    }
+                )
+            })
+    }
+
     /// Whether a cost of this face's spell exiles objects that an ability of the permanent it
     /// becomes refers to as "exiled with" it ([CR 607.2q]): "If a permanent spell has an ability
     /// printed on it that allows one or more cards to be exiled while paying a cost to cast it and
