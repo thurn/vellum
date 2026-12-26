@@ -58,7 +58,8 @@ impl Offer {
             | CastingName::Surge
             | CastingName::WebSlinging
             | CastingName::Sneak
-            | CastingName::Freerunning => {
+            | CastingName::Freerunning
+            | CastingName::Escape => {
                 let line = render_casting_option(def, face, option)?;
                 let keyword = line.split([' ', '\u{2014}']).next()?;
                 Some(Self::Starts(keyword.to_owned()))
@@ -101,8 +102,8 @@ fn without(
 
 /// The text of the spell in `slot` without the lines of the ways it was not cast, if it is on the
 /// stack. The client dims the lines that this text leaves out, as Arena does for gift
-/// (`yL8aHeztXdY 20:17.0`), bargain (`_R14oAqrau4 16:01.0`), blitz (`pKgGyMU878o 26:38.1`) and
-/// casualty (`pKgGyMU878o 33:20.1`). `rules` is the text the spell shows otherwise, where that
+/// (`yL8aHeztXdY 20:17.0`), bargain (`_R14oAqrau4 16:01.0`), blitz (`pKgGyMU878o 26:38.1`),
+/// casualty (`pKgGyMU878o 33:20.1`) and escape (`G-0349Izc0U 5:02.0`). `rules` is the text the spell shows otherwise, where that
 /// is not the printed one.
 pub(super) fn declined<L: Layout>(
     t: &GameTable,
@@ -123,7 +124,12 @@ pub(super) fn declined<L: Layout>(
         .filter(|&(ix, _)| entry.costs().contains(CastingIx::new(ix)))
         .map(|(_, &option)| option.into())
         .collect();
-    without(def, entry.face(), rules, |name| !used.contains(&name))
+    // An escape that an effect grants pays another cost than the printed line's, but the spell
+    // has escaped all the same.
+    let escaped = entry.costs().pays_escape(def.face(entry.face()));
+    without(def, entry.face(), rules, |name| {
+        !(used.contains(&name) || escaped && name == CastingName::Escape)
+    })
 }
 
 /// Where the viewer may cast a spell in several ways, each copy of the spell leaves out the lines

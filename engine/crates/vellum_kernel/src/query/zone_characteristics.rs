@@ -31,8 +31,8 @@
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 
 use vellum_card::{
-    Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec, Modification, Objects,
-    Players, Subtype, Supertypes, Types, Words, Zone,
+    CastingOption, Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec,
+    Modification, Objects, Players, Subtype, Supertypes, Types, Words, Zone,
 };
 
 use crate::chosen::ChosenValue;
@@ -409,6 +409,19 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn escape_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
         self.granted_from(t, card.slot(), |m| m == Modification::GrantEscape)
+    }
+
+    /// Whether the object in `slot` has escape: its face lists an escape cost, or it is a card in
+    /// a graveyard that an effect gives one ([`State::escape_from`]). The table marks such an
+    /// object; the casting rules ask each way to cast it apart.
+    pub fn has_escape(&self, t: &GameTable, slot: L::Slot) -> bool {
+        let printed = t.can(Capability::GraveyardCasts)
+            && (self.copiable(slot).face(t).casting.iter())
+                .any(|option| matches!(option, CastingOption::Escape { .. }));
+        printed
+            || self.reaches_elsewhere()
+                && (self.card_in(self.object_ref(slot), Graveyard))
+                    .is_some_and(|card| self.escape_from(t, card).is_some())
     }
 
     /// The first effect that gives this graveyard card retrace now (see [CR 702.81a]): "Retrace is a

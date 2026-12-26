@@ -239,57 +239,67 @@ restore the old behavior.
   it would scroll a card out of view or add a row. A card on an adventure wears
   an open-book badge in its top-left corner, a warped card wears a warp badge,
   an airbent card wears an airbend badge, and a plotted card wears the spiked
-  wheel of a spur; a warped or plotted card that cannot be cast until a later
-  turn waits there without the playable outline. A graveyard card wears a solid
-  purple outline just outside its edge in both tiers, with rising pale violet
-  wisps in Enhanced and a breathing violet halo in Baseline. The player asked
-  for the purple outline (Arena marks the card only with violet smoke, leaving
-  the cyan outline for whether it can be played); dark wisps mark an exiled card
-  in Enhanced (breathing halo in Baseline). The cyan outline still shows whether
-  you can play it now. The card flies into the fan when it gains permission (or
-  directly from the library when exiled with permission) and flies back onto its
-  pile when it loses permission. An exiled card that cannot be cast, such as an
-  exiled land, stays in the exile pile. A card stays in the fan without the
-  outline while its permission lasts but it cannot be played now, as a graveyard
-  land does once the turn's land plays are used. A card the opponent may cast or
-  play from their own graveyard, such as a land under Icetill Explorer, lies
-  face up at the end of their hand row, set apart by the same gap, with the same
-  purple outline and violet wisps, and leaves from there when they play it. A
-  card on an opponent's adventure lies face up at the end of their hand row too,
-  with its badge and the dark wisps, and leaves from there when they cast it.
-  The opponent's other castable exile cards stay on their pile. Hovering an
-  exiled card shows "Entered Exile this turn." when it entered exile on the
-  current turn, and "May Play Until End of Turn" when an until-end-of-turn
-  permission applies. Hovering a playable exiled card in your hand fan shows the
-  permission in a tooltip above the raised card. When Past in Flames or Emry
-  grants permission from the graveyard, the cards fly into the right end of the
-  hand fan wrapped in drifting violet smoke over the cyan playable outline. A
-  gap of about a card's width separates them from the cards in hand: with
-  Icetill Explorer, Forest and Wasteland from the graveyard stand well right of
-  Willowrush Verge. When Ragavan exiles a nonland card, it flies from the
-  opponent's library directly to the right end of the hand row with dark wisps
-  and the cyan outline; an exiled land stays in the opponent's exile pile;
-  hovering a card exiled by the opponent's Ragavan shows "Entered Exile this
-  turn." and "May Play Until End of Turn". After Expressive Iteration, Inti sits
-  at the right of the hand with dark wisps before being cast. A warped Quantum
-  Riddler waits at the right end of the hand row in purple wisps until a later
-  turn, and Brazen Borrower waits there after Petty Theft resolves with a yellow
-  open-book badge at its top-left until its creature half is cast. With Icetill
-  Explorer, the graveyard's lands (Wasteland, Forest) join the right end of the
-  hand fan in violet wisps with the cyan outline, Wasteland returns there as
-  soon as it is sacrificed, and once the turn's land plays are used the lands
-  stay at the end of the fan in wisps without the outline. The opponent's
-  playable graveyard lands lie face up in violet wisps among the face-down cards
-  of their hand at the top of the table, and a land they play from the graveyard
-  leaves from there, turns face up large near the middle and drops into their
-  land row. After the opponent's Ardenvale Fealty resolves, Virtue of Loyalty
-  flies face up into their hand at the top of the table with its badge and amber
-  wisps, and is cast from there as an enchantment (tovCPHl-gOM 9:07.75,
-  MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y 32:13.0, IHPV6yRaFlk
-  24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0, 3sEoP_s4DQE 35:47.5,
-  IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig 13:15.7, T83EnnSBzLA
-  8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y 51:31.9, iRr-GeSF0lI
-  52:33.6, iRr-GeSF0lI 52:45.5, LegP5lqmrmY 27:26).
+  wheel of a spur; a card with escape, its own or one that a permanent grants
+  it, wears a broken chain, as it does in your hand, in a chooser of graveyard
+  cards and on the stack whichever way it was cast; a warped or plotted card
+  that cannot be cast until a later turn waits there without the playable
+  outline. A graveyard card wears a solid purple outline just outside its edge
+  in both tiers, with rising pale violet wisps in Enhanced and a breathing
+  violet halo in Baseline. The player asked for the purple outline (Arena marks
+  the card only with violet smoke, leaving the cyan outline for whether it can
+  be played); dark wisps mark an exiled card in Enhanced (breathing halo in
+  Baseline). The cyan outline still shows whether you can play it now. The card
+  flies into the fan when it gains permission (or directly from the library when
+  exiled with permission) and flies back onto its pile when it loses permission.
+  An exiled card that cannot be cast, such as an exiled land, stays in the exile
+  pile. A card stays in the fan without the outline while its permission lasts
+  but it cannot be played now, as a graveyard land does once the turn's land
+  plays are used. A card the opponent may cast or play from their own graveyard,
+  such as a land under Icetill Explorer, lies face up at the end of their hand
+  row, set apart by the same gap, with the same purple outline and violet wisps,
+  and leaves from there when they play it. A card on an opponent's adventure
+  lies face up at the end of their hand row too, with its badge and the dark
+  wisps, and leaves from there when they cast it. The opponent's other castable
+  exile cards stay on their pile. Hovering an exiled card shows "Entered Exile
+  this turn." when it entered exile on the current turn, and "May Play Until End
+  of Turn" when an until-end-of-turn permission applies. Hovering a playable
+  exiled card in your hand fan shows the permission in a tooltip above the
+  raised card. When Past in Flames or Emry grants permission from the graveyard,
+  the cards fly into the right end of the hand fan wrapped in drifting violet
+  smoke over the cyan playable outline. A gap of about a card's width separates
+  them from the cards in hand: with Icetill Explorer, Forest and Wasteland from
+  the graveyard stand well right of Willowrush Verge. When Ragavan exiles a
+  nonland card, it flies from the opponent's library directly to the right end
+  of the hand row with dark wisps and the cyan outline; an exiled land stays in
+  the opponent's exile pile; hovering a card exiled by the opponent's Ragavan
+  shows "Entered Exile this turn." and "May Play Until End of Turn". After
+  Expressive Iteration, Inti sits at the right of the hand with dark wisps
+  before being cast. A warped Quantum Riddler waits at the right end of the hand
+  row in purple wisps until a later turn, and Brazen Borrower waits there after
+  Petty Theft resolves with a yellow open-book badge at its top-left until its
+  creature half is cast. With Icetill Explorer, the graveyard's lands
+  (Wasteland, Forest) join the right end of the hand fan in violet wisps with
+  the cyan outline, Wasteland returns there as soon as it is sacrificed, and
+  once the turn's land plays are used the lands stay at the end of the fan in
+  wisps without the outline. The opponent's playable graveyard lands lie face up
+  in violet wisps among the face-down cards of their hand at the top of the
+  table, and a land they play from the graveyard leaves from there, turns face
+  up large near the middle and drops into their land row. After the opponent's
+  Ardenvale Fealty resolves, Virtue of Loyalty flies face up into their hand at
+  the top of the table with its badge and amber wisps, and is cast from there as
+  an enchantment. A card with escape wears a broken gold chain at its left edge
+  below its name: Kroxa and Phlage in the hand, every nonland card in the
+  graveyard under Underworld Breach (in the hand fan, on the raised card and in
+  the "Choose 3" chooser), and Uro on the stack though it was cast from the hand
+  and is sacrificed as it enters. The Escape line of Kroxa and Uro cast from the
+  hand is dimmed on the stack. Demonic Tutor, whose escape Underworld Breach
+  grants, has no chain once it is on the stack (tovCPHl-gOM 9:07.75, MnhyzykajXw
+  31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y 32:13.0, IHPV6yRaFlk 24:25.5,
+  tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0, 3sEoP_s4DQE 35:47.5, IHPV6yRaFlk
+  28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig 13:15.7, T83EnnSBzLA 8:50.0,
+  EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y 51:31.9, iRr-GeSF0lI 52:33.6,
+  iRr-GeSF0lI 52:45.5, LegP5lqmrmY 27:26, G-0349Izc0U 4:58, wF9V0THz2Ms 14:33,
+  wF9V0THz2Ms 14:36, 4NAmeM3Eoj4 25:08).
 - **A Case.** A Case wears a lamp in the tiles at the lower left of its card:
   dark while the Case is unsolved and gold from the moment it is solved. Until
   then the "Solved" paragraph of its text is dim, on the table and when the card

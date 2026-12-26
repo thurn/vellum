@@ -138,6 +138,7 @@ impl ObjectView {
             station: None,
             evidence: None,
             undergrowth: None,
+            escape: false,
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,

@@ -3,9 +3,9 @@
 use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
-use crate::widgets::icons::{AIRBEND, GIFT, LAMP, MAYHEM, OMEN, PLOT, SUSPECTED, WEB};
+use crate::widgets::icons::{AIRBEND, ESCAPE, GIFT, LAMP, MAYHEM, OMEN, PLOT, SUSPECTED, WEB};
 
-/// The badges, in ID order, but for [`PLOTTED`] and [`SUSPECT`].
+/// The badges, in ID order, but for [`PLOTTED`], [`SUSPECT`] and [`ESCAPED`].
 pub(super) const ALL: [Artwork; 5] = [
     // A spider's web, the corner badge of a spell cast for its web-slinging cost
     // (`table::badges`): four crossed threads under two rings that sag between them.
@@ -104,5 +104,25 @@ pub(super) const SUSPECT: Artwork = mark(
             "M4 7.8 H12 V9.4 Q12 12.6 8 13.4 Q4 12.6 4 9.4 Z M5.2 8.8 V10 H7.2 V8.8 Z M8.8 8.8 V10 H10.8 V8.8 Z",
         ),
         filled("M1.8 15.4 L3 11.6 L7.4 15.4 Z M14.2 15.4 L13 11.6 L8.6 15.4 Z"),
+    ],
+);
+
+/// Two links of a chain, parted, with sparks where it snapped: the corner badge of a card with
+/// escape (`table::badges`). It stands for the broken chain that MTG Arena puts there
+/// (`G-0349Izc0U` 5:02.0).
+///
+/// Its ID follows the suspected face's, so its artwork does too (`TABLE_MARKS` in
+/// [`super::icons`]).
+pub(super) const ESCAPED: Artwork = mark(
+    ESCAPE,
+    &[
+        stroked(
+            "M4.38 1.56 L6.64 3.82 A2 2 0 0 1 3.82 6.64 L1.56 4.38 A2 2 0 0 1 4.38 1.56 Z M12.18 9.36 L14.44 11.62 A2 2 0 0 1 11.62 14.44 L9.36 12.18 A2 2 0 0 1 12.18 9.36 Z",
+            1.7,
+        ),
+        stroked(
+            "M9 5.4 L9.6 3.2 M10.6 7 L12.8 6.4 M7 10.6 L6.4 12.8 M5.4 9 L3.2 9.6",
+            1.2,
+        ),
     ],
 );

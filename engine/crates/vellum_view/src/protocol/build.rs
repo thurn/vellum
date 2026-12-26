@@ -581,6 +581,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         station: objects::station(t, obs, slot),
         evidence: super::evidence::of(t, obs, slot),
         undergrowth: super::undergrowth::of(t, obs, slot),
+        escape: super::escape::of(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
