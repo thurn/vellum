@@ -6,6 +6,7 @@
 //! Whenever this creature attacks, you may pay {2}{R}. If you do, creatures you control get +X/+0
 //! until end of turn, where X is the number of opponents you have.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

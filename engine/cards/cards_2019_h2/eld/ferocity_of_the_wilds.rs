@@ -4,6 +4,7 @@
 //!
 //! Attacking non-Human creatures you control get +1/+0 and have trample.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

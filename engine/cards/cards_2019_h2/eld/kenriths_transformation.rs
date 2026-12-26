@@ -7,6 +7,7 @@
 //! Enchanted creature loses all abilities and is a green Elk creature with base power and toughness
 //! 3/3. (It loses all other card types and creature types.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

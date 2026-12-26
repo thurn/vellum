@@ -5,6 +5,7 @@
 //! Target attacking creature gets +2/+2 until end of turn. Each attacking non-Human creature gains
 //! trample until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! Whenever this creature attacks, create a number of 2/2 white Knight creature tokens with
 //! vigilance equal to the number of opponents you have.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Silverwing Squadron
