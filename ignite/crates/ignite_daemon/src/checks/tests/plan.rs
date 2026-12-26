@@ -752,6 +752,7 @@ fn a_landing_leaves_out_its_own_check_that_fails_at_its_base_unless_it_edits_it(
         recent: BTreeSet::new(),
         closes: Vec::new(),
         regressions: BTreeMap::new(),
+        history: std::sync::Arc::default(),
     };
     let mut view = GateView::new(
         &[],

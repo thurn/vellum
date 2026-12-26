@@ -784,12 +784,19 @@ mod tests {
                 let _l = waiting("listing check families");
                 clock.advance(list_s);
             }
+            // A read that gives up returns early, past the end of its wait.
+            let _ = (|| -> Option<()> {
+                let _h = waiting("the hub for check history");
+                clock.advance(hub_s);
+                None?;
+                unreachable!()
+            })();
             drop(entered);
             cache.record_waits_and_disk(&verb.test_snapshot(), "version");
         };
-        run_land(30.0, 45.0);
+        run_land(15.0, 45.0);
         assert!(hub.stored_records().iter().all(|r| r.verb != "wait"));
-        run_land(65.0, 75.0);
+        run_land(35.0, 75.0);
         let waits: Vec<_> = hub
             .stored_records()
             .into_iter()
@@ -799,7 +806,7 @@ mod tests {
         assert_eq!(
             waits,
             [
-                ("land:hub".to_owned(), 65.0),
+                ("land:hub".to_owned(), 70.0),
                 ("land:listing".to_owned(), 75.0)
             ]
         );

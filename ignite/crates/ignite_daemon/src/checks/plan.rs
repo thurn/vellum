@@ -2,6 +2,7 @@
 //! [`GatePlan`] to the text of `ignite check --plan` (see "Where regression checks run" in
 //! `docs/ignite.md`).
 
+use std::sync::Arc;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ignite_core::budget::{Budget, ClassRates, billions_text};
@@ -14,6 +15,7 @@ use ignite_core::protocol::hub::{CachedResult, CheckState, CheckStats, CheckStat
 use ignite_core::score::{self, AreaRecord, Cost, ProductCatch};
 use ignite_core::time::Timestamp;
 
+use super::gate_history::GateHistory;
 use super::sources::{TipView, tip_scoring_stats};
 use super::{Checks, OpenTree, Prepared};
 use crate::server::Context;
@@ -68,6 +70,8 @@ pub(super) struct GateCatches {
     /// recorded them. The gate runs one check of each.
     pub closes: Vec<BTreeSet<CheckName>>,
     pub regressions: BTreeMap<CheckName, TicketId>,
+    /// The check records this gate has read, which its planning passes share.
+    pub history: Arc<GateHistory>,
 }
 
 impl GateCatches {
@@ -101,6 +105,7 @@ impl GateCatches {
             recent,
             closes,
             regressions,
+            history: Arc::default(),
         }
     }
 }
@@ -226,7 +231,7 @@ impl GateView {
         prepared: &[Prepared],
         hits: &[Option<CachedResult>],
         family: impl Fn(&str) -> Option<&'a Family>,
-        stats: &BTreeMap<String, CheckStatsReply>,
+        stats: &BTreeMap<String, Arc<CheckStatsReply>>,
         changed: &[String],
         deleted_inputs: BTreeSet<CheckName>,
         digest_changed: &BTreeSet<CheckName>,
@@ -261,7 +266,7 @@ impl GateView {
             let declared = family(&prepared.family).filter(|f| f.kind == Kind::Regression);
             let always = declared.is_some_and(|f| f.always_for(changed));
             let gate_inputs = declared.map(|f| f.touched_gate_inputs(changed));
-            let reply = declared.and_then(|_| stats.get(&prepared.family));
+            let reply = declared.and_then(|_| stats.get(&prepared.family).map(Arc::as_ref));
             // History includes checks that this change did not list. Use the whole family's
             // cost distribution, but calculate its median and index its records only once.
             let median = reply.map_or(UNKNOWN_COST, family_median_cost);

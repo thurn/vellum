@@ -19,6 +19,7 @@ use ignite_core::score::{self, ProductCatch};
 use ignite_core::traits::{Clock, Error, Result};
 use ignite_git::changed::{self, WorktreeChanges};
 
+use super::gate_history::Deadline;
 use crate::build::{DirectoryTrees, TreeFacts};
 
 /// How long a request for a family's record may take before it counts as unreachable. This is
@@ -114,6 +115,18 @@ pub trait CheckHistory: Send + Sync {
         Ok(reply)
     }
 
+    /// [`CheckHistory::stats_in`] for a gate, which scores without a record it could not read
+    /// by `deadline`. A history that bounds its own reads, as a cloud session's does, ignores it.
+    fn stats_by(
+        &self,
+        family: &str,
+        areas: &[String],
+        deadline: Deadline<'_>,
+    ) -> Result<CheckStatsReply> {
+        let _ = deadline;
+        self.stats_in(family, areas)
+    }
+
     /// [`CheckHistory::stats_in`] as the record stood at the start of `day` (days since the Unix
     /// epoch), which tip verification scores from so that a round's own results do not reorder
     /// the next round's selection the same day. Each check's `last_result` is its newest result
@@ -150,23 +163,9 @@ pub(crate) struct TipView<'a> {
     pub platforms: &'a HashMap<String, Option<Os>>,
 }
 
-/// Reads check records as [`stats_of`] does, and uses only product catches in their failure
-/// counts.
-pub(super) fn scoring_stats<'a>(
-    checks: &super::Checks,
-    families: impl Iterator<Item = &'a str>,
-    areas: &[String],
-    catches: &[ProductCatch],
-) -> BTreeMap<String, CheckStatsReply> {
-    let mut stats = stats_of(checks.history.as_ref(), families, areas, None);
-    for reply in stats.values_mut() {
-        score::use_product_catches(reply, catches, areas);
-    }
-    stats
-}
-
-/// [`scoring_stats`] as tip verification reads the records, which it keeps for its next scoring.
-/// The kept ones stay as they were read, so the caller's copies last only while it scores.
+/// Reads check records as tip verification does, which keeps them for its next scoring, and
+/// uses only product catches in their failure counts. The kept ones stay as they were read, so the
+/// caller's copies last only while it scores.
 pub(super) fn tip_scoring_stats<'a>(
     checks: &super::Checks,
     families: impl Iterator<Item = &'a str>,
@@ -212,6 +211,27 @@ pub(crate) fn stats_of<'a>(
     areas: &[String],
     tip: Option<TipView<'_>>,
 ) -> BTreeMap<String, CheckStatsReply> {
+    read_in_parallel(families, |family| match tip {
+        Some(tip) => {
+            let asked = tip.clock.now();
+            let platform = tip.platforms.get(family).copied().flatten();
+            let reply = history.stats_in_day(family, areas, tip.day, platform);
+            let seconds = tip.clock.now().seconds_since(asked);
+            let checks = reply.as_ref().map_or(0, |reply| reply.checks.len());
+            if let Some(line) = slow_read(family, "the hub", seconds, checks) {
+                eprintln!("{line}");
+            }
+            reply
+        }
+        None => history.stats_in(family, areas),
+    })
+}
+
+/// Reads each family's record with `read`, in bounded parallel, as one wait for the hub.
+pub(super) fn read_in_parallel<'a>(
+    families: impl Iterator<Item = &'a str>,
+    read: impl Fn(&str) -> Result<CheckStatsReply> + Sync,
+) -> BTreeMap<String, CheckStatsReply> {
     let _waiting = crate::steps::waiting("the hub for check history");
     let queue: std::sync::Mutex<Vec<&str>> =
         std::sync::Mutex::new(families.collect::<BTreeSet<&str>>().into_iter().collect());
@@ -223,7 +243,7 @@ pub(crate) fn stats_of<'a>(
     std::thread::scope(|scope| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {
-                let queue = &queue;
+                let (queue, read) = (&queue, &read);
                 scope.spawn(move || {
                     let mut out = Vec::new();
                     loop {
@@ -234,25 +254,7 @@ pub(crate) fn stats_of<'a>(
                         let Some(family) = family else {
                             break;
                         };
-                        let reply = match tip {
-                            Some(tip) => {
-                                let asked = tip.clock.now();
-                                let reply = history.stats_in_day(
-                                    family,
-                                    areas,
-                                    tip.day,
-                                    tip.platforms.get(family).copied().flatten(),
-                                );
-                                let seconds = tip.clock.now().seconds_since(asked);
-                                let checks = reply.as_ref().map_or(0, |reply| reply.checks.len());
-                                if let Some(line) = slow_read(family, "the hub", seconds, checks) {
-                                    eprintln!("{line}");
-                                }
-                                reply
-                            }
-                            None => history.stats_in(family, areas),
-                        };
-                        out.push((family, reply));
+                        out.push((family, read(family)));
                     }
                     out
                 })
@@ -392,6 +394,17 @@ impl CheckHistory for HubHistory {
         })
     }
 
+    fn stats_by(
+        &self,
+        family: &str,
+        areas: &[String],
+        deadline: Deadline<'_>,
+    ) -> Result<CheckStatsReply> {
+        read_by(family, areas, deadline, |path, timeout| {
+            self.get_within(&format!("{}{path}", self.base), timeout)
+        })
+    }
+
     fn stats_in_day(
         &self,
         family: &str,
@@ -418,6 +431,35 @@ impl CheckHistory for HubHistory {
             self.base
         ))
     }
+}
+
+/// [`read_stats`] until `deadline`: each request may take what is left of it, at most
+/// [`REQUEST_TIMEOUT`], and no page is asked for after it. A record that is not complete by then
+/// is an error.
+pub(super) fn read_by(
+    family: &str,
+    areas: &[String],
+    deadline: Deadline<'_>,
+    get: impl Fn(&str, Duration) -> Result<CheckStatsPage>,
+) -> Result<CheckStatsReply> {
+    let pages = std::cell::Cell::new(0_u32);
+    let spent = || {
+        Error::Unreachable(format!(
+            "the gate's time for check history ran out reading {family}, after {} pages",
+            pages.get()
+        ))
+    };
+    read_stats(family, areas, None, |path| {
+        let left = deadline.remaining().ok_or_else(spent)?;
+        match get(path, left.min(REQUEST_TIMEOUT)) {
+            Ok(page) => {
+                pages.set(pages.get() + 1);
+                Ok(page)
+            }
+            Err(_) if deadline.remaining().is_none() => Err(spent()),
+            Err(error) => Err(error),
+        }
+    })
 }
 
 /// Reads all pages with the requested areas and keeps the summary from the first page. With
@@ -477,6 +519,14 @@ pub(crate) fn read_stats(
 
 impl HubHistory {
     fn get<T: serde::de::DeserializeOwned>(&self, url: &str) -> Result<T> {
+        self.get_within(url, REQUEST_TIMEOUT)
+    }
+
+    fn get_within<T: serde::de::DeserializeOwned>(
+        &self,
+        url: &str,
+        timeout: Duration,
+    ) -> Result<T> {
         // Share connections across pages and keep the timeout per request.
         static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
             ureq::Agent::new_with_config(
@@ -487,6 +537,9 @@ impl HubHistory {
         });
         let mut response = AGENT
             .get(url)
+            .config()
+            .timeout_global(Some(timeout))
+            .build()
             .header("Authorization", &format!("Bearer {}", self.token))
             .call()
             .map_err(|e| Error::Unreachable(e.to_string()))?;

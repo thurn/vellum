@@ -49,6 +49,7 @@ fn a_check_left_to_the_replay_is_not_planned_even_when_always_run_or_edited() {
             recent: BTreeSet::new(),
             closes: Vec::new(),
             regressions: BTreeMap::new(),
+            history: std::sync::Arc::default(),
         },
         Some(&landing),
     );

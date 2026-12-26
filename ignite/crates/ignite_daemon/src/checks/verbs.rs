@@ -411,7 +411,13 @@ pub(super) fn gate_view_of(
     } else {
         &catches.areas[..]
     };
-    let stats = super::sources::scoring_stats(checks, families, stats_areas, &catches.records);
+    let stats = catches.history.scoring_stats(
+        checks.history.as_ref(),
+        ctx.clock.as_ref(),
+        families,
+        stats_areas,
+        &catches.records,
+    );
     let manifest = &checks.settings.manifest;
     let family = |name: &str| manifest.families.get(name).map(|d| &d.family);
     let mut deleted = changes.deleted_input_checks.clone();
