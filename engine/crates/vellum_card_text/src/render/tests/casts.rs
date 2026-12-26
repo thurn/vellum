@@ -139,3 +139,35 @@ fn a_creature_a_keyword_cost_returned_renders_as_oracle_text() {
         "{text}"
     );
 }
+
+#[test]
+fn mana_spent_thresholds_and_sources_are_said_in_words() {
+    static ADAMANT: Ability = Ability::triggered(&Trigger::ENTERS)
+        .only_if(&Condition::SpentMana(mana("{W}{W}{W}")))
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Fixed(2),
+        });
+    static TREASURE: Ability = Ability::triggered(&Trigger::ENTERS)
+        .only_if(&Condition::Compare(
+            Amount::ManaSpentFrom {
+                objects: Objects::This,
+                from: crate::Subtype::Treasure,
+            },
+            Comparison::MoreThan,
+            Amount::Fixed(0),
+        ))
+        .effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Fixed(2),
+        });
+    assert_eq!(
+        render_ability(&ADAMANT),
+        "When this permanent enters, if at least three white mana was spent to cast this \
+         permanent, you gain 2 life."
+    );
+    assert_eq!(
+        render_ability(&TREASURE),
+        "When this permanent enters, if mana from a Treasure was spent to cast it, you gain 2 life."
+    );
+}

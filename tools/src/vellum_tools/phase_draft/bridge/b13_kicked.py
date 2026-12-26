@@ -102,8 +102,7 @@ def spent_from(metric: Node) -> str:
     if name not in ("Treasure", "Desert"):
         raise Unsupported(f"mana spent: source {types!r}", kind)
     return (
-        "Amount::ManaSpentFrom { objects: Objects::This, "
-        f"from: Subtype::{name} }}"
+        "Amount::ManaSpentFrom { objects: Objects::This, " f"from: Subtype::{name} }}"
     )
 
 

@@ -69,6 +69,10 @@ impl Ctx {
             Condition::Paid(kind) => self.paid_condition(kind, true),
             Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, true),
             // A spell is named: "if {W} was spent to cast this spell".
+            Condition::SpentMana(cost) if let Some(color) = adamant_color(cost) => {
+                let this = &self.this;
+                format!("at least three {color} mana was spent to cast {this}")
+            }
             Condition::SpentMana(cost) => {
                 let object = if self.is_a_spell() { &self.this } else { "it" };
                 format!(
@@ -582,6 +586,18 @@ impl Ctx {
         if let Some(said) = self.compare_this_way(left, comparison, right) {
             return said;
         }
+        // "If mana from a Treasure was spent to cast it".
+        if matches!(left, Amount::ManaSpentFrom { .. })
+            && matches!(
+                (comparison, right),
+                (Comparison::MoreThan, Amount::Fixed(0)) | (Comparison::AtLeast, Amount::Fixed(1))
+            )
+        {
+            let amount = self.amount(left);
+            if let Some(mana) = amount.strip_prefix("the amount of ") {
+                return mana.replacen(" spent to cast ", " was spent to cast ", 1);
+            }
+        }
         // "If none of them were cast or no mana was spent to cast them".
         if let (Amount::ManaSpentOnEntrants, Comparison::Equal, Amount::Fixed(0)) =
             (left, comparison, right)
@@ -676,5 +692,18 @@ impl Ctx {
             Comparison::Prime => unreachable!("worded above"),
         };
         format!("{left} is {relation} {right}")
+    }
+}
+
+/// The color of adamant's "at least three white mana", which a card says in words where
+/// other costs are printed as symbols.
+pub(super) fn adamant_color(cost: crate::mana::ManaCost) -> Option<&'static str> {
+    match super::words::mana_text(cost).as_str() {
+        "{W}{W}{W}" => Some("white"),
+        "{U}{U}{U}" => Some("blue"),
+        "{B}{B}{B}" => Some("black"),
+        "{R}{R}{R}" => Some("red"),
+        "{G}{G}{G}" => Some("green"),
+        _ => None,
     }
 }
