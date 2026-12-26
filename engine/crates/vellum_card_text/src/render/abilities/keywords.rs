@@ -312,9 +312,8 @@ impl Ctx {
 /// sorcery.”"
 fn outlast(ability: &Ability, reminder: bool) -> Option<String> {
     let cost = ability.cost();
-    let whole = ability.is_outlast()
-        && ability.condition().is_none()
-        && ability.cost_reduction().is_none();
+    let whole =
+        ability.is_outlast() && ability.condition().is_none() && ability.cost_reduction().is_none();
     whole.then(|| {
         let mana = mana_text(cost.mana);
         if reminder {
