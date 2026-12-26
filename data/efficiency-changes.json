@@ -4130,5 +4130,10 @@
     "label": "The checks that redraft unread Phase drafts read the old text of every changed card file with one Git process instead of two for each file, and no longer compile a regular expression for nearly every draft when they look for drafts that could borrow from a changed card. On a diff that edits 12 card files, lender reads fell from 24 Git processes to 1. On a diff that adds 16 card files, choosing the drafts fell from 6.4 s to 3.7 s of wall time on a cloud container, with the same drafts chosen.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A check builds only the engine program it runs: the `engine-bins` product, which always built `vellum_cli` and `vellum_scenario`, is now `engine-scenario` and `engine-cli`, with the same packages, profile and inputs. A card edit that runs no `script` or `recording-references` check no longer links `vellum_cli`: on a cloud container (2026-12-25), three builds of each after a card file was touched took a median 6.1 CPU-seconds for both programs, 4.7 for `vellum_scenario` alone and 5.4 for `vellum_cli` alone, and the binaries were byte for byte the same. A gate that needs both pays one more Cargo start, under 1 CPU-second. Judge it 24 hours after it lands by the CPU seconds of the two products' builds in a landing, against `engine-bins`.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]
