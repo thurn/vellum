@@ -5,6 +5,7 @@
 
 use vellum_card::{Lends, LentFrom, Words, Zone};
 
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, Modification, ObjectAbility, Objects};
 use crate::filter::Evaluate;
 use crate::ids::{CardId, SlotId};
@@ -298,6 +299,11 @@ fn collect_lent<L: Layout>(
             s.linked(LinkKind::LastChosen, s.object_ref(from)),
             vellum_card::Filter::Any,
         ),
+        LentFrom::LibraryTop(f) => {
+            let top = (s.library_cards_from_top(you).next())
+                .filter(|&top| s.known_to_all(top) && !s.is_casting_from_library_of(you));
+            (top.map_or(Bitboard::EMPTY, Bitboard::single), f)
+        }
     };
     let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
     let ordered = s.in_game_order(t, matching).ok()?;
@@ -352,6 +358,7 @@ fn lent_by_permanents<L: Layout>(
         LentFrom::ExiledWithThis(_)
         | LentFrom::Graveyards(_)
         | LentFrom::Battlefield(_)
+        | LentFrom::LibraryTop(_)
         | LentFrom::LastChosen => return None,
     };
     for &donor in s.battlefield() {

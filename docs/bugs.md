@@ -62,6 +62,14 @@ was not found and fixed in the same session. Newest first.
   test `a_batch_of_damage_stops_when_the_damage_reaches_the_power`. No type
   stops the class: new code can still read a toughness and compare damage with
   it.
+- A player who cast a spell from the top of their library saw the next card
+  before the spell became cast (CR 401.5), if a mana ability activated to pay
+  for it asked them something. The code that reveals a library's top card waited
+  only while the casting itself was the open question. It now asks
+  `State::being_cast`, which also finds a casting that waits for such an answer.
+  Guard: the same function tells `LentFrom::LibraryTop` that a spell is being
+  cast, so both agree. No test reaches the case, because it needs a mana ability
+  that asks a question during a cast from a library.
 
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads

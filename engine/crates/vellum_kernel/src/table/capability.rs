@@ -512,4 +512,8 @@ with_first_capabilities! {
     /// An ability triggers on a player paying life ([`vellum_card::Act::PaysLife`]), so each
     /// payment of life is matched against the game's act triggers.
     WatchesLifePaid = 248,
+    /// A permanent has the abilities of the top card of a library
+    /// ([`vellum_card::LentFrom::LibraryTop`]), so a spell cast from there is offered without the
+    /// mana those abilities make, and the casting is noted before anything is paid for it.
+    LendsLibraryTop = 250,
 }

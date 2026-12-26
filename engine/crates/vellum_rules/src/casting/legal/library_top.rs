@@ -414,3 +414,53 @@ pub(super) fn life_refusal<L: Layout>(
     }
     most
 }
+
+/// `s` as `player` casts any of `cards` that are in their library, and those cards: the same state,
+/// but the top card of the library lends no permanent its abilities
+/// ([`vellum_card::LentFrom::LibraryTop`]). The first thing its caster does is to put the card on
+/// the stack (see CR 601.2a), and until the spell becomes cast no card that is on top after it is
+/// revealed (see CR 401.5), so no ability lent from there makes mana for it. `None` if the
+/// top card lends nothing now, or if none of `cards` is in the library.
+#[cold]
+#[inline(never)]
+pub(super) fn unlent<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Option<(State<L>, Bitboard<L::Slot>)> {
+    let cards = cards & s.in_zone(Zone::Library);
+    let top = s.library_cards_from_top(player).next()?;
+    if cards.is_empty() || !s.known_to_all(top) || !s.grant_rows().iter().any(|row| row.is_lent()) {
+        return None;
+    }
+    // A card that one player doesn't know lends nothing, and an opponent's knowledge of it changes
+    // nothing else about what `player` can cast.
+    let opponent = s.opponents_of(player).in_seat_order().next()?;
+    let mut unlent = s.clone();
+    unlent.forget(opponent, top);
+    Some((unlent, cards))
+}
+
+/// Appends the casts of the cards of `cards` in the library whose top card lends its abilities,
+/// without the mana those make ([`unlent`]), and returns the other cards.
+#[cold]
+#[inline(never)]
+pub(super) fn options_unlent<L: Layout, const TARGETS: bool, const SEARCH: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    cards: Bitboard<L::Slot>,
+    from: From,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let Some((unlent, held)) = unlent(s, now.player, cards) else {
+        return Ok(cards);
+    };
+    let apart = Situation {
+        for_energy: now.for_energy,
+        ..Situation::of(now.player)
+    };
+    super::cast_options::<L, TARGETS, SEARCH>(&unlent, t, &apart, held, from, out)?;
+    apart.complete()?;
+    Ok(cards & !held)
+}

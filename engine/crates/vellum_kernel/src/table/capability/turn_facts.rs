@@ -55,7 +55,7 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
         return Capability::CombatDamageDealt.bit();
     }
     // The rules note damage to a player only in a game that asks whether one was dealt any.
-    if tally == Tally::DamageTaken {
+    if matches!(tally, Tally::DamageTaken | Tally::NoncombatDamageTaken) {
         return Capability::DealtDamageThisTurn.bit();
     }
     if matches!(tally, Tally::NoncombatDamage(_)) {

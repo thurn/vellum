@@ -270,6 +270,12 @@ pub(crate) fn begin_cast<L: Layout>(
     }) || permission.is_some_and(|p| p.terms.waives_mana_cost())
         || costs.is_free();
     let kind = CastKind::Spell(SpellCast::new(free, resolving.is_some()));
+    // A spell that asks its caster nothing is paid for at once, and nothing would say that it is
+    // being cast. The card now on top of the library lends no ability until it is (see CR 401.5).
+    if from == Zone::Library && t.can(Capability::LendsLibraryTop) {
+        let begun = Casting::new(player, kind, CastStep::TargetCount);
+        s.ask(Pending::Casting(Casting { from, ..begun }));
+    }
     let mut c = Casting {
         from,
         ..Casting::new(player, kind, announcing(s, t, free))

@@ -6,6 +6,7 @@
 use vellum_card::Objects;
 use vellum_kernel::reference::Permanent;
 
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
@@ -70,10 +71,39 @@ fn exile_card_until_leaves<L: Layout>(
     Ok(())
 }
 
+/// Exiles `cards`, which are in graveyards, together until `until`, a permanent, leaves the
+/// battlefield, when they return to their owners' graveyards (CR 610.3). Each keeps the zone as a
+/// mark ([`ObjectMarks::RETURNS_TO_GRAVEYARD`]), which the return reads. They don't move if `until`
+/// has already left ([`exile_until_leaves`]).
+#[cold]
+#[inline(never)]
+fn exile_buried_until_leaves<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    until: ObjectRef<L>,
+) -> Result<(), Full> {
+    let taker = run.taker();
+    let game = run.game();
+    let until_stays = game.state.current(until).is_some()
+        && game.state.object(until.slot).zone() == Zone::Battlefield;
+    if !until_stays {
+        return Ok(());
+    }
+    zones::move_all_by(game, taker, cards, Zone::Exile, Reason::Exile)?;
+    let exiled = cards.filter(|slot| game.state.object(slot).zone() == Zone::Exile);
+    for &slot in game.state.in_game_order(game.table, exiled)?.as_slice() {
+        (game.state).remember(slot, Memo::ExiledUntil(Link::to(until)))?;
+        (game.state).mark(slot, ObjectMarks::RETURNS_TO_GRAVEYARD)?;
+    }
+    Ok(())
+}
+
 /// [`Effect::ExileUntilThisLeaves`](vellum_card::Effect::ExileUntilThisLeaves): "Exile
 /// [objects] until this leaves the battlefield" (CR 610.3), each permanent in the order they
 /// entered the battlefield, and each card in a hand, as "You may exile a nonland card from it until
-/// this creature leaves the battlefield" says of a hand. The outcome is the objects exiled.
+/// this creature leaves the battlefield" says of a hand, or the cards in a graveyard together, as
+/// "exile all creature cards with mana value 3 or less from your graveyard until this artifact
+/// leaves the battlefield" says. The outcome is the objects exiled.
 ///
 /// An ability with no source, such as an emblem's, does nothing here
 /// ([`Resolution::needed_source`](crate::resolution::Resolution::needed_source)).
@@ -132,6 +162,12 @@ fn exile_each_until_leaves<L: Layout>(
             exile_card_until_leaves(run.game(), slot, until)?;
         }
         return run.now_exiled(held);
+    }
+    let buried = named.filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
+    if !buried.is_empty() {
+        run.remember(named)?;
+        exile_buried_until_leaves(run, buried, until)?;
+        return run.now_exiled(buried);
     }
     run.remember(permanents.slots())?;
     let mut left = permanents;

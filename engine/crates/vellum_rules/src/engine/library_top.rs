@@ -73,14 +73,15 @@ fn look_at_face_down<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink
 ///
 /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
 fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
-    if matches!(
-        s.pending(),
-        Pending::Casting(_)
-            | Pending::EnterPayingLife { .. }
-            | Pending::EnterPaying { .. }
-            | Pending::EnterCopying { .. }
-            | Pending::EnterChoosing { .. }
-    ) {
+    if s.being_cast().is_some()
+        || matches!(
+            s.pending(),
+            Pending::EnterPayingLife { .. }
+                | Pending::EnterPaying { .. }
+                | Pending::EnterCopying { .. }
+                | Pending::EnterChoosing { .. }
+        )
+    {
         return;
     }
     let looking = t.rules_of(RuleKind::Player);

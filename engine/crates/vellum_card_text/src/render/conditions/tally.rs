@@ -289,6 +289,10 @@ impl Ctx {
                 "{who} {} dealt {life} combat damage {when}",
                 if you { "were" } else { "was" }
             ),
+            Tally::NoncombatDamageTaken => format!(
+                "{who} {} dealt {life} noncombat damage {when}",
+                if you { "were" } else { "was" }
+            ),
             Tally::DamageTaken => format!(
                 "{who} {} dealt {life} damage {when}",
                 if you { "were" } else { "was" }
@@ -545,6 +549,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             "{who} {} dealt combat damage {when}",
             if you { "were" } else { "was" }
         ),
+        Tally::NoncombatDamageTaken => format!(
+            "{who} {} dealt noncombat damage {when}",
+            if you { "were" } else { "was" }
+        ),
         Tally::NoncombatDamage(color) => format!(
             "a {} source {who} controlled dealt noncombat damage {when}",
             mana_color(color)
@@ -605,6 +613,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::CombatDamageTaken
+        | Tally::NoncombatDamageTaken
         | Tally::CountersPutOnYourPermanents(_)
         | Tally::DamageTaken
         | Tally::PutCounterOnCreature(_)

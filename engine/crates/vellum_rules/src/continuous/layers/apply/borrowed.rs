@@ -35,6 +35,9 @@ fn lenders<L: Layout>(
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
             unreachable!("the definition check refuses keywords borrowed from the battlefield")
         }
+        LentFrom::LibraryTop(_) => {
+            unreachable!("the definition check refuses keywords borrowed from a library")
+        }
     };
     pool.filter(|slot| {
         !s.object(slot).face().is_face_down() && filter.matches(s, t, slot, by.you, &by.words)

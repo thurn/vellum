@@ -108,8 +108,17 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 }
             }
         }
-        // Permanents that a neighbouring filter accepts: with the lender's own name, say.
+        // Permanents that a neighbouring filter accepts: with the lender's own name, say. Or
+        // other cards on top of the library.
         M::Lend(lent) => {
+            if let LentFrom::LibraryTop(filter) = lent.from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::Lend(leak(Lent {
+                        from: LentFrom::LibraryTop(filter),
+                        ..*lent
+                    })));
+                }
+            }
             if let LentFrom::Battlefield(filter) = lent.from {
                 for (_, filter) in super::filters(filter) {
                     add(M::Lend(leak(Lent {

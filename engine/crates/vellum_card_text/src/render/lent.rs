@@ -21,6 +21,7 @@ impl Ctx {
                 | crate::LentFrom::Graveyards(_)
                 | crate::LentFrom::Battlefield(_)
                 | crate::LentFrom::ChosenPermanent
+                | crate::LentFrom::LibraryTop(_)
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
                     which: crate::Lends::Activated,
                     ..*lent
@@ -55,6 +56,13 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+            crate::LentFrom::LibraryTop(filter) => {
+                let card = self.noun(filter, kind).singular(kind);
+                format!(
+                    "{which} of the top card of your library as long as it is {}",
+                    super::words::with_article(&card)
+                )
+            }
         };
         let from = if lent.which == crate::Lends::NonloyaltyAnyColor {
             format!("{from} except for loyalty abilities")
@@ -96,6 +104,35 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "As long as the top card of your library is a Goblin card, this creature has all activated
+    /// abilities of that card" ([`crate::LentFrom::LibraryTop`]).
+    pub(super) fn lent_by_library_top(&mut self, layer: &crate::LayerSpec) -> Option<String> {
+        let [
+            crate::Modification::Lend(crate::Lent {
+                from: crate::LentFrom::LibraryTop(filter),
+                which: crate::Lends::Activated,
+            }),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if layer.condition.is_some() {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let card = self.noun(*filter, kind).singular(kind);
+        let has = if self.is_plural(layer.affected) {
+            "have"
+        } else {
+            "has"
+        };
+        let who = self.modified_objects(layer.affected);
+        Some(format!(
+            "as long as the top card of your library is {}, {who} {has} all activated abilities of that card",
+            super::words::with_article(&card)
+        ))
+    }
+
     /// "Protection as long as a card exiled with it has protection"
     /// ([`crate::Modification::BorrowProtection`]).
     pub(super) fn borrowed_protection(&mut self, from: &crate::LentFrom) -> String {
@@ -155,6 +192,7 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => self.chosen_permanent(),
             crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
+            crate::LentFrom::LibraryTop(_) => "the top card of your library".to_owned(),
         }
     }
 

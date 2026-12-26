@@ -528,6 +528,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 }
                 // Combat damage alone.
                 Tally::DamageTaken => Some(Tally::CombatDamageTaken),
+                // Combat damage too.
+                Tally::NoncombatDamageTaken => Some(Tally::DamageTaken),
                 // Counters that anyone put on a permanent of the player's.
                 Tally::PutCounterOnCreature(kind) => {
                     Some(Tally::CountersPutOnYourPermanents(Some(kind)))

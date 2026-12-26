@@ -247,6 +247,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         return match *from {
             vellum_card::LentFrom::ExiledWithThis(filter)
             | vellum_card::LentFrom::Graveyards(filter)
+            | vellum_card::LentFrom::LibraryTop(filter)
             | vellum_card::LentFrom::Battlefield(filter) => filter_reads(filter),
             vellum_card::LentFrom::ChosenPermanent | vellum_card::LentFrom::LastChosen => {
                 Characteristics::NONE

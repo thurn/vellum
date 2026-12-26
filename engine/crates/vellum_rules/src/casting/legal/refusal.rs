@@ -17,7 +17,9 @@ use super::super::start;
 use super::super::timing::instant_speed;
 use super::activation::activatable;
 use super::ways::{Ways, free_as_instant};
-use super::{Situation, granted, preparation, refused_on_face, special, window};
+use super::{
+    Bitboard, Situation, granted, library_top, preparation, refused_on_face, special, window,
+};
 
 /// Keeps in `most` whichever of it and `r` got further through [`refused`]'s checks, which
 /// run in the order of `progress`.
@@ -51,6 +53,11 @@ pub(crate) fn refusal<L: Layout>(
     slot: L::Slot,
     land: Option<Refusal<L>>,
 ) -> Result<Option<Refusal<L>>, Full> {
+    if t.can(Capability::LendsLibraryTop)
+        && let Some((unlent, _)) = library_top::unlent(s, player, Bitboard::single(slot))
+    {
+        return refusal(&unlent, t, player, slot, land);
+    }
     let now = Situation::of(player);
     if activates_now(s, t, &now, slot)
         || crate::mana::offered_in_hand(s, t, player, slot)

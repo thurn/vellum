@@ -46,6 +46,9 @@ pub(super) fn note_dealt_damage<L: Layout>(
         s.count_by(t, Count::CombatDamageTaken, player, amount)?;
         s.count_by(t, Count::CombatDamageSinceOwnTurn, player, amount)?;
     }
+    if !combat {
+        s.count_by(t, Count::NoncombatDamageTaken, player, amount)?;
+    }
     s.count_by(t, Count::DamageTaken, player, amount)?;
     s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
     if t.can(Capability::DamageToPlayersBySource) {

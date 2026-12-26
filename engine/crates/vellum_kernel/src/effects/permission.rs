@@ -4,7 +4,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{CastTerms, Face, FaceIx, PermitStatus, Subtype, Words};
+use vellum_card::{CastTerms, Face, FaceIx, PermitStatus, Subtype, Types, Words};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -69,6 +69,9 @@ pub enum FacesPermitted {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     ThreeColors,
+    /// "You may cast a creature spell from among cards exiled with this artifact": a face that is a
+    /// creature ([`CastTerms::spell`]), so a creature card's Adventure is not cast under it.
+    Creatures,
 }
 
 impl FacesPermitted {
@@ -80,6 +83,8 @@ impl FacesPermitted {
             FacesPermitted::InstantsAndSorceries
         } else if terms.of_three_colors() {
             FacesPermitted::ThreeColors
+        } else if terms.of_creatures() {
+            FacesPermitted::Creatures
         } else if terms.adventure_only {
             FacesPermitted::AdventureOnly
         } else {
@@ -287,6 +292,9 @@ impl std::hash::Hash for Permission {
         if self.faces == FacesPermitted::ThreeColors {
             "three colors".hash(h);
         }
+        if self.faces == FacesPermitted::Creatures {
+            "creatures".hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -424,6 +432,7 @@ impl Permission {
             FacesPermitted::Any => true,
             FacesPermitted::NotAdventure => ix != FaceIx::BACK,
             FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
+            FacesPermitted::Creatures => face.types.contains(Types::CREATURE),
             FacesPermitted::ThreeColors => face.colors.0.count_ones() == 3,
             // An Adventure is known by its subtype, which no other back face has.
             FacesPermitted::AdventureOnly => {

@@ -463,7 +463,8 @@ impl Ctx {
     }
 
     /// "An instant or sorcery spell from among those exiled cards": one spell from among the cards
-    /// just exiled ([`CastTerms::once`]).
+    /// just exiled ([`CastTerms::once`]), or "a creature spell from among cards exiled with this
+    /// artifact without paying its mana cost".
     pub(super) fn one_from_among_them(
         &mut self,
         cards: Objects,
@@ -473,15 +474,20 @@ impl Ctx {
             spell: None,
             ..terms
         };
-        if cards != Objects::Those || said != CastTerms::PLAIN.once() {
+        let (from, after) = if cards == Objects::Those && said == CastTerms::PLAIN.once() {
+            ("those exiled cards", "")
+        } else if cards == Objects::ExiledWithThis && said == CastTerms::FREE.once() {
+            ("cards exiled with ~", " without paying its mana cost")
+        } else {
             return None;
-        }
+        };
+        let from = from.replace('~', &self.this);
         let kind = super::filters::Kind::Spell;
         let spell = match terms.spell {
             Some(&spells) => self.noun(spells, kind).indefinite(kind),
             None => "a spell".to_owned(),
         };
-        Some(format!("{spell} from among those exiled cards"))
+        Some(format!("{spell} from among {from}{after}"))
     }
 
     /// "Until end of turn, you may play one of those cards", "you may play up to two of those cards

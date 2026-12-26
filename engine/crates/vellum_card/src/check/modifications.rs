@@ -468,9 +468,6 @@ impl Scope<'_> {
                 Err(Malformed::LostKeywords)
             }
             Modification::Lend(lent) => match &lent.from {
-                crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
-                    self.filter(filter)
-                }
                 crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_)
                     if lent.which.triggered() =>
                 {
@@ -478,7 +475,13 @@ impl Scope<'_> {
                         "triggered abilities lent from permanents on the battlefield",
                     ))
                 }
-                crate::LentFrom::Battlefield(filter) => self.filter(filter),
+                crate::LentFrom::LibraryTop(_) if lent.which.triggered() => Err(Malformed::NotYet(
+                    "triggered abilities lent from the top of a library",
+                )),
+                crate::LentFrom::ExiledWithThis(filter)
+                | crate::LentFrom::Graveyards(filter)
+                | crate::LentFrom::Battlefield(filter)
+                | crate::LentFrom::LibraryTop(filter) => self.filter(filter),
                 crate::LentFrom::ChosenPermanent | crate::LentFrom::LastChosen => Ok(()),
             },
             Modification::BorrowKeywords { keywords, from } => {
@@ -551,6 +554,10 @@ impl Scope<'_> {
             crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_) => Err(
                 Malformed::NotYet("keywords borrowed from permanents on the battlefield"),
             ),
+            // The layers keep what they borrow, and no change of a library makes them apply again.
+            crate::LentFrom::LibraryTop(_) => Err(Malformed::NotYet(
+                "keywords borrowed from the top card of a library",
+            )),
             crate::LentFrom::LastChosen => Ok(()),
         }
     }
