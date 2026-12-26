@@ -7433,6 +7433,15 @@
     ],
     "extra": []
   },
+  "Kheru Lich Lord": {
+    "reason": "wording",
+    "note": "Choosing a creature card in your graveyard at random and then returning it returns one at random, and its owner is you because the graveyard is yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
   "Cinderheart Giant": {
     "reason": "wording",
     "note": "Choosing a creature an opponent controls at random and then having the Giant deal 7 damage to it is the same instruction in two sentences.",

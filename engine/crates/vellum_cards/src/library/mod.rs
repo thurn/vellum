@@ -213,6 +213,7 @@ pub mod plotting;
 mod prevented_this_way;
 mod proliferating;
 pub mod punisher;
+mod random_returns;
 pub mod references;
 mod remembered_objects;
 pub mod remembered_turn;
@@ -426,6 +427,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     entry_choices::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
+    random_returns::BY_CARD,
     exile_for_life::BY_CARD,
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,
