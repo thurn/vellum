@@ -40,7 +40,7 @@ pub(in crate::casting) mod one_of;
 mod sacrificing;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
-/// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
+/// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone, fixed or an amount, as
 /// [`Purpose::UnlessPaysLife`], mana and life together as one question, and counters as
 /// [`Prompt::pay_counters`]. A choice among a discard, a sacrifice and mana is one question
 /// ([`Purpose::MayPayEither`]). A player who cannot pay is not asked (see CR 118.3), and one who
@@ -80,6 +80,13 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             UNLESS_LIFE,
             none,
         )?,
+        // "You may pay X life, where X is its power" (see CR 119.4).
+        [CostPart::LifeFor(amount)] => {
+            let life = run.scene().amount(*amount)?.to_i64().max(0);
+            let life = L::Life::try_from_i64(life).ok_or(Full::here())?;
+            let (game, resolution) = run.resolving();
+            may_pay_life(game, resolution, player, life, UNLESS_LIFE, none)?
+        }
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => {
             return may_pay_counters(run, player, kind, count, none);
@@ -629,8 +636,8 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
     Ok(true)
 }
 
-/// [`vellum_card::Effect::MayPayUpTo`] and [`vellum_card::Effect::MayPayBoundedX`], the
-/// payments that are bounded. "X can't be greater than [max]" bounds the X that
+/// [`vellum_card::Effect::MayPayUpTo`], [`vellum_card::Effect::MayPayAnyTimes`] and
+/// [`vellum_card::Effect::MayPayBoundedX`], the payments that may be repeated or have an X. "X can't be greater than [max]" bounds the X that
 /// [`may_pay_x`] offers, with the bound read now (see CR 608.2h). Where it is 0 the only
 /// payment is {0}, which does nothing here, so nobody is asked.
 #[cold]
@@ -642,8 +649,11 @@ pub(crate) fn may_pay_repeated<L: Layout>(
     if let vellum_card::Effect::MayPayUpTo { player, cost, most } = effect {
         return may_pay_up_to(run, player, cost, most);
     }
+    if let vellum_card::Effect::MayPayAnyTimes { player, cost } = effect {
+        return may_pay_any_times(run, player, cost.mana);
+    }
     let vellum_card::Effect::MayPayBoundedX { player, cost, max } = effect else {
-        unreachable!("only the bounded payments are dispatched here")
+        unreachable!("only the repeated and bounded payments are dispatched here")
     };
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
@@ -653,6 +663,37 @@ pub(crate) fn may_pay_repeated<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     may_pay_x(run, player, cost, max)
+}
+
+/// A player pays the mana `cost` any number of times as an effect resolves (see CR 118.12 and
+/// see CR 608.2g): they are asked after each payment whether to pay again, until they say no or
+/// can't pay ([CR 118.3]): "A player can't pay a cost without having the necessary resources to
+/// pay it fully." The outcome's count is the number of payments, for [`Amount::ThatMany`], and
+/// `did` is one or more, so that "when you pay this cost one or more times" triggers once
+/// (see CR 603.12a). The load check refuses a cost of no mana, so the asking ends.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+fn may_pay_any_times<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    who: Players,
+    cost: vellum_card::ManaCost,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(who) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let none = Bitboard::EMPTY;
+    let prompt = Prompt::new(Purpose::MayPay);
+    let mut times = L::Count::ZERO;
+    while may_pay(game, resolution, player, cost, prompt, none)? {
+        times = times.checked_add(L::Count::from(1u8)).ok_or_else(Full::here)?;
+    }
+    Ok(Outcome {
+        did: times > L::Count::ZERO,
+        ..Outcome::of_count(none, times)
+    })
 }
 
 /// `cost` repeated `times` times, or `None` if any symbol count would overflow.

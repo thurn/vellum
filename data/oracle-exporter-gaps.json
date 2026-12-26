@@ -6015,5 +6015,35 @@
     "card": "Jack-o'-Lantern",
     "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
     "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodthirsty Adversary",
+    "scenario": "generated 3: cast from hand",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodthirsty Adversary",
+    "scenario": "generated 9: cast from hand with no targets",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Intrepid Adversary",
+    "scenario": "paying once and declining gives one valor counter",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Intrepid Adversary",
+    "scenario": "paying twice gives two valor counters",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Adversary",
+    "scenario": "generated 30: cast from hand with exclusive partners",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
   }
 ]

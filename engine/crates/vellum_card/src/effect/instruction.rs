@@ -759,6 +759,8 @@ pub enum Effect {
         cost: crate::ManaCost,
         most: u8,
     },
+    /// "[Player] may pay [cost] any number of times" ([`super::build::may_pay_any_times`]).
+    MayPayAnyTimes { player: Players, cost: Cost },
     /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
     MayPay { player: Players, cost: Cost },
     /// "You may pay {X}. ... X can't be greater than [max]" ([`super::build::may_pay_x_at_most`]).

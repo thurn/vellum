@@ -47,6 +47,13 @@ impl Ctx {
         vec![self.clause(player, ("pay", "pays"), |_| format!("{cost} up to {times}"))]
     }
 
+    /// "You may pay {1}{W} any number of times."
+    pub(super) fn pay_any_times(&mut self, player: Players, cost: crate::ManaCost) -> Vec<String> {
+        self.may = true;
+        let cost = crate::render::words::mana_text(cost);
+        vec![self.clause(player, ("pay", "pays"), |_| format!("{cost} any number of times"))]
+    }
+
     /// "You may pay {E}{E}", and the like.
     pub(super) fn offered_payment(&mut self, player: Players, cost: crate::Cost) -> Vec<String> {
         self.paid_x |= cost.mana.x > 0;

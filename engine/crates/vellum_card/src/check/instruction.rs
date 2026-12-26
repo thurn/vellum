@@ -496,34 +496,9 @@ impl Scope<'_> {
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
-            Effect::MayPayBoundedX { cost, .. } => {
-                // Only {X} mana is chosen under a bound.
-                if cost.x == 0 || cost.hybrid.phyrexian() > 0 {
-                    Err(Malformed::MayPayCost)
-                } else {
-                    Ok(())
-                }
-            }
-            Effect::MayPayUpTo { cost, most, .. } => {
-                let no_mana = cost.generic == 0
-                    && cost.symbols[0] == 0
-                    && cost.symbols[1] == 0
-                    && cost.symbols[2] == 0
-                    && cost.symbols[3] == 0
-                    && cost.symbols[4] == 0
-                    && cost.symbols[5] == 0
-                    && cost.hybrid.is_empty();
-                if *most == 0
-                    || no_mana
-                    || cost.x > 0
-                    || cost.hybrid.phyrexian() > 0
-                    || cost.hybrid.phyrexian_pair().is_some()
-                {
-                    Err(Malformed::MayPayCost)
-                } else {
-                    Ok(())
-                }
-            }
+            Effect::MayPayAnyTimes { cost, .. } => super::costs::any_times_cost(cost),
+            Effect::MayPayBoundedX { cost, .. } => super::costs::bounded_x_cost(cost),
+            Effect::MayPayUpTo { cost, most, .. } => super::costs::up_to_cost(cost, *most),
             Effect::ChangeMana {
                 change:
                     crate::ManaChange::Adds {

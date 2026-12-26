@@ -574,6 +574,18 @@ pub const fn may_pay_up_to(player: Players, cost: ManaCost, most: u8) -> Effect 
     Effect::MayPayUpTo { player, cost, most }
 }
 
+/// [`Effect::MayPayAnyTimes`]: "[player] may pay [cost] any number of times" as it resolves
+/// (see CR 118.12). The player is asked again after each payment until they decline or can't
+/// pay. [`Amount::ThatMany`] is the number of payments and [`Condition::Did`] is one or more, so
+/// follow it with [`reflexive_carrying`] on those for "when you pay this cost one or more
+/// times". The cost is mana alone.
+pub const fn may_pay_any_times(player: Players, cost: ManaCost) -> Effect {
+    Effect::MayPayAnyTimes {
+        player,
+        cost: crate::Cost::mana(cost),
+    }
+}
+
 /// [`Effect::MayPayBoundedX`]: "[player] may pay {X}", where X can't be greater than `max`.
 /// The X paid is read as [`Amount::ThatMany`].
 pub const fn may_pay_x_at_most(player: Players, cost: ManaCost, max: &'static Amount) -> Effect {

@@ -70,7 +70,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 }
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
+/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana, an amount of life,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging, or
 /// tapping or sacrificing N permanents, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, discarding N cards with mana, or a choice between discarding a card and paying mana
@@ -81,6 +81,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     match cost.parts() {
         [] => Ok(()),
         [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
+        // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
+        [CostPart::LifeFor(_)] if no_mana => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
         [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
@@ -142,6 +144,48 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
             ),
         ] if cost.mana.x == 0 && !no_mana => Ok(()),
         _ => Err(Malformed::MayPayCost),
+    }
+}
+
+/// Whether an [`crate::Effect::MayPayAnyTimes`] offers mana alone, without {X} or Phyrexian
+/// mana, and more than none, so that the asking ends ([`Malformed::MayPayCost`]).
+pub(super) const fn any_times_cost(cost: &Cost) -> Result<(), Malformed> {
+    if let Err(malformed) = super::snow::as_it_resolves(cost) {
+        return Err(malformed);
+    }
+    if !cost.parts().is_empty()
+        || no_mana(cost)
+        || cost.mana.x > 0
+        || cost.mana.hybrid.phyrexian() > 0
+        || cost.mana.hybrid.phyrexian_pair().is_some()
+    {
+        Err(Malformed::MayPayCost)
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether an [`crate::Effect::MayPayBoundedX`] offers {X} mana: only {X} is chosen under a bound.
+pub(super) const fn bounded_x_cost(cost: &ManaCost) -> Result<(), Malformed> {
+    if cost.x == 0 || cost.hybrid.phyrexian() > 0 {
+        Err(Malformed::MayPayCost)
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether an [`crate::Effect::MayPayUpTo`] offers mana, without {X} or Phyrexian mana, at least
+/// once.
+pub(super) const fn up_to_cost(cost: &ManaCost, most: u8) -> Result<(), Malformed> {
+    if most == 0
+        || no_mana(&Cost::mana(*cost))
+        || cost.x > 0
+        || cost.hybrid.phyrexian() > 0
+        || cost.hybrid.phyrexian_pair().is_some()
+    {
+        Err(Malformed::MayPayCost)
+    } else {
+        Ok(())
     }
 }
 
@@ -667,6 +711,7 @@ impl Scope<'_> {
             (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
                 self.either_cost(alternatives)
             }
+            (Ok(()), [CostPart::LifeFor(amount)]) => self.amount(amount),
             (checked, _) => checked,
         }
     }
