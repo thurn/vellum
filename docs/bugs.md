@@ -192,8 +192,8 @@ was not found and fixed in the same session. Newest first.
   can't copy a granted ability of a creature that has left".
 - A permanent that tried to destroy itself and survived (Nevinyrral's Disk under
   Darksteel Forge) kept the last-known information saved before the attempt. A
-  later instruction could read stale power from it, and a debug check failed.
-  An instruction now drops the row of a source that stayed. Guard:
+  later instruction could read stale power from it, and a debug check failed. An
+  instruction now drops the row of a source that stayed. Guard:
   `a_disk_that_survives_itself_keeps_no_last_known_information` in
   `engine/crates/vellum_cards/tests/source_that_stays.rs`.
 
@@ -204,17 +204,20 @@ was not found and fixed in the same session. Newest first.
   which has no targets. Only abilities that ask about the mana are tested now.
   Guard: `a_spell_is_offered_beside_a_trigger_that_filters_by_targets` in
   `engine/crates/vellum_cards/tests/restricted_mana.rs`.
+
 - Redealing hidden information while a player chose a pile of Sauron's Ransom
   crashed. `Effect::hidden_pick` listed only two of the four kinds of Dig that
   separate cards into piles with hidden picks. Guard:
   `a_face_down_pile_separated_by_an_opponent_can_be_redealt` in
   `engine/crates/vellum_search/tests/all/hidden_picks.rs`.
-- Activating Valiant Veteran's graveyard ability with Gwenna's creature-only mana
-  crashed. The ability was offered, exiled its card as a cost, and then found no
-  creature source for the restriction. In a game with restricted mana, an
-  ability now pays its mana before it exiles, discards or returns its source.
+
+- Activating Valiant Veteran's graveyard ability with Gwenna's creature-only
+  mana crashed. The ability was offered, exiled its card as a cost, and then
+  found no creature source for the restriction. In a game with restricted mana,
+  an ability now pays its mana before it exiles, discards or returns its source.
   Guard: `creature_mana_pays_for_an_ability_that_exiles_its_own_card` in
   `engine/crates/vellum_cards/tests/restricted_mana.rs`.
+
 - Sacrificing a creature to Ashnod's Altar, in a game with a card that asks what
   made mana, kept last-known information of the Altar, which stayed on the
   battlefield. A debug check failed. Guard:
