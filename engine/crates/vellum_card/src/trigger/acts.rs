@@ -434,6 +434,11 @@ impl Acts {
         self.0 & Acts::of(act).0 != 0
     }
 
+    /// Whether `act` is the one act of the set.
+    pub const fn is_only(self, act: Act) -> bool {
+        self.0 == Acts::of(act).0
+    }
+
     /// Whether every act of the set is in `other`.
     pub const fn within(self, other: Acts) -> bool {
         self.0 & !other.0 == 0
@@ -531,7 +536,9 @@ impl Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ScryBottom))
     }
 
-    /// "Whenever [whose] surveil": Dimir Spybug's and Thoughtbound Phantasm's.
+    /// "Whenever [whose] surveil": Dimir Spybug's and Thoughtbound Phantasm's. With
+    /// [`crate::Ability::first_time_each_turn`], Whispering Snitch's "Whenever you surveil for the
+    /// first time each turn".
     pub const fn surveils(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Surveil))
     }

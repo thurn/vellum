@@ -493,6 +493,7 @@ fn turn_trackers() {
         Count::CardsCycled,
         Count::PlusOnePutOnOwnCreatures,
         Count::Investigations,
+        Count::Surveils,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

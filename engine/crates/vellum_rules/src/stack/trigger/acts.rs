@@ -24,7 +24,8 @@ use vellum_kernel::listener::ClassifiedTrigger;
 /// Matches `player` performing `act`, a player's act with no object, against the act triggers
 /// of the game. Its callers test first that a card of the game listens for acts
 /// (`EventKind::Acted`), so a game without one pays that test alone. A way of bending is first
-/// noted for the turn (`Count::Bends`), so that an ability it triggers finds it done.
+/// noted for the turn (`Count::Bends`), and so is an act that a card triggers on "for the first
+/// time each turn" (`Count::of_act`), so that an ability it triggers finds it done.
 ///
 /// The act may have just changed permanents, as an earthbend animates a land, so the continuous
 /// effects are applied again before the abilities are looked for (see [CR 611.3a]): "A
@@ -85,6 +86,11 @@ fn player_acted_with<L: Layout>(
         if done.to_i64() & i64::from(bend) == 0 {
             s.count_by(t, Count::Bends, player, L::Count::from(bend))?;
         }
+    }
+    if let Some(count) = Count::of_act(act)
+        && t.tally_place(count, Span::ThisTurn).is_some()
+    {
+        s.count(t, count, player)?;
     }
     crate::continuous::layers::rederive(s, t)?;
     match_built(

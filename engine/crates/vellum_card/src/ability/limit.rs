@@ -3,7 +3,7 @@
 
 use super::{Ability, AbilityKind};
 use crate::filter::Filter;
-use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Act, Subject, Trigger, TriggerEvent};
 
 /// How often an activated ability may be activated, beyond its timing. The restriction
 /// stays with the object if its controller changes ([CR 602.5b]): "If an activated ability
@@ -178,7 +178,8 @@ impl Ability {
     /// turn." For a
     /// player's life gain or loss, it triggers only on that player's first gain or loss of
     /// the turn, even one before the ability's object was on the battlefield, as Attended
-    /// Healer's ruling says. [`Trigger::takes_first_time`] says which triggers may have it.
+    /// Healer's ruling says. A player's first investigation or surveil of the turn is found in
+    /// the same way. [`Trigger::takes_first_time`] says which triggers may have it.
     ///
     /// # Panics
     ///
@@ -295,9 +296,10 @@ impl Trigger {
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it;
     /// a player gaining or losing life; a batched discard of one or more cards; a player
-    /// cycling a card; or a player investigating. Its "first time" is then something the game
-    /// records: a mark on the object, the players who targeted it, or the life, discards, cycles
-    /// or investigations of its player this turn. A delayed trigger is not one.
+    /// cycling a card; or a player investigating or surveilling. Its "first time" is then
+    /// something the game records: a mark on the object, the players who targeted it, or the
+    /// life, discards, cycles, investigations or surveils of its player this turn. A delayed
+    /// trigger is not one.
     pub const fn takes_first_time(&self) -> bool {
         if self.delayed {
             return false;
@@ -317,6 +319,6 @@ impl Trigger {
                     Subject::A(Filter::Any) | Subject::Another(Filter::Any)
                 ))
             || matches!(self.event, TriggerEvent::Acts(acts)
-                if acts.has(Act::Investigate) && acts.within(Acts::of(Act::Investigate)))
+                if acts.is_only(Act::Investigate) || acts.is_only(Act::Surveil))
     }
 }

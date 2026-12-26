@@ -428,6 +428,29 @@ kinds! {
         ///
         /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
         Investigations = "times they investigated this turn" => None,
+        /// The times the player surveilled this turn (see [CR 701.25a]): "To 'surveil N' means to
+        /// look at the top N cards of your library, then put any number of them into your graveyard
+        /// and the rest on top of your library in any order." Whispering Snitch's "whenever you
+        /// surveil for the first time each turn" reads it. [`TurnFlag::Surveiled`] says only whether
+        /// the player did.
+        ///
+        /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
+        Surveils = "times they surveilled this turn" => None,
+    }
+}
+
+impl Count {
+    /// The count of the times a player performed `act` this turn, for an act whose "for the first
+    /// time each turn" (`vellum_card`'s `Trigger::takes_first_time`) is that player's first.
+    #[inline]
+    pub const fn of_act(act: vellum_card::Act) -> Option<Count> {
+        if matches!(act, vellum_card::Act::Investigate) {
+            Some(Count::Investigations)
+        } else if matches!(act, vellum_card::Act::Surveil) {
+            Some(Count::Surveils)
+        } else {
+            None
+        }
     }
 }
 

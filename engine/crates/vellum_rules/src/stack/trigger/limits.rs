@@ -255,20 +255,13 @@ pub(super) fn first_time<L: Layout>(
             .to_i64()
             == 1);
     }
-    // The first of several investigations of one resolution alone: each is matched as it is done.
-    if let MatchedEvent::Acted {
-        act: vellum_card::Act::Investigate,
-        player,
-        ..
-    } = *e
+    // The first of several investigations or surveils of one resolution alone: each is matched as
+    // it is done.
+    if let MatchedEvent::Acted { act, player, .. } = *e
+        && let Some(count) = crate::state::Count::of_act(act)
     {
         return Ok(s
-            .counted(
-                t,
-                crate::state::Count::Investigations,
-                vellum_card::Span::ThisTurn,
-                player,
-            )
+            .counted(t, count, vellum_card::Span::ThisTurn, player)
             .to_i64()
             == 1);
     }

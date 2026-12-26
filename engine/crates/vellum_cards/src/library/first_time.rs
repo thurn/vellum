@@ -1,6 +1,7 @@
 //! "For the first time each turn" (`Ability::first_time_each_turn`): valiant's "Whenever this
 //! creature becomes the target of a spell or ability you control for the first time each
-//! turn", and "Whenever you gain life for the first time each turn". No rule defines the
+//! turn", "Whenever you gain life for the first time each turn", and "Whenever you surveil for
+//! the first time each turn". No rule defines the
 //! phrase. Attended Healer's ruling says what it means for life gain: "An ability that
 //! triggers whenever you gain life 'for the first time each turn' won't trigger if you gain
 //! life during a turn before the permanent with that ability is on the battlefield, even if
@@ -10,13 +11,15 @@ use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, Pick, Scenario};
 
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 pub const MENTOR: &str = names::SEEDGLAIVE_MENTOR;
 pub const HEALER: &str = names::ATTENDED_HEALER;
+const SNITCH: &str = names::WHISPERING_SNITCH;
 
+const CONSIDER: &str = names::CONSIDER;
 const GROWTH: &str = names::GIANT_GROWTH;
 const SCIMITAR: &str = props::EQUIPMENT.card;
 const REDIRECT: &str = names::REDIRECT;
@@ -248,6 +251,67 @@ pub const LIFE: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever you surveil for the first time each turn, this creature deals 1 damage to each
+/// opponent and you gain 1 life." The first surveil is the player's first of the turn, whether or not the ability's
+/// permanent was there to see it, and an opponent's surveil is not one.
+const SURVEIL: &[Scenario] = &[
+    Scenario::new("Whispering Snitch triggers for the first of two surveils in a turn")
+        .interaction(&[CONSIDER])
+        .battlefield(P0, &[SNITCH, names::ISLAND, names::ISLAND])
+        .hand(P0, &[CONSIDER, CONSIDER])
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            ME.casts(CONSIDER),
+            Resolve,
+            ME.done_picking(),
+            stack(1),
+            Resolve,
+            THEM.life(19),
+            ME.life(21),
+            ME.casts(CONSIDER),
+            Resolve,
+            ME.done_picking(),
+            stack(0),
+            THEM.life(19),
+        ]),
+    Scenario::new("Whispering Snitch misses a first surveil before it entered")
+        .interaction(&[CONSIDER])
+        .battlefield(
+            P0,
+            &[names::ISLAND, names::ISLAND, names::SWAMP, names::SWAMP],
+        )
+        .hand(P0, &[CONSIDER, SNITCH, CONSIDER])
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            ME.casts(CONSIDER),
+            Resolve,
+            ME.done_picking(),
+            ME.casts(SNITCH),
+            Resolve,
+            ME.casts(CONSIDER),
+            Resolve,
+            ME.done_picking(),
+            stack(0),
+            THEM.life(20),
+        ]),
+    Scenario::new("Whispering Snitch does not trigger as an opponent surveils")
+        .interaction(&[CONSIDER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SNITCH])
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[CONSIDER])
+        .library(P1, &[names::PLAINS; 3])
+        .actions(&[
+            THEM.casts(CONSIDER),
+            Resolve,
+            THEM.done_picking(),
+            stack(0),
+            THEM.life(20),
+            ME.life(20),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(MENTOR, VALIANT), (HEALER, LIFE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(MENTOR, VALIANT), (HEALER, LIFE), (SNITCH, SURVEIL)];
