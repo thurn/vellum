@@ -143,8 +143,9 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("the {end} X cards of {whose} library, where X is their total power");
         }
-        // So is a domain count, where the ability calls it X.
-        if let Amount::Distinct(..) = count
+        // So is a domain count or a power, where the ability calls it X: "the top X cards of
+        // your library, where X is its power" (Necrosynthesis).
+        if let Amount::Distinct(..) | Amount::Power(_) = count
             && self.where_x
         {
             let whose = self.possessive(player);

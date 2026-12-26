@@ -391,6 +391,21 @@ impl Ctx {
                 "return those creatures to their owners' hands".to_owned(),
             ];
         }
+        // "Return all permanent cards from your graveyard to your hand": every card of a kind
+        // in your graveyard is yours (CR 404.1).
+        if let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            ..
+        } = objects
+        {
+            let said = self.objects(objects);
+            let cards = said.strip_suffix(" in your graveyard").unwrap_or(&said);
+            let cards = cards.strip_prefix("all ").unwrap_or(cards);
+            return vec![format!(
+                "return all {cards} from your graveyard to your hand"
+            )];
+        }
         // "Return target card from an opponent's graveyard to their hand."
         let to = if self.opponents_graveyard_target(objects) {
             "their hand".to_owned()

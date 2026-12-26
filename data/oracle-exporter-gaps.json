@@ -6267,5 +6267,35 @@
     "card": "Sphere of Annihilation",
     "scenario": "generated 10: cast from hand",
     "gap": "Forge counts Sphere of Annihilation's counters under its own `VOID` kind, but the exporter asks Forge for the custom counter \"void\" that other cards use, so the assertion reads 0."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Memory Deluge",
+    "scenario": "generated 13: cast with options 1 from the graveyard",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so the choice made as it resolves is never reached there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Path to the Festival",
+    "scenario": "generated 51: cast graveyard option 0 from the graveyard",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so the land search has no answer there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storm the Festival",
+    "scenario": "generated 60: cast with options 1 from the graveyard with three creatures among the top six cards",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so the permanents picked from the top five differ there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Necrosynthesis",
+    "scenario": "generated 16: remove the attached creature from hand",
+    "gap": "XMage asks a choice while the creature is removed that the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Meathook Massacre",
+    "scenario": "generated 31: cast from hand with filter partners",
+    "gap": "The exporter queues an order for simultaneous triggers that XMage never asks for, so the answer is left unused."
   }
 ]

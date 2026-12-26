@@ -173,6 +173,13 @@ impl Ctx {
             Amount::GreatestSharingCreatureType(objects) => self
                 .defender_controls(*objects, comparison, n)
                 .map(|said| format!("{said} that share a creature type")),
+            // "If there are three or more basic land types among lands you control".
+            Amount::Distinct(Quality::BasicLandType, objects)
+                if comparison == Comparison::AtLeast && n > 1 =>
+            {
+                let among = self.tallied(*objects);
+                Some(format!("there are {many} basic land types among {among}"))
+            }
             // "There are five colors among permanents you control": five is every color
             // (CR 105.1), so "at least five" goes unsaid.
             Amount::Distinct(Quality::Color, objects)
