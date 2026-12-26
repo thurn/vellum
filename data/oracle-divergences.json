@@ -9949,5 +9949,26 @@
       "mana payment, even if it's in the middle of casting or resolving a ",
       "spell or activating or resolving an ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Athreos, God of Passage",
+    "scenario": "The opponent may pay 3 life for a token that can't return",
+    "reason": [
+      "XMage never asks the opponent to pay for a dead token. The effect ",
+      "looks the creature up with game.getCard, which finds no card for a ",
+      "token, and returns before it offers the payment."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AthreosGodOfPassage.java",
+      "#AthreosGodOfPassageReturnEffect.apply"
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
   }
 ]

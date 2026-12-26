@@ -22,6 +22,8 @@ use crate::{
 
 mod damage;
 pub use damage::{damage_at_least, damage_plus, damage_times};
+mod deaths;
+pub use deaths::another_owned_creature_dies;
 
 mod unprinted;
 pub use unprinted::unprinted_token;

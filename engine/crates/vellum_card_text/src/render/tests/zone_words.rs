@@ -135,3 +135,22 @@ fn returning_cards_as_creatures_names_the_targets_only_once() {
          If X is 3 or more, those permanents are 2/3 creatures in addition to their other types."
     );
 }
+
+/// The hand of a creature "you own" is yours, and of one you control may be someone else's.
+#[test]
+fn a_dead_creature_you_own_returns_to_your_hand() {
+    static BACK: Effect = return_to_hand(Objects::TriggeredOnIn(Zone::Graveyard));
+    static OWNED: Trigger = crate::prelude::another_owned_creature_dies();
+    static CONTROLLED: Trigger = Trigger::of(
+        TriggerEvent::Dies,
+        Subject::Another(crate::prelude::creature_you_control()),
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&OWNED).effect(&BACK)),
+        "Whenever another creature you own dies, return it to your hand."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&CONTROLLED).effect(&BACK)),
+        "Whenever another creature you control dies, return it to its owner's hand."
+    );
+}

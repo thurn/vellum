@@ -5,6 +5,9 @@
 //!
 //! Implements: none. Exercises the payment of mana, of life and of both, its decline, a
 //! player who cannot pay, "when you do", "that player may pay" and a target that is gone.
+//! [`owned_deaths`] has "return it to your hand unless target opponent pays 3 life".
+
+mod owned_deaths;
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{

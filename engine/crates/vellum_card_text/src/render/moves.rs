@@ -314,6 +314,7 @@ impl Ctx {
         if self.own_graveyard_target(objects)
             || self.put_into_your_graveyard(objects)
             || self.own_exiled_target(objects)
+            || self.your_own_creature_died(objects)
         {
             return vec![self.acts(("return", "returns"), objects, " to your hand")];
         }
