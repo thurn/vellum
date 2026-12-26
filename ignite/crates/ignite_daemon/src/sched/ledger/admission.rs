@@ -171,7 +171,12 @@ impl Ledger {
     /// Shares `room` shared cores and `loan_room` idle reserve cores among `class`'s growing
     /// grants that hold less than they want, evenly and earliest first ([`share`]). Returns each
     /// grant that grew with its new size and the shared cores it gained.
-    pub(super) fn grow(&mut self, class: Class, mut room: u32, loan_room: u32) -> Vec<(u64, u32, u32)> {
+    pub(super) fn grow(
+        &mut self,
+        class: Class,
+        mut room: u32,
+        loan_room: u32,
+    ) -> Vec<(u64, u32, u32)> {
         let borrow_room = if matches!(class, Class::Land | Class::Agent) {
             loan_room
         } else {
@@ -229,7 +234,10 @@ impl Ledger {
             grown.push((id, held.cores, shared));
         }
         if !remaining_short.is_empty() && remaining_borrow > 0 {
-            let wants: Vec<u32> = remaining_short.iter().map(|&(_, missing)| missing).collect();
+            let wants: Vec<u32> = remaining_short
+                .iter()
+                .map(|&(_, missing)| missing)
+                .collect();
             for ((id, _), extra) in remaining_short
                 .into_iter()
                 .zip(share(&wants, remaining_borrow))

@@ -249,13 +249,25 @@ fn landings_borrow_unused_tip_cores_immediately_and_yield_them_to_tip_builds() {
     let step = ledger.step(at(1.0));
     let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
     assert_eq!(granted, [(fixed, 2), (growing, 4)]);
-    assert_eq!((ledger.status().agent_borrowed, ledger.status().tip_build_used), (6, 0));
+    assert_eq!(
+        (
+            ledger.status().agent_borrowed,
+            ledger.status().tip_build_used
+        ),
+        (6, 0)
+    );
 
     let tip = ledger.enqueue(tip_build(5), at(2.0));
     let step = ledger.step(at(2.0));
     assert_eq!((step.granted[0].id, step.granted[0].cores), (tip, 5));
     assert_eq!(step.resized, [(growing, 1)]);
-    assert_eq!((ledger.status().agent_borrowed, ledger.status().tip_build_used), (0, 5));
+    assert_eq!(
+        (
+            ledger.status().agent_borrowed,
+            ledger.status().tip_build_used
+        ),
+        (0, 5)
+    );
 }
 
 #[test]
