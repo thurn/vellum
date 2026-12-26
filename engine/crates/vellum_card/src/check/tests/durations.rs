@@ -133,6 +133,29 @@ fn a_lasting_replacement_of_counters_adds_to_them() {
     assert_eq!(checked(COMBAT), Err(Malformed::WhileSource));
 }
 
+/// "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1
+/// instead": a floor for its controller alone.
+#[test]
+fn a_lasting_floor_on_life_lost_to_damage_is_its_controllers() {
+    const fn floor(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::DamageLifeFloor(n),
+        }
+    }
+    const YOURS: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&floor(Players::You, 1), Duration::EndOfTurn))];
+    const THEIRS: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &floor(Players::EachPlayer, 1),
+        Duration::EndOfTurn,
+    ))];
+    const NOTHING: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&floor(Players::You, 0), Duration::EndOfTurn))];
+    assert_eq!(checked(YOURS), Ok(()));
+    assert!(matches!(checked(THEIRS), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(NOTHING), Err(Malformed::NotYet(_))));
+}
+
 /// "Until end of turn, if one or more tokens would be created under your control, twice that many
 /// of those tokens are created instead": a multiplier of every token, and no addition, which a game
 /// would not know to ask the order of.

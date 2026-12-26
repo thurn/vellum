@@ -205,3 +205,13 @@ impl Ctx {
             })
     }
 }
+
+impl Ctx {
+    /// "Damage that would reduce your life total to less than 1 reduces it to 1 instead."
+    pub(in crate::render) fn life_floor(&mut self, players: Players, n: u8) -> String {
+        let whose = self.possessive(players);
+        format!(
+            "damage that would reduce {whose} life total to less than {n} reduces it to {n} instead"
+        )
+    }
+}

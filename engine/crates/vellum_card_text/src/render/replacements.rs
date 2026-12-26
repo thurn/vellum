@@ -439,11 +439,7 @@ impl Ctx {
             }
             // The condition stands before it: "if you control a creature, damage that would ...".
             (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) => {
-                let whose = self.possessive(players);
-                vec![format!(
-                    "damage that would reduce {whose} life total to less than {n} reduces it to \
-                     {n} instead"
-                )]
+                vec![self.life_floor(players, n)]
             }
             (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
                 let kind = Kind::Permanent;

@@ -1,5 +1,5 @@
-//! Replacements of a zone change, of counters being put or of token creation that a resolved
-//! spell or ability started, in the Effects store (see [CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Unlike an
+//! Replacements of a zone change, of counters being put, of token creation or of life lost to
+//! damage that a resolved spell or ability started, in the Effects store (see [CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Unlike an
 //! [`super::Payload::Move`], which is on one object, each is one entry on a player and applies to
 //! whatever its filter accepts for them as it would move or be given counters, or to the tokens
 //! that would be created under their control.

@@ -16,7 +16,8 @@ impl Scope<'_> {
     /// +1/+1 counters on a creature you control, put that many plus one" says, and a fixed number of
     /// counters that permanents enter with ("each creature you control enters with an additional
     /// +1/+1 counter on it"), or a permanent entering tapped. The exile replacement may also
-    /// apply to permanents that an opponent controls ([`about_a_permanent`]). A multiplier of
+    /// apply to permanents that an opponent controls ([`about_a_permanent`]). A floor on the life
+    /// that damage leaves you with is accepted too. A multiplier of
     /// counters is refused: a game asks the order of
     /// replacements (see CR 616.1) only when a static ability among its cards can need it, which one
     /// of these would not say.
@@ -40,6 +41,12 @@ impl Scope<'_> {
         }
         let (filter, counters) = match *replacement {
             _ if super::durations::more_tokens(replacement) => return Ok(()),
+            // "Damage that would reduce your life total to less than 1 reduces it to 1 instead"
+            // (see CR 120.3a) is about a player, so there is no filter of objects to check.
+            crate::Replacement {
+                replaces: crate::Replaced::DamageTo(Players::You),
+                rewrite: crate::Rewrite::DamageLifeFloor(1..),
+            } => return Ok(()),
             crate::Replacement {
                 replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
                 rewrite: crate::Rewrite::ToZone(Zone::Exile),
@@ -66,7 +73,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped or more tokens",
+                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens or a floor on life lost to damage",
                 ));
             }
         };

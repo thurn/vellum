@@ -576,6 +576,12 @@ impl Ctx {
         if let Replaced::Enters { objects, .. } = replacement.replaces {
             return self.lasting_enter(*objects, replacement.rewrite, duration, &prefix);
         }
+        if let (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let clause = self.life_floor(players, n);
+            return format!("{prefix}{clause}");
+        }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =
             (replacement.replaces, replacement.rewrite)
         else {

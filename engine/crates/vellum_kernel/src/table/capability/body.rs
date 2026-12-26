@@ -213,6 +213,13 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::ReplaceUntil { replacement, .. }
             if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_))
     );
+    // As for a static ability, the floor reads the life that all the damage dealt at one time has
+    // a player lose and gain.
+    let floors_life = matches!(
+        instruction,
+        Effect::ReplaceUntil { replacement, .. }
+            if matches!(replacement.rewrite, vellum_card::Rewrite::DamageLifeFloor(_))
+    );
     let notes_for_source = matches!(
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
@@ -225,6 +232,8 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     Capabilities::when(watches_damage, Capability::DamageTriggersReadSource)
         | Capabilities::when(prevents_by, Capability::ShieldsReadSource)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
+        | Capabilities::when(floors_life, Capability::DamageLifeFloor)
+        | Capabilities::when(floors_life, Capability::GatherDamage)
         | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
         | Capabilities::when(copies_to_enter, Capability::ChoosesAsEnters)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)

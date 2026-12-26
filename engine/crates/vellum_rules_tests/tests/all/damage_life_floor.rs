@@ -6,17 +6,18 @@
 //! [CR 120.4c]: https://yawgatog.com/resources/magic-rules/#R1204c
 
 use vellum_card::effect::build::{
-    damage_from, get_emblem, permanents, prevent_next_combat_damage_to_players, you,
+    damage_from, get_emblem, permanents, prevent_next_combat_damage_to_players, replace_until, you,
 };
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Keywords, Players, TargetSpec, Trigger,
-    Types, card, exists, lose_life, target,
+    Ability, Amount, CardDef, Cost, Duration, Effect, Face, Filter, Keywords, Players, TargetSpec,
+    Trigger, Types, card, exists, lose_life, target,
 };
 use vellum_card::{Recipients, Replaced, Replacement, Rewrite};
 
 use super::LAND;
 use super::cast::{Game, cast};
+use super::countdowns::next_turn;
 use super::events::resolve_all;
 use crate::facade::card::{ManaCost, ObjectAbility};
 use crate::facade::ids::{Seat, Slot};
@@ -135,6 +136,16 @@ static STRIKE: CardDef = card(
     ])],
 );
 
+/// "Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1
+/// instead."
+static REPRIEVE: CardDef = card(
+    "Test Reprieve",
+    &[sorcery(&[Ability::spell().effect(&replace_until(
+        &Replacement::damage_life_floor(1),
+        Duration::EndOfTurn,
+    ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &SHRINE,
@@ -151,6 +162,7 @@ static CARDS: CardTable = CardTable::new(&[
     &STRIKE,
     &BONUS,
     &LAST_STAND,
+    &REPRIEVE,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -168,6 +180,7 @@ const DECK: &Decklist = &[
     (1, STRIKE.name),
     (1, BONUS.name),
     (1, LAST_STAND.name),
+    (1, REPRIEVE.name),
 ];
 
 /// A game in which I am at `life` and control the permanents `mine`.
@@ -407,4 +420,23 @@ fn a_game_without_such_a_card_lacks_the_capability() {
     let deck: &Decklist = &[(20, LAND.name), (2, OGRE.name)];
     let g = Game::with(&CARDS, deck, Profile::EXACT);
     assert!(!g.t.can(Capability::DamageLifeFloor) && !g.t.can(Capability::GatherDamage));
+}
+
+/// A resolved spell's floor needs no permanent: it covers its controller alone, and ends with the
+/// turn.
+#[test]
+fn a_floor_a_spell_started_lasts_until_end_of_turn() {
+    // The strike's free ability gives me a choice, so the game doesn't pass on to the next turn.
+    let mut g = game(2, &[&STRIKE]);
+    let (me, them) = (g.me, g.them);
+    let ogre = g.give(them, OGRE.name, Zone::Battlefield);
+    g.s.board().set_life(them, 8);
+    resolve(&mut g, REPRIEVE.name);
+    deal(&mut g, ogre, me, 5, false);
+    deal(&mut g, ogre, them, 5, false);
+    assert_eq!((life(&g, me), life(&g, them)), (1, 3));
+    g.s.board().set_life(me, 4);
+    next_turn(&mut g);
+    deal(&mut g, ogre, me, 5, false);
+    assert_eq!(life(&g, me), -1);
 }

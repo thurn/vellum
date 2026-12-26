@@ -1,5 +1,6 @@
 //! The static abilities that keep damage from reducing a player's life total below a number
-//! ([`Rewrite::DamageLifeFloor`]), of permanents and of emblems.
+//! ([`Rewrite::DamageLifeFloor`]), of permanents and of emblems, and the effects of resolved
+//! spells and abilities that say the same for a while.
 //!
 //! Such an ability replaces a result of the damage, the loss of life, and not the damage (see
 //! [CR 120.4c]): "damage that's been dealt is processed into its results, as modified by
@@ -30,6 +31,7 @@ use crate::ids::Seat;
 use crate::interpret::condition_holds_for;
 use crate::layout::Layout;
 use crate::replacement::event::ReplacementKind;
+use crate::replacement::lasting::each_lasting;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -109,7 +111,9 @@ pub(super) fn most_lost<L: Layout>(
 
 /// Calls `visit` for each ability in force that keeps damage from reducing the life total of
 /// `player` below a number, with that number: those of the permanents, then those of the emblems
-/// (see [CR 114.4]): "Abilities of emblems function in the command zone."
+/// (see [CR 114.4]): "Abilities of emblems function in the command zone." Then those that resolved
+/// spells and abilities started for a while (see CR 614.1a): "Effects that use the word 'instead'
+/// are replacement effects."
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 fn each_floor<L: Layout>(
@@ -141,5 +145,12 @@ fn each_floor<L: Layout>(
                 }
             }
         }
+    }
+    if s.has_lasting_replacements() {
+        each_lasting(s, t, &mut |ability, replacement, holder| {
+            if let Some(n) = floor(replacement, holder) {
+                visit(ability, n);
+            }
+        });
     }
 }

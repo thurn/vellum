@@ -1,13 +1,13 @@
-//! Replacements of a zone change, of counters being put or of token creation that a resolved spell or ability
-//! started, for as long as it said: "if a card would be put into your graveyard from anywhere
-//! this turn, exile it instead."
+//! Replacements of a zone change, of counters being put, of token creation or of life lost to
+//! damage that a resolved spell or ability started, for as long as it said: "if a card would be put
+//! into your graveyard from anywhere this turn, exile it instead."
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
 //! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens. Another kind
 //! is about the next objects to enter, and the event that has them ends it ([`enters_with`],
 //! [`super::entering::named_copies`]).
 
-use vellum_card::{Amount, Duration, Replaced, Replacement, Rewrite, Words};
+use vellum_card::{Ability, Amount, Duration, Replaced, Replacement, Rewrite, Words};
 use vellum_kernel::query::Copiable;
 
 use super::damage::ability_of;
@@ -71,6 +71,27 @@ pub(super) fn replacement_of<L: Layout>(
 ) -> Option<&'static Replacement> {
     ability_of(t, at.source, at.effect.face, at.effect.ability)?
         .lasting_replacement_at(at.effect.part)
+}
+
+/// Calls `visit` for each lasting replacement in force, with its ability and the player who is
+/// "you" in it. These are replacement effects of a resolved spell or ability (see CR 614.1a),
+/// which apply though its source has left: "Effects that use the word 'instead' are replacement
+/// effects." Out of line: only the reader of the floors on life lost to damage asks.
+#[cold]
+#[inline(never)]
+pub(crate) fn each_lasting<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    visit: &mut dyn FnMut(&'static Ability, &'static Replacement, Seat),
+) {
+    for at in s.lasting_replacements() {
+        let ability = ability_of(t, at.source, at.effect.face, at.effect.ability);
+        if let Some(ability) = ability
+            && let Some(replacement) = ability.lasting_replacement_at(at.effect.part)
+        {
+            visit(ability, replacement, at.player);
+        }
+    }
 }
 
 /// Where a lasting replacement in force puts the object in `slot`, which would be put into `to`,
