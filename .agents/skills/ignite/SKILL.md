@@ -166,6 +166,12 @@ mechanism is released waiting for the oracle work.
   takes a ticket, so file none with a `provider:` label. Add `machine:<name>`
   only when work requires a specific machine. It applies to descendants that
   lack a machine pin of their own.
+- **`work:<kind>` when the card's emoji would be wrong.** The home page puts an
+  emoji for the kind of work before each ticket's ID, worked out from its labels,
+  its type and the first word of its title. Add `work:quality` to a cleanup,
+  `work:workflow` to a tooling improvement, `work:process` to a run or
+  measurement, or `work:feature` to feature work whose title starts with a word
+  such as "Run" or "Record". `docs/ignite.md` lists every kind.
 - **`lane:<name>` only for a true chain**, where each ticket needs the previous
   one's result. Sharing files is insufficient reason to add a lane.
 - **Reviews**: a ticket labelled `review` per area for large or risky work
