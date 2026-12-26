@@ -124,15 +124,6 @@ impl<'a> Motion<'a> {
         if !self.touched.is_empty() || dirty[Group::Stack.index()] {
             self.piles.update(&zones, &mut dirty, counts_may_change);
         }
-        // The back row of a phone hand must leave a press point on a new ante pile.
-        if table.layout().bands.is_some() {
-            let viewer = vellum_protocol::protocol::Side::YOU;
-            let ante = Group::Pile {
-                side: Some(viewer),
-                zone: ZoneName::Ante,
-            };
-            dirty[Group::Hand(viewer).index()] |= dirty[ante.index()];
-        }
         let fit = (table, &zones, &self.piles, &self.names);
         zoom(&mut self.fresh.zooms, fit, (&mut dirty, used));
         if table.layout().stack_follows_battlefield() && zones.has_stack() {
@@ -297,7 +288,16 @@ fn place_dirty(
     for (index, next) in next[..used].iter_mut().enumerate() {
         if dirty[index] && index != Group::Stack.index() {
             let output = (&mut *fresh, &mut *hands, rests);
-            table.place_group((zones, names, piles), Group::ALL[index], output, next);
+            let group = Group::ALL[index];
+            table.place_group((zones, names, piles), group, output, next);
+            // The hand follows its owner's ante pile and leaves room for it.
+            if let Group::Pile {
+                side: Some(side),
+                zone: ZoneName::Ante,
+            } = group
+            {
+                dirty[Group::Hand(side).index()] = true;
+            }
         }
     }
     // A blocker stands across from where its attacker rests, and an attacker need not be in a

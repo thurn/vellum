@@ -267,10 +267,12 @@ pub(crate) fn place_reusing(
         if group == Group::Stack && fit_stack {
             continue;
         }
-        let ante = PileShown::index(Some(Side::YOU), ZoneName::Ante);
-        let hand_changed = group == Group::Hand(Side::YOU)
-            && rules.0.bands.is_some()
-            && (placement.piles[ante].count == 0) != (known.piles[ante].count == 0);
+        let hand_changed = if let Group::Hand(side) = group {
+            let ante = PileShown::index(Some(side), ZoneName::Ante);
+            placement.piles[ante] != known.piles[ante]
+        } else {
+            false
+        };
         let same = !hand_changed
             && objects.len() == was.len()
             && objects.iter().zip(&was).all(|(a, b)| a == b)

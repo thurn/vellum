@@ -135,10 +135,20 @@ fn fan(
     if layout.shape == TableShape::SharedPiles {
         data.back_left = None;
     }
-    // On a phone the ante sits in the otherwise unused third slot. The pile is
-    // placed before the hand, so empty ante slots never displace an ordinary fan.
-    let ante = data.back_left.is_some()
-        && placement.piles[PileShown::index(Some(Side::YOU), ZoneName::Ante)].count > 0;
+    // A desktop hand can reach the fourth pile. Bound the centred fan by its inner
+    // edge, reflecting a left-hand pile across the fan's centre for clear_right.
+    // Phone uses the third position instead and clears it with the back row below.
+    let pile = placement.piles[PileShown::index(Some(side), ZoneName::Ante)];
+    let ante = pile.count > 0;
+    if ante && layout.bands.is_none() {
+        let centre = camera.window.size.width * f32::midpoint(data.across, 1.0);
+        let base = pile.base.extend(0.0);
+        let x = camera.to_screen(base).x;
+        let width = camera.points_per_millimetre(base) * camera.data.card.width * pile.scale;
+        let room = (centre - x).abs() - width * 0.5 - kit_base::tokens::space::S;
+        let edge = centre + room;
+        data.clear_right = Some(data.clear_right.map_or(edge, |right| right.min(edge)));
+    }
     let strip = layout.strip;
     let arrange = || {
         let mut centred = data;
@@ -381,7 +391,9 @@ fn fit_between_edges(mut hand: HandData, camera: &Camera) -> HandData {
     let scale = (half_room / needed_half).clamp(0.0, 1.0);
     hand.room = target_room;
     hand.height *= scale;
-    if hand.edge > -1.0 {
+    if hand.edge > 0.0 {
+        hand.edge = 1.0 - (1.0 - hand.edge) * scale;
+    } else if hand.edge > -1.0 {
         hand.edge = -1.0 + (1.0 + hand.edge) * scale;
     }
     hand
