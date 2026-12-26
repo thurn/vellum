@@ -278,11 +278,14 @@ impl Ctx {
             for other in trigger.events().skip(1) {
                 let said = self.trigger_text(other);
                 // "Whenever a creature dies or a creature card is put into a graveyard from a
-                // library": two events of other objects share one "whenever".
+                // library": two ways into a graveyard share one "whenever".
                 match said.strip_prefix("whenever ") {
                     Some(rest)
-                        if !matches!(trigger.subject, Subject::This)
-                            && !matches!(other.subject, Subject::This)
+                        if trigger.event == crate::TriggerEvent::Dies
+                            && matches!(
+                                other.event,
+                                crate::TriggerEvent::PutIntoGraveyard { .. }
+                            )
                             && lead.starts_with("whenever ") =>
                     {
                         lead.push_str(" or ");
