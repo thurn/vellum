@@ -48,7 +48,8 @@ impl Replacement {
     /// instead", with `kind` `None` for counters of any kind. With `only_effects`, only counters
     /// an effect puts: "If an effect would put one or more counters on a permanent you
     /// control" (Doubling Season), and not those of a cost such as a loyalty ability's.
-    /// Hardened Scales has `only_effects` false. When two replacements of the same counters
+    /// Hardened Scales has `only_effects` false. "That many minus one" is [`Rewrite::Minus`], and
+    /// with none left no counters are put. When two replacements of the same counters
     /// rewrite the number differently, the controller of the permanent chooses which applies
     /// first, whoever controls their sources (see CR 616.1).
     pub const fn counters_put(
@@ -191,6 +192,26 @@ impl Replacement {
             replaces: Replaced::Counters {
                 objects,
                 kind: Some(kind),
+                only_effects: false,
+                by: Some(Players::You),
+                players: None,
+            },
+            rewrite,
+        }
+    }
+
+    /// [`Replacement::counters_you_put_on`] for counters of every kind, each rewritten on its own:
+    /// "If you would put one or more counters on a permanent you control, put that many plus one of
+    /// each of those kinds of counters on that permanent instead." (Doc Samson, Super
+    /// Psychiatrist)
+    pub const fn any_counters_you_put_on(
+        objects: &'static Filter,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects,
+                kind: None,
                 only_effects: false,
                 by: Some(Players::You),
                 players: None,

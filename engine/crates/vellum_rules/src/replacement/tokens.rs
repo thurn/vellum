@@ -226,8 +226,8 @@ pub(super) enum Change {
     MultiplyOf(u8, Types),
     /// Adds N to the count.
     Plus(u8),
-    /// Takes N from the count, which stops at zero: compleated's loyalty counters
-    /// ([`Rewrite::Compleated`]).
+    /// Takes N from the count, which stops at zero ([`Rewrite::Minus`]), as compleated does from
+    /// loyalty counters ([`Rewrite::Compleated`]).
     Minus(u8),
     /// Halves the count, rounded down ([`Rewrite::HalveRoundedDown`]).
     Halve,
@@ -272,6 +272,7 @@ impl Change {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
             Rewrite::HalveRoundedDown => Some(Change::Halve),
+            Rewrite::Minus(n) => Some(Change::Minus(n)),
             Rewrite::OneThenChangeRule => Some(Change::One),
             Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
                 Some(Change::PlusToken(token))
@@ -338,6 +339,8 @@ impl Change {
             | Rewrite::Prevent(_)
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
+            | Rewrite::AsCounters(_)
+            | Rewrite::SearchTop(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
@@ -651,14 +654,13 @@ fn candidates<L: Layout>(
 
 /// The effect of `found` to apply next, or none when none applies.
 ///
-/// Multipliers alone commute with each other, and additions alone commute with each other, so
-/// when every remaining effect is of the same kind any order produces the same count and the
-/// first is taken without asking. When both a multiplier and an addition or a subtraction remain,
-/// the order
-/// changes the final count, so `chooser` (the player who would control the tokens, or who
-/// controls the permanent the counters are put on) chooses among one representative of each
-/// distinct rewrite, and so where one counter replaces them all, or half of them, rounded down, do,
-/// beside any other change, by the permanent with the ability or the card whose resolved ability started
+/// Multipliers alone commute with each other, and additions alone commute with each other, so when
+/// every remaining effect is of the same kind any order produces the same count and the first is
+/// taken without asking. When both a multiplier and an addition or a subtraction remain, the order
+/// changes the final count, so `chooser` (the player who would control the tokens, or who controls
+/// the permanent the counters are put on) chooses among one representative of each distinct
+/// rewrite, and so where one counter replaces them all, or half of them, rounded down, do, beside
+/// any other change, by the permanent with the ability or the card whose resolved ability started
 /// the effect. An effect whose card is in no public zone has nothing to be shown as. When that
 /// leaves one effect to show, nothing is asked and the addition applies first, which gives the
 /// larger number.
@@ -674,6 +676,18 @@ pub(super) fn choose<L: Layout>(
     chooser: Seat,
     found: &[Option<CandidateIn<L>>],
 ) -> Result<Option<CandidateIn<L>>, Full> {
+    choose_ordered(s, t, sink, chooser, found, false)
+}
+
+/// [`choose`], where `ordered` says that the order of an addition and a subtraction matters.
+pub(super) fn choose_ordered<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    chooser: Seat,
+    found: &[Option<CandidateIn<L>>],
+    ordered: bool,
+) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
     let other_tokens = found().find(|c| matches!(c.change, Change::Instead(_)));
     // Tokens added or replaced "that many" times give another count beside any change but
@@ -687,7 +701,7 @@ pub(super) fn choose<L: Layout>(
     let by_kind = |c: CandidateIn<L>| {
         by_count(c) || matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..))
     };
-    let ordered = other_tokens.is_some() && found().any(by_kind);
+    let ordered = ordered || (other_tokens.is_some() && found().any(by_kind));
     if other_tokens.is_some() && !ordered {
         return Ok(other_tokens);
     }

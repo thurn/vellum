@@ -7,7 +7,7 @@
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{
-    AbilitySources, CostedAbilities, Limit, ManaCost, Span, Types, Zone, names_maker,
+    AbilitySources, CostedAbilities, Filter, Limit, ManaCost, Span, Types, Zone, names_maker,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::UnsignedNumber;
@@ -287,6 +287,7 @@ fn reductions_in_force<L: Layout>(
                         && (source != maker || s.multiplicity(maker) > 1)
                         && sources.matches(s, t, source, d.controller, &s.words_of(maker))
                 }
+                AbilitySources::GraveyardMatching(of) => in_graveyard(s, t, source, maker, of),
                 AbilitySources::Any => true,
                 // In any zone, as "sources" says (see CR 109.2).
                 AbilitySources::Named(_) => (s.chosen_names(t))
@@ -324,6 +325,21 @@ fn reductions_in_force<L: Layout>(
         }
     }
     out
+}
+
+/// Whether the object in `source` is a card that `filter` accepts in the graveyard of the player who
+/// controls the permanent in `maker`, as "creature cards in your graveyard" of its text says.
+fn in_graveyard<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+    maker: L::Slot,
+    filter: &Filter,
+) -> bool {
+    let (card, you) = (s.object(source), s.controller(maker));
+    card.zone() == Zone::Graveyard
+        && card.owner() == Some(you)
+        && filter.matches(s, t, source, you, &s.words_of(maker))
 }
 
 /// The reduction of a cost whose mana is `mana`, an X in it counted as none: the ability's own

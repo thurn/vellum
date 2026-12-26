@@ -425,6 +425,8 @@ vellum_card::bit_kinds! {
         LethalLifeLoss,
         /// Damage reducing a life total below a number (`vellum_card`'s `Rewrite::DamageLifeFloor`).
         DamageLifeFloor,
+        /// A player searching a library (`vellum_card`'s `Replaced::SearchLibrary`).
+        SearchLibrary,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

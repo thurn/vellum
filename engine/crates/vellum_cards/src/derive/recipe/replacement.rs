@@ -116,6 +116,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .iter()
             .map(|&player| Recipe::Act(player, Act::Proliferates))
             .collect(),
+        Replaced::SearchLibrary(whose) => players(whose)
+            .iter()
+            .map(|&player| Recipe::Act(player, Act::SearchOwnLibrary))
+            .collect(),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
         // Only a modular creature dying makes these, which no recipe of the card's own does.

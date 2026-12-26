@@ -13,7 +13,8 @@ use crate::casting::targets::different::differ;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::state::Zone;
+use crate::replacement::library_searched;
+use crate::state::{Zone, ZoneKey};
 use crate::zones;
 
 /// [`Effect::ChooseCards`](vellum_card::Effect::ChooseCards): "[Player] searches [zones] for
@@ -37,7 +38,7 @@ pub(crate) fn cards_instruction<L: Layout>(
     (limit, prompt): (PickLimit, Prompt),
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().count_amount(count)?;
-    let candidates = run.scene().objects(among);
+    let mut candidates = run.scene().objects(among);
     let Some(player) = run.one(players) else {
         return Ok(Outcome::NOTHING);
     };
@@ -53,6 +54,11 @@ pub(crate) fn cards_instruction<L: Layout>(
         && let Some(owner) = run.one(*players)
     {
         let (game, _) = run.resolving();
+        // One told to search only the top cards finds and sees none below them (see CR 701.23f).
+        if let Some(portion) = library_searched(game, player, owner)? {
+            let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
+            candidates &= !(library & !portion);
+        }
         searched(game, player, owner)?;
         let s = &*game.state;
         let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());

@@ -3,12 +3,16 @@
 //! Implements: none. The damage module declares the infect and wither rules.
 
 use vellum_card::Keywords;
+use vellum_kernel::Number as _;
+use vellum_kernel::reference::Permanent;
 
 use super::{CountersOn, Recipient};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::replacement::may_replace_counters;
 use crate::state::{CounterKind, ObjectRef, State};
 use crate::zones::counters::{self, Putter};
 
@@ -63,8 +67,69 @@ pub(super) fn damage_counters<L: Layout>(
             let Some((permanent, count)) = counters_on else {
                 return Ok(());
             };
-            let by = Putter::other(by);
-            counters::at_once::on_permanent(game, permanent, CounterKind::MinusOne, count, by)
+            if let Some(kept) = &mut game.sink.counters_of_damage {
+                let on = ObjectRef::from(permanent);
+                if let Some((.., all)) = kept.iter_mut().find(|(o, p, _)| (*o, *p) == (on, by)) {
+                    *all = all.checked_add(count).ok_or_else(Full::here)?;
+                } else {
+                    kept.push((on, by, count));
+                }
+                return Ok(());
+            }
+            put(game, permanent, count, by)
         }
     }
+}
+
+fn put<L: Layout>(
+    game: &mut Game<'_, L>,
+    on: Permanent<L>,
+    count: L::Count,
+    by: Seat,
+) -> Result<(), Full> {
+    let by = Putter::other(by);
+    counters::at_once::on_permanent(game, on, CounterKind::MinusOne, count, by)
+}
+
+/// Keeps the -1/-1 counters that damage puts from now until [`put_kept`], as those of several
+/// sources that deal damage at the same time. An effect that replaces counters applies once to all
+/// that one player's sources put on a permanent (see CR 120.4c), as Vizier of Remedies' ruling
+/// says: "If multiple creatures with wither and/or infect deal damage to a creature at once, Vizier
+/// of Remedies causes only one counter fewer to be put on that creature." Two ANDs where nothing
+/// replaces counters.
+#[inline]
+pub(crate) fn keep<L: Layout>(s: &State<L>, sink: &mut Sink<L>) {
+    if may_replace_counters(s) {
+        sink.counters_of_damage = Some(Vec::new());
+    }
+}
+
+/// Puts the counters kept since [`keep`] on the permanents that are still there, and returns `done`,
+/// what was done since then. If that stopped, its counters are taken back with it, so those kept are
+/// forgotten.
+#[inline]
+pub(crate) fn put_kept<L: Layout, T, E: From<Full>>(
+    game: &mut Game<'_, L>,
+    done: Result<T, E>,
+) -> Result<T, E> {
+    if let Some(kept) = game.sink.counters_of_damage.take()
+        && done.is_ok()
+    {
+        put_all(game, kept)?;
+    }
+    done
+}
+
+#[cold]
+#[inline(never)]
+fn put_all<L: Layout>(
+    game: &mut Game<'_, L>,
+    kept: Vec<(ObjectRef<L>, Seat, L::Count)>,
+) -> Result<(), Full> {
+    for (on, by, count) in kept {
+        if let Some(permanent) = game.state.permanent(on) {
+            put(game, permanent, count, by)?;
+        }
+    }
+    Ok(())
 }

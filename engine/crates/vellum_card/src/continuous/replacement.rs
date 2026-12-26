@@ -21,6 +21,7 @@ mod entry_choice;
 mod next_enter;
 mod numbers;
 mod of_ability;
+mod searched;
 mod this_dies;
 mod turned_up;
 mod untapping;
@@ -483,6 +484,8 @@ pub enum Replaced {
     /// One or more +1/+1 counters that a modular triggered ability would put on a permanent the
     /// filter accepts ([`Replacement::plus_modular_counters`]).
     ModularCounters(&'static Filter),
+    /// One of these players searching a library ([`Replacement::searches_top`]).
+    SearchLibrary(Players),
 }
 
 /// What a replacement effect has happen instead of the event it replaces.
@@ -839,4 +842,10 @@ pub enum Rewrite {
     /// It enters with one counter of the kind its controller chooses among these
     /// ([`Replacement::enters_with_choice_of_counters`]).
     EntersWithChoiceOfCounters(&'static [CounterKind]),
+    /// Takes N from the counters put, to none at the least ("that many minus one").
+    Minus(u8),
+    /// Puts that many of these counters on it instead ([`Replacement::damage_as_counters`]).
+    AsCounters(CounterKind),
+    /// Searches the top N cards of the library instead ([`Replacement::searches_top`]).
+    SearchTop(u8),
 }

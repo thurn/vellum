@@ -287,6 +287,7 @@ pub(super) fn counter_rewrites(
         }
         Rewrite::PreventAndAddCounters(kind) => change_kind(kind, &Rewrite::PreventAndAddCounters),
         Rewrite::PreventAndPutCounter(kind) => change_kind(kind, &Rewrite::PreventAndPutCounter),
+        Rewrite::AsCounters(kind) => change_kind(kind, &Rewrite::AsCounters),
         Rewrite::PreventAndRemoveOneCounter(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
         }

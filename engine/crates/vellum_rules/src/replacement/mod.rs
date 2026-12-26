@@ -70,8 +70,10 @@ pub mod event;
 mod own_move;
 mod paid_entry;
 mod run_asks;
+mod searched;
 use run_asks::{dredge_may_ask, dredge_may_ask_in_step, miracle_may_ask, miracle_may_ask_in_step};
 pub(crate) mod protection;
+pub(crate) use searched::library_searched;
 pub(crate) mod turns;
 
 pub(crate) use damage::ability_of;

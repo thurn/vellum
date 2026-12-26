@@ -174,6 +174,19 @@ pub(crate) fn deal_from<L: Layout>(
     to: &'static Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    damage::keep_counters(game.state, game.sink);
+    let done = deal_from_each(run, from, to, amount);
+    damage::put_kept_counters(run.game(), done)
+}
+
+/// [`deal_from`], but for the counters that infect and wither put, which it keeps.
+fn deal_from_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: &'static Recipients,
+    amount: vellum_card::Amount,
+) -> Result<Outcome<L>, Full> {
     use crate::layout::Queue;
     let to = match *to {
         Recipients::Permanents(objects) => objects,

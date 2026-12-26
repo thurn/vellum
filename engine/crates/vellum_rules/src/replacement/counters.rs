@@ -5,10 +5,12 @@
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
-use vellum_kernel::Number as _;
 use vellum_kernel::query::Copiable;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::tokens::{Applied, Candidate, Candidates, Change, Origin, OriginIn, choose};
+use super::tokens::{
+    Applied, Candidate, CandidateIn, Candidates, Change, Origin, OriginIn, choose, choose_ordered,
+};
 use vellum_card::{Filter, Players, Words};
 
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement};
@@ -152,13 +154,29 @@ fn replaced<L: Layout>(
     let mut applied = Applied::<L>::default();
     while !p.amount.is_zero() {
         let found = candidates(s, t, p, entering, applied.as_slice())?;
-        let Some(c) = choose(s, t, sink, chooser, found.as_slice())? else {
+        let ordered = none_left::<L>(p.amount, found.as_slice());
+        let Some(c) = choose_ordered(s, t, sink, chooser, found.as_slice(), ordered)? else {
             break;
         };
         applied.push(Some(c.from))?;
         p.amount = c.change.apply(p.amount)?;
     }
     Ok(p.amount)
+}
+
+/// Whether the effects of `found` that take counters away can leave none of `amount`, while
+/// another adds some. With none left no counters are put, and nothing is there to add to (see
+/// CR 614.7), so the order of the two then matters.
+fn none_left<L: Layout>(amount: L::Count, found: &[Option<CandidateIn<L>>]) -> bool {
+    let (mut less, mut adds) = (0_u64, false);
+    for c in found.iter().flatten() {
+        if let Change::Minus(n) = c.change {
+            less += u64::from(n);
+        } else if let Change::Plus(_) = c.change {
+            adds = true;
+        }
+    }
+    adds && less > 0 && less >= amount.to_u64()
 }
 
 /// Whether, and how, `r` changes the number of `p`'s counters, before its filter and the player

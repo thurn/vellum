@@ -101,6 +101,22 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal [damage] to [a permanent], put that many [kind] counters on that
+    /// permanent instead" ([`Rewrite::AsCounters`]), of the damage `matching` accepts, whose
+    /// recipients are permanents. The controller of the permanent with the ability puts them. No
+    /// damage is dealt, so nothing that asks for damage finds any: lifelink gains no life. It is
+    /// no prevention effect, so it applies to damage that can't be prevented too. (Soul-Scar
+    /// Mage)
+    pub const fn damage_as_counters(
+        matching: &'static DamageMatch,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::AsCounters(kind),
+        }
+    }
+
     /// "If [a source] would deal damage to [a recipient], prevent that damage and [players] each
     /// mill that many cards" ([`Rewrite::PreventAndMill`]), of the damage `matching` accepts, as
     /// The Mindskinner says of a source you control and an opponent.

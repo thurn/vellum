@@ -66,6 +66,25 @@ was not found and fixed in the same session. Newest first.
   library scenarios of the same name. No lint finds the class: code that calls
   `State::add_counters` directly may be right, as it is for a permanent that is
   only entering.
+- Two creatures with infect that dealt combat damage to one creature at the same
+  time put their -1/-1 counters on it one after the other, so an effect that
+  replaces counters applied to each: Vizier of Remedies took away two counters
+  where its ruling takes one. `apply` in the damage module put each source's
+  counters as it dealt that source's damage. The counters now wait until all the
+  damage of that time is dealt (`as_counters::keep`), and a scenario holds it.
+  No type can say that several placements are one event.
+
+- Two gaps in new replacement effects, found by review before they landed.
+
+  - Doomsday's caster searched the whole library under an opponent's Aven
+    Mindcensor. A choice of cards from "your library and graveyard" is a third
+    place that searches a library, beside the two in the search module. No type
+    ties the three together: each now asks `library_searched`, and a scenario
+    for each holds it.
+  - A shield counter was used up without a question where Soul-Scar Mage would
+    put counters instead of the damage. The choice of the next damage modifier
+    took any effect that prevents all the damage first, which is right only
+    where nothing is lost by it. Scenarios now play both orders.
 
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them

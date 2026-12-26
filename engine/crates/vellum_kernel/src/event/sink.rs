@@ -44,6 +44,9 @@ pub struct CountersAtOnce<L: Layout = Small> {
     pub on_players: Vec<(Seat, Seat, L::Count)>,
 }
 
+/// A permanent dealt damage as counters, who puts them and how many.
+pub type CountersOfDamage<L> = (ObjectRef<L>, Seat, <L as Layout>::Count);
+
 /// One placement of counters on a permanent: it, the kind, how many and who put them, `None` for
 /// its controller.
 type PlacedOnPermanent<L> = (
@@ -222,6 +225,10 @@ pub struct Sink<L: Layout = Small> {
     /// The counters put so far of those that count as put at one time, only while they are being
     /// put and only in a game with an ability that listens for counters put.
     pub counters_put: Option<Box<CountersAtOnce<L>>>,
+    /// The -1/-1 counters that damage of several sources with infect or wither puts at one time:
+    /// the permanent, who puts them and how many. Kept only while that damage is dealt, and only
+    /// where an effect may replace counters, which it does once for all of them.
+    pub counters_of_damage: Option<Vec<CountersOfDamage<L>>>,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.
@@ -331,6 +338,7 @@ impl<L: Layout> Sink<L> {
             added: Bitboard::EMPTY,
             kinds: Vec::new(),
             counters_put: None,
+            counters_of_damage: None,
         }
     }
 

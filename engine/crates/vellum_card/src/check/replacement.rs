@@ -157,6 +157,9 @@ impl Scope<'_> {
                 | Rewrite::HalveRoundedDown
                 | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)
+                | Rewrite::Minus(_)
+                | Rewrite::AsCounters(_)
+                | Rewrite::SearchTop(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

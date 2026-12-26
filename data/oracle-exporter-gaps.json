@@ -7397,5 +7397,17 @@
     "card": "Relentless Pursuit",
     "scenario": "generated 15: take the last of 4 cards looked at from hand",
     "gap": "XMage asks for the creature card and the land card in one choice. Vellum asks two questions, and the exporter cannot turn a declined first one and an accepted second one into XMage's single answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Mindcensor",
+    "scenario": "A search of a library and a graveyard finds no card below the top four",
+    "gap": "Doomsday finds exactly five cards here, so Vellum chooses all of them unasked. XMage still asks which cards to find, and the exporter has no answer for a question Vellum never asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Mindcensor",
+    "scenario": "Of several zones searched only the library is cut to four cards",
+    "gap": "XMage asks about the graveyard, the hand and the library in turn, where Vellum asks once for the cards of all three, so the exporter has no answer to XMage's later questions. Its Surgical Extraction also offers the whole library, whatever Aven Mindcensor says."
   }
 ]

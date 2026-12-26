@@ -397,6 +397,9 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::HalveRoundedDown
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
+            | Rewrite::Minus(_)
+            | Rewrite::AsCounters(_)
+            | Rewrite::SearchTop(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
@@ -703,79 +706,12 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
         .zip(face.abilities)
         .filter_map(|(n, a)| Some((n, a.replacement()?)))
         .filter(|(_, r)| r.replaces == Replaced::ThisEnters)
-        .find_map(|(n, r)| match r.rewrite {
-            Rewrite::Choose(kind, among) => Some((AbilityIx::new(n), (kind, among))),
-            Rewrite::None
-            | Rewrite::ToZone(_)
-            | Rewrite::ToZoneWithCounter(..)
-            | Rewrite::ExileLinked
-            | Rewrite::EntersTapped
-            | Rewrite::EntersUntapped
-            | Rewrite::PlusToken(_)
-            | Rewrite::PlusTokenTo(..)
-            | Rewrite::PlusTokenEach(_)
-            | Rewrite::ReplaceWithTokens(_)
-            | Rewrite::EntersWithChoiceOfCounters(_)
-            | Rewrite::WinFlips
-            | Rewrite::ExtraDieIgnoreLowest
-            | Rewrite::AttachToChosenPlayer
-            | Rewrite::BecomeCopyOf { .. }
-            | Rewrite::ScryFirst(_)
-            | Rewrite::NoteLifeTotal
-            | Rewrite::TransformAndSetLifeOrLose(_)
-            | Rewrite::EntersPrepared
-            | Rewrite::BecomesDay
-            | Rewrite::Sunburst
-            | Rewrite::Compleated
-            | Rewrite::ForEach { .. }
-            | Rewrite::Tribute(_)
-            | Rewrite::EntersUnderChosenOpponent
-            | Rewrite::ChoosePermanent { .. }
-            | Rewrite::ChooseRandomNumber { .. }
-            | Rewrite::PutCounterOnControlled { .. }
-            | Rewrite::LookAtHand(_)
-            | Rewrite::MayAddCounter { .. }
-            | Rewrite::EntersTappedUnlessFewLands(_)
-            | Rewrite::EntersTappedUnlessYouControl(..)
-            | Rewrite::RevealOrControlCounter { .. }
-            | Rewrite::EntersTappedUnlessRevealOrControl(_)
-            | Rewrite::EntersTappedUnlessReveal(_)
-            | Rewrite::ReturnToBattlefield
-            | Rewrite::EntersTappedUnlessPayLife(_)
-            | Rewrite::EntersWithCounters(..)
-            | Rewrite::Instead
-            | Rewrite::Also
-            | Rewrite::Dredge(_)
-            | Rewrite::MaySkipTurnToUntap
-            | Rewrite::RemoveCounterToUntap(_)
-            | Rewrite::Multiply(_)
-            | Rewrite::Madness
-            | Rewrite::RevealAndShuffleIntoLibrary
-            | Rewrite::DealtTo(_)
-            | Rewrite::PreventAll
-            | Rewrite::PreventAndAddCounters(_)
-            | Rewrite::PreventAndPutCounter(_)
-            | Rewrite::PreventAndRemoveOneCounter(_)
-            | Rewrite::PreventAndRemoveCounters(..)
-            | Rewrite::PreventAndTrigger(_)
-            | Rewrite::PreventAndMill(_)
-            | Rewrite::MayCreateInstead(_)
-            | Rewrite::PreventAndMillTimes { .. }
-            | Rewrite::PreventAndBothDrawHalf
-            | Rewrite::LeaveOneLoyalty
-            | Rewrite::Prevent(_)
-            | Rewrite::HalveRoundedDown
-            | Rewrite::EnterAsCopyOf(_)
-            | Rewrite::DamageLifeFloor(_)
-            | Rewrite::PlusAmount(_)
-            | Rewrite::AtLeast(_)
-            | Rewrite::Plus(_)
-            | Rewrite::OneThenChangeRule
-            | Rewrite::MayCreateCopiesOf(_)
-            | Rewrite::EntersUnless { .. }
-            | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. }
-            | Rewrite::EnterAsCopyWithCounter { .. } => None,
+        .find_map(|(n, r)| {
+            if let Rewrite::Choose(kind, among) = r.rewrite {
+                Some((AbilityIx::new(n), (kind, among)))
+            } else {
+                None
+            }
         })
 }
 

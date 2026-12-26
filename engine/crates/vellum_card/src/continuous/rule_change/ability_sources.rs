@@ -24,6 +24,10 @@ pub enum AbilitySources {
     /// The permanents a filter accepts, as [`AbilitySources::Matching`] says, but the one with
     /// the static ability: "other permanents you control".
     Others(Filter),
+    /// The cards in the graveyard of the controller of the permanent that makes the change that a
+    /// filter accepts, as "creature cards in your graveyard" says. It reaches no permanent, as
+    /// [`AbilitySources::Matching`] reaches no card in a graveyard.
+    GraveyardMatching(&'static Filter),
     /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
     /// artifact" says.
     AttachedTo,
@@ -41,6 +45,7 @@ impl AbilitySources {
             AbilitySources::Named(_) => "sources with a chosen name",
             AbilitySources::Matching(_) => "some permanents",
             AbilitySources::Others(_) => "some other permanents",
+            AbilitySources::GraveyardMatching(_) => "some cards in a graveyard",
             AbilitySources::AttachedTo => "the permanent it is attached to",
             AbilitySources::ChosenPermanent => "the chosen permanent",
             AbilitySources::Any => "any source",

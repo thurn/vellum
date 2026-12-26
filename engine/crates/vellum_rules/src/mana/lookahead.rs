@@ -360,6 +360,9 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::HalveRoundedDown
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
+            | Rewrite::Minus(_)
+            | Rewrite::AsCounters(_)
+            | Rewrite::SearchTop(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)

@@ -95,6 +95,8 @@ pub enum CostedAbilities {
 /// - Dragonkin Berserker's "Boast abilities you activate cost {1} less to activate for each Dragon
 ///   you control." is [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Boast`] and
 ///   the number of Dragons as the amount ([`RuleChange::ability_costs_less_by`]).
+/// - Embalmer's Tools' "Activated abilities of creature cards in your graveyard cost {1} less to
+///   activate." is [`AbilitySources::GraveyardMatching`] of creatures, for each player.
 /// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each
 ///   turn costs {2} less to activate." is [`AbilityCost::first_each_turn`] for you.
 ///

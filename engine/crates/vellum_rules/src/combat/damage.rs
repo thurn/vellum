@@ -41,7 +41,9 @@ mod records;
 pub(crate) mod shields;
 pub(crate) mod split;
 
-pub(crate) use as_counters::source_controller;
+pub(crate) use as_counters::{
+    keep as keep_counters, put_kept as put_kept_counters, source_controller,
+};
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
 use life_floor::LifeLoss;
