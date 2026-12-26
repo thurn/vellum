@@ -24,7 +24,7 @@ pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
                         ..
                     } = effect
                     {
-                        added.set(added.get() + usize::try_from(*n).unwrap_or(usize::MAX));
+                        added.set(added.get() + usize::from(*n));
                     }
                     false
                 });
