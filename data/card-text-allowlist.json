@@ -5878,5 +5878,34 @@
     "extra": [
       "other"
     ]
+  },
+  "Captured by Lagacs": {
+    "reason": "wording",
+    "note": "Support 2 is the keyword action that puts a +1/+1 counter on each of up to two other target creatures, and the renderer writes that out.",
+    "missing": [
+      "support"
+    ],
+    "extra": [
+      "+1/+1",
+      "counter",
+      "creature",
+      "other",
+      "target",
+      "up"
+    ],
+    "order": "support -> "
+  },
+  "Skyblade's Boon": {
+    "reason": "wording",
+    "note": "The ability functions only in the battlefield and graveyard zones, which is what the activation restriction says; the renderer does not print an ability's zones.",
+    "missing": [
+      "activate",
+      "battlefield",
+      "graveyard",
+      "only",
+      "your"
+    ],
+    "extra": [],
+    "order": "activate -> "
   }
 }

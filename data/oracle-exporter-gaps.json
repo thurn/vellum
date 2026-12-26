@@ -6279,5 +6279,17 @@
     "card": "Skirge Familiar",
     "scenario": "Skirge Familiar discards a land for black mana",
     "gap": "The exporter cannot select a mana ability in Forge whose cost is discarding a card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Captured by Lagacs",
+    "scenario": "generated 6: enchant your attacker from hand",
+    "gap": "The script gives no answer for the up to two targets of the support trigger when Vellum chooses none of them, and XMage's test player stops to ask for one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dakkon, Shadow Slayer",
+    "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage applies Dakkon's enters-with-counters effect to the copy the script sets up on the battlefield, on top of the loyalty the script gives it, so the totals differ."
   }
 ]
