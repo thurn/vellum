@@ -78,6 +78,7 @@ was not found and fixed in the same session. Newest first.
   discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
   Baloth onto the battlefield is a nonland discard". No type can find the class,
   because both readings are lists of the same cards.
+
 - A Pathway land, such as Brightclimb Pathway, could be played only as its front
   face, so its other color of mana was out of reach. `Opt::PlayLand` named only
   the card, and `land_face` took the first face that is a land, on the
