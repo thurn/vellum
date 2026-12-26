@@ -247,6 +247,25 @@ def drop_implied_control(text: str, context: Context) -> str:
     return re.sub(r"(to the battlefield tapped) under your control", r"\1", text)
 
 
+CYCLE_OR_DISCARD: re.Pattern[str] = re.compile(r"\b([Yy]ou) cycle or discard\b")
+ABILITY_NOT_FOR_MANA: re.Pattern[str] = re.compile(
+    r"\b(activates? an ability), if it isn't a mana ability,"
+)
+
+
+def unify_cycle_or_discard(text: str, context: Context) -> str:
+    """Writes "you cycle or discard" as "you discard": to cycle a card is to discard it as a
+    cost (CR 702.29a), so the two words name one event, and the renderer says "discard"."""
+    return CYCLE_OR_DISCARD.sub(r"\1 discard", text)
+
+
+def unify_not_for_mana(text: str, context: Context) -> str:
+    """Writes "you activate an ability, if it isn't a mana ability," as the renderer does,
+    "you activate an ability that isn't a mana ability,". A mana ability never stops being
+    one, so the intervening "if" says what the trigger event says."""
+    return ABILITY_NOT_FOR_MANA.sub(r"\1 that isn't a mana ability,", text)
+
+
 def sort_mana_choices(text: str, context: Context) -> str:
     """Puts the mana symbols an ability chooses among in WUBRG order: Oracle lists a land's
     colors in the order of its basic land types, where the renderer uses color order, and the
@@ -509,6 +528,8 @@ NORMALIZATIONS: list[Normalization] = [
     unify_token_ability,
     unify_nonlegendary_copy,
     neuter_pronouns,
+    unify_cycle_or_discard,
+    unify_not_for_mana,
     drop_implied_control,
     drop_additional_counter,
     share_spell_noun,
