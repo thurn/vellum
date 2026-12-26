@@ -535,28 +535,32 @@ fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
                 card: names::GRIZZLY_BEARS,
             },
             ME.face_down(names::GRIZZLY_BEARS, 0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
             advance_to(4, TurnStep::Upkeep),
             ME.passes(),
         ]);
-    let mut states = Vec::new();
-    vellum_scenario::visit(&CARDS, COPIED, |t, s, _| states.push((t.clone(), *s))).unwrap();
-    let manifested = |s: &State, t: &GameTable| {
-        s.battlefield()
+    let mut seen = Vec::new();
+    vellum_scenario::visit(&CARDS, COPIED, |t, s, _| {
+        s.check_invariants(t).unwrap();
+        let bears = s
+            .battlefield()
             .iter()
             .copied()
-            .find(|&slot| s.definition_name(t, slot) == names::GRIZZLY_BEARS)
-            .expect("the manifested Bears")
-    };
-    let name = |i: usize| {
-        let (t, s) = &states[i];
-        s.check_invariants(t).unwrap();
-        s.permanent_name(t, manifested(s, t))
-    };
-    let (t, s) = &states[8];
-    let slot = manifested(s, t);
-    assert!(s.knows(Seat::P0, slot) && !s.knows(Seat::P1, slot));
-    assert_eq!(name(10), names::ABHORRENT_OCULUS, "a copy face up");
-    assert_eq!(name(states.len() - 1), names::GRIZZLY_BEARS);
+            .find(|&slot| s.definition_name(t, slot) == names::GRIZZLY_BEARS);
+        if let Some(slot) = bears {
+            let down = s.object(slot).face().is_face_down();
+            let copy = s.card_behind(slot) != Some(s.card_really_is(slot));
+            if down && copy {
+                assert!(s.knows(Seat::P0, slot) && !s.knows(Seat::P1, slot));
+            }
+            seen.push((down, copy, s.permanent_name(t, slot)));
+        }
+    })
+    .unwrap();
+    assert!(seen.iter().any(|&(down, copy, _)| down && copy));
+    let up_copy = (false, true, names::ABHORRENT_OCULUS);
+    assert!(seen.contains(&up_copy), "a copy face up: {seen:?}");
+    assert_eq!(seen.last(), Some(&(false, false, names::GRIZZLY_BEARS)));
 }
 
 /// A creature that becomes a copy of a face-down one copies its blank values, not the card

@@ -76,8 +76,8 @@ impl<L: Layout> State<L> {
     }
 
     /// [`State::card_def`] under any copy effect, as a rule means the card that represents a
-    /// face-down permanent (see [CR 701.40b]): "show that the card it represents is a creature
-    /// card and pay that card's mana cost".
+    /// face-down permanent (see [CR 701.40b]): "show all players that the card representing
+    /// that permanent is a creature card and what that card’s mana cost is".
     ///
     /// [CR 701.40b]: https://yawgatog.com/resources/magic-rules/#R70140b
     #[inline]
