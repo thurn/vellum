@@ -8146,5 +8146,25 @@
       "remains in its current zone instead. It ceases to exist the next time ",
       "state-based actions are checked; see rule 704.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloodfeather Phoenix",
+    "scenario": [
+      "Bloodfeather Phoenix stays when a cycled card that is no spell does ",
+      "damage"
+    ],
+    "reason": [
+      "Forge triggers on damage from any instant or sorcery source, so the ",
+      "cycled Resounding Thunder in the graveyard, which is no spell, offers ",
+      "the Phoenix's return."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/b/bloodfeather_phoenix.txt#T:Mode$ DamageDone"
+    ],
+    "cr": [
+      "CR 112.1 (https://yawgatog.com/resources/magic-rules/#R1121): \"A ",
+      "spell is a card on the stack.\""
+    ]
   }
 ]
