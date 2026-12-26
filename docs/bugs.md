@@ -56,13 +56,13 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/play_limits.rs`.
 - With one Island, a 3-power creature and Killian, Ink Duelist ("Spells you cast
   that target a creature cost {2} less to cast"), Ureni's Rebuff could not be
-  cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays for
-  it. A spell cast for emerge or harmonize was offered only if its cost could be
-  paid before any target lowered it. `reduced_cost::refused` now leaves that to
-  the check of its targets, as the check of other spells already did. Guard: the
-  scenario "A target that lowers the cost is offered beside the creature that
-  pays" in `engine/cards/cards_2025_h1/tdm/urenis_rebuff.rs`. No type says that
-  two checks of a cost read the same reductions.
+  cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays
+  for it. A spell cast for emerge or harmonize was offered only if its cost
+  could be paid before any target lowered it. `reduced_cost::refused` now leaves
+  that to the check of its targets, as the check of other spells already did.
+  Guard: the scenario "A target that lowers the cost is offered beside the
+  creature that pays" in `engine/cards/cards_2025_h1/tdm/urenis_rebuff.rs`. No
+  type says that two checks of a cost read the same reductions.
 
 - A fuzzed game stopped with "a decision with no candidates" when Ureni's Rebuff
   was cast for its harmonize cost. A card in the game priced spells by what they
