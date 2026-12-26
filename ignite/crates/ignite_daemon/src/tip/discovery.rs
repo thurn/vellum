@@ -25,27 +25,46 @@ impl ListingPhase {
     }
 }
 
+/// Families whose whole listing is costly, each with the files a round lists it for unless a
+/// whole listing of it is kept (see `train/whole.rs`).
+#[derive(Clone, Copy)]
+pub struct Narrowed<'a> {
+    pub edited: &'a BTreeMap<String, Vec<String>>,
+    /// Whether to list the groups of the checks the round must name beside the edited files: a
+    /// train's witnesses and the checks of open regressions. A train's round does, and a sweep
+    /// of `master` does not.
+    pub required: bool,
+}
+
 /// A timed train lists the families that could hold it past its deadline first.
 /// Apply the same partition to the candidate manifest and to tree selection.
 #[derive(Clone, Copy)]
 pub enum FamilyFilter<'a> {
     All,
-    Required(&'a BTreeSet<String>),
+    Required(&'a BTreeSet<String>, Option<Narrowed<'a>>),
     Optional {
         required: &'a BTreeSet<String>,
         deadline: Timestamp,
+        narrowed: Narrowed<'a>,
     },
-    /// Every family, but each one named here only for the files given, unless a whole listing of
-    /// it is kept. A sweep of `master` passes the files edited since it last listed the family
-    /// whole (see `train/whole.rs`).
-    Edited(&'a BTreeMap<String, Vec<String>>),
+    /// Every family, the costly ones narrowed.
+    Edited(Narrowed<'a>),
 }
 
-impl FamilyFilter<'_> {
+impl<'a> FamilyFilter<'a> {
+    /// The families this round lists only in part.
+    pub(crate) fn narrowed(self) -> Option<Narrowed<'a>> {
+        match self {
+            Self::All => None,
+            Self::Required(_, narrowed) => narrowed,
+            Self::Optional { narrowed, .. } | Self::Edited(narrowed) => Some(narrowed),
+        }
+    }
+
     pub(crate) fn includes(self, name: &str, builds: bool) -> bool {
         match self {
             Self::All | Self::Edited(_) => true,
-            Self::Required(required) => builds || required.contains(name),
+            Self::Required(required, _) => builds || required.contains(name),
             Self::Optional { required, .. } => !builds && !required.contains(name),
         }
     }

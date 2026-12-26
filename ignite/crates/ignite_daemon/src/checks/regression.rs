@@ -4,7 +4,7 @@
 #[path = "native.rs"]
 mod native;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use ignite_core::config::Os;
@@ -95,9 +95,6 @@ impl Checks {
                 return Ok(TipSet::default());
             }
         }
-        if let FamilyFilter::Edited(edited) = filter {
-            checks.select_edited(ctx, &mut tree, edited);
-        }
         tree.signals.required.extend(witnesses.iter().cloned());
         if ctx.config.effective_train().is_some() {
             for regression in ctx.hub.open_regressions()? {
@@ -106,6 +103,11 @@ impl Checks {
                 } else if !regression.off {
                     tree.signals.required.insert(regression.check);
                 }
+            }
+            if let Some(narrowed) = filter.narrowed() {
+                checks.select_edited(ctx, &mut tree, narrowed, |name, family| {
+                    phase.includes(family.builds) && filter.includes(name, family.builds)
+                });
             }
             return Ok(checks.regression_in(
                 ctx,
@@ -210,8 +212,11 @@ impl Checks {
         off_platforms: &std::collections::BTreeSet<Os>,
         filter: FamilyFilter<'_>,
     ) -> TipSet {
-        let train = (class == Class::Tip && ctx.config.effective_train().is_some())
-            .then_some((ctx, &tree.signals.required));
+        let train = (class == Class::Tip && ctx.config.effective_train().is_some()).then_some((
+            ctx,
+            &tree.signals.required,
+            tree.gate_paths.groups(),
+        ));
         let among: Vec<(&str, &Family)> = self
             .settings
             .manifest
@@ -288,7 +293,8 @@ impl Checks {
                 let kept = self.kept_listings(ctx, tree, &local);
                 self.key_kept_checks(ctx, tree, &local, kept)
             } else {
-                self.prepare_among(ctx, tree, &local, &options, &mut run)
+                let groups = tree.gate_paths.groups();
+                self.prepare_families(ctx, tree, &local, &options, &mut run, None, groups, None)
             };
             if train.is_some() {
                 log_listing(phase, &run);
@@ -313,8 +319,11 @@ impl Checks {
         class: Class,
         set: &mut TipSet,
     ) {
-        let train = (class == Class::Tip && ctx.config.effective_train().is_some())
-            .then_some((ctx, &tree.signals.required));
+        let train = (class == Class::Tip && ctx.config.effective_train().is_some()).then_some((
+            ctx,
+            &tree.signals.required,
+            tree.gate_paths.groups(),
+        ));
         for os in [Os::Macos, Os::Windows].into_iter().chain(
             (ctx.config.effective_candidate().is_some() && class == Class::Tip)
                 .then_some(Os::Linux),
@@ -495,7 +504,7 @@ impl Checks {
         prepared: Vec<Prepared>,
         run: Option<&CheckRun>,
         set: &mut TipSet,
-        train: Option<(&Context, &BTreeSet<CheckName>)>,
+        train: Option<TrainSignals<'_>>,
     ) {
         let mut prepared: HashMap<_, _> = prepared
             .into_iter()
@@ -520,7 +529,7 @@ impl Checks {
                 continue;
             };
             for broken in &prepared.broken {
-                if let Some((_, witnesses)) = train
+                if let Some((_, witnesses, _)) = train
                     && !family.train_required()
                     && !witnesses.contains(&broken.check)
                     && !broken.check.as_str().ends_with(":listing")
@@ -563,7 +572,7 @@ impl Checks {
                     .or_default()
                     .extend(prepared.keyed.iter().map(|k| k.listed.check.clone()));
             }
-            if let Some((ctx, witnesses)) = train
+            if let Some((ctx, witnesses, _)) = train
                 && !family.builds
             {
                 for (check, state) in &mut states {
@@ -576,10 +585,15 @@ impl Checks {
                     }
                 }
             }
-            if let Some((_, witnesses)) = train {
-                if platforms.is_empty() && !partial {
-                    let complete =
-                        run.is_some_and(|run| run.authoritative_listings.contains_key(name));
+            if let Some((_, witnesses, groups)) = train {
+                // A train's partial listing holds the whole group of each witness.
+                let grouped = partial && groups.contains_key(name);
+                if platforms.is_empty() && (!partial || grouped) {
+                    let complete = if grouped {
+                        prepared.broken.is_empty()
+                    } else {
+                        run.is_some_and(|run| run.authoritative_listings.contains_key(name))
+                    };
                     require_train_witnesses(name, &prepared, witnesses, complete, set);
                 }
                 if !family.train_required() {
@@ -592,6 +606,14 @@ impl Checks {
         }
     }
 }
+
+/// What a train's listing must name: the context, the witnesses, and the groups listed for them
+/// in the families listed only in part.
+type TrainSignals<'a> = (
+    &'a Context,
+    &'a BTreeSet<CheckName>,
+    &'a BTreeMap<String, Vec<String>>,
+);
 
 fn witnesses_for<'a>(
     witnesses: &'a BTreeSet<CheckName>,

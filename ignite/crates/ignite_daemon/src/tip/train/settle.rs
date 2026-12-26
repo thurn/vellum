@@ -36,7 +36,7 @@ use ignite_core::traits::Result;
 use super::super::round::require_running;
 use super::super::run_plan::cached_verdict;
 use super::super::verify::count;
-use super::super::{FamilyFilter, ListingPhase, TipCheck, TipRun, TipVerifier, meter};
+use super::super::{FamilyFilter, ListingPhase, Narrowed, TipCheck, TipRun, TipVerifier, meter};
 use crate::server::Context;
 
 /// The obligations the head now lists under another input hash: each key the round listed first,
@@ -159,11 +159,17 @@ impl TipVerifier {
         if families.is_empty() {
             return;
         }
+        let base = self.train.as_ref().expect("claimed train").base();
+        let edited = self.edited_in_train(ctx, base, tip);
+        let narrowed = Narrowed {
+            edited: &edited,
+            required: true,
+        };
         let listing = match self.candidate_checks_for(
             ctx,
             tip,
             ListingPhase::Other,
-            FamilyFilter::Required(&families),
+            FamilyFilter::Required(&families, Some(narrowed)),
         ) {
             Ok(listing) => listing,
             Err(error) => {

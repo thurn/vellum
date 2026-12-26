@@ -2579,10 +2579,11 @@ The fields:
   both. This holds even when the gate runs with full coverage or the change
   deletes such a file. A listing of part of the family is never kept as the
   family's own, so a check it leaves out keeps its last result and is not taken
-  for a deleted one. `ignite test`, the rounds of a release train and a landing
-  with `--retire-check` for one of the family's checks still list the whole
-  family on a fleet machine. A sweep of `master` lists it whole once in 6 hours
-  (see [Deferred checks after promotion](#deferred-checks-after-promotion)). On
+  for a deleted one. `ignite test` and a landing with `--retire-check` for one
+  of the family's checks still list the whole family on a fleet machine. A
+  release train lists the files it edits, and sweeps of `master` list the family
+  whole once in 12 hours (see
+  [Deferred checks after promotion](#deferred-checks-after-promotion)). On
   December 24, 2026 the gates of one landing spent 10, 20, 12 and 32 minutes
   listing every card of `script`, and it lost five landings to conflicts that
   arrived meanwhile.
@@ -6194,24 +6195,38 @@ generation it has passed.
   the hub was fixed, and `client-interface` stayed without a verdict until
   `master` moved.
 - A family that declares `list_cpu_seconds` and `gate_list_paths` is listed
-  whole once in 6 hours by each verifier's sweeps. In between, a sweep lists
-  only the files edited since the commit of that whole listing, and nothing when
-  there are none. A listing kept for the exact inputs of `master`, such as the
-  one the train made that shipped it, costs nothing and is always used whole. A
-  check that a partial listing leaves out keeps its last verdict, and nothing
-  takes it for passed, missing or deleted. The sweep does not count `master` as
-  swept for the family. It is due again at the same `master` once the whole
-  listing is 6 hours old, and a failure is searched for from the last `master`
-  swept whole for the family. The verifier keeps the commit and time of each
-  whole listing in its saved state. In the 24 hours to 2:40 PM Pacific on
-  December 24, 2026, tip verification played every card about once an hour to
-  list `script`, which took 22.5 CPU-hours.
+  whole once in 12 hours, by the sweeps of a canonical verifier. Every other
+  sweep, and every sweep of a helper, lists only the files edited since the last
+  `master` it swept, and nothing when there are none. A listing kept for the
+  exact inputs of `master` costs nothing and is always used whole. A check that
+  a partial listing leaves out keeps its last verdict, and nothing takes it for
+  passed, missing or deleted. The sweep does not count `master` as swept for the
+  family. The canonical verifier's sweep is due again at the same `master` once
+  the whole listing is 12 hours old, and a failure is searched for from the last
+  `master` swept whole for the family. The verifier keeps the commit and time of
+  each whole listing in its saved state.
+- The rounds of a train list such a family for the files the train edits,
+  together with the groups (`list_groups`) of the train's witnesses and of open
+  regressions. A witness that its group no longer names is dropped as deleted.
+  When the groups cannot be listed, the round waits for the family. A round
+  lists the family whole when this verifier's sweeps have not done so for 18
+  hours, because trains that run back to back leave no time for a sweep. The
+  sweep after that train then uses the listing the round kept.
+- In the 24 hours to 2:40 PM Pacific on December 24, 2026, tip verification
+  played every card about once an hour to list `script`, which took 22.5
+  CPU-hours. Listing it whole once in 6 hours in each verifier's sweeps did not
+  lower that: in the 24 hours to 6:30 PM Pacific on December 25 the family took
+  50.9 CPU-hours. Each generation of a train still listed every card on jarvis.
+  Multivac's sweeps did too, and those that reached the 40-minute hang limit
+  recorded nothing, so the next sweep started again. There were also half again
+  as many cards as two days before.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 
 No check should go more than a day without a verdict at some `master`. Once an
 hour upkeep measures it over the checks the newest promoted train listed at its
-head: every key its last generation required or deferred. A check with a stored
+head: every key its last generation required or deferred. A family that the
+train listed only in part is measured over that part. A check with a stored
 result at its exact key there has a verdict at that `master`, dated from the
 later of the result and the promotion. A check without one is dated from the
 later of its verdict at an earlier retained promoted train (where its exact key

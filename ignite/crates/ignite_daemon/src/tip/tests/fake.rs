@@ -240,12 +240,12 @@ impl FakeWork {
     fn listing(&self, at: &Commit, phase: ListingPhase, filter: FamilyFilter<'_>) -> TipSet {
         let mut listed = self.listed(at);
         let mut partial = BTreeSet::new();
-        if let FamilyFilter::Edited(edited) = filter {
+        if let Some(narrowed) = filter.narrowed() {
             listed.retain(|check| {
-                let paths = edited.get(&check.family);
+                let paths = narrowed.edited.get(&check.family);
                 paths.is_none_or(|paths| touches(paths, &check.inputs))
             });
-            partial.extend(edited.keys().cloned());
+            partial.extend(narrowed.edited.keys().cloned());
         }
         let off = self.off.lock().unwrap();
         let off = off.get(at).map(Vec::as_slice).unwrap_or_default();

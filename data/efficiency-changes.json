@@ -4075,5 +4075,10 @@
     "label": "The `set-epic` skill puts cards that wait for another set's epic in at most three tickets, where Streets of New Capenna had filed seven tickets of one card each. Six of those are now two tickets. In Murders at Karlov Manor a ticket for one waiting card took 43 agent minutes and $1.57, and batches of 16 cards took 20 to 30 agent minutes and $0.63 to $0.84. Judge it by the agent minutes per card file of set epics filed after December 25, 2026.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Release trains and helper machines no longer play every card to list the `script` family. A train's round lists the cards the train edits and those whose checks it must name, a sweep of `master` lists the cards edited since the last sweep, and only the canonical verifier's sweeps list the family whole, once in 12 hours instead of 6. Baseline: 50.9 CPU-hours a day in the `tip` class in the 24 hours to 6:30 PM Pacific on December 25, 2026, nearly all of it in whole listings of 6,600 to 11,900 CPU-seconds: one for each generation of a train on jarvis, and repeated ones on multivac, several of which were stopped at the 40-minute hang limit. Two whole listings a day cost about 6 CPU-hours at 19,000 cards, and grow with the number of cards. Judge it 24 hours after it lands by the family's `tip` CPU-hours a day, which should be under 10, and by its `tip` runs over 4,000 CPU-seconds, which should be 2 or 3 a day, all on jarvis.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

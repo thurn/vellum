@@ -1,12 +1,14 @@
 //! Gate and named tests can list a subset without publishing it as a family inventory.
 //! Only the current daemon may reuse a partial listing. Its key includes both
 //! the ordinary listing inputs and the selected paths and contents or test groups.
-use super::super::{OpenTree, RunOptions, scope::GateChanges};
+use super::super::{OpenTree, RunOptions, named::group_scopes, scope::GateChanges};
 use super::{
     Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing, ListingKey,
     Origin, PoisonError, fs, hash, inputs, remember,
 };
 use crate::server::Context;
+use crate::tip::Narrowed;
+use ignite_core::ids::CheckName;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -14,7 +16,7 @@ use std::path::Path;
 /// as if no path were chosen.
 const GATE_BYTES: usize = 16_384;
 
-/// The most bytes of paths a sweep of `master` passes, about 2,600 card files: many landings
+/// The most bytes of paths a tip round passes, about 2,600 card files: many landings
 /// can arrive between two whole listings. Linux allows 128 KiB for one variable.
 const SWEEP_BYTES: usize = 120_000;
 
@@ -22,8 +24,10 @@ const SWEEP_BYTES: usize = 120_000;
 #[derive(Default)]
 pub(in crate::checks) struct GatePaths {
     paths: BTreeMap<String, (String, InputHash)>,
-    /// The families of which a sweep lists nothing, because no file of theirs was edited.
+    /// The families of which a tip round lists nothing, because no file of theirs was edited.
     nothing: BTreeSet<String>,
+    /// The groups a train's round lists beside the edited files, for the checks it must name.
+    groups: BTreeMap<String, Vec<String>>,
 }
 
 impl Checks {
@@ -52,26 +56,45 @@ impl Checks {
         }
     }
 
-    /// Chooses what a sweep of `master` lists of each family in `edited`: the files among its
-    /// paths that the family can list alone, or nothing when there is none. A family with a
-    /// listing kept for the tree's inputs is left to be answered from it, whole.
+    /// Chooses what a tip round lists of each family in `narrowed`: the files among its paths
+    /// that the family can list alone, and the groups of the checks in the tree's `required`
+    /// signals when the round must name those, or nothing when there is neither. A family with a
+    /// listing kept for the tree's inputs is left to be answered from it, whole. So is one whose
+    /// required checks name no groups that can be listed alone.
     pub(in crate::checks) fn select_edited(
         &self,
         ctx: &Context,
         tree: &mut OpenTree,
-        edited: &BTreeMap<String, Vec<String>>,
+        narrowed: Narrowed<'_>,
+        includes: impl Fn(&str, &Family) -> bool,
     ) {
         tree.gate_paths.clear();
         for (name, family) in self.settings.manifest.families.iter().filter_map(|(n, d)| {
             let costly =
                 d.family.list_cpu_seconds.is_some() && !d.family.gate_list_paths.is_empty();
-            costly.then_some((n.as_str(), &d.family))
+            (costly && includes(n, &d.family)).then_some((n.as_str(), &d.family))
         }) {
-            let Some(paths) = edited.get(name) else {
+            let Some(paths) = narrowed.edited.get(name) else {
                 continue;
             };
             if self.keeps_whole(ctx, tree, name, family) {
                 continue;
+            }
+            // A check without a group, such as `<family>:listing`, is in no listing.
+            let required: Vec<&str> = tree
+                .signals
+                .required
+                .iter()
+                .filter(|check| {
+                    narrowed.required && check.family() == name && check.as_str().contains('/')
+                })
+                .map(CheckName::as_str)
+                .collect();
+            if !required.is_empty() {
+                let Some(groups) = group_scopes(self, &required).remove(name) else {
+                    continue;
+                };
+                tree.gate_paths.groups.insert(name.to_owned(), groups);
             }
             let paths: BTreeSet<&str> = paths
                 .iter()
@@ -94,7 +117,9 @@ impl Checks {
                         paths.len()
                     );
                 }
-                tree.gate_paths.nothing.insert(name.to_owned());
+                if !tree.gate_paths.groups.contains_key(name) {
+                    tree.gate_paths.nothing.insert(name.to_owned());
+                }
             }
         }
     }
@@ -139,16 +164,23 @@ impl GatePaths {
     pub(in crate::checks) fn clear(&mut self) {
         self.paths.clear();
         self.nothing.clear();
+        self.groups.clear();
     }
 
-    /// Whether a sweep lists nothing of `name`.
+    /// The groups to list of some families beside the edited files.
+    pub(in crate::checks) fn groups(&self) -> &BTreeMap<String, Vec<String>> {
+        &self.groups
+    }
+
+    /// Whether a tip round lists nothing of `name`.
     pub(in crate::checks) fn lists_nothing(&self, name: &str) -> bool {
         self.nothing.contains(name)
     }
 
     /// Every family that is not listed whole.
     pub(in crate::checks) fn partial(&self) -> BTreeSet<String> {
-        self.paths.keys().chain(&self.nothing).cloned().collect()
+        let listed = self.paths.keys().chain(self.groups.keys());
+        listed.chain(&self.nothing).cloned().collect()
     }
 
     /// Lists `name` for `paths` alone. False when they take more than `limit` bytes or cannot be

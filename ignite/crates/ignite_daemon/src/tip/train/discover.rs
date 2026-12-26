@@ -26,8 +26,8 @@ use ignite_core::traits::Result;
 
 use super::super::run_plan::RunPlan;
 use super::super::{
-    BatchTarget, BatchTree, FamilyFilter, ListingPhase, TipCheck, TipRun, TipSet, TipVerifier,
-    cache,
+    BatchTarget, BatchTree, FamilyFilter, ListingPhase, Narrowed, TipCheck, TipRun, TipSet,
+    TipVerifier, cache,
 };
 use super::require_running;
 use super::slices::settled_keys;
@@ -146,16 +146,22 @@ impl TipVerifier {
     ) -> Result<TipSet> {
         let mut listing =
             self.list_train(ctx, target, ListingPhase::PeerBuild, FamilyFilter::All)?;
+        let edited = self.edited_in_train(ctx, base, &evidence.pin.head);
+        let narrowed = Narrowed {
+            edited: &edited,
+            required: true,
+        };
         let attempt = self.train.as_ref().expect("claimed train");
         let Some(deadline) = attempt
             .deadline
             .filter(|_| ctx.config.train.verify_minutes > 0)
         else {
-            listing.append(self.list_train(ctx, target, ListingPhase::Other, FamilyFilter::All)?);
+            let filter = FamilyFilter::Edited(narrowed);
+            listing.append(self.list_train(ctx, target, ListingPhase::Other, filter)?);
             return Ok(listing);
         };
         let families = self.deadline_families(ctx, base, evidence);
-        let (required, optional) = self.list_timed(ctx, target, &families, deadline)?;
+        let (required, optional) = self.list_timed(ctx, target, &families, narrowed, deadline)?;
         listing.append(required);
         if let Some(optional) = optional.filter(|_| ctx.clock.now() < deadline) {
             listing.append(optional);
@@ -170,7 +176,7 @@ impl TipVerifier {
                 ctx,
                 target,
                 ListingPhase::Other,
-                FamilyFilter::Required(&missing),
+                FamilyFilter::Required(&missing, Some(narrowed)),
             )?);
         }
         Ok(listing)
@@ -184,14 +190,19 @@ impl TipVerifier {
         ctx: &Context,
         target: BatchTarget<'_>,
         required: &BTreeSet<String>,
+        narrowed: Narrowed<'_>,
         deadline: Timestamp,
     ) -> Result<(TipSet, Option<TipSet>)> {
         let list_required = || {
-            let filter = FamilyFilter::Required(required);
+            let filter = FamilyFilter::Required(required, Some(narrowed));
             self.list_train(ctx, target, ListingPhase::Other, filter)
         };
         let list_optional = || {
-            let filter = FamilyFilter::Optional { required, deadline };
+            let filter = FamilyFilter::Optional {
+                required,
+                deadline,
+                narrowed,
+            };
             self.list_train(ctx, target, ListingPhase::Other, filter)
         };
         let budget = f64::from(ctx.config.train.verify_minutes) * 60.0;

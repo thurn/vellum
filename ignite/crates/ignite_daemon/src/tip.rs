@@ -44,7 +44,7 @@ mod culprit;
 mod cut;
 mod decisions;
 mod discovery;
-pub use discovery::{FamilyFilter, ListingPhase};
+pub use discovery::{FamilyFilter, ListingPhase, Narrowed};
 mod defer;
 mod dependents;
 mod families;

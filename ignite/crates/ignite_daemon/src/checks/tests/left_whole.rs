@@ -366,6 +366,11 @@ fn a_tip_run_of_a_card_the_tree_lacks_lists_nothing() {
 /// Lists as a sweep of `master` does when `edited` changed since the last whole listing, with
 /// `unit:blue/play/b` an open regression and `unit:red/play/z` a witness of the train.
 fn sweep(w: &mut World, edited: Option<&[&str]>) -> TipSet {
+    narrowed(w, edited, false)
+}
+
+/// [`sweep`], or with `required` the round of a train that edited those files.
+fn narrowed(w: &mut World, edited: Option<&[&str]>, required: bool) -> TipSet {
     w.ctx.config.candidate.enabled = true;
     w.ctx.config.train.enabled = true;
     w.ctx.config.machine.get_mut("local").unwrap().os = Some(ignite_core::config::Os::Macos);
@@ -391,7 +396,10 @@ fn sweep(w: &mut World, edited: Option<&[&str]>) -> TipSet {
             ListingPhase::All,
             &[name("unit:red/play/z")].into(),
             &BTreeSet::new(),
-            FamilyFilter::Edited(&edited),
+            FamilyFilter::Edited(crate::tip::Narrowed {
+                edited: &edited,
+                required,
+            }),
         )
         .unwrap()
 }
@@ -424,10 +432,47 @@ fn a_sweep_lists_only_the_cards_edited_since_the_whole_listing() {
     says_nothing_of_the_rest(&set);
 }
 
-/// With no recent whole listing, and in every round of a train, the family is listed whole. The
-/// sweep of the `master` that the train shipped then finds the listing the train kept.
+/// A witness that its whole group no longer names was deleted, so the train does not wait for it.
 #[test]
-fn a_trains_round_lists_the_family_whole_and_the_sweep_after_it_uses_that_listing() {
+fn a_trains_round_lists_the_edited_cards_and_the_groups_of_the_checks_it_must_name() {
+    for (edited, paths) in [
+        (
+            "src/cards/red.py",
+            Some(r#"["src/cards/red.py"]"#.to_owned()),
+        ),
+        ("src/rules.rs", None),
+    ] {
+        let mut w = fleet(&[]);
+        list(&w, &[RED, BLUE]);
+        let set = narrowed(&mut w, Some(&[edited]), true);
+        assert_eq!(w.launcher.commands("lister"), [["lister", "red", "blue"]]);
+        assert_eq!(listed_paths(&w), [paths]);
+        assert_eq!(set.checks.len(), 2);
+        assert_eq!(set.partial, ["unit".to_owned()].into());
+        assert!(!set.authoritative_listings.contains_key("unit"));
+        assert_eq!(set.dropped_witnesses, [name("unit:red/play/z")]);
+        assert!(set.unlisted.is_empty(), "{:?}", set.unlisted);
+        assert!(w.checks.latest_listing("unit").is_none());
+    }
+}
+
+/// Without its groups, the listing would take every witness for deleted.
+#[test]
+fn a_trains_round_that_cannot_list_the_groups_waits_for_the_family() {
+    let mut w = fleet(&[]);
+    list(&w, &[RED]);
+    *w.launcher.list_exit.lock().unwrap() = 1;
+    let set = narrowed(&mut w, Some(&["src/cards/red.py"]), true);
+    assert!(set.dropped_witnesses.is_empty());
+    assert_eq!(set.unlisted.len(), 1, "{:?}", set.unlisted);
+    let listers = w.launcher.commands("lister");
+    assert!(listers.iter().all(|args| args.len() > 1), "{listers:?}");
+}
+
+/// A family with no recent whole listing is listed whole. The sweep of the `master` that a train
+/// shipped then finds the listing the train kept.
+#[test]
+fn a_whole_listing_a_train_kept_answers_the_sweep_after_it() {
     let mut w = fleet(&[]);
     list(&w, &[RED, BLUE]);
     let whole = sweep(&mut w, None);

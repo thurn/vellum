@@ -574,6 +574,13 @@ impl Checks {
         let mut groups = selection
             .as_ref()
             .and_then(|s| s.resolve(self, ctx, tree, family, options, &mut time));
+        // Without the groups beside the edited files, a train would take the witnesses it asked
+        // for as deleted.
+        let needs_groups = options.class == Class::Tip && gate_subset && selection.is_some();
+        if needs_groups && groups.is_none() {
+            run.listings.push(time);
+            return Err(ListError::Output(output));
+        }
         // The tree has none of the groups named, and no arguments would list the whole family.
         if groups.as_ref().is_some_and(Vec::is_empty) && !gate_subset {
             run.listings.push(time);
@@ -588,7 +595,11 @@ impl Checks {
         let listing = (|| {
             // If the targeted command fails, give the full list its normal retries.
             for _ in 0..TRIES + u32::from(groups.is_some()) {
-                let selected = groups.take();
+                let selected = if needs_groups {
+                    groups.clone()
+                } else {
+                    groups.take()
+                };
                 // A gate that asked for some groups does not fall back to the whole family. One
                 // that asked for the whole, to confirm which checks were deleted, gets it.
                 let refused = || {

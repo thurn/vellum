@@ -48,8 +48,8 @@
 //!   refused every claim the helpers made at `master`. Multivac's sweep ran nothing and still
 //!   counted `master` as swept, so it did not sweep that `master` again once the hub granted
 //!   claims, and `client-interface` went more than a day without a verdict there.
-//! - A family whose whole listing is costly is listed whole once in 6 hours, and in between only
-//!   for the files edited since (see `whole`).
+//! - A family whose whole listing is costly is listed whole once in 12 hours by the canonical
+//!   verifier, and otherwise only for the files edited since the last sweep (see `whole`).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -74,7 +74,8 @@ use super::super::culprit::BlameEntry;
 use super::super::families::{Elsewhere, FamilyBatches, RunPhase, TRAIN_POLL};
 use super::super::verify::count;
 use super::super::{
-    FamilyFilter, ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail,
+    FamilyFilter, ListingPhase, Narrowed, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter,
+    tail,
 };
 use super::{Selected, distinct_keys, remote, require_running, send};
 use crate::server::Context;
@@ -135,7 +136,7 @@ impl TipVerifier {
     /// verifier has not yet swept `master` to the end, or listed a costly family there only in
     /// part and is due to list it whole.
     pub(in crate::tip) fn sweep_target(&self, ctx: &Context, master: &Commit) -> Option<Selected> {
-        let due = self.swept.as_ref() != Some(master) || self.whole.due(ctx.clock.now());
+        let due = self.swept.as_ref() != Some(master) || self.whole_listing_due(ctx);
         (ctx.config.train.sweep_deferred && due).then(|| Selected {
             commit: master.clone(),
             descendant: None,
@@ -301,8 +302,11 @@ impl TipVerifier {
         // Made before the listing starts. Made by the watcher's thread, it did not see a train
         // boundary that passed before that thread first ran.
         let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
-        let edited = self.edited_since_whole(ctx, master);
-        let filter = FamilyFilter::Edited(&edited);
+        let edited = self.edited_since_swept(ctx, master);
+        let filter = FamilyFilter::Edited(Narrowed {
+            edited: &edited,
+            required: false,
+        });
         let this = &*self;
         let listing = thread::scope(|scope| {
             let (done, own_stopped) = (&done, &own_stopped);

@@ -1,14 +1,24 @@
-//! Which families a sweep of `master` lists only for the files edited since their last whole
-//! listing.
+//! Which families a round lists only for some files, because their `list` does their checks' work
+//! (`list_cpu_seconds`).
 //!
-//! The `list` of some families does its checks' work (`list_cpu_seconds`). For the game's
-//! recordings it plays every card, 4,200 to 6,600 CPU seconds, and tip verification did that
-//! about once an hour, 22.5 CPU-hours in the 24 hours to 2:40 PM Pacific on 2026-12-24.
+//! For the game's recordings such a listing plays every card. It took 4,200 to 6,600 CPU seconds
+//! on 2026-12-24 and 10,300 a day later, because it grows with every card. Tip verification made
+//! one about once an hour, 22.5 CPU-hours a day. Sweeps of `master` then listed the family whole
+//! once in 6 hours for each verifier, but it still took 50.9 CPU-hours in the 24 hours to
+//! 6:30 PM Pacific on 2026-12-25. Each generation of a train listed it whole, and so did a helper's
+//! sweeps, whose listings ran into the hang limit after 40 minutes, recorded nothing and were
+//! started again by the next sweep.
 //!
-//! A sweep lists such a family whole when none of this verifier's sweeps finished a whole listing
-//! of it in the last [`WHOLE_EVERY_S`]. Otherwise it lists the files edited since the commit of
-//! that listing. A listing kept for the exact inputs of `master`, such as the one the train made
-//! that shipped it, costs nothing and is always used whole.
+//! Now only the sweeps of a canonical verifier list such a family whole, when none of them
+//! finished a whole listing in the last [`WHOLE_EVERY_S`]. Every other sweep lists the files
+//! edited since the last `master` it swept, whose earlier edits have their verdicts. A listing
+//! kept for the exact inputs of `master` costs nothing and is always used whole.
+//!
+//! A round of a train lists the files the train edits, with the groups of its witnesses and of
+//! open regressions. The rest waits for the sweeps, as every check does that a train defers.
+//! Trains that run back to back leave no time for a sweep, so a round lists the family whole
+//! once its last whole listing is [`TRAIN_WHOLE_S`] old. The sweep after that train uses the
+//! listing it kept.
 //!
 //! A sweep that listed a family in part has not swept `master` for it. The sweep is due again at
 //! the same `master` when the family's whole listing is, and a failure is searched for from the
@@ -18,14 +28,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
+use ignite_core::traits::Result;
 use serde::{Deserialize, Serialize};
 
 use super::super::{TipSet, TipVerifier};
 use crate::server::Context;
 
-/// How long a whole listing of a costly family serves the sweeps after it. Four whole listings a
-/// day leave three chances to miss before a check waits past the 24-hour verdict bound.
-const WHOLE_EVERY_S: f64 = 6.0 * 3600.0;
+/// How long a whole listing of a costly family serves the sweeps after it.
+const WHOLE_EVERY_S: f64 = 12.0 * 3600.0;
+
+/// How old the last whole listing may grow before a train's round makes one. It leaves 6 hours
+/// for that train to ship and be swept before a check waits past the 24-hour verdict bound.
+const TRAIN_WHOLE_S: f64 = 18.0 * 3600.0;
 
 /// What a verifier remembers of the costly families it sweeps.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -39,15 +53,16 @@ pub(in crate::tip) struct WholeListings {
 }
 
 impl WholeListings {
-    fn recent(&self, family: &str, now: Timestamp) -> Option<&Commit> {
-        let (commit, at) = self.listed.get(family)?;
-        (now.seconds_since(*at) < WHOLE_EVERY_S).then_some(commit)
+    /// Whether `family` was listed whole in the last `within_s` seconds.
+    fn recent(&self, family: &str, now: Timestamp, within_s: f64) -> bool {
+        let listed = self.listed.get(family);
+        listed.is_some_and(|(_, at)| now.seconds_since(*at) < within_s)
     }
 
     /// Whether a family swept in part at the last swept `master` is due to be listed whole.
-    pub(super) fn due(&self, now: Timestamp) -> bool {
+    fn due(&self, now: Timestamp) -> bool {
         let mut behind = self.behind.keys();
-        behind.any(|family| self.recent(family, now).is_none())
+        behind.any(|family| !self.recent(family, now, WHOLE_EVERY_S))
     }
 
     /// Records that a sweep ended at a `master` with the families in `partial` listed in part.
@@ -72,40 +87,93 @@ impl WholeListings {
 }
 
 impl TipVerifier {
-    /// The files edited up to `master` since the last whole listing of each costly family that
-    /// was listed whole recently. A family that is due, or whose edits cannot be read, has no
-    /// entry and is listed whole.
-    pub(super) fn edited_since_whole(
+    /// Whether this verifier swept a costly family only in part at the last swept `master` and
+    /// is due to list it whole.
+    pub(super) fn whole_listing_due(&self, ctx: &Context) -> bool {
+        self.canonical_platform(ctx).is_some() && self.whole.due(ctx.clock.now())
+    }
+
+    /// The files a sweep of `master` lists each costly family for: those edited since the last
+    /// `master` swept, or since the family's last whole listing if that is later. A family that
+    /// is due to be listed whole, or whose edits cannot be read, has no entry.
+    pub(super) fn edited_since_swept(
         &self,
         ctx: &Context,
         master: &Commit,
     ) -> BTreeMap<String, Vec<String>> {
         let now = ctx.clock.now();
+        let canonical = self.canonical_platform(ctx).is_some();
         let mut edited = BTreeMap::new();
         for family in self.work.costly_listings() {
-            let Some(from) = self.whole.recent(&family, now) else {
+            if canonical && !self.whole.recent(&family, now, WHOLE_EVERY_S) {
                 continue;
-            };
-            let paths = if from == master {
-                Ok(Vec::new())
-            } else {
-                match ctx.git.is_ancestor(from, master) {
-                    Ok(true) => self.work.changed_paths(ctx, from, master),
-                    Ok(false) => continue,
-                    Err(error) => Err(error),
+            }
+            let whole = self.whole.listed.get(&family).map(|(commit, _)| commit);
+            let from = match (whole, self.swept.as_ref()) {
+                (Some(whole), Some(swept)) => {
+                    let later = ctx.git.is_ancestor(whole, swept).unwrap_or(false);
+                    Some(if later { swept } else { whole })
                 }
+                (whole, swept) => whole.or(swept),
             };
+            // A helper that has swept nothing yet leaves the family to the canonical verifier.
+            let paths = from.map_or_else(|| Ok(Some(Vec::new())), |f| self.edits(ctx, f, master));
             match paths {
-                Ok(paths) => {
+                Ok(Some(paths)) => {
                     edited.insert(family, paths);
                 }
-                Err(error) => eprintln!(
-                    "ignite: {family} is listed whole at {master}: its edits since {from} \
-                     cannot be read: {error}"
-                ),
+                // `master` no longer holds that commit.
+                Ok(None) if canonical => {}
+                Ok(None) => {
+                    edited.insert(family, Vec::new());
+                }
+                Err(error) => {
+                    eprintln!("ignite: the edits to {family} at {master} cannot be read: {error}");
+                    if !canonical {
+                        edited.insert(family, Vec::new());
+                    }
+                }
             }
         }
         edited
+    }
+
+    /// The paths edited after `from` up to `to`, or `None` when `from` is no ancestor of `to`.
+    fn edits(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Option<Vec<String>>> {
+        if from == to {
+            return Ok(Some(Vec::new()));
+        }
+        if !ctx.git.is_ancestor(from, to)? {
+            return Ok(None);
+        }
+        self.work.changed_paths(ctx, from, to).map(Some)
+    }
+
+    /// The files a round of the train from `base` to `head` lists each costly family for: those
+    /// it edits. A family that no sweep has listed whole for [`TRAIN_WHOLE_S`], or any family when
+    /// the edits cannot be read, has no entry and is listed whole.
+    pub(in crate::tip) fn edited_in_train(
+        &self,
+        ctx: &Context,
+        base: &Commit,
+        head: &Commit,
+    ) -> BTreeMap<String, Vec<String>> {
+        let now = ctx.clock.now();
+        let mut families = self.work.costly_listings();
+        families.retain(|family| self.whole.recent(family, now, TRAIN_WHOLE_S));
+        if families.is_empty() {
+            return BTreeMap::new();
+        }
+        match self.work.changed_paths(ctx, base, head) {
+            Ok(paths) => families.into_iter().map(|f| (f, paths.clone())).collect(),
+            Err(error) => {
+                eprintln!(
+                    "ignite: the train at {head} lists every family whole: its edits since \
+                     {base} cannot be read: {error}"
+                );
+                BTreeMap::new()
+            }
+        }
     }
 
     /// Remembers each costly family that `listing`, just made at `master`, holds whole.

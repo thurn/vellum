@@ -421,7 +421,7 @@ fn deadline_family_filter_skips_building_and_listing_other_families() {
             ListingPhase::All,
             &std::collections::BTreeSet::new(),
             &std::collections::BTreeSet::new(),
-            crate::tip::FamilyFilter::Required(&allowed),
+            crate::tip::FamilyFilter::Required(&allowed, None),
         )
         .unwrap();
 
@@ -462,7 +462,7 @@ fn deadline_family_filter_skips_building_and_listing_other_families() {
             ListingPhase::Other,
             &std::collections::BTreeSet::new(),
             &std::collections::BTreeSet::new(),
-            crate::tip::FamilyFilter::Required(&allowed),
+            crate::tip::FamilyFilter::Required(&allowed, None),
         )
         .unwrap();
     let other_families: std::collections::BTreeSet<_> =
@@ -503,6 +503,10 @@ fn an_optional_build_can_outlast_the_listing_deadline() {
             crate::tip::FamilyFilter::Optional {
                 required: &["prot".to_owned()].into(),
                 deadline: Timestamp::EPOCH.plus_seconds(60.0),
+                narrowed: crate::tip::Narrowed {
+                    edited: &std::collections::BTreeMap::new(),
+                    required: true,
+                },
             },
         )
         .unwrap();
