@@ -4020,15 +4020,6 @@
       "most"
     ]
   },
-  "The Elder Dragon War": {
-    "reason": "wording",
-    "note": "Discarding any number of cards includes discarding none, so 'you may' changes nothing.",
-    "missing": [],
-    "extra": [
-      "may",
-      "you"
-    ]
-  },
   "Anointed Peacekeeper": {
     "reason": "wording",
     "note": "\"Activated abilities that aren't mana abilities\" and \"activated abilities unless they're mana abilities\" name the same abilities.",
@@ -6306,15 +6297,6 @@
       "unless"
     ],
     "order": "look, reveal -> reveal, reveal, reveal"
-  },
-  "Illuminate History": {
-    "reason": "wording",
-    "note": "Discarding any number of cards includes discarding none, so 'you may' changes nothing.",
-    "missing": [],
-    "extra": [
-      "may",
-      "you"
-    ]
   },
   "Mascot Exhibition": {
     "reason": "wording",

@@ -49,7 +49,7 @@ impl Ctx {
     ) -> Vec<String> {
         self.may = true;
         let clause = self.clause(player, ("discard", "discards"), |c| {
-            if count == Amount::Fixed(u8::MAX) {
+            if Self::discards_any_number(player, count) {
                 "any number of cards".to_owned()
             } else if count == Amount::Fixed(1) {
                 "up to one card".to_owned()
@@ -61,6 +61,20 @@ impl Ctx {
         self.discarded = Some(self.plural);
         self.those_named = None;
         vec![clause]
+    }
+
+    /// An unlimited discard lets a player choose up to the size of their own hand.
+    /// Older definitions use the highest fixed count for this wording.
+    pub(in crate::render) fn discards_any_number(player: Players, count: Amount) -> bool {
+        count == Amount::Fixed(u8::MAX)
+            || matches!(
+                count,
+                Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players,
+                    filter: Filter::Any,
+                }) if *players == player
+            )
     }
 
     /// "Target player discards X cards at random".

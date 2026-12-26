@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
 use super::super::words::duration_suffix;
+use crate::Types;
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
@@ -156,9 +157,7 @@ impl Ctx {
         if restriction.also == AlsoPays::CostsWithX {
             return "Spend this mana only on costs that contain {X}.".to_string();
         }
-        let spell = self
-            .noun(restriction.cast, Kind::Spell)
-            .indefinite(Kind::Spell);
+        let spell = self.restricted_spell(restriction, made);
         let rider = match restriction.rider {
             Some(Rider::Rule(&RuleChange {
                 what: Governed::Counter(_),
@@ -255,6 +254,33 @@ impl Ctx {
             return format!("Spend this mana only to cast {spells}.");
         }
         format!("Spend this mana only to cast {spell}{rider}.")
+    }
+
+    /// The spell a single payment can cast. A planeswalker subtype in a pair of
+    /// alternatives keeps its own article and spell type.
+    fn restricted_spell(&mut self, restriction: &ManaRestriction, made: &str) -> String {
+        if restriction.also == AlsoPays::Nothing
+            && restriction.from == ZoneSet::ALL
+            && !adds_several(made)
+            && let Filter::AnyOf([other @ Filter::SubtypeWord(_), Filter::All(parts)]) =
+                restriction.cast
+            && let [
+                Filter::SubtypeWord(subtype),
+                Filter::Types(Types::PLANESWALKER),
+            ]
+            | [
+                Filter::Types(Types::PLANESWALKER),
+                Filter::SubtypeWord(subtype),
+            ] = *parts
+        {
+            // Say the type and its subtype together, with a separate article for each spell.
+            let other = self.noun(*other, Kind::Spell).indefinite(Kind::Spell);
+            let subtype = super::super::words::with_article(subtype.read(&self.words).name());
+            format!("{other} or {subtype} planeswalker spell")
+        } else {
+            self.noun(restriction.cast, Kind::Spell)
+                .indefinite(Kind::Spell)
+        }
     }
 
     /// The words for mana that pays for special actions: "Spend this mana only to cast Room

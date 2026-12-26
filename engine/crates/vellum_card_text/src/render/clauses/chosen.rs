@@ -452,24 +452,23 @@ impl Ctx {
         else {
             return None;
         };
-        // "Discard any number of cards, then draw that many cards plus one."
-        let any_number = count == Amount::Fixed(u8::MAX);
-        let more = match drawn {
-            Amount::ThatMany if !any_number && count != Amount::Fixed(1) => None,
-            Amount::Plus(n, &Amount::ThatMany) if any_number => Some(n),
+        let any_number = Self::discards_any_number(Players::You, count);
+        let drawn = match drawn {
+            Amount::ThatMany if count != Amount::Fixed(1) => "that many cards".to_owned(),
+            Amount::Plus(n, &Amount::ThatMany) if any_number => {
+                format!("that many cards plus {}", words::number(n))
+            }
             _ => return None,
         };
         self.discarded = Some(true);
         self.those_named = None;
         self.plural = true;
-        if let Some(more) = more {
-            let more = words::number(more);
-            return Some(format!(
-                "discard any number of cards, then draw that many cards plus {more}"
-            ));
-        }
-        let count = self.count_of(count, "card", "cards");
-        Some(format!("discard up to {count}, then draw that many cards"))
+        let discarded = if any_number {
+            "any number of cards".to_owned()
+        } else {
+            format!("up to {}", self.count_of(count, "card", "cards"))
+        };
+        Some(format!("discard {discarded}, then draw {drawn}"))
     }
 
     /// A player chooses a card from their own hand to exile.
