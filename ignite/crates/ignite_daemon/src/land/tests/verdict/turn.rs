@@ -32,7 +32,7 @@ pub(super) fn gated() -> World {
 }
 
 /// Another machine tries once to land an edit of `b.txt`. Returns whether it got the lease.
-pub(super) fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
+pub(in crate::land::tests) fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
     hub.other_takes("staging", || {
         git.land_other(&[("b.txt", &format!("other {n}"))]);
     })
@@ -42,7 +42,7 @@ pub(super) fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
 pub(super) const LONG_S: f64 = 241.0;
 
 /// The longest recheck that fits in a turn.
-pub(super) const SHORT_S: f64 = 240.0;
+pub(in crate::land::tests) const SHORT_S: f64 = 240.0;
 
 /// Has another machine try to land during every recheck, which is so slower than each of its
 /// landings. Each recheck that loses takes `seconds`. The lease of a turn is renewed by a thread
@@ -179,6 +179,23 @@ fn a_turn_keeps_the_tip_still_until_a_check_fails_and_its_comparison_still_count
     assert!(reply.text.contains("passes on staging"), "{}", reply.text);
     assert!(world.git.pushes().is_empty());
     assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// The check fails on `staging` as well, which moves while it runs there. The reply does not blame
+/// the turn, whose lease was free by then.
+#[test]
+fn a_pass_lost_after_a_failed_check_says_that_its_turn_had_ended() {
+    let world = gated();
+    let breaks = ("unit:both", "b.txt", "other 1");
+    world.gate.broken_by.lock().unwrap().push(breaks);
+    let tries = others_land_during_first_rechecks(&world, 3, 60.0);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*tries.lock().unwrap(), [true, false, true]);
+    let why = "after a failed check had ended the turn";
+    assert_eq!(reply.text.matches(why).count(), 1, "{}", reply.text);
 }
 
 /// Another landing takes the lease as the first pass is lost, so the second pass rechecks without

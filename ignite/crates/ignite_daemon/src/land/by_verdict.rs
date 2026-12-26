@@ -642,8 +642,7 @@ impl Landing {
                         (replay_lines, replay_passes) = (lines, passes);
                     }
                     recheck::Checked::Moved(now) => {
-                        last_cause =
-                            format!("the tip moved from {} to {}", short(&tip), short(&now));
+                        last_cause = turns.moved_in_comparison(&tip, &now);
                         continue;
                     }
                     recheck::Checked::EndedEarly(why) => {

@@ -67,7 +67,9 @@ impl Landing {
             if !more {
                 turns.note_recheck(*replay_s);
             }
-            let keep = more || turns.keeps_tree() || self.trees.lends_only_tree();
+            // A turn may still end before its push, for a protected landing, and is then due again.
+            let kept_for_turn = turns.has_turn() || turns.keeps_tree();
+            let keep = more || kept_for_turn || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
             if keep && passed {

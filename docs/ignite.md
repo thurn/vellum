@@ -4205,6 +4205,10 @@ session):
   landing that had already waited could lose the tip once more. A landing whose
   recheck is too long for a turn, or that gave its landing tree away during the
   wait, still runs its checks without the lease.
+- A landing may become protected during the checks of another one's turn. A
+  conflict with it ends the turn before the push, and the turn stays due: if the
+  pass is then lost, the next one takes the lease for its checks once nothing
+  conflicts, in the landing tree of the turn if no other landing needed that.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was

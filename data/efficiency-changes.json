@@ -4470,5 +4470,10 @@
     "label": "The `client-validation` corpus check now hashes only the recorder's dependency closure, not every file under `engine/crates/`, and edits to `ignite/checks/client.toml` or unrelated client commands no longer force the family into the landing gate. Of the 2,781 commits since December 19 that changed something the old key read, 89 change nothing the new key reads.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose turn a protected landing ended before the push takes its turn again in the next pass, in the landing tree it kept. In the test it rechecks twice after the first lost pass, down from three times.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

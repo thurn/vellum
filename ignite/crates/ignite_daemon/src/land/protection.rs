@@ -386,7 +386,7 @@ impl Landing {
 
     /// Waits until no protected landing conflicts with the commit that the landing of `ticket` is
     /// about to push (see [`Landing::wait_unless_moved`]). Returns why the pass is lost when
-    /// `staging` has moved.
+    /// `staging` has moved. A turn that ends for the wait did not get to push, so it is still due.
     pub(super) fn wait_for_protected(
         &self,
         ctx: &Context,
@@ -395,7 +395,11 @@ impl Landing {
         turns: &mut Turns,
         seen: &mut Seen,
     ) -> Result<Option<String>> {
+        let had_turn = turns.has_turn();
         let lost = self.wait_unless_moved(ctx, ticket, commit, turns, seen)?;
+        if had_turn && !turns.has_turn() {
+            turns.still_due();
+        }
         Ok(lost.map(|lost| {
             if let Some(waited) = lost.held_up {
                 turns.lost_to_protected(waited);

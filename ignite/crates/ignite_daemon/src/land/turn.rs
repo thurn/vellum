@@ -25,7 +25,10 @@
 //! A protected landing that conflicts with a pass keeps it from pushing, so the pass waits before
 //! its checks and without the lease (see `super::protection`). It takes the turn it is due after
 //! that wait, and replays onto the tip it then finds. Such a pass used to run its checks without
-//! the lease although its turn was due, and could lose the tip once more.
+//! the lease although its turn was due, and could lose the tip once more. On December 26, 2026 one
+//! landing lost at least four passes in a row so, from 2:15 to 2:25 PM Pacific: each took its turn,
+//! gave it back for the wait, and rechecked without it. A landing may also become protected during
+//! the checks of a turn. The turn then ends before the push, and stays due ([`Turns::still_due`]).
 //!
 //! A turn's recheck builds only what the commits since its last one changed, in the landing tree
 //! of that pass, which it keeps ([`Kept`]). Landings that wait each keep one tree at most, and
@@ -276,8 +279,27 @@ impl Turns {
     /// landing. It asks for the lease again after the wait. If it does not get it, the next pass
     /// that may be a turn is one.
     pub(super) fn turn_unused(&mut self) {
-        self.since_turn = LOST_PASSES;
+        self.still_due();
         self.deferred = Some(Asks::Queues);
+    }
+
+    /// Notes that this pass gave its turn back to a protected landing. If it is lost, the next
+    /// pass that may be a turn is one.
+    pub(super) fn still_due(&mut self) {
+        self.since_turn = LOST_PASSES;
+    }
+
+    /// Why this pass ended when `staging` moved from `tip` to `now` while a failed check was
+    /// compared with it. A failed check ends a turn before that comparison, so the lease of a
+    /// pass that began as a turn did not keep the tip still.
+    pub(super) fn moved_in_comparison(&self, tip: &Commit, now: &Commit) -> String {
+        let (tip, now) = (super::short(tip), super::short(now));
+        let ended = if self.since_turn == 0 && !self.has_turn() {
+            " after a failed check had ended the turn"
+        } else {
+            ""
+        };
+        format!("the tip moved from {tip} to {now}{ended}")
     }
 
     /// Notes that this pass waited for a protected landing and begins its checks `now`, so that
