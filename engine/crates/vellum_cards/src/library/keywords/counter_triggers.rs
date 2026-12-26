@@ -1,8 +1,9 @@
 //! Keyword abilities that count mana, damage or counters, or act when a creature dies.
 
 use vellum_card::{CounterKind, TurnStep, Zone};
+use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{ME, Pick, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -16,6 +17,7 @@ const BERSERKER: &str = names::STORMBLOOD_BERSERKER;
 const WARBOSS: &str = names::LEGION_WARBOSS;
 const FREEBLADE: &str = names::TOPAN_FREEBLADE;
 const SEEKER: &str = names::RELIC_SEEKER;
+const WARDENS: &str = names::VALERON_WARDENS;
 const CLAMP: &str = names::SKULLCLAMP;
 /// "Creatures you control have double strike."
 const REFLECTION: &str = names::RAGE_REFLECTION;
@@ -384,6 +386,92 @@ pub const BECOMES_RENOWNED_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever a creature you control becomes renowned" hears the creature that has the ability and
+/// each other creature its controller controls at that time ([CR 603.2e]), whoever owns it, once
+/// for each creature.
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+pub const RENOWN_OBSERVER_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Valeron Wardens draws for its own renown and not on the next hit")
+        .battlefield(P0, &[WARDENS])
+        .library(P0, &[names::FOREST; 4])
+        .library(P1, &[names::ISLAND; 3])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(WARDENS),
+            advance_to(1, TurnStep::CombatDamage),
+            stack(1),
+            Resolve,
+            ME.counters(WARDENS, CounterKind::PlusOne, 2),
+            ME.has_cards(Zone::Hand, 0),
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(WARDENS),
+            // The turn's draw is the second card.
+            ME.has_cards(Zone::Hand, 2),
+            advance_to(3, TurnStep::CombatDamage),
+            stack(0),
+            THEM.life(16),
+            ME.has_cards(Zone::Hand, 2),
+            ME.counters(WARDENS, CounterKind::PlusOne, 2),
+        ]),
+    Scenario::new(
+        "Two Valeron Wardens each draw for Topan Freeblade and their opponent's does not",
+    )
+    .interaction(&[FREEBLADE])
+    .at(1, P0, TurnStep::BeginningOfCombat)
+    .battlefield(P0, &[FREEBLADE, WARDENS, WARDENS])
+    .battlefield(P1, &[WARDENS])
+    .library(P0, &[names::FOREST; 4])
+    .library(P1, &[names::ISLAND; 3])
+    .actions(&[
+        ME.attacks_with(FREEBLADE),
+        ME.done_attacking(),
+        THEM.answers(DecisionKind::Blocker, Pick::Done),
+        advance_to(1, TurnStep::CombatDamage),
+        stack(1),
+        Resolve,
+        ME.counters(FREEBLADE, CounterKind::PlusOne, 1),
+        stack(2),
+        Resolve,
+        Resolve,
+        ME.has_cards(Zone::Hand, 2),
+        THEM.has_cards(Zone::Hand, 0),
+    ]),
+    Scenario::new("Valeron Wardens draws for a stolen Topan Freeblade")
+        .interaction(&[FREEBLADE, TREASON])
+        .battlefield(
+            P0,
+            &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, WARDENS],
+        )
+        .battlefield(P1, &[FREEBLADE, WARDENS])
+        .hand(P0, &[TREASON])
+        .library(P0, &[names::FOREST; 3])
+        .library(P1, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(TREASON),
+            ME.targets(FREEBLADE),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(FREEBLADE),
+            ME.done_attacking(),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::CombatDamage),
+            stack(1),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            THEM.has_cards(Zone::Hand, 0),
+            THEM.life(18),
+        ]),
+];
+
 /// Soulshift ([CR 702.46a](https://yawgatog.com/resources/magic-rules/#R70246a)) lets
 /// Venerable Kumo return a Spirit with mana value four or less when it dies.
 pub const SOULSHIFT_SCENARIOS: &[Scenario] =
@@ -418,5 +506,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::LEGION_WARBOSS, MENTOR_SCENARIOS),
     (names::TOPAN_FREEBLADE, RENOWN_SCENARIOS),
     (names::RELIC_SEEKER, BECOMES_RENOWNED_SCENARIOS),
+    (names::VALERON_WARDENS, RENOWN_OBSERVER_SCENARIOS),
     (names::VENERABLE_KUMO, SOULSHIFT_SCENARIOS),
 ];
