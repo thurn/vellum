@@ -127,7 +127,60 @@ const TRADES: &[Scenario] = &[Scenario::new("Two exiled cards trade owners")
         THEM.has(Zone::Exile, TABLET, 1),
     ])];
 
+const EFREET: &str = names::TEMPEST_EFREET;
+const FIENDS: &str = names::TIMMERIAN_FIENDS;
+
+/// Two cards exchange owners and each goes to its new owner's zone, or neither changes: "if the
+/// entire exchange can’t be completed, no part of the exchange occurs"
+/// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)).
+const REVEALED: &[Scenario] = &[
+    Scenario::new("A card in a hand exchanges owners with a sacrificed creature")
+        .for_ante()
+        .battlefield(P0, &[EFREET])
+        .hand(P1, &[BEARS])
+        .actions(&[
+            ME.activates(EFREET, 1),
+            Resolve,
+            THEM.no(),
+            ME.has(Zone::Hand, BEARS, 1),
+            THEM.has(Zone::Graveyard, EFREET, 1),
+            ME.has_cards(Zone::Graveyard, 0),
+        ]),
+    Scenario::new("A sacrificed creature keeps its owner with no card to exchange it for")
+        .for_ante()
+        .battlefield(P0, &[EFREET])
+        .hand(P1, &[])
+        .actions(&[
+            ME.activates(EFREET, 1),
+            Resolve,
+            THEM.no(),
+            ME.has(Zone::Graveyard, EFREET, 1),
+            THEM.has_cards(Zone::Graveyard, 0),
+        ]),
+];
+
+/// The same exchange with a permanent, which leaves the battlefield for its new owner's graveyard.
+const PERMANENTS: &[Scenario] =
+    &[
+        Scenario::new("A permanent exchanges owners with a sacrificed creature")
+            .for_ante()
+            .battlefield(P0, &[FIENDS, names::SWAMP, names::SWAMP, names::SWAMP])
+            .battlefield(P1, &[props::ARTIFACT.card])
+            .actions(&[
+                ME.activates(FIENDS, 1),
+                Resolve,
+                THEM.no(),
+                ME.has(Zone::Graveyard, props::ARTIFACT.card, 1),
+                THEM.has(Zone::Graveyard, FIENDS, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ATTORNEY, ANTES), (DARKPACT, EXCHANGES), (TABLET, TRADES)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ATTORNEY, ANTES),
+    (DARKPACT, EXCHANGES),
+    (TABLET, TRADES),
+    (EFREET, REVEALED),
+    (FIENDS, PERMANENTS),
+];

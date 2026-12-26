@@ -532,7 +532,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         KeywordEffect::Ante(
             &(AnteEffect::ReturnFromAnte { .. }
             | AnteEffect::BecomeOwner { .. }
-            | AnteEffect::ExchangeWithLibraryTop(_)),
+            | AnteEffect::ExchangeWithLibraryTop(_)
+            | AnteEffect::ExchangeOwnership { .. }),
         )
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Learn(_)

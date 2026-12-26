@@ -492,7 +492,7 @@ impl<'a, L: Layout> Observation<'a, L> {
             if let Some(picks) = &picks {
                 picks.deal(s, t, unknown.as_slice());
             }
-            if self.root.owners_changed() {
+            if self.root.follows_identities() {
                 let slots: Vec<_> =
                     (unknown.iter().chain(hidden_originals.iter()).copied()).collect();
                 s.redeal_first_owners(self.root, &slots, rng);

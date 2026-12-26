@@ -601,6 +601,7 @@ impl<L: Layout> State<L> {
         if !self.departed_spells.is_empty() {
             self.forget_departed_spells();
         }
+        self.forget_followed();
     }
 
     #[cold]

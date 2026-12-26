@@ -68,6 +68,15 @@ was not found and fixed in the same session. Newest first.
   card of a Tablet that something mutated onto is given away". No type tells one
   card from the cards of one permanent.
 
+- Tempest Efreet and Timmerian Fiends could give away the wrong card once their
+  own card had moved again before the ability resolved. The engine looked for the
+  sacrificed card in its slot, but a shuffle deals cards anew among slots. A
+  merged creature also gave away only one of its cards. The ante store now
+  follows the cards themselves (`State::follow_cards_of`). Guard: the scenarios
+  "Fiends that a shuffle and a search put back onto the battlefield are found",
+  "A Clone of the Fiends trades itself, wherever it is by then" and "Every card
+  of an Efreet that something mutated onto is given away".
+
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy
   instruction can record the Aura's host before it knows if the host will leave.

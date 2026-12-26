@@ -8449,5 +8449,47 @@
     "card": "Bronze Tablet",
     "scenario": "Every card of a Tablet that something mutated onto is given away",
     "gap": "Forge gives the other player one card of a merged Tablet and leaves the other with its owner. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange` names one card, where an effect that finds what a merged permanent became finds all of its cards (CR 731.3c). XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Timmerian Fiends",
+    "scenario": "A player can't exchange their own artifact with themself",
+    "gap": "Forge puts the artifact into the graveyard though one player owns both cards, so there is nothing to exchange (CR 701.12a). `forge-gui/res/cardsfolder/t/timmerian_fiends.txt#SVar:ToGrave1` moves it without asking whether its owner changed. XMage has no Timmerian Fiends, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Timmerian Fiends",
+    "scenario": "A token that is a copy of the Fiends trades nothing",
+    "gap": "Forge gives away the artifact though the token is no card that its owner could take, so the exchange can't be completed (CR 701.12a). `forge-gui/res/cardsfolder/t/timmerian_fiends.txt#SVar:ExchangeOwn1` changes the artifact's owner before anything looks for the Fiends. XMage has no Timmerian Fiends, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Timmerian Fiends",
+    "scenario": "The owner of an artifact that you control decides",
+    "gap": "Forge asks the player who controls the artifact, where the Oracle text names its owner. `forge-gui/res/cardsfolder/t/timmerian_fiends.txt#RememberObjects$ TargetedController` is that player. XMage has no Timmerian Fiends, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Timmerian Fiends",
+    "scenario": "generated 5: activate ability 1 on the battlefield with a stolen creature",
+    "gap": "Forge asks the player who controls the artifact, where the Oracle text names its owner. `forge-gui/res/cardsfolder/t/timmerian_fiends.txt#RememberObjects$ TargetedController` is that player. XMage has no Timmerian Fiends, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempest Efreet",
+    "scenario": "A third player's Efreet trades owners with the target's card",
+    "gap": "Forge gives the revealed card to the player who activated the ability, though an exchange of ownership gives it to the player who owned the Efreet. `forge-gui/res/cardsfolder/t/tempest_efreet.txt#SVar:ExchangeOwn1` names `You`. XMage has no Tempest Efreet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempest Efreet",
+    "scenario": "An opponent can't trade a card for an Efreet they own already",
+    "gap": "Forge gives the revealed card to the player who activated the ability, though its owner owns the Efreet too, so there is nothing to exchange (CR 701.12a). `forge-gui/res/cardsfolder/t/tempest_efreet.txt#SVar:ExchangeOwn1` names `You`. XMage has no Tempest Efreet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tempest Efreet",
+    "scenario": "Every card of an Efreet that something mutated onto is given away",
+    "gap": "Forge gives the other player one card of a merged Efreet and leaves the other with its owner. `forge-gui/res/cardsfolder/t/tempest_efreet.txt#SVar:ExchangeOwn2` names one card, where an effect that finds what a merged permanent became finds all of its cards (CR 731.3c). XMage has no Tempest Efreet, so `card diverge` can't record it."
   }
 ]

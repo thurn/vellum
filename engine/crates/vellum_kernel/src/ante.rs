@@ -12,7 +12,8 @@
 //!
 //! A shuffle deals the cards of a library anew among their slots, so a slot does not say which
 //! deck its card came from once a card has changed owner. The first owner of a card
-//! ([`State::first_owner`]) goes to another slot with the card's identity.
+//! ([`State::first_owner`]) goes to another slot with the card's identity. So do the cards that a
+//! permanent was, while an ability of it waits to give them away ([`State::follow_cards_of`]).
 //!
 //! Implements: none. Stores the cards that the rules put into the ante zone.
 
@@ -25,8 +26,9 @@ use crate::fit::Misfit;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId, SlotPlace};
 use crate::invariants::{At, Violation, check};
-use crate::layout::{Layout, Piles};
-use crate::relayout::bits;
+use crate::layout::{Layout, Piles, Queue as _};
+use crate::object::ObjectRef;
+use crate::relayout::{Relayout as _, bits};
 use crate::rng::SplitMix64;
 use crate::state::{Flag, State, Zone};
 use crate::subgame::OuterGame;
@@ -113,12 +115,24 @@ impl<L: Layout> AnteStore<L> for Lazy<L> {
 ///   slots that may belong to a player other than the one whose deck was dealt into them.
 /// - `gone`: the cards with another owner than their first that left the game with that owner
 ///   and whose slots, in the shared pool, may since hold something else.
+/// - `followed`: the cards of each permanent that left with an ability of it on the stack
+///   ([`State::follow_cards_of`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AnteZone<L: Layout> {
     cards: Bitboard<L::Slot>,
     original: Vec<(L::Slot, Seat)>,
     given: Bitboard<L::Slot>,
     gone: Vec<CardTransfer<L::Card>>,
+    followed: Vec<Followed<L>>,
+}
+
+/// A card that the permanent `source` was or had in it as it left the battlefield: what it really
+/// is, and the slot it is in now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct Followed<L: Layout> {
+    source: ObjectRef<L>,
+    slot: L::Slot,
+    card: L::Card,
 }
 
 /// A card whose owner a finished game changed (see [CR 407.2]): "At the end of the game, the
@@ -141,6 +155,7 @@ impl<L: Layout> Default for AnteZone<L> {
             original: Vec::new(),
             given: Bitboard::EMPTY,
             gone: Vec::new(),
+            followed: Vec::new(),
         }
     }
 }
@@ -154,6 +169,7 @@ impl<L: Layout> Hash for AnteZone<L> {
             self.original.hash(h);
             self.given.hash(h);
             self.gone.hash(h);
+            self.followed.hash(h);
         }
     }
 }
@@ -161,7 +177,7 @@ impl<L: Layout> Hash for AnteZone<L> {
 impl<L: Layout> AnteZone<L> {
     fn is_empty(&self) -> bool {
         // A card that is in `original` or `gone` was given an owner in a slot of `given`.
-        self.cards.is_empty() && self.given.is_empty()
+        self.cards.is_empty() && self.given.is_empty() && self.followed.is_empty()
     }
 
     fn original_of(&self, slot: L::Slot) -> Option<Seat> {
@@ -204,6 +220,13 @@ pub(crate) fn relayout<L: Layout, M: Layout>(from: &L::Ante) -> M::Ante {
                     card: crate::relayout::card(gone.card),
                     from: gone.from,
                     to: gone.to,
+                })
+                .collect(),
+            followed: (from.followed.iter())
+                .map(|followed| Followed {
+                    source: followed.source.relayout(),
+                    slot: crate::relayout::slot(followed.slot),
+                    card: crate::relayout::card(followed.card),
                 })
                 .collect(),
         };
@@ -258,6 +281,14 @@ impl<L: Layout> State<L> {
         Self::KEEPS_ANTE && self.ante.get().is_some_and(|z| !z.given.is_empty())
     }
 
+    /// Whether something is known of a card that goes with its identity to another slot: who first
+    /// owned it, or that it is a card of a permanent that left ([`State::follow_cards_of`]).
+    #[inline]
+    pub(crate) fn follows_identities(&self) -> bool {
+        Self::KEEPS_ANTE
+            && (self.ante.get()).is_some_and(|z| !z.given.is_empty() || !z.followed.is_empty())
+    }
+
     /// The slots whose owner [`State::set_card_owner`] has ever set.
     pub(crate) fn given_slots(&self) -> Bitboard<L::Slot> {
         self.ante.get().map_or(Bitboard::EMPTY, |z| z.given)
@@ -284,7 +315,12 @@ impl<L: Layout> State<L> {
     /// The cards in `a` and `b`, two slots of one owner, trade identities, and so first owners.
     #[inline]
     pub(crate) fn swap_first_owners(&mut self, a: L::Slot, b: L::Slot) {
-        if self.owners_changed() {
+        if self.follows_identities() {
+            self.move_followed(|slot| match slot {
+                slot if slot == a => b,
+                slot if slot == b => a,
+                slot => slot,
+            });
             let (first_a, first_b) = (self.first_owner(a), self.first_owner(b));
             self.set_first_owner(a, first_b);
             self.set_first_owner(b, first_a);
@@ -294,10 +330,11 @@ impl<L: Layout> State<L> {
     /// The cards in `slots` are those that `from`, a copy of this game, has there, so each has
     /// the first owner it has in `from` ([`crate::chance::adopt_unknown`]).
     pub(crate) fn adopt_first_owners(&mut self, slots: Bitboard<L::Slot>, from: &Self) {
-        if self.owners_changed() || from.owners_changed() {
+        if self.follows_identities() || from.follows_identities() {
             for slot in slots.iter() {
                 self.set_first_owner(slot, from.first_owner(slot));
             }
+            self.find_followed(&slots.iter().collect::<Vec<_>>());
         }
     }
 
@@ -314,9 +351,15 @@ impl<L: Layout> State<L> {
         shuffled: usize,
         mut rng: SplitMix64,
     ) {
-        let mut firsts: Vec<_> = from.iter().map(|&slot| self.first_owner(slot)).collect();
-        rng.shuffle(&mut firsts[..shuffled]);
-        for (&slot, first) in to.iter().zip(firsts) {
+        let mut dealt: Vec<_> = (from.iter())
+            .map(|&slot| (slot, self.first_owner(slot)))
+            .collect();
+        rng.shuffle(&mut dealt[..shuffled]);
+        self.move_followed(|slot| {
+            let at = dealt.iter().position(|&(was, _)| was == slot);
+            at.map_or(slot, |at| to[at])
+        });
+        for (&slot, (_, first)) in to.iter().zip(dealt) {
             self.set_first_owner(slot, first);
         }
     }
@@ -341,6 +384,107 @@ impl<L: Layout> State<L> {
             let at = firsts.iter().position(|&(dealt, _)| dealt == card);
             let first = at.and_then(|at| firsts.swap_remove(at).1);
             self.set_first_owner(slot, first);
+        }
+        self.find_followed(slots);
+    }
+
+    /// `permanent` is about to leave the battlefield while an ability of it is on the stack or
+    /// waits to go there, in a game for ante: the cards it is go on being known, wherever they go
+    /// ([`State::followed_cards`]). A merged or melded permanent is all its cards (see
+    /// [CR 731.3c]): "it finds all of those objects." A token is no card and is not followed.
+    ///
+    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
+    #[cold]
+    #[inline(never)]
+    pub fn follow_cards_of(&mut self, permanent: crate::reference::Permanent<L>) {
+        let source: ObjectRef<L> = permanent.into();
+        if !self.followed_cards(source).is_empty() {
+            return;
+        }
+        let cards: Vec<_> = (std::iter::once(source.slot).chain(self.pile(source.slot)))
+            .filter(|&slot| !self.object(slot).is_token())
+            .map(|slot| Followed {
+                source,
+                slot,
+                card: self.card_really_is(slot),
+            })
+            .collect();
+        if !cards.is_empty()
+            && let Some(z) = self.ante.get_mut()
+        {
+            z.followed.extend(cards);
+        }
+    }
+
+    /// The cards that `source`, a permanent that has left the battlefield, was, in whatever zone
+    /// each is now. A shuffle gives a card another slot, and it is still found. None of a source
+    /// that was a token, and none that left the game.
+    pub fn followed_cards(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
+        (self.ante.get().into_iter())
+            .flat_map(|z| &z.followed)
+            .filter(|followed| followed.source == source)
+            .map(|followed| (followed.slot, followed.card))
+            .filter(|&(slot, card)| {
+                let object = self.object(slot);
+                !matches!(object.zone, Zone::Nowhere | Zone::Outside)
+                    && !object.is_token()
+                    && self.card_really_is(slot) == card
+            })
+            .map(|(slot, _)| slot)
+            .collect()
+    }
+
+    /// Follows no more the cards of a permanent that no ability on the stack and no waiting
+    /// trigger is of ([`State::forget_last_known`]).
+    #[inline]
+    pub(crate) fn forget_followed(&mut self) {
+        if Self::KEEPS_ANTE && self.ante.get().is_some_and(|z| !z.followed.is_empty()) {
+            let (stack, triggers) = (&self.stack, &self.triggers);
+            if let Some(z) = self.ante.get_mut() {
+                z.followed.retain(|followed| {
+                    let source = Some(followed.source);
+                    stack.iter().any(|entry| entry.source() == source)
+                        || triggers.iter().any(|pending| pending.of.source == source)
+                });
+            }
+        }
+    }
+
+    /// The card that was in each slot is in the slot `to` says now.
+    fn move_followed(&mut self, to: impl Fn(L::Slot) -> L::Slot) {
+        for followed in self
+            .ante
+            .get_mut()
+            .into_iter()
+            .flat_map(|z| &mut z.followed)
+        {
+            followed.slot = to(followed.slot);
+        }
+    }
+
+    /// The identities of the cards in `slots` were dealt anew by a means that names no slot: each
+    /// followed card among them that is not where it was is the first of them that is the same card.
+    fn find_followed(&mut self, slots: &[L::Slot]) {
+        let is = |s: &Self, slot, card| s.card_really_is(slot) == card;
+        let mut followed = self
+            .ante
+            .get()
+            .map_or_else(Vec::new, |z| z.followed.clone());
+        for at in 0..followed.len() {
+            let Followed { slot, card, .. } = followed[at];
+            if slots.contains(&slot)
+                && !is(self, slot, card)
+                && let Some(&found) = (slots.iter()).find(|&&slot| {
+                    is(self, slot, card) && followed.iter().all(|other| other.slot != slot)
+                })
+            {
+                followed[at].slot = found;
+            }
+        }
+        if !followed.is_empty()
+            && let Some(z) = self.ante.get_mut()
+        {
+            z.followed = followed;
         }
     }
 
@@ -441,6 +585,7 @@ impl<L: Layout> State<L> {
         {
             *to = AnteZone {
                 cards: Bitboard::EMPTY,
+                followed: Vec::new(),
                 ..from.clone()
             };
         }

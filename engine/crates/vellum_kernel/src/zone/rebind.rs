@@ -50,7 +50,7 @@ impl<L: Layout> State<L> {
             tokens |= object.is_token();
             cards.push_bounded(object.card);
         }
-        if self.owners_changed() {
+        if self.follows_identities() {
             let cards: Vec<_> = (slots.iter().copied())
                 .filter(|&slot| !self.object(slot).is_token())
                 .collect();

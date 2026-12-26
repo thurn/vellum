@@ -1,6 +1,7 @@
 //! [`AnteEffect`]: the instructions of a game played for ante.
 
 use super::{Objects, Operands, Players};
+use crate::ids::Zone;
 
 /// An instruction about the ante zone ([CR 407.4]), reached through
 /// [`crate::KeywordEffect::Ante`]. Every card that says one also says
@@ -42,6 +43,18 @@ pub enum AnteEffect {
     ///
     /// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
     ExchangeWithLibraryTop(Objects),
+    /// "Exchange ownership of [card] and [this card]. Put [card] into your [`to`](Zone) and [this
+    /// card] from anywhere into that player's graveyard. This change in ownership is permanent."
+    /// (see [CR 407.3]): each card's owner becomes the other's, and then each goes to its new
+    /// owner's zone. This card is the one that was the ability's source, in whatever zone it is by
+    /// then, since its ability sacrificed it. Unless both are cards, with two different owners,
+    /// nothing changes and nothing moves ([CR 701.12a]): "if the entire exchange can’t be
+    /// completed, no part of the exchange occurs." [`Objects::Those`] after it is both cards.
+    /// Tempest Efreet and Timmerian Fiends.
+    ///
+    /// [CR 407.3]: https://yawgatog.com/resources/magic-rules/#R4073
+    /// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+    ExchangeOwnership { with: Objects, to: Zone },
 }
 
 impl AnteEffect {
@@ -50,7 +63,8 @@ impl AnteEffect {
         match self {
             AnteEffect::Ante(objects)
             | AnteEffect::ReturnFromAnte { except: objects }
-            | AnteEffect::ExchangeWithLibraryTop(objects) => Operands {
+            | AnteEffect::ExchangeWithLibraryTop(objects)
+            | AnteEffect::ExchangeOwnership { with: objects, .. } => Operands {
                 objects: Some(objects),
                 ..Operands::NONE
             },
@@ -68,7 +82,8 @@ impl AnteEffect {
             AnteEffect::BecomeOwner { player, .. } => Some(*player),
             AnteEffect::Ante(_)
             | AnteEffect::ReturnFromAnte { .. }
-            | AnteEffect::ExchangeWithLibraryTop(_) => None,
+            | AnteEffect::ExchangeWithLibraryTop(_)
+            | AnteEffect::ExchangeOwnership { .. } => None,
         }
     }
 }

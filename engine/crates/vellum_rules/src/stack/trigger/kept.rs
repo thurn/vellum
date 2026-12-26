@@ -35,7 +35,7 @@ pub(super) fn keep<L: Layout>(
         keep_paid_objects(s, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
-        keep_source_stats(s, leaving.clone())?;
+        keep_source_stats(s, t, leaving.clone())?;
     }
     if t.can(Capability::ReadsDepartedHost) {
         keep_hosts(s, t, leaving.clone())?;
@@ -239,6 +239,7 @@ fn keep_paid_objects<L: Layout>(
 #[inline(never)]
 fn keep_source_stats<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, _) in leaving {
@@ -252,6 +253,10 @@ fn keep_source_stats<L: Layout>(
                 .any(|pending| pending.of.source == source)
         {
             s.record_last_known(permanent)?;
+            // "Tempest Efreet from anywhere": its ability gives its card another owner.
+            if State::<L>::KEEPS_ANTE && t.for_ante() {
+                s.follow_cards_of(permanent);
+            }
         }
     }
     Ok(())
