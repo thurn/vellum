@@ -103,6 +103,10 @@ pub struct PlayerView {
     /// The viewer's latest answer was taken back (`undo`): what happened since the decision
     /// asked again never did.
     pub undone: bool,
+    /// The cards whose owner the finished game changed, by the slot each is in: empty while
+    /// the game goes on, and in a game not played for ante.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settlement: Vec<super::TransferView>,
     /// What the viewer's screen does between the view before and this one
     /// ([`crate::script`]): every view a game in progress sends has one. A view built on its
     /// own, and one recorded before scripts were, has none.

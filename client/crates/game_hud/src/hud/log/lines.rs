@@ -173,7 +173,28 @@ pub fn log_lines(view: &PlayerView, names: &Names, words: &Words) -> Vec<LogLine
             lines.line(event);
         }
     }
+    lines.owners();
     lines.out
+}
+
+/// The line of each card anted before the first turn, by its slot. The opening deal sends no
+/// events, so these are read from the cards a view of that time shows in the ante zone.
+pub fn opening_antes(view: &PlayerView, names: &Names, words: &Words) -> Vec<(ObjectId, LogLine)> {
+    if view.turn.number != 0 {
+        return Vec::new();
+    }
+    let mut lines = Lines {
+        view,
+        names,
+        words,
+        out: Vec::new(),
+    };
+    let anted = view.objects.iter().filter(|o| o.zone == ZoneName::Ante);
+    let slots: Vec<ObjectId> = anted.map(|o| o.slot).collect();
+    for &slot in &slots {
+        lines.ante(slot);
+    }
+    slots.into_iter().zip(lines.out).collect()
 }
 
 /// The lines of one view as they are made.
@@ -263,6 +284,22 @@ impl Lines<'_> {
             library_choice: Some(choice),
             scry,
         });
+    }
+
+    /// The cards that have a new owner as the game ends. No event says that a card changed
+    /// owner, so these are read from the view the game's last events come in.
+    fn owners(&mut self) {
+        let view = self.view;
+        if view.events.is_empty() {
+            return;
+        }
+        for transfer in &view.settlement {
+            let msg = match transfer.to {
+                Side::YOU => Msg::log_you_now_own(transfer.name.as_str()),
+                _ => Msg::log_opponent_now_owns(transfer.name.as_str()),
+            };
+            self.say(transfer.to, &msg);
+        }
     }
 
     fn line(&mut self, event: &GameEvent) {
@@ -551,14 +588,23 @@ impl Lines<'_> {
                 self.say(side, &msg);
             }
             ZoneName::Exile => self.say(side, &Msg::log_exiled(card)),
+            ZoneName::Ante => self.ante(slot),
             ZoneName::Library => self.library_line(slot, from, side, library_top),
             ZoneName::Stack
             | ZoneName::Nowhere
             | ZoneName::Merged
             | ZoneName::Sideboard
-            | ZoneName::Command
-            | ZoneName::Ante => {}
+            | ZoneName::Command => {}
         }
+    }
+
+    fn ante(&mut self, slot: ObjectId) {
+        let (card, side) = (self.name(slot), self.owner(slot));
+        let msg = match side {
+            Side::YOU => Msg::log_you_ante(card),
+            _ => Msg::log_opponent_antes(card),
+        };
+        self.say(side, &msg);
     }
 
     fn library_line(&mut self, slot: ObjectId, from: ZoneName, side: Side, top: Option<bool>) {
@@ -652,5 +698,35 @@ mod tests {
                 "You gained 123456 life",
             ]
         );
+    }
+
+    #[test]
+    fn antes_and_new_owners_are_logged() {
+        let mut builder = vellum_protocol::testing::ViewBuilder::new();
+        let anted = builder.card(ZoneName::Ante, Side::OPPONENT, "Forest").slot;
+        let mut view = builder.build();
+        view.events = vec![GameEvent::ZoneChange {
+            slot: anted,
+            from: ZoneName::Library,
+            to: ZoneName::Ante,
+            reason: Why::Effect,
+            library_top: None,
+            count: 1,
+        }];
+        view.status = Status::Over {
+            outcome: OutcomeView::Draw,
+        };
+        view.settlement = vec![vellum_protocol::protocol::TransferView {
+            name: "Plains".to_owned(),
+            from: Side::OPPONENT,
+            to: Side::YOU,
+        }];
+        let mut names = Names::new();
+        learn_names(&mut names, &view);
+        let text: Vec<String> = log_lines(&view, &names, &Words::english())
+            .into_iter()
+            .map(|line| line.text)
+            .collect();
+        assert_eq!(text, ["Opponent antes Forest", "You now own Plains"]);
     }
 }

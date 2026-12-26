@@ -101,8 +101,19 @@ impl Builder<'_> {
             self.arrive(Some(ZoneName::Hand), &card, None, None);
         }
         self.open &= back.is_empty();
+        // The antes of a new game come before its opening hands, in a beat of their own (CR
+        // 407.2): "before players draw any cards."
+        let (anted, rest): (Vec<&ObjectView>, Vec<&ObjectView>) = rest.into_iter().partition(|o| {
+            let was = self.table.objects.get(&o.slot);
+            o.zone == ZoneName::Ante && was.is_none_or(|was| was.zone != ZoneName::Ante)
+        });
+        let first_other = anted.len();
         let dealt_again = back.into_iter().filter(|o| redealt.contains(&o.slot));
-        for next in rest.into_iter().chain(dealt_again) {
+        let next_cards = anted.into_iter().chain(rest).chain(dealt_again);
+        for (at, next) in next_cards.enumerate() {
+            if at == first_other && first_other > 0 {
+                self.open = false;
+            }
             match self.table.objects.get(&next.slot).map(|o| o.zone) {
                 Some(zone) if zone == next.zone => self.record(next),
                 from => self.arrive(from, next, None, None),

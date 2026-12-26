@@ -28,6 +28,7 @@ fn shown(view: &PlayerView) -> impl PartialEq + '_ {
         stops,
         events,
         undone,
+        settlement,
         script: _,
     } = view;
     (
@@ -41,6 +42,6 @@ fn shown(view: &PlayerView) -> impl PartialEq + '_ {
         stack,
         stops,
         events,
-        undone,
+        (undone, settlement),
     )
 }

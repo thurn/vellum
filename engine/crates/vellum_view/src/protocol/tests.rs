@@ -1359,6 +1359,161 @@ fn nonbasic_lands_under_land_type_effects_project_effective_type_line_and_text()
     assert_eq!(tundra_harbinger.text.as_deref(), Some("{T}: Add {U}."));
 }
 
+/// A game of three players, for ante if `ante`, as its opening hands are offered: the state
+/// before the deal, the state after it and the events between.
+fn dealt_game(
+    ante: bool,
+) -> (
+    vellum_engine::GameTable,
+    vellum_engine::State<vellum_engine::Large>,
+    vellum_engine::State<vellum_engine::Large>,
+    Vec<vellum_engine::event::Event<vellum_engine::Large>>,
+) {
+    use vellum_engine::card::{CardDef, Face, Types};
+    use vellum_engine::state::Pending;
+    use vellum_engine::{
+        CardTable, Choice, Decklist, Format, GameTable, Large, Profile, Replay, Scratch, State,
+        Step, apply, next,
+    };
+
+    static BEAST: CardDef = vellum_card::card(
+        "Test Beast",
+        &[Face {
+            types: Types::CREATURE,
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS: CardTable = CardTable::new(&[&BEAST]);
+    const DECK: &Decklist = &[(40, "Test Beast")];
+
+    let mut table =
+        GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK, DECK, DECK], &[]).unwrap();
+    if ante {
+        table.play_for_ante();
+    }
+    let before = State::<Large>::deal(&table, 5, Profile::EXACT).unwrap();
+    let mut state = before.clone();
+    let mut scratch = Scratch::recording();
+    loop {
+        let Step::Decide(_) = next(&mut state, &table, &mut scratch, &mut Replay) else {
+            panic!("the game ended before its mulligans");
+        };
+        if matches!(state.pending(), Pending::Mulligans) {
+            break;
+        }
+        apply(&mut state, &table, &mut scratch, &mut Replay, Choice(0));
+    }
+    let events = scratch.events.events().to_vec();
+    (table, before, state, events)
+}
+
+#[test]
+fn every_seat_sees_the_anted_cards_and_who_owns_them_once_the_game_ends() {
+    use super::{Moment, ObjectView, PlayerView, Side, StopsSetting, ZoneName, player_view};
+    use crate::script::{Act, Heard, Screen};
+    use vellum_engine::engine::concede;
+    use vellum_engine::{Observation, Scratch, Seat, Zone, ZoneKey};
+
+    let (table, before, mut state, events) = dealt_game(true);
+    let view = |state: &_, viewer, events: &[_]| {
+        player_view(
+            &table,
+            Observation::new(state, viewer),
+            Moment::Playing,
+            StopsSetting::default(),
+            events,
+        )
+    };
+    let in_zone = |view: &PlayerView, zone| -> Vec<ObjectView> {
+        let objects = view.objects.iter().filter(|o| o.zone == zone);
+        objects.cloned().collect()
+    };
+
+    let seats = [Seat::P0, Seat::P1, Seat::P2];
+    for viewer in seats {
+        let mut screen = Screen::default();
+        screen.script(&view(&before, viewer, &[]), &Heard::default());
+        let dealt = view(&state, viewer, &events);
+        let anted = in_zone(&dealt, ZoneName::Ante);
+        let owners: Vec<Side> = anted.iter().map(|o| o.owner).collect();
+        assert_eq!(owners.len(), 3);
+        assert!((0..3).all(|k| owners.contains(&Side::new(k))));
+        assert!(
+            anted
+                .iter()
+                .all(|o| o.name.as_deref() == Some("Test Beast"))
+        );
+        assert!(dealt.settlement.is_empty(), "the game goes on");
+
+        // Each card flies to the ante zone before any opening hand is dealt.
+        let script = screen.script(&dealt, &Heard::default());
+        let steps: Vec<&Act> = script.beats.iter().flatten().map(|s| &s.act).collect();
+        let flights: Vec<usize> = (0..steps.len())
+            .filter(
+                |&at| matches!(steps[at], Act::Fly { object, .. } if object.zone == ZoneName::Ante),
+            )
+            .collect();
+        let hand = steps
+            .iter()
+            .position(|act| act.object().is_some_and(|o| o.zone == ZoneName::Hand));
+        assert_eq!(flights.len(), 3, "{script}");
+        assert!(hand.is_some_and(|hand| flights[2] < hand), "{script}");
+    }
+
+    // The third player gains a card of the second's that is in exile, and wins.
+    let hand = state.zone(ZoneKey::Of(Seat::P1, Zone::Hand));
+    let exiled = crate::protocol::build::slots_by_id(hand).next().unwrap();
+    state.board().place(exiled, Zone::Exile).unwrap();
+    state.set_card_owner(exiled, Seat::P2).unwrap();
+    let owned = in_zone(&view(&state, Seat::P1, &[]), ZoneName::Exile);
+    assert_eq!(owned.len(), 1);
+    assert_eq!(owned[0].owner, Side::new(1), "the third seat's");
+
+    let mut scratch = Scratch::recording();
+    for loser in [Seat::P0, Seat::P1] {
+        concede(&mut state, &table, &mut scratch, loser);
+    }
+    for viewer in seats {
+        let ended = view(&state, viewer, &[]);
+        assert_eq!(in_zone(&ended, ZoneName::Ante).len(), 3, "CR 800.4n");
+        // Sides count in turn order from the viewer.
+        let side =
+            |seat: Seat| Side::new(u8::try_from((seat.index() + 3 - viewer.index()) % 3).unwrap());
+        let mut transfers: Vec<(Side, Side)> =
+            ended.settlement.iter().map(|t| (t.from, t.to)).collect();
+        transfers.sort_by_key(|&(from, _)| from.index());
+        let mut expected = vec![
+            (side(Seat::P0), side(Seat::P2)),
+            (side(Seat::P1), side(Seat::P2)),
+            (side(Seat::P1), side(Seat::P2)),
+        ];
+        expected.sort_by_key(|&(from, _)| from.index());
+        assert_eq!(transfers, expected);
+        assert!(ended.settlement.iter().all(|t| t.name == "Test Beast"));
+    }
+}
+
+#[test]
+fn an_ordinary_games_view_has_nothing_of_ante() {
+    use super::{Moment, StopsSetting, player_view};
+    use vellum_engine::{Observation, Seat};
+
+    let (table, _, state, events) = dealt_game(false);
+    let view = player_view(
+        &table,
+        Observation::new(&state, Seat::P0),
+        Moment::Playing,
+        StopsSetting::default(),
+        &events,
+    );
+    let wire = serde_json::to_string(&view).unwrap();
+    assert!(
+        !wire.contains("settlement") && !wire.contains("ante"),
+        "{wire}"
+    );
+}
+
 /// `message` in English.
 fn english(message: &vellum_messages::Msg) -> String {
     vellum_words::Words::english().format(message)

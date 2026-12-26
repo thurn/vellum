@@ -35,7 +35,7 @@ use objects::{
     class_bars, combat_view, cost_to_cast, counter_views, designations, doors, face_down_ward,
     saga_chapters,
 };
-use players::{companion_payer, player_state};
+use players::{companion_payer, player_state, settlement};
 pub use players::{side, side_in};
 
 /// Where the game stands, as the session knows it: what [`player_view`] turns into a [`Status`].
@@ -165,11 +165,7 @@ pub fn player_view_after<L: Layout>(
         // order of the player's `command` list, which the script table keeps too.
         let lists = [&state.library[..], &state.graveyard, &state.command];
         piles(&mut objects, lists);
-        // Unordered zones: their objects say where they are.
-        for slots in [Zone::Hand, Zone::Exile].map(|zone| obs.zone(ZoneKey::Of(p, zone))) {
-            let slots = slots_by_id(slots);
-            objects.extend(slots.map(|slot| drawing.object(slot)));
-        }
+        unordered_zones(&drawing, p, &mut objects);
         state
     };
     // Every seated player, those who left included, by side: the viewer, then each other
@@ -228,6 +224,7 @@ pub fn player_view_after<L: Layout>(
         _ => None,
     };
     PlayerView {
+        settlement: settlement(t, obs),
         status: status_view(t, obs, moment, stops),
         handling,
         shared,
@@ -272,6 +269,18 @@ fn playable_from_outside<L: Layout>(drawing: &Drawing<'_, L>) -> Vec<ObjectView>
     }
     let offered = slots_by_id(obs.shown().offered_sideboard(obs.viewer()));
     offered.map(|slot| drawing.object(slot)).collect()
+}
+
+/// The objects of `p` in the zones with no order, which say themselves where they are.
+fn unordered_zones<L: Layout>(drawing: &Drawing<'_, L>, p: Seat, objects: &mut Vec<ObjectView>) {
+    let obs = drawing.obs;
+    for slots in [Zone::Hand, Zone::Exile].map(|zone| obs.zone(ZoneKey::Of(p, zone))) {
+        let slots = slots_by_id(slots);
+        objects.extend(slots.map(|slot| drawing.object(slot)));
+    }
+    // The one ante zone is shared, and each card in it keeps its own owner (CR 400.1).
+    let anted = slots_by_id(obs.ante_zone()).filter(|&slot| obs.object(slot).owner() == Some(p));
+    objects.extend(anted.map(|slot| drawing.object(slot)));
 }
 
 /// The copy an open offer asks the viewer to cast, if it was made outside the game (see CR

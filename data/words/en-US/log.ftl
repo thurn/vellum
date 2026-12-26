@@ -127,6 +127,14 @@ log-entered = { $card } entered the battlefield
 log-to-graveyard = { $card } went to the graveyard
 log-put-into-graveyard = { $card } was put into { $whose } graveyard
 log-exiled = { $card } was exiled
+# Composed: Arena has no ante.
+log-you-ante = You ante { $card }
+# Composed: Arena has no ante.
+log-opponent-antes = Opponent antes { $card }
+# Composed: Arena has no ante.
+log-you-now-own = You now own { $card }
+# Composed: Arena has no ante.
+log-opponent-now-owns = Opponent now owns { $card }
 log-put-into-library = { $card } was put into { $whose } library
 log-shuffled-into-library = { $card } was shuffled into { $whose } library
 log-put-top = { $who } put { $card } on the top of { $their } library

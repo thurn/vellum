@@ -1,10 +1,11 @@
 //! The session narration as its views arrive, including the history an undo rewinds.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use game_table::words::Words;
-use vellum_protocol::protocol::{PlayerView, Status};
+use vellum_protocol::protocol::{ObjectId, PlayerView, Status};
 
+use super::lines::opening_antes;
 use super::{LogLine, Names, learn_names, log_lines};
 
 /// The log keeps this many entries.
@@ -33,6 +34,8 @@ pub struct Logged {
     /// How many keys have been given: keys only grow, past entries an undo took back too.
     keys: u32,
     names: Names,
+    /// The cards whose opening ante has its line: every view before the first turn shows them.
+    anted: BTreeSet<ObjectId>,
     /// For each text, how many of its lines the log has dropped from its start.
     dropped: BTreeMap<String, usize>,
 }
@@ -57,6 +60,15 @@ impl Logged {
             self.log.retain(|entry| entry.key <= kept);
         }
         learn_names(&mut self.names, view);
+        // A later game's opening, such as a subgame's, antes again.
+        if view.turn.number != 0 {
+            self.anted.clear();
+        }
+        for (slot, line) in opening_antes(view, &self.names, words) {
+            if self.anted.insert(slot) {
+                self.push(line);
+            }
+        }
         for line in log_lines(view, &self.names, words) {
             self.push(line);
         }
@@ -134,5 +146,27 @@ mod tests {
                 .iter()
                 .all(|&(key, before)| before == key as usize / 2)
         );
+    }
+
+    /// Every view before the first turn shows the anted cards, and the log says each once.
+    #[test]
+    fn an_opening_ante_is_logged_once() {
+        let mut builder = vellum_protocol::testing::ViewBuilder::new();
+        builder.card(
+            vellum_protocol::protocol::ZoneName::Ante,
+            Side::YOU,
+            "Forest",
+        );
+        let mut view = builder.build();
+        view.turn.number = 0;
+        let mut logged = Logged::default();
+        logged.take(&view, &Words::english());
+        logged.take(&view, &Words::english());
+        let text: Vec<&str> = logged
+            .entries()
+            .iter()
+            .map(|e| e.line.text.as_str())
+            .collect();
+        assert_eq!(text, ["You ante Forest"]);
     }
 }

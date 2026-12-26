@@ -299,7 +299,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 Some(ZoneName::Library) if *from == ZoneName::Hand => return Some("mulligan"),
                 Some(ZoneName::Hand) if *from == ZoneName::Stack => return Some("countered"),
                 Some(ZoneName::Hand) => return Some("bounced"),
-                Some(ZoneName::Exile) => {
+                Some(ZoneName::Exile | ZoneName::Ante) => {
                     if *from == ZoneName::Battlefield && is_warp_exile(*subject, found) {
                         return Some("warped");
                     }
