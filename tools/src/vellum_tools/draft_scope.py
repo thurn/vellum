@@ -98,9 +98,13 @@ class Scope:
     reason: str
 
 
-def git(root: Path, *args: str) -> bytes:
+def git(root: Path, *args: str, stdin: str | None = None) -> bytes:
     try:
-        out = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+        out = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            input=None if stdin is None else stdin.encode(),
+        )
     except OSError as error:
         raise GitFailed(str(error)) from error
     if out.returncode != 0:
@@ -120,18 +124,48 @@ def fork_point(root: Path, base: str) -> str | None:
     return fork
 
 
-def changed_paths(root: Path, fork: str) -> list[str]:
-    """Every path that differs between `fork` and the working tree, new files included."""
-    tracked = git(root, "diff", "--name-only", "--no-renames", "-z", fork, "--")
-    new = git(root, "ls-files", "--others", "--exclude-standard", "-z")
-    return sorted({p.decode() for p in (tracked + new).split(b"\0") if p})
+def changed_paths(root: Path, fork: str) -> dict[str, str | None]:
+    """Every path that differs between `fork` and the working tree, new files included, with
+    the id of the file's blob at `fork`, or None when it was not there."""
+    tracked = git(
+        root, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", fork, "--"
+    ).split(b"\0")
+    found: dict[str, str | None] = {}
+    # Records are `:<old mode> <new mode> <old id> <new id> <status>`, each then its path.
+    for record, path in zip(tracked[::2], tracked[1::2]):
+        _, _, old, _, status = record.decode().split()
+        if status == "U":
+            raise GitFailed(f"{path.decode()} is unmerged")
+        found[path.decode()] = None if status == "A" else old
+    for path in git(root, "ls-files", "--others", "--exclude-standard", "-z").split(
+        b"\0"
+    ):
+        if path:
+            found.setdefault(path.decode(), None)
+    return dict(sorted(found.items()))
 
 
-def text_at(root: Path, fork: str, rel: str) -> str | None:
-    """The file's text at `fork`, or None when it was not there."""
-    if not git(root, "ls-tree", "--name-only", fork, "--", rel):
-        return None
-    return git(root, "show", f"{fork}:{rel}").decode()
+def blobs(root: Path, ids: Iterable[str]) -> dict[str, str]:
+    """The text of each blob, all read by one Git process. A blob Git cannot read is a failure:
+    a file that was not there has no id to ask for."""
+    wanted = sorted(set(ids))
+    if not wanted:
+        return {}
+    out = git(root, "cat-file", "--batch", stdin="".join(f"{i}\n" for i in wanted))
+    found: dict[str, str] = {}
+    at = 0
+    # Each answer is `<id> blob <size>`, the content and a newline, or `<id> missing`.
+    for blob in wanted:
+        end = out.find(b"\n", at)
+        head = out[at:end].split()
+        if end < 0 or len(head) != 3 or head[1] != b"blob":
+            raise GitFailed(f"git cat-file: cannot read {blob}")
+        start, size = end + 1, int(head[2])
+        if len(out) <= start + size:
+            raise GitFailed(f"git cat-file: {blob} is cut short")
+        found[blob] = out[start : start + size].decode()
+        at = start + size + 1
+    return found
 
 
 def text_now(root: Path, rel: str) -> str | None:
@@ -273,10 +307,16 @@ def changed(root: Path, fork: str, found: Mapping[str, Path]) -> Scope:
                 except LookupError:
                     continue
                 lenders[path.relative_to(root).as_posix()] = name
+        ids = (paths.get(path) for path in lenders)
+        before = blobs(root, (i for i in ids if i is not None))
         for path, name in lenders.items():
             now = store.card(name)
             versions = [*rows.records.get(name, ()), *([now] if now else [])]
-            texts = (text_at(root, fork, path), text_now(root, path))
+            current = text_now(root, path)
+            # A card whose row alone changed has the file it had at `fork`.
+            blob = paths.get(path)
+            was = current if path not in paths else before[blob] if blob else None
+            texts = (was, current)
             for record in versions:
                 old, new = (lent(text, record) for text in texts)
                 if old == new and name not in rows.names:

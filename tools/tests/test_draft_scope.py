@@ -224,6 +224,48 @@ def test_a_change_to_a_borrowed_card_redrafts_the_drafts_that_say_its_clauses(
     assert tree.redrafted(base) == [LENDER]
 
 
+def git_commands(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The Git command of each process started from here on."""
+    commands: list[str] = []
+    run: Callable[..., object] = subprocess.run
+
+    def spy(command: list[str], **options: object) -> object:
+        commands.append(command[3])
+        return run(command, **options)
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    return commands
+
+
+def test_the_old_texts_of_several_changed_cards_are_read_by_one_git_process(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit(tree.root)
+    path(tree.root, LENDER).unlink()
+    path(tree.root, OTHER).write_text(hand_written("when_attacks(&gain_life(1))"))
+    added = "Added Bear"
+    store(tree.root, {**TEXTS, added: "Reach"})
+    path(tree.root, added).write_text(hand_written("when_enters(&draw(2))"))
+    commands = git_commands(monkeypatch)
+    # The deleted card's old text selects the draft that says its clause, and no other.
+    assert tree.redrafted(base) == [BORROWS]
+    assert commands.count("cat-file") == 1
+    assert "ls-tree" not in commands
+    assert commands.count("show") == 1, "the card store at the base"
+
+
+def test_an_old_text_git_cannot_read_redrafts_every_draft(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = commit(tree.root)
+    file = path(tree.root, LENDER)
+    blob = git(tree.root, "rev-parse", f"{base}:{file.relative_to(tree.root).as_posix()}")
+    file.write_text(hand_written("when_enters(&draw(2))"))
+    (tree.root / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+    assert tree.redrafted(base) == sorted(DRAFTS)
+    assert "cannot tell what changed" in capsys.readouterr().err
+
+
 def test_a_changed_store_row_redrafts_its_card_and_what_borrows_from_it(
     tree: Tree,
 ) -> None:

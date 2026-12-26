@@ -143,10 +143,14 @@ def unify_self_reference(text: str, context: Context) -> str:
     rule. "Exile Rift Wave." (on Rift Wave) and "Exile this spell." both become "Exile ~." So do a
     legendary card's short name, "Ana" for "Ana, the Sky Sage" and "Riku" for "Riku of Many Paths",
     and a possessive: "Tarmogoyf's power" becomes "~'s power"."""
-    names = "|".join(re.escape(n) for n in context.names)
-    pattern = (
-        rf"\b(?:{names})(?!\w)(?!'(?!s\b))|\b{SELF_WORDS}\b" if names else SELF_WORDS
-    )
+    # Only the names the text holds go into the pattern. A pattern for every card's names
+    # would be compiled once for each card a scan of the drafts reads.
+    held = text.casefold()
+    names = "|".join(re.escape(n) for n in context.names if n.casefold() in held)
+    if names:
+        pattern = rf"\b(?:{names})(?!\w)(?!'(?!s\b))|\b{SELF_WORDS}\b"
+    else:
+        pattern = rf"\b{SELF_WORDS}\b" if context.names else SELF_WORDS
     return re.sub(pattern, SELF, text, flags=re.IGNORECASE)
 
 
