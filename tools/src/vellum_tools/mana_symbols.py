@@ -466,13 +466,14 @@ def before_short_name(text: str, card: str) -> str:
 
 
 def split_mana_ability(text: str, colors: list[str]) -> str:
-    """XMage offers a separate fixed activation for each product of a filter land."""
-    cost, _, _ = text.partition(": Add ")
-    return (
-        cost
-        + ": Add "
-        + "".join(symbol * colors.count(color) for color, symbol in SYMBOLS.items())
+    """XMage offers a separate fixed activation for each product of a filter land, with the
+    colors in the order the card prints them ({G}{U} on Flooded Grove)."""
+    cost, _, made = text.partition(": Add ")
+    printed = sorted(
+        ((c, s) for c, s in SYMBOLS.items() if s in made),
+        key=lambda pair: made.index(pair[1]),
     )
+    return cost + ": Add " + "".join(s * colors.count(c) for c, s in printed)
 
 
 def made_for_taps(taps: list[str], mana: list[Json]) -> list[list[Json]]:
