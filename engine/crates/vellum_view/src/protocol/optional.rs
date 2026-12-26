@@ -7,10 +7,20 @@ use vellum_card::{
     Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, StackEffect, TriggerEvent,
 };
 use vellum_card_text::{render_counters, render_created_tokens};
+use vellum_engine::layout::Queue;
 use vellum_engine::state::StackEntry;
 use vellum_engine::{GameTable, Layout, Observation};
 
 use crate::prompt::wording::Does;
+
+/// A required target on the battlefield can change before resolution. The player
+/// chooses it for the stack and decides whether to return it only as the trigger resolves.
+pub(crate) fn returns_permanent(ability: &Ability) -> bool {
+    matches!(
+        ability.declined_at_targets(),
+        Some(Effect::ReturnToHand(Objects::Target(_)))
+    ) && ability.targets()[0].kind == vellum_card::TargetKind::Permanent
+}
 
 /// The things the optional effect of `entry` creates or puts: "a Treasure token", "a +1/+1
 /// counter".
@@ -19,7 +29,12 @@ pub(super) fn words<L: Layout>(
     obs: Observation<'_, L>,
     entry: &StackEntry<L>,
 ) -> Option<String> {
-    match *only_optional_effect(entry.ability_in(t)?)? {
+    let ability = entry.ability_in(t)?;
+    if returns_permanent(ability) {
+        let target = entry.targets.as_slice().first()?.as_object()?;
+        return super::name(t, obs, target.slot).map(str::to_owned);
+    }
+    match *only_optional_effect(ability)? {
         Effect::CreateTokens {
             token,
             count,
@@ -53,6 +68,9 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
     if let Behavior::Data(Effect::OnStack(StackEffect::CounterThenMayCopy { .. })) = ability.body()
     {
         return Some(Does::CopyThatSpell);
+    }
+    if returns_permanent(ability) {
+        return Some(Does::ReturnPermanent);
     }
     match *only_optional_effect(ability)? {
         Effect::AddCounters {

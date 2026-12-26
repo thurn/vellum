@@ -1978,6 +1978,7 @@ choice-enter-order
 choice-escalated-mode
 choice-evoke
 choice-explore
+choice-explore-twice
 choice-jace
 choice-library-search
 choice-look
@@ -7270,6 +7271,8 @@ ragavan-nimble-pilferer/dashed-ragavan-returns-under-humility
 ragavan-nimble-pilferer/dashed-ragavan-returns-under-humility-ways-0
 ragavan-nimble-pilferer/ragavan-casts-fire-from-exile-under-thalias-tax
 ragavan-nimble-pilferer/ragavan-casts-ice-from-exile
+raid-decline
+raid-return
 rampaging-ferocidon/a-creature-entering-deals-1-damage-to-its-controller-not-its-owner
 rampaging-ferocidon/a-creature-entering-under-an-opponents-control-deals-them-1-damage
 rampaging-ferocidon/a-gain-life-spell-still-resolves-without-the-gain

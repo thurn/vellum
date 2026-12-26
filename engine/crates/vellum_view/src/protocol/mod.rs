@@ -13,7 +13,7 @@ mod event;
 pub(crate) mod evidence;
 mod handling;
 mod keyword_line;
-mod optional;
+pub(crate) mod optional;
 mod outcome;
 mod parity;
 mod progress;

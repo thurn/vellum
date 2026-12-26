@@ -742,6 +742,11 @@ prompt-may-put-counters =
     .title = Put { $what } on it?
     .unnamed = Put counters on it?
 
+# Composed like the fight question. The raid recordings show no optional return.
+prompt-may-return-permanent =
+    .title = Return { $card } to its owner's hand?
+    .unnamed = Return that permanent to its owner's hand?
+
 # Composed: as `prompt-may-shuffle`, for a copy of the spell whose cast triggered the ability.
 prompt-may-copy-spell =
     .title = Copy that spell?
