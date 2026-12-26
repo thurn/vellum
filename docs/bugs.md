@@ -224,6 +224,7 @@ was not found and fixed in the same session. Newest first.
   scenario "Vildin-Pack Alpha asks nothing about a Werewolf with one face" and
   `a_permanent_that_cant_transform_is_not_asked_about`. No lint finds the class,
   because each effect has its own reasons for being impossible.
+
 - With a spell whose escalate cost taps creatures already cast and still on top
   of the stack, a second spell with convoke could not be cast with the last
   untapped creature. The creatures kept from convoke for escalate were found
@@ -9967,13 +9968,12 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw. color is chosen. checks the draw. color is chosen.
-  draw.
-  color is chosen. checks the draw. color is chosen.
-  draw. color is chosen. checks the draw. checks the draw.
   draw. color is chosen. checks the draw. color is chosen. draw. color is
   chosen. checks the draw. checks the draw.
   color is chosen. checks the draw. color is chosen.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
