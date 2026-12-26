@@ -637,7 +637,7 @@ fn broad_or_ambiguous_words_keep_all_matches_and_unknown_names_still_fail() {
 {"check":"unit:red-fox/play/b"}
 {"check":"unit:blue/play/c"}
 {"check":"unit:fixtures/example/a"}
-{"check":"unit:Mana+Tithe/play/d"}"#
+{"check":"unit:Mana+Tithe/example/d"}"#
             .into();
         let reply = verb.run(&world.ctx, &test_request(&world, &words));
         assert_eq!(
