@@ -1,0 +1,156 @@
+use super::*;
+
+/// A tip round, or a fleet landing's comparison, that already ran the check on `staging` with the
+/// same inputs answers without a request. A worker's own run in some other ticket's tree does not.
+#[test]
+fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
+    use ignite_core::protocol::hub::{ComparedCheck, ComparisonRequest, ComparisonStep};
+    use ignite_store::hub::staging_comparisons::{self, Place};
+    for (name, verb, outcome) in [
+        ("tip-fail", "tip", Outcome::Fail),
+        ("tip-pass", "tip", Outcome::Pass),
+        ("compared", "land", Outcome::Fail),
+        ("land-alone", "land", Outcome::Fail),
+        ("own-run", "test", Outcome::Fail),
+    ] {
+        let (hubs, tokens, report) = setup(&format!("baseline-known-{name}"));
+        let mut conn = hubs.db();
+        let other = hubs.create("Another ticket", None);
+        let commit = report.baseline.as_str();
+        store_result(&mut conn, &report, &other, commit, outcome);
+        conn.execute("UPDATE records SET verb = ?1", [verb])
+            .unwrap();
+        if name == "compared" {
+            let ask = |step| ComparisonRequest {
+                ticket: other.parse().unwrap(),
+                os: ignite_core::config::Os::Linux,
+                step,
+            };
+            let checks = vec![report.key.check.clone()];
+            let begin = ComparisonStep::Begin {
+                commit: report.baseline.clone(),
+                checks: checks.clone(),
+            };
+            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(begin), now()).unwrap();
+            let verdict = ComparedCheck {
+                check: report.key.check.clone(),
+                outcome: Outcome::Fail,
+                failed_key: Some(report.key.clone()),
+                platform: report.key.platform,
+                inputs: Vec::new(),
+                output: String::new(),
+            };
+            let end = ComparisonStep::End {
+                commit: report.baseline.clone(),
+                checks,
+                verdicts: vec![verdict],
+            };
+            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(end), now()).unwrap();
+        }
+        let answer = send_report(&hubs, &tokens, &report);
+        let expected = match name {
+            "tip-pass" => matches!(answer, BaselineResolution::Passed),
+            "tip-fail" | "compared" => matches!(answer, BaselineResolution::Repair { .. }),
+            _ => matches!(answer, BaselineResolution::Verification { .. }),
+        };
+        assert!(expected, "{name}: {answer:?}");
+    }
+}
+
+/// A second landing can use a closed request's answer even if the fleet ran after the
+/// comparison. Only the inputs the fleet actually ran can pass the check or file a repair.
+#[test]
+fn a_newer_fleet_run_answers_a_repeated_comparison_after_the_request_closes() {
+    for outcome in [Outcome::Pass, Outcome::Fail] {
+        let (hubs, first, mut old) = setup(&format!("baseline-newer-{outcome:?}"));
+        let second = second_landing(&hubs);
+        let request = verification(&hubs, &first, &old);
+        let mut ran = old.clone();
+        ran.baseline = advance_staging(&hubs);
+        ran.key.hash = "c".repeat(64).parse().unwrap();
+        let mut conn = hubs.db();
+        store_result(&mut conn, &ran, &request, ran.baseline.as_str(), outcome);
+
+        let mut question = old.clone();
+        question.waiting = Some(request.parse().unwrap());
+        let moved = BaselineResolution::Moved {
+            tip: ran.baseline.clone(),
+        };
+        assert_eq!(send_report(&hubs, &first, &question), moved);
+        assert!(tips::open_regressions(&conn).unwrap().is_empty());
+        conn.execute(
+            "UPDATE tickets SET status = 'closed', closed_at = ?2 WHERE id = ?1",
+            params![request, now().to_string()],
+        )
+        .unwrap();
+        old.superseded = true;
+        old.candidate_hash = "d".repeat(64).parse().unwrap();
+        assert_eq!(send_report(&hubs, &second, &old), moved);
+
+        let staging = ignite_hub::staging_landings::StagingRepo {
+            repo: hubs.dir.join("checkout"),
+            remote: "origin".to_owned(),
+            staging: "staging".to_owned(),
+            master: "main".to_owned(),
+            test_paths: Vec::new(),
+            release: None,
+        };
+        ignite_hub::upkeep::Upkeep::new(None)
+            .unwrap()
+            .with_staging(staging)
+            .pass(&mut conn, now())
+            .unwrap();
+        let verified = tickets::load(&conn, &request).unwrap().unwrap();
+        let filed = &verified.metadata["baseline_verification"]["checks"][0]["repair"];
+        let answer = send_report(&hubs, &first, &ran);
+        if outcome == Outcome::Fail {
+            let BaselineResolution::Repair { ticket } = &answer else {
+                panic!("expected a repair, got {answer:?}");
+            };
+            assert_eq!(filed, ticket.as_str());
+            let repair = tickets::load(&conn, ticket.as_str()).unwrap().unwrap();
+            assert!(
+                repair.body.contains(ran.key.hash.as_str()),
+                "{}",
+                repair.body
+            );
+            assert!(
+                repair.body.contains(ran.baseline.as_str()),
+                "{}",
+                repair.body
+            );
+        } else {
+            assert!(filed.is_null());
+            assert_eq!(answer, BaselineResolution::Passed);
+        }
+        ran.baseline = advance_staging(&hubs);
+        ran.candidate_hash = old.candidate_hash.clone();
+        assert_eq!(send_report(&hubs, &second, &ran), answer);
+        assert_eq!(
+            send_report(&hubs, &second, &old),
+            BaselineResolution::Moved {
+                tip: ran.baseline.clone()
+            }
+        );
+        let requests: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM tickets
+                 WHERE metadata ->> '$.baseline_verification' IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(requests, 1);
+        assert_eq!(
+            tips::open_regressions(&conn).unwrap().len(),
+            usize::from(outcome == Outcome::Fail)
+        );
+
+        let mut different = old.clone();
+        different.key.hash = "e".repeat(64).parse().unwrap();
+        assert_ne!(verification(&hubs, &second, &different), request);
+        different.key = old.key.clone();
+        different.key.platform = None;
+        assert_ne!(verification(&hubs, &second, &different), request);
+    }
+}

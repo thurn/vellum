@@ -30,7 +30,7 @@ use crate::routes::cloud::{BundleTarget, redact_text};
 use crate::staging_landings::StagingRepo;
 use crate::upkeep::fenced::{ATTEMPTS, fenced};
 use crate::upkeep::filing::{self, Author, Filing, UPKEEP};
-use crate::upkeep::{regressions, signature::Signature};
+use crate::upkeep::{regressions, signature::Signature, verifications};
 
 mod evidence;
 
@@ -82,11 +82,11 @@ pub(in crate::routes) fn resolve(
 ) -> Result<BaselineResolution> {
     let tip = ignite_git::refs::remote_tip(&target.repo, &target.remote, &target.staging)
         .map_err(|error| StoreError::Invalid(error.to_string()))?;
-    if let Some(request) = &report.waiting {
-        return still_waiting(conn, &target.repo, landing, request, report, tip);
-    }
     let moved = tip != report.baseline;
-    if moved && !(report.superseded && on_staging(&target.repo, &report.baseline, &tip)?) {
+    if moved
+        && ((report.waiting.is_none() && !report.superseded)
+            || !on_staging(&target.repo, &report.baseline, &tip)?)
+    {
         return Ok(BaselineResolution::Moved { tip });
     }
 
@@ -96,19 +96,31 @@ pub(in crate::routes) fn resolve(
             "invalid check name for verification".to_owned(),
         ));
     }
-    let cached = cached_evidence(conn, &target.repo, report)?;
-    match cached.as_ref() {
-        Some(result) if result.source.on_staging() && result.outcome == "pass" => {
-            return Ok(BaselineResolution::Passed);
-        }
-        // The commits since may have fixed the check, so no repair is filed at an older commit.
-        // Until the fleet has answered, a request loses nothing by naming one: it asks for a run
-        // at that commit or a newer one. A failure that no request asked for still needs one
-        // here, because upkeep files the repair of a requested run only.
-        Some(result) if moved && result.source == Source::Request => {
+    // A verification can run after the commit the landing compared. Search the whole
+    // history up to the current tip for both a poll and a repeat of the original report.
+    let cached = cached_evidence(conn, &target.repo, &report.key, &tip)?;
+    if cached
+        .as_ref()
+        .is_some_and(|result| result.source.on_staging() && result.outcome == "pass")
+    {
+        return Ok(BaselineResolution::Passed);
+    }
+    if moved || report.waiting.is_some() {
+        // Upkeep files the repair at the commit and hash the fleet actually ran. A different
+        // hash only ends the wait. It can never excuse a check or establish a container failure.
+        if cached
+            .as_ref()
+            .is_some_and(|result| result.source == Source::Request)
+            || verifications::superseded(conn, &target.repo, report, &tip)?
+        {
             return Ok(BaselineResolution::Moved { tip });
         }
-        _ if moved => return request_verification(conn, &target.repo, landing, report, now),
+        if let Some(request) = &report.waiting {
+            return still_waiting(conn, landing, request, tip);
+        }
+        return request_verification(conn, &target.repo, landing, report, now);
+    }
+    match cached.as_ref() {
         Some(result) if result.source.on_staging() && result.outcome == "fail" => {}
         Some(result) if result.outcome == "pass" => {
             return request_verification(conn, &target.repo, landing, report, now);
@@ -125,32 +137,14 @@ pub(in crate::routes) fn resolve(
     request_verification(conn, &target.repo, landing, report, now)
 }
 
-/// Whether the fleet has answered for the check of `report`, which `landing` waits for in
-/// `request`. It only reads, because a landing asks every half minute. A run at the newest inputs
-/// can answer without a result under the reported hash: then upkeep has told the landing, or the
-/// request has closed, and the landing compares the check again at the tip.
+/// A poll also ends when upkeep told this landing or the request closed, even if the
+/// result has since left the cache. Polling never edits a request.
 fn still_waiting(
     conn: &Connection,
-    repo: &Path,
     landing: &str,
     request: &TicketId,
-    report: &BaselineFailure,
     tip: Commit,
 ) -> Result<BaselineResolution> {
-    // The fleet may have run the check at any commit up to the tip.
-    let at_tip = BaselineFailure {
-        baseline: tip.clone(),
-        ..report.clone()
-    };
-    if let Some(result) = cached_evidence(conn, repo, &at_tip)? {
-        match result.outcome.as_str() {
-            "pass" if result.source.on_staging() => return Ok(BaselineResolution::Passed),
-            "fail" if result.source == Source::Request => {
-                return Ok(BaselineResolution::Moved { tip });
-            }
-            _ => {}
-        }
-    }
     let open = tickets::load(conn, request.as_str())?.filter(|t| t.status != Status::Closed);
     let waits = open.is_some_and(|ticket| {
         Request::of(&ticket).is_none_or(|request| !request.told.contains(landing))

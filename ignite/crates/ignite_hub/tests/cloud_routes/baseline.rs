@@ -655,62 +655,61 @@ fn two_hashes_of_one_check_at_one_commit_share_a_claimed_request() {
     assert_ne!(verification(&hubs, &third, &later), request);
 }
 
-/// A tip round, or a fleet landing's comparison, that already ran the check on `staging` with the
-/// same inputs answers without a request. A worker's own run in some other ticket's tree does not.
+/// An old comparison can be reported again after the worker ran at a newer tip.
 #[test]
-fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
-    use ignite_core::protocol::hub::{ComparedCheck, ComparisonRequest, ComparisonStep};
-    use ignite_store::hub::staging_comparisons::{self, Place};
-    for (name, verb, outcome) in [
-        ("tip-fail", "tip", Outcome::Fail),
-        ("tip-pass", "tip", Outcome::Pass),
-        ("compared", "land", Outcome::Fail),
-        ("land-alone", "land", Outcome::Fail),
-        ("own-run", "test", Outcome::Fail),
-    ] {
-        let (hubs, tokens, report) = setup(&format!("baseline-known-{name}"));
+fn a_later_answer_on_the_same_inputs_survives_another_tip_change() {
+    for outcome in [Outcome::Pass, Outcome::Fail] {
+        let (hubs, first, mut report) = setup(&format!("baseline-repeat-{outcome:?}"));
+        let request = verification(&hubs, &first, &report);
+        let ran = advance_staging(&hubs);
         let mut conn = hubs.db();
-        let other = hubs.create("Another ticket", None);
-        let commit = report.baseline.as_str();
-        store_result(&mut conn, &report, &other, commit, outcome);
-        conn.execute("UPDATE records SET verb = ?1", [verb])
-            .unwrap();
-        if name == "compared" {
-            let ask = |step| ComparisonRequest {
-                ticket: other.parse().unwrap(),
-                os: ignite_core::config::Os::Linux,
-                step,
-            };
-            let checks = vec![report.key.check.clone()];
-            let begin = ComparisonStep::Begin {
-                commit: report.baseline.clone(),
-                checks: checks.clone(),
-            };
-            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(begin), now()).unwrap();
-            let verdict = ComparedCheck {
-                check: report.key.check.clone(),
-                outcome: Outcome::Fail,
-                failed_key: Some(report.key.clone()),
-                platform: report.key.platform,
-                inputs: Vec::new(),
-                output: String::new(),
-            };
-            let end = ComparisonStep::End {
-                commit: report.baseline.clone(),
-                checks,
-                verdicts: vec![verdict],
-            };
-            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(end), now()).unwrap();
-        }
-        let answer = send_report(&hubs, &tokens, &report);
-        let expected = match name {
-            "tip-pass" => matches!(answer, BaselineResolution::Passed),
-            "tip-fail" | "compared" => matches!(answer, BaselineResolution::Repair { .. }),
-            _ => matches!(answer, BaselineResolution::Verification { .. }),
+        store_result(&mut conn, &report, &request, ran.as_str(), outcome);
+        let tip = advance_staging(&hubs);
+        let second = second_landing(&hubs);
+        report.superseded = true;
+        let expected = match outcome {
+            Outcome::Pass => BaselineResolution::Passed,
+            _ => BaselineResolution::Moved { tip },
         };
-        assert!(expected, "{name}: {answer:?}");
+        assert_eq!(send_report(&hubs, &second, &report), expected);
+        assert!(tips::open_regressions(&conn).unwrap().is_empty());
     }
 }
+
+/// A different hash cannot answer a waiting landing before its comparison or off staging.
+#[test]
+fn a_run_on_other_inputs_must_descend_from_the_comparison_and_reach_the_tip() {
+    let (hubs, tokens, mut report) = setup("baseline-run-ancestry");
+    let earlier = report.baseline.clone();
+    report.baseline = advance_staging(&hubs);
+    let requested = send_report(&hubs, &tokens, &report);
+    let BaselineResolution::Verification { ticket } = &requested else {
+        panic!("expected a request, got {requested:?}");
+    };
+    report.waiting = Some(ticket.clone());
+    let mut ran = report.clone();
+    ran.key.hash = "d".repeat(64).parse().unwrap();
+    let mut conn = hubs.db();
+    let tip = advance_staging(&hubs);
+    for commit in [earlier.as_str(), &"e".repeat(40)] {
+        store_result(&mut conn, &ran, ticket.as_str(), commit, Outcome::Fail);
+        assert_eq!(send_report(&hubs, &tokens, &report), requested);
+    }
+    store_result(
+        &mut conn,
+        &ran,
+        ticket.as_str(),
+        tip.as_str(),
+        Outcome::Fail,
+    );
+    assert_eq!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Moved { tip }
+    );
+}
+
+#[path = "baseline_evidence.rs"]
+mod evidence;
 
 /// A landing whose gate ran before `staging` moved doesn't move a shared request back to its
 /// older commit, and the request says where that landing's hashes come from.

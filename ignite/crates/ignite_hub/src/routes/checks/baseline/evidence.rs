@@ -43,13 +43,14 @@ pub(super) struct CachedEvidence {
     pub source: Source,
 }
 
-/// The fleet's result for the report's exact key. A run under a request counts at the reported
+/// The fleet's result for the report's exact key. A run under a request counts at the current
 /// tip or an earlier commit of `staging`: the key's input hash already says that the check's
 /// inputs are the same at both.
 pub(super) fn cached_evidence(
     conn: &Connection,
     repo: &Path,
-    report: &BaselineFailure,
+    key: &ResultKey,
+    tip: &Commit,
 ) -> Result<Option<CachedEvidence>> {
     let row = conn
         .query_row(
@@ -65,10 +66,10 @@ pub(super) fn cached_evidence(
              ) FROM results r WHERE r.check_name = ?1 AND r.hash = ?2 AND r.platform = ?3
                   AND r.machine NOT GLOB 'cloud-*'",
             params![
-                report.key.check.as_str(),
-                report.key.hash.as_str(),
-                report.key.platform.map_or("", Os::as_str),
-                report.key.check.family(),
+                key.check.as_str(),
+                key.hash.as_str(),
+                key.platform.map_or("", Os::as_str),
+                key.check.family(),
                 UPKEEP.actor,
                 format!("$.{VERIFICATION_KEY}"),
             ],
@@ -86,12 +87,12 @@ pub(super) fn cached_evidence(
         return Ok(None);
     };
     let requested = match commit.and_then(|commit| commit.parse::<Commit>().ok()) {
-        Some(commit) => on_staging(repo, &commit, &report.baseline)?,
+        Some(commit) => on_staging(repo, &commit, tip)?,
         None => false,
     };
     let source = if requested {
         Source::Request
-    } else if tip_round || (outcome == "fail" && compared(conn, repo, report)?) {
+    } else if tip_round || (outcome == "fail" && compared(conn, repo, key, tip)?) {
         Source::Staging
     } else {
         Source::Elsewhere
@@ -103,11 +104,11 @@ pub(super) fn cached_evidence(
     }))
 }
 
-/// Whether a landing on a fleet machine saw the failure of the report's exact key when it
-/// compared the check at the reported commit or an earlier one of `staging`.
-fn compared(conn: &Connection, repo: &Path, report: &BaselineFailure) -> Result<bool> {
-    for commit in staging_comparisons::fleet_failures(conn, &report.key)? {
-        if on_staging(repo, &commit, &report.baseline)? {
+/// Whether a landing on a fleet machine saw the failure of the exact `key` when it
+/// compared the check at the tip or an earlier one of `staging`.
+fn compared(conn: &Connection, repo: &Path, key: &ResultKey, tip: &Commit) -> Result<bool> {
+    for commit in staging_comparisons::fleet_failures(conn, key)? {
+        if on_staging(repo, &commit, tip)? {
             return Ok(true);
         }
     }

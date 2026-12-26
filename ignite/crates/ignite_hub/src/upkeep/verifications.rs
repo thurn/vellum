@@ -16,6 +16,8 @@
 //!   tickets is open, and closes with the last of them. The checks of a closed one are taken
 //!   off it. A claimed request is left to its worker.
 
+use std::path::Path;
+
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
@@ -92,21 +94,64 @@ struct Run {
     commit: Commit,
 }
 
-/// The newest result a fleet machine recorded for `check` under the request `id`. Its input hash
-/// may differ from the listed one, because `staging` can move between the landing and the run.
-fn newest_run(conn: &Connection, id: &str, check: &RequestedCheck) -> Result<Option<Run>> {
+impl Run {
+    /// Different inputs answer a request only if the fleet ran at the commit that the
+    /// landing compared or a later one. The landing must then compare again at the tip.
+    fn answers(
+        &self,
+        repo: &Path,
+        key: &ResultKey,
+        hashed_at: &Commit,
+        tip: &Commit,
+    ) -> Result<bool> {
+        Ok(on_staging(repo, &self.commit, tip)?
+            && (self.hash == key.hash || on_staging(repo, hashed_at, &self.commit)?))
+    }
+}
+
+/// Whether a previous request for this exact key got a run on newer inputs. A closed
+/// request counts too. Only the run's own hash can establish a pass or a regression.
+pub(crate) fn superseded(
+    conn: &Connection,
+    repo: &Path,
+    report: &BaselineFailure,
+    tip: &Commit,
+) -> Result<bool> {
+    let Some(run) = newest_run(conn, None, &report.key)? else {
+        return Ok(false);
+    };
+    Ok(run.hash != report.key.hash
+        && matches!(run.outcome.as_str(), "pass" | "fail")
+        && run.answers(repo, &report.key, &report.baseline, tip)?)
+}
+
+/// The newest fleet result under request `id`, or across requests that listed `key` when a
+/// landing asks again. Match the requested hash on the ticket, since the result may have
+/// another hash by the time the worker runs the check.
+fn newest_run(conn: &Connection, id: Option<&str>, key: &ResultKey) -> Result<Option<Run>> {
     let row = conn
         .query_row(
             "SELECT r.outcome, r.machine, r.hash, b.commit_sha
              FROM results r JOIN records b ON b.id = r.record AND b.machine = r.machine
-             WHERE r.check_name = ?1 AND r.platform = ?2 AND b.ticket = ?3 AND b.verb = 'test'
+             JOIN tickets t ON t.id = b.ticket
+             WHERE r.check_name = ?1 AND r.platform = ?2 AND b.verb = 'test'
+               AND t.created_by = ?5
+               AND (b.ticket = ?3 OR (?3 IS NULL AND EXISTS (
+                   SELECT 1 FROM json_each(t.metadata, ?6) c
+                   WHERE c.value ->> '$.key.check' = ?1
+                     AND coalesce(c.value ->> '$.key.platform', '') = ?2
+                     AND c.value ->> '$.key.hash' = ?7
+               )))
                AND b.family = ?4 AND b.commit_sha IS NOT NULL AND r.machine NOT GLOB 'cloud-*'
              ORDER BY r.at DESC, r.record DESC LIMIT 1",
             params![
-                check.key.check.as_str(),
-                check.key.platform.map_or("", Os::as_str),
+                key.check.as_str(),
+                key.platform.map_or("", Os::as_str),
                 id,
-                check.key.check.family(),
+                key.check.family(),
+                UPKEEP.actor,
+                format!("$.{VERIFICATION_KEY}.checks"),
+                key.hash.as_str(),
             ],
             |row| {
                 Ok((
@@ -151,7 +196,8 @@ fn file_confirmed(
         if check.repair.is_some() {
             continue;
         }
-        let Some(run) = newest_run(conn, id, check)?.filter(|run| run.outcome == "fail") else {
+        let Some(run) = newest_run(conn, Some(id), &check.key)?.filter(|run| run.outcome == "fail")
+        else {
             continue;
         };
         if !on_staging(&repo.repo, &run.commit, tip)? {
@@ -263,13 +309,11 @@ fn answer(
     check: &RequestedCheck,
     tip: &Commit,
 ) -> Result<Option<String>> {
-    let Some(run) = newest_run(conn, id, check)? else {
+    let Some(run) = newest_run(conn, Some(id), &check.key)? else {
         return Ok(None);
     };
     let hashed_at = check.hashed_at.as_ref().unwrap_or(&request.baseline);
-    if !on_staging(&repo.repo, &run.commit, tip)?
-        || (run.hash != check.key.hash && !on_staging(&repo.repo, hashed_at, &run.commit)?)
-    {
+    if !run.answers(&repo.repo, &check.key, hashed_at, tip)? {
         return Ok(None);
     }
     let name = &check.key.check;

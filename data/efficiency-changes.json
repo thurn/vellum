@@ -1,5 +1,10 @@
 [
   {
+    "label": "Cloud landings reuse the fleet's answer to the same staging comparison after the tip advances, so they can retry without waiting for another verification.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "When Rust integration tests link the scenario runner or CLI, Ignite saves that executable for checks so they skip a second Cargo build and its wait for the shared directories.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
