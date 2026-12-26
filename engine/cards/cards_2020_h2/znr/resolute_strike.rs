@@ -5,6 +5,7 @@
 //! Target creature gets +2/+2 until end of turn. If it's a Warrior, you may attach an Equipment you
 //! control to it.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

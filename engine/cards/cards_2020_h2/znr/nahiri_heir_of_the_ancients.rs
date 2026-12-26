@@ -10,6 +10,7 @@
 //! −3: Nahiri deals damage to target creature or planeswalker equal to twice the number of
 //! Equipment you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Nahiri, Heir of the Ancients

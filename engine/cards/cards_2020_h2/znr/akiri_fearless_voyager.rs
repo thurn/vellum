@@ -6,6 +6,7 @@
 //! {W}: You may unattach an Equipment from a creature you control. If you do, tap that creature and
 //! it gains indestructible until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

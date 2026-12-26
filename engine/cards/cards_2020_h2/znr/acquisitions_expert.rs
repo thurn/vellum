@@ -6,6 +6,7 @@
 //! the number of creatures in your party. You choose one of those cards. That player discards that
 //! card. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
