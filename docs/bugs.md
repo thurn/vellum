@@ -9547,3 +9547,11 @@ was not found and fixed in the same session. Newest first.
   last-known row, which is kept for a source whose ability asks its owner.
   Guard: the scenarios of `SHUFFLES_A_DEPARTED_SOURCE`, in which Cosi's
   Trickster watches the shuffle.
+
+- Impending Doom, Creature Bond and Banewasp Affliction punished the owner of the
+  dead enchanted creature, not its last controller, when a different player had
+  controlled it. "That creature's controller" read the new card in the graveyard,
+  which an Aura's dies trigger names so that "return that card" can move it, and
+  a card there has only an owner. `Players::ControllerOf(Objects::TriggeredOn)`
+  now reads the row kept as the permanent left (see CR 608.2h) first. Guard: the
+  stolen-creature scenario in Impending Doom's card file.
