@@ -6,7 +6,7 @@
 use vellum_card::{BasicLandTypes, Colors, Objects, Quality, Stat, Types};
 use vellum_kernel::Number as _;
 
-use super::super::{Scene, party};
+use super::super::{Scene, distinct};
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
@@ -144,12 +144,14 @@ impl<L: Layout> Scene<'_, L> {
                 pairs.count_ones().into()
             }
             Quality::Controller => {
-                let n =
-                    party::different_values::<L, _>(slots, |slot| self.s.controller_or_owner(slot));
+                let n = distinct::different_values::<L, _>(slots, |slot| {
+                    self.s.controller_or_owner(slot)
+                });
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
             Quality::Power => {
-                let n = party::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
+                let n =
+                    distinct::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
             // Each mana value once (see [CR 202.3]): "The mana value of an object is a number equal to the total amount of
@@ -157,12 +159,13 @@ impl<L: Layout> Scene<'_, L> {
             //
             // [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
             Quality::ManaValue => {
-                let n =
-                    party::different_values::<L, _>(slots, |slot| self.s.mana_value(self.t, slot));
+                let n = distinct::different_values::<L, _>(slots, |slot| {
+                    self.s.mana_value(self.t, slot)
+                });
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
             Quality::CounterKind => {
-                i64::try_from(party::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
+                i64::try_from(distinct::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }
             // Each name of each object, so a Room with both doors unlocked adds two (see CR
             // 709.5) and one with both locked none. A name an effect sets is the only one the

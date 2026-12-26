@@ -455,13 +455,15 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // stale ([`State::set_speed`](crate::State::set_speed)): Samut, the Driving Force's
         // "+X/+0, where X is your speed".
         // Of each permanent the ability affects, no layer changes its mana value, and layer 4
-        // has settled its creature types.
+        // has settled its creature types. Layers 2 and 4 have settled the creatures the
+        // controller's party counts too: Ravager's Mace's "+1/+0 for each creature in your party".
         Amount::Fixed(_)
         | Amount::ManaValue(Objects::Those)
         | Amount::CreatureTypesOf(Objects::Those)
         | Amount::Counters(Objects::This | Objects::Those, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Speed(vellum_card::Players::You)
+        | Amount::Party(vellum_card::Players::You)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..

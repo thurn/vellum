@@ -94,6 +94,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 filter_reads(filter).union(Characteristics::COLORS)
             }
             Amount::CreatureTypesOf(Objects::Those) => Characteristics::SUBTYPES,
+            // The creatures you control, by their creature types.
+            Amount::Party(vellum_card::Players::You) => Characteristics::CONTROLLER
+                .union(Characteristics::TYPES)
+                .union(Characteristics::SUBTYPES),
             // Whose life "your life total" is, or whose speed "your speed" is: a change of
             // control changes it. A devotion
             // reads who controls each permanent, and their mana costs, which only copy effects

@@ -40,6 +40,12 @@ impl Ctx {
                 };
                 Some(format!("{who} {have} max speed"))
             }
+            // A full party has four creatures ([CR 700.8a]).
+            //
+            // [CR 700.8a]: https://yawgatog.com/resources/magic-rules/#R7008a
+            Amount::Party(Players::You) if comparison == Comparison::AtLeast && n == 4 => {
+                Some("you have a full party".to_owned())
+            }
             Amount::Counters(objects, kind) => {
                 Some(self.counter_condition(objects, kind, comparison, n))
             }

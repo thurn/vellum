@@ -496,13 +496,13 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn different_powers(&self, filter: Filter) -> usize {
         let rows = self.s.rows();
         let at = |slot| self.s.battlefield_position(slot).expect("a permanent");
-        crate::interpret::party::different_values::<L, _>(self.select(filter), |slot| {
+        crate::interpret::distinct::different_values::<L, _>(self.select(filter), |slot| {
             rows[at(slot)].power
         })
     }
 
     fn counter_kinds(&self, filter: Filter) -> usize {
-        crate::interpret::party::kinds_of_counters(self.s, self.select(filter))
+        crate::interpret::distinct::kinds_of_counters(self.s, self.select(filter))
     }
 
     fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize {

@@ -347,6 +347,10 @@ impl<L: Layout> State<L> {
                 players: Players::You,
                 colors,
             } => you.map_or(0, |you| self.devotion_of(t, you, colors)),
+            // Archpriest of Iona in a hand counts its owner's party (see CR 700.8).
+            Amount::Party(Players::You) => {
+                you.map_or(0, |you| usize::from(self.party_size(t, you)))
+            }
             Amount::ThatMany
             | Amount::CountersPaid
             | Amount::KeptOnTop
