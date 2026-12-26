@@ -18,7 +18,9 @@ use crate::mana;
 use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
-use super::costs::{Payability, spent_by_entry, total_cost, within_x_max, x_range_start};
+use super::costs::{
+    Payability, spent_by_entry, total_cost, total_cost_raised, within_x_max, x_range_start,
+};
 use super::graveyard;
 use super::parts;
 use super::steps::top;
@@ -140,12 +142,9 @@ pub(super) fn x_options<L: Layout>(
             target_life: raise.life,
             ..*c
         };
-        let Ok(mut cost) = total_cost(s, t, &probe, c) else {
+        let Ok(cost) = total_cost_raised(s, t, &probe, c, 0, raise.mana) else {
             return Ok(false);
         };
-        if raise.mana != 0 {
-            cost = target_costs::raised(cost, raise.mana);
-        }
         if payability.covers(s, t, c, &probe, cost)? {
             return Ok(true);
         }

@@ -66,7 +66,7 @@ use crate::table::{Capability, GameTable, OutletCost, outlet_part};
 use vellum_kernel::memos::Link;
 
 use super::any_number::{Gives, gives_of};
-use super::costs::{Payability, total_cost};
+use super::costs::{Payability, total_cost, total_cost_raised};
 use super::outlets::simulate;
 use super::parts;
 use super::steps::top;
@@ -305,10 +305,7 @@ fn payable_giving<L: Layout>(
     raise: i64,
 ) -> Result<bool, Full> {
     let reduced = reduced_by_giving(s, c, gives, chosen)?;
-    let mut cost = total_cost(s, t, entry, &reduced)?;
-    if raise != 0 {
-        cost = target_costs::raised(cost, raise);
-    }
+    let cost = total_cost_raised(s, t, entry, &reduced, 0, raise)?;
     let kept = gives.held(s, t, c.player, chosen);
     keeping(Payability::of(s, t, entry), gives.what.action, kept)
         .covers(s, t, &reduced, entry, cost)
@@ -632,10 +629,7 @@ pub(super) fn pays<L: Layout>(
     let (keyword, _) = reduced;
     for candidate in candidates(s, t, c.player, spell, reduced).sorted(|slot| slot) {
         let with = reduced_by(s, t, c, keyword, candidate)?;
-        let mut cost = total_cost(s, t, entry, &with)?;
-        if raise != 0 {
-            cost = target_costs::raised(cost, raise);
-        }
+        let cost = total_cost_raised(s, t, entry, &with, 0, raise)?;
         let kept = kept_slot(s, t, c.player, keyword, candidate);
         let payability = keeping(Payability::of(s, t, entry), keyword.action(), kept);
         if payability.covers(s, t, &with, entry, cost)? {

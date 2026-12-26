@@ -109,6 +109,12 @@ pub(super) fn base_spell_cost(
 /// [`base_spell_cost`] with the rule changes in force, and with strive's increase for each of
 /// its `targets` beyond the first ([`super::strive`]), once the Phyrexian symbols the casting
 /// `c` chose to pay with life, if it has chosen, are gone (`phyrexian::paying_life`).
+///
+/// `raise` is the generic mana that targets not chosen yet would add, or take away where it is
+/// negative. It is one more increase or reduction, so it comes before a minimum (see
+/// [CR 601.2f]).
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub(super) fn spell_cost<L: Layout>(
@@ -123,7 +129,10 @@ pub(super) fn spell_cost<L: Layout>(
     free: bool,
     c: &Casting<L>,
     targets: usize,
+    raise: i64,
 ) -> Result<PaymentCost<L>, Full> {
+    let increase = increase.saturating_add(u64::try_from(raise).unwrap_or(0));
+    let less = if raise < 0 { raise.unsigned_abs() } else { 0 };
     let mut cost = base_spell_cost(face, costs, t.keyed_grants(), x, increase, free);
     if !face.additional_cost.is_empty() {
         cost = super::cost_choice::with_spell_choice(face, c, cost, x);
@@ -138,8 +147,8 @@ pub(super) fn spell_cost<L: Layout>(
         cost = super::strive::add_costs(face, targets, cost);
     }
     let optional = u64::from(cost.phyrexian()) | c.replicates.to_u64();
-    if optional | c.activation_reduction.to_u64() != 0 {
-        return optional_spell_cost(s, t, player, spell, face, costs, x, cost, c);
+    if optional | c.activation_reduction.to_u64() | less != 0 {
+        return optional_spell_cost(s, t, player, spell, face, costs, x, cost, c, less);
     }
     fit_cost::<L>(rule_change::spell_cost(
         s, t, player, spell, face, costs, x, cost,
@@ -275,7 +284,21 @@ pub(super) fn total_cost_with<L: Layout>(
     c: &Casting<L>,
     more: u8,
 ) -> Result<PaymentCost<L>, Full> {
-    let cost = total_by_symbol(s, t, entry, c, more)?;
+    total_cost_raised(s, t, entry, c, more, 0)
+}
+
+/// [`total_cost_with`] as it would be once targets not chosen yet add `raise` generic mana to a
+/// spell, or take it away where it is negative ([`spell_cost`]).
+#[inline]
+pub(super) fn total_cost_raised<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    more: u8,
+    raise: i64,
+) -> Result<PaymentCost<L>, Full> {
+    let cost = raised_by_symbol(s, t, entry, c, more, raise)?;
     match entry.item {
         StackItem::Spell { object, .. } => as_mana_pays(s, t, object, c, cost),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => Ok(cost),
@@ -301,16 +324,29 @@ pub(super) fn as_mana_pays<L: Layout>(
 
 /// [`total_cost_with`] by the symbols of the cost, whatever mana may be spent on them: what
 /// creatures and cards pay ([`super::for_objects`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face of the stack entry being paid for"
-)]
+#[inline]
 pub(super) fn total_by_symbol<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
     more: u8,
+) -> Result<PaymentCost<L>, Full> {
+    raised_by_symbol(s, t, entry, c, more, 0)
+}
+
+/// [`total_by_symbol`] with the `raise` of [`total_cost_raised`], which only a spell has.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the stack entry being paid for"
+)]
+fn raised_by_symbol<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    more: u8,
+    raise: i64,
 ) -> Result<PaymentCost<L>, Full> {
     let face = t.def(entry.card()).face(entry.face());
     Ok(match (entry.item, entry.ability()) {
@@ -332,6 +368,7 @@ pub(super) fn total_by_symbol<L: Layout>(
                 c.free(),
                 c,
                 targets,
+                raise,
             )?;
             if t.can(Capability::Phyrexian) {
                 cost = super::life_for_less::left_of_spell(s, t, entry, object, cost)?;

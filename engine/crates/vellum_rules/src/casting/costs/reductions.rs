@@ -20,7 +20,7 @@ use vellum_kernel::layout::PaymentCost;
 
 /// Include replicate's additional cost, and an emerge or harmonize cost's reduction by the mana
 /// value or power of the permanent chosen for it ([`crate::casting::reduced`]), before applying
-/// spell cost changes (see CR 601.2f).
+/// spell cost changes (see CR 601.2f). `less` is what targets not chosen yet would take off.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -34,9 +34,10 @@ pub(super) fn optional_spell_cost<L: Layout>(
     x: u64,
     cost: ManaCost<u64>,
     c: &Casting<L>,
+    less: u64,
 ) -> Result<PaymentCost<L>, Full> {
     let cost = crate::casting::phyrexian::paying_life(cost, c);
-    let less = c.activation_reduction.to_u64();
+    let less = less.saturating_add(c.activation_reduction.to_u64());
     if c.replicates.is_zero() {
         let cost =
             rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, less)?;

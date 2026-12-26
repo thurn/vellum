@@ -441,9 +441,14 @@ fn payable_on_stack<L: Layout>(
         s.cost_increase(object),
         c.free(),
     );
-    let mut pays = |picks| {
-        let cost = add_mode_costs(base, modal, picks);
-        let cost = crate::continuous::rule_change::spell_cost(
+    // The total with the modes `picks`, by its symbols and as mana pays it, once targets not
+    // chosen yet add `raise` generic mana, or take it away where it is negative: before any
+    // minimum (see CR 601.2f).
+    let total = |picks, raise: i64| {
+        let mut cost = add_mode_costs(base, modal, picks);
+        cost.generic = (cost.generic).saturating_add(u64::try_from(raise).unwrap_or(0));
+        let less = if raise < 0 { raise.unsigned_abs() } else { 0 };
+        let cost = crate::continuous::rule_change::reduced_spell_cost(
             s,
             t,
             c.player,
@@ -452,9 +457,13 @@ fn payable_on_stack<L: Layout>(
             costs,
             x,
             cost,
+            less,
         )?;
         let symbols = fit_cost::<L>(cost)?;
-        let cost = as_mana_pays(s, t, object, c, symbols)?;
+        Ok::<_, Full>((symbols, as_mana_pays(s, t, object, c, symbols)?))
+    };
+    let mut pays = |picks| {
+        let (symbols, cost) = total(picks, 0)?;
         payability.trying(symbols);
         if !target_costs::priced(t) {
             return payability.covers(s, t, c, entry, cost);
@@ -473,7 +482,8 @@ fn payable_on_stack<L: Layout>(
                     target_life: raise.life,
                     ..*c
                 };
-                let cost = target_costs::raised(cost, raise.mana);
+                let (symbols, cost) = total(picks, raise.mana)?;
+                payability.trying(symbols);
                 payability.covers(s, t, c, entry, cost)
             },
         )

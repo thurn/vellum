@@ -296,7 +296,10 @@ pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
         .at(2, P1, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::ISLAND, names::ISLAND])
         .hand(P0, &[names::OUT_OF_AIR])
-        .battlefield(P1, &[TRINISPHERE, names::FOREST, names::FOREST])
+        .battlefield(
+            P1,
+            &[TRINISPHERE, names::FOREST, names::FOREST, names::FOREST],
+        )
         .hand(P1, &[names::GRIZZLY_BEARS])
         .actions(&[
             THEM.casts(names::GRIZZLY_BEARS),
@@ -309,10 +312,19 @@ pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
                 },
             },
         ]),
-    // The increase comes before the minimum too: Lightning Bolt aimed at the Elemental costs
-    // {2}{R}, not the minimum's three mana and two more.
-    Scenario::new("Lightning Bolt pays three mana to target Boreal Elemental under Trinisphere")
-        .interaction(&[BOREAL, TRINISPHERE])
+];
+
+/// The increase of Boreal Elemental's rule comes before a minimum too (see [CR 601.2f]):
+/// Lightning Bolt aimed at the Elemental costs {2}{R} under Trinisphere, not the minimum's three
+/// mana and two more.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub const COSTS_MORE_UNDER_A_MINIMUM: &[Scenario] =
+    &[
+        Scenario::new(
+            "Lightning Bolt pays three mana to target Boreal Elemental under Trinisphere",
+        )
+        .interaction(&[BOREAL, TRINISPHERE, names::LIGHTNING_BOLT])
         .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
         .hand(P0, &[names::LIGHTNING_BOLT])
         .battlefield(P1, &[BOREAL, TRINISPHERE])
@@ -322,7 +334,7 @@ pub const COSTS_LESS_FOR_A_CREATURE_SPELL: &[Scenario] = &[
             Resolve,
             ME.tapped(names::MOUNTAIN, 3),
         ]),
-];
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
@@ -331,4 +343,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HOW_TO_START_A_RIOT, CREATURES_OF_A_TARGET_PLAYER),
     (ERTHA, ACTIVATED),
     (names::OUT_OF_AIR, COSTS_LESS_FOR_A_CREATURE_SPELL),
+    (BOREAL, COSTS_MORE_UNDER_A_MINIMUM),
 ];

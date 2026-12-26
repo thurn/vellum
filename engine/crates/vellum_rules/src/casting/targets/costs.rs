@@ -26,7 +26,7 @@ use vellum_card::{Behavior, Effect, Modal, ModePicks};
 use vellum_kernel::UnsignedNumber;
 use vellum_kernel::layout::PaymentCost;
 
-use super::super::costs::{Payability, total_cost_with};
+use super::super::costs::{Payability, total_cost_raised, total_cost_with};
 use super::super::steps::top;
 use super::super::{cost_choice, divide, modal, reduced, splice, strive};
 use super::completion::{Completions, Need};
@@ -481,7 +481,12 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
             ..self.c
         };
         if let Some(cost) = self.cost {
-            if (self.payability).covers(s, t, &c, entry, raised(cost, raise.mana))? {
+            let cost = if raise.mana == 0 {
+                cost
+            } else {
+                total_cost_raised(s, t, entry, &c, self.more, raise.mana)?
+            };
+            if (self.payability).covers(s, t, &c, entry, cost)? {
                 return Ok(true);
             }
             // The permanent that reduces the cost is chosen after the targets.
@@ -495,7 +500,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
                 continue;
             }
             c.choose_cost(index);
-            let total = raised(total_cost_with(s, t, entry, &c, self.more)?, raise.mana);
+            let total = total_cost_raised(s, t, entry, &c, self.more, raise.mana)?;
             if self.payability.covers(s, t, &c, entry, total)? {
                 return Ok(true);
             }
