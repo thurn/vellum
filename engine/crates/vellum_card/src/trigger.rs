@@ -213,6 +213,10 @@ pub enum TriggerEvent {
     /// A permanent just changed from not renowned to renowned ([`Trigger::BECOMES_RENOWNED`]). The
     /// object is the permanent.
     BecomesRenowned,
+    /// "Whenever [subject] fights": a creature was in a fight that took place (see CR 701.14a), even
+    /// one that dealt no damage. Once for each creature, and once for one that fights itself. The
+    /// object is the creature. Foe-Razer Regent.
+    Fights,
     /// "When this card becomes plotted" ([CR 702.170c]): "In addition to the plot special action,
     /// some spells and abilities cause a card in exile to become plotted." It triggers from exile
     /// however the card became plotted, so its ability says `.in_zones(ZoneSet::EXILE)`.

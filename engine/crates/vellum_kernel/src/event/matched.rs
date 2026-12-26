@@ -369,6 +369,11 @@ pub enum MatchedEvent<L: Layout> {
     BecomesRenowned {
         object: ObjectRef<L>,
     },
+    /// `object` fought (see CR 701.14a): only from the rules, once for each creature of the fight,
+    /// in a game where something listens for it.
+    Fights {
+        object: ObjectRef<L>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -434,6 +439,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,
             Self::PhasesIn { .. } => EventKind::PhasesIn,
             Self::BecomesRenowned { .. } => EventKind::BecomesRenowned,
+            Self::Fights { .. } => EventKind::Fights,
         }
     }
 }

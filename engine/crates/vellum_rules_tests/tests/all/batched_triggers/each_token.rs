@@ -2,7 +2,7 @@
 //! permanent of its own, so it triggers them for itself.
 
 use vellum_card::KeywordEffect;
-use vellum_card::effect::build::transform;
+use vellum_card::effect::build::{fight, this, transform};
 
 use super::*;
 
@@ -131,6 +131,30 @@ const CREATURE_BECOMES_RENOWNED: Trigger = Trigger::of(
     Subject::A(CREATURE_YOU_CONTROL),
 );
 
+/// "Whenever an artifact enters, this creature fights target creature you don't control."
+static BRAWLER_TOKEN: CardDef = creature_card!(
+    "Test Brawler Token",
+    &[Ability::triggered(&ARTIFACT_ENTERS)
+        .target(&TargetSpec::permanent(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Not(&Filter::Whose(&Players::You)),
+        ])))
+        .effect(&fight(this(), target()))],
+);
+
+/// "Whenever a creature you control fights, you gain 1 life."
+static FIGHT_WATCHER: CardDef = CardDef {
+    tokens: &[&BRAWLER_TOKEN],
+    ..ench_card!(
+        "Test Fight Watcher",
+        &[Ability::triggered(&Trigger::of(
+            TriggerEvent::Fights,
+            Subject::A(CREATURE_YOU_CONTROL),
+        ))
+        .effect(&gain_life(you(), 1))],
+    )
+};
+
 static PERMANENTS: CardTable = CardTable::new(&[
     &LAND,
     &HATCHER,
@@ -139,6 +163,7 @@ static PERMANENTS: CardTable = CardTable::new(&[
     &COUNTER_WATCHER,
     &KNIGHTING,
     &RENOWN_WATCHER,
+    &FIGHT_WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -149,6 +174,7 @@ const DECK: &Decklist = &[
     (2, "Test Counter Watcher"),
     (2, "Test Knighting"),
     (2, "Test Renown Watcher"),
+    (2, "Test Fight Watcher"),
 ];
 
 /// Three tokens in one slot that transform are three creatures that transformed, and each gets the
@@ -236,4 +262,29 @@ fn each_watching_token_hears_each_creature_that_becomes_renowned() {
         .filter(|&(_, counters)| counters != 0)
         .collect();
     assert_eq!(given, [(2, 5)]);
+}
+
+/// Three alike 1/1 tokens in one slot each fight one of five 1/1 tokens: each fight is between two
+/// creatures, so three die on each side, and three of the first player's creatures fought.
+#[test]
+fn each_token_that_fights_fights_alone() {
+    let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+    let (p0, p1) = (Seat::P0, Seat::P1);
+    create_tokens_via_rules(&t, &mut s, p0, &BRAWLER_TOKEN, 3);
+    create_tokens_via_rules(&t, &mut s, p1, &SOLDIER_TOKEN, 5);
+    put_card(&t, &mut s, p0, &FIGHT_WATCHER, Zone::Battlefield);
+    create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
+    let _ = decide(&t, &mut s);
+    let creatures = |s: &State<Large>, player| -> u64 {
+        (s.battlefield().iter())
+            .filter(|&&slot| {
+                s.controller(slot) == player && s.derived(slot).types.contains(Types::CREATURE)
+            })
+            .map(|&slot| s.multiplicity(slot))
+            .sum()
+    };
+    assert_eq!((creatures(&s, p0), creatures(&s, p1)), (0, 2));
+    assert_eq!(s.player(p0).life(), 23);
 }

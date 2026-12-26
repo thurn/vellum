@@ -773,6 +773,14 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
+        MatchedEvent::Fights { object } => {
+            let ClassifiedTrigger::Fights = classified else {
+                return Ok(None);
+            };
+            subject
+                .matches(object, words)
+                .then(|| info(Some(object), you, L::Count::ZERO))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);

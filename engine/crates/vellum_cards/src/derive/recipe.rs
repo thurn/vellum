@@ -429,6 +429,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PermanentOrCardPutIntoExile { .. }
         | TriggerEvent::BecomesMonstrous
         | TriggerEvent::BecomesRenowned
+        | TriggerEvent::Fights
         | TriggerEvent::BecomesPlotted
         // No recipe phases a permanent out to phase in.
         | TriggerEvent::PhasesIn

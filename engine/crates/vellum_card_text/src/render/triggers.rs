@@ -176,6 +176,7 @@ impl Ctx {
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesRenowned
+            | TriggerEvent::Fights
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
@@ -576,6 +577,7 @@ impl Ctx {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesRenowned
+            | TriggerEvent::Fights
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
@@ -782,6 +784,7 @@ impl Ctx {
             TriggerEvent::EntersTransformed => "enters transformed".to_owned(),
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::BecomesRenowned => "becomes renowned".to_owned(),
+            TriggerEvent::Fights => "fights".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::PhasesIn => "phases in".to_owned(),
             TriggerEvent::AbilityTriggers { .. }

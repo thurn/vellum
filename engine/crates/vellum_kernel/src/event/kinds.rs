@@ -246,6 +246,9 @@ vellum_card::bit_kinds! {
         BecomesRenowned = 59,
         /// An attachment comes off a permanent, including when either leaves (see CR 701.3d).
         BecomesUnattached = 60,
+        /// A creature that was in a fight ([`crate::event::MatchedEvent::Fights`]), raised only in a
+        /// game whose cards listen to it.
+        Fights = 61,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

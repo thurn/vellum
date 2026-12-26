@@ -4,8 +4,8 @@
 
 use vellum_card::effect::build::{fight, gain_life, may, nth_target, target, this, you};
 use vellum_card::{
-    Ability, CardDef, Cost, Face, Keywords, LayerSpec, Modification, ObjectAbility, Protection,
-    TargetKind, TargetSpec, Trigger, Types,
+    Ability, CardDef, Cost, Face, Keywords, LayerSpec, Modification, ObjectAbility, Players,
+    Protection, Subject, TargetKind, TargetSpec, Trigger, TriggerEvent, Types,
 };
 use vellum_kernel::ids::LargeSlot;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -148,9 +148,26 @@ static ALONE: CardDef = card(
         .effect(&fight(target(), target()))])],
 );
 
+/// An artifact: "Whenever a creature you control fights, you gain 10 life."
+static CROWD: CardDef = CardDef {
+    name: "Test Crowd",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(&Trigger::of(
+            TriggerEvent::Fights,
+            Subject::A(Filter::All(&[CREATURE, Filter::Whose(&Players::You)])),
+        ))
+        .effect(&gain_life(you(), 10))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BEAR, &WALL, &GIANT, &ZERO, &WEAK, &ADDER, &LINK, &IDOL, &CHAPLAIN, &WATCHER,
-    &HARPOONER, &RACK, &PREY, &ALONE,
+    &HARPOONER, &RACK, &PREY, &ALONE, &CROWD,
 ]);
 
 fn game() -> Game {
@@ -172,6 +189,7 @@ fn game() -> Game {
             (1, RACK.name),
             (2, PREY.name),
             (1, ALONE.name),
+            (2, CROWD.name),
         ],
         Profile::EXACT,
     )
@@ -378,6 +396,72 @@ fn may_have_it_fight_asks_nothing_when_its_creature_is_gone() {
     g.pass_both();
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!(damage(&g, wall), 0);
+}
+
+/// The life that the starting player's Crowd gains from `spell` cast at `targets`, once nothing is
+/// left on the stack. The opponent has a Crowd too, which hears only the opponent's creatures.
+fn cheered(g: &mut Game, spell: &str, targets: &[Slot]) -> i64 {
+    let (me, them) = (g.me, g.them);
+    g.give(me, CROWD.name, Zone::Battlefield);
+    g.give(them, CROWD.name, Zone::Battlefield);
+    let before = life(g);
+    cast_at(g, spell, targets);
+    for _ in 0..8 {
+        if g.s.stack().is_empty() && g.s.triggers().is_empty() {
+            return life(g) - before;
+        }
+        if g.current().kind == DecisionKind::Priority {
+            g.pass_both();
+        } else {
+            g.choose(crate::facade::Choice(0));
+        }
+    }
+    panic!("the stack does not empty");
+}
+
+/// Each creature of the fight fought, though one has no power, dealt prevented damage or died
+/// (CR 701.14a).
+#[test]
+fn a_creature_fights_whatever_damage_it_deals() {
+    for (mine, theirs) in [
+        (ZERO.name, WALL.name),
+        (WEAK.name, WALL.name),
+        (WALL.name, CHAPLAIN.name),
+        (BEAR.name, GIANT.name),
+    ] {
+        let mut g = game();
+        let (first, second) = put(&mut g, mine, theirs);
+        assert_eq!(cheered(&mut g, PREY.name, &[first, second]), 10, "{mine}");
+    }
+}
+
+#[test]
+fn two_creatures_of_one_player_each_fought_and_one_that_fights_itself_fought_once() {
+    let mut g = game();
+    let me = g.me;
+    let first = g.give(me, WALL.name, Zone::Battlefield);
+    let second = g.give(me, ZERO.name, Zone::Battlefield);
+    assert_eq!(cheered(&mut g, PREY.name, &[first, second]), 20);
+
+    let mut g = game();
+    let (wall, _) = put(&mut g, WALL.name, BEAR.name);
+    assert_eq!(cheered(&mut g, ALONE.name, &[wall]), 10);
+}
+
+/// Neither creature fights when one target is illegal (CR 701.14b).
+#[test]
+fn nothing_fought_when_a_target_was_illegal() {
+    let mut g = game();
+    let (wall, giant) = put(&mut g, WALL.name, GIANT.name);
+    let me = g.me;
+    g.give(me, CROWD.name, Zone::Battlefield);
+    let before = life(&g);
+    cast_at(&mut g, PREY.name, &[wall, giant]);
+    g.s.move_object(&mut Sink::off(), giant, Zone::Graveyard, Place::Top)
+        .unwrap();
+    g.pass_both();
+    assert!(g.s.stack().is_empty() && g.s.triggers().is_empty());
+    assert_eq!(life(&g), before);
 }
 
 #[test]

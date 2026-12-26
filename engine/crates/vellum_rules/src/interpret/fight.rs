@@ -13,11 +13,13 @@ use crate::combat::damage::{Gathered, OneGain};
 use crate::fixed::Full;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
-use crate::replacement::event::Recipient;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::{EventKind, MatchedEvent, Recipient};
+use crate::stack::trigger;
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
 use crate::table::Capability;
+use crate::zones::tokens::stack::split_one;
 
 /// "[First] fights [second]" ([CR 701.14a]): "A spell or ability may instruct a creature to fight
 /// another creature or it may instruct two creatures to fight each other. Each of those creatures
@@ -34,7 +36,8 @@ use crate::table::Capability;
 /// are kept together, [`super::run`]'s `at_once`). A creature that fights itself is dealt twice
 /// its power at once ([CR 701.14c]): "If a creature fights itself, it deals damage to itself
 /// equal to twice its power." The damage isn't combat damage ([CR 701.14d]): "The damage dealt
-/// when a creature fights isn't combat damage."
+/// when a creature fights isn't combat damage." Abilities that trigger as a creature fights hear
+/// each creature once the damage is dealt, and nothing when neither fights ([`offer_fight`]).
 ///
 /// [CR 701.14a]: https://yawgatog.com/resources/magic-rules/#R70114a
 /// [CR 701.14b]: https://yawgatog.com/resources/magic-rules/#R70114b
@@ -49,6 +52,14 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let (Some(a), Some(b)) = (fighter(run, first), fighter(run, second)) else {
         return Ok(Outcome::NOTHING);
+    };
+    // One creature fights, not every token of the stack it is in.
+    let game = run.game();
+    let one = split_one(game.state, game.sink, a)?;
+    let (a, b) = if a == b {
+        (one, one)
+    } else {
+        (one, split_one(game.state, game.sink, b)?)
     };
     let power = |slot| run.state().derived(slot).power.to_i64().max(0);
     let mut fought = Bitboard::single(a);
@@ -98,7 +109,28 @@ pub(crate) fn instruction<L: Layout>(
         prevented.put(run.game())?;
     }
     excess.keep(run);
+    if run.game().table.listens_anywhere().hears(EventKind::Fights) {
+        offer_fight(run, fought)?;
+    }
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
+}
+
+/// Offers the fight to the abilities that trigger as a creature fights: once for each creature in
+/// `fought`, so once for one that fought itself. A creature fights even if it dealt no damage or
+/// its damage was prevented (see CR 701.14a), and still does if the damage it was dealt will
+/// destroy it, since state-based actions are checked later.
+#[cold]
+#[inline(never)]
+fn offer_fight<L: Layout>(run: &mut Run<'_, '_, L>, fought: Bitboard<L::Slot>) -> Result<(), Full> {
+    let game = run.game();
+    for slot in (game.state.in_game_order(game.table, fought)?)
+        .iter()
+        .copied()
+    {
+        let object = game.state.object_ref(slot);
+        trigger::match_built(game.state, game.table, &MatchedEvent::Fights { object })?;
+    }
+    Ok(())
 }
 
 /// Offers what `source` dealt to the one recipient it damaged to the triggers that count what a
@@ -324,7 +356,6 @@ fn deal_from_each<L: Layout>(
     to: &'static Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
-    use crate::layout::Queue;
     let to = match *to {
         Recipients::Permanents(objects) => objects,
         Recipients::Players(_)
@@ -415,7 +446,6 @@ fn deal_from_to_any<L: Layout>(
     to: Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
-    use crate::layout::Queue;
     let (players, permanents) = match to {
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),

@@ -75,6 +75,13 @@ was not found and fixed in the same session. Newest first.
   equal requirements and the declaration counted IDs. The engine now counts each
   effect and ability once, and the reference counts them independently. The
   Declare Dominance and Lure scenarios cover resolved spells and attached Auras.
+- In a game with many tokens, when one of several alike tokens that share a slot
+  fought, the damage was marked on every token in the slot, so all of them died.
+  `interpret::fight::instruction` now splits one token off the slot for each
+  creature that fights. Guard: `each_token_that_fights_fights_alone` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
+  No lint finds the class, because damage to "each creature" is rightly marked
+  on the whole slot.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
