@@ -240,6 +240,8 @@ impl Ctx {
         {
             // "Whenever you discard one or more cards, exile them from your graveyard."
             "exile them from your graveyard".to_owned()
+        } else if let Some(clause) = self.exile_from_two_zones(objects) {
+            clause
         } else {
             self.acts(("exile", "exiles"), objects, "")
         };

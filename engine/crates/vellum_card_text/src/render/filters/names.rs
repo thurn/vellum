@@ -16,6 +16,14 @@ impl Ctx {
     /// "that card" in a graveyard, "that spell" on the stack and "that permanent" otherwise,
     /// as Surgical Extraction and Maelstrom Pulse word it.
     pub(in crate::render) fn same_name_as(&mut self, objects: Objects) -> String {
+        // One of the others is enough: "the same name as another creature you control".
+        if let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = objects
+        {
+            return self.another_named(filter);
+        }
         let Objects::Target(n) = objects else {
             // One name in common is enough: "the same name as a card exiled with this enchantment".
             if objects == Objects::ExiledWithThis {

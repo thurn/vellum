@@ -177,6 +177,11 @@ impl Ctx {
             // The searcher needn't find what a hidden zone holds (see CR 701.23b).
             let cards = if let Some(cards) = one_of_each {
                 cards
+            } else if let Some(names) = either_name(filter)
+                && !several
+            {
+                // "A card named Heart-Piercer Bow or Vial of Dragonfire".
+                format!("a card named {}", list(&names, "or"))
             } else if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX)
                 && filter != Filter::Any
             {
@@ -295,6 +300,19 @@ impl Ctx {
         }
         clauses
     }
+}
+
+/// The names of a filter that accepts a card by any of several names, and by nothing else.
+pub(super) fn either_name(filter: Filter) -> Option<Vec<String>> {
+    let Filter::AnyOf(kinds) = filter else {
+        return None;
+    };
+    (kinds.iter())
+        .map(|kind| match kind {
+            Filter::Named(name) => Some((*name).to_owned()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// "Up to four creature cards with different names that each have mana value X or less and

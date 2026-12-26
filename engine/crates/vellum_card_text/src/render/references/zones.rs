@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name, zone_of};
 use super::super::zone_moves::put_there;
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::target::TargetKind;
@@ -49,6 +49,42 @@ impl Ctx {
         let kind = Kind::Card(None);
         let cards = self.noun(filter, kind).plural(kind);
         format!("{cards} in {owner} {zone}")
+    }
+
+    /// "Exile all noncreature, nonland cards from that player's hand and graveyard": the same
+    /// cards of the same players, in two zones off the battlefield.
+    pub(in crate::render) fn exile_from_two_zones(&mut self, objects: Objects) -> Option<String> {
+        let Objects::And(
+            &Objects::InZoneOf {
+                zone: first,
+                players,
+                filter,
+            },
+            &Objects::InZoneOf {
+                zone: second,
+                players: others,
+                filter: other,
+            },
+        ) = objects
+        else {
+            return None;
+        };
+        if players != others
+            || filter != other
+            || first == Zone::Battlefield
+            || second == Zone::Battlefield
+        {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        let owner = self.possessive(*players);
+        self.plural = true;
+        Some(format!(
+            "exile all {cards} from {owner} {} and {}",
+            zone_name(first),
+            zone_name(second)
+        ))
     }
 
     /// Whether the target is one card in a graveyard that the text has named, so that it is

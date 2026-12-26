@@ -468,9 +468,11 @@ def say_what_self_has(text: str, context: Context) -> str:
     return COUNTERS_ON_SELF.sub(r"~ has \1 on it", text)
 
 
-# "Each creature you control with a +1/+1 counter on it has", at the start of an ability.
+# "Each creature you control with a +1/+1 counter on it has", at the start of an ability or of
+# what follows its cost.
 EACH_YOU_CONTROL: re.Pattern[str] = re.compile(
-    r"^each ([^.,\"\n]+?) you control((?: with [^.,\"\n]+?)?) (has|gets|can't) ",
+    r"(^|: )each ([^.,:\"\n]+?) you control((?: (?:with|named) [^.,\"\n]+?)?) "
+    r"(has|gets|gains|can't) ",
     flags=re.M | re.I,
 )
 
@@ -511,13 +513,28 @@ def pluralize_each(text: str, context: Context) -> str:
     to every one of them, and the renderer says the second."""
 
     def several(match: re.Match[str]) -> str:
-        nouns, quality, verb = match.groups()
+        lead, nouns, quality, verb = match.groups()
         nouns = " and ".join(plural(noun) for noun in nouns.split(" and "))
         quality = re.sub(r"\ban? (\S+ )?counter on it$", r"\1counters on them", quality)
-        verb = {"has": "have", "gets": "get"}.get(verb, verb)
-        return f"{nouns} you control{quality} {verb} "
+        verb = {"has": "have", "gets": "get", "gains": "gain"}.get(verb, verb)
+        return f"{lead}{nouns} you control{quality} {verb} "
 
     return EACH_YOU_CONTROL.sub(several, text)
+
+
+def say_otherwise_for_not_entering(text: str, context: Context) -> str:
+    """Writes "If you don't put the card onto the battlefield, put it" as "Otherwise, put it": of
+    a card that may be put onto the battlefield, Oracle text says both of what becomes of it
+    when it isn't."""
+
+    def otherwise(match: re.Match[str]) -> str:
+        return "Otherwise, put it" if match[1] == "I" else "otherwise, put it"
+
+    return re.sub(
+        r"\b([Ii])f you don't put (?:the card|it) onto the battlefield, put it\b",
+        otherwise,
+        text,
+    )
 
 
 Normalization = Callable[[str, Context], str]
@@ -561,6 +578,7 @@ NORMALIZATIONS: list[Normalization] = [
     drop_idle_words,
     say_whenever,
     pluralize_each,
+    say_otherwise_for_not_entering,
     name_lone_attacker,
     name_card_cast_free,
     count_bonus_as_x,

@@ -575,6 +575,11 @@ impl Ctx {
         let Filter::AnyOf(kinds) = filter else {
             return None;
         };
+        if count == Amount::Fixed(1)
+            && let Some(names) = search::either_name(filter)
+        {
+            return Some(format!("a card named {}", list(&names, "or")));
+        }
         let keyword = |kind: &Filter| matches!(kind, Filter::Keywords(_));
         // "A basic land card or a Gate card" takes both articles too.
         let basic_land_or = matches!(

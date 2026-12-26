@@ -377,8 +377,25 @@ def test_pluralize_each_covers_the_permanents_you_control() -> None:
     assert several(
         "Each creature you control with power 4 or greater can't attack."
     ) == ("creatures you control with power 4 or greater can't attack.")
+    assert several('{T}: Each Vampire you control gains "{T}: Draw."') == (
+        '{T}: Vampires you control gain "{T}: Draw."'
+    )
+    assert several(
+        "{R}: Each creature you control named ~ gets +1/+0 until end of turn."
+    ) == ("{R}: creatures you control named ~ get +1/+0 until end of turn.")
     opponents = "Each creature your opponents control has reach."
     assert several(opponents) == opponents
+
+
+def test_not_putting_a_card_onto_the_battlefield_is_otherwise() -> None:
+    printed = (
+        "You may put it onto the battlefield. If you don't put the card onto the"
+        " battlefield, put it into your hand."
+    )
+    rendered = "You may put it onto the battlefield. Otherwise, put it into your hand."
+    assert render_diff.compare(
+        "Elf", [Face("Elf", printed)], [Face("Elf", rendered)]
+    ).matches
 
 
 def test_compare_shows_each_differing_paragraph_as_a_word_diff() -> None:
