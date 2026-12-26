@@ -886,34 +886,95 @@ program = "ignite-codex-cloud"
 client = "0.173.0"
 worker_env = "/workspace/.vellum-codex/env.sh"
 worker_setup = '''
-Find the mounted project under `/workspace` by its `tools/cloud/setup_codex.sh`
-file. The mount may still have the previous project name. Change into that
-repository before running this Bash block. Keep the managed checkout read-only.
-For setup and subsequent commands requiring writes, request scoped write access
-to `/workspace/scratch` with `with_additional_permissions` when available.
-If the shell offers only `require_escalated`, use that per-command review for
-the required writes. If permission is denied, stop and report the refusal.
+Keep all managed files under `/workspace` read-only. For setup and subsequent
+commands requiring writes, request scoped write access to `/workspace/scratch`
+with `with_additional_permissions` when available. If the shell offers only
+`require_escalated`, use that per-command review for the required writes. If
+permission is denied, stop and report the refusal.
 
 ```bash
-set -e
-repo=$(git rev-parse --show-toplevel)
-test -f "$repo/tools/cloud/setup_codex.sh"
-work=$(mktemp -d /workspace/scratch/ignite-vellum.XXXXXXXX)
+set -eu -o pipefail
+WORKSPACE_ROOT=${VELLUM_CODEX_WORKSPACE:-/workspace}
+SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
+PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
+published_state=$(dirname "$PUBLISHED_ENV")
+published_source="$published_state/source.git"
+
+source_repo=""
+mount_name=""
+for cand in "$PWD" "$WORKSPACE_ROOT"/*; do
+  [ -d "$cand" ] || continue
+  [ "$cand" = "$SCRATCH_ROOT" ] && continue
+  if [ -f "$cand/tools/cloud/setup_codex.sh" ] \
+    && git -C "$cand" rev-parse --verify HEAD > /dev/null 2>&1 \
+    && git -C "$cand" remote get-url origin > /dev/null 2>&1; then
+    source_repo=$(git -C "$cand" rev-parse --show-toplevel)
+    mount_name=${source_repo##*/}
+    break
+  fi
+done
+
+if [ -z "$source_repo" ] \
+  && [ -d "$published_source" ] \
+  && git -C "$published_source" rev-parse --verify HEAD > /dev/null 2>&1 \
+  && git -C "$published_source" remote get-url origin > /dev/null 2>&1 \
+  && git -C "$published_source" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null; then
+  source_repo="$published_source"
+fi
+
+if [ -z "$source_repo" ]; then
+  echo "worker_setup: missing verified local Git source (need valid Git HEAD, origin remote, and tools/cloud/setup_codex.sh in $WORKSPACE_ROOT/* or $published_source)" >&2
+  exit 1
+fi
+
+if [ ! -d "$SCRATCH_ROOT" ] || [ ! -w "$SCRATCH_ROOT" ]; then
+  echo "worker_setup: writable scratch directory missing: $SCRATCH_ROOT" >&2
+  exit 1
+fi
+
+work=$(mktemp -d "$SCRATCH_ROOT/ignite-vellum.XXXXXXXX")
+echo "Worker source: $source_repo"
 echo "Worker directory: $work"
 checkout="$work/checkout"
-git clone --shared --no-checkout "$repo" "$checkout"
-git -C "$checkout" remote set-url origin "$(git -C "$repo" remote get-url origin)"
+origin_url=$(git -C "$source_repo" remote get-url origin)
+git clone --shared --no-checkout "$source_repo" "$checkout"
+git -C "$checkout" remote set-url origin "$origin_url"
 git -C "$checkout" fetch --no-tags origin '+refs/heads/staging:refs/remotes/origin/staging'
 git -C "$checkout" checkout --detach refs/remotes/origin/staging
+
+git -C "$checkout" rev-parse --verify HEAD > /dev/null
+test -f "$checkout/tools/cloud/setup_codex.sh"
+test -w "$work" -a -w "$checkout" -a -w "$checkout/.git"
+
+toolchain_cache=""
+if [ -d "$published_state/rustup/toolchains" ]; then
+  toolchain_cache="$published_state"
+elif [ -n "$mount_name" ] && [ -d "$WORKSPACE_ROOT/.${mount_name}-dev/rustup/toolchains" ]; then
+  toolchain_cache="$WORKSPACE_ROOT/.${mount_name}-dev"
+else
+  for cand in "$WORKSPACE_ROOT"/.*-dev; do
+    if [ -d "$cand/rustup/toolchains" ]; then
+      toolchain_cache="$cand"
+      break
+    fi
+  done
+fi
+
 env -u CARGO_HOME -u RUSTUP_HOME -u IGNITE_HOME -u IGNITE_CLOUD_DIR \
   -u VELLUM_CACHE -u UV_CACHE_DIR -u UV_TOOL_DIR \
-  VELLUM_CODEX_TOOLCHAIN_CACHE="/workspace/.${repo##*/}-dev" \
-  VELLUM_CODEX_HOME="$work/setup" bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
+  VELLUM_CODEX_SKIP_SOURCE=1 \
+  VELLUM_CODEX_TOOLCHAIN_CACHE="$toolchain_cache" \
+  VELLUM_CODEX_HOME="$work/setup" \
+  bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
+
+test -f "$work/setup/env.sh"
+(source "$work/setup/env.sh" && command -v ignite > /dev/null)
 ```
 
 Wait for setup to finish. Use the printed worker directory in place of `$work` in
 each shell. Run `cd "$work/checkout" && source "$work/setup/env.sh"` before using
-Ignite. If setup fails, report the failure and stop before exchanging the code.
+Ignite. If setup fails or reports a missing local source, report the failure and
+stop before exchanging the code.
 '''
 
 # `just video` (the `arena-video` skill) for cloud sessions. The Arena recordings and their

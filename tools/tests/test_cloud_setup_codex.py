@@ -9,11 +9,13 @@ fake `cargo` "builds". The script itself is the real one.
 import hashlib
 import io
 import os
+import re
 import shutil
 import stat
 import subprocess
 import sys
 import tarfile
+import tomllib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
@@ -1049,3 +1051,160 @@ def test_zstd_and_cargo_fetch_when_oracles_already_unpacked(fixture: Fixture) ->
     second = fixture.run()
     assert second.returncode == 0, second.stderr + second.stdout
     assert snapshot(fixture.state) == before
+
+
+def _worker_setup_script() -> str:
+    config_path = Path(__file__).resolve().parents[2] / "ignite.toml"
+    config = tomllib.loads(config_path.read_text())
+    worker_setup = config["pool"]["cloud"]["codex"]["worker_setup"]
+    match = re.search(r"```bash\n(.*?)\n```", worker_setup, re.DOTALL)
+    assert match is not None, "ignite.toml worker_setup must contain a ```bash block"
+    return match.group(1)
+
+
+def _set_tree_writable(root: Path, *, writable: bool) -> None:
+    if not root.exists():
+        return
+    entries = sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True)
+    entries.append(root)
+    for path in entries:
+        if path.is_symlink():
+            continue
+        mode = path.stat().st_mode
+        if writable:
+            path.chmod(mode | stat.S_IWUSR)
+        else:
+            path.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+
+
+def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
+    fixture: Fixture,
+) -> None:
+    # Add the real setup_codex.sh to the fixture repo and push staging + release to a bare origin.
+    setup_copy = fixture.repo / "tools/cloud/setup_codex.sh"
+    setup_copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(SCRIPT, setup_copy)
+    fixture.git("add", "tools/cloud/setup_codex.sh")
+    fixture.git("commit", "-q", "-m", "add setup_codex.sh")
+    staging_commit = fixture.git("rev-parse", "HEAD")
+
+    origin = fixture.root / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    fixture.git("remote", "set-url", "origin", str(origin))
+    fixture.git("push", "-q", "origin", "HEAD:refs/heads/master")
+    fixture.git("push", "-q", "origin", "HEAD:refs/heads/staging")
+    fixture.git("push", "-q", "origin", "HEAD:refs/ignite/release")
+    fixture.git("fetch", "-q", "origin", "master:refs/remotes/origin/master")
+
+    workspace = fixture.root / "workspace"
+    published_state = workspace / ".vellum-codex"
+    published_mount = workspace / "vellum"
+    scratch = fixture.root / "scratch"
+    scratch.mkdir()
+
+    # Phase 1: published environment setup runs against a complete checkout and publishes source.git.
+    published = fixture.run(
+        VELLUM_CODEX_HOME=str(published_state),
+        VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "published-cargo-alias"),
+    )
+    assert published.returncode == 0, published.stderr + published.stdout
+    published_source = published_state / "source.git"
+    assert published_source.is_dir()
+    assert not (published_source / "objects/info/alternates").exists()
+    assert (
+        f"VELLUM_CODEX_SOURCE='{published_source}'"
+        in (published_state / "env.sh").read_text()
+    )
+
+    # Phase 2: runtime has an incomplete project mount (missing .git/HEAD and setup_codex.sh),
+    # a read-only published checkout & environment, and a different writable scratch directory.
+    (published_mount / ".git").mkdir(parents=True)
+    before_published = snapshot(published_state)
+    try:
+        if not RUNS_AS_ROOT:
+            _set_tree_writable(fixture.repo, writable=False)
+            _set_tree_writable(workspace, writable=False)
+
+        env = fixture.env(
+            VELLUM_CODEX_WORKSPACE=str(workspace),
+            VELLUM_CODEX_SCRATCH=str(scratch),
+            VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
+            VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
+        )
+        run = subprocess.run(
+            ["bash", "-c", _worker_setup_script()],
+            cwd=published_mount,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert run.returncode == 0, run.stderr + run.stdout
+        assert f"Worker source: {published_source}" in run.stdout
+        match = re.search(r"^Worker directory: (.+)$", run.stdout, re.MULTILINE)
+        assert match is not None, run.stdout
+        work = Path(match.group(1).strip())
+        assert work.parent == scratch
+
+        checkout = work / "checkout"
+        head = subprocess.run(
+            ["git", "-C", str(checkout), "rev-parse", "--verify", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        assert head == staging_commit
+        assert (checkout / "tools/cloud/setup_codex.sh").is_file()
+        assert os.access(work, os.W_OK)
+        assert os.access(checkout, os.W_OK)
+        assert os.access(checkout / ".git", os.W_OK)
+        assert (work / "setup/env.sh").is_file()
+        assert not (work / "setup/source.git").exists()
+
+        # Verify sourcing the prepared env.sh works and exposes ignite.
+        check_env = subprocess.run(
+            ["bash", "-c", f"source '{work / 'setup/env.sh'}' && ignite"],
+            cwd=checkout,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert check_env.returncode == 0, check_env.stderr + check_env.stdout
+        assert check_env.stdout.strip() == "ignite"
+
+        # Managed files in the published environment remained untouched.
+        assert snapshot(published_state) == before_published
+    finally:
+        _set_tree_writable(workspace, writable=True)
+        _set_tree_writable(fixture.repo, writable=True)
+
+
+def test_worker_setup_reports_missing_input_when_no_verified_source_exists(
+    fixture: Fixture,
+) -> None:
+    workspace = fixture.root / "workspace"
+    published_state = workspace / ".vellum-codex"
+    published_mount = workspace / "vellum"
+    scratch = fixture.root / "scratch"
+    (published_mount / ".git").mkdir(parents=True)
+    published_state.mkdir(parents=True)
+    (published_state / "env.sh").write_text("# published env without source.git\n")
+    scratch.mkdir()
+
+    env = fixture.env(
+        VELLUM_CODEX_WORKSPACE=str(workspace),
+        VELLUM_CODEX_SCRATCH=str(scratch),
+        VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
+        VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
+    )
+    run = subprocess.run(
+        ["bash", "-c", _worker_setup_script()],
+        cwd=published_mount,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode != 0
+    assert "missing verified local Git source" in run.stderr
+    assert "source.git" in run.stderr
+    assert "tools/cloud/setup_codex.sh" in run.stderr
+    assert list(scratch.iterdir()) == []

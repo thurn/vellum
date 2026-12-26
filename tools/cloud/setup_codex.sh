@@ -15,6 +15,7 @@
 #   cache/, uv-cache/, uv-tools/
 #                     `VELLUM_CACHE` (including the built oracles) and uv's caches
 #   session/, tmp/    Ignite's private claim state and temporary files for the worker
+#   source.git/       a self-contained bare Git mirror of the checkout for partial-mount fallback
 #   env.sh            the variables a worker session needs; `. $VELLUM_CODEX_HOME/env.sh`
 #
 # Every step returns at once when its result is already in place, so a second run changes
@@ -747,11 +748,43 @@ fetch_oracles() {
 
 # What a worker session sources, so that it finds the same tools and writes only to these
 # folders. Written through a temporary file so that a reader never sees half of it.
+publish_source() {
+  [ "${VELLUM_CODEX_SKIP_SOURCE:-0}" = 1 ] && return 0
+  local dest=$STATE/source.git head origin tmp
+  head=$(git -C "$REPO" rev-parse --verify HEAD 2> /dev/null) \
+    || die "$REPO has no valid Git HEAD to publish"
+  origin=$(git -C "$REPO" remote get-url origin 2> /dev/null || true)
+  if [ -d "$dest" ] && [ ! -f "$dest/objects/info/alternates" ] \
+    && [ "$(git -C "$dest" rev-parse --verify HEAD 2> /dev/null || true)" = "$head" ] \
+    && [ "$(git -C "$dest" remote get-url origin 2> /dev/null || true)" = "$origin" ]; then
+    return 0
+  fi
+  log "publishing local source at ${head:0:12}"
+  tmp=$WORK/source.git.new
+  rm -rf "$tmp"
+  git clone --quiet --bare --no-local "$REPO" "$tmp" \
+    || die "cannot publish bare source from $REPO"
+  rm -f "$tmp/objects/info/alternates"
+  if [ -n "$origin" ]; then
+    git -C "$tmp" remote set-url origin "$origin" \
+      || die "cannot set origin URL on published source"
+  else
+    git -C "$tmp" remote remove origin 2> /dev/null || true
+  fi
+  git -C "$tmp" rev-parse --verify HEAD > /dev/null 2>&1 \
+    || die "published source has no valid HEAD"
+  rm -rf "$dest"
+  mv "$tmp" "$dest" || die "cannot install published source at $dest"
+}
+
 write_env() {
   local env=$STATE/env.sh
   {
     echo "# Written by tools/cloud/setup_codex.sh."
     echo "export VELLUM_CODEX_HOME='$STATE'"
+    if [ -d "$STATE/source.git" ]; then
+      echo "export VELLUM_CODEX_SOURCE='$STATE/source.git'"
+    fi
     echo "export RUSTUP_HOME='$RUSTUP_HOME'"
     echo "export IGNITE_HOME='$IGNITE_HOME'"
     echo "export IGNITE_CLOUD_DIR='$IGNITE_CLOUD_DIR'"
@@ -873,6 +906,7 @@ fi
 # The archive can take minutes to download. Fetch and build the release after it is ready, so
 # a release that moved during provisioning does not make the first claim build Ignite again.
 install_ignite
+publish_source
 write_env
 # Name the merge drivers of `.gitattributes` in git's config, so that a landing's rebase uses them.
 (cd "$REPO" && PYTHONPATH=tools/src python3 -B -m vellum_tools.merge_drivers) \

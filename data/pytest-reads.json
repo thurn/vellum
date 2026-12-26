@@ -363,6 +363,7 @@
       "tools/tests/fixtures/cloud-session-transcript.jsonl"
     ],
     "tools/tests/test_cloud_setup_codex.py": [
+      "ignite.toml",
       "tools/cloud/setup_codex.sh"
     ],
     "tools/tests/test_console.py": [
