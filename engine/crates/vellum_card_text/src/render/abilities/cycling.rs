@@ -77,6 +77,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

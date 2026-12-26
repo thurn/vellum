@@ -7196,5 +7196,13 @@
     "extra": [
       "not"
     ]
+  },
+  "Jadzi, Oracle of Arcavios // Journey to the Oracle": {
+    "reason": "wording",
+    "note": "A card that is not a nonland card is a land card, so 'otherwise' and 'if it's a land card' name the same case, and choosing any number of land cards may be choosing none.",
+    "missing": [],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

@@ -20,17 +20,19 @@ mod classify;
 mod devotion;
 mod kinds;
 mod number;
+mod permanents;
 mod set;
 mod spell;
 mod targeting;
 mod unchecked;
 pub(crate) use number::number;
+use permanents::of_permanents;
 pub use set::{RuleId, Rules};
 use spell::{
     of_a_spell_whatever_x, of_a_spells_characteristics, of_ability_cost,
     of_cast_zone_and_characteristics, of_casting, of_cost, of_library_casts,
 };
-use targeting::of_targeting;
+use targeting::{bans_loyalty, of_targeting};
 pub use unchecked::Unchecked;
 
 mod kind;

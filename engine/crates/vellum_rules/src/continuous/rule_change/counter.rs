@@ -125,6 +125,7 @@ fn matches_spell<L: Layout>(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::DoubleFaced
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

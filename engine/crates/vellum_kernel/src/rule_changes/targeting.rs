@@ -1,9 +1,9 @@
 //! Which rule changes about being a target are checked: hexproof that stops nothing and ward that
-//! doesn't trigger.
+//! doesn't trigger. And whether one is a ban on the loyalty abilities of permanents by card type.
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Governed, Objects, When, Zone};
+use vellum_card::{Filter, Governed, Objects, When, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
@@ -73,4 +73,16 @@ fn of_battlefield_or_graveyard(objects: Objects) -> bool {
     } else {
         false
     }
+}
+
+/// "Your opponents can't ... activate planeswalkers' loyalty abilities this turn.": the loyalty
+/// abilities of every permanent with some card types, whose reader asks only for those.
+pub(super) const fn bans_loyalty(what: Governed) -> bool {
+    matches!(
+        what,
+        Governed::ActivateLoyaltyAbilities(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(_),
+        })
+    )
 }

@@ -399,6 +399,7 @@ impl Ctx {
             | Filter::BlockedThisTurn
             | Filter::AttackedThisCombat
             | Filter::EnteredThisTurn
+            | Filter::EnteredUnderYouThisTurn
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();

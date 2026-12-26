@@ -811,8 +811,8 @@ pub(super) const fn grants_listed(changed: &[crate::Modification], grants: usize
 }
 
 /// Whether the spec at `i` restricts its targets by who has them in a way no spec of its kind
-/// can: "from a single graveyard" is said of optional graveyard cards, "that opponent
-/// controls" of permanents, and "from their graveyard"
+/// can: "from a single graveyard" is said of graveyard cards, any number of them or a fixed one,
+/// "that opponent controls" of permanents, and "from their graveyard"
 /// ([`crate::TargetSpec::owned_by_target`]) of graveyard cards after one required target
 /// player.
 pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
@@ -822,7 +822,7 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
         Some(owner) => owner as usize,
         None => i,
     };
-    (spec.same_owner && !(cards && spec.required() == 0))
+    (spec.same_owner && !(cards && (spec.required() == 0 || spec.required() == spec.count)))
         || (!matches!(spec.per, PerPlayer::No) && !matches!(spec.kind, TargetKind::Permanent))
         || (spec.owned_by_target.is_some()
             && !(cards

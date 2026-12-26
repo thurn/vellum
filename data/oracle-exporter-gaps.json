@@ -6923,5 +6923,23 @@
     "card": "Purphoros, Bronze-Blooded",
     "scenario": "generated 62: put a permanent from hand with only P0 holding a match on the battlefield",
     "gap": "XMage asks a yes-or-no question before the choice of the card. The script has no answer to it, so the choice of the card is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaile, Dean of Radiance",
+    "scenario": "generated 12: activate ability 0 on the battlefield with filter partners",
+    "gap": "The script puts the starting permanents onto the battlefield as if they entered this turn, so XMage's Shaile puts counters on them. In Vellum they were there before the turn."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shaile, Dean of Radiance",
+    "scenario": "generated 12: activate ability 0 on the battlefield with filter partners",
+    "gap": "The script puts the starting permanents onto the battlefield as if they entered this turn, so Forge's Shaile puts counters on them. In Vellum they were there before the turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flamescroll Celebrant",
+    "scenario": "generated 35: activate an ability on the battlefield",
+    "gap": "Each player controls a creature named Wetland Sambar, and the script names the target only by its name, so XMage's Prodigal Sorcerer damages its own controller's."
   }
 ]

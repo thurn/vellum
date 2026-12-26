@@ -372,7 +372,8 @@ impl Tallies {
         ]
         .iter()
         .any(|&count| self.place(count, Span::ThisTurn).is_some())
-            || !self.entered_matching.is_empty();
+            || !self.entered_matching.is_empty()
+            || self.met.contains(&Met::EnteredUnder);
         let counted = [
             Count::CreaturesDied,
             Count::Descended,
@@ -474,7 +475,7 @@ impl Tallies {
 
     /// Whether a card of the game reads how many lands, creatures, artifacts or permanents a
     /// filter accepts entered the battlefield under a player's control this turn, or which
-    /// kinds of permanent did, so that each arrival is noted.
+    /// kinds of permanent or which permanents did, so that each arrival is noted.
     #[inline]
     pub const fn counts_entered(&self) -> bool {
         self.entered

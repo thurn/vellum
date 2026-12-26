@@ -6,11 +6,11 @@
 
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::phrases::tap_and_sacrifice;
-use vellum_card::{AbilitySources, Filter, Governed, Players, RuleChange, When};
+use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, RuleChange, When};
 
 use super::LAND;
-use super::cast::{Game, cast};
-use crate::facade::card::{Ability, CardDef, Cost, Face, ManaColor, ManaSet, Types};
+use super::cast::{Game, cast, index_of};
+use crate::facade::card::{Ability, CardDef, Cost, Face, ManaColor, ManaSet, ObjectAbility, Types};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
@@ -78,6 +78,53 @@ static KARN: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Your opponents can't activate planeswalkers' loyalty abilities.", as an enchantment.
+static HUSH: CardDef = vellum_card::definition::card(
+    "Test Hush",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::EachOpponent,
+            what: Governed::ActivateLoyaltyAbilities(Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::PLANESWALKER),
+            }),
+            when: When::Never,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "{T}: You gain 1 life." and "0: You gain 1 life."
+const LIFE_FOR_TAP_OR_LOYALTY: &[Ability] = &[
+    Ability::activated(Cost::TAP).effect(&gain_life(you(), 1)),
+    Ability::loyalty(0).effect(&gain_life(you(), 1)),
+];
+
+/// A planeswalker with an ability of each kind.
+static WALKER: CardDef = vellum_card::definition::card(
+    "Test Walker",
+    &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(3),
+        abilities: LIFE_FOR_TAP_OR_LOYALTY,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An artifact with the same abilities, which is no planeswalker.
+static RELIC: CardDef = vellum_card::definition::card(
+    "Test Relic",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: LIFE_FOR_TAP_OR_LOYALTY,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "{T}: Add {W}.", an artifact.
 static MOX: CardDef = vellum_card::definition::card(
     "Test Mox",
@@ -138,7 +185,7 @@ static TWO: CardDef = vellum_card::definition::card(
 
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
-        &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO,
+        &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO, &HUSH, &WALKER, &RELIC,
     ]);
     let deck = &[
         (20, LAND.name),
@@ -148,6 +195,9 @@ fn game() -> Game {
         (2, MOX.name),
         (2, PETAL.name),
         (2, VAULT.name),
+        (2, HUSH.name),
+        (2, WALKER.name),
+        (2, RELIC.name),
         (2, LAMP.name),
         (2, TWO.name),
     ];
@@ -265,4 +315,25 @@ fn a_lock_read_for_its_controller_stops_only_their_opponents() {
     g2.give(g2.me, KARN.name, Zone::Battlefield);
     refresh(&mut g2);
     assert!(g2.offers_cast(two));
+}
+
+/// A ban on the loyalty abilities of planeswalkers stops those alone, and only for the players it
+/// names: a planeswalker's other ability and another permanent's loyalty ability stay (see
+/// CR 602.5).
+#[test]
+fn a_ban_on_planeswalkers_loyalty_abilities_stops_nothing_else() {
+    for (mine, allowed) in [(true, true), (false, false)] {
+        let mut g = game();
+        let walker = g.give(g.me, WALKER.name, Zone::Battlefield);
+        let relic = g.give(g.me, RELIC.name, Zone::Battlefield);
+        let holder = if mine { g.me } else { g.them };
+        g.give(holder, HUSH.name, Zone::Battlefield);
+        let d = g.current();
+        let offers = |slot, n| {
+            let ability = ObjectAbility::own(n);
+            index_of(&d, Opt::Activate { slot, ability }).is_some()
+        };
+        assert_eq!(offers(walker, 1), allowed);
+        assert!(offers(walker, 0) && offers(relic, 0) && offers(relic, 1));
+    }
 }

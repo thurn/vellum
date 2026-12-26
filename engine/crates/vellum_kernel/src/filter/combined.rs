@@ -195,6 +195,7 @@ pub(super) fn combined<L: Layout>(
                 && crate::layout::Number::to_i64(s.combat_damagers(t, sources, s.controller(slot)))
                     >= i64::from(at_least)
         }
+        Filter::EnteredUnderYouThisTurn => s.has_met(t, slot, Met::EnteredUnder, you),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -585,6 +586,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

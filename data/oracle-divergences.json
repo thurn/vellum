@@ -7413,5 +7413,45 @@
       "waiting to be put on the stack, then no player gets priority and the ",
       "step ends.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaile, Dean of Radiance",
+    "scenario": [
+      "Shaile puts a counter on a creature that entered under your control ",
+      "and left it"
+    ],
+    "reason": [
+      "XMage counts the creatures you control now that entered this turn, ",
+      "less any whose controller has changed since the turn began."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/ShaileDeanOfRadiance.java#shaileFilter",
+    "cr": [
+      "CR 110.2 (https://yawgatog.com/resources/magic-rules/#R1102): \"A ",
+      "permanent's owner is the same as the owner of the card that represents ",
+      "it (unless it's a token; see rule 111.2). A permanent's controller is, ",
+      "by default, the player under whose control it entered the battlefield. ",
+      "Every permanent has a controller.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaile, Dean of Radiance",
+    "scenario": [
+      "Shaile puts no counter on a creature that entered under an opponent's ",
+      "control"
+    ],
+    "reason": [
+      "XMage counts the creatures you control now that entered this turn, ",
+      "less any whose controller has changed since the turn began."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/ShaileDeanOfRadiance.java#shaileFilter",
+    "cr": [
+      "CR 110.2 (https://yawgatog.com/resources/magic-rules/#R1102): \"A ",
+      "permanent's owner is the same as the owner of the card that represents ",
+      "it (unless it's a token; see rule 111.2). A permanent's controller is, ",
+      "by default, the player under whose control it entered the battlefield. ",
+      "Every permanent has a controller.\""
+    ]
   }
 ]

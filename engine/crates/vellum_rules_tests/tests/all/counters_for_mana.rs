@@ -1,5 +1,6 @@
 //! Casting a spell for its player's energy rather than its mana cost: for the {E} a rule change
-//! names, and for as many as its mana value where a resolving effect offers the cast. It is an
+//! names, and for as many as its mana value where a resolving effect offers the cast. Such an offer
+//! may ask for generic mana instead ("by paying {1} rather than paying its mana cost"). It is an
 //! alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a spell's text, or
 //! applied to it from another effect, that its controller may pay rather than paying the spell's
 //! mana cost." So X is 0, cost increases are still paid, and it is never paid with another.
@@ -127,8 +128,30 @@ static OFFER: CardDef = def(
     }],
 );
 
+/// "Exile the top card of your library. You may cast that card by paying {1} rather than paying its
+/// mana cost."
+static FOR_ONE: CardDef = def(
+    "Test Offer For One",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            exile(top_of_library(&Players::You, 1)),
+            may_cast_on(
+                you(),
+                those(),
+                &CastTerms {
+                    instead: Some(ManaCost::generic(1)),
+                    ..CastTerms::PLAIN
+                },
+            ),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &PRAYERS, &OMNI, &TAX, &BEAR, &X_BEAR, &AMBUSHER, &OFFER,
+    &LAND, &PRAYERS, &OMNI, &TAX, &BEAR, &X_BEAR, &AMBUSHER, &OFFER, &FOR_ONE,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -139,6 +162,7 @@ const DECK: &Decklist = &[
     (4, "Test X Bear"),
     (4, "Test Ambusher"),
     (4, "Test Offer"),
+    (4, "Test Offer For One"),
 ];
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
@@ -229,7 +253,11 @@ fn only_the_cast_for_energy_has_flash() {
 
 /// Casts the sorcery that offers the top card of the library, `card`, and resolves it.
 fn offer(g: &mut Game, card: &'static str) -> Slot {
-    let sorcery = g.give(g.me, "Test Offer", Zone::Hand);
+    offer_by(g, "Test Offer", card)
+}
+
+fn offer_by(g: &mut Game, sorcery: &'static str, card: &'static str) -> Slot {
+    let sorcery = g.give(g.me, sorcery, Zone::Hand);
     let top = g.give(g.me, card, Zone::Library);
     g.pick(cast(sorcery));
     g.pass_both();
@@ -259,4 +287,40 @@ fn an_offer_that_costs_too_much_leaves_the_card_in_exile() {
     let bear = offer(&mut g, "Test Bear");
     assert_eq!(g.s.object(bear).zone(), Zone::Exile);
     assert_eq!(energy(&g), 1);
+}
+
+fn untapped(g: &Game, lands: &[Slot]) -> usize {
+    (lands.iter())
+        .filter(|&&land| !g.s.object(land).is_tapped())
+        .count()
+}
+
+#[test]
+fn an_offer_for_one_mana_takes_that_and_x_is_zero() {
+    for card in ["Test Bear", "Test X Bear", "Test Ambusher"] {
+        let mut g = game(&[], 0);
+        let lands = [(); 2].map(|()| g.give(g.me, "Test Land", Zone::Battlefield));
+        let bear = offer_by(&mut g, "Test Offer For One", card);
+        g.pick(cast(bear));
+        assert_eq!(untapped(&g, &lands), 1, "{card}");
+        assert_eq!(g.s.object(bear).zone(), Zone::Stack);
+    }
+}
+
+#[test]
+fn an_offer_for_one_mana_needs_it_and_any_increase() {
+    for (tax, lands, castable) in [(false, 0, false), (true, 1, false), (true, 2, true)] {
+        let mut g = game(&[], 0);
+        let sorcery = g.give(g.me, "Test Offer For One", Zone::Hand);
+        let bear = g.give(g.me, "Test Bear", Zone::Library);
+        g.pick(cast(sorcery));
+        for _ in 0..lands {
+            g.give(g.me, "Test Land", Zone::Battlefield);
+        }
+        if tax {
+            g.give(g.them, "Test Tax", Zone::Battlefield);
+        }
+        g.pass_both();
+        assert_eq!(offered(&mut g, cast(bear)), castable, "{lands} lands");
+    }
 }

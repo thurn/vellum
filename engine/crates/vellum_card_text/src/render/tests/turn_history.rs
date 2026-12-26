@@ -2,8 +2,8 @@
 
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::build::{
-    cards_in, discard, draw, exile, exists, gain_life, if_then, permanents, return_to_hand,
-    sequence, target, yours,
+    add_counters, cards_in, change_rule, discard, draw, exile, exists, gain_life, if_then,
+    permanents, return_to_hand, sequence, target, yours,
 };
 use crate::prelude::{
     Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, TargetSpec,
@@ -330,5 +330,63 @@ fn an_opponents_graveyard_target_names_its_graveyard_once() {
         render_ability(&EXILES),
         "Exile target creature card from an opponent's graveyard that was put there from the \
          battlefield this turn."
+    );
+}
+
+/// Shaile, Dean of Radiance.
+#[test]
+fn creatures_that_entered_under_your_control_say_so() {
+    static COUNTERS: Effect = add_counters(
+        permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::EnteredUnderYouThisTurn,
+        ])),
+        crate::CounterKind::PlusOne,
+        1,
+    );
+    assert_eq!(
+        render(&COUNTERS),
+        "Put a +1/+1 counter on each creature that entered the battlefield under your control \
+         this turn."
+    );
+}
+
+/// Teachings of the Archaics, and Revel in Silence.
+#[test]
+fn an_opponents_larger_hand_and_two_bans_are_each_said_once() {
+    use crate::{Duration, Governed, RuleChange, When};
+    const HAND: Amount = Amount::Count(&cards_in(Zone::Hand, &Players::You, Filter::Any));
+    const fn ban(what: Governed) -> RuleChange {
+        RuleChange {
+            players: Players::EachOpponent,
+            what,
+            when: When::Never,
+        }
+    }
+    static MORE: Effect = if_then(
+        Condition::Compare(
+            Amount::Most(Players::EachOpponent, &HAND),
+            Comparison::AtLeast,
+            Amount::Plus(4, &HAND),
+        ),
+        &draw(you(), 3),
+    );
+    static SPELLS: RuleChange = ban(Governed::CastSpells(Filter::Any));
+    static LOYALTY: RuleChange = ban(Governed::ActivateLoyaltyAbilities(permanents(
+        Filter::Types(Types::PLANESWALKER),
+    )));
+    static BANS: Effect = sequence(&[
+        change_rule(&SPELLS, Duration::EndOfTurn),
+        change_rule(&LOYALTY, Duration::EndOfTurn),
+        draw(you(), 1),
+    ]);
+    assert_eq!(
+        render(&MORE),
+        "If an opponent has at least four more cards in hand than you, draw three cards."
+    );
+    assert_eq!(
+        render(&BANS),
+        "Your opponents can't cast spells or activate planeswalkers' loyalty abilities this \
+         turn. Draw a card."
     );
 }

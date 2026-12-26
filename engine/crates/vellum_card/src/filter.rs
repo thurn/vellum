@@ -299,6 +299,8 @@ pub enum Filter {
     Unblocked,
     /// Entered the battlefield this turn and is still the same permanent.
     EnteredThisTurn,
+    /// Entered the battlefield under your control this turn, whoever controls it now. Shaile.
+    EnteredUnderYouThisTurn,
     /// Is a card that was put into the graveyard it is in this turn, from the zone `from` or from
     /// anywhere: Faith's Reward's "permanent cards in your graveyard that were put there from the
     /// battlefield this turn" and Garna, the Bloodflame's "that were put there from anywhere this
