@@ -46,30 +46,31 @@ pub static CARD: CardDef = Printed::HydroidKrasis
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Hydroid Krasis's cast trigger reads the X of its spell",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Forest,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .library(P0, &[Card::Island, Card::Island, Card::Island])
-    .hand(P0, &[Card::HydroidKrasis])
-    .actions(&[
-        ME.casts(Card::HydroidKrasis),
-        ME.x(5),
-        Resolve,
-        ME.life(22),
-        ME.has_cards(Zone::Hand, 2),
-        Resolve,
-        ME.counters(Card::HydroidKrasis, CounterKind::PlusOne, 5),
-    ])];
+            Scenario::new("Hydroid Krasis's cast trigger reads the X of its spell")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P0, &[Card::Island, Card::Island, Card::Island])
+                .hand(P0, &[Card::HydroidKrasis])
+                .actions(&[
+                    ME.casts(Card::HydroidKrasis),
+                    ME.x(5),
+                    Resolve,
+                    ME.life(22),
+                    ME.has_cards(Zone::Hand, 2),
+                    Resolve,
+                    ME.counters(Card::HydroidKrasis, CounterKind::PlusOne, 5),
+                ]),
+        ];
 }

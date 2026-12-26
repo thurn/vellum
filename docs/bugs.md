@@ -9726,6 +9726,6 @@ was not found and fixed in the same session. Newest first.
   text check fails on a definition without it.
 
 - Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
-  Old Stickfingers revealed for an X of 0: the X of a "when you cast this
-  spell" ability was never read from its spell. Guard: a scenario on Hydroid
-  Krasis casts it with a nonzero X.
+  Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
+  ability was never read from its spell. Guard: a scenario on Hydroid Krasis
+  casts it with a nonzero X.
