@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
   reference that counts snow mana does not cover games with priced mana
   abilities, so no random game looks for this class.
+
 - **Losing or gaining life after drawing a card in the same resolution could
   panic with `rules read while dirty`.** Drawing a card dirties continuous
   effects when a permanent depends on hand size, and a following life-loss,
