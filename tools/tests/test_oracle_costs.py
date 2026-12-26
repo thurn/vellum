@@ -4,12 +4,13 @@ abilities, payment plans, Phyrexian symbols and tokens that start on the battlef
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
-from vellum_tools import card_store, forge, xmage_java
+from vellum_tools import card_store, forge, xmage_java, xmage_waterbend
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.forge_abilities import activate_step, ability_selector
 from vellum_tools.forge_payment import record_payment_pick, refuse_unexported_pick
@@ -265,6 +266,68 @@ def test_a_waterbend_abilitys_mana_is_tapped_by_name() -> None:
         0,
     )
     assert paid is not None and paid.taps == ["Island"]
+
+
+@pytest.mark.parametrize("scripted", [True, False])
+def test_waterbend_waits_for_a_recorded_choice_after_x(scripted: bool) -> None:
+    position = Position(
+        1, "PrecombatMain", 0, "Priority", "priority", [], [], [], [], [], [], []
+    )
+    activate: Json = {"action": "Activate"}
+    choose_x: Json = {
+        "action": "Answer",
+        "kind": "X",
+        "pick": {"pick": "Number", "n": 1},
+    }
+    choose_permanent: Json = {
+        "action": "Answer",
+        "kind": "ManaPayment",
+        "pick": {"pick": "Card", "card": "Cathartic Adept"},
+    }
+    if scripted:
+        actions = [activate, choose_x, choose_permanent]
+        trace = [
+            position,
+            replace(position, kind="X", purpose="x"),
+            replace(position, kind="ManaPayment", purpose="waterbend"),
+        ]
+    else:
+        forced = [
+            choose_x | {"purpose": "x"},
+            choose_permanent | {"purpose": "waterbend"},
+        ]
+        actions = [activate, {"action": "Resolve"}]
+        trace = [position, replace(position, forced=forced)]
+    exporter = cast(Any, SimpleNamespace(actions=actions, trace=trace, index=0))
+    assert xmage_waterbend.picks_next(exporter)
+
+
+def test_a_cast_keeps_a_mana_tap_trigger_above_the_spell() -> None:
+    source = "Noxious Newt"
+    mana_ability = activated(None, {"action": "Tap", "of": "This"}, kind="Mana")
+    mana_ability["produces"] = {"colors": ["Green"], "amount": 1}
+    trigger_ability: Json = {"kind": "Triggered"}
+    facts = cards(
+        source,
+        "{T}: Add {G}.\nWhenever a creature an opponent controls becomes tapped, draw a card.",
+        mana_ability,
+        trigger_ability,
+    )
+    payments = Payments(facts)
+    before = Position(
+        1, "PrecombatMain", 0, "Priority", "priority", [], [], [], [], [], [], []
+    )
+    spell: Json = {"name": "Azorius Signet", "spell": True}
+    trigger: Json = {"name": "Gideon's Avenger", "spell": False}
+    mana: Json = {"source": source, "color": "Green", "amount": 1, "restricted": False}
+    paid = replace(before, stack=[spell], taps=[source], mana=[mana])
+    assert payments.for_triggering_cast("playerA", before, paid) is None
+    assert payments.for_triggering_cast(
+        "playerA", before, replace(paid, stack=[spell, trigger])
+    ) == (
+        'setCastPayment(playerA, "Mana", new ManaTap[] '
+        '{new ManaTap("Noxious Newt", "{T}: Add {G}", "Green", 1)}, new ObjectTap[] {});'
+    )
 
 
 def test_a_creature_tapped_for_mana_sets_off_a_tap_trigger() -> None:

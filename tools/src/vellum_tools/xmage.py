@@ -579,8 +579,11 @@ class Exporter:
         self.prepare(who, p, starts=True)
         xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
         xmage_stack.wait_for_top(self, who, p)
+        cast_payment = None
         if objects is None:
-            self.pay(who, p, None)
+            cast_payment = self.payments.for_triggering_cast(who, p, self.payment())
+            if cast_payment is None:
+                self.pay(who, p, None)
         else:
             cost = self.faces.mana_cost.get(card, "")
             if (
@@ -663,6 +666,8 @@ class Exporter:
             self,
             xmage_counters.cast_option_parts(self, card, cost_face, chosen.costs),
         )
+        if cast_payment is not None:
+            self.emit(cast_payment)
         if objects is not None:
             if no_mana:
                 self.lines.extend(xmage_exile.object_only_payment(who, objects))

@@ -24,12 +24,14 @@ import mage.MageObject;
 import mage.Mana;
 import mage.ObjectColor;
 import mage.abilities.Ability;
+import mage.abilities.ActivatedAbility;
 import mage.abilities.OpeningHandAction;
 import mage.abilities.SpellAbility;
 import mage.abilities.TriggeredAbility;
 import mage.abilities.common.EntersBattlefieldTriggeredAbility;
 import mage.abilities.common.SagaAbility;
 import mage.abilities.common.SimpleStaticAbility;
+import mage.abilities.costs.common.WaterbendXCost;
 import mage.abilities.costs.mana.ManaCost;
 import mage.abilities.effects.ContinuousRuleModifyingEffectImpl;
 import mage.abilities.effects.common.CounterUnlessPaysEffect;
@@ -41,6 +43,7 @@ import mage.abilities.keyword.DoubleStrikeAbility;
 import mage.abilities.keyword.ExhaustAbility;
 import mage.abilities.keyword.DelveAbility;
 import mage.abilities.keyword.DevoidAbility;
+import mage.abilities.keyword.DevourAbility;
 import mage.abilities.keyword.FirstStrikeAbility;
 import mage.abilities.keyword.FlashAbility;
 import mage.abilities.keyword.FlyingAbility;
@@ -497,11 +500,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
             // Crew and saddle targets declare min 0, so a leftover optional skip must not fire
             // before enough power has been selected.
-            return withOptional(
+            boolean chosen = withOptional(
                     name -> name.equals(CHOICE_SKIP) && target.getMinNumberOfTargets() == 0
                             && (!isCrewOrSaddle(target) || crewed(target, game))
                             || selectable(name, outcome, target, source, game, null),
                     () -> super.choose(outcome, target, source, game, options));
+            if (chosen && "to tap for waterbending".equals(target.getChooseHint())
+                    && target.getTargets().size() == target.getMaxNumberOfTargets()
+                    && queuedStartsWith(OPTIONAL) && optionalValue(getChoices().get(0)).equals(CHOICE_SKIP)) {
+                // The whole cost was paid with permanents. No stop prompt follows, so
+                // its optional answer must not cancel the next waterbend in this step.
+                getChoices().remove(0);
+            }
+            return chosen;
         }
 
         private static boolean isCrewOrSaddle(Target target) {
@@ -631,7 +642,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 String expected = triggerRule(selector[3], batched);
                 List<TriggeredAbility> matches = abilities.stream().filter(ability -> {
                     MageObject source = ability.getSourceObject(game);
-                    if (source == null || !source.getName().equals(selector[1])) {
+                    // The trace names the card supplying the rule even if its copy kept another name.
+                    if (source == null || (!source.getName().equals(selector[1])
+                            && !(source.getCopyFrom() instanceof Card copied
+                            && copied.getMainCard().getName().equals(selector[1])))) {
                         return false;
                     }
                     String rule = triggerRule(ability.toString(), batched);
@@ -895,8 +909,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (INFINITE_LOOP.equals(message)) {
                 return true;
             }
-            if (source instanceof OpeningHandAction && game.getTurnStepType() == null) {
-                // The hand in a replay represents the position after pregame choices.
+            if (game.getTurnStepType() == null
+                    && (source instanceof OpeningHandAction || source instanceof DevourAbility)) {
+                // Opening hands and setup permanents already reflect pregame and entry choices.
+                // An XMage setup replacement must leave the first live choice in the queue.
                 return false;
             }
             if (source != null && source.getModes().size() > 1
@@ -1496,7 +1512,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         getManaPool().setAutoPayment(false);
                     }
                     try {
-                        boolean result = tryUnlistedImproviseCast(cast, game) || super.priority(game);
+                        boolean result = tryUnlistedPaidCast(cast, game) || super.priority(game);
                         if (!getActions().contains(cast)) {
                             Assert.assertTrue("XMage did not offer " + castCost,
                                     castCost == null || NORMAL_COST.equals(castCost));
@@ -1512,9 +1528,41 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         }
                     }
                 }
+                if (tryUnlistedWaterbend(action, game)) {
+                    return true;
+                }
                 break;
             }
             return super.priority(game);
+        }
+
+        private boolean tryUnlistedWaterbend(PlayerAction action, Game game) {
+            String command = action.getAction();
+            if (!command.startsWith(ACTIVATE_ABILITY) || command.contains("$")
+                    || !command.contains("\twaterbend {X}")) {
+                return false;
+            }
+            String selector = command.substring(ACTIVATE_ABILITY.length());
+            if (getPlayable(game, true).stream().anyMatch(
+                    ability -> hasAbilityTargetNameOrAlias(game, ability, selector))) {
+                return false;
+            }
+            // The AI can omit a waterbend with no mana available. CR 701.67a also
+            // allows untapped artifacts and creatures. The activation still checks and pays its cost.
+            List<ActivatedAbility> matches = game.getBattlefield().getAllActivePermanents(getId()).stream()
+                    .flatMap(permanent -> permanent.getAbilities(game).stream())
+                    .filter(ActivatedAbility.class::isInstance).map(ActivatedAbility.class::cast)
+                    .filter(ability -> ability.getTargets().isEmpty()
+                            && ability.getManaCostsToPay().stream().anyMatch(WaterbendXCost.class::isInstance)
+                            && hasAbilityTargetNameOrAlias(game, ability, selector))
+                    .collect(Collectors.toList());
+            if (matches.size() != 1) {
+                return false;
+            }
+            Assert.assertTrue("could not activate " + selector + " with the recorded waterbend payment",
+                    activateAbility(matches.get(0).copy(), game));
+            finish(action);
+            return true;
         }
 
         boolean canCastFrom(Zone zone, String name, Game game) {
@@ -1541,15 +1589,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     });
         }
 
-        private boolean tryUnlistedImproviseCast(CastCommand cast, Game game) {
+        private boolean tryUnlistedPaidCast(CastCommand cast, Game game) {
             String command = cast.getAction();
-            if (payment == null || !payment.script.method.equals("Improvise")
+            if (payment == null || !List.of("Improvise", "Mana").contains(payment.script.method)
                     || !game.getStack().isEmpty() || !command.startsWith(ACTIVATE_CAST) || command.contains("$")) {
                 return false;
             }
-            // XMage's playable calculation caps improvise at the printed generic cost.
-            // Let the real cast check legality and pay the trace when a cost increase
-            // made the ordinary test command overlook a spell we can pay for.
+            // The AI can omit a spell that needs a sacrifice for mana or more improvise
+            // than the printed generic cost. Let the actual cast check and pay the cost.
             String name = command.substring(ACTIVATE_CAST.length());
             for (Card card : getHand().getCards(game)) {
                 if (!hasObjectTargetNameOrAlias(card, name)) {
@@ -1564,7 +1611,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 actions.subList(0, actions.indexOf(cast)).removeIf(wait ->
                         wait.getTurnNum() == cast.getTurnNum() && wait.getStep() == cast.getStep()
                                 && wait.getAction().startsWith("waitStackResolved"));
-                Assert.assertTrue("could not cast " + name + " with the recorded improvise payment",
+                Assert.assertTrue("could not cast " + name + " with the recorded " + payment.script.method + " payment",
                         activateAbility(ability.copy(), game));
                 actions.remove(cast);
                 return true;

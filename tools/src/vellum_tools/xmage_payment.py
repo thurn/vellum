@@ -67,29 +67,28 @@ class Payments:
         self.resolve_at: tuple[int, str, int] | None = None
 
     def for_cast(self, who: str, payment: ObjectPayment) -> str:
-        """Attach exact source activations and object picks to the preceding cast."""
+        """Attach exact source activations and any object picks to the preceding cast."""
+        cost = "mana payment" if payment.purpose == "mana" else "convoke or improvise"
         if who in self.left_to_xmage:
-            raise Unsupported("convoke or improvise after XMage chose the mana sources")
+            raise Unsupported(f"{cost} after XMage chose the mana sources")
         if self.cards.change_land_types() and payment.taps:
-            raise Unsupported("convoke or improvise with changed land types")
+            raise Unsupported(f"{cost} with changed land types")
         mana = list(payment.mana)
         sources: list[str] = []
         for name in payment.taps:
             made = made_by(name, mana)
             text = self.cards.made_text(name, made)
+            if text is None and payment.purpose == "mana":
+                text = sacrifice_tap_text(self.cards.abilities(name), made)
             if text is None or made["restricted"]:
-                raise Unsupported(
-                    f"convoke or improvise with an unreplayable tap of {name}"
-                )
+                raise Unsupported(f"{cost} with an unreplayable tap of {name}")
             color = java_string(cast(str, made["color"]))
             amount = cast(int, made["amount"])
             sources.append(
                 f"new ManaTap({java_string(name)}, {java_string(text)}, {color}, {amount})"
             )
         if mana:
-            raise Unsupported(
-                "convoke or improvise with mana from outside the recorded taps"
-            )
+            raise Unsupported(f"{cost} with mana from outside the recorded taps")
         objects = [
             f"new ObjectTap({java_string(name)}, {java_string(color) if color else 'null'})"
             for name, color in payment.objects
@@ -99,6 +98,21 @@ class Payments:
             f"setCastPayment({who}, {java_string(payment.purpose.capitalize())}, "
             f"new ManaTap[] {{{', '.join(sources)}}}, new ObjectTap[] {{{', '.join(objects)}}});"
         )
+
+    def for_triggering_cast(
+        self, who: str, before: Position, paid: Position | None
+    ) -> str | None:
+        """Keep a mana source's trigger above the spell by tapping it during the cast."""
+        if paid is None or not paid.taps or len(paid.stack) <= len(before.stack) + 1:
+            return None
+        if not xmage_guards.has_tapped_for_mana_trigger(
+            self.cards, paid.taps
+        ) and not any(
+            sacrifice_tap_text(self.cards.abilities(cast(str, m["source"])), m)
+            for m in paid.mana
+        ):
+            return None
+        return self.for_cast(who, ObjectPayment("mana", [], [], paid.taps, paid.mana))
 
     def float_for_offer(
         self,

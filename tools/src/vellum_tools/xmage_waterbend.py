@@ -12,23 +12,36 @@ if TYPE_CHECKING:
 
 
 def more_picks(exporter: Exporter, action: Json, p: Position) -> bool:
-    """Whether another of the waterbend's permanents follows `action`, a forced pick or a
-    scripted one."""
+    """Whether another of this payment's permanents follows its current choice."""
+    i = exporter.index
     if "purpose" in action:
-        later = p.forced[next(i for i, a in enumerate(p.forced) if a is action) + 1 :]
-        if any(a.get("purpose") == "waterbend" for a in later):
-            return True
-    return picks_next(exporter)
+        later = p.forced[
+            next(j for j, answer in enumerate(p.forced) if answer is action) + 1 :
+        ]
+        return any(a.get("purpose") == "waterbend" for a in later) or _scripted_pick(
+            exporter, i
+        )
+    return _picks_at(exporter, i + 1)
 
 
 def picks_next(exporter: Exporter) -> bool:
-    """Whether the action after the one at hand picks a permanent to waterbend with."""
+    """Whether this activation records a waterbend choice, after announcing X if asked."""
     i = exporter.index + 1
-    if i >= len(exporter.actions) or i >= len(exporter.trace):
-        return False
-    following = exporter.actions[i]
-    return (
-        following.get("kind") == "ManaPayment"
+    if i < len(exporter.actions) and exporter.actions[i].get("kind") == "X":
+        i += 1
+    return _picks_at(exporter, i)
+
+
+def _picks_at(exporter: Exporter, i: int) -> bool:
+    return i < len(exporter.trace) and (
+        _scripted_pick(exporter, i)
+        or any(a.get("purpose") == "waterbend" for a in exporter.trace[i].forced)
+    )
+
+
+def _scripted_pick(exporter: Exporter, i: int) -> bool:
+    return i < len(exporter.actions) and (
+        exporter.actions[i].get("kind") == "ManaPayment"
         and exporter.trace[i].purpose == "waterbend"
     )
 
