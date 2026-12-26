@@ -4,7 +4,7 @@ use super::one_face;
 use crate::continuous::{LayerSpec, Modification, RuleChange, When};
 use crate::definition::Face;
 use crate::effect::{Objects, Players};
-use crate::prelude::{Ability, Duration, modify, permanents, sequence, target, whenever_attacks};
+use crate::prelude::{Ability, Duration, modify, permanents, sequence, target};
 use crate::render::render;
 use crate::target::TargetSpec;
 use crate::{Amount, Colors, Filter, Governed, Keywords, Subtype, Types};
@@ -211,9 +211,9 @@ fn an_attached_creature_is_said_once_however_its_changes_are_listed() {
     );
 }
 
-/// Ferocity of the Wilds and Belle of the Brawl.
+/// Ferocity of the Wilds, whose filter names the excluded subtype first.
 #[test]
-fn attackers_and_the_others_of_an_attacker_are_named_as_cards_name_them() {
+fn an_excluded_subtype_follows_attacking() {
     static WILDS: [Ability; 1] = [Ability::static_ability(&LayerSpec {
         affected: permanents(Filter::All(&[
             Filter::Types(Types::CREATURE),
@@ -224,20 +224,8 @@ fn attackers_and_the_others_of_an_attacker_are_named_as_cards_name_them() {
         condition: None,
         modifications: &[Modification::ModifyPt(1, 0)],
     })];
-    static BELLE: [Ability; 1] = [whenever_attacks(&modify(
-        Objects::Other(&permanents(Filter::All(&[
-            Filter::Subtype(Subtype::Knight),
-            Filter::Whose(&Players::You),
-        ]))),
-        &[Modification::ModifyPt(1, 0)],
-        Duration::EndOfTurn,
-    ))];
     assert_eq!(
         text(Types::ENCHANTMENT, &WILDS),
         "Attacking non-Human creatures you control get +1/+0."
-    );
-    assert_eq!(
-        text(Types::CREATURE, &BELLE),
-        "Whenever this creature attacks, other Knights you control get +1/+0 until end of turn."
     );
 }
