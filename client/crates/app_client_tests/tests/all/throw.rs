@@ -272,7 +272,8 @@ fn throws_by(event: impl Fn(Option<Nav>, NavPhase) -> DeviceInput) {
     client.frame(1300 * MS);
     client.handle(Input::Device(event(None, NavPhase::Up)));
     client.frame(1310 * MS);
-    assert!(answers(&mut client).is_empty());
+    let early = answers(&mut client);
+    assert!(early.is_empty(), "{early:?}");
     finish(&mut client, 3000);
     let [SessionCommand::Click(request)] = &answers(&mut client)[..] else {
         panic!("one throw")
