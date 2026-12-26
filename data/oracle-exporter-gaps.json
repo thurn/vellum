@@ -6147,5 +6147,83 @@
     "card": "Velomachus Lorehold",
     "scenario": "generated 41: attack a player with less life",
     "gap": "The XMage harness emits the wrong choice command for Velomachus Lorehold's look-at-top-7 free-cast attack trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Florian, Voldaren Scion",
+    "scenario": "generated 22: to PostcombatMain of turn 3 on the battlefield with no creature among the top six cards",
+    "gap": "XMage asks Florian's controller for a target card in the postcombat main phase of turn 1, when no opponent has lost life and no card is looked at. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 37: attack on the battlefield transformed with filter partners",
+    "gap": "XMage asks for the mana's color with its own color choice, not as a choice between two instructions, so the script's answer is not taken and the wrong or no mana is added."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 37: attack on the battlefield transformed with filter partners",
+    "gap": "Forge asks for the mana's color with its own color choice and never asks the one-of choice between the two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 47: attack a player with less life",
+    "gap": "XMage asks for the mana's color with its own color choice, not as a choice between two instructions, so the script's answer is not taken and the wrong or no mana is added."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 47: attack a player with less life",
+    "gap": "Forge asks for the mana's color with its own color choice and never asks the one-of choice between the two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 49: attack a player with less life",
+    "gap": "XMage asks for the mana's color with its own color choice, not as a choice between two instructions, so the script's answer is not taken and the wrong or no mana is added."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 49: attack a player with less life",
+    "gap": "Forge asks for the mana's color with its own color choice and never asks the one-of choice between the two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 52: attack a player with less life",
+    "gap": "XMage asks for the mana's color with its own color choice, not as a choice between two instructions, so the script's answer is not taken and the wrong or no mana is added."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 52: attack a player with less life",
+    "gap": "Forge asks for the mana's color with its own color choice and never asks the one-of choice between the two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 54: attack a player with less life",
+    "gap": "XMage asks for the mana's color with its own color choice, not as a choice between two instructions, so the script's answer is not taken and the wrong or no mana is added."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kessig Naturalist",
+    "scenario": "generated 54: attack a player with less life",
+    "gap": "Forge asks for the mana's color with its own color choice and never asks the one-of choice between the two instructions that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Morkrut Behemoth",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage does not offer the command to cast Morkrut Behemoth with its choice of additional cost, so the script cannot cast it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tovolar, Dire Overlord",
+    "scenario": "generated 211: cast and on to the next upkeep from hand with exclusive partners",
+    "gap": "XMage asks which of two identical card draw triggers to put on the stack first. The exporter has no answer to this extra choice."
   }
 ]

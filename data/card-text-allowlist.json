@@ -5419,5 +5419,82 @@
       "exile"
     ],
     "order": "look -> look, exile"
+  },
+  "Bereaved Survivor // Dauntless Avenger": {
+    "reason": "wording",
+    "note": "The renderer says the return as putting the card onto the battlefield under your control, which is where a card from your own graveyard returns.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Deathbonnet Sprout // Deathbonnet Hulk": {
+    "reason": "wording",
+    "note": "The renderer says the untargeted exile as a choice of a card in any graveyard and then its exile; the counter still needs that card to be a creature card.",
+    "missing": [
+      "exiled",
+      "was"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Flame Channeler // Embodiment of Flame": {
+    "reason": "wording",
+    "note": "The filter is an object on the stack you control, which is a spell; the renderer calls it a permanent.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Florian, Voldaren Scion": {
+    "reason": "wording",
+    "note": "The renderer says X in place as the total life the opponents lost this turn, and the exiled card is one of the cards looked at.",
+    "missing": [
+      "among",
+      "exiled",
+      "total"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Hostile Hostel // Creeping Inn": {
+    "reason": "wording",
+    "note": "The renderer says the optional exile as a choice and then an exile linked to this permanent, and writes X out as the number of creature cards exiled with it.",
+    "missing": [],
+    "extra": [
+      "1",
+      "among"
+    ]
+  },
+  "Old Stickfingers": {
+    "reason": "wording",
+    "note": "The creature cards put into the graveyard are exactly those revealed until the Xth one.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
+  },
+  "Graveyard Trespasser // Graveyard Glutton": {
+    "reason": "wording",
+    "note": "The renderer counts the creature cards among those just exiled, so each opponent loses and you gain 1 life for each one.",
+    "missing": [
+      "1",
+      "was"
+    ],
+    "extra": [
+      "among"
+    ],
+    "order": "exile, lose 1, exile, lose 1 -> exile, lose 1, exile, lose"
+  },
+  "Kessig Naturalist // Lord of the Ulvenwald": {
+    "reason": "wording",
+    "note": "The renderer says the choice of red or green mana as two instructions joined by \"or\", each kept until end of turn; one of them happens.",
+    "missing": [],
+    "extra": [],
+    "order": "add, lose, add, lose -> add, lose, add, lose, add, lose, add, lose"
   }
 }
