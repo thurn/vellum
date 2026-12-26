@@ -8006,5 +8006,11 @@
     "card": "Falkenrath Gorger",
     "scenario": "The madness chosen at the discard is the only one its trigger offers",
     "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Emergency Powers",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum puts no card onto the battlefield from the optional Addendum choice, and the script has no answer for it in Forge, whose AI puts one, so Forge's hand holds one card fewer."
   }
 ]

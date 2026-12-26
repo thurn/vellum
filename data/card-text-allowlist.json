@@ -3944,9 +3944,8 @@
   },
   "Tail Swipe": {
     "reason": "wording",
-    "note": "The renderer names both targets where it uses them, says the main phase of the cast as \"it's your main phase as you cast\", and says the fight without reminder text.",
+    "note": "The renderer names both targets where it uses them, and says the fight without reminder text.",
     "missing": [
-      "during",
       "other"
     ],
     "extra": []
@@ -9157,5 +9156,13 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Deputy of Detention": {
+    "reason": "wording",
+    "note": "The renderer says the other permanents as \"nonland permanents with the same name as that permanent\"; the target is exiled once either way, and saying \"other\" here would exclude Deputy of Detention itself, which the card does not.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
   }
 }

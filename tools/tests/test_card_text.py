@@ -877,3 +877,9 @@ def test_mana_equal_to_the_life_lost_is_mana_for_each_life_lost() -> None:
     ) == card_words.spoken(
         "add an amount of {r} equal to the number of 1 life your opponent have lost thi turn."
     )
+
+
+def test_the_main_phase_as_you_cast_is_casting_during_your_main_phase() -> None:
+    assert card_words.spoken(
+        "if it's your main phase as you cast ~, draw a card."
+    ) == card_words.spoken("if you cast ~ during your main phase, draw a card.")

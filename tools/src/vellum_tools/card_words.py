@@ -58,6 +58,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" and sorcery cards in your graveyard\b",
         r"total number of instant and sorcery cards you own in exile and in your graveyard",
     ),
+    # "Addendum — If you cast this spell during your main phase": the renderer says the phase
+    # of the cast as a condition read while casting.
+    (
+        r"\bit's your main phase as you cast ~",
+        "you cast ~ during your main phase",
+    ),
     # An Aura that gives an enchanted Equipment an ability, as the Runes do: the renderer names
     # what that ability is attached to from the Aura's side.
     (
