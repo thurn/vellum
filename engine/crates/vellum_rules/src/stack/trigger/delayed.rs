@@ -73,15 +73,22 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         }
-        let Some(trigger) = ability(t, &d.of).trigger() else {
+        // The first of its events of this kind (`Trigger::also`): "when you next cast an instant
+        // spell ... or activate a loyalty ability" is one ability, which whichever happens first
+        // triggers.
+        let joined = ability(t, &d.of).trigger().and_then(|trigger| {
+            trigger.events().find_map(|event| {
+                ClassifiedTrigger::classify(event.event)
+                    .ok()
+                    .filter(|classified| classified.kind() == e.kind())
+                    .map(|classified| (event, classified))
+            })
+        });
+        let Some((trigger, classified)) = joined else {
             i += 1;
             continue;
         };
-        let Ok(classified) = ClassifiedTrigger::classify(trigger.event) else {
-            i += 1;
-            continue;
-        };
-        if classified.kind() != e.kind() || of_another(s, &d, trigger, e) {
+        if of_another(s, &d, trigger, e) {
             i += 1;
             continue;
         }

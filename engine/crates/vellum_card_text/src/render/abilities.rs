@@ -281,6 +281,18 @@ impl Ctx {
             let several = trigger.events().nth(2).is_some();
             for other in trigger.events().skip(1) {
                 let said = self.trigger_text(other);
+                // "When you next cast an instant or sorcery spell or activate a loyalty ability
+                // this turn": one delayed ability says "when you next" and its duration once.
+                if super::acts::casts_or_activates(trigger)
+                    && let Some(rest) = said.strip_prefix("when you next ")
+                {
+                    if rest.ends_with(" this turn") && lead.ends_with(" this turn") {
+                        lead.truncate(lead.len() - " this turn".len());
+                    }
+                    lead.push_str(" or ");
+                    lead.push_str(rest);
+                    continue;
+                }
                 // "Whenever you cast an instant or sorcery spell or activate an ability".
                 if super::acts::casts_or_activates(trigger)
                     && let Some(rest) = said.strip_prefix("whenever you ")

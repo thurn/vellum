@@ -23,6 +23,13 @@ was not found and fixed in the same session. Newest first.
   matches. Guard: the card's own `card-scenarios` check generates these
   scenarios, but it runs only when the card or the generator changes, so a new
   God alone cannot fail it any more.
+- A delayed triggered ability that names two events ("when you next cast an
+  instant or sorcery spell or activate a loyalty ability") could only trigger on
+  the first: `match_delayed` read the head of `Trigger::also` alone. It now
+  takes whichever event is of the kind that happened. Guard: the scenario
+  "Repeated Reverberation copies a loyalty ability twice". The step and
+  leaves-the-battlefield matchers of delayed abilities still read the head event
+  only, which no card needs.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
