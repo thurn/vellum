@@ -64,13 +64,16 @@ fn face_up_costs<L: Layout>(
     t: &GameTable,
     permanent: Permanent<L>,
 ) -> Result<[Option<Cost>; 2], Full> {
-    let Some(def) = s.card_def(t, permanent.slot()) else {
+    let slot = permanent.slot();
+    // A copy effect changes the morph cost, and not the card a manifested permanent pays for.
+    let (Some(def), Some(card)) = (s.card_def(t, slot), s.represented_def(t, slot)) else {
         return Ok([None, None]);
     };
     // Only a card is turned face up: a token copy of a face-down permanent has no card
     // behind it (see CR 707.2 and see CR 708.2).
     let front = def.front();
-    if front.types.intersects(Types::INSTANT.union(Types::SORCERY)) {
+    let held = card.front();
+    if held.types.intersects(Types::INSTANT.union(Types::SORCERY)) {
         return Ok([None, None]);
     }
     // CR 702.37e: "show all players what the permanent’s morph cost would be if it were
@@ -91,10 +94,10 @@ fn face_up_costs<L: Layout>(
     // described above to turn a manifested permanent face up." The same holds of disguise
     // (see CR 701.40d) and of a cloaked card (see CR 701.58c, see CR 701.58d).
     let manifest = (s.manifested(permanent.slot())
-        && front.types.contains(Types::CREATURE)
-        && !front.cost.is_zero())
+        && held.types.contains(Types::CREATURE)
+        && !held.cost.is_zero())
     // Its {X} stays in it, for mana spent only on costs that have one. X is 0 as it is paid.
-    .then(|| Cost::mana(front.cost));
+    .then(|| Cost::mana(held.cost));
     // Paying the face-down cast's cost does all that paying the same mana cost would, and
     // more for megamorph, so a second way to pay the same is not offered.
     if manifest.is_some() && manifest == morph {

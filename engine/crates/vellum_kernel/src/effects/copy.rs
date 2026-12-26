@@ -236,7 +236,7 @@ impl<L: Layout> State<L> {
             self.remember(slot, Memo::Really(o.card))?;
         }
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
-        self.object_mut(slot).face = values.face_up();
+        self.show_copied_face(slot, values.face_up());
         self.flags.derived_dirty = true;
         let copy = Continuous::Copy(permanent.into(), values);
         self.start_bound(holder, source, copy, duration)
@@ -263,7 +263,7 @@ impl<L: Layout> State<L> {
                 self.remember(slot, Memo::Really(o.card))?;
             }
         }
-        self.object_mut(slot).face = values.face_up();
+        self.show_copied_face(slot, values.face_up());
         self.flags.derived_dirty = true;
         let copy = Continuous::Copy(permanent.into(), values);
         self.start_effect(source, copy, duration)
@@ -289,9 +289,8 @@ impl<L: Layout> State<L> {
                 continue;
             }
             if let Some(Payload::Copy(values)) = self.effects.latest_copy(slot).map(|e| e.payload) {
-                let o = self.object_mut(slot);
-                o.card = values.card();
-                o.face = values.face_up();
+                self.object_mut(slot).card = values.card();
+                self.show_copied_face(slot, values.face_up());
             } else {
                 let card = self.really(slot).unwrap_or_else(|| {
                     debug_assert!(
@@ -302,10 +301,9 @@ impl<L: Layout> State<L> {
                 });
                 // A Room has the doors it unlocked itself (see CR 709.5b).
                 let face = self.doors_under(slot).unwrap_or(FaceIx::FRONT);
-                let o = self.object_mut(slot);
-                o.card = card;
-                o.face = face;
-                o.flags.set(Flag::Copy, false);
+                self.object_mut(slot).card = card;
+                self.show_copied_face(slot, face);
+                self.object_mut(slot).flags.set(Flag::Copy, false);
                 cleared.insert(slot);
             }
         }
@@ -313,6 +311,30 @@ impl<L: Layout> State<L> {
             let _ = self.memos.end(|e| {
                 !(cleared.contains(e.slot) && matches!(e.memo, Memo::Really(_) | Memo::Doors(_)))
             });
+        }
+    }
+
+    /// Puts the face `up` of the values that now apply to the object in `slot` up, unless it
+    /// is face down. A face-down permanent that becomes a copy stays face down, since the
+    /// face-down status applies after copy effects (see [CR 613.2b]): "Layer 1b: Face-down
+    /// spells and permanents have their characteristics modified as defined in rule 708.2."
+    ///
+    /// [CR 613.2b]: https://yawgatog.com/resources/magic-rules/#R6132b
+    fn show_copied_face(&mut self, slot: L::Slot, up: FaceIx) {
+        let o = self.object_mut(slot);
+        if !o.face.is_face_down() {
+            o.face = up;
+        }
+    }
+
+    /// The face a copy effect on the object in `slot` puts up as it is turned face up, if one
+    /// applies to it: the copied one, which may not be a front face.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn copied_face(&self, slot: L::Slot) -> Option<FaceIx> {
+        match self.effects.latest_copy(slot)?.payload {
+            Payload::Copy(values) => Some(values.face_up()).filter(|face| !face.is_face_down()),
+            _ => None,
         }
     }
 

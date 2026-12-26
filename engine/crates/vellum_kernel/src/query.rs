@@ -75,6 +75,17 @@ impl<L: Layout> State<L> {
         self.card_behind(slot).map(|card| t.def(card))
     }
 
+    /// [`State::card_def`] under any copy effect, as a rule means the card that represents a
+    /// face-down permanent (see [CR 701.40b]): "show that the card it represents is a creature
+    /// card and pay that card's mana cost".
+    ///
+    /// [CR 701.40b]: https://yawgatog.com/resources/magic-rules/#R70140b
+    #[inline]
+    pub fn represented_def(&self, t: &GameTable, slot: L::Slot) -> Option<&'static CardDef> {
+        self.card_behind(slot)
+            .map(|_| t.def(self.card_really_is(slot)))
+    }
+
     /// The name of the card or token definition behind `slot`, whichever face is up or down:
     /// what orders a batch of objects so that no seed decides it (the contract's
     /// `in_game_order`), and what a tool, a save or a test calls an object. It is not the

@@ -113,7 +113,7 @@ pub(crate) fn note_face_down_play<L: Layout>(
 pub(crate) fn can_turn_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.object(slot).face().is_face_down()
         && !cant_turn_face_up(s, t, slot)
-        && s.card_def(t, slot)
+        && s.represented_def(t, slot)
             .is_some_and(|card| !is_instant_or_sorcery(card))
 }
 
@@ -136,7 +136,9 @@ pub(crate) fn hides_instant_or_sorcery<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> bool {
-    s.object(slot).face().is_face_down() && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
+    s.object(slot).face().is_face_down()
+        && s.represented_def(t, slot)
+            .is_some_and(is_instant_or_sorcery)
 }
 
 /// [`vellum_card::Effect::TurnFaceUp`]: "turn [permanents] face up", with nothing paid. A
@@ -175,7 +177,8 @@ pub(crate) fn turn_up_instruction<L: Layout>(
             turned.insert(slot);
         } else if down
             && !cant_turn_face_up(s, t, slot)
-            && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
+            && s.represented_def(t, slot)
+                .is_some_and(is_instant_or_sorcery)
         {
             s.reveal(game.sink, s.controller(slot), slot);
         }

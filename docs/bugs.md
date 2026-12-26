@@ -8204,3 +8204,18 @@ was not found and fixed in the same session. Newest first.
   instant-speed casting scenarios in
   `engine/cards/cards_2024_h1/otj/colossal_rattlewurm.rs`, verified against
   XMage and Forge.
+
+- **A copy effect turned a face-down permanent face up without showing it.** A
+  fuzz game panicked with "a public card unknown": a player activated Naga
+  Fleshcrafter's renew, which makes each other creature they control a copy of
+  one, while they controlled a manifested Sigarda's Imprisonment. The card came
+  face up on the battlefield and its opponent still did not know it. A copy
+  effect put the copied face up whenever it started or ended, but face-down
+  status applies after copy effects (CR 613.2b). Fixed: copy effects leave a
+  face-down permanent face down, one turned face up later shows the copied face,
+  and turning it face up reads the card that represents it for whether it may and
+  for its mana cost (`State::represented_def`, CR 701.40b). Regression test in
+  `vellum_cards` (`knowledge.rs`). Prevention: a copy effect sets a face only
+  through `State::show_copied_face`, and the knowledge invariant holds what it
+  lets through.
+

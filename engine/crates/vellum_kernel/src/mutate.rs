@@ -299,8 +299,15 @@ impl<L: Layout> State<L> {
     pub fn turn_face_up(&mut self, t: &GameTable, permanent: Permanent<L>) {
         let slot = permanent.slot();
         let timestamp = self.take_timestamp();
+        let copied = if self.object(slot).flags.has(Flag::Copy) {
+            self.copied_face(slot)
+        } else {
+            None
+        };
         let o = self.object_mut(slot);
-        o.face = if o.flags.has(Flag::Flipped) && t.def(o.card).shape == Shape::Flip {
+        o.face = if let Some(face) = copied {
+            face
+        } else if o.flags.has(Flag::Flipped) && t.def(o.card).shape == Shape::Flip {
             FaceIx::BACK
         } else if t.def(o.card).shape == Shape::Room {
             // Neither half was cast as a spell, so it has neither unlocked designation (see
