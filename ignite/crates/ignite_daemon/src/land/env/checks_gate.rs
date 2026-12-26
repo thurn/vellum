@@ -14,7 +14,8 @@ use super::output::{build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
 use crate::checks::reach;
 use crate::checks::{
-    Carried, CheckRun, Checks, Excused, GateRun, OpenTree, Prepared, RunOptions, Stopwatch,
+    Carried, CheckRun, Checks, Excused, GateHistory, GateRun, OpenTree, Prepared, RunOptions,
+    Stopwatch,
 };
 use crate::land::both_sides::Sides;
 use crate::land::stale::ReadPaths;
@@ -225,6 +226,19 @@ impl LandGate for ChecksGate {
     ) -> GateRun {
         self.checks
             .gate_carrying(ctx, &tree.tree, options, carried, excused)
+    }
+
+    fn run_with_history(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        carried: Option<&Carried>,
+        excused: &Excused,
+        history: &Arc<GateHistory>,
+    ) -> GateRun {
+        self.checks
+            .gate_carrying_with_history(ctx, &tree.tree, options, carried, excused, history)
     }
 
     fn verify_held(

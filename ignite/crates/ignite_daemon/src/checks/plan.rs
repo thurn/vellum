@@ -82,9 +82,20 @@ impl GateCatches {
         changed: &[String],
         ticket: Option<&TicketId>,
     ) -> Self {
+        Self::read_with_history(checks, ctx, tree, changed, ticket, Arc::default())
+    }
+
+    pub(super) fn read_with_history(
+        checks: &Checks,
+        ctx: &Context,
+        tree: &OpenTree,
+        changed: &[String],
+        ticket: Option<&TicketId>,
+        history: Arc<GateHistory>,
+    ) -> Self {
         let areas = areas(changed, &tree.graph);
         let now = ctx.clock.now();
-        let records = product_catches(checks, ctx, tree);
+        let records = product_catches(checks, ctx, tree, &history);
         let regressions = super::verbs::regressions_for(ctx, ticket);
         let mut by_close = BTreeMap::<(&TicketId, Timestamp), BTreeSet<CheckName>>::new();
         for catch in records
@@ -105,13 +116,18 @@ impl GateCatches {
             recent,
             closes,
             regressions,
-            history: Arc::default(),
+            history,
         }
     }
 }
 
-fn product_catches(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Vec<ProductCatch> {
-    let mut catches = checks.history.product_fixes().map_or_else(
+fn product_catches(
+    checks: &Checks,
+    ctx: &Context,
+    tree: &OpenTree,
+    history: &GateHistory,
+) -> Vec<ProductCatch> {
+    let mut catches = history.product_fixes(checks.history.as_ref()).map_or_else(
         |error| {
             eprintln!("ignite: no product catch history from the hub: {error}");
             Vec::new()
@@ -441,7 +457,7 @@ impl super::Checks {
         let (view, tree) = self.open(ctx, tree)?;
         let areas = areas(changed, &tree.graph);
         let families = checks.iter().map(|(_, f, _)| f.as_str());
-        let catches = product_catches(self, ctx, &tree);
+        let catches = product_catches(self, ctx, &tree, &GateHistory::default());
         // Tip verification scores from the records as they stood at the start of the day, so
         // that the same tip gets the same selection however many rounds ran since. Each check's
         // newest result is read as it is now (see `ignite_core::tipround::STALE_S`).

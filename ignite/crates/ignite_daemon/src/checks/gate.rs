@@ -175,11 +175,25 @@ impl Checks {
         carried: Option<&Carried>,
         excused: &Excused,
     ) -> GateRun {
+        self.gate_carrying_with_history(ctx, tree, options, carried, excused, &Arc::default())
+    }
+
+    /// [`Checks::gate_carrying`], sharing fetched check-history records across passes of one
+    /// landing via `history`.
+    pub fn gate_carrying_with_history(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        options: &RunOptions,
+        carried: Option<&Carried>,
+        excused: &Excused,
+        history: &Arc<super::GateHistory>,
+    ) -> GateRun {
         let opening = Stopwatch::start(ctx);
         match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
                 tree.train = self.begin_for_train(ctx, &tree.id, options);
-                let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused);
+                let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused, history);
                 self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
                 gated.opened(ctx, opening);
                 gated
@@ -202,11 +216,12 @@ impl Checks {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
+        history: &Arc<super::GateHistory>,
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
         let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree, excused);
-        let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
+        let mut gated = self.gate_stages(ctx, tree, options, carried, excused, history);
         gated
             .run
             .declared_families
@@ -236,6 +251,7 @@ impl Checks {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
+        history: &Arc<super::GateHistory>,
     ) -> GateRun {
         let mut run = CheckRun::default();
         let scoping = Stopwatch::start(ctx);
@@ -257,8 +273,14 @@ impl Checks {
         let mut changes = GateChanges::from(&changes);
         changes.remove_deleted_paths(tree);
         changes.rules = self.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
-        let catches =
-            plan::GateCatches::read(self, ctx, tree, changes.paths, options.ticket.as_ref());
+        let catches = plan::GateCatches::read_with_history(
+            self,
+            ctx,
+            tree,
+            changes.paths,
+            options.ticket.as_ref(),
+            Arc::clone(history),
+        );
         // A family's listing holds a sample of its checks, plus those its history file requires.
         // That file is written once, from a hub call a cloud machine cannot make, so the
         // checks the ticket holds are required here, before the first listing. Otherwise a

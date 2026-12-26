@@ -276,6 +276,7 @@ impl Landing {
         let mut oldest_base = None;
         let mut excused = Excused::new();
         let doubted = Doubted::default();
+        let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
         let mut protection = self.protection(ctx, &ticket);
         let mut left_to_replay;
         let mut gate_cause = String::new();
@@ -353,6 +354,7 @@ impl Landing {
                 turns: None,
                 set_aside: None,
                 doubted: &doubted,
+                history: &gate_history,
             };
             let saved = saved.map(|saved| {
                 excused = saved.excused;

@@ -55,7 +55,7 @@ use super::possibly_fixed::{Doubted, may_have_fixed};
 use super::set_aside::SetAside;
 use super::turn::Turns;
 use super::{Landing, Rebased, short};
-use crate::checks::{Carried, Excused, GateRun, RunOptions, UnfiledRegression};
+use crate::checks::{Carried, Excused, GateHistory, GateRun, RunOptions, UnfiledRegression};
 use crate::server::Context;
 use crate::steps;
 
@@ -101,6 +101,8 @@ pub(super) struct Pass<'a> {
     pub set_aside: Option<&'a SetAside>,
     /// Which checks the landing has compared again for a change inside their inputs.
     pub doubted: &'a Doubted,
+    /// Check-history scoring records shared across planning and recheck passes of this landing.
+    pub history: &'a std::sync::Arc<GateHistory>,
 }
 
 impl Landing {
@@ -120,9 +122,14 @@ impl Landing {
     ) -> Result<GateRun, MovedTip> {
         let mut left_incomplete = 0;
         loop {
-            let gated = self
-                .gate
-                .run(ctx, pass.tree, pass.options, pass.carried, excused);
+            let gated = self.gate.run_with_history(
+                ctx,
+                pass.tree,
+                pass.options,
+                pass.carried,
+                excused,
+                pass.history,
+            );
             let mut gated = match pass.earlier {
                 Some(earlier) if pass.carried.is_some() => earlier.merge(gated),
                 _ => gated,

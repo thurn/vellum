@@ -120,7 +120,7 @@ use listings::{Kept, Listing};
 pub use adapters::{Listed, Reported, Target};
 pub use baseline::UnfiledRegression;
 pub use gate::{Carried, Excused, GateBudget, GateRun};
-pub use gate_history::Deadline;
+pub use gate_history::{Deadline, GateHistory};
 pub use plan::Scoring;
 pub(crate) use plan::edited;
 pub use sources::{CheckHistory, HubHistory, TreeSource};

@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle, SessionId, TicketId, TreeId};
@@ -16,7 +17,7 @@ use ignite_git::{push, refs, save};
 
 use super::both_sides::Sides;
 use super::stale::ReadPaths;
-use crate::checks::{Carried, CheckRun, Excused, GateRun, RunOptions};
+use crate::checks::{Carried, CheckRun, Excused, GateHistory, GateRun, RunOptions};
 use crate::server::Context;
 use crate::trees::{self, Trees};
 
@@ -269,6 +270,19 @@ pub trait LandGate: Send + Sync {
         carried: Option<&Carried>,
         excused: &Excused,
     ) -> GateRun;
+    /// Runs the gate, reusing check-history scoring records in `history` across planning and
+    /// recheck passes of one landing.
+    fn run_with_history(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        options: &RunOptions,
+        carried: Option<&Carried>,
+        excused: &Excused,
+        _history: &Arc<GateHistory>,
+    ) -> GateRun {
+        self.run(ctx, tree, options, carried, excused)
+    }
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
     /// to confirm explicit check retirements, without running unrelated families or builds.
     fn verify_held(

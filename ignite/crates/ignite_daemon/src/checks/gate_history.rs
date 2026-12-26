@@ -5,10 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use ignite_core::protocol::hub::CheckStatsReply;
+use ignite_core::protocol::hub::{CheckFix, CheckStatsReply};
 use ignite_core::score::{self, ProductCatch};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::Clock;
+use ignite_core::traits::{Clock, Result};
 
 use super::sources::{CheckHistory, read_in_parallel};
 
@@ -38,20 +38,65 @@ impl<'a> Deadline<'a> {
     }
 }
 
-/// The records one gate has read whole, and the time it has spent reading.
+/// What a cached check-history record was read for. Areas are sorted and deduplicated so two
+/// passes asking for the same set of areas in a different order share one hub read, while a
+/// new area is always fetched.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct StatsKey {
+    family: String,
+    areas: Vec<String>,
+}
+
+impl StatsKey {
+    fn normalized_areas(areas: &[String]) -> Vec<String> {
+        let mut normalized = areas.to_vec();
+        normalized.sort();
+        normalized.dedup();
+        normalized
+    }
+
+    fn new(family: &str, normalized_areas: &[String]) -> Self {
+        Self {
+            family: family.to_owned(),
+            areas: normalized_areas.to_vec(),
+        }
+    }
+}
+
+/// The records one landing's gate passes have read whole, and the time spent reading them.
 #[derive(Default)]
-pub(super) struct GateHistory(Mutex<Spent>);
+pub struct GateHistory(Mutex<Spent>);
 
 #[derive(Default)]
 struct Spent {
     time: Duration,
-    records: BTreeMap<String, Arc<CheckStatsReply>>,
+    /// Raw records before `score::use_product_catches`, keyed by `(family, normalized areas)`.
+    records: BTreeMap<StatsKey, Arc<CheckStatsReply>>,
+    /// Product fixes read for this landing; only successful reads are stored.
+    product_fixes: Option<Vec<CheckFix>>,
 }
 
 impl GateHistory {
-    /// Each family's record with only product catches in its failure counts. A family this
-    /// gate has read is not asked for again, so every call must name the same `areas` and
-    /// `catches`. A family whose whole record could not be read in the time left is left out.
+    /// Returns the hub's product fixes, reusing the first successful read across passes of one
+    /// landing.
+    pub(super) fn product_fixes(&self, history: &dyn CheckHistory) -> Result<Vec<CheckFix>> {
+        {
+            let spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(fixes) = &spent.product_fixes {
+                return Ok(fixes.clone());
+            }
+        }
+        let fixes = history.product_fixes()?;
+        let mut spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        spent.product_fixes = Some(fixes.clone());
+        Ok(fixes)
+    }
+
+    /// Each family's record with only `catches` in its failure counts. Raw records are cached
+    /// per `(family, normalized areas)` across planning and recheck passes of one landing, and
+    /// `score::use_product_catches` is applied on return so changing catches or areas never
+    /// serves stale counts. A family whose whole record could not be read in the time left is
+    /// left out and not cached as empty.
     pub(super) fn scoring_stats<'a>(
         &self,
         history: &dyn CheckHistory,
@@ -62,27 +107,33 @@ impl GateHistory {
     ) -> BTreeMap<String, Arc<CheckStatsReply>> {
         let mut spent = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let families: BTreeSet<&str> = families.collect();
+        let key_areas = StatsKey::normalized_areas(areas);
         let missing: Vec<&str> = families
             .iter()
             .copied()
-            .filter(|family| !spent.records.contains_key(*family))
+            .filter(|family| !spent.records.contains_key(&StatsKey::new(family, &key_areas)))
             .collect();
         if !missing.is_empty() {
             let started = clock.now();
             let deadline = Deadline::after(clock, BUDGET.saturating_sub(spent.time));
             let read = read_in_parallel(missing.into_iter(), |family| {
-                history.stats_by(family, areas, deadline)
+                history.stats_by(family, &key_areas, deadline)
             });
             spent.time += Duration::from_secs_f64(clock.now().seconds_since(started).max(0.0));
-            for (family, mut reply) in read {
-                score::use_product_catches(&mut reply, catches, areas);
-                spent.records.insert(family, Arc::new(reply));
+            for (family, reply) in read {
+                spent
+                    .records
+                    .insert(StatsKey::new(&family, &key_areas), Arc::new(reply));
             }
         }
         families
             .into_iter()
-            .filter_map(|family| spent.records.get_key_value(family))
-            .map(|(family, reply)| (family.clone(), Arc::clone(reply)))
+            .filter_map(|family| {
+                let raw = spent.records.get(&StatsKey::new(family, &key_areas))?;
+                let mut scored = raw.as_ref().clone();
+                score::use_product_catches(&mut scored, catches, areas);
+                Some((family.to_owned(), Arc::new(scored)))
+            })
             .collect()
     }
 }

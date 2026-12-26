@@ -137,3 +137,226 @@ fn a_complete_record_is_scored_as_it_was_and_read_once() {
     assert_eq!(history.asked.lock().unwrap().len(), 8);
     assert_eq!(waited, Some(20.0));
 }
+
+struct CountingHistory {
+    clock: Arc<FakeClock>,
+    pages: usize,
+    stats_calls: Mutex<Vec<(String, Vec<String>)>>,
+    fix_calls: Mutex<usize>,
+    fail_once: Mutex<BTreeSet<String>>,
+}
+
+impl CountingHistory {
+    fn new(pages: usize) -> Self {
+        Self {
+            clock: Arc::new(FakeClock::new(Timestamp::from_millis(0))),
+            pages,
+            stats_calls: Mutex::default(),
+            fix_calls: Mutex::default(),
+            fail_once: Mutex::default(),
+        }
+    }
+
+    fn stats_call_count(&self) -> usize {
+        self.stats_calls.lock().unwrap().len()
+    }
+
+    fn fix_call_count(&self) -> usize {
+        *self.fix_calls.lock().unwrap()
+    }
+}
+
+impl CheckHistory for CountingHistory {
+    fn stats(&self, _family: &str) -> Result<CheckStatsReply> {
+        unreachable!("a gate reads by its deadline")
+    }
+
+    fn stats_by(
+        &self,
+        family: &str,
+        areas: &[String],
+        deadline: Deadline<'_>,
+    ) -> Result<CheckStatsReply> {
+        if self.fail_once.lock().unwrap().remove(family) {
+            self.stats_calls
+                .lock()
+                .unwrap()
+                .push((family.to_owned(), areas.to_vec()));
+            return Err(Error::Unreachable("transient failure".to_owned()));
+        }
+        read_by(family, areas, deadline, |path, _timeout| {
+            self.stats_calls
+                .lock()
+                .unwrap()
+                .push((family.to_owned(), areas.to_vec()));
+            let at = path
+                .split_once(&format!("&after={family}%3A"))
+                .map_or(0, |(_, after)| after.parse::<usize>().unwrap() + 1);
+            let check: CheckName = format!("{family}:{at}").parse().unwrap();
+            let area_rows = areas
+                .iter()
+                .map(|area| ignite_core::protocol::hub::AreaStats {
+                    area: area.clone(),
+                    runs: 10,
+                    failures: 1,
+                })
+                .collect();
+            Ok(CheckStatsPage {
+                next_after: (at + 1 < self.pages).then(|| check.clone()),
+                reply: CheckStatsReply {
+                    family: family.to_owned(),
+                    family_rate: 0.1,
+                    runs: Some(10),
+                    checks: vec![CheckStats {
+                        last_result: None,
+                        check,
+                        family: family.into(),
+                        state: CheckState::On,
+                        areas: area_rows,
+                        median_cost: Some(1.0),
+                        unit: "seconds".into(),
+                    }],
+                    startup_billions: None,
+                    startup_cpu_s: None,
+                },
+            })
+        })
+    }
+
+    fn states(&self, _: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
+        unreachable!()
+    }
+
+    fn build_report(&self, _: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
+        unreachable!()
+    }
+
+    fn fix_outcomes(&self, _: &str) -> Result<Vec<CheckFix>> {
+        unreachable!()
+    }
+
+    fn product_fixes(&self) -> Result<Vec<CheckFix>> {
+        *self.fix_calls.lock().unwrap() += 1;
+        Ok(Vec::new())
+    }
+}
+
+#[test]
+fn two_passes_with_same_areas_in_different_order_reuse_record_and_fixes() {
+    let history = CountingHistory::new(4);
+    let gate = GateHistory::default();
+
+    let fixes1 = gate.product_fixes(&history).unwrap();
+    let pass1 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &["b".into(), "a".into(), "a".into()],
+        &[],
+    );
+    assert_eq!(history.fix_call_count(), 1);
+    assert_eq!(history.stats_call_count(), 4);
+
+    let fixes2 = gate.product_fixes(&history).unwrap();
+    let pass2 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &["a".into(), "b".into()],
+        &[],
+    );
+    assert_eq!(history.fix_call_count(), 1);
+    assert_eq!(history.stats_call_count(), 4);
+    assert_eq!(fixes1, fixes2);
+    assert_eq!(pass1, pass2);
+}
+
+#[test]
+fn new_area_fetches_new_record_instead_of_reusing_old_area() {
+    let history = CountingHistory::new(2);
+    let gate = GateHistory::default();
+
+    let pass1 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &["a".into()],
+        &[],
+    );
+    assert_eq!(history.stats_call_count(), 2);
+    assert_eq!(pass1["unit"].checks[0].areas.len(), 1);
+
+    let pass2 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &["a".into(), "b".into()],
+        &[],
+    );
+    assert_eq!(history.stats_call_count(), 4);
+    assert_eq!(pass2["unit"].checks[0].areas.len(), 2);
+}
+
+#[test]
+fn missing_row_is_retried_when_budget_remains_and_not_cached_as_empty() {
+    let history = CountingHistory::new(1);
+    history.fail_once.lock().unwrap().insert("missing".into());
+    let gate = GateHistory::default();
+
+    let pass1 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit", "missing"].into_iter(),
+        &["a".into()],
+        &[],
+    );
+    assert!(pass1.contains_key("unit"));
+    assert!(!pass1.contains_key("missing"));
+    assert_eq!(history.stats_call_count(), 2);
+
+    let pass2 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit", "missing"].into_iter(),
+        &["a".into()],
+        &[],
+    );
+    assert!(pass2.contains_key("unit"));
+    assert!(pass2.contains_key("missing"));
+    // Only `missing` was requested on pass 2; `unit` was reused.
+    assert_eq!(history.stats_call_count(), 3);
+}
+
+#[test]
+fn different_catches_reapply_without_refetching_history() {
+    let history = CountingHistory::new(1);
+    let gate = GateHistory::default();
+    let areas = vec!["a".to_owned()];
+
+    let pass1 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &areas,
+        &[],
+    );
+    assert!(pass1["unit"].family_rate.abs() < f64::EPSILON);
+    assert_eq!(history.stats_call_count(), 1);
+
+    let catches = vec![ProductCatch {
+        check: "unit:0".parse().unwrap(),
+        ticket: "T1234".parse().unwrap(),
+        at: Timestamp::from_millis(0),
+        areas: vec!["a".to_owned()],
+    }];
+    let pass2 = gate.scoring_stats(
+        &history,
+        history.clock.as_ref(),
+        ["unit"].into_iter(),
+        &areas,
+        &catches,
+    );
+    assert!(pass2["unit"].family_rate > 0.0);
+    assert_eq!(pass2["unit"].checks[0].areas[0].failures, 1);
+    assert_eq!(history.stats_call_count(), 1);
+}

@@ -105,7 +105,14 @@ impl Verb for CheckVerb {
                 .zero_extra_builds
                 .then(|| super::verdict::snapshot(ctx, &checks, &tree));
             tree.train = self.checks.begin_for_train(ctx, &tree.id, &options);
-            let mut gated = checks.gate_in(ctx, &mut tree, &options, None, &super::Excused::new());
+            let mut gated = checks.gate_in(
+                ctx,
+                &mut tree,
+                &options,
+                None,
+                &super::Excused::new(),
+                &std::sync::Arc::default(),
+            );
             let excused = super::Excused::new();
             self.checks
                 .prove_for_train(ctx, &mut tree, &options, &excused, &mut gated);
@@ -402,7 +409,13 @@ pub(super) fn gate_view_of(
     catches: plan::GateCatches,
     landing: Option<&TicketId>,
 ) -> GateView {
-    let families = prepared.iter().map(|p| p.family.as_str());
+    let manifest = &checks.settings.manifest;
+    let family = |name: &str| manifest.families.get(name).map(|d| &d.family);
+    // Only regression families are scored in `GateView::new`; exploration families ignore stats.
+    let families = prepared
+        .iter()
+        .map(|p| p.family.as_str())
+        .filter(|name| family(name).is_some_and(|f| f.kind == ignite_core::manifest::Kind::Regression));
     // Family-share ranking reads each check's cost and the family's totals, never per-area runs;
     // asking with one empty area omits area counts, matching `tip_stats::TipStats::read`.
     let none = [String::new()];
@@ -418,8 +431,6 @@ pub(super) fn gate_view_of(
         stats_areas,
         &catches.records,
     );
-    let manifest = &checks.settings.manifest;
-    let family = |name: &str| manifest.families.get(name).map(|d| &d.family);
     let mut deleted = changes.deleted_input_checks.clone();
     if !changes.deleted.is_empty() {
         let index = ChangedPaths::new(changes.deleted);

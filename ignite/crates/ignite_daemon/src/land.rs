@@ -310,6 +310,7 @@ impl Landing {
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
         let doubted = possibly_fixed::Doubted::default();
+        let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
         let mut timeline = Timeline::start(
             ctx,
             self.gate.as_ref(),
@@ -464,6 +465,7 @@ impl Landing {
                     turns: None,
                     set_aside: Some(&aside),
                     doubted: &doubted,
+                    history: &gate_history,
                 };
                 // The checks that the last pass could not file run first, while the tip is new.
                 if set_aside {

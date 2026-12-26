@@ -70,6 +70,7 @@ impl Landing {
         let holder = format!("{}:{}", ctx.machine, held.ticket);
         let mut excused = crate::checks::Excused::new();
         steps::step(format!("running the gate on {reference} in {}", held.tree));
+        let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
         let pass = base::Pass {
             repair: Some(current),
             holder: &holder,
@@ -85,6 +86,7 @@ impl Landing {
             turns: None,
             set_aside: None,
             doubted: &Doubted::default(),
+            history: &gate_history,
         };
         let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused) else {
             return Ok(None);

@@ -4210,5 +4210,10 @@
     "label": "Clippy's builds compile `vellum_cards` without the 44 set crates that its registry lists (`lint_only` in its `Cargo.toml`), and the `clippy` checks of `vellum_cards` and the packages above it no longer hash those crates (`build_cfg`), so a card that lands does not run them again. Each set crate keeps its own Clippy check. Of the 244 changes to the engine that landed from 3:10 PM Pacific on December 25, 2026 to 1:15 AM the next day, 77 edited `vellum_cards`. On a cloud container, the Clippy build of a replay that edits seven packages, `vellum_cards` among them, took 286 CPU-seconds and 94 s after a real move of `staging`, and 107 CPU-seconds and 55 s with this change. It compiles 4 set crates instead of 44. Judge it 24 hours after it lands by the mean CPU-seconds of `clippy` builds of class `land` in `ignite_records` (223 over 1,933 builds in the 25 hours before).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Reuse fetched check-history scoring records and product fixes across all planning and recheck passes of one landing, keyed by `(family, normalized areas)` with raw replies stored before applying product catches. Also skip scoring-stats reads for exploration families that `GateView::new` ignores. Previously each pass created a fresh `GateHistory` and re-fetched every family record from the hub with a new 120 s budget.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

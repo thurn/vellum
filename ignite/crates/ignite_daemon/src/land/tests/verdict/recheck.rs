@@ -653,6 +653,7 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
         session: None,
         reserve: None,
     };
+    let gate_history = std::sync::Arc::new(crate::checks::GateHistory::default());
     let pass = Pass {
         repair: None,
         holder: "mine",
@@ -668,6 +669,7 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
         turns: None,
         set_aside: None,
         doubted: &Doubted::default(),
+        history: &gate_history,
     };
     let checks = ["unit:both".parse().unwrap()];
     let started = world.clock.now();
