@@ -184,7 +184,7 @@ impl<L: Layout> State<L> {
             }
             Zone::Graveyard => {
                 self.zones.graveyard.push(owner, slot)?;
-                self.flags.derived_dirty |= self.layers_read_graveyards();
+                self.entered_graveyard(slot);
             }
             Zone::Battlefield => {
                 self.enter_battlefield(slot)?;
@@ -701,6 +701,7 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
             s.flags.derived_dirty |= s.layers_read_graveyards();
         }
         Zone::Battlefield => {
+            let controller = s.last_controller(slot);
             s.leave_battlefield(slot);
             // A phased-out permanent is in no battlefield list (`crate::phasing`).
             s.phased_out.remove(slot);
@@ -719,7 +720,7 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
             for i in 0..s.battlefield.len() {
                 let other = s.object_mut(s.battlefield.as_slice()[i]);
                 if !matches!(other.combat, CombatRole::None) {
-                    other.combat.forget(slot);
+                    other.combat.forget(slot, controller);
                 }
                 if other.attached_to == Some(slot) {
                     other.attached_to = None;

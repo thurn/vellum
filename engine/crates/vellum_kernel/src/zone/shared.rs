@@ -43,7 +43,7 @@ pub(super) fn enter_shared<L: Layout>(
         s.flags.derived_dirty |= s.layers_read_libraries();
     } else {
         s.zones.graveyard.push_shared(slot)?;
-        s.flags.derived_dirty |= s.layers_read_graveyards();
+        s.entered_graveyard(slot);
     }
     for members in seated_entries(s.seated(), &mut s.zones.members) {
         members[to.index()].insert(slot);

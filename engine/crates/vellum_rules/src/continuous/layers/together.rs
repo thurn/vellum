@@ -84,6 +84,7 @@ fn parts<'a, L: Layout>(
     face.abilities
         .iter()
         .zip(0..)
+        .filter(|(ability, _)| ability.zones().contains(crate::state::Zone::Battlefield))
         .filter_map(|(ability, n)| ability.layer().map(|spec| (n, spec)))
         .flat_map(move |(n, spec)| {
             let reads = apply::existence_reads(spec);

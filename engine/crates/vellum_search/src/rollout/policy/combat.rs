@@ -266,7 +266,8 @@ impl<L: Layout> Policy<'_, L> {
                         Some(
                             AttackTarget::Planeswalker(_)
                             | AttackTarget::Battle(_)
-                            | AttackTarget::Removed,
+                            | AttackTarget::Removed
+                            | AttackTarget::RemovedPlaneswalker(_),
                         ) => false,
                         None => !o.is_tapped() && !self.defends(a) && self.safe_attack(a),
                     }

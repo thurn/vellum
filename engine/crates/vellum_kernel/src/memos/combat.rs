@@ -88,7 +88,7 @@ impl<L: Layout> State<L> {
             AttackTarget::Planeswalker(walker) | AttackTarget::Battle(walker) => {
                 Memo::CostAttackedPlaneswalker(Link::to(self.object_ref(walker)))
             }
-            AttackTarget::Removed => return Ok(()),
+            AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => return Ok(()),
         };
         self.remember(card, memo)
     }

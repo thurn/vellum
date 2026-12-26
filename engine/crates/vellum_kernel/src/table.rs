@@ -433,6 +433,7 @@ impl GameTable {
                 of.iter()
                     .filter(|l| !l.zones.without(ZoneSet::BATTLEFIELD).is_empty()),
             );
+            away.gives_its_spell(crate::elsewhere::listens(def));
         }
         let (here, away, mut granted) = (here.finish(), away.finish(), granted.finish());
         // Any card of the game may lend a permanent its triggered abilities.

@@ -76,7 +76,7 @@ fn landwalks<L: Layout>(
             Some(protector) => protector,
             None => return false,
         },
-        AttackTarget::Removed => return false,
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => return false,
     };
     Keywords::LANDWALK
         .iter()

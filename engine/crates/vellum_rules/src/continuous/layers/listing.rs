@@ -119,6 +119,11 @@ pub(super) fn list_static<L: Layout>(
     ability: &'static Ability,
     spec: &'static LayerSpec,
 ) -> Result<(), Full> {
+    // A permanent's ability that works only in a graveyard or on the stack does nothing here (see
+    // CR 113.6b).
+    if !ability.zones().contains(crate::state::Zone::Battlefield) {
+        return Ok(());
+    }
     let i = on.at;
     let slot = s.battlefield()[i];
     let Some(target) = static_target(s, i, slot, ability, spec) else {

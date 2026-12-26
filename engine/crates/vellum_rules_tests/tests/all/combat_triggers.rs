@@ -193,7 +193,9 @@ fn declare_attackers_at(g: &mut Game, pairs: &[(Slot, AttackTarget)]) {
                     AttackTarget::Planeswalker(w) | AttackTarget::Battle(w) => {
                         Opt::Defender(Some(w))
                     }
-                    AttackTarget::Removed => panic!("cannot attack Removed"),
+                    AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => {
+                        panic!("cannot attack what was removed")
+                    }
                 };
                 g.choose(&d, opt);
             }

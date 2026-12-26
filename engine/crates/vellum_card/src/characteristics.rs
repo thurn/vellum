@@ -229,6 +229,11 @@ bitset! {
         /// blocking creatures and the player, planeswalker, or battle the creature is
         /// attacking."
         TRAMPLE = 11,
+        /// [CR 702.19c](https://yawgatog.com/resources/magic-rules/#R70219c): "Trample over
+        /// planeswalkers is a variant of trample that modifies the rules for assigning combat
+        /// damage to planeswalkers." What a creature with it assigns the planeswalker it attacks
+        /// past that planeswalker's loyalty goes to its controller. Thrasta, Tempest's Roar has it.
+        TRAMPLE_OVER_PLANESWALKERS = 54,
         /// [CR 702.15b](https://yawgatog.com/resources/magic-rules/#R70215b): "Damage dealt by
         /// a source with lifelink causes that source's controller, or its owner if it has no
         /// controller, to gain that much life (in addition to any other results that damage

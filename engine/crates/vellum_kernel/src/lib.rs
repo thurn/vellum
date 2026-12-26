@@ -736,6 +736,7 @@ pub mod definition;
 pub mod derive;
 pub mod edit;
 pub mod effects;
+pub mod elsewhere;
 mod emblem;
 pub mod event;
 pub mod filter;

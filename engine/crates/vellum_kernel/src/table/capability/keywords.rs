@@ -83,6 +83,9 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
             | Capability::ChoosesAsEnters.bit()
             | Capability::EnteredThisTurn.bit();
     }
+    if keywords.contains(Keywords::TRAMPLE_OVER_PLANESWALKERS) {
+        found |= Capability::TrampleOverPlaneswalkers.bit();
+    }
     if keywords.contains(Keywords::SHROUD) {
         found |= Capability::Shroud.bit();
     }

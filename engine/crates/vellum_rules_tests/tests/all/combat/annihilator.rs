@@ -94,7 +94,7 @@ fn annihilator_on_a_planeswalker_attack_makes_its_controller_sacrifice() {
     assert!(g.on_battlefield(land));
     assert_eq!(
         g.s.object(eldrazi).attack_target(),
-        Some(AttackTarget::Removed),
+        Some(AttackTarget::RemovedPlaneswalker(d)),
         "the Eldrazi is still attacking"
     );
     let life = g.life(d);

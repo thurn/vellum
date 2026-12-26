@@ -12,6 +12,7 @@ mod emblems;
 pub mod entering;
 mod forbidden;
 mod granted;
+mod graveyards;
 pub mod inspect;
 mod key;
 mod merged;
@@ -222,6 +223,11 @@ fn recompute<L: Layout>(
             granted_inputs.union(Inputs::COUNTERS)
         } else {
             granted_inputs
+        };
+        let off_faces = if t.can(Capability::GraveyardStatics) {
+            off_faces.union(graveyards::inputs(&s, t))
+        } else {
+            off_faces
         };
         let merges = t.can(Capability::Merges);
         s.battlefield().iter().fold(off_faces, |inputs, &slot| {
@@ -453,7 +459,8 @@ fn apply_layers<L: Layout>(
 }
 
 /// Lists the effects that come from no ability printed on a permanent's face: the
-/// characteristic-defining colors of copies, the static abilities of the players' emblems,
+/// characteristic-defining colors of copies, the static abilities of the players' emblems and
+/// of cards in graveyards,
 /// and the static abilities of `granted`. [`Full`] if the list had no place for one.
 #[inline]
 fn list_off_faces<L: Layout>(
@@ -468,6 +475,9 @@ fn list_off_faces<L: Layout>(
     }
     if t.can(Capability::EmblemStatics) {
         listed = listed.and(emblems::list(s, t, list));
+    }
+    if t.can(Capability::GraveyardStatics) {
+        listed = listed.and(graveyards::list(s, t, list));
     }
     if let Some(granted) = granted {
         listed = listed.and(granted::list_static_effects(s, list, t, granted));
@@ -616,6 +626,7 @@ fn members<L: Layout>(
         (None, Target::Position(i)) => Some(Bitboard::single(s.battlefield()[position::<L>(i)])),
         (None, Target::Set(set)) => Some(s.locked_in(set)),
         (None, Target::Emblem { player, .. }) => Some(emblems::members(s, t, a, player)),
+        (None, Target::Graveyard { you, slot }) => Some(graveyards::members(s, t, a, you, slot)),
         (Some((from, true)), target) => {
             if !has_so_far(s, from, a) {
                 return None;
@@ -627,7 +638,9 @@ fn members<L: Layout>(
                     apply::static_members(s, t, i.into(), static_ability_of(s, t, from, a), words)
                 }
                 Target::Set(_) => unreachable!("a static ability locks in no set"),
-                Target::Emblem { .. } => unreachable!("an emblem's ability is on no permanent"),
+                Target::Emblem { .. } | Target::Graveyard { .. } => {
+                    unreachable!("an ability of an emblem or a card is on no permanent")
+                }
             })
         }
         (Some((from, false)), _) => {

@@ -473,6 +473,11 @@ impl Ctx {
                 crate::Tally::CreaturesAttacked,
                 crate::Span::ThisTurn,
             ) => format!("{{1}} less to {action} for each creature that attacked this turn"),
+            // Read before the spell itself is counted, as it becomes cast: "each other spell".
+            Amount::Times(
+                n,
+                Amount::Tally(Players::EachPlayer, crate::Tally::SpellsCast, crate::Span::ThisTurn),
+            ) => format!("{{{n}}} less to {action} for each other spell cast this turn"),
             Amount::Count(objects) if let Some(cards) = self.types_or_adventures(*objects) => {
                 format!("{{X}} less to {action}, where X is the number of {cards}")
             }

@@ -52,12 +52,16 @@ pub(super) fn reader<L: Layout>(s: &Rederive<'_, L>, a: &Apply<L>) -> Option<app
             }
         })
         .or_else(|| {
-            let Target::Emblem { player, .. } = a.target else {
+            let (you, words) = if let Target::Emblem { player, .. } = a.target {
+                (player, Words::NONE)
+            } else if let Target::Graveyard { you, slot } = a.target {
+                (you, s.words_of(slot))
+            } else {
                 return None;
             };
             Some(apply::Reader {
-                you: player,
-                words: Words::NONE,
+                you,
+                words,
                 at: None,
             })
         })

@@ -308,7 +308,10 @@ pub(super) fn attacking_at_a_cost<L: Layout>(
         // A player who left as attackers were declared costs nothing to attack.
         Some(AttackTarget::Player(player)) => s.players().contains(player),
         Some(AttackTarget::Planeswalker(_)) => walkers,
-        Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => false,
+        Some(
+            AttackTarget::Battle(_) | AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_),
+        )
+        | None => false,
     });
     s.count_objects(paying)
 }

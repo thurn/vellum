@@ -375,7 +375,7 @@ impl<L: Layout> MatchSubject<'_, L> {
             Some(AttackTarget::Battle(battle)) => {
                 self.state.protector(battle) == Some(self.controller)
             }
-            Some(AttackTarget::Removed) | None => false,
+            Some(AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_)) | None => false,
         }
     }
 

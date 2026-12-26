@@ -208,7 +208,10 @@ fn note_attacked<L: Layout>(
                 attacked.insert(s.controller(walker));
             }
             Some(
-                AttackTarget::Planeswalker(_) | AttackTarget::Battle(_) | AttackTarget::Removed,
+                AttackTarget::Planeswalker(_)
+                | AttackTarget::Battle(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_),
             )
             | None => {}
         }

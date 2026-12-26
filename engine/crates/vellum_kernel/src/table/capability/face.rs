@@ -272,6 +272,12 @@ impl Capability {
             if let Some(replacement) = a.replacement() {
                 found |= replacement_capabilities(replacement, a.condition());
             }
+            if crate::elsewhere::in_graveyard(a).is_some() {
+                found |= Capability::GraveyardStatics.bit() | Capability::LayerInputs.bit();
+            }
+            if crate::elsewhere::on_the_stack(a).is_some() {
+                found |= Capability::GivesItsSpellTriggers.bit();
+            }
             if let Some(spec) = a.layer() {
                 if matches!(spec.affected, vellum_card::Objects::Everywhere(_)) {
                     found |= Capability::ReachesElsewhere.bit();

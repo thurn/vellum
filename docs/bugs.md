@@ -6,11 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Three faults in trample over planeswalkers, found in review before it landed.
+  A stack of ten 1/1 tokens attacking beside the trampler counted as 1 damage
+  towards the planeswalker's loyalty, because a share of combat damage is what
+  each token of a stack assigns. Damage could go to the attacking player, when a
+  stolen planeswalker left while the layer results were stale. And the excess
+  went to the defending player even where they assign the damage themselves,
+  because a creature with banding blocks. Guard: `trample_over_planeswalkers` in
+  the rules tests covers banding. Nothing in the types says that a share is per
+  token, so the comment on `spill` does.
+
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded
   it. The rules now record it in both cases. Guard: the rules library's two Hold
   for Ransom scenarios.
+
 - A spell whose filter compares a permanent with the one its cost sacrificed
   ("shares a card type with the sacrificed permanent") made no opponent
   sacrifice anything. The spell records what its cost took only when its effect

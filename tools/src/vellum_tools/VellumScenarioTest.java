@@ -70,6 +70,7 @@ import mage.abilities.keyword.ShroudAbility;
 import mage.abilities.keyword.SquadAbility;
 import mage.abilities.keyword.SwampwalkAbility;
 import mage.abilities.keyword.TrampleAbility;
+import mage.abilities.keyword.TrampleOverPlaneswalkersAbility;
 import mage.abilities.keyword.VigilanceAbility;
 import mage.abilities.keyword.DefenderAbility;
 import mage.abilities.keyword.FearAbility;
@@ -2223,6 +2224,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("CONVOKE", ConvokeAbility.class);
         SNAPSHOT_KEYWORDS.put("IMPROVISE", mage.abilities.keyword.ImproviseAbility.class);
         SNAPSHOT_KEYWORDS.put("TRAMPLE", TrampleAbility.class);
+        SNAPSHOT_KEYWORDS.put("TRAMPLE_OVER_PLANESWALKERS", TrampleOverPlaneswalkersAbility.class);
         SNAPSHOT_KEYWORDS.put("LIFELINK", LifelinkAbility.class);
         SNAPSHOT_KEYWORDS.put("DEATHTOUCH", DeathtouchAbility.class);
         SNAPSHOT_KEYWORDS.put("INDESTRUCTIBLE", IndestructibleAbility.class);

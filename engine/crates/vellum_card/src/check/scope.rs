@@ -59,7 +59,10 @@ impl Scope<'_> {
             None => Ok(()),
         };
         let layer = match self.ability.layer() {
-            Some(layer) => self.layer(layer),
+            Some(layer) => both(
+                super::elsewhere::layer(self.ability, self.face, layer),
+                self.layer(layer),
+            ),
             None => Ok(()),
         };
         let body = match self.ability.body() {

@@ -468,4 +468,15 @@ with_first_capabilities! {
     /// An ability asks whether its source exploited the creature that died
     /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
     AsksExploited = 236,
+    /// A card has a static ability that works only in a graveyard, as Wonder does
+    /// ([`crate::elsewhere::in_graveyard`]), so the layers list those of the cards there, whose
+    /// moves mark the layer results stale.
+    GraveyardStatics = 237,
+    /// A card has or gives trample over planeswalkers, so combat damage assigned to a planeswalker
+    /// past its loyalty may go to its controller (see CR 702.19c).
+    TrampleOverPlaneswalkers = 238,
+    /// A card has a static ability that gives its own spell a triggered ability, as "This spell has
+    /// cascade as long as ..." does ([`crate::elsewhere::on_the_stack`]), so an event is matched
+    /// against what the spells on the stack give themselves.
+    GivesItsSpellTriggers = 239,
 }

@@ -278,7 +278,10 @@ impl FaceFacts {
             {
                 facts.flags &= !UNCONDITIONAL_RULES_FOR_ALL;
             }
-            if let Some(layer) = a.layer() {
+            // One that works elsewhere has no effect while its object is a permanent.
+            if let Some(layer) = a.layer()
+                && a.zones().contains(vellum_card::Zone::Battlefield)
+            {
                 facts.flags |= LAYER_EFFECT;
                 if layer.is_off_battlefield_self_static() {
                     facts.flags |= OFF_BATTLEFIELD_STATIC;

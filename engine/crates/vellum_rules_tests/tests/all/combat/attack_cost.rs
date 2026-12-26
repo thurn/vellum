@@ -608,7 +608,9 @@ fn assert_paid_for(g: &Game, active: crate::facade::ids::Seat, seed: u64) {
         .map(|target| match target {
             AttackTarget::Player(_) => 2 * named("Toll") + named("Gate"),
             AttackTarget::Planeswalker(_) => named("Gate"),
-            AttackTarget::Battle(_) | AttackTarget::Removed => 0,
+            AttackTarget::Battle(_)
+            | AttackTarget::Removed
+            | AttackTarget::RemovedPlaneswalker(_) => 0,
         })
         .sum();
     let spent = g.s.battlefield().iter().filter(|&&slot| {

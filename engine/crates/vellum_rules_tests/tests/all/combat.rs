@@ -603,7 +603,7 @@ fn an_attacker_whose_planeswalker_left_deals_no_damage() {
     .unwrap();
     // CR 506.4c: it is still an attacking creature, attacking nothing, and no player
     // becomes its defending player.
-    assert_eq!(target(&g), Some(AttackTarget::Removed));
+    assert_eq!(target(&g), Some(AttackTarget::RemovedPlaneswalker(d)));
     assert_eq!(g.s.defending_player(ogre), None);
     g.finish_combat();
     assert_eq!(g.life(d), 20);
@@ -924,3 +924,4 @@ mod prevention;
 mod requirements;
 mod stacked_damage;
 mod stacks;
+mod trample_over_planeswalkers;

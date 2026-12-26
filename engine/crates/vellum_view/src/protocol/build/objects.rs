@@ -113,7 +113,9 @@ pub(super) fn combat_view<L: Layout>(obs: Observation<'_, L>, o: &Object<L>) -> 
                 AttackTarget::Planeswalker(walker) | AttackTarget::Battle(walker) => {
                     Some(ObjectId(walker.num()))
                 }
-                AttackTarget::Player(_) | AttackTarget::Removed => None,
+                AttackTarget::Player(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_) => None,
             },
             player: match target {
                 AttackTarget::Player(player) if obs.shown().seated().count() > 2 => {
@@ -121,7 +123,7 @@ pub(super) fn combat_view<L: Layout>(obs: Observation<'_, L>, o: &Object<L>) -> 
                 }
                 _ => None,
             },
-            target_departed: (*target == AttackTarget::Removed).then_some(true),
+            target_departed: target.is_removed().then_some(true),
             blocked: *blocked,
         }),
         CombatRole::Blocking { attackers, .. } => Some(Combat::Blocking {

@@ -53,7 +53,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Numbers the live timestamps 0, 1, 2 and on in the order they were given: those of
-    /// the permanents, emblems, continuous effects and keyword counters the layers compare, and
+    /// the permanents, emblems, continuous effects and keyword counters the layers compare, of the
+    /// cards in graveyards in a game whose cards have static abilities that work there, and
     /// those by which a source holds its effects. Any other object off the battlefield keeps its
     /// stale timestamp, which nothing reads, and takes a new one as it enters. Out of line: a game comes here after some 65,000 timestamps, if ever.
     #[cold]
@@ -62,6 +63,7 @@ impl<L: Layout> State<L> {
         let emblems = self.emblem_slots();
         let objects: Vec<L::Slot> = (self.battlefield.iter().copied())
             .chain(emblems.iter())
+            .chain(self.timestamped_in_graveyards().iter())
             .collect();
         let mut live: Vec<u16> = (objects.iter())
             .map(|&slot| self.object(slot).timestamp)

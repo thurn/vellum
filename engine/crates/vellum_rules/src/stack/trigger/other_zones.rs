@@ -22,7 +22,7 @@ use crate::state::{
     ObjectRef, State, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::PlayerDesignation;
+use vellum_card::{Modification, PlayerDesignation};
 use vellum_kernel::listener;
 use vellum_kernel::memos::ObjectMarks;
 
@@ -398,9 +398,68 @@ pub(super) fn match_away<L: Layout>(
                     visit(s, l.trigger, of, None)?;
                 }
             }
+            if zone == Zone::Stack && t.can(Capability::GivesItsSpellTriggers) {
+                visit_given_to_spell(s, t, k, slot, controller, visit)?;
+            }
             if t.can(Capability::GivesSuspend) && s.marks(slot).contains(ObjectMarks::SUSPEND) {
                 visit_given_suspend(s, t, k, source, controller, visit)?;
             }
+        }
+    }
+    Ok(())
+}
+
+/// Visits the triggered abilities of kind `k` that the spell in `slot` gives itself with a static
+/// ability that works on the stack ([`vellum_kernel::elsewhere::on_the_stack`]), as "This spell has
+/// cascade as long as there are four or more card types among cards in your graveyard" does. The
+/// "as long as" is read as the event happens, and not again as the triggered ability resolves:
+/// whether the spell has the ability matters only as it triggers (see CR 603.10, whose exceptions
+/// this is none of).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a spell has the abilities of the face it is cast as, by their place on it"
+)]
+fn visit_given_to_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    k: EventKind,
+    slot: L::Slot,
+    controller: AbilityController<L>,
+    visit: Visit<'_, L>,
+) -> Result<(), Full> {
+    let what = s.definition(slot);
+    let (card, face) = what.record(t);
+    let printed = what.face(t);
+    let Some(you) = s.controller_or_owner(slot) else {
+        return Ok(());
+    };
+    for giver in printed.abilities {
+        let Some(spec) = vellum_kernel::elsewhere::on_the_stack(giver) else {
+            continue;
+        };
+        for modification in spec.modifications {
+            let Modification::Grant(grant) = *modification else {
+                unreachable!("the vocabulary check admits only abilities given to the spell");
+            };
+            let given = &printed.grants[grant.index()];
+            if vellum_kernel::elsewhere::kind_of(given) != Some(k)
+                || (spec.condition.as_ref())
+                    .is_some_and(|c| !crate::interpret::holds_for(s, t, slot, you, c))
+            {
+                continue;
+            }
+            crate::coverage::hit(giver);
+            let of = AbilityRef {
+                source: Some(s.object_ref(slot)),
+                card,
+                face,
+                ability: TriggeredAbility::of(FaceAbility::Grant(grant)),
+                controller,
+            };
+            let trigger = given.trigger().expect("a triggered ability");
+            visit(s, trigger, of, None)?;
         }
     }
     Ok(())

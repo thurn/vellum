@@ -779,6 +779,7 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
         }
         AbilityKind::Static => {
             ability.works_where_its_kind_does()
+                || crate::elsewhere::works(ability)
                 || (ability.permits_cast_while_searching()
                     && ability.zones() == ZoneSet::of(Zone::Library))
                 || ((ability.is_escape()
