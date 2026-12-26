@@ -13,8 +13,8 @@ use crate::state::{Continuous, Duration, TurnStep};
 /// until such a step comes (see [CR 614.10a]): "Anything scheduled for the “next” occurrence of
 /// something waits for the first occurrence that isn’t skipped." Adapting as though with no +1/+1
 /// counters ends with the turn ([`crate::actions::adapt`]). Permanents kept tapped are read as
-/// the player's untap step comes, so the effect is on the player. The outcome is how many players
-/// it is on, or the permanents.
+/// the player's untap step comes: by type, the effect is on the player, and by name, on each
+/// permanent. The outcome is how many players it is on, or the permanents.
 ///
 /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
 pub(super) fn instruction<L: Layout>(
@@ -43,6 +43,21 @@ pub(super) fn instruction<L: Layout>(
                 count += 1;
             }
             Outcome::of(Bitboard::EMPTY, count)
+        }
+        NextTime::TapAndSkipUntapOf { objects, player } => {
+            // The set is fixed before anything is tapped, and includes permanents tapped
+            // already (see CR 608.2c).
+            let mut left = run.permanents(objects);
+            let named = run.scene().players(player);
+            let outcome = crate::actions::tap::instruction(run, objects)?;
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let (game, resolution) = run.resolving();
+                for player in game.state.players_in_turn_order(named) {
+                    let keep = Continuous::KeepObjectTapped(permanent, player);
+                    start(game, resolution, keep, Duration::Indefinite)?;
+                }
+            }
+            Ok(outcome)
         }
         NextTime::AdaptAsBare(objects) => {
             let mut left = run.permanents(objects);

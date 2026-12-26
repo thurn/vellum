@@ -7,6 +7,7 @@
 //!
 //! Implements: none. Stores, finds and ends the effects, which the rules apply.
 
+use crate::Bitboard;
 use vellum_card::{TurnStep, Types};
 
 use super::{Affects, Kinds, Payload};
@@ -24,6 +25,8 @@ pub enum OneTime {
     KeepTapped(Types),
     /// The affected permanent adapts as though it had no +1/+1 counters.
     AdaptAsBare,
+    /// The affected permanent stays tapped through this player's next untap step.
+    SkipUntapOf(Seat),
 }
 
 impl<L: Layout> State<L> {
@@ -64,15 +67,37 @@ impl<L: Layout> State<L> {
             })
     }
 
-    /// Ends every effect that keeps the active player's permanents tapped in this untap step:
-    /// they were all about their next one.
+    /// The permanents that effects naming them keep tapped through `player`'s next untap step
+    /// (see CR 502.3), whoever controls them now. With no such effect in the game, one AND.
+    #[inline]
+    pub fn named_kept_tapped(&self, player: Seat) -> Bitboard<L::Slot> {
+        let mut named = Bitboard::EMPTY;
+        if self.effects.kinds.0 & Kinds::ONE_TIME == 0 {
+            return named;
+        }
+        for e in self.effects.entries.iter() {
+            if e.payload == Payload::OneTime(OneTime::SkipUntapOf(player))
+                && let Some(object) = e.affected.as_object()
+            {
+                named.insert(object.slot);
+            }
+        }
+        named
+    }
+
+    /// Ends every effect that keeps permanents tapped in the active player's untap step: they
+    /// were all about that player's next one.
     pub fn use_up_kept_tapped(&mut self) {
-        if self.kept_tapped(self.turn.active).is_empty() {
+        let active = self.turn.active;
+        if self.kept_tapped(active).is_empty() && self.named_kept_tapped(active).is_empty() {
             return;
         }
-        let affected = Affects::<L>::Player(self.turn.active);
+        let affected = Affects::<L>::Player(active);
+        let named = Payload::OneTime(OneTime::SkipUntapOf(active));
         let done = self.effects.end(|e| {
-            e.affected != affected || !matches!(e.payload, Payload::OneTime(OneTime::KeepTapped(_)))
+            e.payload != named
+                && (e.affected != affected
+                    || !matches!(e.payload, Payload::OneTime(OneTime::KeepTapped(_))))
         });
         self.settle_ended(done);
     }

@@ -4,7 +4,8 @@
 //!
 //! Implements: CR 400.7j
 
-use vellum_card::{Amount, ChosenKind, Effect, Objects, Players};
+use vellum_card::effect::NextTime;
+use vellum_card::{Amount, ChosenKind, Effect, KeywordEffect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanents;
@@ -356,7 +357,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     fn hold_event(&mut self, effect: &'static Effect) -> Option<bool> {
         let heard = self.game.table.listens_anywhere();
         (heard.intersects(FiredTogether::<L>::KINDS)
-            && (matches!(effect, Effect::Tap(_)) || instructions::at_once(effect)))
+            && (matches!(
+                effect,
+                Effect::Tap(_)
+                    | Effect::Keyword(KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { .. }))
+            ) || instructions::at_once(effect)))
         .then(|| self.game.state.hold_event(true))
     }
 

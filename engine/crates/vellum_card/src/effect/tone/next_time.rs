@@ -14,10 +14,19 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         {
             ToneAcc::One(TargetTone::Harmful)
         }
+        NextTime::TapAndSkipUntapOf { player, .. } if is_target_player(player, target) => {
+            ToneAcc::One(TargetTone::Harmful)
+        }
+        NextTime::TapAndSkipUntapOf { objects, .. } if is_target_obj(objects, target) => {
+            ToneAcc::One(TargetTone::Harmful)
+        }
         NextTime::AdaptAsBare(objects) if is_target_obj(objects, target) => {
             ToneAcc::One(TargetTone::Beneficial)
         }
-        NextTime::SkipUntapStep(_) | NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..) => {
+        NextTime::SkipUntapStep(_)
+        | NextTime::AdaptAsBare(_)
+        | NextTime::KeepTapped(..)
+        | NextTime::TapAndSkipUntapOf { .. } => {
             ToneAcc::None
         }
     }

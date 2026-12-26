@@ -136,16 +136,17 @@ impl Ctx {
         let mut words = Vec::new();
         if let Some(attacking) = arrival.attacking {
             let that = if one { "that's" } else { "that are" };
+            let tapped = if arrival.tapped { "tapped and " } else { "" };
             words.push(match attacking {
                 // Oracle leaves the defender unsaid when any opponent may be attacked ("tapped
                 // and attacking", as Hero of Bladehold's tokens): its controller chooses.
                 Attacking::Players(Defenders::EachOpponent) | Attacking::WhatCostAttacked => {
-                    format!("{that} tapped and attacking")
+                    format!("{that} {tapped}attacking")
                 }
-                Attacking::ThatPlayer => format!("{that} tapped and attacking that opponent"),
+                Attacking::ThatPlayer => format!("{that} {tapped}attacking that opponent"),
                 Attacking::Players(whom) => {
                     let whom = self.player(*whom.players());
-                    format!("{that} tapped and attacking {whom} or a planeswalker they control")
+                    format!("{that} {tapped}attacking {whom} or a planeswalker they control")
                 }
             });
         }

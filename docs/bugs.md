@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature kept tapped by name for one player's next untap step (Sleep) kept that effect after
+  the player left the game. It changed nothing anyone could see, but the effect never ended: the
+  departure cleanup ended only effects stored on the player, and this one is stored on the
+  creature. It now ends with the player. Guard: none, because no decision or view differs.
+
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but

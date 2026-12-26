@@ -64,7 +64,7 @@ impl Ctx {
         }
     }
 
-    pub(super) fn tap(&mut self, objects: Objects) -> String {
+    pub(in crate::render) fn tap(&mut self, objects: Objects) -> String {
         let lead = self.per_lead(objects);
         format!("{lead}tap {}", self.moved(objects))
     }

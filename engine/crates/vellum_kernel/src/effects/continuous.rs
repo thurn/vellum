@@ -15,7 +15,8 @@ impl<L: Layout> Continuous<L> {
             Continuous::Layer(permanent, _)
             | Continuous::Regeneration(permanent)
             | Continuous::EntryChoice(permanent, _)
-            | Continuous::NextAdaptAsBare(permanent) => Affects::object(permanent.into()),
+            | Continuous::NextAdaptAsBare(permanent)
+            | Continuous::KeepObjectTapped(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
                 Affects::object(spell.into())
             }
@@ -81,6 +82,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::SkipNextStep(_, step) => Payload::OneTime(OneTime::SkipStep(step)),
             Continuous::KeepTapped(_, types) => Payload::OneTime(OneTime::KeepTapped(types)),
             Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
+            Continuous::KeepObjectTapped(_, player) => {
+                Payload::OneTime(OneTime::SkipUntapOf(player))
+            }
         }
     }
 }

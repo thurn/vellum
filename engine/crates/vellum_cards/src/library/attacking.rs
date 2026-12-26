@@ -9,7 +9,7 @@
 //! [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{GameFormat, P0, P1, P2, Scenario};
+use vellum_scenario::{GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Pick, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -30,6 +30,16 @@ const CAUSE: &str = names::RIGHTEOUS_CAUSE;
 const HORDECALLER: &str = names::RAZORKIN_HORDECALLER;
 /// "Whenever another creature enters, you gain 1 life."
 const WARDEN: &str = names::SOUL_WARDEN;
+const SWORD: &str = names::SIGILED_SWORD_OF_VALERON;
+const SLEEP: &str = names::SLEEP;
+/// "{1}, {T}: Tap target artifact, creature, or land."
+const ICY: &str = names::ICY_MANIPULATOR;
+const CONTROL_MAGIC: &str = names::CONTROL_MAGIC;
+const BLINK: &str = names::CLOUDSHIFT;
+/// "Flash", a creature its controller can cast at any time.
+const ALPHA: &str = names::BRIARPACK_ALPHA;
+const ISLAND: &str = names::ISLAND;
+const KNIGHT: &str = "Knight Token";
 const PREY: &str = names::PREY_UPON;
 const MURDER: &str = names::MURDER;
 const WALKER: &str = props::PLANESWALKER.card;
@@ -413,6 +423,132 @@ pub const THE_OTHER_WORD: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever equipped creature attacks, create a 2/2 white Knight creature token with
+/// vigilance that's attacking."
+pub const AN_UNTAPPED_ATTACKING_TOKEN: &[Scenario] = &[
+    Scenario::new("the Knight enters untapped and attacking and was never declared")
+        .interaction(&[CAUSE])
+        .battlefield(P0, &[SWORD, BEARS, CAUSE, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            // The one creature is the only target.
+            ME.activates(SWORD, 2),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            // With no other creature to declare, the attack is complete.
+            ME.attacks_with(BEARS),
+            ME.chooses(DecisionKind::TriggerOrder, SWORD),
+            Resolve,
+            Resolve,
+            ME.attacking(KNIGHT, 1),
+            ME.tapped(KNIGHT, 0),
+            // Only the declared Bears triggered it.
+            ME.life(21),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(14),
+        ]),
+];
+
+/// "Tap all creatures target player controls. Those creatures don't untap during that
+/// player's next untap step."
+pub const KEPT_TAPPED_FOR_THAT_PLAYER: &[Scenario] = &[
+    Scenario::new("a creature tapped already is kept tapped, for one untap step")
+        .interaction(&[WARDEN])
+        .permanents(
+            P1,
+            &[Permanent::new(BEARS).tapped(), Permanent::new(GIANT)],
+        )
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, WARDEN])
+        .hand(P0, &[SLEEP])
+        .library(P0, &[FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(SLEEP),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.tapped(BEARS, 1),
+            THEM.tapped(GIANT, 1),
+            ME.tapped(WARDEN, 0),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.tapped(BEARS, 1),
+            THEM.tapped(GIANT, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(4, TurnStep::PrecombatMain),
+            THEM.tapped(BEARS, 0),
+            THEM.tapped(GIANT, 0),
+        ]),
+    Scenario::new("a creature that changed control untaps in its new controller's untap step")
+        .interaction(&[CONTROL_MAGIC])
+        .battlefield(P1, &[GIANT])
+        .battlefield(
+            P0,
+            &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .hand(P0, &[SLEEP, CONTROL_MAGIC])
+        .library(P0, &[FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(SLEEP),
+            ME.targets_player(THEM),
+            Resolve,
+            // The one creature is the only target.
+            ME.casts(CONTROL_MAGIC),
+            Resolve,
+            ME.tapped(GIANT, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.tapped(GIANT, 0),
+        ]),
+    Scenario::new("a blinked creature is a new one and is not kept tapped")
+        .interaction(&[BLINK, ICY])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ICY, FOREST])
+        .hand(P0, &[SLEEP])
+        .battlefield(P1, &[BEARS, PLAINS])
+        .hand(P1, &[BLINK])
+        .library(P0, &[FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(SLEEP),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BLINK),
+            Resolve,
+            ME.activates(ICY, 0),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.tapped(BEARS, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.tapped(BEARS, 0),
+        ]),
+    Scenario::new("a creature that arrives later is not kept tapped")
+        .interaction(&[ALPHA, ICY])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ICY, FOREST])
+        .hand(P0, &[SLEEP])
+        .battlefield(P1, &[FOREST, FOREST, FOREST, FOREST])
+        .hand(P1, &[ALPHA])
+        .library(P0, &[FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(SLEEP),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.passes(),
+            THEM.casts(ALPHA),
+            Resolve,
+            Resolve,
+            ME.activates(ICY, 0),
+            ME.targets(ALPHA),
+            Resolve,
+            THEM.tapped(ALPHA, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.tapped(ALPHA, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -421,4 +557,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (OVIYA, ATTACKING_AN_OPPONENT),
     (SIEGE, ATTACKING_TRIGGERS_AGAIN),
     (SIEGE, THE_OTHER_WORD),
+    (SWORD, AN_UNTAPPED_ATTACKING_TOKEN),
+    (SLEEP, KEPT_TAPPED_FOR_THAT_PLAYER),
 ];

@@ -18,6 +18,7 @@
 //!
 //! Implements: CR 724.1a, CR 724.2, CR 724.9
 
+use crate::effects::one_time::OneTime;
 use vellum_card::ControlSpan;
 
 use super::{Affects, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
@@ -197,6 +198,8 @@ impl<L: Layout> State<L> {
                 t.rule(id).what.started_group().is_some()
             }
             (Affects::Player(p), _) if p == player => false,
+            // The player has no further untap step for a permanent to stay tapped through.
+            (_, Payload::OneTime(OneTime::SkipUntapOf(p))) if p == player => false,
             // A control of this combat phase stays, to say that it ends with the phase
             // (`State::release_combat_control`).
             (_, Payload::Control(_, Controlling::UntilCombatEnds)) => true,

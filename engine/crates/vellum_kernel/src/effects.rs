@@ -205,6 +205,9 @@ pub enum Continuous<L: Layout = Small> {
     /// The next time the permanent adapts, it does so as though it had no +1/+1 counters
     /// ([`State::adapts_as_bare`]).
     NextAdaptAsBare(Permanent<L>),
+    /// The permanent stays tapped through the player's next untap step, under their control
+    /// then or not (see CR 502.3).
+    KeepObjectTapped(Permanent<L>, Seat),
 }
 
 /// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
@@ -702,6 +705,7 @@ impl<L: Layout> State<L> {
                 | Continuous::SkipNextStep(..)
                 | Continuous::KeepTapped(..)
                 | Continuous::NextAdaptAsBare(_)
+                | Continuous::KeepObjectTapped(..)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::CardAbility(..)

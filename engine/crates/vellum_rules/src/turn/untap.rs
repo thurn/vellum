@@ -355,17 +355,20 @@ fn skip_kept_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
     kept
 }
 
-/// The active player's permanents of the types effects keep tapped through this untap step
-/// ([`State::kept_tapped`]).
+/// The active player's permanents that effects keep tapped through this untap step, by their
+/// types ([`State::kept_tapped`]) or by name ([`State::named_kept_tapped`]).
 pub(super) fn kept_untaps<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
     let active = s.turn().active();
     let types = s.kept_tapped(active);
+    let named = s.named_kept_tapped(active);
     let mut kept = Bitboard::EMPTY;
-    if types.is_empty() {
+    if types.is_empty() && named.is_empty() {
         return kept;
     }
     for &slot in s.battlefield() {
-        if s.controller(slot) == active && s.derived(slot).types.intersects(types) {
+        if s.controller(slot) == active
+            && (named.contains(slot) || s.derived(slot).types.intersects(types))
+        {
             kept.insert(slot);
         }
     }

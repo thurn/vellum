@@ -209,6 +209,23 @@ impl Ctx {
                     kinds.join(" and ")
                 )]
             }
+            KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { objects, player }) => {
+                let tap = self.tap(objects);
+                let whose = self.player(player);
+                let possessive = if player == Players::You {
+                    "your".to_owned()
+                } else if whose.starts_with("target ") {
+                    "that player's".to_owned()
+                } else {
+                    format!("{whose}'s")
+                };
+                vec![
+                    tap,
+                    format!(
+                        "those creatures don't untap during {possessive} next untap step"
+                    ),
+                ]
+            }
             KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
                 let what = self.objects(objects);
                 vec![format!(

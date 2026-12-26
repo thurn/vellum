@@ -413,7 +413,8 @@ pub(super) fn doesnt_untap<L: Layout>(
 /// controller's next untap step: a skip mark, or an exert by its controller (see CR 701.43a:
 /// "you choose to have it not untap during your next untap step"). One exerted by a player who
 /// no longer controls it untaps in its controller's untap step. Without
-/// `Capability::SkipsUntap` no game writes either mark.
+/// `Capability::SkipsUntap` no game writes either mark. An effect may also keep it tapped by name,
+/// or by its type, through its controller's next untap step.
 pub(super) fn skips_next_untap<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -425,6 +426,9 @@ pub(super) fn skips_next_untap<L: Layout>(
     let controller = obs.controller(slot);
     let kept = obs.shown().kept_tapped(controller);
     if !kept.is_empty() && obs.shown().types(t, slot).intersects(kept) {
+        return true;
+    }
+    if obs.shown().named_kept_tapped(controller).contains(slot) {
         return true;
     }
     let marked = |memo: Memo<L>| {

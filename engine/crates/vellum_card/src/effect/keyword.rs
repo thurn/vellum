@@ -459,7 +459,11 @@ impl KeywordEffect {
                 amount: Some(times),
                 ..Operands::NONE
             },
-            KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
+            KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf {
+                objects: cards,
+                player: viewer,
+            })
+            | KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
                 players: Some(viewer),
                 objects: Some(cards),
@@ -703,7 +707,11 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             // Its permanents are the subject of the sentence, not the player.
-            | KeywordEffect::NextTime(NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..)) => None,
+            | KeywordEffect::NextTime(
+                NextTime::AdaptAsBare(_)
+                | NextTime::KeepTapped(..)
+                | NextTime::TapAndSkipUntapOf { .. },
+            ) => None,
         }
     }
 

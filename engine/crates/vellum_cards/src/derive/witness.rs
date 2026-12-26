@@ -356,6 +356,7 @@ pub(super) fn skips_untap(def: &CardDef) -> bool {
                 Effect::SkipNextUntap(_)
                     | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
                         vellum_card::NextTime::KeepTapped(..)
+                            | vellum_card::NextTime::TapAndSkipUntapOf { .. }
                     ))
             ) || stuns(e)))
     })
