@@ -4200,5 +4200,10 @@
     "label": "The `client-completion` check family now sets `legacy_stage = \"tip\"` instead of `legacy_stage = \"gate\"` and drops the redundant `engine/cards/*/Cargo.toml`, `engine/cards/*/build.rs`, and `engine/cards/*/lib.rs` entries from its direct `inputs` (the `client` product already carries `crate-lib:vellum_client`). Previously, any fallback out of `family_shares` pulled `client-completion` into every landing gate, including non-client card and set landings (28.29 wall h/day and 22.43 CPU h/day vs 4.19 wall h/day 7-day average). With `legacy_stage = \"tip\"`, `client-completion` stays at candidate/tip even during a legacy rollback. Judge it by `client-completion` wall and CPU hours on landings.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Clippy's builds compile `vellum_cards` without the 44 set crates that its registry lists (`lint_only` in its `Cargo.toml`), and the `clippy` checks of `vellum_cards` and the packages above it no longer hash those crates (`build_cfg`), so a card that lands does not run them again. Each set crate keeps its own Clippy check. Of the 244 changes to the engine that landed from 3:10 PM Pacific on December 25, 2026 to 1:15 AM the next day, 77 edited `vellum_cards`. On a cloud container, the Clippy build of a replay that edits seven packages, `vellum_cards` among them, took 286 CPU-seconds and 94 s after a real move of `staging`, and 107 CPU-seconds and 55 s with this change. It compiles 4 set crates instead of 44. Judge it 24 hours after it lands by the mean CPU-seconds of `clippy` builds of class `land` in `ignite_records` (223 over 1,933 builds in the 25 hours before).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

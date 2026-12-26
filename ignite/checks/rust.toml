@@ -199,6 +199,10 @@ always = true
 # clippy CPU by 70-95% while keeping full `--all-targets` lint coverage on edited packages and on
 # every package in tip/train verification.
 gate_edited_packages = true
+# Clippy's builds pass `--cfg=lint_only` (`CLIPPY_FLAGS` in tools/src/vellum_tools/ignite/rust.py),
+# with which `vellum_cards` compiles without the set crates its registry lists. So a card that
+# lands does not run the checks of `vellum_cards` and the packages above it again.
+build_cfg = "lint_only"
 always_when = [
   "engine/**",
   "Cargo.toml",
