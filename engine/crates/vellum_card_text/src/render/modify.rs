@@ -693,7 +693,6 @@ fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
         Duration::EndOfTurn => {
             gains && (becomes_a_subtype(modifications)
                 || has(|m| matches!(m, Modification::AddTypes(_))))
-                || has(|m| matches!(m, Modification::Grant(_)))
                 // "Until end of turn, creatures you control have base power and toughness
                 // X/X, where X is ...".
                 || matches!(modifications, [Modification::SetBasePt(..)])
