@@ -13,12 +13,12 @@ use vellum_card::SpecIx;
 const SACRIFICED: Amount = Amount::Tally(Players::You, Tally::PermanentsSacrificed, Span::ThisTurn);
 
 pub static CARD: CardDef = Printed::PyreSledgeArsonist
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
             .target(&TargetSpec::any_target())
             .effect(&Effect::DealDamage {
                 to: Recipients::target(SpecIx::new(0)),
                 amount: SACRIFICED,
-            }),
-    ])
+            })],
+    )
     .card();
