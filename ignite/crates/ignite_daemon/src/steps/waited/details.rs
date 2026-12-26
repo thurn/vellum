@@ -11,6 +11,7 @@ impl Details {
     pub(super) fn charge(&mut self, wait: &Wait, seconds: f64) {
         let (cause, text) = match wait.cause.as_ref() {
             OTHER => (OTHER, &wait.what),
+            "disk-space" => ("disk-space", &wait.what),
             "cores" => {
                 let Some(reason) = &wait.core_blocker else {
                     return;

@@ -183,6 +183,7 @@ impl State {
     pub(super) fn release_room(&mut self, key: &FlightKey, built: bool) -> Option<Sample> {
         self.waiting_for_room.remove(key);
         let reservation = self.reservations.remove(key)?;
+        self.room_epoch = self.room_epoch.wrapping_add(1);
         built.then(|| reservation.growth(self.started)).flatten()
     }
 }

@@ -101,20 +101,7 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
     let f = with_room("cloud-disk-record", false, &room);
     f.manager.hold_other_build();
     f.manager.seed_growth("tests", &[4 * GB, 4 * GB]);
-    {
-        let mut state = lock(&f.manager.state);
-        let key = state.flights.keys().next().unwrap().clone();
-        state.reserve(
-            &key,
-            super::growth::Estimate {
-                bytes: 4 * GB,
-                measured: Some(4 * GB),
-            },
-            f.dir.clone(),
-            Some(7 * GB),
-            true,
-        );
-    }
+    reserve_held(&f, 4 * GB, 7 * GB);
 
     let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
     let steps = Steps::new(clock.clone());
@@ -160,13 +147,18 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
     let disk_wait = &records[0];
     assert_eq!(disk_wait.family.as_deref(), Some("check:disk-space"));
     let Some(DiskObservation::Wait { admissions }) = &disk_wait.disk else {
-        panic!("missing admission inputs");
+        panic!("missing admission inputs")
     };
-    assert_eq!(admissions.len(), 1);
-    assert_eq!(admissions[0].free_bytes, 7 * GB);
-    assert_eq!(admissions[0].predicted_growth_bytes, 5 * GB);
-    assert_eq!(admissions[0].measured_growth_bytes, Some(4 * GB));
-    assert_eq!(admissions[0].reserved_bytes, 4 * GB);
+    assert_eq!(
+        (
+            admissions.len(),
+            admissions[0].free_bytes,
+            admissions[0].predicted_growth_bytes,
+            admissions[0].measured_growth_bytes,
+            admissions[0].reserved_bytes
+        ),
+        (1, 7 * GB, 5 * GB, Some(4 * GB), 4 * GB)
+    );
     assert_eq!(records[1].family.as_deref(), Some("check:shared-build"));
     assert_eq!(records[1].disk, None);
     assert_eq!(records[2].verb, "disk-sample");
@@ -796,4 +788,22 @@ fn cloud_rust_tests_reclaim_an_idle_clippy_cache_but_preserve_outputs_in_use() {
     assert!(text.contains("needs 9.0 GB free"), "{text}");
     assert!(text.contains("free 0.9 GB more"), "{text}");
     assert!(live.is_file());
+}
+
+#[path = "room_cause_tests.rs"]
+mod cause;
+
+fn reserve_held(f: &Fixture, bytes: u64, start_free: u64) {
+    let mut state = lock(&f.manager.state);
+    let key = state.flights.keys().next().unwrap().clone();
+    state.reserve(
+        &key,
+        super::growth::Estimate {
+            bytes,
+            measured: Some(bytes),
+        },
+        f.dir.clone(),
+        Some(start_free),
+        true,
+    );
 }

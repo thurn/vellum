@@ -260,6 +260,9 @@ struct State {
     reservations: BTreeMap<growth::FlightKey, growth::Reservation>,
     /// Builds in flight that wait for room, which cannot free any for another build.
     waiting_for_room: BTreeSet<growth::FlightKey>,
+    /// Incremented whenever a flight ends or releases its room reservation, so waiters recheck
+    /// right away instead of finishing a full `RECHECK` sleep.
+    room_epoch: u64,
     /// Recent measured growth of each product on this machine, oldest first.
     growth: HashMap<String, Vec<growth::Sample>>,
 }

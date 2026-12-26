@@ -372,7 +372,9 @@ impl<'a> FlightGuard<'a> {
     /// in `state`. Returns the build's growth to remember when `built`.
     fn release(&self, state: &mut State, built: bool) -> Option<super::growth::Sample> {
         let key = (self.request.clone(), self.hash.clone());
-        state.flights.remove(&key);
+        if state.flights.remove(&key).is_some() {
+            state.room_epoch = state.room_epoch.wrapping_add(1);
+        }
         state.release_room(&key, built)
     }
 

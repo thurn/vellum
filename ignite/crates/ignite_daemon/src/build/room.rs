@@ -91,9 +91,11 @@ impl BuildManager {
     /// Ends the build that [`Self::hold_other_build`] put in flight.
     #[cfg(test)]
     pub(crate) fn end_other_build(&self) {
-        super::lock(&self.state)
+        let mut state = super::lock(&self.state);
+        state
             .flights
             .retain(|(request, _), _| request.product != "held");
+        state.room_epoch = state.room_epoch.wrapping_add(1);
     }
 
     /// Records measured cold builds of `product` that added `bytes` each, for tests.
@@ -335,7 +337,7 @@ impl BuildManager {
         let (cold, warm) = (present == Some(false), present == Some(true));
         // Read once: the outputs do not change while their build waits.
         let held = self.held_for_fallback(own.filter(|_| warm));
-        let (mut waiting, mut cleanup_attempt) = (None, None);
+        let (mut waiting, mut cleanup_attempt): (Option<crate::steps::Waiting>, _) = (None, None);
         let mut retries = self.cleanup_retries(product, cleanup.map(|(trees, _)| trees));
         let mut idle = IdleCleanup::default();
         let result = loop {
@@ -365,64 +367,38 @@ impl BuildManager {
                 break Ok(());
             }
             if !state.others_running(own) {
-                if cleanup_attempt.is_none()
-                    && let Some((trees, requested)) = cleanup
-                {
-                    drop(state);
-                    let may_discard = || {
-                        !stopped()
-                            && estimate.measured.is_some_and(|measured| {
-                                probe.available(&root).is_some_and(|free| free < measured)
-                            })
-                    };
-                    cleanup_attempt = Some(self.reclaim(
-                        (trees, requested),
-                        tree,
-                        own,
-                        needed - free,
-                        may_discard,
-                    ));
-                    continue;
+                match self.handle_short_alone(
+                    cleanup,
+                    &mut cleanup_attempt,
+                    &mut idle,
+                    &mut retries,
+                    (
+                        tree, product, own, &root, free, reserved, needed, estimate, warm, cold,
+                    ),
+                    state,
+                    stopped,
+                ) {
+                    ShortOutcome::Retry => continue,
+                    ShortOutcome::Admit => break Ok(()),
+                    ShortOutcome::Fail(err) => break Err(err),
                 }
-                if let Some((trees, _)) = cleanup
-                    && idle.can_clear(trees)
-                {
-                    drop(state);
-                    idle.clear_one(trees, tree, &root);
-                    continue;
-                }
-                if let Some(measured) = estimate.measured.filter(|measured| free < *measured) {
-                    drop(state);
-                    if let Some(reason) = cleanup_attempt.as_ref().and_then(CleanupAttempt::blocker)
-                        && retries > 0
-                    {
-                        retries -= 1;
-                        let _waiting = crate::steps::waiting(reason);
-                        pause_for_room(probe, stopped);
-                        cleanup_attempt = None;
-                        continue;
-                    }
-                    break Err(shortfall(
-                        tree,
-                        product,
-                        &root,
-                        free,
-                        reserved,
-                        (estimate.bytes, measured),
-                        cleanup_attempt,
-                    ));
-                }
-                report_short_build(tree, product, free, estimate, warm);
-                admit(&mut state);
-                break Ok(());
             }
             if let Some(own) = own {
                 state.waiting_for_room.insert(own.clone());
             }
+            let epoch = state.room_epoch;
             drop(state);
-            waiting
-                .get_or_insert_with(|| disk_wait(tree, product, (free, reserved), estimate, warm));
-            pause_for_room(probe, stopped);
+            update_disk_wait(
+                &mut waiting,
+                tree,
+                product,
+                (free, reserved),
+                estimate,
+                warm,
+            );
+            pause_for_room(probe, stopped, &|| {
+                super::lock(&self.state).room_epoch != epoch
+            });
         };
         if result.is_err()
             && let Some(own) = own
@@ -430,6 +406,79 @@ impl BuildManager {
             super::lock(&self.state).waiting_for_room.remove(own);
         }
         result
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn handle_short_alone(
+        &self,
+        cleanup: Option<(&Trees, &[String])>,
+        cleanup_attempt: &mut Option<CleanupAttempt>,
+        idle: &mut IdleCleanup,
+        retries: &mut u8,
+        ctx: (
+            &TreeId,
+            &str,
+            Option<&FlightKey>,
+            &Path,
+            u64,
+            u64,
+            u64,
+            Estimate,
+            bool,
+            bool,
+        ),
+        mut state: std::sync::MutexGuard<'_, super::State>,
+        stopped: &dyn Fn() -> bool,
+    ) -> ShortOutcome {
+        let (tree, product, own, root, free, reserved, needed, estimate, warm, cold) = ctx;
+        let probe = self.probe();
+        if cleanup_attempt.is_none()
+            && let Some((trees, requested)) = cleanup
+        {
+            drop(state);
+            let may_discard = || {
+                !stopped()
+                    && estimate.measured.is_some_and(|measured| {
+                        probe.available(root).is_some_and(|free| free < measured)
+                    })
+            };
+            *cleanup_attempt =
+                Some(self.reclaim((trees, requested), tree, own, needed - free, may_discard));
+            return ShortOutcome::Retry;
+        }
+        if let Some((trees, _)) = cleanup
+            && idle.can_clear(trees)
+        {
+            drop(state);
+            idle.clear_one(trees, tree, root);
+            return ShortOutcome::Retry;
+        }
+        if let Some(measured) = estimate.measured.filter(|measured| free < *measured) {
+            drop(state);
+            if let Some(reason) = cleanup_attempt.as_ref().and_then(CleanupAttempt::blocker)
+                && *retries > 0
+            {
+                *retries -= 1;
+                let _waiting = crate::steps::waiting(reason);
+                pause_for_room(probe, stopped, &|| false);
+                *cleanup_attempt = None;
+                return ShortOutcome::Retry;
+            }
+            return ShortOutcome::Fail(shortfall(
+                tree,
+                product,
+                root,
+                free,
+                reserved,
+                (estimate.bytes, measured),
+                cleanup_attempt.take(),
+            ));
+        }
+        report_short_build(tree, product, free, estimate, warm);
+        if let Some(own) = own {
+            state.reserve(own, estimate, root.to_path_buf(), Some(free), cold);
+        }
+        ShortOutcome::Admit
     }
 
     fn cleanup_retries(&self, product: &str, trees: Option<&Trees>) -> u8 {
@@ -509,12 +558,22 @@ fn report_short_build(tree: &TreeId, product: &str, free: u64, estimate: Estimat
     );
 }
 
-fn pause_for_room(probe: &dyn DiskRoom, stopped: &dyn Fn() -> bool) {
+pub(super) fn pause_for_room(
+    probe: &dyn DiskRoom,
+    stopped: &dyn Fn() -> bool,
+    changed: &dyn Fn() -> bool,
+) {
     let mut paused = Duration::ZERO;
-    while paused < RECHECK && !stopped() {
+    while paused < RECHECK && !stopped() && !changed() {
         probe.pause(STOP_RECHECK);
         paused += STOP_RECHECK;
     }
+}
+
+enum ShortOutcome {
+    Retry,
+    Admit,
+    Fail(Error),
 }
 
 struct CleanupAttempt {
@@ -627,6 +686,50 @@ fn estimate_source(estimate: Estimate, product: &str, warm: bool) -> String {
     )
 }
 
+/// Names why admission blocked, so a reservation by running builds is distinguishable from a
+/// genuine free-space shortage below this build's own estimate.
+pub(super) fn limiting_cause(free: u64, estimate_bytes: u64, reserved: u64) -> &'static str {
+    match (free < estimate_bytes, reserved > 0) {
+        (true, true) => "free-space-and-reservation",
+        (false, true) => "reserved-by-running-builds",
+        (true | false, false) => "free-space-shortage",
+    }
+}
+
+fn update_disk_wait(
+    waiting: &mut Option<crate::steps::Waiting>,
+    tree: &TreeId,
+    product: &str,
+    space: (u64, u64),
+    estimate: Estimate,
+    warm: bool,
+) {
+    match waiting {
+        Some(current) => {
+            let reason = disk_wait_reason(product, space, estimate, warm);
+            current.update(&reason, None, None);
+        }
+        None => *waiting = Some(disk_wait(tree, product, space, estimate, warm)),
+    }
+}
+
+fn disk_wait_reason(
+    product: &str,
+    (free, reserved): (u64, u64),
+    estimate: Estimate,
+    warm: bool,
+) -> String {
+    let source = estimate_source(estimate, product, warm);
+    let cause = limiting_cause(free, estimate.bytes, reserved);
+    format!(
+        "{DISK_WAIT} {cause}; {} GB free, under the {} GB {product} may need ({source}) \
+         plus {} GB that running builds may still write",
+        gb(free),
+        gb(estimate.bytes),
+        gb(reserved),
+    )
+}
+
 fn disk_wait(
     tree: &TreeId,
     product: &str,
@@ -641,14 +744,7 @@ fn disk_wait(
         reserved,
         estimate.measured,
     );
-    let source = estimate_source(estimate, product, warm);
-    let reason = format!(
-        "{DISK_WAIT} {} GB free, under the {} GB {product} may need ({source}) \
-         plus {} GB that running builds may still write",
-        gb(free),
-        gb(estimate.bytes),
-        gb(reserved),
-    );
+    let reason = disk_wait_reason(product, (free, reserved), estimate, warm);
     eprintln!("ignite: {tree} waits to build: {reason}");
     crate::steps::waiting(reason)
 }
