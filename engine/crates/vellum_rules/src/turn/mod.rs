@@ -27,7 +27,9 @@ use crate::interpret::Outcome as Instructed;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Event, Reason, ReplacementKind, Sink};
 use crate::replacement::{self, turns};
-use crate::state::{Continuous, Duration, ObjectRef, Pending, State, TurnStep, Zone, ZoneKey};
+use crate::state::{
+    Continuous, Duration, ObjectRef, PausedRun, Pending, State, TurnStep, Zone, ZoneKey,
+};
 use crate::table::{Capability, GameTable};
 use crate::zones::drawing;
 use untap::untap;
@@ -76,7 +78,7 @@ pub fn begin_turn<L: Layout>(
     if t.replaces_any().replaces(ReplacementKind::BeginTurn)
         && let Some(question) = turns::choose(s, t)?
     {
-        s.pause_step_actions(Default::default(), question, true);
+        s.pause_run(Default::default(), question, PausedRun::TurnStart);
         return Ok(());
     }
     take_turn(s, t, sink, &[])

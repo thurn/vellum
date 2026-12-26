@@ -75,6 +75,20 @@ was not found and fixed in the same session. Newest first.
   is offered before the creature that pays for it is chosen" in the same file,
   and the engine's assertion that no decision is empty. No type can say that a
   later question will have an answer.
+- A permanent that chooses something as it enters was not asked when it returned
+  from an exile that lasted until another permanent left the battlefield: a
+  Siege got its first anchor word and a Saga with read ahead started on chapter
+  I. The return happens in the same run of the engine as the leaving, and when a
+  spell destroys the exiler, a state-based action kills it or a cost sacrifices
+  it, that run could not stop for a question. A resolution now runs where it can
+  stop while such a card is exiled, and in any other run the card waits
+  (`ObjectMarks::RETURNING`) for the engine's loop to return it
+  (`Pending::Returning`). A played land given read ahead was not asked for its
+  chapter either, and now is before it moves. Guard: `returning_choices.rs`,
+  `multiplayer/leave_questions/returning.rs` and the land tests in
+  `read_ahead.rs`, all in `vellum_rules_tests/tests/all/`. No type says which
+  runs can stop, because `replacement::answer` takes the first option where the
+  run can't.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

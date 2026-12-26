@@ -61,6 +61,7 @@ use start_copy::start_copy;
 mod moved_triggers;
 mod returning;
 use moved_triggers::zone_change;
+pub(crate) use returning::{return_may_ask, return_waiting};
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
 /// replacement effects of §8.2 apply.
@@ -801,7 +802,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         crate::saga::match_arrivals(s, t, arrived.as_slice())?;
     }
     if !returning.is_empty() {
-        returning::return_exiled(s, t, sink, returning)?;
+        returning::exiler_left(s, t, sink, returning)?;
     }
     if !sink.exiled_by.is_empty() {
         super::exiled_by::finish(s, t, sink)?;

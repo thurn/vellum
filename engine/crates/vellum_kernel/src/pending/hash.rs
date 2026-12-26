@@ -43,6 +43,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::Resolving(resolving) => (10_isize, resolving).hash(state),
             Self::StepActions(resolving) => (11_isize, resolving).hash(state),
             Self::TurnStart(resolving) => (17_isize, resolving).hash(state),
+            Self::Returning(resolving) => (37_isize, resolving).hash(state),
             Self::TurningFaceUp {
                 slot,
                 cost,

@@ -312,6 +312,7 @@ mod restricted_mana;
 mod restricted_product;
 mod retarget;
 mod retrace;
+mod returning_choices;
 mod reveal_mana;
 mod reveal_until;
 mod revealed_top;

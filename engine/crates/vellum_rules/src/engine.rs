@@ -20,7 +20,7 @@ pub use crate::scratch::{Counts, Scratch};
 use vellum_kernel::{CombatPosition, StepPosition};
 
 use crate::state::{Pending, StackEntry, StackItem, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::turn::paused_step;
 use crate::{
     casting, combat, continuous::layers, mana, objects::face_down, sba, stack::resolve,
@@ -92,7 +92,7 @@ fn restart<L: Layout>(
     if matches!(s.pending(), Pending::Resolving(_)) {
         resolve::restarted::resolve(s, t, x, a, answers)
     } else {
-        paused_step::step_actions(s, t, x, a)
+        paused_step::run_again(s, t, x, a)
     }
 }
 
@@ -258,7 +258,7 @@ fn advance<L: Layout>(
             match if unchanged {
                 Ok(false)
             } else {
-                sba::check(s, t, &mut x.events)
+                state_checks(s, t, x, a)
             } {
                 Ok(true) => {
                     s.set_cleanup_check(false);
@@ -275,7 +275,7 @@ fn advance<L: Layout>(
                 // See CR 514.3a: with no state-based actions and no waiting triggers, no player
                 // receives priority and the turn ends.
                 if s.triggers().is_empty() {
-                    let advanced = if t.can(crate::table::Capability::TurnStructure) {
+                    let advanced = if t.can(Capability::TurnStructure) {
                         turn::finish_planned_cleanup(s, t, &mut x.events)
                     } else {
                         turn::finish_unplanned_cleanup(s, t, &mut x.events)
@@ -342,6 +342,23 @@ fn advance<L: Layout>(
         }
         return Some(Step::Decide(d));
     }
+}
+
+/// Performs what comes before a player gets priority, returning whether anything was done:
+/// the cards that wait to return, now that the permanent they were exiled until the leaving of
+/// has left (see CR 610.3), and otherwise one check of state-based actions.
+#[inline]
+fn state_checks<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<bool, Full> {
+    // One AND on the state while no object has a mark, so the table is not asked too.
+    if !s.returning().is_empty() {
+        return paused_step::return_exiled(s, t, x, a).map(|()| true);
+    }
+    sba::check(s, t, &mut x.events)
 }
 
 /// Whether the pass just made, with `passes` passes in succession before it, only handed

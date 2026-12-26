@@ -14,6 +14,10 @@
 //! it, and the actions run again with the answer recorded. With no such choice live, the step
 //! ends and the next begins on the state itself, as before.
 //!
+//! The cards exiled until a permanent left the battlefield return the same way
+//! ([`return_exiled`], [`Pending::Returning`]) when it left where nothing could pause and one of
+//! them chooses something as it enters.
+//!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use crate::bitboard::Bitboard;
@@ -21,9 +25,9 @@ use crate::continuous::layers;
 use crate::decision::{Answers, Decision};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Sink, Tagged};
+use crate::replacement::event::{self, Sink, Tagged};
 use crate::scratch::Scratch;
-use crate::state::{Pending, State};
+use crate::state::{PausedRun, Pending, State};
 use crate::table::GameTable;
 use crate::{chance, stack::resolve, turn};
 
@@ -50,65 +54,72 @@ pub(crate) fn end_step<L: Layout>(
     Ok(())
 }
 
-/// Runs the turn-based actions of the step that has just begun on a copy of the state, or
-/// runs them again with the record of a pause.
-#[inline(never)]
+/// Runs the turn-based actions of the step that has just begun on a copy of the state, so
+/// that a question can pause them.
 pub(crate) fn step_actions<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
-    let starting_turn = matches!(s.pending(), Pending::TurnStart(_));
-    let mut record = match s.pending() {
-        Pending::StepActions(r) | Pending::TurnStart(r) => r.record.clone(),
-        Pending::None
-        | Pending::PlayOrDraw { .. }
-        | Pending::Mulligans
-        | Pending::Discard(_)
-        | Pending::LegendRule { .. }
-        | Pending::EnterPayingLife { .. }
-        | Pending::DeclareAttackers { .. }
-        | Pending::DeclareBlockers { .. }
-        | Pending::CombatDamage { .. }
-        | Pending::ExactCombatDamage(_)
-        | Pending::Casting(_)
-        | Pending::Resolving(_)
-        | Pending::TurningFaceUp { .. }
-        | Pending::OrderEntered { .. }
-        | Pending::EnterChoosing { .. }
-        | Pending::EnterPaying { .. }
-        | Pending::EnterCopying { .. }
-        | Pending::ManaAction(_)
-        | Pending::ManaColor { .. }
-        | Pending::Outlet { .. }
-        | Pending::ManaType(_)
-        | Pending::ManaPrice { .. }
-        | Pending::Companion { .. }
-        | Pending::CompanionPayment { .. }
-        | Pending::UnlockingDoor { .. }
-        | Pending::PlottingTop { .. }
-        | Pending::PayingToAttack { .. }
-        | Pending::ColorForLife(_)
-        | Pending::PayingToBlock { .. }
-        | Pending::ArrangePiles { .. }
-        | Pending::CommandZone { .. }
-        | Pending::Exert { .. }
-        | Pending::Enlist { .. }
-        | Pending::KeepTapped { .. }
-        | Pending::LimitUntap { .. }
-        | Pending::ReplaceDestruction { .. }
-        | Pending::ChooseProtector { .. } => Default::default(),
-    };
+    run_pausing(s, t, x, a, PausedRun::StepActions)
+}
+
+/// Returns the cards exiled until a permanent left the battlefield that wait for a choice one
+/// of them makes as it enters ([`event::return_waiting`]), so that the choice can pause it.
+#[cold]
+#[inline(never)]
+pub(crate) fn return_exiled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<(), Full> {
+    run_pausing(s, t, x, a, PausedRun::Returning)
+}
+
+/// Runs the paused run of the open question again with its record.
+pub(crate) fn run_again<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<(), Full> {
+    let which = which_paused(s);
+    run_pausing(s, t, x, a, which)
+}
+
+/// Which run outside a resolution the open question paused.
+fn which_paused<L: Layout>(s: &State<L>) -> PausedRun {
+    if matches!(s.pending(), Pending::TurnStart(_)) {
+        PausedRun::TurnStart
+    } else if matches!(s.pending(), Pending::Returning(_)) {
+        PausedRun::Returning
+    } else {
+        PausedRun::StepActions
+    }
+}
+
+/// Runs `which` with the record of its pause, if it was paused, until it ends or stops at a
+/// question the record can't answer.
+#[inline(never)]
+fn run_pausing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    which: PausedRun,
+) -> Result<(), Full> {
+    let mut record = (s.pending().paused()).map_or_else(Default::default, |r| r.record.clone());
     let inline = a.inline();
     loop {
-        // The actions run on the state itself, with the scratch copy kept to go back to, as a
+        // It runs on the state itself, with the scratch copy kept to go back to, as a
         // paused resolution's body does ([`resolve`]): a run that finishes stays as it is, and
         // a run that stops at a question or fails is undone from the copy.
         let (spare, sink) = x.copy_to_spare(s);
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
-        let question = match run(s, t, sink, record.as_slice(), starting_turn) {
+        let question = match run(s, t, sink, record.as_slice(), which) {
             Ok(None) => return Ok(()),
             Ok(Some(question)) => question,
             Err(full) => {
@@ -131,12 +142,12 @@ pub(crate) fn step_actions<L: Layout>(
             continue;
         }
         resolve::keep_what_was_seen(s, spare, chance::replaying(sink));
-        s.pause_step_actions(record, question, starting_turn);
+        s.pause_run(record, question, which);
         return Ok(());
     }
 }
 
-/// Replays a step's paused turn-based actions into the scratch state up to their question, so
+/// Replays a paused run outside a resolution, such as a step's turn-based actions, into the scratch state up to their question, so
 /// a viewer sees the position the question is asked in. Their events go to `seen` with their
 /// tags if given.
 pub fn replay_to_question<'a, L: Layout>(
@@ -145,13 +156,11 @@ pub fn replay_to_question<'a, L: Layout>(
     x: &'a mut Scratch<L>,
     seen: Option<&mut Vec<Tagged<L>>>,
 ) -> Result<&'a State<L>, Full> {
-    let (Pending::StepActions(paused) | Pending::TurnStart(paused)) = s.pending() else {
-        unreachable!("paused turn-based actions");
-    };
-    let starting_turn = matches!(s.pending(), Pending::TurnStart(_));
+    let paused = s.pending().paused().expect("a paused run");
+    let which = which_paused(s);
     let (spare, sink) = x.copy_to_spare(s);
     let mark = sink.len();
-    let ran = run(spare, t, sink, paused.record.as_slice(), starting_turn);
+    let ran = run(spare, t, sink, paused.record.as_slice(), which);
     let _ = sink.asking.take_hidden();
     let _ = sink.asking.take_enter_as_copy();
     ran?;
@@ -165,7 +174,7 @@ pub fn replay_to_question<'a, L: Layout>(
     Ok(spare)
 }
 
-/// Runs the step's turn-based actions on `s`, a copy, answering from `record`. Returns the
+/// Runs `which` on `s`, a copy, answering from `record`. Returns the
 /// question they stopped at, if they did ([`crate::asking`]).
 ///
 /// They start from what each player knew as they began, as a paused resolution's runs do
@@ -175,17 +184,18 @@ fn run<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     record: &[L::Index],
-    starting_turn: bool,
+    which: PausedRun,
 ) -> Result<Option<Decision<L>>, Full> {
     sink.revealed = s.resume_resolution();
     sink.asking.begin(record, true)?;
     let scopes = sink.save_scopes();
-    let done = if starting_turn {
-        turn::replay_turn_replacements(s, t, sink)
-    } else if s.turn().number() == 0 {
-        crate::game::restart::finish_opening(s, t, sink)
-    } else {
-        turn::step_actions(s, t, sink)
+    let done = match which {
+        PausedRun::TurnStart => turn::replay_turn_replacements(s, t, sink),
+        PausedRun::Returning => event::return_waiting(s, t, sink),
+        PausedRun::StepActions if s.turn().number() == 0 => {
+            crate::game::restart::finish_opening(s, t, sink)
+        }
+        PausedRun::StepActions => turn::step_actions(s, t, sink),
     };
     let stopped = sink.asking.end();
     sink.revealed = Bitboard::EMPTY;

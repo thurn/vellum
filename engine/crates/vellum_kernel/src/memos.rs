@@ -560,6 +560,26 @@ impl<L: Layout> State<L> {
         self.memos.remembering(Kinds::EXILED_UNTIL, until)
     }
 
+    /// Every card exiled until some permanent leaves the battlefield ([`State::exiled_until`]).
+    /// With no card in the game exiled this way, one AND.
+    #[inline]
+    pub fn exiled_until_any(&self) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        self.all_exiled_until()
+    }
+
+    /// [`State::exiled_until_any`], once some card is exiled this way.
+    #[cold]
+    #[inline(never)]
+    fn all_exiled_until(&self) -> Bitboard<L::Slot> {
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| matches!(e.memo, Memo::ExiledUntil(_)))
+            .map(|e| e.slot)
+            .collect()
+    }
+
     /// Ends `card`'s memo of what it was exiled until, if it has one: the card
     /// stays in exile as that permanent leaves, as an Aura with nothing it could enchant does
     /// (see [CR 303.4g](https://yawgatog.com/resources/magic-rules/#R3034g)): "If an Aura is

@@ -23,6 +23,7 @@ use vellum_kernel::format::Format;
 use vellum_kernel::state::{CastStep, Pending};
 
 mod attack_costs;
+mod returning;
 
 static LEGEND: CardDef = CardDef {
     name: "Test Legend",

@@ -81,6 +81,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
             | Pending::TurnStart(_)
+            | Pending::Returning(_)
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::ArrangePiles { .. }

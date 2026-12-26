@@ -6,20 +6,78 @@ use super::{Entry, Reason, Sink, move_batch};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
+use crate::replacement;
 use crate::state::{ObjectMarks, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Returns `returning`, the objects exiled until a permanent that just left the battlefield left
-/// it, each to the zone it was exiled from (see [CR 610.3]): "This second one-shot effect returns
+/// it ([`return_exiled`]). When one of them chooses something as it enters and this run can't stop
+/// for the question, as when a state-based action or a cost took the permanent, they wait instead
+/// with [`ObjectMarks::RETURNING`]. The engine's loop returns them where it can ask, before it
+/// checks state-based actions again and before any player gets priority ([`return_waiting`]).
+#[cold]
+#[inline(never)]
+pub(super) fn exiler_left<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    returning: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let waits = t.can(Capability::ChoosesAsEnters)
+        && !sink.asking.is_open()
+        && return_may_ask(s, t, returning);
+    if !waits {
+        return return_exiled(s, t, sink, returning);
+    }
+    s.wait_to_return(returning)
+}
+
+/// Returns the cards that waited for a run that can stop at a question ([`exiler_left`]). One
+/// that can't enter stays in exile and waits no longer.
+pub(crate) fn return_waiting<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let waiting = s.take_returning();
+    return_exiled(s, t, sink, waiting)
+}
+
+/// Whether one of `cards`, each exiled until a permanent leaves the battlefield, asks its
+/// controller something as it returns to the battlefield, or may be given an ability that does
+/// ([`Capability::GrantsEntryChoice`]). The caller has found that the game has a card that
+/// chooses as it enters.
+#[inline]
+pub(crate) fn return_may_ask<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+) -> bool {
+    !cards.is_empty() && any_asks(s, t, cards)
+}
+
+/// [`return_may_ask`], once some card is exiled that way.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in exile returns with the face it has there"
+)]
+fn any_asks<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>) -> bool {
+    let onto_battlefield = cards & !s.marked(ObjectMarks::RETURNS_TO_HAND);
+    let asks = |slot| replacement::face_enters_choosing_or_aura(s.copiable(slot).face(t));
+    !onto_battlefield.is_empty()
+        && (t.can(Capability::GrantsEntryChoice) || !onto_battlefield.filter(asks).is_empty())
+}
+
+/// Returns `returning`, objects exiled until a permanent left the battlefield, each to the zone it was exiled from (see [CR 610.3]): "This second one-shot effect returns
 /// the object to its previous zone." That is the battlefield, or its owner's hand for a card with
 /// [`ObjectMarks::RETURNS_TO_HAND`]. See [CR 610.3c]: "An object returned to the battlefield this
 /// way returns under its owner's control unless otherwise specified."
 ///
 /// [CR 610.3]: https://yawgatog.com/resources/magic-rules/#R6103
 /// [CR 610.3c]: https://yawgatog.com/resources/magic-rules/#R6103c
-#[cold]
-#[inline(never)]
-pub(super) fn return_exiled<L: Layout>(
+fn return_exiled<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
