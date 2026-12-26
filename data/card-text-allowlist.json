@@ -8620,5 +8620,12 @@
     "diff": [
       "Reckless Crew: create [-X-] {+a number of+} 2/1 red Dwarf Berserker creature tokens [-, where X is-] {+equal to+} the number of Vehicles you control plus the number of Equipment you control . for each of those [-tokens-] {+cards+} , you may [-attach-] {+choose+} an Equipment you control {+that isn't a permanent attached+} to {+them . attach+} it {+to the card+} ."
     ]
+  },
+  "Lithoform Blight": {
+    "reason": "wording",
+    "note": "\"Loses all land types and abilities\" and \"loses all land types, loses all abilities\" remove the same things, and the land then has the same two mana abilities.",
+    "missing": [],
+    "extra": [],
+    "order": "lose, add, add -> lose, lose, add, add"
   }
 }

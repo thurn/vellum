@@ -1221,6 +1221,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         return activateAbility(ability.copy(), game);
                     }
                 }
+                // "{T}, Pay 1 life: Add one mana of any color." given to a land that lost its type.
+                for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
+                        .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
+                    if (ability.toString().matches(
+                            "(?s)\\{T\\}, Pay \\d+ life: Add one mana of any color.*")) {
+                        getChoices().add(0, color);
+                        return activateAbility(ability.copy(), game);
+                    }
+                }
             }
             throw new AssertionError("no untapped " + name + " of " + getName() + " makes " + color);
         }

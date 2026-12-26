@@ -514,6 +514,11 @@ mod combat {
 
     static TAUNT: RuleChange = rule(Players::You, Governed::MustBlock(Objects::This));
     static LURE: RuleChange = rule(Players::You, Governed::MustBlock(Objects::AttachedTo));
+    /// "All creatures able to block target creature this turn do so."
+    static TARGET_LURE: RuleChange = rule(
+        Players::You,
+        Governed::MustBlock(Objects::Target(SpecIx::new(0))),
+    );
     static PREY: RuleChange = rule(
         Players::You,
         Governed::MustBeBlocked(Objects::Target(SpecIx::new(0))),
@@ -539,12 +544,15 @@ mod combat {
 
     static GOAD: vellum_card::Effect = vellum_card::Effect::Goad(Objects::Target(SpecIx::new(0)));
 
-    static READ: [Ability; 10] = [
+    static READ: [Ability; 11] = [
         Ability::rule_change(&TAUNT),
         Ability::rule_change(&LURE),
         Ability::activated(Cost::NONE)
             .targeting(&PREY_TARGET)
             .starting(&PREY),
+        Ability::activated(Cost::NONE)
+            .targeting(&PREY_TARGET)
+            .starting(&TARGET_LURE),
         Ability::rule_change(&CYCLOPS),
         Ability::rule_change(&FLUNKIES),
         Ability::rule_change(&ARBITER),
@@ -589,11 +597,12 @@ mod combat {
         Governed::MustAttack(Objects::Target(SpecIx::new(0))),
     );
 
-    static REFUSED: [Ability; 4] = [
+    static REFUSED: [Ability; 5] = [
         Ability::rule_change(&ALL_ALONE),
         Ability::rule_change(&YOUR_LIMIT),
         // A static ability has no target to be about.
         Ability::rule_change(&PREY),
+        Ability::rule_change(&TARGET_LURE),
         // Goaded only as an effect starts it, never by a static ability.
         Ability::rule_change(&vellum_card::GOADED),
     ];

@@ -7907,5 +7907,28 @@
       "player to cast it and no rule or effect prohibits that player from ",
       "casting it.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zagras, Thief of Heartbeats",
+    "scenario": [
+      "combat damage to a planeswalker destroys it with Zagras, and to its ",
+      "controller does not"
+    ],
+    "reason": [
+      "The ability's checkTrigger asks whether the creature that dealt the ",
+      "damage is a planeswalker, not whether the damaged permanent is, so ",
+      "XMage never destroys the planeswalker. Forge and Vellum both do."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/z/ZagrasThiefOfHeartbeats.java",
+      "#ZagrasThiefOfHeartbeatsTriggeredAbility"
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]

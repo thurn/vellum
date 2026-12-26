@@ -1,6 +1,7 @@
 //! An effect that lasts while a land has a counter, which takes the land's types and abilities,
 //! and a triggered mana ability that asks which type of mana a tap produced: Ultima, Origin of
-//! Oblivion.
+//! Oblivion. Also an Aura that takes them and gives the land two mana abilities, one of which costs
+//! life: Lithoform Blight.
 
 use vellum_engine::card::{ManaColor, Subtype};
 use vellum_engine::state::CounterKind;
@@ -148,9 +149,60 @@ const TAPPED_FOR_COLORLESS: &[Scenario] = &[
         ]),
 ];
 
+const LITHOFORM: &str = names::LITHOFORM_BLIGHT;
+const BOLT: &str = names::LIGHTNING_BOLT;
+
+/// The enchanted land's controller has both mana abilities, whoever controls the Aura, and pays the
+/// life for the second. A basic land that has no land type has no mana ability of its own
+/// ([CR 305.6]).
+///
+/// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+const ENCHANTED: &[Scenario] = &[
+    Scenario::new("a Forest with Lithoform Blight pays {R} for 1 life")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::SWAMP, names::SWAMP])
+        .battlefield(P1, &[names::FOREST])
+        .hand(P0, &[LITHOFORM])
+        .hand(P1, &[BOLT])
+        .library(P0, &[names::SWAMP, names::SWAMP])
+        .actions(&[
+            ME.casts(LITHOFORM),
+            ME.targets(names::FOREST),
+            Resolve,
+            THEM.has_subtype(names::FOREST, Subtype::Forest, false),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            ME.life(17),
+            THEM.life(19),
+            THEM.tapped(names::FOREST, 1),
+        ]),
+    Scenario::new("a Forest with Lithoform Blight pays {1} with no life")
+        .battlefield(P0, &[names::SWAMP, names::SWAMP])
+        .battlefield(P1, &[names::FOREST])
+        .hand(P0, &[LITHOFORM])
+        .hand(P1, &[SCIMITAR])
+        .library(P0, &[names::SWAMP, names::SWAMP])
+        .library(P1, &[names::SWAMP, names::SWAMP])
+        .actions(&[
+            ME.casts(LITHOFORM),
+            ME.targets(names::FOREST),
+            Resolve,
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(SCIMITAR),
+            Resolve,
+            THEM.life(20),
+            THEM.tapped(names::FOREST, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ULTIMA, WHILE_IT_HAS_THE_COUNTER),
     (ULTIMA, TAPPED_FOR_COLORLESS),
+    (LITHOFORM, ENCHANTED),
 ];

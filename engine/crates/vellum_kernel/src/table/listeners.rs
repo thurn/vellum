@@ -6,7 +6,7 @@
 
 use vellum_card::{
     AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, Filter, GrantIx,
-    LayerSpec, Modification, Objects, Types, ZoneSet,
+    LayerSpec, Modification, Objects, Subtype, Types, Words, ZoneSet,
 };
 
 use super::{GameTable, TableError};
@@ -345,8 +345,14 @@ fn granted_to_itself(face: &Face, grant: usize) -> bool {
 /// does. The payment that [`granted_to_itself`] keeps out needs a permanent that sacrifices
 /// itself for mana without {T}, and lands that do so for mana also tap, so a land uses only one
 /// of its mana abilities. A land that sacrifices itself for another effect is no such permanent.
+/// "Enchanted land has ..." is of a land too: the target of the Aura's spell says what it enchants,
+/// and an Aura on a permanent that is no longer a land is put into its owner's graveyard (see
+/// CR 704.5m).
 fn granted_to_lands(face: &Face, grant: usize) -> bool {
     granting(face, grant).all(|layer| {
+        if layer.affected == Objects::AttachedTo {
+            return enchants_lands_alone(face);
+        }
         let affected = if let Objects::Other(others) = layer.affected {
             others
         } else {
@@ -354,6 +360,15 @@ fn granted_to_lands(face: &Face, grant: usize) -> bool {
         };
         matches!(affected, Objects::All { filter, .. } if lands_alone(filter))
     })
+}
+
+/// Whether `face` is an Aura that enchants lands alone, as "Enchant land" says. An Equipment has no
+/// spell ability with a target, so it is none.
+fn enchants_lands_alone(face: &Face) -> bool {
+    face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
+        && (face.abilities.iter())
+            .filter(|ability| ability.kind() == AbilityKind::Spell)
+            .any(|ability| matches!(ability.targets(), [spec] if lands_alone(&spec.filter)))
 }
 
 /// Whether everything `filter` accepts is a land, because it says so outright or names a land

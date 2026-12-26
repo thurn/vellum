@@ -247,6 +247,7 @@ mod survival_instructions;
 pub mod tallies;
 mod target_amounts;
 mod target_controllers;
+mod target_lures;
 pub mod target_words;
 pub mod targets_and_piles;
 pub mod targets_filter;
@@ -546,6 +547,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     target_amounts::BY_CARD,
     target_controllers::BY_CARD,
+    target_lures::BY_CARD,
     target_words::BY_CARD,
     temples::BY_CARD,
     this_way::BY_CARD,
