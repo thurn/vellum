@@ -4230,5 +4230,10 @@
     "label": "The `oracle` and `oracle-nightly` listings can be narrowed to named cards (`list_groups`). In a cloud container, listing Mana Tithe's 4 scenarios this way took 0.4 s and gave the same lines as a whole listing that took 1,236 s. `ignite test` of named checks uses it only once Ignite accepts card names as group names.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The client's corpus check against the recordings pack no longer repeats the card and fixture reference scan that the client-source check already runs, so a landing retry after staging moves an engine file does not scan them again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

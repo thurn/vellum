@@ -1,4 +1,4 @@
-"""Validate the client’s tuning and corpus, including scenario names at landing."""
+"""Validate the client’s tuning files, and its corpus against the recordings pack."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from ..client import pack, paths
 from ..system import exe
 from .client_build import recordings
-from . import Listed, Result, recording_references
+from . import Listed, Result
 from .rust import asked
 
 FAMILY = "client-validation"
@@ -49,9 +49,9 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
             if name == "tuning":
                 found = tuning_problems(debug)
             elif name == "corpus":
-                found = recording_references.static_problems(
-                    paths.DATA.parent.parent
-                ) or pack.check_corpus(paths.DATA, recordings(debug))
+                # `client-source:corpus-references` checks the card and fixture
+                # names without the pack, on narrower inputs, so this does not.
+                found = pack.check_corpus(paths.DATA, recordings(debug))
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
