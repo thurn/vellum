@@ -152,6 +152,12 @@ was not found and fixed in the same session. Newest first.
   alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
+
 - Eliminate the Competition, cast from the library with Falco Spara, offered an
   X that counted Falco itself, the only creature with the counter that the cast
 
