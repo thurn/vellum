@@ -137,3 +137,32 @@ fn the_second_pick_of_a_look_puts_one_card_on_the_bottom() {
         assert_eq!(checked(refused), Err(Malformed::Dig));
     }
 }
+
+/// Exiled cards are shared only after a shuffle, and a revealed card that isn't cast goes to the
+/// hand.
+#[test]
+fn shared_and_revealed_cards_go_only_where_their_words_say() {
+    const RANDOM: LibraryRest = LibraryRest::Bottom(LibraryOrder::Random);
+    const fn share(max: u8, rest: LibraryRest) -> Effect {
+        let take = Taken::ExileThenShare {
+            filter: &Filter::Types(Types::CREATURE),
+            max,
+            chooser: &Players::EachOpponent,
+        };
+        dig_looking(you(), Amount::Fixed(10), take, rest)
+    }
+    const fn reveal(rest: LibraryRest) -> Effect {
+        let take = Taken::RevealMayCastBelowOrHand(&Amount::Fixed(3));
+        dig_looking(you(), Amount::Fixed(1), take, rest)
+    }
+    const SHARED: &[Ability] = &[Ability::spell().effect(&share(2, LibraryRest::Shuffled))];
+    const REVEALED: &[Ability] = &[Ability::spell().effect(&reveal(LibraryRest::Hand))];
+    const NONE: &[Ability] = &[Ability::spell().effect(&share(0, LibraryRest::Shuffled))];
+    const UNSHUFFLED: &[Ability] = &[Ability::spell().effect(&share(2, RANDOM))];
+    const BOTTOMED: &[Ability] = &[Ability::spell().effect(&reveal(RANDOM))];
+    assert_eq!(checked(SHARED), Ok(()));
+    assert_eq!(checked(REVEALED), Ok(()));
+    for refused in [NONE, UNSHUFFLED, BOTTOMED] {
+        assert_eq!(checked(refused), Err(Malformed::Dig));
+    }
+}

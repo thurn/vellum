@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Uses the library's ordering and the kernel's reveal and zone moves.
 
-use vellum_card::{DistinctTypes, Filter, Players, Types, prompt};
+use vellum_card::{Amount, DistinctTypes, Filter, Players, Types, prompt};
 
 use super::may_take_from_look;
 use crate::actions::reveal;
@@ -32,6 +32,25 @@ pub(super) fn take_one<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     reveal_dig(run.resolving().0, player, looked)?;
     may_take_from_look(run, player, looked, count, filter, false)
+}
+
+/// [`vellum_card::Taken::RevealMayCastBelowOrHand`]: reveals the cards, then offers `player` one
+/// that would be a spell with mana value less than `below`, without paying its mana cost (see
+/// [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)). The number is read once, of the
+/// triggering spell as it last was if it has left the stack (see CR 608.2h). The offer ends with
+/// the resolution. Returns the spell cast.
+#[cold]
+#[inline(never)]
+pub(super) fn may_cast_below<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    below: Amount,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let below = run.scene().value(below)?;
+    let (game, resolution) = run.resolving();
+    reveal_dig(game, player, looked)?;
+    crate::casting::start::offer_free_below(game, resolution, looked, player, below)
 }
 
 /// Moves the remaining cards together to their owners' graveyards

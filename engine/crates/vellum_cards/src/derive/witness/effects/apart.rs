@@ -170,6 +170,7 @@ fn dig_to_the_last_card(def: &'static CardDef, i: usize, ability: &Ability) -> O
                 | Taken::ChooseThen(_, choose)
                 | Taken::ChooseThenRevealed(_, choose) => choose.filter,
                 Taken::MayTakeRevealed(filter) => filter,
+                Taken::ExileThenShare { filter, .. } => *filter,
                 _ => Filter::Any,
             };
             Some((

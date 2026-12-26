@@ -126,6 +126,26 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 with_take(Taken::None),
             );
         }
+        Taken::MayCastFree => add(
+            Kind::Amount,
+            "casting nothing".to_owned(),
+            with_take(Taken::None),
+        ),
+        Taken::RevealMayCastBelowOrHand(&amount) => {
+            let more = leak(Amount::Plus(1, leak(amount)));
+            let changed = with_take(Taken::RevealMayCastBelowOrHand(more));
+            add(Kind::Amount, "casting at the number".to_owned(), changed);
+            add(
+                Kind::Amount,
+                "casting nothing".to_owned(),
+                with_take(Taken::None),
+            );
+        }
+        Taken::ExileThenShare {
+            filter,
+            max,
+            chooser,
+        } => exile_then_share(*filter, max, *chooser, &with_take, add),
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
             let build =
@@ -268,6 +288,38 @@ fn first_of_two(
     };
     for (name, changed) in filters_matching(first.filter, Scope::Card, &|f| accepted(build(f))) {
         add(Kind::SearchFilter, name, build(changed));
+    }
+}
+
+/// Changes which cards are exiled, how many, and who may take one ([`Taken::ExileThenShare`]).
+fn exile_then_share(
+    filter: Filter,
+    max: u8,
+    chooser: Players,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |filter, max, chooser| {
+        with_take(Taken::ExileThenShare {
+            filter: leak(filter),
+            max,
+            chooser: leak(chooser),
+        })
+    };
+    let found = filters_matching(filter, Scope::Card, &|f| accepted(build(f, max, chooser)));
+    for (name, changed) in found {
+        add(Kind::SearchFilter, name, build(changed, max, chooser));
+    }
+    for n in costs::unsigned(max).filter(|&n| n >= 1) {
+        add(
+            Kind::Amount,
+            format!("exiling up to {n}"),
+            build(filter, n, chooser),
+        );
+    }
+    if chooser != Players::You {
+        let yours = build(filter, max, Players::You);
+        add(Kind::EffectPlayers, "you choose one".to_owned(), yours);
     }
 }
 

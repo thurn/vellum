@@ -50,6 +50,9 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::IntoHand(_)
         | Taken::MayTakeRevealed(_)
         | Taken::MayCastFreeBelow(_)
+        | Taken::MayCastFree
+        | Taken::RevealMayCastBelowOrHand(_)
+        | Taken::ExileThenShare { .. }
         | Taken::OneOfEachType
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
@@ -103,7 +106,19 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         {
             Ok(())
         }
-        (Taken::FaceDown(_), _) => Err(Malformed::Dig),
+        // The exile is followed by a shuffle, and the exiled cards are all shared out.
+        (Taken::ExileThenShare { max: 1.., .. }, LibraryRest::Shuffled)
+            if *top == 0 && library.is_none() =>
+        {
+            Ok(())
+        }
+        (Taken::FaceDown(_) | Taken::ExileThenShare { .. }, _) => Err(Malformed::Dig),
+        // "If you don't cast it, put it into your hand."
+        (Taken::RevealMayCastBelowOrHand(_), rest)
+            if *top > 0 || !matches!(rest, LibraryRest::Hand) =>
+        {
+            Err(Malformed::Dig)
+        }
         // "Then shuffle" is worded only after a choice of cards to put somewhere.
         (take, LibraryRest::Shuffled) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
             Err(Malformed::Dig)

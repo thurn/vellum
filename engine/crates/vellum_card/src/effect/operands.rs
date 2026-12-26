@@ -680,7 +680,12 @@ impl Effect {
                 take,
                 ..
             } => Operands {
-                others: *library,
+                // The player who may take one of the exiled cards acts too.
+                others: if let Taken::ExileThenShare { chooser, .. } = take {
+                    Some(chooser)
+                } else {
+                    *library
+                },
                 condition: match take {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
@@ -693,6 +698,9 @@ impl Effect {
                     | Taken::ChooseTotal(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::MayCastFreeBelow(_)
+                    | Taken::MayCastFree
+                    | Taken::RevealMayCastBelowOrHand(_)
+                    | Taken::ExileThenShare { .. }
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachLooked(_)
                     | Taken::OneOfEachType
@@ -710,6 +718,7 @@ impl Effect {
                 },
                 size: if let Taken::IntoHand(amount)
                 | Taken::MayCastFreeBelow(amount)
+                | Taken::RevealMayCastBelowOrHand(amount)
                 | Taken::ChooseAmount(_, amount) = take
                 {
                     Some(*amount)

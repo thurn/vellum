@@ -9147,5 +9147,20 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Aetherworks Marvel": {
+    "reason": "wording",
+    "note": "A permanent can only be put into a graveyard from the battlefield, so naming that zone adds nothing, and \"Pay six {E}\" is six energy symbols counted instead of written out.",
+    "missing": [
+      "6"
+    ],
+    "extra": [
+      "battlefield",
+      "{e}",
+      "{e}",
+      "{e}",
+      "{e}",
+      "{e}"
+    ]
   }
 }

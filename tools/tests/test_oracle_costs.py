@@ -512,3 +512,24 @@ def test_payment_position_steps_past_discard_cost_choice() -> None:
     assert found is not None
     assert found[0] == 2
     assert found[1]["taps"] == ["Gateway Plaza", "Caves of Koilos"]
+
+
+@pytest.mark.parametrize(
+    ("count", "written"),
+    [(5, "Pay {E}{E}{E}{E}{E}"), (6, "Pay six {E}"), (8, "Pay eight {E}")],
+)
+def test_an_energy_cost_of_six_or_more_is_spelled_as_a_number(
+    count: int, written: str
+) -> None:
+    ability: Json = {
+        "kind": "Activated",
+        "cost": {
+            "parts": [{"action": "PayCounters", "counter": "Energy", "count": count}]
+        },
+        "instructions": [{"kind": "Draw"}],
+    }
+    source = cards("Energy Source", f"{written}: Draw three cards.", ability)
+    text = source.ability_text("Energy Source", "Own", 0)
+    assert text is not None
+    assert text.startswith(f"{written}:")
+    assert ability_selector(source, "Energy Source", "Own", 0) == "Draw three cards"

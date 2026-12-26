@@ -169,6 +169,7 @@ pub mod linked;
 pub mod linked_emblems_and_wishes;
 pub mod linked_search_and_attached;
 mod locked_and_returned;
+mod looked_casts_and_shares;
 mod lose_hold_choose;
 pub mod mana;
 mod mana_priced_riders;
@@ -591,6 +592,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_together::BY_CARD,
     linked_emblems_and_wishes::BY_CARD,
     linked_search_and_attached::BY_CARD,
+    looked_casts_and_shares::BY_CARD,
     different_names_exiled::BY_CARD,
     distinct_names_and_keeps::BY_CARD,
     tokens::BY_CARD,

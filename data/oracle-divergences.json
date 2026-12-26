@@ -8512,5 +8512,23 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Rashmi, Eternities Crafter",
+    "scenario": "Rashmi offers only the face of lesser mana value",
+    "reason": [
+      "Forge's card compares the revealed card's own mana value with the ",
+      "first spell's before it offers anything, so a card whose Adventure ",
+      "alone has a lesser mana value is not offered and goes to the hand."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/r/rashmi_eternities_crafter.txt#DBMayCast"
+    ],
+    "cr": [
+      "CR 716.3a (https://yawgatog.com/resources/magic-rules/#R7163a): \"When ",
+      "casting an adventurer card as an Adventure, only the alternative ",
+      "characteristics are evaluated to see if it can be cast.\""
+    ]
   }
 ]

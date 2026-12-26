@@ -3,13 +3,16 @@
 
 use crate::Types;
 use crate::ability::Ability;
-use crate::effect::build::{choose_cards, dig_up_to_top, permanents, put_into_library, you};
+use crate::effect::build::{
+    choose_cards, dig_looking, dig_up_to_top, permanents, put_into_library, target_player, you,
+};
 use crate::effect::{
     Amount, Effect, Found, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players, PutTo,
     Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::target::TargetSpec;
 
 use super::super::render_ability;
 
@@ -412,5 +415,53 @@ fn a_search_split_two_and_one_renders_as_the_card_says() {
         render_ability(&Ability::spell().effect(&SEARCH)),
         "Search your library for up to three basic land cards, put two of them onto the \
          battlefield tapped and the other into your hand, then shuffle."
+    );
+}
+
+/// Aetherworks Marvel, Rashmi and Dubious Challenge: a free spell from a look, a revealed card cast
+/// or kept, and exiled creatures shared with an opponent.
+#[test]
+fn looks_that_offer_a_spell_or_share_creatures_render_as_the_cards_say() {
+    const SPELL_AMONG_SIX: Effect = dig_looking(
+        you(),
+        Amount::Fixed(6),
+        Taken::MayCastFree,
+        LibraryRest::Bottom(LibraryOrder::Random),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SPELL_AMONG_SIX)),
+        "Look at the top six cards of your library. You may cast a spell from among them without \
+         paying its mana cost. Put the rest on the bottom of your library in a random order."
+    );
+    const LESSER: Effect = dig_looking(
+        you(),
+        Amount::Fixed(1),
+        Taken::RevealMayCastBelowOrHand(&Amount::ManaValue(Objects::TriggeredOn)),
+        LibraryRest::Hand,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&LESSER)),
+        "Reveal the top card of your library. You may cast it without paying its mana cost if \
+         it's a spell with lesser mana value. If you don't cast it, put it into your hand."
+    );
+    const SHARED: Effect = dig_looking(
+        you(),
+        Amount::Fixed(10),
+        Taken::ExileThenShare {
+            filter: &Filter::Types(Types::CREATURE),
+            max: 2,
+            chooser: &target_player(),
+        },
+        LibraryRest::Shuffled,
+    );
+    const CHALLENGE: Ability = Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&SHARED);
+    assert_eq!(
+        render_ability(&CHALLENGE),
+        "Look at the top ten cards of your library, exile up to two creature cards from among \
+         them, then shuffle. Target opponent may choose one of the exiled cards and put it onto \
+         the battlefield under their control. Put the rest onto the battlefield under your \
+         control."
     );
 }

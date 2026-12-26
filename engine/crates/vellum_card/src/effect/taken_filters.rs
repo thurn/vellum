@@ -14,6 +14,8 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ExiledOneOfEachType
         | Taken::IntoHand(_)
         | Taken::MayCastFreeBelow(_)
+        | Taken::MayCastFree
+        | Taken::RevealMayCastBelowOrHand(_)
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
@@ -49,7 +51,9 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ChooseThenRevealed(_, Choose { filter, .. })
         | Taken::ChooseElse(Choose { filter, .. }, _)
         | Taken::MayTakeRevealed(filter) => Some(filter),
-        Taken::OneOfEach(filter, _) | Taken::OneOfEachLooked(filter) => Some(filter),
+        Taken::OneOfEach(filter, _)
+        | Taken::OneOfEachLooked(filter)
+        | Taken::ExileThenShare { filter, .. } => Some(filter),
         Taken::ChooseTotal(choose) => Some(&choose.filter),
     }
 }

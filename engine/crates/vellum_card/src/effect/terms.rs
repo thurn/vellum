@@ -629,6 +629,21 @@ pub enum Taken {
     /// its mana cost." The player casts it as the ability resolves (see CR 608.2g), and the
     /// cards not cast are the rest. The outcome is the spell cast.
     MayCastFreeBelow(&'static Amount),
+    /// [`Taken::MayCastFreeBelow`] with no limit: "You may cast a spell from among them without
+    /// paying its mana cost." Aetherworks Marvel.
+    MayCastFree,
+    /// "Reveal the top card of your library. You may cast it without paying its mana cost if it's a
+    /// spell with [mana value less than amount]. If you don't cast it, put it into your hand", the
+    /// last by [`LibraryRest::Hand`]. Rashmi, Eternities Crafter.
+    RevealMayCastBelowOrHand(&'static Amount),
+    /// "Exile up to [max] [filter] cards from among them, then shuffle. [Chooser] may choose one of
+    /// the exiled cards and put it onto the battlefield under their control. Put the rest onto the
+    /// battlefield under your control." The outcome is the exiled cards. Dubious Challenge.
+    ExileThenShare {
+        filter: &'static Filter,
+        max: u8,
+        chooser: &'static Players,
+    },
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,

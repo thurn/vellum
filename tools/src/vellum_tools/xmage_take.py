@@ -156,7 +156,10 @@ def look_take(
     the second pick of a `Taken::ChooseThen` look. XMage takes that pick, one from the cards an
     earlier instruction looked at (`Taken::ChooseLooked`), one of a look whose rest is shuffled, one among cards revealed first (Genesis Wave) and those for a face-down
     pile or the first of two revealed ones (Curator of Destinies, Intrude on the Mind) from the
-    choice queue (`Player.choose`)."""
+    choice queue (`Player.choose`). A pick by another player, who may take one of the cards the
+    first exiled (`Taken::ExileThenShare`), starts a list of its own."""
+    if exporter.look_take is not None and exporter.look_take[0] != who:
+        flush_look_take(exporter)
     if exporter.look_take is None:
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"

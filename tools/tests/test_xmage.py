@@ -3092,6 +3092,42 @@ def test_conditional_dig_groups_the_number_of_hand_picks_asked_at_resolution(
     ]
 
 
+def test_a_share_of_exiled_cards_queues_each_players_picks_apart() -> None:
+    source = "Share Spell"
+    take = {"count": 2, "up_to": True, "to": "Exile", "shared": True}
+    instruction = {"kind": "Dig", "take": take, "rest": "Shuffled"}
+    ability = {"index": "Own 0", "kind": "Spell", "instructions": [instruction]}
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {source: {"faces": [{"name": source, "abilities": [ability]}]}},
+    }
+    export = xmage_java.Export(card=source, scenario="share", method="share")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseUpTo",
+            "purpose": "look",
+            "stack": [{"name": source}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    picks = [(0, "Island"), (0, "Plains"), (1, "Plains")]
+    for player, card in picks:
+        pick = {"pick": "Card", "card": card}
+        writer.answer({"player": player, "kind": "ChooseUpTo", "pick": pick}, position)
+    writer.answer(
+        {"player": 1, "kind": "ChooseUpTo", "pick": {"pick": "Done"}}, position
+    )
+    assert export.body[0] == 'setChoice(playerA, "Island^Plains");'
+    assert export.body[1] == 'setChoice(playerB, "Plains");'
+
+
 @pytest.mark.parametrize("take", [2, {"base": 1, "instead": 2}])
 def test_automatic_dig_queues_each_complete_look_in_resolution_order(
     take: int | dict[str, int],

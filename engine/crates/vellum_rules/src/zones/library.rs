@@ -29,6 +29,7 @@ mod hide;
 mod put;
 mod revealed;
 mod separate;
+mod share;
 
 pub(crate) use put::{battlefield_or_hand, place_of, put_rest, put_to};
 
@@ -354,6 +355,13 @@ pub fn dig<L: Layout>(
             let (game, resolution) = run.resolving();
             taken = casting::start::offer_free_below(game, resolution, looked, player, below)?;
         }
+        Taken::MayCastFree => {
+            let (game, resolution) = run.resolving();
+            taken = casting::start::offer_free_below(game, resolution, looked, player, i64::MAX)?;
+        }
+        Taken::RevealMayCastBelowOrHand(&below) => {
+            taken = revealed::may_cast_below(run, player, looked, below)?;
+        }
         Taken::OneOfEachType => {
             let (game, resolution) = run.resolving();
             taken = revealed::take_by_type(game, resolution, player, looked, None, None)?;
@@ -379,7 +387,8 @@ pub fn dig<L: Layout>(
         | Taken::RevealedPiles { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
-        | Taken::ExiledPiles { .. } => {
+        | Taken::ExiledPiles { .. }
+        | Taken::ExileThenShare { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
         }
     }
@@ -393,7 +402,7 @@ pub fn dig<L: Layout>(
     }
     if top_count > 0 && !left.is_empty() {
         if top_optional {
-            up_to_on_top(game, resolution, player, &mut left, top_count, rest_place)?;
+            put::up_to_on_top(game, resolution, player, &mut left, top_count, rest_place)?;
         } else if cards(left) <= u16::from(top_count) {
             let top_only =
                 Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top);
@@ -446,41 +455,6 @@ pub fn dig<L: Layout>(
         run.keep_found(left);
     }
     Ok(taken)
-}
-
-/// Puts up to `most` of the cards of `left` on top of `player`'s library, as many as they
-/// choose: each pick, from the top down, opens with whether to put another there
-/// ([`choices::may_pick`]), and the first "no" ends the picks. The chosen cards then go on
-/// top in that order
-/// (see [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "the owner of those
-/// cards may arrange them in any order."
-#[cold]
-#[inline(never)]
-fn up_to_on_top<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    left: &mut Bitboard<L::Slot>,
-    most: u8,
-    rest_place: prompt::Place,
-) -> Result<(), Stop> {
-    let mut order: L::Queue<L::Slot, 64> = Default::default();
-    for rem in (1..=u16::from(most)).rev() {
-        let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
-        let look = Prompt::new(Purpose::Look)
-            .count(count)
-            .most(rem)
-            .places(prompt::Place::Top, rest_place);
-        let Some(slot) = choices::may_pick(game, resolution, player, *left, look)? else {
-            break;
-        };
-        left.remove(slot);
-        order.push(slot)?;
-    }
-    for &slot in order.iter().rev() {
-        put_into(game, player, game.state.object_ref(slot), Place::Top)?;
-    }
-    Ok(())
 }
 
 /// Takes an optional card accepted by the filter. Reveal the pick if the other players
@@ -833,6 +807,14 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::RevealedPiles { chooser } = take {
         return separate::instruction_revealed(run, players, look, *chooser);
+    }
+    if let Taken::ExileThenShare {
+        filter,
+        max,
+        chooser,
+    } = take
+    {
+        return share::instruction(run, players, look, (*filter, max), *chooser);
     }
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {

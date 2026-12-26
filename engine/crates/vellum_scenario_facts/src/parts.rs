@@ -154,6 +154,17 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         }),
         Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
         Taken::MayCastFreeBelow(amount) => Value::from(format!("MayCastFreeBelow {amount:?}")),
+        Taken::MayCastFree => Value::from("MayCastFree"),
+        Taken::RevealMayCastBelowOrHand(amount) => {
+            Value::from(format!("RevealMayCastBelowOrHand {amount:?}"))
+        }
+        // The pick of the cards to exile, with the parts of a lone one.
+        Taken::ExileThenShare { max, .. } => serde_json::json!({
+            "count": max,
+            "up_to": true,
+            "to": "Exile",
+            "shared": true,
+        }),
         Taken::OneOfEachType => Value::from("OneOfEachType"),
         Taken::OneOfEachCastNoncreatureType => Value::from("OneOfEachCastNoncreatureType"),
         Taken::ExiledOneOfEachType => Value::from("ExiledOneOfEachType"),

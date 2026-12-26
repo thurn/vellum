@@ -441,7 +441,11 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. })
         | Taken::OneOfEachLooked(Filter::AnyOf(kinds)) => kinds.len() as i16,
         // One of the two picks takes a card; only the second names the hand.
-        Taken::MayTakeRevealed(_) | Taken::ChooseElse(..) | Taken::OneOfEachLooked(_) => 1,
+        // A revealed card is cast or goes to the hand.
+        Taken::MayTakeRevealed(_)
+        | Taken::ChooseElse(..)
+        | Taken::OneOfEachLooked(_)
+        | Taken::RevealMayCastBelowOrHand(_) => 1,
         // Exiled ones reach the hand too, but for the one cast.
         Taken::OneOfEachType | Taken::OneOfEachCastNoncreatureType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)
@@ -458,6 +462,8 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         // A card put onto the battlefield or elsewhere is not one in hand either.
         Taken::None
         | Taken::MayCastFreeBelow(_)
+        | Taken::MayCastFree
+        | Taken::ExileThenShare { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseAmount(..)

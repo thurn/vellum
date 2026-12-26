@@ -518,3 +518,38 @@ fn pick_different<L: Layout>(
     }
     Ok(taken)
 }
+
+/// Puts up to `most` of the cards of `left` on top of `player`'s library, as many as they
+/// choose: each pick, from the top down, opens with whether to put another there
+/// ([`choices::may_pick`]), and the first "no" ends the picks. The chosen cards then go on
+/// top in that order
+/// (see [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "the owner of those
+/// cards may arrange them in any order."
+#[cold]
+#[inline(never)]
+pub(super) fn up_to_on_top<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    left: &mut Bitboard<L::Slot>,
+    most: u8,
+    rest_place: prompt::Place,
+) -> Result<(), Stop> {
+    let mut order: L::Queue<L::Slot, 64> = Default::default();
+    for rem in (1..=u16::from(most)).rev() {
+        let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let look = Prompt::new(Purpose::Look)
+            .count(count)
+            .most(rem)
+            .places(prompt::Place::Top, rest_place);
+        let Some(slot) = choices::may_pick(game, resolution, player, *left, look)? else {
+            break;
+        };
+        left.remove(slot);
+        order.push(slot)?;
+    }
+    for &slot in order.iter().rev() {
+        put_into(game, player, game.state.object_ref(slot), Place::Top)?;
+    }
+    Ok(())
+}

@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
-use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Players, PutTo, Taken};
+use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Objects, Players, PutTo, Taken};
 use crate::filter::Filter;
 
 /// "Up to " before the number of cards a dig puts on top, when that number is a most.
@@ -97,6 +97,17 @@ impl Ctx {
         }
         if let Taken::ExiledPiles { chooser } = take {
             return self.dig_exiled_piles(player, look, *chooser);
+        }
+        if let Taken::ExileThenShare {
+            filter,
+            max,
+            chooser,
+        } = take
+        {
+            return self.dig_exile_then_share(player, look, (*filter, max), *chooser);
+        }
+        if let Taken::RevealMayCastBelowOrHand(&below) = take {
+            return self.dig_reveal_may_cast(player, look, below);
         }
         if let Taken::ChooseRevealed(&choose) = take
             && choose.to == PutTo::BattlefieldLandsTapped
@@ -324,6 +335,14 @@ impl Ctx {
                     )
                 })
             }
+            Taken::MayCastFree => {
+                self.may = true;
+                self.clause(player, ("cast", "casts"), |_| {
+                    "a spell from among them without paying its mana cost".to_owned()
+                })
+            }
+            Taken::ExileThenShare { .. } => unreachable!("worded by `dig_exile_then_share`"),
+            Taken::RevealMayCastBelowOrHand(_) => unreachable!("worded by `dig_reveal_may_cast`"),
             Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
@@ -362,6 +381,63 @@ impl Ctx {
             })
         };
         vec![looks, takes, rest_clause]
+    }
+
+    /// "Look at the top ten cards of your library, exile up to two creature cards from among them,
+    /// then shuffle. Target opponent may choose one of the exiled cards and put it onto the
+    /// battlefield under their control. Put the rest onto the battlefield under your control."
+    fn dig_exile_then_share(
+        &mut self,
+        player: Players,
+        look: Amount,
+        (filter, max): (Filter, u8),
+        chooser: Players,
+    ) -> Vec<String> {
+        let exiles = self.clause(player, ("look", "looks"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(filter, kind);
+            let cards = if max == 1 {
+                noun.singular(kind)
+            } else {
+                noun.plural(kind)
+            };
+            let (exile, shuffle) = (c.verb("exile", "exiles"), c.verb("shuffle", "shuffles"));
+            format!(
+                "at {}, {exile} up to {} {cards} from among them, then {shuffle}",
+                c.top_cards(player, look),
+                number(max)
+            )
+        });
+        self.may = true;
+        let takes = self.clause(chooser, ("choose", "chooses"), |c| {
+            let whose = c.possessive(chooser);
+            format!("one of the exiled cards and put it onto the battlefield under {whose} control")
+        });
+        let rest = self.clause(player, ("put", "puts"), |c| {
+            let whose = c.possessive(player);
+            format!("the rest onto the battlefield under {whose} control")
+        });
+        vec![exiles, takes, rest]
+    }
+
+    /// "Reveal the top card of your library. You may cast it without paying its mana cost if it's a
+    /// spell with lesser mana value. If you don't cast it, put it into your hand." Below another
+    /// number than the mana value of the spell that triggered, "with mana value less than [n]".
+    fn dig_reveal_may_cast(&mut self, player: Players, look: Amount, below: Amount) -> Vec<String> {
+        let reveals = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
+        let lesser = if below == Amount::ManaValue(Objects::TriggeredOn) {
+            "lesser mana value".to_owned()
+        } else {
+            format!("mana value less than {}", self.amount(below))
+        };
+        self.may = true;
+        let casts = self.clause(player, ("cast", "casts"), |_| {
+            format!("it without paying its mana cost if it's a spell with {lesser}")
+        });
+        let puts = self.clause(player, ("put", "puts"), |c| {
+            format!("it into {} hand", c.possessive(player))
+        });
+        vec![reveals, casts, format!("if you don't cast it, {puts}")]
     }
 
     /// "Reveal the top five cards of your library. Put one of them into your hand. Then choose

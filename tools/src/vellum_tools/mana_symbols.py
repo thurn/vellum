@@ -609,7 +609,14 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             continue
         if part["action"] == "PayCounters" and part["counter"] == "Energy":
             # CR 107.14: "To pay {E}, a player removes one energy counter from themselves."
-            words.append("Pay " + "{E}" * cast(int, part["count"]))
+            # Oracle text and XMage repeat the symbol up to five times: "Pay six {E}".
+            count = cast(int, part["count"])
+            spelled = 5 < count < len(NUMBER_WORDS)
+            words.append(
+                f"Pay {NUMBER_WORDS[count]} {{E}}"
+                if spelled
+                else "Pay " + "{E}" * count
+            )
             continue
         if part["action"] == "PayCountersX" and part["counter"] == "Energy":
             # CR 107.3a: the X is announced as the ability is activated, "Pay X {E}".
