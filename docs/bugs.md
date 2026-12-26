@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   scenarios guard this path. Sevinne's Reclamation returns a second land after
   flashback, and the opponent copies String of Disappearances to return a
   different creature.
+
 - An increase in what an activation costs, read from its targets, also reached
   triggered abilities: the code that offers targets asked only whether the thing
   on the stack was not a spell. An opponent's enters trigger could then not
@@ -46,6 +47,7 @@ was not found and fixed in the same session. Newest first.
   its player could pay, since only spells had their modes checked against what
   targets add to a cost. Guard: the scenario "Kopala leaves out a mode whose
   every target costs more than is left".
+
 - With two Mechtitan tokens made by one activation (Doubling Season), neither
   token leaving the battlefield returned the exiled cards. A delayed ability
   that carries several objects keeps them as a group, and the leaves matcher
@@ -118,11 +120,13 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
-- A spell could ask its caster to reveal a card that they had to exile for
-  mana, or one that lost the required subtype when they sacrificed a permanent
-  for mana. The mana planner now checks the cards left in hand for each cost
-  alternative after mana abilities resolve. Two Daring Buccaneer scenarios
-  cover exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
+
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
+
 - A spell could ask its caster to reveal a card that they had to exile for mana,
   or one that lost the required subtype when they sacrificed a permanent for
   mana. The mana planner now checks the cards left in hand for each cost
@@ -9817,8 +9821,8 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw. color is chosen.
-  color is chosen. checks the draw.
+  color is chosen. checks the draw. color is chosen. color is chosen. checks the
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
