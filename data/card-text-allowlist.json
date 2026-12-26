@@ -5496,5 +5496,32 @@
     "missing": [],
     "extra": [],
     "order": "add, lose, add, lose -> add, lose, add, lose, add, lose, add, lose"
+  },
+  "Purifying Dragon": {
+    "reason": "wording",
+    "note": "One damage instruction whose amount is 2 if the target is a Zombie and 1 otherwise is the same as dealing 1 damage, or 2 instead to a Zombie.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Search Party Captain": {
+    "reason": "wording",
+    "note": "\"Each creature you controlled that attacked\" counts the creatures you attacked with this turn, each once, including any that have left since.",
+    "missing": [],
+    "extra": [
+      "controlled"
+    ]
+  },
+  "Vampire Socialite": {
+    "reason": "wording",
+    "note": "A replacement effect that applies only while an opponent has lost life this turn says the same with \"if\" as with \"as long as\".",
+    "missing": [
+      "long"
+    ],
+    "extra": []
   }
 }
