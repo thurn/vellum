@@ -168,8 +168,11 @@ impl<L: Layout> Memo<L> {
     #[inline]
     pub(super) fn same_variant(self, other: Memo<L>) -> bool {
         match (self, other) {
-            // One effect may make several tokens for a card, each of which is linked to it.
+            // One effect may make several tokens for a card, each of which is linked to it. A
+            // token that takes the abilities of the exiled cards is linked to them beside the
+            // permanent whose cost exiled them.
             (Memo::ExiledFor(a), Memo::ExiledFor(b))
+            | (Memo::ExiledWith(a), Memo::ExiledWith(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))

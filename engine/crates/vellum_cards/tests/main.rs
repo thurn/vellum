@@ -24,4 +24,5 @@ mod shared_zones;
 mod source_that_stays;
 mod sourceless;
 mod taps_beside_mana;
+mod vecna;
 mod widened_decisions;

@@ -22,6 +22,7 @@ use vellum_kernel::Number as _;
 
 use super::{Itself, costs, domain, targetable, targetable_through};
 use crate::casting::costs::within_x_max;
+use crate::casting::divide::shares_allow_x;
 
 pub(in crate::casting) struct XTargets<'a, L: Layout> {
     s: &'a State<L>,
@@ -199,6 +200,9 @@ impl<'a, L: Layout> XTargets<'a, L> {
             source,
             ..
         } = *self;
+        if t.can(Capability::DividesDamage) && !shares_allow_x(ability, x) {
+            return Ok(false);
+        }
         let face = match of {
             Of::Spell(face) => face,
             Of::Ability(words) => {

@@ -46,7 +46,9 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
 /// Whether a lending effect gives `ability`, one of a donor's.
 fn gives(which: Lends, ability: &Ability) -> bool {
     match ability.kind() {
-        AbilityKind::Activated => which != Lends::NonloyaltyAnyColor || !ability.is_loyalty(),
+        AbilityKind::Activated => {
+            which.activated() && (which != Lends::NonloyaltyAnyColor || !ability.is_loyalty())
+        }
         AbilityKind::Mana => which.mana(),
         AbilityKind::Triggered => which.triggered(),
         AbilityKind::Spell

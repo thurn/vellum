@@ -335,6 +335,7 @@ fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
             a.kind(),
             AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
         ),
+        Lends::Triggered => a.kind() == AbilityKind::Triggered,
     }
 }
 

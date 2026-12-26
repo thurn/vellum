@@ -223,7 +223,7 @@ pub(super) fn pay_with_source<L: Layout>(
             event::move_one_by(s, t, sink, owner, source.slot, Zone::Exile, Reason::Exile)?;
             if top(s)
                 .ability_in(t)
-                .is_some_and(crate::card::Ability::is_craft)
+                .is_some_and(|a| a.is_craft() || a.hands_exiled_to_tokens())
                 && s.object(source.slot).zone() == Zone::Exile
             {
                 super::materials::link(s, t, source, Bitboard::single(source.slot))?;

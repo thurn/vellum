@@ -6338,5 +6338,12 @@
     "extra": [
       "plu"
     ]
+  },
+  "The Book of Vile Darkness": {
+    "reason": "wording",
+    "note": "The renderer names each exiled artifact as its own cost part, and prints Vecna's abilities as quoted token text with its subtypes in enum order.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, create -> exile, exile, exile, create"
   }
 }

@@ -7,6 +7,7 @@
 //!
 //! Implements: none. Names the object for the rules' linked abilities to read.
 
+use crate::fixed::Full;
 use crate::bitboard::Bitboard;
 use crate::ids::SlotId;
 use crate::layout::{Layout, Number as _, Queue};
@@ -684,6 +685,25 @@ impl<L: Layout> crate::state::State<L> {
         if self.memos.kinds.0 & Kinds::EXILED_WITH != 0 {
             self.relink_exiled_of(from, to);
         }
+    }
+
+    /// Has every card exiled with `from` be exiled with `to` as well: a token that takes the
+    /// abilities of "the exiled cards" shares them with the permanent whose cost exiled them
+    /// (see [CR 607.2a]), and each of several such tokens shares them all.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    #[cold]
+    #[inline(never)]
+    pub fn share_exiled(&mut self, from: Link<L>, to: ObjectRef<L>) -> Result<(), Full> {
+        let from = Memo::ExiledWith(from);
+        let cards: Bitboard<L::Slot> = (self.memos.entries.as_slice().iter())
+            .filter(|e| e.memo == from)
+            .map(|e| e.slot)
+            .collect();
+        for slot in cards.iter() {
+            self.remember(slot, Memo::ExiledWith(Link::to(to)))?;
+        }
+        Ok(())
     }
 
     /// The rare path of [`State::relink_exiled`], out of line.

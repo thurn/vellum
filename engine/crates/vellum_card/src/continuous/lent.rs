@@ -73,6 +73,10 @@ pub enum Lends {
     ///
     /// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
     ActivatedAndTriggered,
+    /// Every triggered ability, and no activated or static ability: Vecna's "all triggered
+    /// abilities of the exiled cards" (The Book of Vile Darkness). An ability that names the
+    /// card it is printed on means the permanent that has it (see CR 201.5).
+    Triggered,
     /// Every activated ability, as [`Lends::Activated`] says, each of which can be activated only
     /// once each turn: Locus of Enlightenment's "has each activated ability of the exiled cards
     /// used to craft it. You may activate each of those abilities only once each turn." Each
@@ -98,12 +102,17 @@ pub enum Lends {
 impl Lends {
     /// Whether triggered abilities are lent too.
     pub const fn triggered(self) -> bool {
-        matches!(self, Lends::ActivatedAndTriggered)
+        matches!(self, Lends::ActivatedAndTriggered | Lends::Triggered)
+    }
+
+    /// Whether activated abilities are lent.
+    pub const fn activated(self) -> bool {
+        !matches!(self, Lends::Triggered)
     }
 
     /// Whether activated mana abilities are lent too.
     pub const fn mana(self) -> bool {
-        !matches!(self, Lends::ActivatedNonMana)
+        !matches!(self, Lends::ActivatedNonMana | Lends::Triggered)
     }
 
     /// Whether each ability lent can be activated only once each turn.

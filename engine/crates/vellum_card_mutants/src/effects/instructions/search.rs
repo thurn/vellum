@@ -190,6 +190,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             let shared = match found {
                 Found::DifferentNamesOntoBattlefieldTapped => Some(Found::OntoBattlefieldTapped),
                 Found::DifferentNamesExileWithThis => Some(Found::ExileWithThis),
+                Found::DifferentNamesRevealToHand => Some(Found::RevealToHand),
                 _ => None,
             };
             if let Some(found) = shared {

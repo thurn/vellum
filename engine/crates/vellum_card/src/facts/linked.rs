@@ -2,10 +2,39 @@
 
 use std::cell::Cell;
 
+use crate::ability::{Ability, Behavior};
+use crate::continuous::{LentFrom, Modification};
 use crate::cost::{CostAction, CostPart};
-use crate::definition::Face;
-use crate::effect::Objects;
+use crate::definition::{CardDef, Face};
+use crate::effect::{Effect, Objects};
 use crate::walk::Node;
+
+impl CardDef {
+    /// Whether a permanent of this definition takes abilities from the cards exiled with it, as
+    /// the Vecna token of The Book of Vile Darkness does. A token like that is linked to the
+    /// cards the ability creating it exiled (see [`Ability::hands_exiled_to_tokens`]).
+    pub fn lends_exiled_with(&self) -> bool {
+        (self.faces.iter())
+            .flat_map(|face| face.abilities)
+            .filter_map(Ability::layer)
+            .flat_map(|spec| spec.modifications)
+            .any(|modification| {
+                matches!(modification, Modification::Lend(lent) if matches!(lent.from, LentFrom::ExiledWithThis(_)))
+            })
+    }
+}
+
+impl Ability {
+    /// Whether this ability creates a token that takes abilities from "the exiled cards": those
+    /// its cost exiled, which the token is then exiled with ([CR 607.2a]).
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    pub fn hands_exiled_to_tokens(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(*instruction, Effect::CreateTokens { token, .. } if token.lends_exiled_with())
+        }))
+    }
+}
 
 impl Face {
     /// Whether an ability of this face, or one it grants, refers to the cards exiled with its
@@ -25,6 +54,9 @@ impl Face {
                 .rule()
                 .is_some_and(|rule| rule.what.exiled_casts().is_some())
             {
+                return true;
+            }
+            if ability.hands_exiled_to_tokens() {
                 return true;
             }
             ability.walk(&mut |node| {
