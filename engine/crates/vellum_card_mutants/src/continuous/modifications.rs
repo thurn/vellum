@@ -396,9 +396,7 @@ pub(super) fn copy_rewrites(
             },
         ));
     };
-    for left_out in 0..type_counters.len() {
-        let mut rest = type_counters.to_vec();
-        rest.remove(left_out);
+    for fewer in without_one(type_counters) {
         push(
             "no counter for a type",
             Rewrite::EnterAsCopy {
@@ -408,7 +406,7 @@ pub(super) fn copy_rewrites(
                 except,
                 when_you_do,
                 duration,
-                type_counters: rest.leak(),
+                type_counters: fewer,
             },
         );
     }
@@ -440,6 +438,17 @@ pub(super) fn copy_rewrites(
         };
         push("a copy for as long as it stays", lasting);
     }
+}
+
+/// Each list of type counters with one of `counters` left out.
+fn without_one(
+    counters: &[(CounterKind, vellum_card::Types)],
+) -> impl Iterator<Item = &'static [(CounterKind, vellum_card::Types)]> {
+    (0..counters.len()).map(|left_out| {
+        let mut rest = counters.to_vec();
+        rest.remove(left_out);
+        &*rest.leak()
+    })
 }
 
 /// Neighbours of "it becomes your choice of [forms]" ([`Rewrite::EntersAsForm`]): the same choice
