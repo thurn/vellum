@@ -69,7 +69,7 @@ struct Card {
     /// The printing the card shows, from `printing(N)`, an index into the printing records.
     #[cfg(feature = "stories")]
     printing: Option<PrintingIx>,
-    /// Its +1/+1 and -1/-1 counters, from `counters(+2,-1)`.
+    /// Its counters, from `counters(+2,-1,flying)`.
     #[cfg(feature = "stories")]
     counters: Vec<CounterView>,
     /// Marked damage, from `damage(N)`.
@@ -212,19 +212,23 @@ fn read_printing(tail: &str) -> Result<(Option<PrintingIx>, &str), String> {
     Ok((Some(PrintingIx(ix)), rest))
 }
 
-/// A leading `counters(+2,-1)` word, each `+N` that many +1/+1 counters and each `-N` that many
-/// -1/-1 counters, and what follows.
+/// A leading `counters(+2,-1,flying)` word, and what follows. Each `+N` is that many +1/+1
+/// counters, each `-N` that many -1/-1 counters, and each other word one counter of the kind
+/// the protocol gives that name, such as `firstStrike`.
 fn read_counters(tail: &str) -> Result<(Vec<CounterView>, &str), String> {
     let (first, rest) = word(tail);
     let Some(value) = (first.strip_prefix("counters(")).and_then(|s| s.strip_suffix(')')) else {
         return Ok((Vec::new(), tail));
     };
-    let why = || "write a card's counters as counters(+2,-1)".to_owned();
-    let counter = |part: &str| {
+    let why = || "write a card's counters as counters(+2,-1,flying)".to_owned();
+    let counter = |part: &str| -> Result<CounterView, String> {
         let (kind, count) = match part.split_at_checked(1) {
             Some(("+", count)) => (Counter::PlusOne, count),
             Some(("-", count)) => (Counter::MinusOne, count),
-            _ => return Err(why()),
+            _ => {
+                let kind = serde_json::from_value(part.into()).map_err(|_| why())?;
+                return Ok(CounterView { kind, count: 1 });
+            }
         };
         let count = count.parse().map_err(|_| why())?;
         Ok(CounterView { kind, count })

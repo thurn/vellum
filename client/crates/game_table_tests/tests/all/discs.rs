@@ -94,3 +94,37 @@ fn a_creature_sagas_lore_count_comes_first() {
     let counts: Vec<_> = counters(&saga).map(|disc| disc.count).collect();
     assert_eq!(counts, [2, 4, 1]);
 }
+
+/// A flying counter and a trample counter both count 1, so only the icon beside the count tells
+/// a player which is which.
+#[test]
+fn each_keyword_counters_disc_has_an_icon_of_its_own() {
+    let kinds = [
+        Counter::Deathtouch,
+        Counter::DoubleStrike,
+        Counter::FirstStrike,
+        Counter::Flying,
+        Counter::Haste,
+        Counter::Hexproof,
+        Counter::Indestructible,
+        Counter::Lifelink,
+        Counter::Menace,
+        Counter::Reach,
+        Counter::Trample,
+        Counter::Vigilance,
+    ];
+    let mut creature = ViewBuilder::new()
+        .card(ZoneName::Battlefield, Side::YOU, "Wetland Sambar")
+        .clone();
+    creature.counters = kinds.map(|kind| CounterView { kind, count: 1 }).to_vec();
+    let marks: Vec<_> = counters(&creature).map(|disc| disc.mark).collect();
+    assert_eq!(marks.len(), kinds.len());
+    for (nth, mark) in marks.iter().enumerate() {
+        assert!(mark.is_some(), "{:?} has no icon", kinds[nth]);
+        assert!(
+            !marks[..nth].contains(mark),
+            "{:?} shares its icon with another counter",
+            kinds[nth]
+        );
+    }
+}

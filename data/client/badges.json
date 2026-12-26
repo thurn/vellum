@@ -36,9 +36,9 @@
     "padding": 0.3,
     "border": 0.1,
     "numerals": 1.9,
-    "mark_slot": 1.425,
-    "mark_size": 1.14,
-    "mark_inset": 0.57
+    "mark_slot": 1.5,
+    "mark_size": 1.45,
+    "mark_inset": 0.35
   },
   "progress": {
     "left": 0.4,

@@ -14,7 +14,7 @@ use game_hud::hud::steps;
 use game_hud::hud::viewer::{Playback, RevealedFace};
 use game_play::light::Span;
 use game_play::verbs::Interval;
-use game_table::table::{Moves, Place, PromptCover, Relaid, Window, has_attachments};
+use game_table::table::{Moves, Place, PromptCover, Relaid, Window, tucks_share_target};
 use kit_base::pose::Curve;
 use kit_frame::frame::{ElementId, Place as FramePlace, ShowPlacement};
 
@@ -459,7 +459,7 @@ impl Client {
                     || self
                         .show
                         .latest()
-                        .is_none_or(|update| !has_attachments(&update.view, host))
+                        .is_none_or(|update| !tucks_share_target(&update.view, host))
             }
             // A card clicked in a pile may have several ways to use it: the choice among them
             // lies over the table, where the viewer would hide it.

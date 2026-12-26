@@ -58,6 +58,11 @@ impl AbilitySprites {
         }
     }
 
+    /// Where the icon of `ability` is, once its sprite has arrived.
+    pub fn of(&self, ability: MarkedAbility) -> Option<Sprite> {
+        self.get(icon(ability))
+    }
+
     fn get(&self, ability: AbilityIcon) -> Option<Sprite> {
         self.0[ability as usize]
     }
@@ -81,7 +86,7 @@ impl Badges {
         let size = Vec2::splat(tuning.size * em);
         let raise = self.raise(&on.pose);
         for change in &object.ability_changes {
-            let Some(glyph) = self.abilities.get(icon(change.ability)) else {
+            let Some(glyph) = self.abilities.of(change.ability) else {
                 continue;
             };
             let stroke = (change.lost)

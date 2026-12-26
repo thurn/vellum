@@ -4,7 +4,7 @@
 use app_screens::screens::Screen;
 use game_hud::inspect::Viewed;
 use game_table::table::labels::ABILITY_ROLE;
-use game_table::table::{Place as TablePlace, Table, has_attachments, host_slot};
+use game_table::table::{Place as TablePlace, Table, host_slot, tucks_share_target};
 use kit_frame::frame::{Resolved, Role, ability_element};
 use kit_scene::input::Target;
 use kit_scene::targets::TableTarget;
@@ -50,7 +50,7 @@ impl TableScene<'_> {
         Some(Viewed::Row { side, row })
     }
 
-    /// When attachments share a touch target, pressing the host opens the group.
+    /// When attachments or merged cards share a touch target, pressing the host opens the group.
     fn attachment_group(&self, element: &Resolved) -> Option<Viewed> {
         if !element.interactive || !self.table.layout().groups_attachments() {
             return None;
@@ -65,7 +65,7 @@ impl TableScene<'_> {
         };
         let view = self.view?;
         let host = u16::try_from(element.id.0).ok().map(ObjectId)?;
-        has_attachments(view, host).then_some(Viewed::Attached(host))
+        tucks_share_target(view, host).then_some(Viewed::Attached(host))
     }
 
     /// The node a press on the table element `element` reaches.
@@ -126,7 +126,7 @@ impl TableScene<'_> {
         })
     }
 
-    /// The host of a card that lies under it where attachments share their host's touch target
+    /// The host of a card that lies under it where such cards share their host's touch target
     /// (`attachment_group`): such a card cannot be pressed by itself, and its edge that shows
     /// belongs to its host's target.
     fn tucked_under(&self, element: &Resolved) -> Option<ObjectId> {

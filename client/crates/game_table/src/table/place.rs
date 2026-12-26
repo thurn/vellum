@@ -31,7 +31,8 @@ use castable::{exile_fan, exile_fan_side, graveyard_pile};
 mod sides;
 use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_piles};
 mod under;
-pub use under::{has_attachments, host_slot, names_host, tucked_cards};
+pub(in crate::table) use under::joins_target;
+pub use under::{host_slot, names_host, tucked_cards, tucks_share_target};
 
 use super::RowWindow;
 use super::hands::{HandFits, command_fan, hand};

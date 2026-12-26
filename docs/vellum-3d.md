@@ -1225,7 +1225,8 @@ On a phone, the viewer's lands stay clear of the life orb at rest. What a prompt
 asks stays off the front card of the stack, whose text the player answers from,
 unless the prompt shades the table. Where its words reach a permanent, a panel
 or a band is drawn behind them. A prompt's subtitle is set in smaller type than
-its title. A card that a prompt holds up is also unreachable when it lies under
+its title. A shade a prompt lays over the screen is drawn under the prompt's own
+buttons. A card that a prompt holds up is also unreachable when it lies under
 another card although the tray has room to show them all.
 
 The `navigable` rule holds the same for the keyboard. Starting where focus

@@ -206,10 +206,19 @@ impl Builder<'_> {
                 self.lift_through(below);
             }
         }
+        // The permanent a mutating spell merges with takes its new name, power and toughness as
+        // the spell leaves the stack, before an ability that triggered on it is put there.
+        let merged = (to == ZoneName::Merged)
+            .then(|| self.after.objects.get(&object.part_of?))
+            .flatten()
+            .map(|permanent| rewound(permanent.clone(), &self.events[i + 1..]));
         let host = (from == ZoneName::Nowhere && to == ZoneName::Battlefield)
             .then_some(object.attached_to)
             .flatten();
         self.travel(from, why, object, at, item, still, cause);
+        if let Some(permanent) = merged {
+            self.record(&permanent);
+        }
         if let Some(host) = host {
             self.sync_attached_host(i, host, cause);
         }

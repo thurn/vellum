@@ -158,6 +158,7 @@ impl Badges {
             let mark = shown.mark.and_then(|mark| match mark {
                 Mark::Stun => self.stun,
                 Mark::Shield => self.shield,
+                Mark::Keyword(ability) => self.abilities.of(ability),
             });
             // A disc with a mark has room for it on its left and, so that the count stays in
             // the middle, the same room on its right.

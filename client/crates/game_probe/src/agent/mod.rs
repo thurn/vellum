@@ -9,6 +9,7 @@ mod heading;
 mod report;
 mod rows;
 pub mod schedule;
+mod shaded;
 pub mod soft_lock;
 mod stack;
 pub mod steps;
@@ -19,6 +20,7 @@ pub use hand::hand_covered;
 pub use heading::heading_sizes;
 pub use report::print_fault;
 pub use rows::{hidden_with_room, row_overlaps};
+pub use shaded::shaded_answers;
 pub use stack::stack_covered;
 
 use game_hud::hud::players::orb_name;
@@ -65,6 +67,7 @@ pub fn check_with(
     faults.extend(asking_control(frame, context));
     faults.extend(bare_words(frame, context));
     faults.extend(heading_sizes(frame, context));
+    faults.extend(shaded_answers(frame, context));
     faults
 }
 
@@ -75,6 +78,7 @@ pub fn count_frame(tally: &mut Judged, frame: &Frame) {
         cards::face_up(frame).count() + cards::piles(frame).count(),
     );
     tally.add(Rule::HeadingSizes, heading::count(frame));
+    tally.add(Rule::Shaded, shaded::count(frame));
     tally.add(Rule::RowOverlap, rows::row_cards(frame).count());
 }
 
