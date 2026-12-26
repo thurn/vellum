@@ -51,6 +51,7 @@ pub mod scenarios {
                     ME.casts(VIGOR),
                     Resolve,
                     ME.casts(Card::GetLost),
+                    ME.targets(Prop::Vanilla),
                     Resolve,
                     Resolve,
                     ME.controls(Prop::Vanilla, 0),
