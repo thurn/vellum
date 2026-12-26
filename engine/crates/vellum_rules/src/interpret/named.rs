@@ -372,7 +372,9 @@ impl<L: Layout> Scene<'_, L> {
     /// The card types that one or more of the objects `named` names have, as the bits a
     /// [`Filter::SharesCardTypeWith`] reads of X. The spell the ability triggered on is read as it
     /// is on the stack or as it last was there (see [CR 608.2h]): "if it's no longer in that zone
-    /// ... the effect uses the object's last known information."
+    /// ... the effect uses the object's last known information." So are a target that an
+    /// instruction moved, also as [`Objects::Each`], and what one sacrificed
+    /// ([`Objects::Sacrificed`]): a land that had become a creature shares a type with creatures.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -385,8 +387,16 @@ impl<L: Layout> Scene<'_, L> {
         {
             return u32::from(known.types.0);
         }
-        (self.objects(named)).fold(0, |types, slot| {
-            types | u32::from(self.s.types(self.t, slot).0)
+        if named == Objects::Sacrificed {
+            return u32::from(self.sacrificed_types().0);
+        }
+        let moved = (self.moved(named)).fold(0, |types, known| types | u32::from(known.types.0));
+        (self.objects(named)).fold(moved, |types, slot| {
+            let last = (named == Objects::Each)
+                .then(|| self.target_moved(slot))
+                .flatten();
+            let its = last.map_or_else(|| self.s.types(self.t, slot), |known| known.types);
+            types | u32::from(its.0)
         })
     }
 

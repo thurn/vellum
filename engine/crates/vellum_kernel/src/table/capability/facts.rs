@@ -347,11 +347,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsBlocks.bit()
         }
         // The card types of a spell that left the stack before the ability resolved.
-        Node::Filter(Filter::SharesCardTypeWith(_)) => {
+        Node::Filter(Filter::SharesCardTypeWith(Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Filter(
             Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::OneOf(_)

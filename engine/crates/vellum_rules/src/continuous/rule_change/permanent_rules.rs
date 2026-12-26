@@ -53,8 +53,9 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
 /// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one
 /// activated this turn: an effect allows that player two this turn, or a static ability the
 /// permanent has says its controller, who alone activates it, may every turn
-/// ([`PermanentRule::ActivateLoyaltyTwice`]), and the second is unused. Several of them still allow
-/// two. It is an exception to see CR 606.3, which allows one only "if no player has previously
+/// ([`PermanentRule::ActivateLoyaltyTwice`]), and the second is unused. An effect or an ability may
+/// also say it of the planeswalkers its player controls ([`super::groups`]). Several of them still
+/// allow two. It is an exception to see CR 606.3, which allows one only "if no player has previously
 /// activated a loyalty ability of that permanent that turn." A player who gains control of the
 /// permanent is not the one an effect allows, and a permanent that has lost the static ability says
 /// nothing.
@@ -71,7 +72,8 @@ pub(crate) fn loyalty_again<L: Layout>(
         && ((super::restricted_by_an_effect(s, slot, of_kind)
             && (s.object_rule_numbers(s.object_ref(slot), of_kind))
                 .any(|by| by as usize == player.index()))
-            || super::says_of_itself(s, t, slot, of_kind))
+            || super::says_of_itself(s, t, slot, of_kind)
+            || super::groups::includes(s, t, slot, RuleKind::ActivatesLoyaltyTwice))
 }
 
 /// The most creatures that can attack the planeswalker in `slot` each combat, as its own abilities

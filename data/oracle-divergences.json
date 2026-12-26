@@ -2301,5 +2301,33 @@
     "scenario": "generated 14: become a creature type after having another on the battlefield",
     "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
     "reason": "Forge keeps the creature's earlier creature type (Coward) when Evolved Sleeper becomes a Human Cleric, instead of replacing its creature types."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "a stolen artifact is replaced from the library of who stole it",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge has the owner of a stolen permanent reveal cards, instead of the player who controlled it as it was exiled."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "an animated land may be replaced by a creature",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the card in exile, which is only a land, instead of the artifact creature land that the permanent was as it last existed on the battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "a melded planeswalker is replaced once",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the front face of a card in exile, a creature, instead of the melded planeswalker that the permanent was as it last existed on the battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Braids, Arisen Nightmare",
+    "scenario": "a sacrificed land that was a creature shares a type with creatures",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the sacrificed card in the graveyard, which is only a land, instead of the artifact creature land that the permanent was as it last existed on the battlefield, so it offers no creature."
   }
 ]

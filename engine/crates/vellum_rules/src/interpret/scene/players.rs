@@ -162,7 +162,11 @@ impl<L: Layout> Scene<'_, L> {
             Players::ControllerOf(objects) => {
                 let moved = objects == Objects::Those;
                 let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
-                    who.insert(self.controller(s, moved));
+                    who.insert(if objects == Objects::Each {
+                        self.last_controller(s)
+                    } else {
+                        self.controller(s, moved)
+                    });
                     who
                 });
                 // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the

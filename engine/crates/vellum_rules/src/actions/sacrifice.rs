@@ -126,6 +126,25 @@ pub(crate) fn optional_granter<L: Layout>(
     Ok(carry_out(run, permanents)?)
 }
 
+/// The permanent that `player` chooses for "may sacrifice a [permanent]", which is not sacrificed
+/// yet, or none when they decline or control none that `filter` accepts ([`optional_one`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn optional_choice<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    filter: Filter,
+    other: bool,
+) -> Result<Option<L::Slot>, Stop> {
+    let candidates = candidates(run, player, filter, other);
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::Sacrifice).most(1);
+    // The question names what may be sacrificed: "Sacrifice a creature?".
+    resolution.described_by(filter, |resolution| {
+        choices::may_pick(game, resolution, player, candidates, prompt)
+    })
+}
+
 /// "You may sacrifice a [permanent]": `player` may choose one permanent they control that
 /// `filter` accepts, and sacrifices it (CR 701.21a). The yes or no and the pick name the same
 /// permanents, so the client asks both on one screen, as Arena's "Sacrifice a creature?" over
@@ -143,19 +162,13 @@ pub(crate) fn optional_one<L: Layout>(
     filter: Filter,
     other: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let candidates = candidates(run, player, filter, other);
-    run.keep_unable(if candidates.is_empty() {
-        PlayerSet::only(player)
-    } else {
+    let able = !candidates(run, player, filter, other).is_empty();
+    run.keep_unable(if able {
         PlayerSet::NOBODY
+    } else {
+        PlayerSet::only(player)
     });
-    let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::Sacrifice).most(1);
-    // The question names what may be sacrificed: "Sacrifice a creature?".
-    let picked = resolution.described_by(filter, |resolution| {
-        choices::may_pick(game, resolution, player, candidates, prompt)
-    })?;
-    let Some(slot) = picked else {
+    let Some(slot) = optional_choice(run, player, filter, other)? else {
         return Ok(Outcome::NOTHING);
     };
     let permanents = run.state().permanents_in([slot].into_iter().collect());

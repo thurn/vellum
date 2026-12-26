@@ -52,7 +52,8 @@ pub enum Effect {
         effect: &'static Effect,
     },
     /// "For each of those cards, [effect]": `effect` once for each of `objects`, read as it
-    /// begins, in the order the engine holds them. Within it, [`Objects::Each`] is that object.
+    /// begins, in the order the engine holds them, or their controllers choose
+    /// ([`Effect::is_by_each_controller`]). Within it, [`Objects::Each`] is that object.
     ForEachObject {
         objects: Objects,
         effect: &'static Effect,
