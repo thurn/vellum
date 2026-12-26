@@ -45,7 +45,9 @@ use crate::state::{
 use crate::table::Capability;
 use crate::table::GameTable;
 
+mod countered;
 mod targeting;
+pub(crate) use countered::instruction as countered_instruction;
 pub(crate) use targeting::instruction as targeting_instruction;
 
 /// Maximum number of individual retarget prompts offered during a large batched `CopySpell`

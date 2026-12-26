@@ -43,6 +43,7 @@ use crate::state::{AbilityRef, PendingTrigger, State, Target, TriggerInfo};
 use crate::table::GameTable;
 
 pub(crate) use keyword::protect_next_spell;
+pub(crate) use may::agrees;
 pub(crate) use own_amount::without_a_scene;
 pub use run::Run;
 pub(crate) use run::no_primitive;

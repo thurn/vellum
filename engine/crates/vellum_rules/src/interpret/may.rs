@@ -38,7 +38,7 @@ pub(super) const fn asks_plainly(effect: &Effect) -> bool {
 }
 
 /// Asks `player` the plain question ([`asks_plainly`]), before anything is done.
-pub(super) fn agrees<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
+pub(crate) fn agrees<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
     let (game, resolution) = run.resolving();
     let agreed = yes_no(game, resolution, player, MAY, Bitboard::EMPTY)?;
     if agreed {

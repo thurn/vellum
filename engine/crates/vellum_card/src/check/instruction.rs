@@ -79,7 +79,10 @@ impl Scope<'_> {
                     Err(Malformed::ChangeTargets)
                 }
             }
-            Effect::OnStack(crate::StackEffect::GainControl { of }) => {
+            Effect::OnStack(
+                crate::StackEffect::GainControl { of }
+                | crate::StackEffect::CounterThenMayCopy { spell: of, .. },
+            ) => {
                 if targets_a_spell(self.ability, of) {
                     Ok(())
                 } else {
@@ -101,9 +104,7 @@ impl Scope<'_> {
                 if matches!(spells, Objects::TriggeredOn) {
                     Ok(())
                 } else {
-                    Err(Malformed::NotYet(
-                        "rebound given to other than \"that spell\"",
-                    ))
+                    Err(Malformed::NotYet("rebound given to another spell"))
                 }
             }
             Effect::OnStack(

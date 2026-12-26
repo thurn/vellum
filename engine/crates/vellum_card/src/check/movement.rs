@@ -17,6 +17,7 @@ use super::{Checked, Malformed};
 pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
         Effect::Counter(objects)
+        | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell: objects, .. })
         | Effect::CounterInto {
             spells: objects, ..
         }

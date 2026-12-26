@@ -106,3 +106,20 @@ fn a_doubled_x_and_a_cost_that_contains_x() {
          that spell or ability. You may choose new targets for the copy."
     );
 }
+
+/// Psychic Rebuttal: the ability word begins the sentence about the copy, not the last one.
+#[test]
+fn a_countered_spell_that_may_be_copied() {
+    use crate::Condition;
+    use crate::effect::build::{counter_then_may_copy, target};
+    static KICKED: Condition = Condition::Paid(crate::CastingKind::Kicker);
+    assert_eq!(
+        render_ability(
+            &Ability::spell()
+                .target(&const { TargetSpec::spell() })
+                .effect(&const { counter_then_may_copy(target(), &KICKED) })
+        ),
+        "Counter target spell. If this spell was kicked, you may copy the spell countered this \
+         way. You may choose new targets for the copy."
+    );
+}

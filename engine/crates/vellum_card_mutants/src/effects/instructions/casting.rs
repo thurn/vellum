@@ -7,7 +7,9 @@ use vellum_card::{
 };
 
 use super::super::super::here;
-use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
+use super::super::super::operands::{
+    conditions_matching, fixed_object, objects_in, objects_of, valid_objects,
+};
 use super::super::super::targets::{Scope, filters_matching};
 use super::{Kind, leak};
 
@@ -26,6 +28,28 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
                 found.push((name, take(other)));
             }
         }
+    }
+    if let StackEffect::CounterThenMayCopy { spell, condition } = instruction {
+        let copy = |spell, condition| {
+            Effect::OnStack(StackEffect::CounterThenMayCopy { spell, condition })
+        };
+        let alternatives = valid_objects(spell, &|o| copy(o, condition));
+        if alternatives.is_empty() {
+            fixed_object(spell);
+        } else {
+            for (name, other) in here("Objects", &spell, alternatives) {
+                found.push((name, copy(other, condition)));
+            }
+        }
+        let valid = |c| super::super::accepted(copy(spell, leak(c)));
+        for (name, changed) in conditions_matching(*condition, &valid) {
+            add(Kind::EffectCondition, name, copy(spell, leak(changed)));
+        }
+        add(
+            Kind::SequenceStep,
+            "counter without a copy".to_owned(),
+            Effect::Counter(spell),
+        );
     }
     if let StackEffect::ChangeTargets { of, how } = instruction {
         let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });

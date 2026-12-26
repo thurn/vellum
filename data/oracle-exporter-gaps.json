@@ -8125,5 +8125,29 @@
     "card": "Liliana, the Necromancer",
     "scenario": "generated 42: activate ability 2 on the battlefield with regeneration shields",
     "gap": "The -7 ability targets up to two creatures. The exporter gives XMage no target definition for this activation, and XMage's strict test player asks for one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Psychic Rebuttal",
+    "scenario": "A copy of a spell is countered and copied",
+    "gap": "XMage's script waits to cast Psychic Rebuttal until a spell named Lightning Bolt is on the stack, which the original already is before Fork copies it. That one targets the other player, so XMage has no legal target for Psychic Rebuttal ('Can't find ability to activate command') and gives up before the copy is there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Psychic Rebuttal",
+    "scenario": "Each target of the copy may be kept or changed",
+    "gap": "XMage asks for the new targets of a copied divided spell as amounts ('Must be target amount, but found unknown target'), and the exporter answers them as plain targets."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Rebuttal",
+    "scenario": "A copy of a spell is countered and copied",
+    "gap": "Forge's script for Psychic Rebuttal copies the countered card's own spell ability, which has no targets, so it never asks for the new target that the script answers. The card's other scenarios list this as Forge's rules bug, which can't be done here because XMage's exporter can't play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Rebuttal",
+    "scenario": "Each target of the copy may be kept or changed",
+    "gap": "Forge's script for Psychic Rebuttal copies the countered card's own spell ability, which has no targets, so it never asks for the new target that the script answers. The card's other scenarios list this as Forge's rules bug, which can't be done here because XMage's exporter can't play the scenario either."
   }
 ]

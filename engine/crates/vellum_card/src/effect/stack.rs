@@ -3,7 +3,7 @@
 
 use crate::Ability;
 use crate::effect::build::return_to_hand;
-use crate::effect::{Objects, Players};
+use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::mana::ManaCost;
@@ -11,7 +11,7 @@ use crate::trigger::Trigger;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
 /// or ability, gaining control of a spell, giving a spell rebound, having one become plotted as it
-/// resolves, and doubling the X of one.
+/// resolves, doubling the X of one, and countering one to copy it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackEffect {
     /// Ward's effect (see CR 702.21a): "counter that spell or ability unless that player pays
@@ -87,6 +87,21 @@ pub enum StackEffect {
     /// pays [cost]" (see CR 118.12a). Each opponent in turn order decides which of theirs to
     /// pay for, and then those nobody paid for are countered at once. Whirlwind Denial.
     CounterOpponentsUnlessPaid(ManaCost),
+    /// "Counter [spell]. If [condition], you may copy the spell countered this way. You may
+    /// choose new targets for the copy." On a successful counter, check the condition and offer
+    /// a copy of the spell as it last existed. No copy is offered of a spell that is no longer
+    /// on the stack or can't be countered. The countered card is in its owner's graveyard as the
+    /// condition is read, and the resolving spell is not in one yet. The copy has the countered
+    /// spell's X, modes, targets and costs paid ([CR 707.10]): "A copy of a spell or ability
+    /// copies both the characteristics of the spell or ability and all decisions made for it,
+    /// including modes, targets, the value of X, and additional or alternative costs." Psychic
+    /// Rebuttal.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CounterThenMayCopy {
+        spell: Objects,
+        condition: &'static Condition,
+    },
 }
 
 impl Ability {

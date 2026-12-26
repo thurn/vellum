@@ -395,6 +395,34 @@ fn take_part<L: Layout>(
     }
 }
 
+/// The cards spliced onto the spell in `slot`, read before it leaves the stack and forgets them,
+/// for a copy of it as it last was there ([`give`]).
+pub(crate) fn kept<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<L::Queue<L::Card, 4>, Full> {
+    let mut cards: L::Queue<L::Card, 4> = Default::default();
+    if t.can(Capability::Splice) {
+        for card in spliced(s, slot) {
+            cards.push(card)?;
+        }
+    }
+    Ok(cards)
+}
+
+/// Has the copy in `to` remember `cards`, those spliced onto the spell it copies ([`kept`]).
+pub(crate) fn give<L: Layout>(
+    s: &mut State<L>,
+    cards: &[L::Card],
+    to: L::Slot,
+) -> Result<(), Full> {
+    for &card in cards {
+        s.remember(to, Memo::Spliced(card))?;
+    }
+    Ok(())
+}
+
 /// Has the copy in `to` remember the cards spliced onto the spell in `from`, which it copies
 /// (see CR 707.10): "A copy of a spell or ability copies both the characteristics of the
 /// spell or ability and all decisions made for it".

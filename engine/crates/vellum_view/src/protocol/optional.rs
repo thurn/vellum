@@ -4,7 +4,7 @@
 //! effect asks, so the question is worded only where the ability has a single "may".
 
 use vellum_card::{
-    Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, TriggerEvent,
+    Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, StackEffect, TriggerEvent,
 };
 use vellum_card_text::{render_counters, render_created_tokens};
 use vellum_engine::state::StackEntry;
@@ -50,6 +50,10 @@ pub(super) fn words<L: Layout>(
 
 /// What the optional effect of `ability` does, where its question is worded after it.
 pub(super) fn does(ability: &Ability) -> Option<Does> {
+    if let Behavior::Data(Effect::OnStack(StackEffect::CounterThenMayCopy { .. })) = ability.body()
+    {
+        return Some(Does::CopyThatSpell);
+    }
     match *only_optional_effect(ability)? {
         Effect::AddCounters {
             objects: Objects::This,
