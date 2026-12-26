@@ -627,6 +627,51 @@ fn completion_list_reports_distinct_decisions_across_both_seats() {
     );
 }
 
+/// Each recording is read on its own: changing one changes its row and no other.
+#[test]
+fn completion_list_changes_only_the_row_of_a_changed_recording() {
+    use vellum_inspect::pack::Recorded;
+    use vellum_protocol::ipc::FixtureMessage;
+
+    let session = SyncSession::scenario("ponder", "notion-thief-replaces-ponders-draw-0", Seat::P0)
+        .expect("the scenario starts");
+    let mut update = session.sessions().current().expect("a view");
+    let deciding = FixtureMessage::game_update(&update);
+    let Status::Deciding { decision } = &mut update.view.status else {
+        panic!("the viewer must arrange the cards");
+    };
+    let count = decision.candidates.len();
+    decision.candidates.clear();
+    let emptied = FixtureMessage::game_update(&update);
+    let rows = |changed: &FixtureMessage| {
+        let record = |name: &str, message: &FixtureMessage| Recorded {
+            name: name.to_owned(),
+            seat: Seat::P0,
+            messages: Ok(vec![message.clone()]),
+        };
+        let output = completion_list(vec![
+            record("card/changed", changed),
+            record("card/kept", &deciding),
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .map(|row| (row["name"].clone(), row["candidates"].clone()))
+            .collect::<Vec<_>>()
+    };
+    let row = |name: &str, candidates: usize| (name.into(), candidates.into());
+    assert_eq!(
+        rows(&deciding),
+        [row("card/changed", count), row("card/kept", count)]
+    );
+    assert_eq!(
+        rows(&emptied),
+        [row("card/changed", 0), row("card/kept", count)]
+    );
+}
+
 #[test]
 fn completion_list_reports_a_recording_error_even_when_there_are_no_views() {
     let output = completion_list(vec![vellum_inspect::pack::Recorded {

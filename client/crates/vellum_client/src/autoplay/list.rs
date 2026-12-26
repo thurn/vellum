@@ -74,9 +74,17 @@ fn first_decision_in_json(json: &[u8]) -> Result<Option<DecisionSummary>, String
         return Ok(None);
     }
     loop {
-        let start = i;
-        let end = scan_json_value(json, start)?;
-        if let Some(summary) = check_message(&json[start..end]).map_err(|e| e.to_string())? {
+        // One parse both reads whether the message decides and finds where it ends.
+        let mut stream =
+            serde_json::Deserializer::from_slice(&json[i..]).into_iter::<MaybeDeciding>();
+        let Some(maybe) = stream.next() else {
+            return Err("unterminated JSON array".to_owned());
+        };
+        let maybe = maybe.map_err(|e| e.to_string())?;
+        let end = i + stream.byte_offset();
+        if maybe.0
+            && let Some(summary) = decision_in(&json[i..end])
+        {
             return Ok(Some(summary));
         }
         i = skip_ws(json, end);
@@ -89,23 +97,17 @@ fn first_decision_in_json(json: &[u8]) -> Result<Option<DecisionSummary>, String
     }
 }
 
-fn check_message(bytes: &[u8]) -> Result<Option<DecisionSummary>, serde_json::Error> {
-    let maybe: MaybeDeciding = serde_json::from_slice(bytes)?;
-    if !maybe.0 {
-        return Ok(None);
-    }
-    // Validate the full `GameUpdate` only for messages whose status is `deciding`.
-    let Ok(event) = serde_json::from_slice::<GameUpdateEvent>(bytes) else {
-        return Ok(None);
-    };
+/// Validates the full `GameUpdate` of a message whose status is `deciding`.
+fn decision_in(bytes: &[u8]) -> Option<DecisionSummary> {
+    let event = serde_json::from_slice::<GameUpdateEvent>(bytes).ok()?;
     let Status::Deciding { decision } = event.payload.view.status else {
-        return Ok(None);
+        return None;
     };
-    Ok(Some((
+    Some((
         shape_name(decision.prompt.shape()),
         decision.prompt.purpose.name(),
         decision.candidates.len(),
-    )))
+    ))
 }
 
 #[derive(Deserialize)]
@@ -245,54 +247,6 @@ fn skip_ws(bytes: &[u8], mut i: usize) -> usize {
         }
     }
     i
-}
-
-/// Returns the end index (exclusive) of one JSON value starting at `start`.
-fn scan_json_value(bytes: &[u8], start: usize) -> Result<usize, String> {
-    let mut i = start;
-    let mut depth = 0usize;
-    while let Some(&b) = bytes.get(i) {
-        match b {
-            b'"' => {
-                i += 1;
-                while let Some(&c) = bytes.get(i) {
-                    i += 1;
-                    if c == b'\\' {
-                        if i >= bytes.len() {
-                            return Err("unterminated string escape".to_owned());
-                        }
-                        i += 1;
-                    } else if c == b'"' {
-                        break;
-                    }
-                }
-                if depth == 0 {
-                    return Ok(i);
-                }
-            }
-            b'{' | b'[' => {
-                depth += 1;
-                i += 1;
-            }
-            b'}' | b']' => {
-                if depth == 0 {
-                    return Err("unexpected closing delimiter".to_owned());
-                }
-                depth -= 1;
-                i += 1;
-                if depth == 0 {
-                    return Ok(i);
-                }
-            }
-            b',' if depth == 0 => return Ok(i),
-            _ => i += 1,
-        }
-    }
-    if depth == 0 && i > start {
-        Ok(i)
-    } else {
-        Err("unterminated JSON value".to_owned())
-    }
 }
 
 #[cfg(test)]
