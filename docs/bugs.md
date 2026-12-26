@@ -27,6 +27,9 @@ was not found and fixed in the same session. Newest first.
 - Harvest Season skipped its search and shuffle when no creatures were tapped.
   A search for up to X now resolves both instructions at zero (CR 608.2c).
   The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+- Harvest Season skipped its search and shuffle when no creatures were tapped. A
+  search for up to X now resolves both instructions at zero (CR 608.2c). The
+  card's scenarios check that Archivist of Oghma sees the search, Cosi's
   Trickster sees the shuffle, and both lands stay in the library.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
