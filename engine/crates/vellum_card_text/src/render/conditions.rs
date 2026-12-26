@@ -6,6 +6,7 @@ use super::words::{be, how_many, list, number, starting};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::render::abilities::BURIED;
 use crate::{TurnPhase, TurnPoint};
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
@@ -53,6 +54,10 @@ impl Ctx {
             (self.another_than_those_and_this(condition)).or_else(|| Self::owns_in_exile(condition))
         {
             return text;
+        }
+        // "If this card is in your graveyard": the card is there, not a count of it.
+        if condition == BURIED {
+            return format!("{} is in your graveyard", self.this);
         }
         match condition {
             Condition::AbilityNotUsedThisTurn => {

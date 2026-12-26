@@ -7,7 +7,7 @@
 //! At the beginning of your upkeep, if this card is in your graveyard, you may pay {B}{B}{B}. If
 //! you do, return it to your hand.
 // End of the generated card header.
-// Provisional (unread a4d57fd64b29, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

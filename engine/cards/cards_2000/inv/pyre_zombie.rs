@@ -6,7 +6,7 @@
 //! you do, return it to your hand.
 //! {1}{R}{R}, Sacrifice this creature: It deals 2 damage to any target.
 // End of the generated card header.
-// Provisional (unread 17d36a7ffff5, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
