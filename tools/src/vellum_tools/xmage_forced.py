@@ -13,6 +13,7 @@ from .xmage_java import STEPS, java_string
 from .xmage_rooms import chosen_name
 from .xmage_take import (
     chooses_creature,
+    chooses_put_back,
     chooses_to_counter,
     returns_as_target,
     conditionally_takes,
@@ -161,6 +162,10 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     if (
         kind in FORCED_CHOICES
         and "card" in pick
+        and not (
+            answer.get("purpose") == "put-back"
+            and chooses_put_back(top or resolved_last(exporter) or "")
+        )
         and (
             answer.get("purpose") in FORCED_TARGETS
             or (

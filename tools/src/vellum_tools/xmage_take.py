@@ -162,8 +162,29 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or chooses_to_counter(cards, source)
         or chooses_to_exile(cards, source)
         or returns_as_target(source)
+        or exiles_as_target(source)
         or chooses_for_each_player(source)
     )
+
+
+def exiles_as_target(source: str) -> bool:
+    """Whether resolving `source` has a player exile a card with XMage's
+    `ExileFromZoneTargetEffect` ("target opponent exiles a card from their hand"), which
+    asks that player with `chooseTarget` though the card is no target."""
+    return bool(source) and xmage_classes.uses(source, "ExileFromZoneTargetEffect")
+
+
+def chooses_put_back(source: str) -> bool:
+    """Whether resolving `source` has its target opponent pick a card to put on their library
+    with `choose`, from the choice queue, as Chimney Imp's own effect does."""
+    return bool(source) and xmage_classes.uses(source, "targetOpponent.choose(")
+
+
+def searches_a_target_library(exporter: Exporter, source: str) -> bool:
+    """Whether resolving `source` searches a target player's library, which XMage asks as a
+    target, as it asks a search of the player's own."""
+    text = exporter.faces.oracle.get(source, "").lower()
+    return bool(re.search(r"search target \w+'s library for", text))
 
 
 def chooses_for_each_player(source: str) -> bool:
@@ -262,12 +283,16 @@ def choice_command(
         return "setChoice"
     if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
         return "setChoice"
+    if purpose == "put-back" and chooses_put_back(source or ""):
+        return "setChoice"
     targets = kind in ("ChooseObject", "ChooseUpTo") and (
         exporter.cards.choices_as_targets(source or "")
         or chooses_destroyed(exporter.cards, source or "")
         or chooses_creature(source or "")
         or chooses_to_exile(exporter.cards, source or "")
         or returns_as_target(source or "")
+        or exiles_as_target(source or "")
+        or searches_a_target_library(exporter, source or "")
         or (purpose == "choose" and chooses_for_each_player(source or ""))
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
     )
