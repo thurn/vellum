@@ -13,10 +13,13 @@ pub static CARD: CardDef = Printed::BishopOfTheBloodstained
         .target(&TargetSpec::opponent())
         .effect(&Effect::LoseLife {
             player: target_player(),
-            amount: Amount::Times(1, &Amount::Count(&permanents(Filter::All(&[
-                Filter::Subtype(Subtype::Vampire),
-                Filter::Whose(&Players::You),
-            ])))),
+            amount: Amount::Times(
+                1,
+                &Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Vampire),
+                    Filter::Whose(&Players::You),
+                ]))),
+            ),
         })])
     .card();
 
