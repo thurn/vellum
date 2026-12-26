@@ -31,6 +31,7 @@ mod chapter;
 mod division;
 mod doors;
 mod form;
+mod land;
 mod triggers;
 mod worded;
 pub(super) use activate::activate;
@@ -231,10 +232,8 @@ pub(super) fn candidate<L: Layout>(
     let named = |slot: L::Slot| card_arg(name(t, obs, slot));
     let (label, option) = match o {
         Opt::Pass => (Msg::prompt_pass(), Candidate::Pass),
-        Opt::PlayLand(slot) => (
-            Msg::prompt_candidate_play_card(card_arg(land_face_name(t, obs, slot))),
-            Candidate::PlayLand { slot: id(slot) },
-        ),
+        Opt::PlayLand(slot) => land::play(t, obs, slot, None),
+        Opt::PlayLandFace { slot, face } => land::play(t, obs, slot, Some(face)),
         Opt::Play => (Msg::prompt_candidate_play(), Candidate::Play),
         Opt::Draw => (Msg::prompt_candidate_draw(), Candidate::Draw),
         Opt::Keep => (keep(obs), Candidate::Keep),
@@ -632,23 +631,6 @@ pub fn hand_face_down<L: Layout>(
         },
         super::costs::face_down_cost(t, obs, slot),
     ))
-}
-
-/// The name of the face of the card in `slot` it is played with as a land, if the viewer knows
-/// it: its first land face ([CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129):
-/// "A player playing a modal double-faced card ... as a land chooses one of its faces that's a
-/// land before putting it onto the battlefield"), as Sink into Stupor plays as Soporific
-/// Springs.
-fn land_face_name<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-) -> Option<&'static str> {
-    let def = t.def(obs.card(slot)?);
-    let face = def
-        .face_ixs()
-        .find(|&f| def.face(f).types.intersects(Types::LAND))?;
-    Some(def.face_name(face))
 }
 
 /// The candidate `o` of an offer to cast a card for as many counters of `kind` as its mana value, as

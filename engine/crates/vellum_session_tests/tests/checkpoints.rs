@@ -105,7 +105,7 @@ fn broken(
         let mut broken = file.clone();
         let Some(card) = broken.log[at..end].iter_mut().find_map(|e| match e {
             Entry::Choice(c) => match &mut c.what.as_mut()?.act {
-                Act::PlayLand { card } | Act::Cast { card, .. } => Some(card),
+                Act::PlayLand { card, .. } | Act::Cast { card, .. } => Some(card),
                 _ => None,
             },
             _ => None,

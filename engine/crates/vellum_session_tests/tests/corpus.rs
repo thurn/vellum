@@ -212,7 +212,7 @@ fn impossible(file: &ReplayFile, from: usize) -> (usize, ReplayFile) {
         .skip(from)
         .find_map(|(i, e)| match e {
             Entry::Choice(c) => match &mut c.what.as_mut()?.act {
-                Act::PlayLand { card } | Act::Cast { card, .. } => Some((i, card)),
+                Act::PlayLand { card, .. } | Act::Cast { card, .. } => Some((i, card)),
                 _ => None,
             },
             _ => None,

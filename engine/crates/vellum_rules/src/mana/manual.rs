@@ -65,6 +65,7 @@ impl<L: Layout> ManualOption<L> {
             Opt::Activate { slot, ability } => Some(Self::Activate { slot, ability }),
             Opt::Pass
             | Opt::PlayLand(_)
+            | Opt::PlayLandFace { .. }
             | Opt::Play
             | Opt::Draw
             | Opt::Keep

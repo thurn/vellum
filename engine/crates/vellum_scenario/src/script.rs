@@ -10,7 +10,7 @@ use vellum_engine::{Choice, Decision, DecisionKind, GameTable, Layout, Opt, Seat
 
 use std::fmt::Write;
 
-use crate::run::answer::trigger_identity;
+use crate::run::answer::{further_land, trigger_identity};
 use crate::{Action, GameFormat, Permanent, Pick, Scenario};
 
 /// The action that takes candidate `c` of `d` in a scenario, where the scenario vocabulary
@@ -33,6 +33,10 @@ pub fn script<L: Layout>(
         Opt::PlayLand(slot) => Action::PlayLand {
             player,
             card: card(slot),
+        },
+        Opt::PlayLandFace { slot, face } => Action::PlayLand {
+            player,
+            card: further_land(t, s, slot, face)?,
         },
         Opt::Cast { slot, face, costs } => Action::Cast {
             player,

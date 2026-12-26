@@ -1623,7 +1623,9 @@ public final class VellumForgeHarness {
             for (ZoneType zone : new ZoneType[] {
                     ZoneType.Hand, ZoneType.Exile, ZoneType.Graveyard, ZoneType.Library}) {
                 for (Card card : game.getCardsIn(zone)) {
-                    if (!named(card, name)) {
+                    boolean twoLands = hasTwoLandFaces(card);
+                    if (!named(card, name)
+                            && !(twoLands && card.getState(CardStateName.Backside).getName().equals(name))) {
                         continue;
                     }
                     Player holder = zone == ZoneType.Battlefield ? card.getController() : card.getOwner();
@@ -1634,6 +1636,10 @@ public final class VellumForgeHarness {
                         found = card;
                     }
                     for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
+                        // A card with two land faces is played as the face the step names.
+                        if (twoLands && !sa.getCardState().getName().equals(name)) {
+                            continue;
+                        }
                         if (sa.isLandAbility() && sa.canPlay()) {
                             sa.setActivatingPlayer(player);
                             return sa;
@@ -1645,6 +1651,13 @@ public final class VellumForgeHarness {
                 throw new StepFailed("p" + seat(player) + " has no " + name);
             }
             throw new StepFailed("Forge offers no land play for " + found);
+        }
+
+        /** Whether both faces of a modal double-faced card are lands, as a Pathway's are (CR 712.9). */
+        static boolean hasTwoLandFaces(Card card) {
+            return card.isModal() && card.hasState(CardStateName.Backside)
+                    && card.getState(CardStateName.Original).getType().isLand()
+                    && card.getState(CardStateName.Backside).getType().isLand();
         }
 
         /** Forge puts each spell on its own card state, with separate abilities for these casting modes. */

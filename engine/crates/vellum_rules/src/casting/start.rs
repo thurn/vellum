@@ -223,6 +223,7 @@ fn offer_spell<L: Layout>(
                 super::land::playable_during_resolution(game.state, game.table, cards, player);
             for &slot in game.state.in_game_order(game.table, lands)?.iter() {
                 options.push(Opt::PlayLand(slot))?;
+                super::land::face::offer_further(game.state, game.table, slot, &mut options)?;
             }
             options
         }
@@ -246,7 +247,10 @@ fn offer_spell<L: Layout>(
                 })
             } else {
                 // Playing a land casts no spell, so no mana value limits it (see CR 701.18b).
-                matches!(option, Opt::Pass | Opt::PlayLand(_))
+                matches!(
+                    option,
+                    Opt::Pass | Opt::PlayLand(_) | Opt::PlayLandFace { .. }
+                )
             }
         });
     }
@@ -264,8 +268,13 @@ fn offer_spell<L: Layout>(
     .about(cards);
     let choice = resolution.answer_cast_step(game, &question)?;
     // "Play it" plays a land card (see CR 701.18b).
-    if let Some(Opt::PlayLand(slot)) = question.candidates.option(choice) {
-        super::land::play_during_resolution(game, resolution, player, slot)?;
+    let land = match question.candidates.option(choice) {
+        Some(Opt::PlayLand(slot)) => Some((slot, None)),
+        Some(Opt::PlayLandFace { slot, face }) => Some((slot, Some(face))),
+        _ => None,
+    };
+    if let Some((slot, face)) = land {
+        super::land::play_during_resolution(game, resolution, player, slot, face)?;
         return Ok(Some(OfferTaken { card: slot, slot }));
     }
     let Some(Opt::Cast {

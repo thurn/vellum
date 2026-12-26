@@ -818,7 +818,7 @@ pub fn castable_from_graveyard<L: Layout>(
         });
     }
     if !t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
-        cards |= land::rule_lands(s, t, player) & graveyard;
+        cards |= land::rule_lands(s, t, player, None) & graveyard;
     }
     if t.changes_land_plays() {
         cards |= land::self_permitted_lands(s, t, player);

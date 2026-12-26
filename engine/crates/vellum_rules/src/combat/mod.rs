@@ -384,6 +384,7 @@ pub(crate) fn attack<L: Layout>(
         }
         Opt::Pass
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Play
         | Opt::Draw
         | Opt::Keep
@@ -720,6 +721,7 @@ pub fn choose_blocker<L: Layout>(
         }
         Opt::Pass
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Play
         | Opt::Draw
         | Opt::Keep

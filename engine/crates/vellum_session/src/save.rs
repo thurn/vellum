@@ -426,8 +426,11 @@ impl From<TurnStep> for StepName {
 #[serde(rename_all = "camelCase", tag = "act")]
 pub enum Act {
     Pass,
+    /// A land play with the card's first face that is a land, or with the one after it.
     PlayLand {
         card: Obj,
+        #[serde(default, skip_serializing_if = "is_false")]
+        further_face: bool,
     },
     Play,
     Draw,
@@ -574,7 +577,7 @@ impl Act {
     /// The object the act names, if any.
     fn object(&self) -> Option<&Obj> {
         match self {
-            Act::PlayLand { card }
+            Act::PlayLand { card, .. }
             | Act::Attack { creature: card }
             | Act::AttackInBand { creature: card, .. }
             | Act::AttackAll { creature: card }
@@ -598,7 +601,7 @@ impl Act {
 
     fn object_mut(&mut self) -> Option<&mut Obj> {
         match self {
-            Act::PlayLand { card }
+            Act::PlayLand { card, .. }
             | Act::Attack { creature: card }
             | Act::AttackInBand { creature: card, .. }
             | Act::AttackAll { creature: card }
@@ -695,7 +698,10 @@ impl Act {
         // Exhaustive, so a new option can't go undescribed.
         match o {
             Opt::Pass => Act::Pass,
-            Opt::PlayLand(slot) => Act::PlayLand { card: obj(slot) },
+            Opt::PlayLand(slot) | Opt::PlayLandFace { slot, .. } => Act::PlayLand {
+                card: obj(slot),
+                further_face: matches!(o, Opt::PlayLandFace { .. }),
+            },
             Opt::Play => Act::Play,
             Opt::Draw => Act::Draw,
             Opt::Keep => Act::Keep,

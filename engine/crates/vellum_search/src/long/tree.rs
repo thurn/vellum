@@ -625,7 +625,7 @@ pub(super) fn keys<L: Layout>(
 pub(super) fn shows<L: Layout>(opt: Opt<L>) -> bool {
     match opt {
         Opt::Cast { face, .. } => !face.is_face_down(),
-        Opt::PlayLand(_) | Opt::TurnFaceUp(_) => true,
+        Opt::PlayLand(_) | Opt::PlayLandFace { .. } | Opt::TurnFaceUp(_) => true,
         _ => false,
     }
 }
@@ -634,6 +634,7 @@ pub(super) fn shows<L: Layout>(opt: Opt<L>) -> bool {
 pub(crate) fn names_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
     match opt {
         Opt::PlayLand(slot)
+        | Opt::PlayLandFace { slot, .. }
         | Opt::Attack { slot, band: None }
         | Opt::AttackAll(slot)
         | Opt::Block(slot)
@@ -655,6 +656,7 @@ pub(crate) fn names_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
 pub(super) fn with_slot<L: Layout>(opt: Opt<L>, to: L::Slot) -> Opt<L> {
     match opt {
         Opt::PlayLand(_) => Opt::PlayLand(to),
+        Opt::PlayLandFace { face, .. } => Opt::PlayLandFace { slot: to, face },
         Opt::Attack { band: None, .. } => Opt::attack(to),
         Opt::AttackAll(_) => Opt::AttackAll(to),
         Opt::Block(_) => Opt::Block(to),

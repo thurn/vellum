@@ -79,7 +79,7 @@ struct Used {
 /// The card a candidate of a priority uses, and whether it does more than make mana.
 fn used(option: &Candidate) -> Option<(ObjectId, bool)> {
     match *option {
-        Candidate::PlayLand { slot }
+        Candidate::PlayLand { slot, .. }
         | Candidate::Cast { slot, .. }
         | Candidate::Activate { slot, .. }
         | Candidate::TurnFaceUp { slot }

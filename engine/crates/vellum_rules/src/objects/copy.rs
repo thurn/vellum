@@ -611,6 +611,7 @@ pub(crate) fn choose_target<L: Layout>(
         Opt::Object(_)
         | Opt::Pass
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Play
         | Opt::Draw
         | Opt::Keep

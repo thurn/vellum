@@ -4,9 +4,10 @@
 
 use super::{Situation, activation, cast_sources, refusal, split_second};
 use crate::card::{Ability, AbilityKind, ObjectAbility, Types};
+use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
-use crate::engine::{interchangeable, land_face, playable_lands};
+use crate::engine::{interchangeable, playable_lands};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::mana;

@@ -71,7 +71,7 @@ fn exercise(
         ));
         let index = if decision.kind == Kind::Priority {
             let play = (!started).then(|| decision.candidates.iter().position(|c| {
-                matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot } | Candidate::Activate { slot, .. }
+                matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot, .. } | Candidate::Activate { slot, .. }
                     if v.objects.iter().any(|o| o.slot == slot && o.name.as_deref() == Some(card)))
             })).flatten();
             if play.is_some() {

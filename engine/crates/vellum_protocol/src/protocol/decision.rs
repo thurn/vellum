@@ -469,8 +469,12 @@ pub enum Candidate {
         slot: ObjectId,
     },
     Pass,
+    /// Play the card in `slot` as a land, with its first face that is a land, or with `face` where
+    /// that is a further one: a modal double-faced card may have two.
     PlayLand {
         slot: ObjectId,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        face: Option<u8>,
     },
     Play,
     Draw,

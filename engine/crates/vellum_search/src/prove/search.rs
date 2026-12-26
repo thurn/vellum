@@ -559,7 +559,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             let wait = self.first.is_some() && s.turn().number() < self.last_turn;
             sorting::by_key(order, |&c| match d.candidates.option(c) {
                 Some(Opt::Pass) if wait => 0,
-                Some(Opt::PlayLand(_)) => 2,
+                Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. }) => 2,
                 Some(Opt::Pass) => 3,
                 _ => 1,
             });
@@ -627,7 +627,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 Reverse(picked),
                 // Make the land drop before casting from hand so the line
                 // can still pay after losing a source.
-                !matches!(option, Some(Opt::PlayLand(_))),
+                !matches!(option, Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })),
             )
         });
     }

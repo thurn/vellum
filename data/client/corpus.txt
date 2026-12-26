@@ -9828,6 +9828,7 @@ ways-kicker-x-unpaid
 ways-land-face
 ways-land-face-only
 ways-land-face-spent
+ways-pathway
 ways-once-upon-a-time
 ways-snuff-out
 ways-unavailable-cast

@@ -53,7 +53,7 @@ pub(super) fn ways_to_play(view: &PlayerView, card: &str) -> bool {
     candidates(view)
         .filter(|c| match c.option {
             Candidate::Cast { slot, .. }
-            | Candidate::PlayLand { slot }
+            | Candidate::PlayLand { slot, .. }
             | Candidate::Activate { slot, .. } => off_battlefield(slot),
             _ => false,
         })
@@ -81,7 +81,7 @@ pub(super) fn playable_pair(view: &PlayerView) -> bool {
             .find(|o| o.slot == slot && o.zone == ZoneName::Hand)
     };
     decision.candidates.iter().any(|c| {
-        let (Candidate::Cast { slot, .. } | Candidate::PlayLand { slot }) = c.option else {
+        let (Candidate::Cast { slot, .. } | Candidate::PlayLand { slot, .. }) = c.option else {
             return false;
         };
         in_hand(slot).is_some_and(|card| {

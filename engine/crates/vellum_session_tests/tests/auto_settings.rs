@@ -226,7 +226,7 @@ const LANDFALL: Scenario = Scenario::new("Auto Order Triggered Abilities")
 
 fn play_halimar_depths(play: &mut Play) {
     let depths = play.named(HALIMAR_DEPTHS, ZoneName::Hand, Side::YOU)[0];
-    play.choose(|c| matches!(c, Candidate::PlayLand { slot } if *slot == depths));
+    play.choose(|c| matches!(c, Candidate::PlayLand { slot, .. } if *slot == depths));
 }
 
 #[test]

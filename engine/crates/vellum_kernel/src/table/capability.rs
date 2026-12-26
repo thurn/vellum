@@ -579,4 +579,8 @@ with_first_capabilities! {
     /// ([`Condition::CastAnotherOfThisName`]), so the Trackers store counts each player's casts
     /// of that name ([`crate::State::note_named_cast`]).
     NamedCastsThisGame = 269,
+    /// A card has two faces that are lands, as a modal double-faced card may
+    /// (see [CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129)), so whoever plays it as a
+    /// land chooses the face.
+    TwoLandFaces = 270,
 }

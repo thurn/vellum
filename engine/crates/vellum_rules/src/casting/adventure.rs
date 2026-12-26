@@ -39,7 +39,7 @@ pub(super) fn finish_adventure<L: Layout>(
     if copy || s.object(slot).zone() != Zone::Exile {
         return Ok(());
     }
-    let land = crate::engine::land_face(s, t, slot).is_some();
+    let land = super::land::face::land_face(s, t, slot).is_some();
     let permission = Permission {
         player: entry.controller(),
         increase: 0,

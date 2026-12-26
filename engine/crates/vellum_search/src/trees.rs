@@ -180,6 +180,7 @@ fn names<L: Layout>(d: &Decision<L>, c: Choice) -> Option<L::Slot> {
             match d.candidates.option(c)? {
                 Opt::Cast { slot, .. }
                 | Opt::PlayLand(slot)
+                | Opt::PlayLandFace { slot, .. }
                 | Opt::Activate { slot, .. }
                 | Opt::Object(slot) => Some(slot),
                 _ => None,

@@ -400,7 +400,7 @@ impl Condition {
                 ))
             ),
             Condition::Playable(card) => candidates(view).any(|c| {
-                matches!(c.option, Candidate::PlayLand { slot } if name(slot) == Some(card.as_str()))
+                matches!(c.option, Candidate::PlayLand { slot, .. } if name(slot) == Some(card.as_str()))
             }),
             Condition::Ways(card) => ways_to_play(view, card),
             Condition::Abilities(card) => abilities_of(view, card),

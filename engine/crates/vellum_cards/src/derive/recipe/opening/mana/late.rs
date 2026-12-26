@@ -23,8 +23,8 @@ pub(in crate::derive) fn late_mana_openings(
     def: &'static CardDef,
 ) -> Vec<Opening> {
     let mut openings = Vec::new();
-    // PlayLand names the card, so when either face is a land it plays the front.
-    // Start with the back face already up and no other source for the spell.
+    // Where both faces are lands, start with the back face already up and no other source for the
+    // spell.
     if def.shape == Shape::Modal
         && def.front().types.contains(Types::LAND)
         && def.face(FaceIx::BACK).types.contains(Types::LAND)

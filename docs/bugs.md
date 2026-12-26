@@ -60,6 +60,15 @@ was not found and fixed in the same session. Newest first.
   discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
   Baloth onto the battlefield is a nonland discard". No type can find the class,
   because both readings are lists of the same cards.
+- A Pathway land, such as Brightclimb Pathway, could be played only as its front
+  face, so its other color of mana was out of reach. `Opt::PlayLand` named only
+  the card, and `land_face` took the first face that is a land, on the
+  assumption that no modal double-faced card has two (CR 712.9). A second face
+  is now offered as `Opt::PlayLandFace`, and each question a land asks as it
+  enters keeps the face. The generated scenario "play back face" had played the
+  front face of these cards without saying so. Guard: it now names the back
+  face, so every card with two land faces is played both ways against XMage and
+  Forge, and the rules tests in `land_faces.rs` cover a permission for one face.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

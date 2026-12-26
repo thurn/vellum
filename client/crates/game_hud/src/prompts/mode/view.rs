@@ -545,6 +545,10 @@ fn way_face(
             let candidate = candidates.get(usize::from(index))?;
             match candidate.option {
                 Candidate::Cast { .. } => return faces.cast_choice_face(object, candidate),
+                // The back face of a card whose faces are both lands.
+                Candidate::PlayLand {
+                    face: Some(face), ..
+                } => return faces.face_of(name, face),
                 // Each mana ability of a land that taps for more than one kind of mana is a
                 // way, and each way shows the land, so that the way is a card-sized target.
                 Candidate::PlayLand { .. } | Candidate::Mana { .. } => {

@@ -28,37 +28,48 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::OrderEntered { group } => Pending::OrderEntered { group: bits(group) },
             &Pending::EnterPayingLife {
                 slot: s,
+                face,
                 life,
                 chosen,
             } => Pending::EnterPayingLife {
                 slot: slot(s),
+                face,
                 life,
                 chosen,
             },
             &Pending::EnterChoosing {
                 slot: s,
+                face,
                 page,
                 pay_life,
                 copied,
             } => Pending::EnterChoosing {
                 slot: slot(s),
+                face,
                 page,
                 pay_life,
                 copied: copied.map(slot),
             },
             &Pending::EnterPaying {
                 slot: s,
+                face,
                 pay_life,
                 picked,
                 copied,
             } => Pending::EnterPaying {
                 slot: slot(s),
+                face,
                 pay_life,
                 picked: picked.map(bits),
                 copied: copied.map(slot),
             },
-            &Pending::EnterCopying { slot: s, pay_life } => Pending::EnterCopying {
+            &Pending::EnterCopying {
+                slot: s,
+                face,
+                pay_life,
+            } => Pending::EnterCopying {
                 slot: slot(s),
+                face,
                 pay_life,
             },
             &Pending::ManaColor { slot: s, ability } => Pending::ManaColor {
