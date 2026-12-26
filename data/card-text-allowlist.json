@@ -682,14 +682,6 @@
     ],
     "order": "deal, deal -> deal"
   },
-  "Seedship Impact": {
-    "reason": "wording",
-    "note": "The renderer says \"is at most 2\" where Oracle says \"was 2 or less\". Both read the destroyed permanent's last known mana value.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
   "Cryoshatter": {
     "reason": "wording",
     "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
@@ -3436,9 +3428,7 @@
   "Raze to the Ground": {
     "reason": "wording",
     "note": "The mana value is checked before destroy so a regenerated artifact still draws a card, and both branches destroy the target artifact first.",
-    "missing": [
-      "was"
-    ],
+    "missing": [],
     "extra": [
       "otherwise",
       "permanent"
@@ -3573,9 +3563,7 @@
   "Carnivorous Canopy": {
     "reason": "wording",
     "note": "The destroyed permanent is now a card, and its mana value as it last existed is the permanent's.",
-    "missing": [
-      "was"
-    ],
+    "missing": [],
     "extra": [
       "card"
     ]
@@ -3636,14 +3624,6 @@
     "note": "The spell is countered unless its controller pays {2}, and countered outright instead if that player has three or more poison counters.",
     "missing": [
       "corrupted"
-    ],
-    "extra": []
-  },
-  "Reject Imperfection": {
-    "reason": "wording",
-    "note": "\"Its mana value is at most 3\" reads the countered spell's last known mana value, which is what \"that spell's mana value was 3 or less\" asks.",
-    "missing": [
-      "was"
     ],
     "extra": []
   },
@@ -4093,14 +4073,6 @@
     "extra": [
       "player"
     ]
-  },
-  "Extinguish the Light": {
-    "reason": "wording",
-    "note": "\"Its mana value is at most 3\" reads the destroyed permanent's last known mana value, which is what \"was 3 or less\" asks.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
   },
   "Tail Swipe": {
     "reason": "wording",
@@ -5183,5 +5155,14 @@
     "extra": [
       "owner"
     ]
+  },
+  "Duel for Dominance": {
+    "reason": "wording",
+    "note": "Choosing the two creatures is the spell's targeting, and \"the chosen creature you control\" and \"the chosen creatures fight each other\" mean the first target fights the second.",
+    "missing": [
+      "chosen",
+      "other"
+    ],
+    "extra": []
   }
 }

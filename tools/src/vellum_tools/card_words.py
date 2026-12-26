@@ -63,6 +63,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
+    # A number read from last known information is said in the present.
+    (r"\bmana value was (\d+) or less\b", r"mana value is at most \1"),
     # Bushido is the trigger it abbreviates (CR 702.45a).
     (
         r"\bbushido (\d+)\b",
