@@ -304,3 +304,120 @@ fn a_restarted_daemon_keeps_the_age_of_a_justiciars_test() {
     assert_eq!(agent, 0);
     assert!(batch < 8, "it gives cores back");
 }
+
+/// When a request declines to start short while lower classes can return cores, the next
+/// eligible command behind it starts on the available cores instead of leaving them idle,
+/// while every blocked command preserves its own reason.
+#[test]
+fn an_eligible_command_starts_when_an_earlier_waiter_declines_to_reclaim() {
+    use crate::sched::ledger::Blocker;
+
+    // Two free cores: a rushed four-core waiter declines to reclaim, so the two-core waiter
+    // behind it starts immediately and a third waiter keeps `EarlierRequests`.
+    let mut ledger = Ledger::new(limits());
+    ledger.adopt(Class::Agent, 6, Vec::new(), None, None, true);
+    let reclaiming = ledger.enqueue(
+        GrantRequest {
+            urgency: Some(Urgency::Rush),
+            ..ask(Class::Land, 4)
+        },
+        T0,
+    );
+    let eligible = ledger.enqueue(ask(Class::Land, 2), T0);
+    let behind = ledger.enqueue(ask(Class::Land, 2), at(1.0));
+    let step = ledger.step(at(1.0));
+    let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(granted, [(eligible, 2)]);
+    assert_eq!(
+        step.blocked,
+        [
+            (reclaiming, Blocker::Reclaiming),
+            (behind, Blocker::EarlierRequests),
+        ]
+    );
+
+    // One free core: even when only one core is free, a small command behind the reclaiming
+    // waiter is reconsidered and starts on it.
+    let mut ledger = Ledger::new(limits());
+    ledger.adopt(Class::Agent, 7, Vec::new(), None, None, true);
+    let reclaiming = ledger.enqueue(
+        GrantRequest {
+            urgency: Some(Urgency::Rush),
+            ..ask(Class::Land, 4)
+        },
+        T0,
+    );
+    let small = ledger.enqueue(ask(Class::Land, 1), T0);
+    let third = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let step = ledger.step(at(1.0));
+    let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(granted, [(small, 1)]);
+    assert_eq!(
+        step.blocked,
+        [
+            (reclaiming, Blocker::Reclaiming),
+            (third, Blocker::EarlierRequests),
+        ]
+    );
+}
+
+/// Across two capacity changes on a fake clock, a blocked command updates its wait reason as
+/// each change happens and reconciles the entire elapsed wait without double charging.
+#[test]
+fn a_blocked_command_reconciles_its_core_wait_across_capacity_changes() {
+    use crate::steps::{Kind, Steps, Work};
+
+    let clock = Arc::new(FakeClock::new(T0));
+    let scheduler = Arc::new(Scheduler::new(
+        limits(),
+        clock.clone(),
+        Arc::new(FakeHost::default()),
+    ));
+    let agent = scheduler
+        .try_acquire(&GrantRequest {
+            shrinks: true,
+            ..ask(Class::Agent, 5)
+        })
+        .unwrap();
+    let land_holder = scheduler.try_acquire(&ask(Class::Land, 3)).unwrap();
+
+    let steps = Steps::new(clock.clone());
+    let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    let waiter = {
+        let scheduler = Arc::clone(&scheduler);
+        let land = Arc::clone(&land);
+        std::thread::spawn(move || {
+            let _entered = land.enter();
+            scheduler.acquire(&ask(Class::Land, 5))
+        })
+    };
+    while !land.view().waiting_for_cores {
+        std::thread::yield_now();
+    }
+    // Wait for `acquire_since` to finish recording its wait target and release the scheduler lock.
+    let _ = scheduler.status();
+
+    // 4 s blocked by full shared pool (still under `RECLAIM_SECONDS`), then capacity change 1
+    // releases 3 cores (4 free total, still short of the 5 wanted) while the shrinking agent
+    // build can still return cores (`Blocker::Reclaiming`).
+    clock.advance(4.0);
+    scheduler.release(&land_holder);
+
+    // 5 s blocked by reclaiming, then capacity change 2 releases the agent build and grants.
+    clock.advance(5.0);
+    scheduler.release(&agent);
+
+    let grant = waiter.join().unwrap();
+    assert_eq!(grant.cores, 5);
+    scheduler.release(&grant);
+
+    let finished = land.test_snapshot();
+    assert_eq!(finished.by, [("cores".into(), 9.0)]);
+    assert_eq!(
+        finished.details.get("cores").map(String::as_str),
+        Some(
+            "5 s: lower-priority grants returning cores; \
+             4 s: shared core pool exhausted (8 of 8 cores counted for Ignite grants, 0 for outside load)"
+        )
+    );
+}

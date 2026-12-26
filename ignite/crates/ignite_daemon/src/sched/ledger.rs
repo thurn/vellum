@@ -24,6 +24,7 @@ mod runs;
 mod status;
 
 pub(super) use admission::Blocker;
+use admission::ClassAdmission;
 pub use order::{AGED_SECONDS, SMALL_CORES};
 use order::{rank, share};
 use runs::RunAge;
@@ -315,46 +316,28 @@ impl Ledger {
         for class in Class::ALL {
             let mut usable =
                 self.class_room(class, &reserve, free, highest_blocked.is_some(), pressed);
-            let (picked, mut left, mut loan_room) = self.pick(
-                class,
-                self.served_order(class, now),
-                usable,
-                (highest_blocked.is_none() && !pressed).then_some(now),
-                &from_reserve,
-                &mut step.blocked,
+            let mut loan_room = if highest_blocked.is_none()
+                && !pressed
+                && matches!(class, Class::Land | Class::Agent)
+            {
+                self.agent_loan_room()
+            } else {
+                0
+            };
+            let left = self.admit_class(
+                ClassAdmission {
+                    class,
+                    free: &mut free,
+                    usable: &mut usable,
+                    loan_room: &mut loan_room,
+                    reserve: &mut reserve,
+                    pressed,
+                    highest_blocked,
+                    from_reserve: &from_reserve,
+                    now,
+                },
+                &mut step,
             );
-            let available = usable + loan_room;
-            if !left.is_empty() {
-                let reason = self.core_blocker(class, available, free, pressed, highest_blocked);
-                step.blocked
-                    .extend(left.iter().map(|&id| (id, reason.clone())));
-            }
-            let grants = self.fill(&picked, usable, loan_room, &from_reserve);
-            let reclaimable = self.reclaimable(class) + self.beyond_shares();
-            for (id, (shared, borrowed, reserved)) in picked.into_iter().zip(grants) {
-                let cores = shared + borrowed;
-                // The requests ahead of it in the order took every usable core.
-                if cores + reserved == 0 {
-                    step.blocked.push((id, Blocker::EarlierRequests));
-                    left.push(id);
-                    continue;
-                }
-                // A request on the tip reserve starts at once, whatever it could reclaim.
-                if reserved == 0 && reclaimable > 0 && self.waits_to_reclaim(id, cores, now) {
-                    step.blocked.push((id, Blocker::Reclaiming));
-                    left.push(id);
-                    continue;
-                }
-                let waiter = self.waiting.remove(index_of(&self.waiting, id));
-                free = free.saturating_sub(shared);
-                usable -= shared;
-                loan_room -= borrowed;
-                if let Some(left) = reserve.get_mut(&class) {
-                    *left = left.saturating_sub(shared);
-                }
-                step.granted
-                    .push(self.hold(waiter, cores, reserved, borrowed, now));
-            }
             let room = if pressed { 0 } else { usable.min(free) };
             for (id, cores, extra) in self.grow(class, room, loan_room) {
                 free = free.saturating_sub(extra);

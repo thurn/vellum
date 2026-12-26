@@ -3,11 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use ignite_core::ids::TreeId;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 
 use super::order::share;
-use super::{Ledger, Waiter};
+use super::{Ledger, Step, Waiter};
 
 /// Why a request was left in the queue by this scheduler step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -90,6 +91,19 @@ impl fmt::Display for Blocker {
     }
 }
 
+/// Live capacity and state for admitting one class's queued requests in a single pass.
+pub(super) struct ClassAdmission<'a> {
+    pub(super) class: Class,
+    pub(super) free: &'a mut u32,
+    pub(super) usable: &'a mut u32,
+    pub(super) loan_room: &'a mut u32,
+    pub(super) reserve: &'a mut BTreeMap<Class, u32>,
+    pub(super) pressed: bool,
+    pub(super) highest_blocked: Option<Class>,
+    pub(super) from_reserve: &'a BTreeMap<u64, u32>,
+    pub(super) now: Timestamp,
+}
+
 impl Ledger {
     /// Shared cores a class can use after respecting other classes' floors and waiters.
     pub(super) fn class_room(
@@ -138,34 +152,115 @@ impl Ledger {
             && !self.express_runs.contains(&waiter.id)
     }
 
-    /// Gives `shared_left` shared cores and `loan_left` borrowed reserve cores to the picked
-    /// waiters in order: each gets what it wants (less any tip reserve cores in `from_reserve`)
-    /// before the next gets anything. Only waiters that [`Self::can_borrow`] take from
-    /// `loan_left`. Returns `(shared, borrowed, reserved)` for each picked waiter.
-    pub(super) fn fill(
-        &self,
-        picked: &[u64],
-        mut shared_left: u32,
-        mut loan_left: u32,
-        from_reserve: &BTreeMap<u64, u32>,
-    ) -> Vec<(u32, u32, u32)> {
-        picked
-            .iter()
-            .map(|&id| {
-                let reserved = from_reserve.get(&id).copied().unwrap_or(0);
-                let waiter = &self.waiting[super::index_of(&self.waiting, id)];
-                let want = self.want_of(waiter).saturating_sub(reserved);
-                let shared = want.min(shared_left);
-                shared_left -= shared;
-                let borrowed = if self.can_borrow(waiter) {
-                    (want - shared).min(loan_left)
-                } else {
-                    0
-                };
-                loan_left -= borrowed;
-                (shared, borrowed, reserved)
-            })
-            .collect()
+    /// Admits `class`'s waiters in [`Ledger::served_order`], giving each what it wants from the
+    /// remaining `usable` shared cores and `loan_room` borrowed reserve cores. When a request
+    /// declines to start short while lower classes can return cores (`Blocker::Reclaiming`), it
+    /// keeps its blocker and leaves its cores, resources and memory available for the next
+    /// eligible request behind it. Returns the IDs left waiting for cores.
+    pub(super) fn admit_class(
+        &mut self,
+        admission: ClassAdmission<'_>,
+        step: &mut Step,
+    ) -> Vec<u64> {
+        let ClassAdmission {
+            class,
+            free,
+            usable,
+            loan_room,
+            reserve,
+            pressed,
+            highest_blocked,
+            from_reserve,
+            now,
+        } = admission;
+        let initial_available = *usable + *loan_room;
+        let free_at_start = *free;
+        let reclaimable = self.reclaimable(class) + self.beyond_shares();
+        let order: Vec<u64> = self.served_order(class, now).into_iter().map(|w| w.id).collect();
+        let mut left = Vec::new();
+        let mut trees: BTreeSet<TreeId> = BTreeSet::new();
+        for id in order {
+            let index = super::index_of(&self.waiting, id);
+            let waiter = &self.waiting[index];
+            if self.draining && waiter.request.class == Class::Idle {
+                step.blocked.push((id, Blocker::IdlePolicy));
+                continue;
+            }
+            if self.waits_for_own(waiter, &trees) {
+                step.blocked.push((id, Blocker::OwnLint));
+                continue;
+            }
+            let resource = waiter.request.resources.iter().find_map(|name| {
+                let held = self.resource_held(name);
+                let ahead = self.kept_for_tip(name, waiter, &[]);
+                let capacity = self.limits.capacity(name);
+                (held + ahead >= capacity).then(|| Blocker::Resource {
+                    name: name.clone(),
+                    capacity,
+                    held,
+                    ahead,
+                })
+            });
+            if let Some(resource) = resource {
+                step.blocked.push((id, resource));
+                continue;
+            }
+            let alone = self.held.is_empty();
+            if let (Some(need), Some(free_mb)) =
+                (waiter.request.memory_mb, self.unclaimed_memory_mb())
+                && need > free_mb
+                && !alone
+            {
+                step.blocked.push((
+                    id,
+                    Blocker::Memory {
+                        need,
+                        free: free_mb,
+                    },
+                ));
+                continue;
+            }
+            let reserved = from_reserve.get(&id).copied().unwrap_or(0);
+            let want = self.want_of(waiter).saturating_sub(reserved);
+            let shared = want.min(*usable);
+            let borrowed = if self.can_borrow(waiter) {
+                (want - shared).min(*loan_room)
+            } else {
+                0
+            };
+            let cores = shared + borrowed;
+            if cores + reserved == 0 {
+                let reason = self.core_blocker(
+                    class,
+                    initial_available,
+                    free_at_start,
+                    pressed,
+                    highest_blocked,
+                );
+                step.blocked.push((id, reason));
+                left.push(id);
+                continue;
+            }
+            // A request on the tip reserve starts at once, whatever it could reclaim.
+            if reserved == 0 && reclaimable > 0 && self.waits_to_reclaim(id, cores, now) {
+                step.blocked.push((id, Blocker::Reclaiming));
+                left.push(id);
+                continue;
+            }
+            let waiter = self.waiting.remove(index);
+            *free = free.saturating_sub(shared);
+            *usable -= shared;
+            *loan_room -= borrowed;
+            if let Some(floor_left) = reserve.get_mut(&class) {
+                *floor_left = floor_left.saturating_sub(shared);
+            }
+            if let Some(beside) = &waiter.request.beside {
+                trees.insert(beside.tree.clone());
+            }
+            step.granted
+                .push(self.hold(waiter, cores, reserved, borrowed, now));
+        }
+        left
     }
 
     /// Shares `room` shared cores and `loan_room` idle reserve cores among `class`'s growing
@@ -328,7 +423,7 @@ impl Ledger {
         let mut shared_count = 0;
         let mut borrowed_count = 0;
         // The landings that already start a command in this step.
-        let mut trees = BTreeSet::new();
+        let mut trees: BTreeSet<TreeId> = BTreeSet::new();
         for waiter in waiters {
             if self.draining && waiter.request.class == Class::Idle {
                 blocked.push((waiter.id, Blocker::IdlePolicy));
@@ -381,7 +476,9 @@ impl Ledger {
             if let (Some(need), Some(free)) = (waiter.request.memory_mb, memory.as_mut()) {
                 *free = free.saturating_sub(need);
             }
-            trees.extend(waiter.request.beside.as_ref().map(|b| &b.tree));
+            if let Some(beside) = &waiter.request.beside {
+                trees.insert(beside.tree.clone());
+            }
             picked.push(waiter.id);
         }
         (picked, left, loan_room)

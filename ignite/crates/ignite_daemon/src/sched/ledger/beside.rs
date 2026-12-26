@@ -68,7 +68,7 @@ impl Ledger {
 
     /// Whether `waiter` starts nothing in this step for its own landing's sake. `starting` holds
     /// the landings that already start a command in it.
-    pub(super) fn waits_for_own(&self, waiter: &Waiter, starting: &BTreeSet<&TreeId>) -> bool {
+    pub(super) fn waits_for_own(&self, waiter: &Waiter, starting: &BTreeSet<TreeId>) -> bool {
         let Some(beside) = &waiter.request.beside else {
             return false;
         };

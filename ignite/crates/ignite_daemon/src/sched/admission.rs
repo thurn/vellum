@@ -1,21 +1,40 @@
 //! Publishes the scheduler's decision while a command waits for a grant.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use ignite_core::protocol::Class;
 
 use super::ledger::Blocker;
 use super::{CANCEL_RECHECK, Grant, GrantRequest, Scheduler};
+use crate::steps::Activity;
 
 /// One queued request. The scheduler owns it until the request is granted or withdrawn.
 pub(crate) struct Admission {
     target: String,
     blocker: Mutex<Option<Blocker>>,
+    wait: Mutex<Option<(Weak<Activity>, u64)>>,
 }
 
 impl Admission {
+    fn wait_text(&self, blocker: Option<&Blocker>) -> (String, Option<String>) {
+        match blocker.and_then(Blocker::resource) {
+            Some(name) => (crate::steps::waited::resource_wait(name), None),
+            None => (self.target.clone(), blocker.map(ToString::to_string)),
+        }
+    }
+
     pub(super) fn blocked_by(&self, blocker: Blocker) {
+        let (what, reason) = self.wait_text(Some(&blocker));
         *self.blocker.lock().unwrap_or_else(PoisonError::into_inner) = Some(blocker);
+        let target = self
+            .wait
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .and_then(|(activity, id)| Some((activity.upgrade()?, *id)));
+        if let Some((activity, id)) = target {
+            activity.update_wait_with_reason(id, &what, None, None, reason);
+        }
     }
 
     /// Keep the displayed target stable as the pool changes. Resource waits already have
@@ -26,12 +45,18 @@ impl Admission {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        let (what, reason) = match blocker.as_ref().and_then(Blocker::resource) {
-            Some(name) => (crate::steps::waited::resource_wait(name), None),
-            None => (self.target.clone(), blocker.map(|b| b.to_string())),
-        };
-        let wait = waiting.get_or_insert_with(|| crate::steps::waiting_for_cores(&what));
-        wait.update_with_reason(&what, None, None, reason);
+        let (what, reason) = self.wait_text(blocker.as_ref());
+        let created = waiting.is_none();
+        let wait = waiting.get_or_insert_with(|| {
+            crate::steps::waited::waiting_for_cores_with_reason(&what, reason.clone())
+        });
+        if let Some((activity, id)) = wait.wait_target() {
+            *self.wait.lock().unwrap_or_else(PoisonError::into_inner) =
+                Some((Arc::downgrade(&activity), id));
+        }
+        if !created {
+            wait.update_with_reason(&what, None, None, reason);
+        }
     }
 
     pub(crate) fn describe(&self) -> Option<String> {
@@ -87,6 +112,7 @@ impl Scheduler {
         let admission = Arc::new(Admission {
             target: Self::describe(request.class, request.cores),
             blocker: Mutex::new(None),
+            wait: Mutex::new(None),
         });
         if let Some(activity) = crate::steps::current() {
             activity.track_admission(&admission);
@@ -133,6 +159,7 @@ mod tests {
         let admission = Admission {
             target: "1 cores for land work (target)".to_owned(),
             blocker: Mutex::new(None),
+            wait: Mutex::new(None),
         };
         let mut waiting = None;
         for (blocker, seconds) in [

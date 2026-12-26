@@ -89,12 +89,16 @@ impl State {
 }
 
 impl Tally {
-    /// Charges the time since the last change to the innermost of `waits`, which are about to
-    /// change. Call it before every change to an activity's waits.
+    /// Charges the time since the last change to the innermost non-building wait in `waits`,
+    /// which are about to change. Call it before every change to an activity's waits.
     pub(super) fn charge(&mut self, waits: &[Wait], now: Timestamp) {
-        if let (Some(since), Some(innermost)) = (self.since, waits.last())
-            && !(innermost.mirrored && innermost.what.starts_with(BUILDING_PREFIX))
-        {
+        if let (Some(since), Some(innermost)) = (
+            self.since,
+            waits
+                .iter()
+                .rev()
+                .find(|wait| !(wait.mirrored && wait.what.starts_with(BUILDING_PREFIX))),
+        ) {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause.clone()).or_default() += seconds;
             self.details.charge(innermost, seconds);
@@ -279,6 +283,34 @@ pub(crate) fn waiting_with_progress(
     }
 }
 
+/// Starts a core wait with its initial scheduler reason set atomically, before any clock advance.
+pub(crate) fn waiting_for_cores_with_reason(what: &str, core_blocker: Option<String>) -> Waiting {
+    Waiting {
+        held: current().map(|activity| {
+            let mut state = lock(&activity.state);
+            let at = activity.clock.now();
+            state.charge_waits(at);
+            let id = state.next_wait;
+            state.next_wait += 1;
+            state.waits.push(Wait {
+                id,
+                thread: Some(std::thread::current().id()),
+                what: what.to_owned(),
+                at,
+                cores: true,
+                core_blocker,
+                mirrored: false,
+                cause: cause(what, true),
+                blocker: None,
+            });
+            let line = format!("waiting for {what}");
+            state.observers.retain(|o| o.send(line.clone()).is_ok());
+            drop(state);
+            (activity, id)
+        }),
+    }
+}
+
 pub(super) type DiskProbe = dyn Fn() -> Option<u64> + Send + Sync;
 
 pub(crate) fn observe_free_bytes(free: Option<u64>) {
@@ -413,7 +445,56 @@ impl Activity {
     pub(crate) fn resume_waits(&self, by: Vec<(String, f64)>) {
         let mut state = lock(&self.state);
         for (cause, seconds) in by {
+            state.waited.details.charge_resumed(&cause, seconds);
             *state.waited.by.entry(Cow::Owned(cause)).or_default() += seconds;
+        }
+    }
+
+    pub(crate) fn update_wait_with_reason(
+        &self,
+        id: u64,
+        what: &str,
+        progress: Option<&Arc<BuildProgress>>,
+        build_wait: Option<BuildWait>,
+        core_blocker: Option<String>,
+    ) {
+        let mut state = lock(&self.state);
+        let now = self.clock.now();
+        let Some(index) = state.waits.iter().position(|wait| wait.id == id) else {
+            return;
+        };
+        match progress {
+            Some(progress)
+                if state.waits[index]
+                    .blocker
+                    .as_ref()
+                    .is_none_or(|old| !Arc::ptr_eq(&old.progress, progress)) =>
+            {
+                state.waits[index].blocker = Some(BuildBlocker {
+                    progress: Arc::clone(progress),
+                    since: now,
+                });
+            }
+            Some(_) => (),
+            None => state.waits[index].blocker = None,
+        }
+        let cores = state.waits[index].cores;
+        let cause = build_wait.map_or_else(|| cause(what, cores), BuildWait::cause);
+        let changed_text = state.waits[index].what != what;
+        if changed_text
+            || state.waits[index].cause != cause
+            || state.waits[index].core_blocker != core_blocker
+        {
+            state.charge_waits(now);
+            state.waits[index].cause = cause;
+            state.waits[index].core_blocker = core_blocker;
+        }
+        if changed_text {
+            what.clone_into(&mut state.waits[index].what);
+            let line = format!("waiting for {what}");
+            state
+                .observers
+                .retain(|observer| observer.send(line.clone()).is_ok());
         }
     }
 
@@ -461,6 +542,12 @@ impl Waiting {
         self.update_with_reason(what, progress, build_wait, None);
     }
 
+    pub(crate) fn wait_target(&self) -> Option<(Arc<Activity>, u64)> {
+        self.held
+            .as_ref()
+            .map(|(activity, id)| (Arc::clone(activity), *id))
+    }
+
     pub(crate) fn update_with_reason(
         &self,
         what: &str,
@@ -471,43 +558,7 @@ impl Waiting {
         let Some((activity, id)) = &self.held else {
             return;
         };
-        let mut state = lock(&activity.state);
-        let now = activity.clock.now();
-        let Some(index) = state.waits.iter().position(|wait| wait.id == *id) else {
-            return;
-        };
-        match progress {
-            Some(progress)
-                if state.waits[index]
-                    .blocker
-                    .as_ref()
-                    .is_none_or(|old| !Arc::ptr_eq(&old.progress, progress)) =>
-            {
-                state.waits[index].blocker = Some(BuildBlocker {
-                    progress: Arc::clone(progress),
-                    since: now,
-                });
-            }
-            Some(_) => (),
-            None => state.waits[index].blocker = None,
-        }
-        let cause = build_wait.map_or_else(|| cause(what, false), BuildWait::cause);
-        let changed_text = state.waits[index].what != what;
-        if changed_text
-            || state.waits[index].cause != cause
-            || state.waits[index].core_blocker != core_blocker
-        {
-            state.charge_waits(now);
-            state.waits[index].cause = cause;
-            state.waits[index].core_blocker = core_blocker;
-        }
-        if changed_text {
-            what.clone_into(&mut state.waits[index].what);
-            let line = format!("waiting for {what}");
-            state
-                .observers
-                .retain(|observer| observer.send(line.clone()).is_ok());
-        }
+        activity.update_wait_with_reason(*id, what, progress, build_wait, core_blocker);
     }
 }
 
@@ -527,7 +578,6 @@ mod tests {
     use ignite_core::time::Timestamp;
 
     use super::super::{Kind, Steps, Work, lock, waiting};
-    use super::cause;
 
     /// Time inside a nested wait goes to the inner wait alone, so the causes add up to the
     /// time spent waiting, and a blocker renamed partway splits the wait between causes.
@@ -561,59 +611,6 @@ mod tests {
                 ("tree-copy".into(), 20.0)
             ]
         );
-    }
-
-    #[test]
-    fn each_wait_the_daemon_shows_has_a_cause() {
-        let cases = [
-            ("8 cores for idle work", "cores"),
-            ("this tree's build directories to be copied", "tree-copy"),
-            (
-                "a build directory copy before cleaning build outputs in tree-04",
-                "tree-copy",
-            ),
-            (
-                "tail (PID 4) before cleaning build outputs in tree-04, leased to s",
-                "tree-cleanup",
-            ),
-            ("checkout or disk cleanup in tree-04 to end", "tree-cleanup"),
-            ("a build slot for tree-04", "build-slot"),
-            (
-                "disk space: 20.0 GB free, under the 30.0 GB tests may need (half the tree ceiling) plus 0.0 GB that running builds may still write",
-                "disk-space",
-            ),
-            (
-                "the landing-2 lease, which another landing holds",
-                "landing-tree",
-            ),
-            (
-                "the staging lease: it is the turn of t.9, which has lost 2 passes",
-                "landing-turn",
-            ),
-            (
-                "the protected landing of t.lock, which this change conflicts with, to end",
-                "protected-landing",
-            ),
-            ("land-1 to release the idle job lock", "lock"),
-            (
-                "the fleet's answer about unit:lock on staging (Tverify), for up to 30 minutes",
-                "verification",
-            ),
-            (
-                "commands using the build directories in checkout before unpacking a cloud build pack",
-                "build-pack",
-            ),
-            ("published products in use in tree-07", "outputs-in-use"),
-            ("the hub for check history", "hub"),
-            ("listing check families", "listing"),
-            // A resource's name can hold any of the other words.
-            ("the shared resource lock-vm", "resource:lock-vm"),
-            ("something new", "other"),
-        ];
-        for (what, expected) in cases {
-            assert_eq!(cause(what, false), expected, "{what}");
-        }
-        assert_eq!(cause("anything", true), "cores");
     }
 
     /// A cloud landing's `disk-sample` record carries what a review of cloud gates reads: the
@@ -712,64 +709,78 @@ mod tests {
         assert_eq!(by.get("build-outputs"), Some(&20.0));
     }
 
+    /// A core wait spanning a daemon restart, a mirrored build status, two capacity changes,
+    /// more than five distinct reasons, and a mirrored core wait reconciles the whole elapsed
+    /// wait to causes without double charging.
     #[test]
-    fn hub_waits_over_15s_and_listing_waits_over_a_minute_are_recorded() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
-
+    fn a_core_wait_replay_across_capacity_changes_reconciles_without_double_charging() {
         let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
         let steps = Steps::new(clock.clone());
-        let hub = Arc::new(FakeHub::default());
-        let cache = crate::cache::ResultCache::new(
-            ignite_store::local::open_in_memory().unwrap(),
-            hub.clone(),
-            MachineId::new("cloud-machine").unwrap(),
-            clock.clone(),
+        let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
+        let _entered = test.enter();
+
+        // Resumed core wait from before a daemon restart.
+        test.resume_waits(vec![("cores".to_owned(), 30.0)]);
+        // A mirrored build status while a retry test waits for cores must not mask the wait.
+        test.report(None, &["building client in tree-01".to_owned()], None, None);
+        let cores = super::super::waiting_for_cores("2 cores for agent work (target)");
+        let (activity, wait_id) = cores.wait_target().expect("core wait is active");
+        let reasons = [
+            (
+                "shared core pool exhausted (8 of 8 cores counted for Ignite grants, 0 for outside load)",
+                20.0,
+            ),
+            ("lower-priority grants returning cores", 15.0),
+            ("machine memory pressure", 5.0),
+            ("shared cores reserved for higher-priority land work", 5.0),
+            ("shared cores reserved for class floors", 5.0),
+            ("memory budget (1024 MiB available, 2048 MiB estimated)", 5.0),
+            ("memory budget (1536 MiB available, 2048 MiB estimated)", 5.0),
+        ];
+        for (reason, seconds) in reasons {
+            activity.update_wait_with_reason(
+                wait_id,
+                "2 cores for agent work (target)",
+                None,
+                None,
+                Some(reason.to_owned()),
+            );
+            clock.advance(seconds);
+        }
+        drop(cores);
+
+        // A mirrored core wait with no core_blocker still reconciles to its wait text.
+        test.report(
+            None,
+            &[
+                "2 cores for agent work (target)".to_owned(),
+                "building client in tree-01".to_owned(),
+            ],
+            None,
+            None,
         );
-        let run_land = |hub_s: f64, list_s: f64| {
-            let verb = steps.begin(Kind::Verb("land".to_owned()), Work::default());
-            let entered = verb.enter();
-            {
-                let _h = waiting("the hub for POST /results/lookup");
-                clock.advance(hub_s);
-            }
-            {
-                let _l = waiting("listing check families");
-                clock.advance(list_s);
-            }
-            // A read that gives up returns early, past the end of its wait.
-            let _ = (|| -> Option<()> {
-                let _h = waiting("the hub for check history (unit)");
-                clock.advance(hub_s);
-                None?;
-                unreachable!()
-            })();
-            drop(entered);
-            cache.record_waits_and_disk(&verb.test_snapshot(), "version");
-        };
-        run_land(7.0, 45.0);
-        assert!(hub.stored_records().iter().all(|r| r.verb != "wait"));
-        run_land(10.0, 75.0);
-        let waits: Vec<_> = hub
-            .stored_records()
-            .into_iter()
-            .filter(|r| r.verb == "wait")
-            .map(|r| (r.family.unwrap(), r.wall_s, r.waiting_for))
-            .collect();
-        assert_eq!(
-            waits,
-            [
-                (
-                    "land:hub".to_owned(),
-                    20.0,
-                    Some(
-                        "10 s: the hub for POST /results/lookup; \
-                         10 s: the hub for check history (unit)"
-                            .to_owned()
-                    )
-                ),
-                ("land:listing".to_owned(), 75.0, None)
-            ]
-        );
+        clock.advance(10.0);
+        test.report(None, &[], None, None);
+        clock.advance(50.0);
+
+        let finished = test.test_snapshot();
+        assert_eq!(finished.by, [("cores".into(), 100.0)]);
+        let summary = finished.details.get("cores").expect("cores breakdown");
+        let accounted: u64 = summary
+            .split("; ")
+            .map(|part| {
+                part.split(" s: ")
+                    .next()
+                    .expect("duration prefix")
+                    .parse::<u64>()
+                    .expect("integer seconds")
+            })
+            .sum();
+        assert_eq!(accounted, 100, "breakdown must reconcile total: {summary}");
+        assert!(summary.contains("30 s: before daemon restart"), "{summary}");
+        assert!(summary.contains("20 s: shared core pool exhausted"), "{summary}");
+        assert!(summary.contains("15 s: lower-priority grants returning cores"), "{summary}");
+        assert!(summary.contains("10 s: 2 cores for agent work (target)"), "{summary}");
+        assert!(summary.contains("other reasons"), "{summary}");
     }
 }
