@@ -434,7 +434,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         (trigger, a, s.ability_words(t, slot, id))
     });
     let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
-    let watched = resolved::begin(s, t, player, slot, tapped);
+    let watched = resolved::begin(s, t, player, slot, tapped)?;
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
         sink.note_mana_tap_payment(permanent.into(), price_spend);

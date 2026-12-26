@@ -732,7 +732,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         } else {
             (color, base_amount, [0; KINDS], 0)
         };
-        let watched = resolved::begin(s, t, controller, slot, true);
+        let watched = resolved::begin(s, t, controller, slot, true)?;
         event::set_tapped(s, t, sink, permanent, true)?;
         super::production::pay_life_added(s, t, sink, permanent)?;
         remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
@@ -787,7 +787,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     } else {
         None
     };
-    let mut watched = resolved::begin(s, t, controller, slot, tapped);
+    let mut watched = resolved::begin(s, t, controller, slot, tapped)?;
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     }

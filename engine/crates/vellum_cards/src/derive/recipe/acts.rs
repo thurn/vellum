@@ -179,7 +179,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             out.stimuli.push(Stimulus::Keep);
             Some(out)
         }
-        // The rules library plays an exhaust mana ability, which a player floats by hand.
+        // The rules library plays an exhaust mana ability, which a player floats by hand. What
+        // hears any mana ability hears the other activations too, which have openings above.
         Act::ActivatesExhaustMana
         | Act::Scry
         | Act::ScryBottom
@@ -201,7 +202,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::CompletesDungeon
         | Act::Investigate
         | Act::Enlists
-        | Act::Exerts => None,
+        | Act::Exerts
+        | Act::ActivatesMana => None,
     }
 }
 

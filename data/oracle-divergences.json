@@ -9928,5 +9928,26 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sarkhan's Whelp",
+    "scenario": "Sarkhan's Whelp pings off a mana ability of a Sarkhan",
+    "reason": [
+      "XMage's playManaAbility activates and resolves a mana ability without ",
+      "firing ACTIVATED_ABILITY, the event that Sarkhan's Whelp triggers on, ",
+      "which only playAbility fires. So a mana ability of a Sarkhan ",
+      "planeswalker never triggers it, though the card doesn't leave mana ",
+      "abilities out."
+    ],
+    "code": "Mage/src/main/java/mage/players/PlayerImpl.java#playManaAbility",
+    "cr": [
+      "CR 605.3a (https://yawgatog.com/resources/magic-rules/#R6053a): \"A ",
+      "player may activate an activated mana ability whenever they have ",
+      "priority, whenever they are casting a spell or activating an ability ",
+      "that requires a mana payment, or whenever a rule or effect asks for a ",
+      "mana payment, even if it's in the middle of casting or resolving a ",
+      "spell or activating or resolving an ability.\""
+    ]
   }
 ]

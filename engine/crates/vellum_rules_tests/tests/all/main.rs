@@ -276,6 +276,7 @@ mod loyalty_triggers;
 mod loyalty_twice;
 mod madness;
 mod magecraft;
+mod mana_ability_activated;
 mod mana_ability_resolves;
 mod mana_in_its_colors;
 mod mana_limited;

@@ -717,7 +717,7 @@ fn activate_outlet_whole<L: Layout>(
     } else {
         None
     };
-    let mut watched = resolved::begin(s, t, controller, slot, tapped);
+    let mut watched = resolved::begin(s, t, controller, slot, tapped)?;
     if tapped {
         event::tap_together(s, t, sink, permanent)?;
     }

@@ -313,6 +313,15 @@ crate::bit_kinds! {
         ///
         /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
         Exerts,
+        /// A player activates a mana ability of a permanent ([CR 605.3b]): "An activated mana
+        /// ability doesn't go on the stack, so it can't be targeted, countered, or otherwise
+        /// responded to." There is no ability on the stack for the trigger to record, so the
+        /// permanent is the subject and [`crate::Objects::TriggeredOn`], as it was before the
+        /// ability's costs were paid. An exhaust mana ability is raised as this and as
+        /// [`Act::ActivatesExhaustMana`]. Sarkhan's Whelp's, beside [`Act::ActivatesAbility`].
+        ///
+        /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+        ActivatesMana,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -361,7 +370,8 @@ impl Act {
             | Act::Investigate
             | Act::ActivatesEmbalm
             | Act::ActivatesEternalize
-            | Act::Exerts => None,
+            | Act::Exerts
+            | Act::ActivatesMana => None,
         }
     }
 
@@ -401,6 +411,7 @@ impl Acts {
         .or(Acts::of(Act::Foretells))
         .or(Acts::of(Act::Investigate))
         .or(Acts::of(Act::Exerts))
+        .or(Acts::of(Act::ActivatesMana))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -474,7 +485,9 @@ impl Acts {
     /// player's, and none is the activation of an ability, whose permanent a filter may name
     /// ([`Trigger::activates_ability_of`]).
     pub const fn of_players(self) -> bool {
-        self.within(Acts::PLAYERS) && !self.has(Act::ActivatesAbility)
+        self.within(Acts::PLAYERS)
+            && !self.has(Act::ActivatesAbility)
+            && !self.has(Act::ActivatesMana)
     }
 }
 
@@ -604,6 +617,14 @@ impl Trigger {
     pub const fn activates_ability_of(whose: Players, of: Filter) -> Trigger {
         let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
         Trigger::of(activates, Subject::A(of)).whose(whose)
+    }
+
+    /// "Whenever [whose] activate an ability of [a permanent `of` accepts]", a mana ability or not
+    /// ([`Act::ActivatesAbility`], [`Act::ActivatesMana`]): Sarkhan's Whelp's, of a Sarkhan
+    /// planeswalker. A mana ability never uses the stack, so the effect can't name the ability.
+    pub const fn activates_any_ability_of(whose: Players, of: Filter) -> Trigger {
+        let acts = Acts::of(Act::ActivatesAbility).or(Acts::of(Act::ActivatesMana));
+        Trigger::of(TriggerEvent::Acts(acts), Subject::A(of)).whose(whose)
     }
 
     /// "Whenever [whose] activate a ninjutsu ability" ([`Act::ActivatesNinjutsu`]): Satoru

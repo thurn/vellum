@@ -128,6 +128,29 @@ pub(crate) fn permanent_acted<L: Layout>(
     player_acted_on(s, t, player, act, Some(permanent))
 }
 
+/// `player` activates a mana ability of `permanent` ([`Act::ActivatesMana`], see [CR 605.3b]): "An
+/// activated mana ability doesn't go on the stack, so it can't be targeted, countered, or
+/// otherwise responded to." It comes here before the costs are paid, so that a permanent its own
+/// ability sacrifices is still read on the battlefield. Nothing can stop the activation from then
+/// on, and no player receives priority before it has resolved, so what triggers waits as long as it
+/// would have after the payment. Its caller tests [`Capability::WatchesManaActivations`] first.
+///
+/// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+#[cold]
+#[inline(never)]
+pub(crate) fn mana_ability_activated<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    permanent: L::Slot,
+) -> Result<(), Full> {
+    // A card in a graveyard may have a mana ability too, and is no permanent.
+    let Some(permanent) = s.permanent_at(permanent) else {
+        return Ok(());
+    };
+    player_acted_on(s, t, player, Act::ActivatesMana, Some(permanent.into()))
+}
+
 /// The top of the stack has just been activated, its costs paid: its controller activates an
 /// exhaust ability ([`Act::ActivatesExhaust`]), a boast ability ([`Act::ActivatesBoast`], see
 /// CR 702.142b), a ninjutsu ability ([`Act::ActivatesNinjutsu`]), an embalm or eternalize
@@ -240,6 +263,8 @@ pub(super) fn acted<L: Layout>(
         Act::ActivatesLoyalty if acts.has(act) => {
             object.is_some_and(|object| subject.matches(object, words))
         }
+        // The permanent with the mana ability, which has paid no cost yet.
+        Act::ActivatesMana => object.is_some_and(|object| subject.matches(object, words)),
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu
         | Act::ActivatesBoast

@@ -3517,16 +3517,24 @@ public final class VellumForgeHarness {
             getGame().getTriggerHandler().runTrigger(TriggerType.AbilityCast, activation, true);
         }
 
+        /** Activates a mana ability as Forge's own stack would ({@link #noteManaActivation}). */
+        private boolean activateMana(SpellAbility mana) {
+            if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
+                return false;
+            }
+            noteManaActivation(mana);
+            return true;
+        }
+
         @Override
         public boolean playChosenSpellAbility(SpellAbility sa) {
             if (sa.isManaAbility()) {
                 JsonArray taps = run.taps;
                 run.taps = null;
                 floatTaps(sa, taps, true);
-                if (!ComputerUtil.playNoStack(player, sa, getGame(), true)) {
+                if (!activateMana(sa)) {
                     throw new StepFailed("Forge could not activate " + sa);
                 }
-                noteManaActivation(sa);
                 // A mana ability does not use the stack (CR 605.3b), so the player's next
                 // priority is the decision the asserts after the activation apply to. A choice
                 // the activation asked for (such as which replacement effect applies to the
@@ -3841,7 +3849,7 @@ public final class VellumForgeHarness {
                 if (recorded != null && recorded.has("hand")) {
                     SpellAbility mana = card.getManaAbilities().get(0);
                     mana.setActivatingPlayer(player);
-                    if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
+                    if (!activateMana(mana)) {
                         throw new StepFailed("Forge could not activate " + mana + " from hand");
                     }
                     continue;
@@ -3888,7 +3896,7 @@ public final class VellumForgeHarness {
                     // Forge offers mana of any color only in the colors of the express choice.
                     part.setExpressChoice(pick.getValue());
                 }
-                if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
+                if (!activateMana(mana)) {
                     throw new StepFailed("Forge could not tap " + card + " for mana");
                 }
             }
@@ -4014,7 +4022,7 @@ public final class VellumForgeHarness {
                 }
                 paid = recorded.has("spent")
                         ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
-                        : ComputerUtil.playNoStack(player, mana, getGame(), true);
+                        : activateMana(mana);
             }
             if (!paid) {
                 // The printed ability can't be paid, as Gemstone Mine with no mining counter left.
@@ -4032,7 +4040,7 @@ public final class VellumForgeHarness {
                         otherPart.setExpressChoice(color);
                     }
                     if (ComputerUtilCost.canPayCost(other, player, true)
-                            && ComputerUtil.playNoStack(player, other, getGame(), true)) {
+                            && activateMana(other)) {
                         return;
                     }
                 }
@@ -4075,6 +4083,7 @@ public final class VellumForgeHarness {
                 player.updateManaForView();
             }
             AbilityUtils.resolve(ability);
+            noteManaActivation(ability);
             return true;
         }
 

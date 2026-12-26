@@ -25,7 +25,7 @@ impl Ctx {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
             } else if acts.has(Act::ActivatesAbility) {
                 // "Whenever an opponent activates an ability of an artifact, creature, or land
-                // that isn't a mana ability".
+                // that isn't a mana ability", which a trigger that hears mana abilities leaves out.
                 let of = match trigger.subject {
                     Subject::A(filter) if filter != Filter::Any => {
                         let of = self.noun(filter, Kind::Permanent);
@@ -33,7 +33,11 @@ impl Ctx {
                     }
                     _ => String::new(),
                 };
-                format!("{of} that isn't a mana ability")
+                if acts.has(Act::ActivatesMana) {
+                    of
+                } else {
+                    format!("{of} that isn't a mana ability")
+                }
             } else if acts.has(Act::ActivatesLoyalty)
                 && let Subject::A(filter) = trigger.subject
                 && filter != Filter::Any

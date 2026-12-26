@@ -65,7 +65,7 @@ pub(super) fn activate_product<L: Layout>(
         None => None,
     };
     let removed = counted.map(|(_, n)| n.to_u64());
-    let watched = resolved::begin(s, t, player, slot, tapped);
+    let watched = resolved::begin(s, t, player, slot, tapped)?;
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     } else if printed.cost().untaps() {

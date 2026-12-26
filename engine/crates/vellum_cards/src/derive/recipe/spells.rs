@@ -183,7 +183,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Foretells
         | Act::ExploresNoCard
         | Act::ScryBottom
-        | Act::Exerts => return None,
+        | Act::Exerts
+        | Act::ActivatesMana => return None,
     };
     let mut out = Opening::new(def, place, label);
     out.own_turn(player);

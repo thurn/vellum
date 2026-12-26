@@ -1,7 +1,8 @@
 //! What a mana ability of a permanent produced as it resolved, for the abilities that trigger on
 //! that ([`crate::card::TriggerEvent::ManaAbilityResolves`]): an activated one, whatever its cost,
 //! and the triggered ones that add mana as a permanent is tapped for mana. Every game without
-//! such a trigger pays one test of its listeners for each activation.
+//! such a trigger pays one test of its listeners for each activation. An ability that triggers on a
+//! player activating a mana ability ([`crate::card::Act::ActivatesMana`]) is told of it here too.
 //!
 //! Implements: none. The modules around it declare the rules of mana abilities (see CR 605).
 
@@ -12,7 +13,7 @@ use crate::layout::Layout;
 use crate::mana::KINDS;
 use crate::replacement::event::EventKind;
 use crate::state::{ObjectRef, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
 use super::changes;
@@ -44,19 +45,23 @@ pub(super) fn heard(t: &GameTable) -> bool {
 }
 
 /// Begins to watch `player` activate a mana ability of the permanent in `slot`, before its cost is
-/// paid, which may move the permanent. `tapped` says whether the cost has {T}.
+/// paid, which may move the permanent. `tapped` says whether the cost has {T}. Every activation of a
+/// mana ability of a permanent comes here exactly once, so this is where abilities trigger on it.
 #[inline]
 pub(super) fn begin<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     tapped: bool,
-) -> Option<Box<Resolving<L>>> {
-    if !heard(t) {
-        return None;
+) -> Result<Option<Box<Resolving<L>>>, Full> {
+    if t.can(Capability::WatchesManaActivations) {
+        crate::stack::trigger::mana_ability_activated(s, t, player, slot)?;
     }
-    Some(begin_cold(s, t, player, slot, tapped))
+    if !heard(t) {
+        return Ok(None);
+    }
+    Ok(Some(begin_cold(s, t, player, slot, tapped)))
 }
 
 #[cold]

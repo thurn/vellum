@@ -157,7 +157,7 @@ pub(super) fn finish<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    let watched = resolved::begin(s, t, player, slot, false);
+    let watched = resolved::begin(s, t, player, slot, false)?;
     let words = s.ability_words(t, slot, ability);
     let source = s.object_ref(slot);
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;
@@ -182,7 +182,7 @@ pub(super) fn activate_planned<L: Layout>(
     made: [L::Mana; KINDS],
 ) -> Result<(), Full> {
     let (_, printed) = ability_of(s, t, slot).expect("a card that makes mana in a graveyard");
-    let watched = resolved::begin(s, t, player, slot, false);
+    let watched = resolved::begin(s, t, player, slot, false)?;
     let source: ObjectRef<L> = s.object_ref(slot);
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;
     crate::coverage::hit(printed);

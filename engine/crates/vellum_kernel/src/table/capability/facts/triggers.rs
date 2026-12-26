@@ -78,6 +78,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
         Capability::AbilityTriggers,
     ) | Capabilities::when(activations, Capability::WatchesActivations)
         | Capabilities::when(
+            matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
+            Capability::WatchesManaActivations,
+        )
+        | Capabilities::when(
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::PaysLife)),
             Capability::WatchesLifePaid,
         )
