@@ -35,6 +35,7 @@ impl Filter {
                 | Filter::InZone(Zone::Stack)
                 | Filter::Whose(Players::EachOpponent | Players::Chosen)
                 | Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType)
+                | Filter::ChosenNumberIs([Stat::ManaValue])
                 | Filter::Stat {
                     stat: Stat::ManaValue,
                     value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,

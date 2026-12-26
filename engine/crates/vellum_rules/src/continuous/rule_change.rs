@@ -290,6 +290,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraDevotion(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)

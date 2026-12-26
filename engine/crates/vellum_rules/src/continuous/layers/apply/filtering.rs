@@ -446,7 +446,9 @@ pub(super) fn devotion<L: Layout>(
     colors: Colors,
     you: Seat,
 ) -> usize {
-    s.battlefield()
+    let extra_kind = t.rules_of(vellum_kernel::rule_changes::RuleKind::ExtraDevotion);
+    let mut total = s
+        .battlefield()
         .iter()
         .zip(s.rows())
         .filter(|(_, row)| row.controller == you)
@@ -455,7 +457,19 @@ pub(super) fn devotion<L: Layout>(
             let each = usize::try_from(symbols).unwrap_or(usize::MAX);
             each.saturating_mul(usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
         })
-        .fold(0, usize::saturating_add)
+        .fold(0, usize::saturating_add);
+    if !extra_kind.is_empty() {
+        for (&slot, row) in s.battlefield().iter().zip(s.rows()) {
+            total = total.saturating_add(s.extra_devotion_from(
+                t,
+                slot,
+                extra_kind,
+                row.controller,
+                you,
+            ));
+        }
+    }
+    total
 }
 
 /// The number of creatures in the party of `you`, the controller after layer 2 of the permanent

@@ -295,6 +295,7 @@ impl Change {
             | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
+            | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)

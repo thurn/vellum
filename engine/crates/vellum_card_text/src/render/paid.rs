@@ -15,15 +15,31 @@ use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
 use crate::words::Words;
 
-/// An addition to what a player's loyalty abilities cost ([`Governed::LoyaltyCosts`]), with the
-/// loyalty symbol's minus sign as printed.
-pub(super) fn loyalty_rule(added: i8, who: &str) -> String {
-    let sign = if added < 0 { '\u{2212}' } else { '+' };
-    let added = added.unsigned_abs();
-    format!(
-        "planeswalkers' loyalty abilities {who} activate cost an additional [{sign}{added}] to \
-         activate"
-    )
+/// Loyalty-cost or devotion rule wording ([`Governed::LoyaltyCosts`], [`Governed::ExtraDevotion`]).
+pub(super) fn numeric_rule(what: Governed, who: &str) -> String {
+    match what {
+        Governed::LoyaltyCosts(added) => {
+            let sign = if added < 0 { '\u{2212}' } else { '+' };
+            let added = added.unsigned_abs();
+            format!(
+                "planeswalkers' loyalty abilities {who} activate cost an additional \
+                 [{sign}{added}] to activate"
+            )
+        }
+        Governed::ExtraDevotion(added) => {
+            let possessive = if who == "you" {
+                "your".to_owned()
+            } else {
+                super::words::possessive(who)
+            };
+            let word = u8::try_from(added).map_or_else(|_| added.to_string(), super::words::number);
+            format!(
+                "{possessive} devotion to each color and each combination of colors is increased \
+                 by {word}"
+            )
+        }
+        _ => unreachable!(),
+    }
 }
 
 /// The words of a condition on a spell's own cost where they are not those it has once the spell

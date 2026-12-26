@@ -474,14 +474,19 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn devotion_of(&self, t: &GameTable, you: Seat, colors: vellum_card::Colors) -> usize {
-        (self.battlefield().iter())
+        let mut total = (self.battlefield().iter())
             .filter(|&&slot| self.controller(slot) == you)
             .map(|&slot| {
                 let symbols = devotion_symbols(self.copiable(slot).mana_cost(t), colors);
                 let each = usize::try_from(symbols).unwrap_or(usize::MAX);
                 each.saturating_mul(usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
             })
-            .fold(0, usize::saturating_add)
+            .fold(0, usize::saturating_add);
+        let extra = t.rules_of(crate::rule_changes::RuleKind::ExtraDevotion);
+        if !extra.is_empty() {
+            total = total.saturating_add(self.extra_devotion_of(t, you, extra));
+        }
+        total
     }
 
     /// The number of cards `you` own in exile, those exiled face down included, and none for a

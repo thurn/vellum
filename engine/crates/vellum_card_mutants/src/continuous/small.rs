@@ -21,6 +21,20 @@ pub(super) fn loyalty_costs(added: i8) -> Neighbours<Governed> {
         .collect()
 }
 
+/// "Your devotion is increased by N": one more.
+pub(super) fn extra_devotion(added: u32) -> Neighbours<Governed> {
+    added
+        .checked_add(1)
+        .into_iter()
+        .map(|other| {
+            (
+                format!("extra devotion {other}"),
+                Governed::ExtraDevotion(other),
+            )
+        })
+        .collect()
+}
+
 pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
     let bits = [
         PlayerRules::LIFE_CANT_CHANGE,
@@ -358,20 +372,25 @@ pub(super) fn matching_lands(zone: Zone, lands: Filter) -> Neighbours<Governed> 
 }
 
 /// The neighbour of a value a permanent chooses as it enters: of a player, an opponent; of an
-/// opponent, a player; and of a card type among some, any card type at all.
-pub(super) fn chosen_kind(
-    kind: ChosenKind,
-    among: Option<&'static Filter>,
-) -> Option<(&'static str, Rewrite)> {
-    match (kind, among) {
-        (ChosenKind::Player, _) => Some(("Opponent", Rewrite::Choose(ChosenKind::Opponent, among))),
-        (ChosenKind::Opponent, _) => Some(("Player", Rewrite::Choose(ChosenKind::Player, among))),
-        (ChosenKind::CardType, Some(_)) => {
+/// opponent, a player; of a card type among some, any card type at all; or a narrower range.
+pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)> {
+    match rewrite {
+        Rewrite::Choose(ChosenKind::Player, among) => {
+            Some(("Opponent", Rewrite::Choose(ChosenKind::Opponent, among)))
+        }
+        Rewrite::Choose(ChosenKind::Opponent, among) => {
+            Some(("Player", Rewrite::Choose(ChosenKind::Player, among)))
+        }
+        Rewrite::Choose(ChosenKind::CardType, Some(_)) => {
             Some(("any card type", Rewrite::Choose(ChosenKind::CardType, None)))
         }
-        (ChosenKind::Number { min, max }, None) if max > min => Some((
+        Rewrite::Choose(ChosenKind::Number { min, max }, None) if max > min => Some((
             "narrower number range",
             Rewrite::Choose(ChosenKind::Number { min, max: max - 1 }, None),
+        )),
+        Rewrite::ChooseRandomNumber { min, max } if max > min => Some((
+            "narrower random number range",
+            Rewrite::ChooseRandomNumber { min, max: max - 1 },
         )),
         _ => None,
     }

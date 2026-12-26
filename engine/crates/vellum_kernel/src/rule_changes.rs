@@ -17,6 +17,7 @@ use vellum_card::{
 };
 
 mod classify;
+mod devotion;
 mod kinds;
 mod number;
 mod set;

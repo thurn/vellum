@@ -853,4 +853,6 @@ pub enum Governed {
     /// [CR 606.4]: https://yawgatog.com/resources/magic-rules/#R6064
     /// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
     LoyaltyCosts(i8),
+    /// "Your devotion to each color and each combination of colors is increased by N" (see CR 700.5).
+    ExtraDevotion(u32),
 }

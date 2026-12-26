@@ -62,6 +62,11 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
     }
 
+    /// "As this enters, choose [min], ..., or [max] at random" ([`Rewrite::ChooseRandomNumber`]).
+    pub const fn choose_random_number_as_enters(min: u32, max: u32) -> Replacement {
+        Replacement::this_enters(Rewrite::ChooseRandomNumber { min, max })
+    }
+
     /// "As this enters, choose another [permanent `among` accepts]"
     /// ([`Rewrite::ChoosePermanent`]). The permanent that enters is never offered.
     pub const fn choose_permanent_as_enters(among: &'static Filter) -> Replacement {

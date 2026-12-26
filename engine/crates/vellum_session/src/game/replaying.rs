@@ -463,6 +463,15 @@ impl Game {
                 sides,
                 result,
             } => format!("player {}'s roll of {result} on a d{sides}", player.get()),
+            Random::Number {
+                player,
+                min,
+                max,
+                result,
+            } => format!(
+                "player {}'s random choice of {result} in {min}..={max}",
+                player.get()
+            ),
         }
     }
 

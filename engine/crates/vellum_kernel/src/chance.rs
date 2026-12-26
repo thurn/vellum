@@ -51,6 +51,13 @@ pub enum Random {
     Pick { owner: Seat, card: LargeCardIx },
     /// `player` rolled a die with `sides` faces, and it came up `result`.
     Roll { player: Seat, sides: u8, result: u8 },
+    /// `player` chose a number in `min..=max` at random, and got `result`.
+    Number {
+        player: Seat,
+        min: u32,
+        max: u32,
+        result: u32,
+    },
 }
 
 /// Where a replay could not reproduce what the record says chance produced.
@@ -90,6 +97,7 @@ struct Recorded {
     subgame_starters: VecDeque<Seat>,
     picks: VecDeque<(Seat, LargeCardIx)>,
     rolls: VecDeque<(Seat, u8, u8)>,
+    numbers: VecDeque<(Seat, u32, u32, u32)>,
 }
 
 impl Chance {
@@ -123,6 +131,12 @@ impl Chance {
                     sides,
                     result,
                 } => r.rolls.push_back((player, sides, result)),
+                Random::Number {
+                    player,
+                    min,
+                    max,
+                    result,
+                } => r.numbers.push_back((player, min, max, result)),
             }
         }
     }
@@ -162,6 +176,16 @@ impl Chance {
                     .map(|&(player, sides, result)| Random::Roll {
                         player,
                         sides,
+                        result,
+                    })
+            })
+            .or_else(|| {
+                r.numbers
+                    .front()
+                    .map(|&(player, min, max, result)| Random::Number {
+                        player,
+                        min,
+                        max,
                         result,
                     })
             })
@@ -455,6 +479,76 @@ fn chance_roll<L: Layout>(
     chance.happened.push(Random::Roll {
         player,
         sides,
+        result,
+    });
+    result
+}
+
+/// Chooses a number uniformly at random in `min..=max` for `player`: one draw from the game's
+/// randomness, or while replaying, the recorded outcome. A paused body run again reuses its
+/// earlier draw from `sink.asking`.
+pub fn random_number<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    min: u32,
+    max: u32,
+) -> Result<u32, Full> {
+    debug_assert!(min <= max);
+    let span = u64::from(max - min) + 1;
+    let offset = u32::try_from(s.rng.other.below(span)).expect("offset fits in u32");
+    let drawn = min + offset;
+    if let Some(recorded) = sink.asking.random_outcome() {
+        let recorded_offset = u32::try_from(Into::<usize>::into(recorded)).unwrap_or(0);
+        return Ok(min.saturating_add(recorded_offset).min(max));
+    }
+    let result = chance_number(s, sink, player, min, max, drawn);
+    let stored = usize::try_from(result - min).unwrap_or(0);
+    sink.asking.note_random(index::<L>(stored))?;
+    Ok(result)
+}
+
+fn chance_number<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    min: u32,
+    max: u32,
+    drawn: u32,
+) -> u32 {
+    let Some(chance) = sink.chance.as_deref_mut() else {
+        return drawn;
+    };
+    let mut result = drawn;
+    if let Some(r) = &mut chance.replaying {
+        let happened = Random::Number {
+            player,
+            min,
+            max,
+            result,
+        };
+        match r.numbers.pop_front() {
+            Some((p, lo, hi, recorded))
+                if p == player && lo == min && hi == max && (min..=max).contains(&recorded) =>
+            {
+                result = recorded;
+            }
+            recorded => chance.mismatch(
+                s,
+                recorded.map(|(player, min, max, result)| Random::Number {
+                    player,
+                    min,
+                    max,
+                    result,
+                }),
+                happened,
+            ),
+        }
+    }
+    chance.happened.push(Random::Number {
+        player,
+        min,
+        max,
         result,
     });
     result

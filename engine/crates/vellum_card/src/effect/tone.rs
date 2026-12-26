@@ -746,6 +746,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)

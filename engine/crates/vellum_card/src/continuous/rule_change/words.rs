@@ -151,6 +151,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary
@@ -576,6 +577,7 @@ impl RuleChange {
             (Governed::LoyaltyCosts(added), _) => {
                 format!("with loyalty abilities that cost {added:+} more loyalty")
             }
+            (Governed::ExtraDevotion(added), _) => format!("with devotion +{added}"),
             (Governed::GrantEmerge { spells: filter }, _) => {
                 format!("casting {} with emerge", spells(filter))
             }
@@ -737,11 +739,9 @@ impl RuleChange {
 
 /// The name of a keyword that [`Governed::GrantPayment`] gives.
 pub fn payment_keyword(keyword: Keywords) -> &'static str {
-    if keyword.contains(Keywords::DELVE) {
-        "delve"
-    } else if keyword.contains(Keywords::CONVOKE) {
-        "convoke"
-    } else {
-        "improvise"
+    match () {
+        () if keyword.contains(Keywords::DELVE) => "delve",
+        () if keyword.contains(Keywords::CONVOKE) => "convoke",
+        () => "improvise",
     }
 }

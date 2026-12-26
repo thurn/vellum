@@ -811,4 +811,7 @@ pub enum Rewrite {
     ///
     /// [CR 707.9]: https://yawgatog.com/resources/magic-rules/#R7079
     BecomeCopyOf { of: Objects, except: ExceptIx },
+    /// Choose a number in `min..=max` at random as this enters (see CR 614.1c), stored as
+    /// [`ChosenKind::Number`] with no player decision.
+    ChooseRandomNumber { min: u32, max: u32 },
 }

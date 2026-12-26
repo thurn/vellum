@@ -672,15 +672,26 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     fn devotion(&self, players: Players, colors: Colors) -> i64 {
         let who = self.players(players);
+        let extra_kind = self
+            .t
+            .rules_of(vellum_kernel::rule_changes::RuleKind::ExtraDevotion);
         let mut n: i64 = 0;
         for &slot in self.s.battlefield() {
-            if !who.contains(self.s.controller(slot)) {
-                continue;
+            let controller = self.s.controller(slot);
+            if who.contains(controller) {
+                let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
+                let cost = self.s.copiable(slot).mana_cost(self.t);
+                let symbols = i64::from(devotion_symbols(cost, colors));
+                n = n.saturating_add(symbols.saturating_mul(mult));
             }
-            let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
-            let cost = self.s.copiable(slot).mana_cost(self.t);
-            let symbols = i64::from(devotion_symbols(cost, colors));
-            n = n.saturating_add(symbols.saturating_mul(mult));
+            if !extra_kind.is_empty() {
+                for player in who.in_seat_order() {
+                    let extra = self
+                        .s
+                        .extra_devotion_from(self.t, slot, extra_kind, controller, player);
+                    n = n.saturating_add(i64::try_from(extra).unwrap_or(i64::MAX));
+                }
+            }
         }
         n
     }

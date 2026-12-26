@@ -423,8 +423,8 @@ pub(super) fn replacements(
         Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {
             out.extend(amount_rewrites(replacement, *amount));
         }
-        Rewrite::Choose(kind, among) => {
-            if let Some((name, other)) = small::chosen_kind(kind, among) {
+        Rewrite::Choose(..) | Rewrite::ChooseRandomNumber { .. } => {
+            if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
                     "replacement rewrite",
                     Kind::ReplacementRewrite,
@@ -773,6 +773,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::Player(changes) => player_rule_neighbours(changes),
         G::PlayerProtection(from) => protections::of_player(from),
         G::LoyaltyCosts(added) => small::loyalty_costs(added),
+        G::ExtraDevotion(added) => small::extra_devotion(added),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {
                 (

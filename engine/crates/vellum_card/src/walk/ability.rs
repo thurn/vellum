@@ -297,6 +297,7 @@ impl Ability {
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::OneThenChangeRule
@@ -676,6 +677,7 @@ impl crate::RuleChange {
             | Governed::PlayExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::BeAttackedWithPlaneswalkers

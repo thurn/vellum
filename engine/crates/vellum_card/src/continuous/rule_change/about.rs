@@ -186,6 +186,7 @@ impl Governed {
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraDevotion(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)

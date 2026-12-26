@@ -147,6 +147,24 @@ impl Qualities {
                 let have = i64::try_from(self.mana_value).unwrap_or(i64::MAX);
                 cmp.holds_wide(have, n.into())
             }
+            Filter::Not(Filter::ChosenNumberIs(stats)) => {
+                let Some(ChosenValue::Number(chosen)) = reader.chosen else {
+                    return false;
+                };
+                !stats.iter().any(|&stat| match stat {
+                    Stat::ManaValue => self.mana_value == u64::from(chosen),
+                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => false,
+                })
+            }
+            Filter::ChosenNumberIs(stats) => {
+                let Some(ChosenValue::Number(chosen)) = reader.chosen else {
+                    return false;
+                };
+                stats.iter().any(|&stat| match stat {
+                    Stat::ManaValue => self.mana_value == u64::from(chosen),
+                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => false,
+                })
+            }
             Filter::Not(filter) => !self.pass(t, filter, reader),
             Filter::All(filters) => filters.iter().all(|f| self.pass(t, f, reader)),
             Filter::AnyOf(filters) => filters.iter().any(|f| self.pass(t, f, reader)),

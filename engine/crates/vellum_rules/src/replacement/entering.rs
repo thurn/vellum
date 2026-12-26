@@ -308,6 +308,11 @@ pub(super) fn entering<L: Layout>(
                 sink.chosen.push((slot, word))?;
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
+            Rewrite::ChooseRandomNumber { min, max } => {
+                let n = crate::chance::random_number(s, sink, controller, min, max)?;
+                let chosen = u8::try_from(n).unwrap_or(u8::MAX);
+                sink.chosen.push((slot, ChosenValue::Number(chosen)))?;
+            }
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
@@ -692,6 +697,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::ChoosePermanent { .. }
+            | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)

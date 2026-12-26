@@ -511,6 +511,9 @@ pub enum RuleKind {
     /// The creature with this ability can block a number of attackers besides the first (see
     /// CR 509.1a). Asked of the creature as it blocks, since two such abilities add up.
     BlockAdditional,
+    /// A player's devotion to each color and each combination of colors is increased by a number
+    /// (see CR 700.5). Asked inside devotion calculations only.
+    ExtraDevotion,
 }
 
 impl RuleKind {
@@ -518,5 +521,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::BlockAdditional as usize + 1;
+    pub(super) const COUNT: usize = Self::ExtraDevotion as usize + 1;
 }

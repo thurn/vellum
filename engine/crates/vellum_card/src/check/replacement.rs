@@ -122,6 +122,7 @@ impl Scope<'_> {
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Multiply(_)

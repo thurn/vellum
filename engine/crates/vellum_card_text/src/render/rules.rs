@@ -498,7 +498,9 @@ impl Ctx {
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
-            Governed::LoyaltyCosts(added) => return super::paid::loyalty_rule(added, &who),
+            Governed::LoyaltyCosts(_) | Governed::ExtraDevotion(_) => {
+                return super::paid::numeric_rule(rule.what, &who);
+            }
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
@@ -700,6 +702,7 @@ impl Ctx {
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraDevotion(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary
@@ -835,11 +838,7 @@ impl Ctx {
 
     /// Renders a change to a permanent's prepared designation.
     pub(super) fn set_prepared(&mut self, objects: Objects, prepared: bool) -> String {
-        let verb = if self.is_plural(objects) {
-            "become"
-        } else {
-            "becomes"
-        };
+        let verb = ["becomes", "become"][usize::from(self.is_plural(objects))];
         let designation = if prepared { "prepared" } else { "unprepared" };
         format!("{} {verb} {designation}", self.objects(objects))
     }
@@ -848,9 +847,8 @@ impl Ctx {
 /// Whether the filter asks for what an opponent controls, which Oracle then calls "that
 /// creature": "Tap target creature an opponent controls. That creature doesn't untap ...".
 fn opposing(filter: Filter) -> bool {
-    if let Filter::All(filters) = filter {
-        filters.iter().any(|&f| opposing(f))
-    } else {
-        filter == Filter::Whose(&Players::EachOpponent)
+    match filter {
+        Filter::All(fs) => fs.iter().any(|&f| opposing(f)),
+        _ => filter == Filter::Whose(&Players::EachOpponent),
     }
 }

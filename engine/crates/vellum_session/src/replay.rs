@@ -206,6 +206,14 @@ pub enum Entry {
     /// Player `player` rolled a die with `sides` faces as the entry before it played out, and
     /// it came up `result` ([`Random::Roll`]).
     Roll { player: u8, sides: u8, result: u8 },
+    /// Player `player` chose a number in `min..=max` at random, and got `result`
+    /// ([`Random::Number`]).
+    Number {
+        player: u8,
+        min: u32,
+        max: u32,
+        result: u32,
+    },
     /// A direct state edit applied outside the rules ([`crate::Game::edit`]), since version 19.
     Edit(crate::save::EditEntry),
     /// An AI seat's search RNG was reseeded, since version 19.
@@ -243,6 +251,17 @@ impl Entry {
             } => Entry::Roll {
                 player: player.get(),
                 sides,
+                result,
+            },
+            Random::Number {
+                player,
+                min,
+                max,
+                result,
+            } => Entry::Number {
+                player: player.get(),
+                min,
+                max,
                 result,
             },
         }
@@ -295,6 +314,17 @@ impl Entry {
             } => Random::Roll {
                 player: seat(player)?,
                 sides,
+                result,
+            },
+            &Entry::Number {
+                player,
+                min,
+                max,
+                result,
+            } => Random::Number {
+                player: seat(player)?,
+                min,
+                max,
                 result,
             },
             _ => return Ok(None),

@@ -187,6 +187,7 @@ impl RuleKind {
                 | RuleKind::ManaAbilitiesCostLife
                 | RuleKind::AttacksHostsController
                 | RuleKind::LoyaltyCost
+                | RuleKind::ExtraDevotion
         )
     }
 }

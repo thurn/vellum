@@ -135,6 +135,7 @@ mod designations;
 mod destruction_replaced;
 mod devoid;
 mod devotion_condition;
+mod devotion_haktos;
 mod dice;
 mod dies_keywords;
 mod different_names;

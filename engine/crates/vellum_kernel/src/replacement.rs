@@ -251,6 +251,11 @@ fn kinds(
             {
                 return Err(Unreplaced::Rewrite);
             }
+            (Replaced::ThisEnters, Rewrite::ChooseRandomNumber { min, max })
+                if min > max || max > u32::from(u8::MAX) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
             // A value chosen among some offers names by the kind of their cards, or card types.
             (Replaced::ThisEnters, Rewrite::Choose(kind, Some(among)))
                 if !chooses_among(kind, among) =>
@@ -299,6 +304,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
@@ -680,6 +686,7 @@ fn kinds(
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::OneThenChangeRule

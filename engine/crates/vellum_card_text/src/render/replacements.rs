@@ -200,6 +200,15 @@ impl Ctx {
                 vec![super::chosen::anchors(&this, words)]
             }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
+            (_, Rewrite::ChooseRandomNumber { min, max }) => {
+                let choices = if max - min <= 5 {
+                    let nums: Vec<String> = (min..=max).map(|n| n.to_string()).collect();
+                    super::words::list(&nums, "or")
+                } else {
+                    format!("a number between {min} and {max}")
+                };
+                vec![format!("as {this} enters, choose {choices} at random")]
+            }
             (Replaced::ThisEnters, Rewrite::Also) => {
                 let mut clauses = self.body(ability.body());
                 super::clauses::prefix(&mut clauses, &format!("as {this} enters, "));
@@ -751,6 +760,7 @@ impl Count {
             | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
+            | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
