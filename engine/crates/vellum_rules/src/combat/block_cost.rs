@@ -24,7 +24,9 @@ use vellum_card::{ManaCost, Types};
 use super::blocking_player;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::casting::color_for_life::{self, special};
 use crate::continuous::combat_rules::{block_cost, combat_rules_for, times};
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -33,7 +35,7 @@ use crate::mana::{self, Funds};
 use crate::objects::face_down;
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
-use crate::state::{Pending, RuleKind, State};
+use crate::state::{ColorForLife, Pending, RuleKind, State};
 use crate::table::GameTable;
 
 /// Whether blocking costs `player` something now. The rule applies to every player while a
@@ -69,9 +71,20 @@ fn most_paid_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         return 0;
     };
     let pays = |n: u8| {
-        times::<L::Mana>(per, n.into()).is_ok_and(|total| {
-            funds.pays_without_outlets(s, t, total, Bitboard::EMPTY, mana::Paying::NOTHING)
-        })
+        times::<L::Mana>(per, n.into())
+            .and_then(|total| {
+                color_for_life::payable_so(s, t, player, total, 0, |left, life| {
+                    let payment = as_paid(s, t, player, left)?;
+                    Ok(funds.pays_without_outlets(
+                        s,
+                        t,
+                        payment,
+                        Bitboard::EMPTY,
+                        mana::Paying::NOTHING.owing(life),
+                    ))
+                })
+            })
+            .unwrap_or(false)
     };
     // Each creature more costs more, so the first that can't be paid for ends the search.
     (1..=creatures).take_while(|&n| pays(n)).last().unwrap_or(0)
@@ -118,6 +131,44 @@ fn begin_payment<L: Layout>(
         return Ok(true);
     }
     s.settle_question();
+    let paying = ColorForLife::Blocking {
+        player,
+        cost: owed,
+        done,
+    };
+    let Some(paid) = special::before(s, t, paying)? else {
+        return Ok(false);
+    };
+    pay_mana(s, t, sink, player, done, paid.left_of(owed))
+}
+
+/// Continue this defender's declaration after choosing how many symbols to pay with life.
+pub(crate) fn pay_rest<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    done: PlayerSet,
+    owed: ManaCost<L::Mana>,
+) -> Result<(), Full> {
+    if pay_mana(s, t, sink, player, done, owed)? {
+        super::blocks::next_declaration(s, t, sink, done)?;
+    }
+    Ok(())
+}
+
+fn pay_mana<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    done: PlayerSet,
+    owed: ManaCost<L::Mana>,
+) -> Result<bool, Full> {
+    if owed.is_zero() {
+        s.end_event();
+        return Ok(true);
+    }
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let mut as_paid = owed;

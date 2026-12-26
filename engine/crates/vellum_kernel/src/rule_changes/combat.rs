@@ -148,11 +148,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::AttackCost(_) | Governed::AttackCostWithPlaneswalkers(_) => {
             for_controller(rule, RuleKind::AttackCost)
         }
-        // Generic mana alone: no symbol of it could be paid with life ([`Governed::LifeForMana`]),
-        // which the payment for blockers doesn't ask.
         Governed::BlockCost(cost)
             if matches!(rule.players, Players::EachPlayer)
-                && cost == vellum_card::ManaCost::generic(cost.generic) =>
+                && cost.x == 0
+                && cost.hybrid.is_empty() =>
         {
             Ok(RuleKind::BlockCost)
         }
@@ -255,6 +254,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAsAnyColorForAnything
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }

@@ -160,9 +160,8 @@
 //! defending player determines the total cost to block." A requirement to block need not be
 //! obeyed by paying it ([CR 509.1c]): "If a creature can't block unless a player pays a cost,
 //! that player is not required to pay that cost". Made with [`When::AsUsual`] for each player,
-//! as Archangel of Tithes says it while it is attacking. The cost must be generic mana, as on
-//! every such card: a colored symbol could be paid with life ([`Governed::LifeForMana`]),
-//! which this payment does not ask.
+//! as Archangel of Tithes says it while it is attacking. The cost can include generic mana and
+//! single colored or colorless symbols.
 //!
 //! # `AttacksPlayerIfAble`
 //!

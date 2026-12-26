@@ -233,6 +233,7 @@ impl Governed {
             | Governed::SpellXAtMost(_)
             | Governed::CantTargetWhenCasting(_)
             | Governed::SpendAsAnyColorToCast(_)
+            | Governed::SpendAsAnyColorForAnything
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

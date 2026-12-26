@@ -390,7 +390,43 @@ fn pays_to_attack<L: Layout>(
         .copied()
         .filter(|&slot| !s.derived(slot).keywords.contains(Keywords::VIGILANCE))
         .collect();
-    reference_payment(s, t, active, total, Paying::NOTHING, tapping, &[])
+    combat_payment(s, t, active, total, tapping)
+}
+
+/// Read the permission directly from the abilities, independently of the layers' rule index.
+/// A life payment is chosen while the symbols still have their colors.
+fn combat_payment<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    total: ManaCost,
+    exclude: Bitboard<L::Slot>,
+) -> Option<bool> {
+    let any = s.battlefield().iter().any(|&slot| {
+        s.controller(slot) == player
+            && s.abilities(t, slot).any(|(_, a)| {
+                a.rule().is_some_and(|rule| {
+                    matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
+                })
+            })
+    });
+    let mut known = true;
+    let paid = crate::casting::color_for_life::payable_so(s, t, player, total, 0, |left, life| {
+        let cost = if any { left.as_any_color() } else { left };
+        let answer = reference_payment(
+            s,
+            t,
+            player,
+            cost,
+            Paying::NOTHING.owing(life),
+            exclude,
+            &[],
+        );
+        known &= answer.is_some();
+        Ok(answer.unwrap_or(false))
+    })
+    .ok()?;
+    (known || paid).then_some(paid)
 }
 
 /// Checks `combat::block_decision(s, t, chosen)` against exhaustive enumeration.

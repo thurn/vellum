@@ -74,7 +74,9 @@ pub(super) fn may_pay_either<L: Layout>(
         let payable = if cost.parts().is_empty() {
             let game = run.game();
             let paying = mana::Paying::NOTHING;
-            mana::payable(game.state, game.table, player, cost.mana, none, paying)?
+            crate::casting::color_for_life::payable(
+                game.state, game.table, player, cost.mana, none, paying,
+            )?
         } else {
             !able(run, player, cost).is_empty()
         };

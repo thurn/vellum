@@ -107,6 +107,7 @@ pub(crate) use sacrifice::{
 };
 pub(crate) use spelled::Spelled;
 pub use spend::{SpendsToActivate, spends_to_activate};
+pub(crate) use spend::{as_paid, spends_for_anything, unpaid};
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
@@ -313,6 +314,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAsAnyColorForAnything
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }

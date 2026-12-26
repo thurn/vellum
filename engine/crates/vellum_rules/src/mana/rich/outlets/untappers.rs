@@ -73,7 +73,8 @@ pub(super) fn untappers<L: Layout>(
             }
             out.each.push(Untapper {
                 slot,
-                price: a.cost().mana,
+                price: crate::continuous::rule_change::spends_to_activate(s, t, player, slot)
+                    .matched(a.cost().mana),
                 made: a.produces(),
             });
             out.all.insert(slot);

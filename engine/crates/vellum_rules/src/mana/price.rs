@@ -17,7 +17,7 @@ use crate::table::GameTable;
 use vellum_kernel::reference::Permanent;
 
 use super::pool::Funds;
-use super::priority::{activate_paid, mana_price, price_payment, priced_ability};
+use super::priority::{activate_paid, price_as_paid, price_payment, priced_ability};
 use super::raised::kept_from_price;
 use super::remembered::Paying;
 
@@ -30,12 +30,13 @@ pub(super) fn pays<L: Layout>(
     player: Seat,
     price: ManaCost,
     kept: Bitboard<L::Slot>,
-    (slot, a): (L::Slot, &Ability),
+    (slot, ability, a): (L::Slot, ObjectAbility, &Ability),
 ) -> bool {
     let paying = price_payment(s, t, slot, a);
     let beside = paying.owes();
     let pays = |price: ManaCost, life: u16| {
         let paying = paying.owing(beside.saturating_add(life));
+        let price = price_as_paid(s, t, player, slot, ability, price);
         Ok(funds.pays_without_outlets(s, t, price, kept, paying))
     };
     if crate::continuous::rule_change::payment_restricted(s, t, player) {
@@ -86,7 +87,15 @@ pub(super) fn begin_price<L: Layout>(
 ) -> Result<(), Full> {
     let player = payer(s, slot);
     let x = super::announced::ask(s, t, sink, player, slot, (ability, printed))?;
-    let price = mana_price(s, t, player, slot, ability, printed, x, Begins::Counted);
+    let price = crate::continuous::ability_cost::reduced_mana_at(
+        s,
+        t,
+        player,
+        slot,
+        printed,
+        x,
+        Begins::Counted,
+    );
     // Activating it is the acknowledgment that {0} takes (see CR 118.5).
     if price.is_zero() {
         return finish(s, t, sink, slot, ability, printed, x);
@@ -156,6 +165,7 @@ pub(crate) fn pay_price<L: Layout>(
         let greedy = s.profile().payment == Payment::Greedy;
         let exclude = kept_from_price(s, t, player, slot, ability, printed);
         let paying = price_payment(s, t, slot, printed);
+        let price = price_as_paid(s, t, player, slot, ability, price);
         let plans = super::plans(s, t, sink, player, price, exclude, greedy, paying)?;
         debug_assert!(
             !plans.is_empty(),
@@ -193,6 +203,8 @@ pub(crate) fn mana_price_decision<L: Layout>(
     let printed = priced_ability(s, t, slot, ability);
     let paying = price_payment(s, t, slot, printed);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
+    let shown = remaining;
+    let remaining = price_as_paid(s, t, player, slot, ability, remaining);
     let (kind, part, list) = if s.profile().payment == Payment::Manual {
         (
             DecisionKind::ManaPayment,
@@ -214,7 +226,7 @@ pub(crate) fn mana_price_decision<L: Layout>(
         decider: player,
         kind,
         candidates: Candidates::Options(list),
-        prompt: Prompt::new(Purpose::Mana).cost(remaining).part(part),
+        prompt: Prompt::new(Purpose::Mana).cost(shown).part(part),
         about: Bitboard::single(slot),
         filter: None,
     })
@@ -237,9 +249,14 @@ pub(crate) fn pay_mana_price<L: Layout>(
     let printed = priced_ability(s, t, slot, ability);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
     let paying = price_payment(s, t, slot, printed);
+    let asked = remaining;
+    let remaining = price_as_paid(s, t, player, slot, ability, remaining);
     let remaining = if s.profile().payment == Payment::Manual {
         let option = super::ManualOption::from_opt(option).expect("a manual payment option");
-        super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude, paying)?
+        let left = super::manual::manual_pay_price(
+            s, t, sink, player, remaining, option, exclude, paying,
+        )?;
+        crate::continuous::rule_change::unpaid(asked, remaining, left)
     } else {
         let Opt::Plan(i) = option else {
             unreachable!("a payment plan for a mana-priced ability");

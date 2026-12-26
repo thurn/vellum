@@ -44,19 +44,20 @@ pub(super) fn later_costs<L: Layout>(
             later.push_if_room(l); // A heuristic: what a fixed layout has no room for is left.
         }
     };
+    let spends = rule_change::spends_for_anything(s, t, player);
     let hand = s.hand_by_definition(player);
     for def in hand.iter().filter_map(|&slot| s.card_def(t, slot)) {
         for face in def.faces {
             if !face.types.intersects(Types::LAND) {
                 add(Later {
-                    cost: face.cost.with_x(0),
+                    cost: spends.matched(face.cost.with_x(0)),
                     taps: None,
                 });
             }
             for a in face.abilities {
                 if a.kind() == AbilityKind::Activated && a.cost().does(CostAction::Discard) {
                     add(Later {
-                        cost: a.cost().mana.with_x(0),
+                        cost: spends.matched(a.cost().mana.with_x(0)),
                         taps: None,
                     });
                 }
@@ -437,13 +438,14 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     // The hand by card, not by slot: the search for costs payable together is bounded, so
     // the order it meets the costs in can decide, and the slots are where the game's
     // randomness dealt the cards.
+    let spends = rule_change::spends_for_anything(s, t, player);
     let hand = s.hand_by_definition(player);
     for (slot, card) in (hand.iter()).filter_map(|&slot| Some((slot, s.card_behind(slot)?))) {
         let def = t.def(card);
         for f in def.face_ixs() {
             let face = def.face(f);
             if castable(slot, face) {
-                ahead.add(face.cost, None);
+                ahead.add(spends.matched(face.cost), None);
             }
             if land_drop
                 && face.playable()
@@ -459,7 +461,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
                     && a.cost().does(CostAction::Discard)
                     && activatable(a)
                 {
-                    ahead.add(a.cost().mana, None);
+                    ahead.add(spends.matched(a.cost().mana), None);
                 }
             }
         }
@@ -478,15 +480,9 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         for face_index in def.face_ixs() {
             let face = def.face(face_index);
             if p.terms.allows_face(face_index, face) && castable(p.card.slot, face) {
-                let cost = face.cost;
-                ahead.add(
-                    // Heuristic future cost bounded by `ManaCost`'s `u8` generic field.
-                    ManaCost {
-                        generic: cost.generic.saturating_add(more),
-                        ..cost
-                    },
-                    None,
-                );
+                // Bound the estimated cost by the generic field of a printed mana cost.
+                let cost = face.cost.map_generic(|n| n.saturating_add(more));
+                ahead.add(spends.matched(cost), None);
             }
         }
     }
@@ -499,7 +495,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         }
         for face in s.card_def(t, slot).into_iter().flat_map(|def| def.faces) {
             if castable(slot, face) {
-                ahead.add(face.cost, None);
+                ahead.add(spends.matched(face.cost), None);
             }
         }
         ahead

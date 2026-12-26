@@ -383,6 +383,9 @@ pub enum Governed {
     /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
     /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
     SpendAsAnyColorToCast(Filter),
+    /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
+    /// for "you". Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
+    SpendAsAnyColorForAnything,
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it.
     /// [Rules](combat_docs#mustblock).

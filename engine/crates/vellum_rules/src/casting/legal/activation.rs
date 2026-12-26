@@ -479,9 +479,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         return (now.funds(s, t))
             .is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying));
     }
-    let color_rule = activation_payment::has_rule(t)
-        && s.object(slot).on_battlefield()
-        && activation_payment::has_symbols(cost);
+    let color_rule = activation_payment::has_rule(t) && activation_payment::has_symbols(cost);
     let checks_remaining_costs = color_rule
         || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
     let spent = spent_with_granter(s, t, slot, ability, a);

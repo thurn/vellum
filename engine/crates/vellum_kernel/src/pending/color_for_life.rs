@@ -7,6 +7,7 @@ use vellum_card::{Cost, Door, ManaCost, ObjectAbility};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
+use crate::player_set::PlayerSet;
 
 /// A payment that is neither a spell's, an activation's on the stack nor a resolving effect's,
 /// of which nothing is paid yet. The rest of its mana is asked by the pending question of its
@@ -31,6 +32,12 @@ pub enum ColorForLife<L: Layout = Small> {
     },
     /// Attacking with the creatures declared ([`super::Pending::PayingToAttack`]).
     Attacking { cost: ManaCost<L::Mana> },
+    /// Blocking after the defenders in `done` ([`super::Pending::PayingToBlock`]).
+    Blocking {
+        player: Seat,
+        cost: ManaCost<L::Mana>,
+        done: PlayerSet,
+    },
     /// Activating the mana ability `ability` of the permanent in `slot`
     /// ([`super::Pending::ManaPrice`]), with the `x` announced for it.
     Price {
@@ -49,6 +56,7 @@ impl<L: Layout> ColorForLife<L> {
             Self::FacingUp { .. }
             | Self::Unlocking { .. }
             | Self::Plotting { .. }
+            | Self::Blocking { .. }
             | Self::Price { .. } => None,
         }
     }
@@ -82,6 +90,11 @@ impl<L: Layout> ColorForLife<L> {
             },
             Self::Attacking { cost } => ColorForLife::Attacking {
                 cost: cost.map_generic(to_mana),
+            },
+            Self::Blocking { player, cost, done } => ColorForLife::Blocking {
+                player,
+                cost: cost.map_generic(to_mana),
+                done,
             },
             Self::Price {
                 slot,

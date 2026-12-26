@@ -494,6 +494,9 @@ impl Ctx {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
                 return format!("{who} can spend mana of any type to cast {spells}");
             }
+            Governed::SpendAsAnyColorForAnything => {
+                return format!("{who} may spend mana as though it were mana of any color");
+            }
             // "You may spend mana as though it were mana of any color to cast Case spells."
             Governed::SpendAsAnyColorToCast(filter) => {
                 return self.spends_as_any_color(&who, filter);
@@ -729,6 +732,7 @@ impl Ctx {
             | Governed::SpendAnyTypeToActivate(_)
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
+            | Governed::SpendAsAnyColorForAnything
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }

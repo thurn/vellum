@@ -33,6 +33,7 @@ impl RuleKind {
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::SpendAnyTypeToCast
                 | RuleKind::SpendAsAnyColorToCast
+                | RuleKind::SpendAsAnyColorForAnything
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost

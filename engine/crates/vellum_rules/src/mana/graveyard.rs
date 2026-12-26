@@ -20,6 +20,7 @@ use vellum_kernel::UnsignedNumber as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaColor, ObjectAbility};
+use crate::continuous::ability_cost::{Begins, reduced_mana_at};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -29,7 +30,6 @@ use crate::state::{ObjectRef, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable, is_graveyard_mana};
 
 use super::pool::Funds;
-use super::priority::mana_price;
 use super::{KINDS, production, resolved};
 
 /// The mana ability of the card in `slot` that works in a graveyard, if it has one and is in one.
@@ -69,16 +69,7 @@ fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::
     };
     cards.filter(|slot| {
         ability_of(s, t, slot).is_some_and(|(ability, a)| {
-            let price = mana_price(
-                s,
-                t,
-                player,
-                slot,
-                ability,
-                a,
-                0,
-                crate::continuous::ability_cost::Begins::Later,
-            );
+            let price = reduced_mana_at(s, t, player, slot, a, 0, Begins::Later);
             super::price::pays(
                 s,
                 t,
@@ -86,7 +77,7 @@ fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::
                 player,
                 price,
                 Bitboard::single(slot),
-                (slot, a),
+                (slot, ability, a),
             )
         })
     })

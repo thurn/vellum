@@ -61,8 +61,7 @@ pub(super) fn least_symbols<L: Layout, const TARGETS: bool>(
 /// pay the mana cost of `a` on `slot`, or `None` if no such life payment makes it payable. The cost
 /// with all of them paid with mana was checked already ([`activation_mana_payable`]). The rest of
 /// the cost is checked against the player's mana alone: no card with Phyrexian mana in an
-/// ability's cost also pays part of that cost with objects or is under a rule about the colors an
-/// activation spends.
+/// ability's cost also pays part of that cost with objects.
 #[cold]
 #[inline(never)]
 fn plain_symbols<L: Layout>(
@@ -83,7 +82,7 @@ fn plain_symbols<L: Layout>(
             s,
             t,
             player,
-            cost,
+            crate::continuous::rule_change::spends_for_anything(s, t, player).matched(cost),
             spent,
             spare_moved(mana::Paying::NOTHING, t, slot, a, None)
                 .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))

@@ -206,9 +206,12 @@ pub(super) fn settle<L: Layout>(
         Pending::PayingToAttack { .. } | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
             combat::settle_payment(s, t, sink)
         }
-        Pending::PayingToBlock { remaining, done } => {
-            combat::settle_block_payment(s, t, sink, remaining, done, asked_left)
-        }
+        Pending::PayingToBlock { remaining, done }
+        | Pending::ColorForLife(ColorForLife::Blocking {
+            cost: remaining,
+            done,
+            ..
+        }) => combat::settle_block_payment(s, t, sink, remaining, done, asked_left),
         Pending::DeclareBlockers { blocker, done } => {
             combat::settle_blocks(s, t, sink, blocker.zip(before.asked), done)
         }

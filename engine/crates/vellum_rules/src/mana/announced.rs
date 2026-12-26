@@ -17,12 +17,11 @@ use vellum_kernel::UnsignedNumber as _;
 
 use super::changes::MatchingChanges;
 use super::pool::Funds;
-use super::priority::mana_price;
 use super::raised::kept_from_price;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ObjectAbility};
 use crate::casting::affordable_x_options;
-use crate::continuous::ability_cost::Begins;
+use crate::continuous::ability_cost::{Begins, reduced_mana_at};
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -89,7 +88,7 @@ fn ask_x<L: Layout>(
         let Ok(x) = u8::try_from(x) else {
             return Ok(false);
         };
-        let price = mana_price(s, t, player, slot, ability, a, x, Begins::Counted);
+        let price = reduced_mana_at(s, t, player, slot, a, x, Begins::Counted);
         Ok(super::price::pays(
             s,
             t,
@@ -97,7 +96,7 @@ fn ask_x<L: Layout>(
             player,
             price,
             kept,
-            (slot, a),
+            (slot, ability, a),
         ))
     })?;
     let d = Decision::options(player, DecisionKind::X, options, Prompt::new(Purpose::X))

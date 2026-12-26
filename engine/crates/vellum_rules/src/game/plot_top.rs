@@ -170,7 +170,16 @@ fn lives<L: Layout>(
         let has_life = L::Life::try_from_u64(total.into())
             .is_some_and(|total| life::can_pay_total(s, t, player, total));
         let paying = Paying::NOTHING.owing(total);
-        if has_life && mana::payable(s, t, player, cost.paying_life(n), Bitboard::EMPTY, paying)? {
+        if has_life
+            && mana::payable(
+                s,
+                t,
+                player,
+                rule_change::as_paid(s, t, player, cost.paying_life(n))?,
+                Bitboard::EMPTY,
+                paying,
+            )?
+        {
             out.push(Opt::Number(L::Count::from(n)))?;
         }
     }

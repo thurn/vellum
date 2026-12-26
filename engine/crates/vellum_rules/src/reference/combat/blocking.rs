@@ -7,7 +7,6 @@
 //!
 //! Implements: none. Reference enumeration for the declaration of blockers.
 
-use super::super::payment::reference_payment;
 use super::MAX_CREATURES_PER_SIDE;
 use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
@@ -16,7 +15,6 @@ use crate::continuous::combat_rules::{
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
-use crate::mana::Paying;
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
@@ -126,7 +124,7 @@ impl<L: Layout> BlockEnv<L> {
             while most <= MAX_CREATURES_PER_SIDE {
                 total = add_checked(total, per).ok()?;
                 let nothing = crate::bitboard::Bitboard::EMPTY;
-                if !reference_payment(s, t, defender, total, Paying::NOTHING, nothing, &[])? {
+                if !super::combat_payment(s, t, defender, total, nothing)? {
                     break;
                 }
                 most += 1;

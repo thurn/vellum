@@ -754,6 +754,7 @@ impl crate::RuleChange {
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
+            | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::IgnoreOpponentHexproof
             | Governed::BeAttackedWithPlaneswalkers

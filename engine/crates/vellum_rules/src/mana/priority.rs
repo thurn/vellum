@@ -181,6 +181,18 @@ pub(super) fn mana_price<L: Layout>(
     begins: Begins,
 ) -> ManaCost {
     let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x, begins);
+    price_as_paid(s, t, player, slot, ability, price)
+}
+
+/// The mana a player can spend on the price once any symbols paid with life are removed.
+pub(crate) fn price_as_paid<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    price: ManaCost,
+) -> ManaCost {
     let mut spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
     if spends == crate::continuous::rule_change::SpendsToActivate::AsPrinted
         && s.lent_any_color(t, ability)
@@ -209,12 +221,21 @@ fn is_mana_priced_now<L: Layout>(
         return false;
     }
     // An X may be 0.
-    let price = mana_price(s, t, player, slot, ability, a, 0, Begins::Now);
+    let price =
+        crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, Begins::Now);
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
         .is_some_and(|f| {
-            super::price::pays(s, t, f, player, price, Bitboard::single(slot), (slot, a))
+            super::price::pays(
+                s,
+                t,
+                f,
+                player,
+                price,
+                Bitboard::single(slot),
+                (slot, ability, a),
+            )
         })
 }
 

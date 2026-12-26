@@ -1,0 +1,26 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Chromatic Orrery {7}
+//! Legendary Artifact
+//!
+//! You may spend mana as though it were mana of any color.
+//! {T}: Add {C}{C}{C}{C}{C}.
+//! {5}, {T}: Draw a card for each color among permanents you control.
+// End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::ChromaticOrrery
+    .abilities(&[
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::SpendAsAnyColorForAnything,
+            when: When::AsUsual,
+        }),
+        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 5)),
+        Ability::activated(Cost::of(mana("{5}"), &[CostPart::TAP])).effect(&Effect::Draw {
+            player: you(),
+            count: Amount::Distinct(Quality::Color, &permanents(Filter::Whose(&Players::You))),
+        }),
+    ])
+    .card();

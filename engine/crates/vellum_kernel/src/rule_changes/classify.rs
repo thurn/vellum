@@ -21,23 +21,15 @@ impl RuleKind {
     )]
     pub fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         let for_controller = |kind| {
-            if matches!(rule.players, Players::You) {
-                Ok(kind)
-            } else {
-                Err(Unchecked::Players)
-            }
+            matches!(rule.players, Players::You)
+                .then_some(kind)
+                .ok_or(Unchecked::Players)
         };
         let supported_players = matches!(
             rule.players,
             Players::You | Players::EachOpponent | Players::EachPlayer
         );
-        let for_players = |kind| {
-            if supported_players {
-                Ok(kind)
-            } else {
-                Err(Unchecked::Players)
-            }
-        };
+        let for_players = |kind| supported_players.then_some(kind).ok_or(Unchecked::Players);
         match (rule.what, rule.when) {
             (Governed::CastFromZone { zones, spells }, When::Never) if !zones.is_empty() => {
                 if !of_a_spells_characteristics(spells) {
@@ -602,6 +594,9 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::SpendAnyTypeToCast)
             }
+            (Governed::SpendAsAnyColorForAnything, When::AsUsual) => {
+                for_controller(RuleKind::SpendAsAnyColorForAnything)
+            }
             (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
@@ -756,6 +751,7 @@ impl RuleKind {
                 | Governed::SpendAnyTypeToActivate(_)
                 | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
+                | Governed::SpendAsAnyColorForAnything
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }

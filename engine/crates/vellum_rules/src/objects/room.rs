@@ -19,6 +19,7 @@ use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::card::Stop;
 use crate::casting::color_for_life::{self, special};
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -236,6 +237,7 @@ fn locked_doors<L: Layout>(
             if let Some(cost) = unlock_cost(s, t, slot, door)
                 && color_for_life::payable_so(s, t, player, cost, 0, |cost, life| {
                     let paying = Paying::taking(t, ActionSet::UNLOCK_DOOR).owing(life);
+                    let cost = as_paid(s, t, player, cost)?;
                     mana::payable(s, t, player, cost, Bitboard::EMPTY, paying)
                 })?
             {

@@ -41,6 +41,7 @@ use crate::casting::color_for_life::{self, special};
 use crate::continuous::combat_rules::{
     attack_cost, attack_cost_of, planeswalker_attack_cost, planeswalkers_may_cost, times,
 };
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -237,6 +238,7 @@ fn pays_total<L: Layout>(
 ) -> Result<bool, Full> {
     color_for_life::payable_so(s, t, s.turn().active(), total, 0, |total, life| {
         let paying = mana::Paying::NOTHING.owing(life);
+        let total = as_paid(s, t, s.turn().active(), total)?;
         Ok(funds.pays_without_outlets(s, t, total, tapped, paying))
     })
 }

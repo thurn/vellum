@@ -18,6 +18,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::game::{Game, life};
@@ -193,23 +194,25 @@ fn pay_owing<L: Layout>(
     if game.state.profile().payment == Payment::Manual {
         let mut remaining = cost;
         while !remaining.is_zero() {
+            let matched = as_paid(game.state, game.table, player, remaining)?;
             let options = mana::ManualOption::<L>::into_opts(mana::manual_options(
-                game.state, game.table, player, remaining, none, paying,
+                game.state, game.table, player, matched, none, paying,
             )?);
             let (options, step) = (options.as_slice(), mana.cost(remaining));
             let option = choices::pay(game, resolution, player, options, step)?;
             let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
             let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
             sink.enter_action(player);
-            let left = mana::manual_pay(s, t, sink, player, remaining, option, paying);
+            let left = mana::manual_pay(s, t, sink, player, matched, option, paying);
             sink.leave();
-            remaining = left?.0;
+            remaining = crate::continuous::rule_change::unpaid(remaining, matched, left?.0);
         }
         return Ok(());
     }
     let greedy = game.state.profile().payment == Payment::Greedy;
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let printed = cost;
+    let cost = as_paid(s, t, player, cost)?;
     let mut cost: PaymentCost<L> =
         (cost.map_generic(L::Mana::from).try_map_symbols()).expect("printed symbols fit");
     let plans = mana::plans_matching(s, t, player, &mut cost, none, paying, |cost| {

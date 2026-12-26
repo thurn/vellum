@@ -566,6 +566,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             rule.what,
             Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAsAnyColorToCast(_)
+                | Governed::SpendAsAnyColorForAnything
                 | Governed::PlayFromExile { any_mana: true, .. }
                 | Governed::PlayFromExileOnceEachTurn {
                     any_color: true,

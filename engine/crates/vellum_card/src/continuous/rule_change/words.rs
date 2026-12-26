@@ -194,6 +194,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendAsAnyColorForAnything
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
@@ -758,6 +759,9 @@ impl RuleChange {
                 "spending mana as though it were mana of any color to cast {}",
                 spells(filter)
             ),
+            (Governed::SpendAsAnyColorForAnything, _) => {
+                "spending mana as though it were mana of any color".to_owned()
+            }
             (Governed::SpendAsAnyColor(_), _) => {
                 "spending mana as though it were mana of any color to activate some abilities"
                     .to_owned()

@@ -24,7 +24,7 @@ use crate::card::{
 use crate::casting::color_for_life::{self, special};
 use crate::casting::{affordable_x_options, parts};
 use crate::continuous::layers;
-use crate::continuous::rule_change::cant_turn_face_up;
+use crate::continuous::rule_change::{as_paid, cant_turn_face_up};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -264,6 +264,7 @@ fn mana_payable<L: Layout>(
             let paying = turning_up(s, t, slot)
                 .owing(beside.saturating_add(life))
                 .with_x(cost.mana.x > 0);
+            let mana = as_paid(s, t, player, mana)?;
             mana::payable_without_outlets(s, t, player, mana, Bitboard::EMPTY, paying)
         },
     )
@@ -515,7 +516,7 @@ pub(crate) fn special_action_payment<L: Layout, N: UnsignedNumber>(
                 s,
                 t,
                 player,
-                remaining,
+                as_paid(s, t, player, remaining)?,
                 Bitboard::EMPTY,
                 paying,
             )?),
@@ -628,6 +629,7 @@ pub(crate) fn plans<L: Layout, N: UnsignedNumber>(
     paying: mana::Paying<L>,
 ) -> Result<mana::Plans<L>, Full> {
     let none = Bitboard::EMPTY;
+    *remaining = as_paid(s, t, player, *remaining)?;
     mana::plans_matching(s, t, player, remaining, none, paying, |cost| {
         mana::plans(s, t, sink, player, cost, none, greedy, paying)
     })
@@ -675,15 +677,12 @@ pub(crate) fn pay_mana<L: Layout, N: UnsignedNumber>(
             plans.get(i.into()).expect("an offered plan"),
             paying,
         )?;
-        ManaCost {
-            generic: N::ZERO,
-            symbols: [0; 6],
-            x: 0,
-            hybrid: vellum_card::Hybrid::NONE,
-        }
+        ManaCost::NONE.map_generic(|_| N::ZERO)
     } else {
         let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
-        mana::manual_pay(s, t, sink, player, remaining, option, paying)?.0
+        let matched = as_paid(s, t, player, remaining)?;
+        let left = mana::manual_pay(s, t, sink, player, matched, option, paying)?.0;
+        crate::continuous::rule_change::unpaid(remaining, matched, left)
     })
 }
 

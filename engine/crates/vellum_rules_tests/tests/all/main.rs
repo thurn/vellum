@@ -29,6 +29,7 @@ mod aggregates;
 mod airbend;
 mod alternative_cost_rule;
 mod amass;
+mod any_color_costs;
 mod any_counters;
 mod any_number_costs;
 mod any_target;

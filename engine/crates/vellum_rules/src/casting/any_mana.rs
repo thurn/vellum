@@ -85,7 +85,9 @@ impl Spends {
     ) -> Spends {
         if says_so(s, t, player, face, RuleKind::SpendAnyTypeToCast) {
             Spends::AnyType
-        } else if says_so(s, t, player, face, RuleKind::SpendAsAnyColorToCast) {
+        } else if rule_change::spends_for_anything(s, t, player).is_changed()
+            || says_so(s, t, player, face, RuleKind::SpendAsAnyColorToCast)
+        {
             Spends::AnyColor
         } else {
             Spends::AsPrinted
@@ -131,6 +133,7 @@ impl Spends {
         }
         if t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
             && t.rules_of(RuleKind::SpendAsAnyColorToCast).is_empty()
+            && t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty()
         {
             return exiled;
         }

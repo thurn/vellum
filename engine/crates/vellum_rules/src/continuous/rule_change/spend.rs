@@ -1,8 +1,9 @@
 //! The rule changes that let a player spend mana as though it were mana of any color, or mana of
-//! any type, to activate abilities.
+//! any type, when paying costs.
 //!
 //! Implements: none. It reads the rule changes in force.
 
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Governed, ManaCost, Objects};
 
 use super::{maker_of, player_rules_of};
@@ -47,10 +48,77 @@ impl SpendsToActivate {
     }
 }
 
+/// How `player` may pay any cost (see [CR 609.4b]): "this affects only how the player may
+/// pay a cost. It doesn't change that cost, and it doesn't change what mana was actually spent
+/// to pay that cost." The layers already found the players affected by these unfiltered rules.
+///
+/// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+#[inline]
+pub(crate) fn spends_for_anything<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> SpendsToActivate {
+    let rules = t.rules_of(RuleKind::SpendAsAnyColorForAnything);
+    if !rules.is_empty() && !s.rules_for(player).common(rules).is_empty() {
+        SpendsToActivate::AnyColor
+    } else {
+        SpendsToActivate::AsPrinted
+    }
+}
+
+/// A special action or combat payment can have a larger generic part than a printed cost.
+/// Match its symbols after choosing any life payment, keeping the printed cost for the prompt.
+#[inline]
+pub(crate) fn as_paid<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<N, S>,
+) -> Result<ManaCost<N, S>, crate::fixed::Full> {
+    if !spends_for_anything(s, t, player).is_changed() {
+        return Ok(cost);
+    }
+    let (count, left) = cost.in_any_color();
+    let added = N::try_from_u64(count).ok_or(crate::fixed::Full::here())?;
+    let generic = cost
+        .generic
+        .checked_add(added)
+        .ok_or(crate::fixed::Full::here())?;
+    Ok(left.map_generic(|_| generic))
+}
+
+/// Keep the original symbols for the next manual payment. Floating mana pays nothing.
+/// A unit spent on a symbol that any mana can pay removes one such symbol, while a
+/// colorless or snow requirement disappears only when the solver paid it (see CR 609.4b).
+#[inline]
+pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    mut printed: ManaCost<N, S>,
+    matched: ManaCost<N, S>,
+    left: ManaCost<N, S>,
+) -> ManaCost<N, S> {
+    if printed == matched {
+        return left;
+    }
+    if left == matched {
+        return printed;
+    }
+    if left.generic < matched.generic {
+        let colors = printed.hybrid.colors();
+        let kind = (0..5).find(|&i| printed.symbols[i] != S::NO_SYMBOLS || colors & (1 << i) != 0);
+        let paid = crate::mana::pay_unit(&mut printed, kind.unwrap_or(0));
+        debug_assert!(paid);
+    } else {
+        printed.symbols[5] = left.symbols[5];
+        printed.hybrid = printed.hybrid.with_snow(left.snow());
+    }
+    printed
+}
+
 /// How `player` may spend mana to activate abilities of `source` under the rule changes in force:
 /// "You may spend mana as though it were mana of any color to activate abilities of creatures you
 /// control." or "Mana of any type can be spent to activate Sharkey's abilities." The widest of
-/// several applies. One test while no card in the game makes such a change.
+/// several applies. Only filtered rules need a source.
 #[inline]
 pub fn spends_to_activate<L: Layout>(
     s: &State<L>,
@@ -58,15 +126,16 @@ pub fn spends_to_activate<L: Layout>(
     player: Seat,
     source: L::Slot,
 ) -> SpendsToActivate {
+    let all = spends_for_anything(s, t, player);
     let of_kind = t.rules_of(RuleKind::SpendAsAnyColor);
-    if of_kind.is_empty() {
-        return SpendsToActivate::AsPrinted;
+    if of_kind.is_empty() || !s.object(source).on_battlefield() {
+        return all;
     }
     let active = s.rules_for(player).common(of_kind);
     if active.is_empty() {
-        return SpendsToActivate::AsPrinted;
+        return all;
     }
-    spends_under(s, t, active, player, source)
+    all.max(spends_under(s, t, active, player, source))
 }
 
 /// Out of line: only a player with such a rule in force comes here.

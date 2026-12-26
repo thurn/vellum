@@ -1,6 +1,6 @@
 //! The payments of mana outside the stack that ask how many symbols of a color to pay with life
 //! ([`Pending::ColorForLife`]): turning a permanent face up, unlocking a door, plotting the
-//! top card of a library, attacking and the price of a mana ability activated at priority. The life is paid at once, and then the rest of
+//! top card of a library, attacking, blocking and the price of a mana ability activated at priority. The life is paid at once, and then the rest of
 //! the cost as it would be with no such rule. The companion special action costs {3}, which has
 //! no symbol of a color.
 //!
@@ -16,6 +16,7 @@ use super::{numbers, pay_life, pays_none, prompt, unanswerable};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost};
 use crate::combat::attack_cost;
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::{Game, life, plot_top};
@@ -85,7 +86,9 @@ pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
     match *paying {
         ColorForLife::FacingUp { slot, .. } => s.controller(slot),
         ColorForLife::Price { slot, .. } => mana::payer(s, slot),
-        ColorForLife::Unlocking { player, .. } | ColorForLife::Plotting { player, .. } => player,
+        ColorForLife::Unlocking { player, .. }
+        | ColorForLife::Plotting { player, .. }
+        | ColorForLife::Blocking { player, .. } => player,
         ColorForLife::Attacking { .. } => s.turn().active(),
     }
 }
@@ -126,7 +129,14 @@ fn choices<L: Layout>(
                     let paying = face_down::turning_up(s, t, slot)
                         .owing(beside.saturating_add(life))
                         .with_x(cost.mana.x > 0);
-                    mana::payable_without_outlets(s, t, player, left, none, paying)
+                    mana::payable_without_outlets(
+                        s,
+                        t,
+                        player,
+                        as_paid(s, t, player, left)?,
+                        none,
+                        paying,
+                    )
                 },
             )?;
             (found, mana)
@@ -134,7 +144,7 @@ fn choices<L: Layout>(
         ColorForLife::Unlocking { cost, .. } => {
             let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
                 let paying = Paying::taking(t, ActionSet::UNLOCK_DOOR).owing(life);
-                mana::payable(s, t, player, left, none, paying)
+                mana::payable(s, t, player, as_paid(s, t, player, left)?, none, paying)
             })?;
             (found, cost)
         }
@@ -144,10 +154,17 @@ fn choices<L: Layout>(
             })?;
             (found, cost)
         }
-        ColorForLife::Attacking { cost } => {
+        ColorForLife::Attacking { cost } | ColorForLife::Blocking { cost, .. } => {
             let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
                 let paying = Paying::NOTHING.owing(life);
-                mana::payable_without_outlets(s, t, player, left, none, paying)
+                mana::payable_without_outlets(
+                    s,
+                    t,
+                    player,
+                    as_paid(s, t, player, left)?,
+                    none,
+                    paying,
+                )
             })?;
             (found, cost.map_generic(UnsignedNumber::to_u8_saturating))
         }
@@ -167,6 +184,7 @@ fn choices<L: Layout>(
                 beside.into(),
                 &mut |_, left, life| {
                     let paying = paying.owing(beside.saturating_add(life));
+                    let left = mana::price_as_paid(s, t, player, slot, ability, left);
                     mana::payable_without_outlets(s, t, player, left, kept, paying)
                 },
             )?;
@@ -264,6 +282,9 @@ pub(crate) fn perform<L: Layout>(
         } => room::pay_rest(s, t, sink, player, slot, door, paid.left_of(cost)),
         ColorForLife::Plotting { player, slot, cost } => {
             plot_top::pay_rest(s, t, sink, player, slot, paid.left_of(cost))
+        }
+        ColorForLife::Blocking { player, cost, done } => {
+            crate::combat::block_cost::pay_rest(s, t, sink, player, done, paid.left_of(cost))
         }
         ColorForLife::Attacking { cost } => attack_cost::pay_rest(s, t, sink, paid.left_of(cost)),
         ColorForLife::Price {

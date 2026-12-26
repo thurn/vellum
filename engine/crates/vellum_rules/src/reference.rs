@@ -451,6 +451,8 @@ fn check_ability_payments<L: Layout>(
 ) -> Result<(), Violation> {
     if t.rules_of(crate::state::RuleKind::SpendAsAnyColor)
         .is_empty()
+        && t.rules_of(crate::state::RuleKind::SpendAsAnyColorForAnything)
+            .is_empty()
     {
         return Ok(());
     }
@@ -538,8 +540,9 @@ fn reference_spends_to_activate<L: Layout>(
             let Some(rule) = a.rule().filter(|_| a.kind() == AbilityKind::Static) else {
                 continue;
             };
-            let says = if let vellum_card::Governed::SpendAsAnyColor(filter) = rule.what
-                && filter.matches(s, t, source, controller, &words)
+            let says = if matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
+                || matches!(rule.what, vellum_card::Governed::SpendAsAnyColor(filter)
+                    if filter.matches(s, t, source, controller, &words))
             {
                 SpendsToActivate::AnyColor
             } else if let vellum_card::Governed::SpendAnyTypeToActivate(vellum_card::Objects::This) =

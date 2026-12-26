@@ -712,28 +712,28 @@ pub(super) fn pay_resolving<L: Layout>(
     cost: PaymentCost<L>,
     paying: Paying<L>,
 ) -> crate::card::Flow {
-    let t = game.table;
-    let keeps = move |after: &State<L>, cost: PaymentCost<L>| {
-        mana::payable(after, t, player, cost, Bitboard::EMPTY, paying)
-    };
+    let (t, none) = (game.table, Bitboard::EMPTY);
     let payment = game.state.profile().payment;
     let greedy = payment == Payment::Greedy;
     let mut remaining = cost;
     loop {
         let mut plans = Plans::default();
-        let mut as_paid = cost;
+        let matched = crate::continuous::rule_change::as_paid(game.state, t, player, remaining)?;
+        let keeps = |after: &State<L>, left: PaymentCost<L>| {
+            let printed = crate::continuous::rule_change::unpaid(remaining, matched, left);
+            let cost = crate::continuous::rule_change::as_paid(after, t, player, printed)?;
+            mana::payable(after, t, player, cost, Bitboard::EMPTY, paying)
+        };
+        let mut as_paid = matched;
         let option = if payment == Payment::Manual {
             if remaining.is_zero() {
                 return Ok(());
             }
-            let none = Bitboard::EMPTY;
             let options =
-                manual_options_keeping(game.state, t, player, remaining, none, paying, &keeps)?;
+                manual_options_keeping(game.state, t, player, matched, none, paying, &keeps)?;
             let step = Prompt::new(Purpose::Mana).cost(remaining.prompt_cost());
             crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
         } else {
-            let none = Bitboard::EMPTY;
-            as_paid = cost;
             plans =
                 mana::plans_matching(game.state, t, player, &mut as_paid, none, paying, |cost| {
                     mana::plans(game.state, t, game.sink, player, cost, none, greedy, paying)
@@ -743,12 +743,11 @@ pub(super) fn pay_resolving<L: Layout>(
                 options.push(Opt::Plan(index::<L>(i)))?;
             }
             if !greedy || options.is_empty() {
-                let none = Bitboard::EMPTY;
                 step_options(
                     game.state,
                     t,
                     player,
-                    cost,
+                    matched,
                     none,
                     paying,
                     &keeps,
@@ -778,10 +777,10 @@ pub(super) fn pay_resolving<L: Layout>(
         {
             let game = &mut *game;
             let outlet = (slot, ability);
-            activate_resolving(game, resolution, player, outlet, remaining, paying, &keeps)?;
+            activate_resolving(game, resolution, player, outlet, matched, paying, &keeps)?;
         } else {
             let owed = if payment == Payment::Manual {
-                remaining
+                matched
             } else {
                 ManaCost::default()
             };
@@ -790,7 +789,7 @@ pub(super) fn pay_resolving<L: Layout>(
             let left = mana::manual_pay(s, t, sink, player, owed, option, paying);
             sink.leave();
             if payment == Payment::Manual {
-                remaining = left?.0;
+                remaining = crate::continuous::rule_change::unpaid(remaining, matched, left?.0);
             } else {
                 left?;
             }

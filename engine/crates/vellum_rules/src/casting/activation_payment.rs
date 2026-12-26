@@ -162,7 +162,7 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
         let has_removal = takes_objects(t, ability.cost());
-        let any_color_applies = lent_any_color || !t.rules_of(RuleKind::SpendAsAnyColor).is_empty();
+        let any_color_applies = lent_any_color || has_spending_rule(t);
         if !has_removal && (!any_color_applies || !has_symbols(cost)) {
             return None;
         }
@@ -316,7 +316,7 @@ impl<L: Layout> ActivationPayment<L> {
     /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
     fn spends(&self, s: &State<L>, t: &GameTable) -> SpendsToActivate {
         if s.permanent(self.source).is_none() {
-            return SpendsToActivate::AsPrinted;
+            return rule_change::spends_for_anything(s, t, self.player);
         }
         let spends = rule_change::spends_to_activate(s, t, self.player, self.source.slot);
         if self.lent_any_color && spends == SpendsToActivate::AsPrinted {
@@ -733,7 +733,13 @@ impl<L: Layout> ActivationPayment<L> {
 
 #[inline]
 pub(super) fn has_rule(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::SpendAsAnyColor).is_empty() || t.can(Capability::LentAnyColor)
+    has_spending_rule(t) || t.can(Capability::LentAnyColor)
+}
+
+#[inline]
+fn has_spending_rule(t: &GameTable) -> bool {
+    !t.rules_of(RuleKind::SpendAsAnyColor).is_empty()
+        || !t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty()
 }
 
 /// Whether `cost` has a symbol that a rule change may let mana of another kind pay: a colored or

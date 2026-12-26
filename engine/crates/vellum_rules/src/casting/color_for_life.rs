@@ -31,6 +31,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost, Prompt, Purpose, Stop};
+use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::{Game, life};
@@ -196,7 +197,7 @@ pub(crate) fn payable<L: Layout>(
     let beside = paying.owes();
     payable_so(s, t, player, cost, beside.into(), |cost, life| {
         let paying = paying.owing(beside.saturating_add(life));
-        mana::payable(s, t, player, cost, exclude, paying)
+        mana::payable(s, t, player, as_paid(s, t, player, cost)?, exclude, paying)
     })
 }
 
@@ -389,7 +390,14 @@ fn choose_number<L: Layout>(
         beside.into(),
         &mut |_, left, life| {
             let paying = paying.owing(beside.saturating_add(life));
-            mana::payable(s, t, player, left, Bitboard::EMPTY, paying)
+            mana::payable(
+                s,
+                t,
+                player,
+                as_paid(s, t, player, left)?,
+                Bitboard::EMPTY,
+                paying,
+            )
         },
     )?;
     let n = if pays_none::<L>(&numbers) {

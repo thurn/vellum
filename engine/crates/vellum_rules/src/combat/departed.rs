@@ -235,7 +235,12 @@ pub(crate) fn settle_block_payment<L: Layout>(
     let Some(player) = blocking_player(s) else {
         return blocks_declared(s, t, sink);
     };
-    if block_cost::decision(s, t, sink, remaining)?.is_empty() {
+    let decision = if let Pending::ColorForLife(paying) = *s.pending() {
+        crate::casting::color_for_life::special::decision(s, t, paying)?
+    } else {
+        block_cost::decision(s, t, sink, remaining)?
+    };
+    if decision.is_empty() {
         withdraw_blocks(s, player);
         return settle_blocks(s, t, sink, None, done);
     }
