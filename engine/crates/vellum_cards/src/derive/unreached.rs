@@ -33,6 +33,9 @@ impl Generator<'_> {
             self.play_recipe(&opening);
         }
         self.names_apart_openings();
+        for opening in witness::bystander_openings(self.def) {
+            self.play_recipe(&opening);
+        }
     }
 
     /// Play each opening that failed because a question's candidates share their names once more

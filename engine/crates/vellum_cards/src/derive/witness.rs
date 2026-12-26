@@ -57,8 +57,8 @@ pub(super) use effects::{
     temporary_openings, told_apart_openings, told_apart_unavailable,
 };
 pub(super) use trigger::{
-    additional_trigger_openings, condition_contrasts, trigger_contrasts, trigger_openings,
-    variant_openings,
+    additional_trigger_openings, bystander_openings, condition_contrasts, trigger_contrasts,
+    trigger_openings, variant_openings,
 };
 
 pub(super) use aura::requires_aura;
