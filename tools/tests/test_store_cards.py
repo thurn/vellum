@@ -74,14 +74,15 @@ def test_a_creature_with_no_text_or_only_keywords_is_complete(
     assert store_cards.complete(samurai, known) == ["BUSHIDO_2", "FLYING"]
     pest = creature("Pest", "Battle cry (Whenever this creature attacks.)\nExalted")
     assert store_cards.complete(pest, known) == ["BATTLE_CRY", "EXALTED"]
-    # A two-color hybrid cost is one the engine holds, and so is a Phyrexian one, as
-    # `complete.rs` reads them.
+    # A two-color hybrid cost is one the engine holds, and so are a Phyrexian one and a snow
+    # one, as `complete.rs` reads them.
     for cost in (
         "{1}{G/W}",
         "{R/G}{R/G}{R/G}",
         "{1}{G/P}",
         "{G}{G/P}{G/P}",
         "{G}{G/U/P}{U}",
+        "{S}",
     ):
         assert store_cards.complete(creature("Bear", cost=cost), known) == [], cost
     for text in ("Bushido 0", "Bushido 16"):
@@ -97,7 +98,7 @@ def test_anything_more_needs_a_file(known: dict[str, str]) -> None:
         creature("Two Hybrid Phyrexian", cost="{G/U/P}{G/U/P}"),
         creature("Hybrid Beside It", cost="{G/U/P}{W/B}"),
         creature("Phyrexian Pair", cost="{W}{G/P}"),
-        creature("Snow", cost="{S}"),
+        creature("Snow Beside Hybrid", cost="{S}{G/W}"),
         creature("Wall Art", type_line="Artifact"),
         {**creature("Bear Token"), "first_set": None},
         {**creature("Leveler"), "layout": "leveler"},

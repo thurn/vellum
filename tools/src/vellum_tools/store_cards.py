@@ -26,10 +26,10 @@ KEYWORDS_SOURCE: Path = paths.REPO / KEYWORDS_SOURCE_REL
 # A constant of the `Keywords` bitset: `NAME = bit,`.
 CONSTANT: re.Pattern[str] = re.compile(r"^\s*([A-Z][A-Z0-9_]*) = \d+,\s*$")
 # A mana symbol `vellum_card::mana` can hold (`mana_notation.rs`): a number, W, U, B, R, G, C or
-# X, a two-color hybrid symbol such as W/U, a monocolored one such as 2/W, a Phyrexian symbol
-# such as B/P, or a hybrid Phyrexian one such as R/G/P.
+# X, the snow symbol S, a two-color hybrid symbol such as W/U, a monocolored one such as 2/W, a
+# Phyrexian symbol such as B/P, or a hybrid Phyrexian one such as R/G/P.
 SYMBOL: re.Pattern[str] = re.compile(
-    r"\{(\d+|[WUBRGCX]|[WUBRG]/[WUBRGP]|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\}"
+    r"\{(\d+|[WUBRGCXS]|[WUBRG]/[WUBRGP]|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\}"
 )
 # The most hybrid symbols of one pair or one color, and the most Phyrexian symbols, a cost holds
 # (`mana_notation.rs`'s `MOST_HYBRID`, `MOST_MONOCOLORED` and `MOST_PHYREXIAN`).
@@ -108,10 +108,13 @@ def holds_cost(cost: str) -> bool:
     """Whether `vellum_card::mana` can hold the mana cost `cost`, as `mana_notation.rs`'s `read`
     decides: hybrid symbols, all of two colors or all monocolored as {2/G} is, and up to three
     Phyrexian symbols in a cost whose other colored symbols are all of their color and which
-    has no hybrid symbol, or one hybrid Phyrexian symbol as {R/G/P} is with neither of those.
+    has no hybrid symbol, or one hybrid Phyrexian symbol as {R/G/P} is with neither of those, and
+    snow symbols in a cost with no hybrid or Phyrexian symbol.
     """
     symbols = SYMBOL.findall(cost)
     if "".join(f"{{{symbol}}}" for symbol in symbols) != cost:
+        return False
+    if "S" in symbols and any("/" in s for s in symbols):
         return False
     if both := [s for s in symbols if s.count("/") == 2]:
         others = [s for s in symbols if s.count("/") == 1]
