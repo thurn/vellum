@@ -212,9 +212,8 @@ pub enum Effect {
     /// "Exile them, then meld them into [result]": exiles this and one permanent `filter` accepts
     /// owned and controlled by its controller with the other meld card's name
     /// ([`crate::definition::Shape::Meld`]), putting both onto the battlefield with the combined
-    /// back face up ([CR 701.42a]); any that can't stay in exile ([CR 701.42c]).
-    /// [CR 701.42a]: https://yawgatog.com/resources/magic-rules/#R70142a
-    /// [CR 701.42c]: https://yawgatog.com/resources/magic-rules/#R70142c
+    /// back face up ([CR 701.42a](https://yawgatog.com/resources/magic-rules/#R70142a)); any that
+    /// can't stay in exile ([CR 701.42c](https://yawgatog.com/resources/magic-rules/#R70142c)).
     Meld(Filter),
     /// [`Effect::Meld`] that "enters tapped and attacking" (see CR 508.4).
     MeldAttacking(Filter),

@@ -84,32 +84,7 @@ impl Ctx {
                 let kind = Kind::of_zone(zone);
                 format!("another {}", self.noun(filter, kind).singular(kind))
             }
-            // "A creature card put into a graveyard this way".
-            Objects::Matching(&Objects::DestroyedBySpell, filter) => {
-                let card = Kind::Card(None);
-                let noun = self.noun(filter, card).indefinite(card);
-                format!("{noun} put into a graveyard this way")
-            }
-            // "A creature card exiled with Koh".
-            Objects::Matching(&Objects::ExiledWithThis, filter) => {
-                let kind = Kind::Card(None);
-                format!(
-                    "{} exiled with {}",
-                    self.noun(filter, kind).indefinite(kind),
-                    self.this
-                )
-            }
-            Objects::Matching(&Objects::ExiledThisWay, filter) => {
-                let kind = Kind::Card(None);
-                let noun = self.noun(filter, kind).indefinite(kind);
-                format!("{noun} exiled this way")
-            }
-            // "A creature card from among the top ten cards of your library".
-            Objects::Matching(objects, filter) => {
-                let kind = Kind::of_matching(*objects);
-                let noun = self.noun(filter, kind).indefinite(kind);
-                format!("{noun} from among {}", self.objects(*objects))
-            }
+            Objects::Matching(objects, filter) => self.one_matching(*objects, filter),
             Objects::Other(_)
             | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
@@ -141,6 +116,37 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::Paid(_) => self.objects(objects),
+        }
+    }
+
+    fn one_matching(&mut self, objects: Objects, filter: Filter) -> String {
+        match objects {
+            // "A creature card put into a graveyard this way".
+            Objects::DestroyedBySpell => {
+                let card = Kind::Card(None);
+                let noun = self.noun(filter, card).indefinite(card);
+                format!("{noun} put into a graveyard this way")
+            }
+            // "A creature card exiled with Koh".
+            Objects::ExiledWithThis => {
+                let kind = Kind::Card(None);
+                format!(
+                    "{} exiled with {}",
+                    self.noun(filter, kind).indefinite(kind),
+                    self.this
+                )
+            }
+            Objects::ExiledThisWay => {
+                let kind = Kind::Card(None);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} exiled this way")
+            }
+            // "A creature card from among the top ten cards of your library".
+            _ => {
+                let kind = Kind::of_matching(objects);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} from among {}", self.objects(objects))
+            }
         }
     }
 }

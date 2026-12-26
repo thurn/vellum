@@ -59,50 +59,7 @@ pub(super) fn about_instruction<L: Layout>(
     };
     // Cards a filter chooses in a zone are named by it ("Put an artifact, creature,
     // enchantment, or land card onto the battlefield?").
-    let described = match among {
-        Objects::InZoneOf { filter, .. }
-        | Objects::Matching(_, filter)
-        | Objects::WasAttachedToThis(&filter) => filter,
-        // "Choose a white Dragon."
-        Objects::All { filter, .. } if prompt.purpose == Purpose::ChooseOfColor => filter,
-        Objects::This
-        | Objects::Target(_)
-        | Objects::AttachedTo
-        | Objects::Those
-        | Objects::Each
-        | Objects::LastOfThose
-        | Objects::Sacrificed
-        | Objects::DestroyedBySpell
-        | Objects::CounteredSources
-        | Objects::Tapped
-        | Objects::Milled
-        | Objects::Discarded
-        | Objects::ExiledThisWay
-        | Objects::TriggeredOn
-        | Objects::TriggeredOnIn(_)
-        | Objects::TriggeringSpellTarget
-        | Objects::ThisIn(_)
-        | Objects::Granter
-        | Objects::ExiledWithThis
-        | Objects::ChosenPermanent
-        | Objects::Pair
-        | Objects::And(..)
-        | Objects::LibraryTop { .. }
-        | Objects::LibraryBottom { .. }
-        | Objects::ExceptThose(_)
-        | Objects::ExceptThoseOf(..)
-        | Objects::PutOntoBattlefieldWithThis
-        | Objects::Convoked
-        | Objects::RevealedBy(_)
-        | Objects::DrawnThisTurn(_)
-        | Objects::Carried
-        | Objects::CarriedYouControl
-        | Objects::All { .. }
-        | Objects::CardsIn { .. }
-        | Objects::Everywhere(_)
-        | Objects::Paid(_)
-        | Objects::Other(_) => Filter::Any,
-    };
+    let described = described_filter(among, prompt.purpose);
     if hidden {
         let (game, resolution) = run.resolving();
         let most = u32::from(prompt.most.max(1));
@@ -164,6 +121,53 @@ fn chooser<L: Layout>(run: &mut Run<'_, '_, L>, player: Players) -> Result<Optio
         return choose_a_player(run, you, player);
     }
     Ok(run.chooser(player))
+}
+
+fn described_filter(among: Objects, purpose: Purpose) -> Filter {
+    match among {
+        Objects::InZoneOf { filter, .. }
+        | Objects::Matching(_, filter)
+        | Objects::WasAttachedToThis(&filter) => filter,
+        // "Choose a white Dragon."
+        Objects::All { filter, .. } if purpose == Purpose::ChooseOfColor => filter,
+        Objects::This
+        | Objects::Target(_)
+        | Objects::AttachedTo
+        | Objects::Those
+        | Objects::Each
+        | Objects::LastOfThose
+        | Objects::Sacrificed
+        | Objects::DestroyedBySpell
+        | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
+        | Objects::Discarded
+        | Objects::ExiledThisWay
+        | Objects::TriggeredOn
+        | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
+        | Objects::ThisIn(_)
+        | Objects::Granter
+        | Objects::ExiledWithThis
+        | Objects::ChosenPermanent
+        | Objects::Pair
+        | Objects::And(..)
+        | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
+        | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
+        | Objects::PutOntoBattlefieldWithThis
+        | Objects::Convoked
+        | Objects::RevealedBy(_)
+        | Objects::DrawnThisTurn(_)
+        | Objects::Carried
+        | Objects::CarriedYouControl
+        | Objects::All { .. }
+        | Objects::CardsIn { .. }
+        | Objects::Everywhere(_)
+        | Objects::Paid(_)
+        | Objects::Other(_) => Filter::Any,
+    }
 }
 
 /// [`vellum_card::Effect::ChooseAtRandom`] picks one object uniformly at random from `among`,
