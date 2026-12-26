@@ -378,6 +378,12 @@ pub fn dialects() -> impl Iterator<Item = &'static str> {
 pub trait CliApp: Send + Sync {
     /// The dialect name, used to select this adapter.
     fn name(&self) -> &'static str;
+    /// Whether the app runs the `Stop` hook that reports a turn's end with `ignite turn-ended`.
+    /// The daemon learns how every other app's turns end from its supervisor alone, so a
+    /// `turn-ended` that names such a worker was sent by another process.
+    fn runs_stop_hook(&self) -> bool {
+        false
+    }
     /// The program and every argument of one turn.
     fn command(&self, spec: &TurnSpec) -> Vec<String>;
     /// What the text of a turn's `output.log`, as far as it has been written, says. Adapters

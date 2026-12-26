@@ -34,6 +34,10 @@ impl CliApp for Claude {
         "claude"
     }
 
+    fn runs_stop_hook(&self) -> bool {
+        true
+    }
+
     /// `<program> -p <args...> --model <id> [--effort <level>] --output-format stream-json
     /// --verbose`, then `--resume <transcript>` for a later turn or `--session-id <uuid>` for
     /// a first one, and the prompt last. `--fallback-model` is never passed: a turn must run

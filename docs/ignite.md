@@ -8188,7 +8188,10 @@ What follows a turn's end:
    the text that `ignite turn-ended` blocks with. A second idle end releases the
    ticket with the worker's last message as the note. Claude's `Stop` hook runs
    in a headless turn too and gives the same block inside the process. This rule
-   covers Codex and a hook that fails.
+   covers Codex and a hook that fails. A Claude process that a Codex worker
+   starts, such as a reviewer, inherits the worker's session variable, so its
+   `Stop` hook names the worker. The daemon lets that process stop and does not
+   count it as an end of the worker's turn.
 3. The turn was interrupted: it printed no result, because the process crashed,
    was killed, the machine rebooted, or the daemon ended a hung turn. The daemon
    resumes it at once and tells the worker its last tool call may not have

@@ -317,3 +317,29 @@ fn a_stopped_title_does_not_release_a_cli_worker() {
     assert!(lock(&rig.host.releases).is_empty());
     assert!(rig.hub.justiciar_reports().is_empty());
 }
+
+/// A Codex worker's own turn ends reach the daemon through its supervisor, never through the
+/// `Stop` hook. A `turn-ended` that names it comes from a Claude process it started, such as a
+/// reviewer, which inherited its session variable.
+#[test]
+fn a_stop_hook_that_names_a_worker_of_an_app_without_the_hook_changes_nothing() {
+    for worker in ["cli-codex-b3499dfa", "cli-agy-0a1b2c3d"] {
+        let rig = rig(&[worker]);
+        rig.hold(worker, "T.1");
+        rig.hub
+            .insert_ticket(detail("T.1", "in_progress", Some(worker), &[], ""));
+        for args in [
+            &["--session", worker, "--note", "The review found nothing."][..],
+            &["--session", worker, "--again", "--note", "No tools ran."][..],
+        ] {
+            let reply = ended(&rig, args);
+            assert_eq!(verdict(&reply), "pass", "{}", reply.text);
+        }
+        assert!(lock(&rig.host.releases).is_empty());
+        assert_eq!(
+            rig.headless_dispatch
+                .refuse_start(&session(worker), Some(&ticket_id("T.1"))),
+            None
+        );
+    }
+}

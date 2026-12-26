@@ -51,6 +51,13 @@
 //! never releases it, and its block text says nothing about titles (see `ignite guide
 //! cli-worker`).
 //!
+//! Only Claude runs the `Stop` hook. A worker of another app, such as Codex, can start a Claude
+//! process, for example to review its work. That process inherits `IGNITE_SESSION`, so its hook
+//! names the worker each time the reviewer stops. The verb answers `pass` and changes nothing for
+//! such a worker, whose own turn ends the supervisor reads from its output (see
+//! `ignite_core::cli::decide`). Before this, a reviewer that stopped twice released the ticket of
+//! the Codex worker that was still working on it.
+//!
 //! A session released either way may not claim a ticket again until the daemon hands it one
 //! (see `wake`), and the reply tells it to stop.
 //!
@@ -62,12 +69,14 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
+use ignite_core::cli::adapter;
 use ignite_core::cli::decide::{block_text, cut, quoting};
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::emergency::has_emergency_label;
 use ignite_core::protocol::hub::JusticiarReport;
 use ignite_core::protocol::hub::ReleaseCause;
+use ignite_core::protocol::tickets::cli_provider;
 use ignite_core::traits::{Error, Result};
 
 use super::HeadlessDispatch;
@@ -218,6 +227,12 @@ impl HeadlessDispatch {
         let pass = |why: &str| Reply::text(Exit::Success, format!("pass     {why}"));
         if !self.is_pool_worker(session) {
             return pass("not a worker of this machine's pool");
+        }
+        let hookless = cli_provider(session)
+            .and_then(|provider| adapter(ctx.config.cli_dialect(provider)))
+            .is_some_and(|app| !app.runs_stop_hook());
+        if hookless {
+            return pass("another process that the worker started ended its turn");
         }
         let Some(ticket) = self.host.holders().get(session).cloned() else {
             return pass("holds no ticket");
