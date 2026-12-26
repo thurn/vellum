@@ -22,6 +22,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::Face;
 use crate::card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Prompt, Purpose, Words};
+use crate::continuous::rule_change::cant_sacrifice_to_pay;
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::engine::collapse;
 use crate::filter::Evaluate;
@@ -152,7 +153,7 @@ fn x_of<L: Layout>(s: &State<L>, t: &GameTable, chosen: &Chosen, slot: L::Slot) 
 
 /// The permanents `player` may sacrifice for the cost of `ability` of the object in `itself`:
 /// those the part accepts with the X each gives it, and, if `aimed`, with which the ability has a
-/// legal target.
+/// legal target. One that can't be sacrificed for a cost is not among them (see CR 118.3).
 fn choices<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -168,6 +169,7 @@ fn choices<L: Layout>(
         .filter(|&slot| {
             !(chosen.other && slot == itself)
                 && s.controller(slot) == player
+                && !cant_sacrifice_to_pay(s, t, player, slot)
                 && x_of(s, t, chosen, slot).is_some_and(|x| {
                     (chosen.filter).matches_wide(s, t, slot, player, &words, x)
                         && (!aimed || {

@@ -714,6 +714,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::LifeForLess { .. }
         | G::PayLifeFromLibrary
         | G::PayLifeToCastOrActivate
+        | G::ForbidManaLifeAndNonlandSacrifice
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),

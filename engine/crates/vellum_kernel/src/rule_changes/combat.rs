@@ -216,6 +216,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::LifeForMana(_)
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
+        | Governed::ForbidManaLifeAndNonlandSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)

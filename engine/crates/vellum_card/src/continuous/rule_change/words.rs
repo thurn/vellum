@@ -153,6 +153,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LifeForMana(_)
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
+        | Governed::ForbidManaLifeAndNonlandSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
@@ -582,6 +583,10 @@ impl RuleChange {
                     "paying 2 life to cast {} for less {color:?} mana",
                     spells(filter)
                 )
+            }
+            (Governed::ForbidManaLifeAndNonlandSacrifice, _) => {
+                "paying life or sacrificing nonland permanents to cast spells or activate abilities"
+                    .to_owned()
             }
             (Governed::PayLifeToCastOrActivate, _) => {
                 "paying life to cast spells or activate abilities".to_owned()

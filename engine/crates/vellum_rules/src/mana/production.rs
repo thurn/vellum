@@ -314,7 +314,7 @@ pub(super) fn pay_cost_toll<L: Layout>(
     }
     let life = u8::try_from(toll.life).expect("a cost's life fits in a byte");
     debug_assert!(
-        crate::game::life::can_pay(s, t, player, life),
+        super::toll::life_pays(s, t, player, toll.life),
         "life to pay for a mana ability"
     );
     crate::game::life::pay(

@@ -36,7 +36,9 @@ pub(super) fn allowed<L: Layout>(
     words: impl FnOnce() -> Words,
 ) -> bool {
     // A permanent that can't be sacrificed can't pay a cost that sacrifices it (see CR 118.3).
-    if rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice) {
+    if a.cost().does(CostAction::Sacrifice)
+        && rule_change::cant_sacrifice_to_pay(s, t, player, slot)
+    {
         return false;
     }
     if a.only_if_you_control().is_none() && a.condition().is_none() {

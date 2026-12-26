@@ -30,7 +30,7 @@ pub use rule_change::{
     NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost,
     TriggerCause, TriggerSources, When,
 };
-pub use rule_change::{combat_docs, exile_docs};
+pub use rule_change::{combat_docs, exile_docs, life_docs};
 pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
 
 mod replacement;

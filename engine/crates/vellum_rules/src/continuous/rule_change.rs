@@ -98,7 +98,10 @@ pub(crate) use player::{
 };
 pub(crate) use player::{player_protection_maker, protected_from, protection_giver};
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
-pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable, says_of_itself};
+pub(crate) use sacrifice::{
+    cant_be_sacrificed, cant_sacrifice_to_pay, cant_turn_face_up, payment_restricted, sacrificable,
+    says_of_itself,
+};
 pub(crate) use spelled::Spelled;
 pub use spend::{SpendsToActivate, spends_to_activate};
 pub use stations::stations_with_toughness;
@@ -285,6 +288,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LifeForMana(_)
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
+        | Governed::ForbidManaLifeAndNonlandSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::CounterAny

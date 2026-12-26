@@ -1,0 +1,98 @@
+//! Which rule changes about a group of permanents are checked, each of which [`PermanentRule`]
+//! describes.
+//!
+//! Implements: none. Classifies rule changes described by card definitions.
+
+use vellum_card::{Filter, Objects, PermanentRule, Players, Zone};
+
+use super::{RuleKind, Unchecked, of_a_permanent};
+
+/// The kind of a rule about permanents: each is asked where the rules can find what it is about.
+pub(super) fn of_permanents(
+    permanents: Objects,
+    rule: PermanentRule,
+) -> Result<RuleKind, Unchecked> {
+    match (rule, permanents) {
+        // "Creatures you control": read as an ability of one would be activated.
+        (
+            PermanentRule::ActivateAsThoughHasty,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::ActivatesAsThoughHasty)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        // "Creatures you control": read as damage is compared with what is lethal.
+        (
+            PermanentRule::LethalDamageByPower,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::LethalByPower)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        // Asked of the planeswalker itself.
+        (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
+        (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
+        // "Planeswalkers you control": read of a planeswalker as its controller, who alone may
+        // activate its loyalty abilities (see CR 606.3), would activate one.
+        (
+            PermanentRule::ActivateLoyaltyTwice,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: filter @ Filter::All(parts),
+            },
+        ) if parts.contains(&Filter::Whose(&Players::You)) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::ActivatesLoyaltyTwice)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        (
+            PermanentRule::CantGetCounters(_),
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::PermanentCantGetCounters)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        (
+            PermanentRule::BoastTwice,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::BoastsTwice)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
+        (
+            PermanentRule::ActivateAsThoughHasty
+            | PermanentRule::AttackedByAtMost(_)
+            | PermanentRule::ActivateLoyaltyTwice
+            | PermanentRule::LethalDamageByPower
+            | PermanentRule::BoastTwice
+            | PermanentRule::CantGetCounters(_),
+            _,
+        ) => Err(Unchecked::Rule),
+    }
+}

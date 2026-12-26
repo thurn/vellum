@@ -38,6 +38,9 @@ pub(super) fn pays<L: Layout>(
         let paying = paying.owing(beside.saturating_add(life));
         Ok(funds.pays_without_outlets(s, t, price, kept, paying))
     };
+    if crate::continuous::rule_change::payment_restricted(s, t, player) {
+        return pays(price, 0).unwrap_or(false);
+    }
     color_for_life::payable_so(s, t, player, price, beside.into(), pays).unwrap_or(false)
 }
 

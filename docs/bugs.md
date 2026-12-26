@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
+  Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
+  `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents
+  itself rather than through `casting::parts::candidates`, and it had no test
+  for "can't be sacrificed". It now asks `cant_sacrifice_to_pay`, as every other
+  cost of a spell or an activated ability does. Guard: the scenario "Yasharn
+  leaves Nahiri's Sacrifice no creature to give it an X" in
+  `engine/crates/vellum_cards/src/library/paying_life.rs`. No lint can find the
+  class, because a list of permanents doesn't say that it is for a sacrifice.
+
 - A creature that entered with two riot counters under Hardened Scales got 4
   +1/+1 counters instead of 3, as did one with a counter of its own and riot's.
   Each counter chosen as it entered (riot, unleash, devour, tribute) was put

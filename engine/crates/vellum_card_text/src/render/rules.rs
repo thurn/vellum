@@ -479,6 +479,7 @@ impl Ctx {
             Governed::LifeForMana(_)
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
+            | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
             Governed::LoyaltyCosts(_) | Governed::ExtraDevotion(_) => {
                 return super::paid::numeric_rule(rule.what, &who);
@@ -685,6 +686,7 @@ impl Ctx {
             | Governed::LifeForMana(_)
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
+            | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)

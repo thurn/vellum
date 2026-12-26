@@ -480,7 +480,8 @@ pub(crate) fn decision<L: Layout>(
         FaceUpPayment::Mana(remaining) => remaining,
         FaceUpPayment::Objects(paying) => {
             let (action, chosen) = chosen_part(cost, paying.part);
-            let objects = parts::candidates(s, t, player, slot, action, &chosen) & !paying.chosen;
+            let objects =
+                parts::outside_casting(s, t, player, slot, action, &chosen) & !paying.chosen;
             return Ok(Decision {
                 player,
                 decider: player,
@@ -700,7 +701,13 @@ fn other_parts_payable<L: Layout>(
         CostPart::PayCounters(kind, _) => {
             parts::counter_parts_fit(s, t, player, kind, || cost.parts().iter())
         }
-        CostPart::Chosen(action, chosen) => parts::payable(s, t, player, slot, action, &chosen),
+        CostPart::Chosen(action, chosen) => {
+            let Measure::Count(n) = chosen.measure else {
+                unreachable!("the card table refuses unsupported morph costs");
+            };
+            s.count_objects(parts::outside_casting(s, t, player, slot, action, &chosen))
+                >= u64::from(n)
+        }
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX

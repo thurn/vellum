@@ -128,6 +128,11 @@ fn reference_units<L: Layout>(
         let mut amount = (kinds != 0).then_some(1);
         // A permanent that lost the ability has none to tap (see CR 613.1f).
         for (ability, a) in s.abilities(t, slot) {
+            if a.cost().does(CostAction::Sacrifice)
+                && crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
+            {
+                continue;
+            }
             let parts = a.cost().parts();
             let payable = a.cost().mana.is_zero()
                 && !parts.is_empty()

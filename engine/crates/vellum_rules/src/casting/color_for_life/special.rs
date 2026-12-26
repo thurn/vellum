@@ -18,7 +18,7 @@ use crate::card::{ManaColor, ManaCost};
 use crate::combat::attack_cost;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::game::{Game, plot_top};
+use crate::game::{Game, life, plot_top};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::{self, Paying};
@@ -69,7 +69,7 @@ fn ask<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<Option<Paid>, Full> {
     let player = payer(s, &paying);
-    let Some(color) = super::color(s, t, player) else {
+    let Some(color) = color(s, t, player, &paying) else {
         return Ok(Some(Paid(None)));
     };
     let (numbers, _) = choices(s, t, player, color, paying)?;
@@ -88,6 +88,19 @@ pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
         ColorForLife::Unlocking { player, .. } | ColorForLife::Plotting { player, .. } => player,
         ColorForLife::Attacking { .. } => s.turn().active(),
     }
+}
+
+/// The color whose symbols a rule in force lets `player` pay with life in `paying`. A rule that keeps
+/// life from being paid for a mana ability ([`life::pays_for_mana`]) keeps it from its price too.
+fn color<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: &ColorForLife<L>,
+) -> Option<ManaColor> {
+    super::color(s, t, player).filter(|_| {
+        !matches!(paying, ColorForLife::Price { .. }) || life::pays_for_mana(s, t, player)
+    })
 }
 
 /// The numbers of symbols that `player` may pay with life, and the cost as a prompt shows it.
@@ -184,7 +197,7 @@ pub(crate) fn least_life<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<u8, Full> {
     use crate::layout::Queue as _;
-    let Some(color) = super::color(s, t, player) else {
+    let Some(color) = color(s, t, player, &paying) else {
         return Ok(0);
     };
     let (numbers, _) = choices(s, t, player, color, paying)?;
@@ -204,7 +217,7 @@ pub(crate) fn decision<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<Decision<L>, Full> {
     let player = payer(s, &paying);
-    let Some(color) = super::color(s, t, player) else {
+    let Some(color) = color(s, t, player, &paying) else {
         return Ok(unanswerable(player));
     };
     let (numbers, cost) = choices(s, t, player, color, paying)?;
@@ -233,7 +246,7 @@ pub(crate) fn perform<L: Layout>(
     };
     let n = n.to_u8_saturating();
     let player = payer(s, &paying);
-    let color = super::color(s, t, player).expect("the rule that asked");
+    let color = color(s, t, player, &paying).expect("the rule that asked");
     let paid = Paid(Some((color, n)));
     s.settle_question();
     pay_life(&mut Game::new(s, t, sink), player, n)?;

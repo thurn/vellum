@@ -6929,5 +6929,17 @@
     "card": "Mystic Reflection",
     "scenario": "Clone enters as a copy of the creature Mystic Reflection chose",
     "gap": "XMage applies Clone's own copy effect first and asks what it copies. Vellum applies Mystic Reflection's first, after which the permanent is no Clone, so it asks nothing and the exporter has no answer to the extra choice. Either order ends with the same copy."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yasharn, Implacable Earth",
+    "scenario": "Yasharn leaves Nahiri's Sacrifice no creature to give it an X",
+    "gap": "Forge's test of a sacrifice cost whose type names X (CostSacrifice.getMaxAmountX) counts every permanent the player may sacrifice, the two Mountains here, without the artifact or creature filter. The harness reads that test, so it calls the spell castable although no permanent can pay for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yasharn, Implacable Earth",
+    "scenario": "Yasharn leaves the price of Fetid Heath's mana ability to a Swamp under K'rrik",
+    "gap": "The harness activates a filter land's mana ability without asking for its two colors, so the answers that choose them are left over."
   }
 ]

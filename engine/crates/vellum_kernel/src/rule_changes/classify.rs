@@ -4,13 +4,13 @@
 
 use vellum_card::{
     AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Filter, Governed, Group, Named,
-    Objects, PermanentRule, Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
+    Objects, Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
 };
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x,
     of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
-    of_combat, of_cost, of_library_casts, of_targeting,
+    of_combat, of_cost, of_library_casts, of_permanents, of_targeting,
 };
 
 impl RuleKind {
@@ -128,6 +128,9 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::LifeForLess)
+            }
+            (Governed::ForbidManaLifeAndNonlandSacrifice, When::Never) => {
+                for_players(RuleKind::ForbidManaLifeAndNonlandSacrifice)
             }
             (Governed::PayLifeToCastOrActivate, When::Never) => {
                 for_players(RuleKind::CantPayLifeToCast)
@@ -698,6 +701,7 @@ impl RuleKind {
                 | Governed::LifeForMana(_)
                 | Governed::LifeForLess { .. }
                 | Governed::PayLifeToCastOrActivate
+                | Governed::ForbidManaLifeAndNonlandSacrifice
                 | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::Player(_)
@@ -769,91 +773,4 @@ impl RuleKind {
 /// they are, whatever the value of X, which is chosen once the cast has begun.
 pub(super) fn paid_beside(spells: Filter, parts: &[CostPart]) -> bool {
     !parts.is_empty() && of_a_spell_whatever_x(spells)
-}
-
-/// The kind of a rule about permanents: each is asked where the rules can find what it is about.
-fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, Unchecked> {
-    match (rule, permanents) {
-        // "Creatures you control": read as an ability of one would be activated.
-        (
-            PermanentRule::ActivateAsThoughHasty,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::ActivatesAsThoughHasty)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        // "Creatures you control": read as damage is compared with what is lethal.
-        (
-            PermanentRule::LethalDamageByPower,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::LethalByPower)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        // Asked of the planeswalker itself.
-        (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
-        (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
-        // "Planeswalkers you control": read of a planeswalker as its controller, who alone may
-        // activate its loyalty abilities (see CR 606.3), would activate one.
-        (
-            PermanentRule::ActivateLoyaltyTwice,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter: filter @ Filter::All(parts),
-            },
-        ) if parts.contains(&Filter::Whose(&Players::You)) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::ActivatesLoyaltyTwice)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        (
-            PermanentRule::CantGetCounters(_),
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::PermanentCantGetCounters)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        (
-            PermanentRule::BoastTwice,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::BoastsTwice)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        (
-            PermanentRule::ActivateAsThoughHasty
-            | PermanentRule::AttackedByAtMost(_)
-            | PermanentRule::ActivateLoyaltyTwice
-            | PermanentRule::LethalDamageByPower
-            | PermanentRule::BoastTwice
-            | PermanentRule::CantGetCounters(_),
-            _,
-        ) => Err(Unchecked::Rule),
-    }
 }

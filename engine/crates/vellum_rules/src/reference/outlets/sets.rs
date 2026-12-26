@@ -34,6 +34,13 @@ impl<L: Layout> Brute<'_, L> {
         let slot = self.permanents[j].slot;
         status[j] != GONE
             && self.s.object(slot).zone() == outlet.chosen.zone
+            && !(outlet.action == CostAction::Sacrifice
+                && crate::continuous::rule_change::cant_sacrifice_to_pay(
+                    self.s,
+                    self.t,
+                    self.player,
+                    slot,
+                ))
             && !(outlet.chosen.other && i == j)
             && !(outlet.sacrifices_itself && outlet.action == CostAction::Sacrifice && i == j)
             && !(outlet.action == CostAction::Tap

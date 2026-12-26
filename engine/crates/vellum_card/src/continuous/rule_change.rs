@@ -22,6 +22,7 @@ mod equip;
 pub mod exile_docs;
 mod exiled;
 mod hand_size;
+pub mod life_docs;
 mod named;
 mod of_permanents;
 pub mod opponent_docs;
@@ -320,26 +321,14 @@ pub enum Governed {
     /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
     LifeForMana(ManaColor),
     /// "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost
-    /// {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
-    /// you pay.": for each spell a filter accepts, an additional cost ([CR 118.8]) that its caster
-    /// may pay once, and a reduction of its total cost by one symbol of the color if they do
-    /// ([CR 601.2f]). Two permanents that say it let a player pay twice. It is offered only while
-    /// the cost has a symbol of the color, a hybrid one with a half of it included, since it
-    /// reduces nothing else. The spell gets no Phyrexian symbol. The filter reads the face being
-    /// cast. Made with [`When::AsUsual`] for "you". The Defilers of Dominaria United say it.
-    ///
-    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// {U} less to cast if you paid life this way." [Rules](life_docs#lifeforless).
     LifeForLess { spells: Filter, color: ManaColor },
     /// "Players can't pay life to cast spells or to activate abilities that aren't mana
-    /// abilities.": with [`When::Never`], a spell or such an ability whose cost has the players pay
-    /// life can't be cast or activated ([CR 118.3]): "A player can't pay a cost without having the
-    /// necessary resources to pay it fully." An optional payment of life, such as for a Phyrexian
-    /// symbol, isn't offered. A cost of 0 life can still be paid (see CR 119.4b), and so can life
-    /// for a mana ability, for a special action or as something resolves. Karn's Sylex says it.
-    ///
-    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    /// abilities." [Rules](life_docs#paylifetocastoractivate).
     PayLifeToCastOrActivate,
+    /// "Players can't pay life or sacrifice nonland permanents to cast spells or activate
+    /// abilities." [Rules](life_docs#forbidmanalifeandnonlandsacrifice).
+    ForbidManaLifeAndNonlandSacrifice,
     /// "Mana abilities of this land cost an additional 1 life to activate.": each activated mana
     /// ability of these permanents takes this much more life, those of their basic land types
     /// ([CR 305.6]) and those an effect grants them among them. It is a cost increase ([CR 601.2f]),

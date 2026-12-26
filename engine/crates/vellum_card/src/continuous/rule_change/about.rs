@@ -186,6 +186,7 @@ impl Governed {
             | Governed::LifeForMana(_)
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
+            | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
             | Governed::PlayerProtection(_)

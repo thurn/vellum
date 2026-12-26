@@ -281,7 +281,7 @@ fn activations<L: Layout>(
             if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
                 return None;
             }
-            if !crate::continuous::rule_change::life_can_change(s, t, player) {
+            if !crate::game::life::pays_for_mana(s, t, player) {
                 continue;
             }
             for tap in &mut taps {
@@ -301,6 +301,8 @@ fn activations<L: Layout>(
         for (ability, a) in s.abilities(t, slot) {
             let words = s.ability_words(t, slot, ability);
             if a.kind() != AbilityKind::Mana
+                || (a.cost().does(CostAction::Sacrifice)
+                    && crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot))
                 || is_graveyard_mana(a)
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
@@ -384,7 +386,7 @@ fn activations<L: Layout>(
                     if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
                         return None;
                     }
-                    if !crate::continuous::rule_change::life_can_change(s, t, player) {
+                    if !crate::game::life::pays_for_mana(s, t, player) {
                         continue;
                     }
                 }

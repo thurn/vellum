@@ -104,7 +104,7 @@ pub(crate) fn payable_with<L: Layout>(
     cost: &CostPart,
 ) -> Option<Bitboard<L::Slot>> {
     let (action, chosen, n) = parts_of(cost);
-    let able = parts::candidates(s, t, player, slot, action, chosen);
+    let able = parts::outside_casting(s, t, player, slot, action, chosen);
     (able.count() >= u32::from(n)).then_some(able)
 }
 

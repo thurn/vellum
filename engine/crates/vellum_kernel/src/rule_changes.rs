@@ -20,11 +20,13 @@ mod classify;
 mod devotion;
 mod kinds;
 mod number;
+mod permanents;
 mod set;
 mod spell;
 mod targeting;
 mod unchecked;
 pub(crate) use number::number;
+use permanents::of_permanents;
 pub use set::{RuleId, Rules};
 use spell::{
     of_a_spell_whatever_x, of_a_spells_characteristics, of_ability_cost,
