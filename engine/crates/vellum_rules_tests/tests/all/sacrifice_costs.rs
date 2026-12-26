@@ -402,19 +402,21 @@ fn bargain_is_not_offered_without_something_to_sacrifice() {
 }
 
 /// A human is asked what to give up for bargain even when only one permanent can be sacrificed,
-/// as Arena asks (`Ex72dU81FNg` 1:12:32), and casualty's lone creature is taken unasked.
+/// as Arena asks (`Ex72dU81FNg` 1:12:32), and for casualty, which is offered the same way.
+/// Emerge's lone creature is taken unasked.
 #[test]
-fn a_human_picks_the_lone_permanent_given_up_for_bargain() {
+fn a_human_picks_the_lone_permanent_given_up_for_bargain_or_casualty() {
     let mut g = game(Payment::KeepMostPayable);
     g.s.set_profile(Profile {
         taps_mana: crate::facade::PlayerSet::only(g.me),
         ..Profile::EXACT
     });
-    islands(&mut g, 2);
+    islands(&mut g, 8);
     let charm = g.give(g.me, CHARM.name, Zone::Battlefield);
     let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
     let wish = g.give(g.me, WISH.name, Zone::Hand);
     let mend = g.give(g.me, MEND.name, Zone::Hand);
+    let spawn = g.give(g.me, SPAWN.name, Zone::Hand);
 
     // `Game::pick` settles a question with one answer, so each cast is applied by itself.
     let cast = |g: &mut Game, slot| {
@@ -422,17 +424,23 @@ fn a_human_picks_the_lone_permanent_given_up_for_bargain() {
         crate::facade::apply(&mut g.s, &g.t, &mut g.x, &mut crate::facade::Replay, choice);
         g.decide()
     };
-    let d = cast(&mut g, wish);
-    assert_eq!(d.prompt.purpose, Purpose::Sacrifice);
-    assert_eq!(d.len(), 1);
-    assert_eq!(d.candidates.object(Choice(0)), Some(charm));
-    assert_eq!(g.s.object(charm).zone(), Zone::Battlefield);
-    g.pick_object(charm);
-    assert_eq!(g.s.object(charm).zone(), Zone::Graveyard);
+    for (spell, given_up) in [(wish, charm), (mend, bear)] {
+        let d = cast(&mut g, spell);
+        assert_eq!(d.prompt.purpose, Purpose::Sacrifice);
+        assert_eq!(d.len(), 1);
+        assert_eq!(d.candidates.object(Choice(0)), Some(given_up));
+        assert_eq!(g.s.object(given_up).zone(), Zone::Battlefield);
+        g.pick_object(given_up);
+        assert_eq!(g.s.object(given_up).zone(), Zone::Graveyard);
+    }
 
-    let d = cast(&mut g, mend);
-    assert_eq!(d.kind, DecisionKind::Priority);
-    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    let second_bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let d = cast(&mut g, spawn);
+    assert_ne!(d.prompt.purpose, Purpose::Sacrifice);
+    assert_eq!(g.s.object(second_bear).zone(), Zone::Graveyard);
 }
 
 #[test]

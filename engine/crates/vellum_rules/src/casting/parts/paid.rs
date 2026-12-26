@@ -30,17 +30,22 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 }
 
 /// Whether the casting `c` of `entry` is choosing the permanent whose sacrifice pays for bargain
-/// (see CR 702.166a), rather than one that another cost of the spell sacrifices.
-pub(crate) fn pays_bargain<L: Layout>(
+/// (see CR 702.166a) or casualty (see CR 702.153a), which its player chose to pay, rather than one
+/// that another cost of the spell sacrifices.
+pub(crate) fn pays_offered_sacrifice<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> bool {
+    use vellum_card::cost::{BARGAIN_PARTS, CASUALTY_PARTS};
     let CastStep::Objects(paying) = c.step else {
         return false;
     };
-    super::part_at(t, entry, paying.part)
-        .is_some_and(|part| std::ptr::eq(part, &raw const vellum_card::cost::BARGAIN_PARTS[0]))
+    super::part_at(t, entry, paying.part).is_some_and(|part| {
+        std::ptr::eq(part, &raw const BARGAIN_PARTS[0])
+            || is_casualty_x(part)
+            || (CASUALTY_PARTS.iter()).any(|parts| std::ptr::eq(part, &raw const parts[0]))
+    })
 }
 
 /// Whether `part` is casualty X's sacrifice (see CR 702.153a).

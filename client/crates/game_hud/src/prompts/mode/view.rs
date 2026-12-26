@@ -11,7 +11,7 @@ use vellum_protocol::prompt::{
     ButtonId, Click, ModeOption, ModeSelection, PromptButton, PromptView, Purpose, ShapeBody,
     WayCaption, WayDisplay,
 };
-use vellum_protocol::protocol::{Candidate, CandidateView, ObjectView, Side, Status};
+use vellum_protocol::protocol::{Candidate, CandidateView, CastingName, ObjectView, Side, Status};
 
 use super::{Mode, piles};
 use crate::hud::HudIn;
@@ -306,9 +306,13 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     };
     let drawn = ways
         .into_iter()
-        .zip(way_faces(prompt, input).map(|face| shown_face(face, input.faces)))
+        .zip(way_faces(prompt, input))
         .map(|(way, face)| {
-            let mut button = draw_way(way, face, &displays, tile, input.words);
+            let printed = face
+                .and_then(|face| input.faces?.get(face)?.text.mana_cost.as_deref())
+                .unwrap_or_default();
+            let face = shown_face(face, input.faces);
+            let mut button = draw_way(way, (face, printed), &displays, tile, input.words);
             if spread {
                 button = button.width(width);
             } else if banded {
@@ -404,9 +408,10 @@ fn told_apart(mut buttons: Vec<Element>) -> Vec<Element> {
     buttons
 }
 
+/// The button of `way`, with its face and the mana cost that the face prints.
 fn draw_way(
     way: &PromptButton,
-    face: Option<Showing>,
+    (face, printed): (Option<Showing>, &str),
     displays: &[WayDisplay],
     tile: Tile,
     words: &Words,
@@ -427,6 +432,13 @@ fn draw_way(
                     // The face of a face-down card prints its cost, and Arena's caption over it is
                     // the keyword alone (`VBLoMG5n7uQ 23:23.5`).
                     .filter(|cost| !cost.mana.is_empty() && !cost.kind.is_face_down())
+                    // So is the caption over a face that prints the cost of its keyword
+                    // (`pKgGyMU878o 26:36.6`), except warp's (`EyXrltZ1IBE 4:56.0`).
+                    .filter(|cost| {
+                        cost.kind == CastingName::Warp
+                            || !cost.kind.replaces_printed_cost()
+                            || cost.mana != printed
+                    })
                     .map_or_else(|| name.to_owned(), |cost| format!("{name} {}", cost.mana));
                 let heading = if starts_group {
                     words.format(&caption.heading)

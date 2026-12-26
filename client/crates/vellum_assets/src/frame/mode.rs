@@ -211,8 +211,9 @@ pub(super) fn draw_modes(
     let mut lines: Vec<_> = printed.lines().map(|line| (line, style, None)).collect();
     let faint = mix(style.color, FADED, paper);
     if !(printed.lines()).any(|line| line.starts_with("• ") || line.starts_with("+ ")) {
-        // No line is a mode, so `announced` is the printed text less the line of a gift that
-        // was not promised, which Arena dims (`yL8aHeztXdY 20:17.0`).
+        // No line is a mode, so `announced` is the printed text less the line of a way to
+        // cast the spell that was not used, such as a gift's (`yL8aHeztXdY 20:17.0`) or
+        // casualty's (`pKgGyMU878o 33:20.1`), which Arena dims.
         let mut said = announced.lines().peekable();
         for (line, ink, fade) in &mut lines {
             if said.next_if_eq(line).is_none() {

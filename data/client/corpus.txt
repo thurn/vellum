@@ -1233,6 +1233,9 @@ blackblade-reforged/s-equip-legendary-creature-cant-target-a-nonlegendary-creatu
 blackblade-reforged/s-equip-legendary-creature-cant-target-a-nonlegendary-creature-bounced-0
 blightsteel-colossus/a-22-blocker-takes-two-counters-and-the-player-nine-poison
 blightsteel-colossus/unblocked-blightsteel-colossus-gives-eleven-poison-counters
+blitz-cast
+blitz-chooser
+blitz-declined
 bloated-contaminator/another-creatures-combat-damage-does-not-proliferate
 bloated-contaminator/s-toxic-and-proliferate-give-the-tenth-poison-counter
 bloated-contaminator/s-toxic-and-proliferate-give-the-tenth-poison-counter-ask-4
@@ -1643,6 +1646,11 @@ casting-foretell
 casting-plot
 casting-plot-from-library
 casting-splice
+casualty-chooser
+casualty-declined
+casualty-on-stack
+casualty-sacrifice
+casualty-trigger-order
 cataclysm/an-artifact-creature-can-fill-either-or-both-cataclysm-choices
 cataclysm/both-players-choose-which-creature-survives-cataclysm
 cataclysm/both-players-choose-which-creature-survives-cataclysm-0

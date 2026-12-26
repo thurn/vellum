@@ -115,9 +115,10 @@ fn item_face(
     let name = source_name.or(label.as_deref());
     let face = name.zip(faces).and_then(|(name, faces)| {
         let candidate = candidate?;
-        let plate_face = (candidate.text.is_none())
-            .then(|| faces.plate(name, printing, true, candidate.nth.unwrap_or(0)))
-            .flatten();
+        let plate_face = match candidate.text.as_deref() {
+            Some(rules) => faces.trigger_choice_face(name, printing, rules),
+            None => faces.plate(name, printing, true, candidate.nth.unwrap_or(0)),
+        };
         plate_face.or_else(|| faces.ability_source(name, printing))
     });
     (name.unwrap_or("").to_owned(), face)

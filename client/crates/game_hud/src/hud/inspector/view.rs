@@ -172,6 +172,9 @@ pub struct CardInputs<'a> {
     infinity: Vec<&'a str>,
     /// The printed rules text of a face-up permanent.
     rules: Option<&'a str>,
+    /// The object's current rules text, except that of a spell whose face already says it by
+    /// dimming the lines it leaves out.
+    changed_text: Option<&'a str>,
     /// The card is face down and has disguise, which the viewer who may look at it is told of.
     disguised: bool,
     /// The face is the whole of a Room, which is read lying on its side.
@@ -228,6 +231,12 @@ impl<'a> CardInputs<'a> {
         let rules = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
             .then(|| faces.get(inspected.face)?.text.rules.as_deref())
             .flatten();
+        let changed_text = object.text.as_deref().filter(|text| {
+            object.zone != ZoneName::Stack
+                || (faces.get(inspected.face))
+                    .and_then(|face| face.text.rules.as_deref())
+                    .is_none_or(|printed| !game_art::faces::dims_unused_lines(printed, text))
+        });
         let disguised = super::note::is_disguised(object, faces.get(inspected.face));
         let infinity = rules
             .into_iter()
@@ -288,6 +297,7 @@ impl<'a> CardInputs<'a> {
             other,
             infinity,
             rules,
+            changed_text,
             disguised,
             room,
             words,
@@ -593,7 +603,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
     }
     lines.extend(object.copy_name.clone());
     lines.extend(object.type_line.clone());
-    if let Some(rules) = &object.text {
+    if let Some(rules) = input.changed_text {
         lines.extend(rules.lines().filter(|l| !l.is_empty()).map(str::to_owned));
     }
     // The abilities other objects granted, which no paragraph of the printed text says.

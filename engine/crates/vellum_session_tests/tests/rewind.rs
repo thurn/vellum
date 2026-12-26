@@ -656,6 +656,8 @@ fn unreplayable_rewind_leaves_save_and_live_game_intact() {
     let first_live_answer = live.current_replay().unwrap().log[first_live_logged].clone();
     let (id, _) = deciding(&live.current().unwrap().view);
     live.choose(id, CandidateIndex(0)).unwrap();
+    // The game saves on a thread of its own, so each list waits for the writes asked for.
+    live.wait_for_saves();
     let live_files_before = files(live_dir.path());
 
     fault::panic_on_answer(first_live_answer);
@@ -672,6 +674,7 @@ fn unreplayable_rewind_leaves_save_and_live_game_intact() {
         live_result.is_err(),
         "an unreplayable live rewind must fail"
     );
+    live.wait_for_saves();
     assert_eq!(files(live_dir.path()), live_files_before);
     let still_live = live.current().unwrap();
     assert_eq!(still_live.session, session);

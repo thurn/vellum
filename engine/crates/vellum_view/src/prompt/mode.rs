@@ -549,7 +549,11 @@ impl Mode {
                 caption.casting.as_ref().is_some_and(|cost| {
                     matches!(
                         cost.kind,
-                        CastingName::Kicker | CastingName::Gift | CastingName::Bargain
+                        CastingName::Kicker
+                            | CastingName::Gift
+                            | CastingName::Bargain
+                            // Dig Up the Body (`pKgGyMU878o 33:20.0`).
+                            | CastingName::Casualty
                     )
                 })
             })

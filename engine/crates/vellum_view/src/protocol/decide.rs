@@ -212,8 +212,7 @@ fn cast_choice_rules<L: Layout>(
             candidate.text = render_cast_choice(t.def(card), face, costs, &obs.words_of(slot));
         }
     }
-    super::gift::omit_from_choices(t, obs, options, candidates);
-    super::evidence::omit_from_choices(t, obs, options, candidates);
+    super::keyword_line::omit_from_choices(t, obs, options, candidates);
 }
 
 /// The cards in the viewer's hand they may neither cast nor play as a land at their priority

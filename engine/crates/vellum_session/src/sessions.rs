@@ -613,6 +613,16 @@ impl Sessions {
             .clone()
     }
 
+    /// Waits until the game in progress has written every save it has asked for, so that a test can
+    /// list its folder between two writes. Only tests call this.
+    pub fn wait_for_saves(&self) {
+        let writer = (self.lock().game.as_ref()).and_then(|(_, game)| game.writer().cloned());
+        // Without the lock, as [`Sessions::close`] joins.
+        if let Some(writer) = writer {
+            writer.flush();
+        }
+    }
+
     /// The agent's latest decisions in the game in progress, or the one that ended last,
     /// oldest first, each with its search.
     pub fn agent_moves(&self) -> Vec<AgentMove> {

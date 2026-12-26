@@ -1091,13 +1091,16 @@ restore the old behavior.
   GMOLhMTuijg 10:56.0, pA-b71DMGcs 26:20.5).
 - **Choosing how to cast.** A card or permanent with more than one way to cast
   or use it opens "Choose One" with one face per option and a Cancel button.
-  Kicker, gift and bargain say "Choose options." and the other casting and
-  payment choices shown here say "Click an option below to select it." The
-  alternate casting face has "Cast With" over "Kicker", "Bargain", "Dash",
-  "Warp", "Impending", "Evoke" or "Alternate Cost", with mana symbols when the
-  option has a mana cost. The ordinary cast has no such caption, nor do the two
-  halves of an Adventure card, which stand as two cards with the Adventure at
-  the left and the creature or enchantment at the right. An alternative cost
+  Kicker, gift, bargain, casualty and collect evidence say "Choose options." and
+  the other casting and payment choices shown here say "Click an option below to
+  select it." The alternate casting face has "Cast With" over "Kicker",
+  "Bargain", "Casualty", "Dash", "Blitz", "Warp", "Impending", "Evoke" or
+  "Alternate Cost", with mana symbols when the option has a mana cost. The rules
+  text of a copy leaves out the line of each keyword that only the other copies
+  use, and a spell on the stack has the line of a keyword it was not cast with
+  dimmed, for both players. The ordinary cast has no such caption, nor do the
+  two halves of an Adventure card, which stand as two cards with the Adventure
+  at the left and the creature or enchantment at the right. An alternative cost
   without a keyword appears in the rules text of the copy that pays it. A spell
   already on the stack stays dimmed beside the chooser, which can be put aside
   with View Battlefield. An artifact that can pay by improvising or making mana
@@ -1115,33 +1118,37 @@ restore the old behavior.
   remaining level directly (by-lzl, by-9fb). Brazen Borrower, Bonecrusher Giant
   and Force of Will open it from hand, Wasteland on the battlefield. Liliana of
   the Veil at 3 loyalty shows its +1 and −2 outlined and its −6 dimmed. Kicker
-  and Warp show the mana symbols beside their keyword. Wastescape Battlemage
-  shows the ordinary cast and one copy for each affordable single kicker, with
-  the cost of that kicker over its copy. Its opponent sees the spell and then
-  the cast trigger above it. Dash and Impending show the symbols on the modified
-  face instead, and the Evoke example exiles a card. Vault of Whispers offers
-  both Improvise and its mana ability during payment. The opponent sees the
-  resulting cast without being shown the chooser. Stormchaser's Talent at level
-  1 shows each level as an ability face with the cost and rules of that level.
-  Its level 2 option is outlined and level 3 is dimmed. The same Class at level
-  2 activates level 3 directly. A land with a mana ability and a second ability
+  and Warp show the mana symbols beside their keyword. Night Clubber, Riveteers
+  Requisitioner and Plasma Jockey show "Blitz" alone with its cost on the face,
+  and Dig Up the Body shows "Casualty" alone. Its plain copy has no "Casualty 1"
+  line, and Night Clubber's no Blitz line. Wastescape Battlemage shows the
+  ordinary cast and one copy for each affordable single kicker, with the cost of
+  that kicker over its copy. Its opponent sees the spell and then the cast
+  trigger above it. Dash and Impending show the symbols on the modified face
+  instead, and the Evoke example exiles a card. Vault of Whispers offers both
+  Improvise and its mana ability during payment. The opponent sees the resulting
+  cast without being shown the chooser. Stormchaser's Talent at level 1 shows
+  each level as an ability face with the cost and rules of that level. Its level
+  2 option is outlined and level 3 is dimmed. The same Class at level 2
+  activates level 3 directly. A land with a mana ability and a second ability
   (Wasteland, Ugin's Labyrinth) and a creature whose mana ability taps an
   artifact (Urza, Lord High Artificer) open it with the mana ability as one
   face. Ugin, Eye of the Storms shows +2, 0 and −11. Hamlet Glutton shows its
   ordinary cast without a caption and its bargained cast under "Cast With" over
   "Bargain". The Reality Chip and Lion Sash show "Attach" outlined and
-  "Unattach" dimmed while they are creatures (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE
-  50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4 6:24.5,
-  TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5, f3lG55afpgI
-  14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70 41:38,
-  RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o 4:23.9,
-  rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0, EyXrltZ1IBE
-  15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk 26:50.7,
-  SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4, EyXrltZ1IBE
-  4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3, Ex72dU81FNg 1:12:30,
-  LegP5lqmrmY 37:58.5, sybcO8S7x6A 15:32.8, 0VsYGs88NXA 40:00.5, 0VsYGs88NXA
-  27:51.75). The cards a `mode` prompt is about are the one thing on screen
-  twice: the duplicate audit allows them while it is open.
+  "Unattach" dimmed while they are creatures (pKgGyMU878o 26:36.6, pKgGyMU878o
+  27:08.5, pKgGyMU878o 37:50.5, pKgGyMU878o 33:19.9, SN9QFe2kM4Y 42:44.2,
+  3sEoP_s4DQE 50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4
+  6:24.5, TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5,
+  f3lG55afpgI 14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70
+  41:38, RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o
+  4:23.9, rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0,
+  EyXrltZ1IBE 15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk
+  26:50.7, SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4,
+  EyXrltZ1IBE 4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3, Ex72dU81FNg
+  1:12:30, LegP5lqmrmY 37:58.5, sybcO8S7x6A 15:32.8, 0VsYGs88NXA 40:00.5,
+  0VsYGs88NXA 27:51.75). The cards a `mode` prompt is about are the one thing on
+  screen twice: the duplicate audit allows them while it is open.
 - **Choosing modes.** The caster chooses modes from copies of the spell, each
   showing one mode in printed order. Unavailable modes stay visible and dimmed.
   A chosen mode stays available when repeats are allowed, and the lower-left row
@@ -1698,14 +1705,15 @@ restore the old behavior.
   sacrificed itself. When the viewer closes, the host shows the outline of a
   selected card if it or something behind it is selected. A cast with bargain
   asks "Sacrifice an artifact, enchantment, or token." after the mana is paid,
-  even when only one permanent can be given up. Any other sacrifice cost with
-  one candidate is paid without a question. Hamlet Glutton is bargained with a
-  Royal Role behind Rootrider Faun as the only permanent that can be given up.
-  The question appears all the same. The strip of the Role has a cyan outline
-  and the Faun in front of it has none. The whole Role is shown while the
-  pointer is over the strip, and the outline turns orange once the Role is
-  selected. The Role leaves from behind the Faun before the spell resolves
-  (Ex72dU81FNg 1:12:32).
+  even when only one permanent can be given up, and a cast with casualty asks
+  "Sacrifice a creature with power 1 or greater." the same way. Any other
+  sacrifice cost with one candidate is paid without a question. Hamlet Glutton
+  is bargained with a Royal Role behind Rootrider Faun as the only permanent
+  that can be given up. The question appears all the same. The strip of the Role
+  has a cyan outline and the Faun in front of it has none. The whole Role is
+  shown while the pointer is over the strip, and the outline turns orange once
+  the Role is selected. The Role leaves from behind the Faun before the spell
+  resolves (Ex72dU81FNg 1:12:32).
 - **Saddle.** Activating a saddle ability opens crew's creature pick under the
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
@@ -3490,15 +3498,12 @@ recordings do not show them.
   the sacrifice when the last counter goes are the existing trigger and
   sacrifice motion. No recording shows vanishing.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
-  retrace, blitz, foretell, madness, multikicker, buyback, entwine, casualty and
-  freerunning each open the way chooser ("Choose options." over the options, or
-  "Choose One" where they are alternatives) with the option captioned "Cast
-  With" and the keyword's name, in the shape Arena shows for bestow, emerge and
-  bargain. The sacrifice that casualty asks reads "Sacrifice a creature with
-  power 1 or greater." on the pattern of bargain's "Sacrifice an artifact,
-  enchantment, or token.", and a retrace cast asks "Discard a land card." as
-  Arena does after Six. No recording shows a cast with these keywords chosen
-  from the chooser.
+  retrace, foretell, madness, multikicker, buyback, entwine and freerunning each
+  open the way chooser ("Choose options." over the options, or "Choose One"
+  where they are alternatives) with the option captioned "Cast With" and the
+  keyword's name, in the shape Arena shows for bestow, emerge, bargain, blitz
+  and casualty. A retrace cast asks "Discard a land card." as Arena does after
+  Six. No recording shows a cast with these keywords chosen from the chooser.
 - **Why a creature can't attack.** During Choose attackers, clicking or tapping
   a creature you control that cannot attack plays the refusal sound and opens
   the inspector with the reason under its face: "Tapped", "Summoning sickness",

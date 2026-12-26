@@ -140,6 +140,78 @@ fn a_payment_answered_ends_its_marks() {
     );
 }
 
+/// The copy cast with blitz prints the blitz cost, so its caption is the keyword alone, and the
+/// other copy leaves the blitz line out (`pKgGyMU878o 26:36.6`).
+#[test]
+fn the_copies_of_a_blitz_creature_each_print_their_own_cost_and_text() {
+    use kit_frame::frame::Material;
+
+    for layout in [SizeClass::Regular, SizeClass::Compact] {
+        let mut page = Page::fixture("blitz-chooser", Side::YOU, layout);
+        page.seek(&"end".parse().unwrap()).unwrap();
+        page.still();
+        let faces = page.faces().clone();
+        let frame = page.frame();
+        let shown: Vec<_> = frame.draws[frame.layer as usize..]
+            .iter()
+            .filter(|draw| draw.material == Material::Card as u8)
+            .filter_map(|draw| faces.faces().get(usize::from(draw.layer)))
+            .filter(|face| {
+                face.names
+                    .first()
+                    .is_some_and(|name| name == "Night Clubber")
+            })
+            .map(|face| {
+                let rules = face.text.rules.as_deref().unwrap_or_default();
+                (face.text.mana_cost.as_deref(), rules.contains("Blitz"))
+            })
+            .collect();
+        assert_eq!(shown, [(Some("{1}{B}{B}"), false), (Some("{2}{B}"), true)]);
+        page.find("text \"Cast With\"");
+        page.find("text \"Blitz\"");
+    }
+}
+
+/// A spell cast without its keyword dims that line on its face, so the inspector adds no copy of
+/// the rest under the card.
+#[test]
+fn the_inspector_says_a_spell_with_a_dimmed_line_once() {
+    let mut page = Page::fixture("casualty-declined", Side::OPPONENT, SizeClass::Regular);
+    page.seek(&"end".parse().unwrap()).unwrap();
+    page.still();
+    page.act(&"menu card \"A Little Chat\"".parse().unwrap());
+    page.still();
+    let frame = page.frame();
+    assert!(frame.resolved.iter().all(|element| {
+        !frame
+            .name(element.name)
+            .starts_with("Look at the top two cards")
+    }));
+}
+
+/// A trigger whose words its card does not print still says them on its plate while its
+/// controller orders it: "Casualty 1" (`pKgGyMU878o 33:25.0`).
+#[test]
+fn each_trigger_being_ordered_says_its_ability() {
+    let mut page = Page::fixture("casualty-trigger-order", Side::YOU, SizeClass::Regular);
+    page.seek(&"end".parse().unwrap()).unwrap();
+    page.still();
+    let faces = page.faces().clone();
+    let frame = page.frame();
+    let mut rules: Vec<_> = frame.draws[frame.layer as usize..]
+        .iter()
+        .filter_map(|draw| faces.faces().get(usize::from(draw.layer))?.plate.as_ref())
+        .map(|plate| plate.rules.as_str())
+        .collect();
+    rules.sort_unstable();
+    rules.dedup();
+    let [casualty, dies] = rules[..] else {
+        panic!("expected two plates, got {rules:?}");
+    };
+    assert_eq!(casualty, "Casualty 1");
+    assert!(dies.starts_with("When this creature dies"), "{dies}");
+}
+
 /// The interface checks cover the chooser's controls and positions. Inspect the faces it
 /// actually draws to catch a regression that puts the alternative-cost text on both copies.
 #[test]

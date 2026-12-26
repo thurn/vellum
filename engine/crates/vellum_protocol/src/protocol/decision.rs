@@ -87,6 +87,19 @@ impl CastingName {
     pub const fn is_face_down(self) -> bool {
         matches!(self, Self::Morph | Self::Megamorph | Self::Disguise)
     }
+
+    /// Whether the copy of a card cast this way prints the cost of the keyword in place of its
+    /// mana cost, in the choice of how to cast it: blitz (`pKgGyMU878o 26:36.6`), dash
+    /// (`mO8wiR8IHXU 24:56.8`), impending (`6aai5sMxV1o 4:23.9`), evoke, whose cost without mana
+    /// is {0} (`rjPyWNcNT_Y 17:27.3`), bestow (`sybcO8S7x6A 14:21.0`) and warp
+    /// (`EyXrltZ1IBE 4:56.0`).
+    #[must_use]
+    pub const fn replaces_printed_cost(self) -> bool {
+        matches!(
+            self,
+            Self::Blitz | Self::Dash | Self::Impending | Self::Evoke | Self::Bestow | Self::Warp
+        )
+    }
 }
 
 impl From<CastingOption> for CastingName {

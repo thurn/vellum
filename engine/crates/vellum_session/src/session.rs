@@ -230,6 +230,11 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 pub const THREAD: &str = "game session";
 
 impl GameSession {
+    /// The writer of the game's replay file, if it has one.
+    pub(crate) fn writer(&self) -> Option<&ReplayWriter> {
+        self.writer.as_ref()
+    }
+
     /// Starts `game`. `emit` receives every view of the human's as the game plays
     /// ([`Game::next_view`]), beginning with `first`, the view where the game already stands,
     /// if given (a resumed game's); the replay file at `replay`, if any, is rewritten before

@@ -32,7 +32,7 @@ use self::custom::CustomPlate;
 pub use self::doors::{RoomFace, RoomHalf};
 use self::dynamic::ChangedFace;
 pub use self::dynamic::stack_items;
-pub use self::dynamic::{declared_x, stack_spell_x};
+pub use self::dynamic::{declared_x, dims_unused_lines, stack_spell_x};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
 use vellum_protocol::protocol::{
@@ -78,7 +78,7 @@ pub struct ListedFace {
     pub title: Option<String>,
     /// The option shown in the chooser or the announced modes on the stack. On the stack,
     /// `text.rules` retains the full list so the renderer can fade unchosen modes
-    /// and the line of a gift that was not promised.
+    /// and the line of a keyword that the spell was not cast with.
     pub mode: Option<String>,
     /// The declared value of X for a spell on the stack (including a declared zero), shown as
     /// `X=<n>` at the top of the rules box.
