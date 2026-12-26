@@ -28,7 +28,11 @@ const LESSER: Objects = cards_in(
 
 const NONTOKEN_DIES: Trigger = Trigger::of(
     TriggerEvent::Dies,
-    Subject::A(Filter::All(&[creature(), yours(), Filter::Not(&Filter::Token)])),
+    Subject::A(Filter::All(&[
+        creature(),
+        yours(),
+        Filter::Not(&Filter::Token),
+    ])),
 );
 
 pub static CARD: CardDef = Printed::DeathsOasis

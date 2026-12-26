@@ -18,7 +18,11 @@ pub static CARD: CardDef = Printed::MonstrousStep
                 TargetSpec::up_to_one(TargetKind::Permanent, creature()).distinct(),
             ])
             .effect(&sequence(&[
-                modify(target(), &[Modification::ModifyPt(7, 7)], Duration::EndOfTurn),
+                modify(
+                    target(),
+                    &[Modification::ModifyPt(7, 7)],
+                    Duration::EndOfTurn,
+                ),
                 change_rule(
                     &RuleChange {
                         players: Players::You,

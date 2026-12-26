@@ -11,8 +11,7 @@
 
 use crate::prelude::*;
 
-const HAS_FIRST_STRIKE: Condition =
-    Condition::Is(this(), Filter::Keywords(Keywords::FIRST_STRIKE));
+const HAS_FIRST_STRIKE: Condition = Condition::Is(this(), Filter::Keywords(Keywords::FIRST_STRIKE));
 
 pub static CARD: CardDef = Printed::MomentumRumbler
     .abilities(&[

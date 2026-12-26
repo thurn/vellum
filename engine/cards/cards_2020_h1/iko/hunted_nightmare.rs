@@ -17,7 +17,11 @@ pub static CARD: CardDef = Printed::HuntedNightmare
         .effect(&sequence(&[
             choose(
                 Players::Target(SpecIx::new(0)),
-                cards_in(Zone::Battlefield, &Players::Target(SpecIx::new(0)), creature()),
+                cards_in(
+                    Zone::Battlefield,
+                    &Players::Target(SpecIx::new(0)),
+                    creature(),
+                ),
                 Prompt::new(Purpose::Choose).most(1),
             ),
             add_counters(those(), CounterKind::Deathtouch, 1),
