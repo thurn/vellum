@@ -3,6 +3,7 @@
 //! ([`WordPlace::Instead`]), whatever the two instructions are.
 
 use crate::ability::Ability;
+use crate::cost::CastingKind;
 use crate::definition::WordPlace;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::render::Ctx;
@@ -16,6 +17,58 @@ impl Ctx {
         (face.flavor_words.iter())
             .find(|f| f.ability.index() == index && matches!(f.place, WordPlace::Instead { .. }))
             .map(|f| f.place)
+    }
+
+    /// An alternative that is about the tokens of the instruction it replaces.
+    pub(super) fn instead_of_tokens(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        self.sacrificed_tokens_instead(condition, then, otherwise)
+            .or_else(|| self.more_tokens_instead(condition, then, otherwise))
+    }
+
+    /// "Create two 1/1 green Saproling creature tokens. If this spell was kicked, create four
+    /// of those tokens instead": a kicked spell that makes another number of the same tokens,
+    /// arriving the same way, refers to them rather than describing them again.
+    fn more_tokens_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::Paid(CastingKind::Kicker),
+            &Effect::CreateTokens {
+                player,
+                token,
+                count: Amount::Fixed(more),
+                arrival,
+            },
+            Some(
+                instruction @ &Effect::CreateTokens {
+                    player: same_player,
+                    token: same_token,
+                    count: Amount::Fixed(_),
+                    arrival: same_arrival,
+                },
+            ),
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        if player != same_player || arrival != same_arrival || !std::ptr::eq(token, same_token) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        clauses.push(format!(
+            "if {condition}, create {} of those tokens instead",
+            number(more)
+        ));
+        Some(clauses)
     }
 
     /// The two sentences of "if [condition], [then], otherwise [otherwise]" as its card words

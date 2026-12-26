@@ -1,12 +1,64 @@
 //! What "not [filter]" says: "nonland", "untapped", "you don't control".
 
 use super::{Ctx, Kind, Noun, alternatives, combat};
-use crate::effect::Objects;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::words::{colors, keywords, list, supertypes, types, with_article};
+use crate::{Supertypes, Types};
 
 impl Ctx {
+    /// Adds what `filters` say together where Oracle text words them as one phrase, returning
+    /// whether it did.
+    pub(super) fn said_as_one(&mut self, noun: &mut Noun, filters: &[Filter], kind: Kind) -> bool {
+        match filters {
+            // "Permanent you own but don't control": yours, and an opponent's to control.
+            [
+                Filter::Owned(Players::You),
+                Filter::Not(Filter::Whose(Players::You)),
+            ] => noun.suffix("you own but don't control".to_owned()),
+            // "Nonland permanents that aren't legendary", written in that order.
+            [
+                Filter::Not(land @ Filter::Types(Types::LAND)),
+                Filter::Not(Filter::Supertypes(Supertypes::LEGENDARY)),
+            ] if kind == Kind::Permanent => {
+                self.add_not(noun, **land, kind);
+                noun.numbered_suffix(
+                    "that isn't legendary".to_owned(),
+                    "that aren't legendary".to_owned(),
+                );
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// "Return all creatures to their owners' hands except for Merfolk, Krakens, Leviathans,
+    /// Octopuses, and Serpents": every creature but those of three or more subtypes.
+    pub(in crate::render) fn all_creatures_except(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All([Filter::Types(Types::CREATURE), excluded @ ..]),
+        } = objects
+        else {
+            return None;
+        };
+        if excluded.len() < 3 {
+            return None;
+        }
+        let mut names = Vec::new();
+        for &filter in excluded {
+            let Filter::Not(&subtype @ Filter::SubtypeWord(_)) = filter else {
+                return None;
+            };
+            names.push(self.noun(subtype, Kind::Permanent).plural(Kind::Permanent));
+        }
+        Some(format!(
+            "return all creatures to their owners' hands except for {}",
+            list(&names, "and")
+        ))
+    }
+
     /// Adds what "not [filter]" says: "nonland", "untapped", "you don't control".
     #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add_not(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {

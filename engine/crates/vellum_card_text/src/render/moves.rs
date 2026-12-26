@@ -287,6 +287,7 @@ impl Ctx {
         }
         if let Some(said) = (self.returns_what_was_put_there(objects, "to your hand"))
             .or_else(|| self.return_several_to_hand(objects))
+            .or_else(|| self.all_creatures_except(objects))
             .or_else(|| self.put_milled_into_hand(objects))
         {
             return vec![said];

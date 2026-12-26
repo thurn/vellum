@@ -8479,5 +8479,11 @@
     "card": "Ajani's Last Stand",
     "scenario": "two creatures dying at once give one Avatar",
     "gap": "Vellum asks the second death trigger's \"may sacrifice\" after the enchantment has already been sacrificed, and XMage asks nothing, so the script's second yes is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kamahl's Druidic Vow",
+    "scenario": "generated 12: cast from hand",
+    "gap": "XMage asks which cards to put onto the battlefield even when none of the looked-at cards qualifies. Vellum asks nothing then, so the exporter has no answer to this extra choice."
   }
 ]

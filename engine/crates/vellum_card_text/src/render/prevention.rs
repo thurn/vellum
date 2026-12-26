@@ -376,13 +376,18 @@ impl Ctx {
         {
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
         }
-        // "Prevent all damage that would be dealt to you this turn by a source of your choice."
-        if prevention == Prevention::All
+        // "Prevent all damage that would be dealt to you this turn by a source of your choice",
+        // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
+        if matches!(prevention, Prevention::All | Prevention::Next(_))
             && side == PreventSide::To
             && let Some(source) = &source
         {
+            let most = match prevention {
+                Prevention::Next(n) => format!("the next {n}"),
+                _ => "all".to_owned(),
+            };
             return format!(
-                "prevent all {damage} that would be dealt to {subject} this turn by {source}"
+                "prevent {most} {damage} that would be dealt to {subject} this turn by {source}"
             );
         }
         let event = match (side, source.as_deref()) {

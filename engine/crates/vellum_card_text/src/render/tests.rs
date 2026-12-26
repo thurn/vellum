@@ -43,6 +43,7 @@ mod library;
 mod life;
 mod mana;
 mod opening;
+mod oracle_phrases;
 mod others_enter;
 mod paid_entry;
 mod paid_kinds;

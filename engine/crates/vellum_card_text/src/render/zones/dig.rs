@@ -281,7 +281,15 @@ impl Ctx {
                 let rest = dig_rest_place(rest, &self.possessive(player));
                 return vec![looks, format!("{takes} and the rest {rest}")];
             }
-            Taken::Choose(&choose) => self.dig_choose(player, choose),
+            Taken::Choose(&choose) => {
+                // "Look at the top X cards of your library. You may put any number of ... onto
+                // the battlefield."
+                self.may |= look == Amount::X
+                    && choose.count == u8::MAX
+                    && choose.up_to
+                    && matches!(choose.to, PutTo::Battlefield { .. });
+                self.dig_choose(player, choose)
+            }
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
             Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),
             // "Put all land cards revealed this way into your hand and the rest into your
