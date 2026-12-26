@@ -211,8 +211,9 @@ was not found and fixed in the same session. Newest first.
   the card itself prints. `start::permission` now leaves out an effect's
   permission that offers nothing more than the card's own, which
   `exiled::prefers_printed` decides. Guard: a scenario for Squee in
-  `graveyard_plays.rs` and a test in `casting_permissions.rs`. No type stops the class, because which of two
-  permissions the player would choose depends on their terms.
+  `graveyard_plays.rs` and a test in `casting_permissions.rs`. No type stops the
+  class, because which of two permissions the player would choose depends on
+  their terms.
 
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them
