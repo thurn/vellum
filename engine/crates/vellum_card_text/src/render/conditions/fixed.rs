@@ -131,12 +131,6 @@ impl Ctx {
                     } else {
                         noun
                     };
-                    // "Exactly thirteen cards in your hand".
-                    let noun = if comparison == Comparison::Equal {
-                        noun.replacen(" in hand", " in your hand", 1)
-                    } else {
-                        noun
-                    };
                     return Some(format!("you {verb} {many} {noun}"));
                 }
                 // "There's a Lesson card in your graveyard".
