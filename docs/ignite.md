@@ -4002,13 +4002,12 @@ touches goes on, because the next pass uses all its results. One of at most 4
 minutes also goes on, because its time is what gives the landing its turn. In
 the pass after one that ended early, checks that have begun run to their end, so
 that a `staging` that moves all the time cannot stop the same long compile twice
-in a row. And when the tip
-has moved before the recheck begins, for instance while the landing waited for a
-tree, the pass begins again at once and does not count towards a turn. From 8:04
-to 10:13 PM Pacific on December 25, 2026, 38 of the 41 passes that did not land
-had lost the tip, and their rechecks ran `clippy` for 84 minutes, `engine-bins`
-for 57 and `client-phone-clippy` for 37, whether or not the tip was still the
-one they had been replayed onto.
+in a row. And when the tip has moved before the recheck begins, for instance
+while the landing waited for a tree, the pass begins again at once and does not
+count towards a turn. From 8:04 to 10:13 PM Pacific on December 25, 2026, 38 of
+the 41 passes that did not land had lost the tip, and their rechecks ran
+`clippy` for 84 minutes, `engine-bins` for 57 and `client-phone-clippy` for 37,
+whether or not the tip was still the one they had been replayed onto.
 
 A landing gated on the exact tip takes turns too, with the same limit (see
 [Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
