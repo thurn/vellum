@@ -299,6 +299,7 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
     match o {
         Opt::Pass => "pass".to_owned(),
         Opt::PlayLand(slot) => format!("play {}", named(slot)),
+        Opt::PlayLandFace { slot, face } => format!("play the {face:?} face of {}", named(slot)),
         Opt::Play => "play first".to_owned(),
         Opt::Draw => "draw first".to_owned(),
         Opt::Keep => "keep".to_owned(),

@@ -192,7 +192,7 @@ fn offers_play(catalog: &'static Catalog, card: &str, variant: &Variant) -> bool
             Status::Over { .. } | Status::Stopped => return false,
             Status::Deciding { decision } => {
                 return decision.candidates.iter().any(|c| {
-                    matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot }
+                    matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot, .. }
                         if update.view.objects.iter().any(|o| o.slot == slot
                             && o.zone == ZoneName::Hand
                             && o.name.as_deref() == name))

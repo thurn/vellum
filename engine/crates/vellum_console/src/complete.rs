@@ -767,7 +767,7 @@ fn default_candidate_label(option: &Candidate, view: &PlayerView) -> String {
         Candidate::Done => "Done".to_owned(),
         Candidate::Companion => "Companion".to_owned(),
         Candidate::Object { slot } => slot_name(*slot),
-        Candidate::PlayLand { slot } => format!("Play {}", slot_name(*slot)),
+        Candidate::PlayLand { slot, .. } => format!("Play {}", slot_name(*slot)),
         Candidate::Cast { slot, .. } => format!("Cast {}", slot_name(*slot)),
         Candidate::Activate { slot, .. } => format!("Activate {}", slot_name(*slot)),
         Candidate::Attack { slot } => format!("Attack with {}", slot_name(*slot)),

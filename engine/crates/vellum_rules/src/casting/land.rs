@@ -4,7 +4,6 @@
 
 use crate::bitboard::Bitboard;
 use crate::decision::{Choice, Decision, Opt};
-use crate::engine::land_face;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
@@ -17,12 +16,14 @@ use crate::replacement::{
 use crate::saga;
 use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
-use vellum_card::{FaceIx, Filter, Governed, Words};
-use vellum_kernel::filter::Evaluate as _;
+use vellum_card::{FaceIx, Filter, Governed};
 
 use vellum_kernel::query::Copiable;
 
+pub(crate) mod face;
 mod limit;
+
+use face::{accepts, land_face, land_faces, own_permission};
 
 /// Plays a land: a special action that puts it onto the battlefield. A land that enters
 /// tapped unless its controller pays life asks them first, and one that chooses a value or a card
@@ -51,14 +52,16 @@ pub(crate) fn play_land<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
     slot: L::Slot,
+    face: Option<FaceIx>,
 ) -> Result<(), Full> {
+    let face = (face.or_else(|| land_face(s, t, slot))).expect("a land face");
     debug_assert!(matches!(
         s.object(slot).zone(),
         Zone::Hand | Zone::Exile | Zone::Graveyard | Zone::Library | Zone::Outside
     ));
     if cfg!(debug_assertions)
         && s.object(slot).zone() == Zone::Graveyard
-        && let Some(ability) = own_permission(s, t, player, slot)
+        && let Some(ability) = own_permission(s, t, player, slot, face)
     {
         crate::coverage::hit(ability);
     }
@@ -84,7 +87,6 @@ pub(crate) fn play_land<L: Layout>(
     }
     crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     s.give_priority(player);
-    let face = land_face(s, t, slot).expect("a land face");
     let entry = Entry {
         face,
         controller: Some(player),
@@ -93,17 +95,18 @@ pub(crate) fn play_land<L: Layout>(
     match life_to_ask(s, t, player, slot, entry)? {
         // "As this land enters, choose a basic land type. Then you may pay 2 life."
         Some(_) if t.can(Capability::ChoosesAsEnters) && chooses_only(s, t, slot, entry)? => {
-            choose_or_enter(s, t, sink, slot, Asked::life(false))
+            choose_or_enter(s, t, sink, slot, Asked::new(face))
         }
         Some(life) => {
             s.ask(Pending::EnterPayingLife {
                 slot,
+                face,
                 life,
                 chosen: None,
             });
             Ok(())
         }
-        None => enter_or_choose(s, t, sink, slot, false),
+        None => enter_or_choose(s, t, sink, slot, Asked::new(face)),
     }
 }
 
@@ -140,6 +143,8 @@ fn chooses_only<L: Layout>(
 /// What a land being played has asked before, for its next question and its entering to read.
 #[derive(Clone, Copy)]
 pub(crate) struct Asked<L: Layout> {
+    /// The face it is played with ([`Opt::PlayLandFace`]).
+    pub face: FaceIx,
     /// Its controller pays the life it asked for ([`Pending::EnterPayingLife`]).
     pub pay_life: bool,
     /// The card it enters as a copy of ([`Pending::EnterCopying`]).
@@ -147,10 +152,11 @@ pub(crate) struct Asked<L: Layout> {
 }
 
 impl<L: Layout> Asked<L> {
-    /// The answer to whether to pay life alone, of a land that copies nothing.
-    pub(crate) const fn life(pay_life: bool) -> Asked<L> {
+    /// A land played with its face `face`, before its first question.
+    pub(crate) const fn new(face: FaceIx) -> Asked<L> {
         Asked {
-            pay_life,
+            face,
+            pay_life: false,
             copied: None,
         }
     }
@@ -169,7 +175,10 @@ impl<L: Layout> Asked<L> {
     ) -> Result<Option<Copiable<L>>, Full> {
         match self.copied {
             None => Ok(None),
-            Some(copied) => replacement::values_copied(s, t, slot, played(s, t, slot), copied),
+            Some(copied) => {
+                let entry = played(s, slot, self.face);
+                replacement::values_copied(s, t, slot, entry, copied)
+            }
         }
     }
 }
@@ -188,7 +197,7 @@ pub(crate) fn enter_chosen<L: Layout>(
     chosen: (u8, u8),
     asked: Asked<L>,
 ) -> Result<(), Full> {
-    let entry = played(s, t, slot);
+    let entry = played(s, slot, asked.face);
     let player = s.turn().active();
     if !asked.pay_life
         && asked.copied.is_none()
@@ -197,6 +206,7 @@ pub(crate) fn enter_chosen<L: Layout>(
     {
         s.ask(Pending::EnterPayingLife {
             slot,
+            face: asked.face,
             life,
             chosen: Some(chosen),
         });
@@ -221,7 +231,7 @@ pub(crate) fn enter_answered<L: Layout>(
     asked: Asked<L>,
 ) -> Result<(), Full> {
     let mut record: L::Queue<L::Index, ANSWERS> = Default::default();
-    if let Some(d) = replacement::copy_question(s, t, slot, played(s, t, slot))?
+    if let Some(d) = replacement::copy_question(s, t, slot, played(s, slot, asked.face))?
         && asks(s, &d)
     {
         let copies = |c: Choice| d.candidates.option(c) == asked.copied.map(Opt::Object);
@@ -237,7 +247,7 @@ pub(crate) fn enter_answered<L: Layout>(
         record.push(index::<L>(picked.into()))?;
     }
     let done = (sink.asking.begin(record.as_slice(), false))
-        .and_then(|()| enter_played(s, t, sink, slot, asked.pay_life));
+        .and_then(|()| enter_played(s, t, sink, slot, asked));
     sink.asking.end();
     done
 }
@@ -261,20 +271,28 @@ pub(crate) fn enter_or_choose<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    pay_life: bool,
+    asked: Asked<L>,
 ) -> Result<(), Full> {
+    let asked = Asked {
+        copied: None,
+        ..asked
+    };
     if t.can(Capability::ChoosesAsEnters) {
         // What it copies comes first, since the other questions are the copied card's (see
         // CR 616.1c). With no card to copy there is no question.
-        if let Some(d) = replacement::copy_question(s, t, slot, played(s, t, slot))?
+        if let Some(d) = replacement::copy_question(s, t, slot, played(s, slot, asked.face))?
             && d.len() > 1
         {
-            s.ask(Pending::EnterCopying { slot, pay_life });
+            s.ask(Pending::EnterCopying {
+                slot,
+                face: asked.face,
+                pay_life: asked.pay_life,
+            });
             return Ok(());
         }
-        return enter_as(s, t, sink, slot, Asked::life(pay_life));
+        return enter_as(s, t, sink, slot, asked);
     }
-    choose_or_enter(s, t, sink, slot, Asked::life(pay_life))
+    choose_or_enter(s, t, sink, slot, asked)
 }
 
 /// Goes on with the land being played once it is known what it enters as a copy of, if
@@ -301,8 +319,9 @@ pub(crate) fn copying_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    face: FaceIx,
 ) -> Result<Decision<L>, Full> {
-    let d = replacement::copy_question(s, t, slot, played(s, t, slot))?;
+    let d = replacement::copy_question(s, t, slot, played(s, slot, face))?;
     Ok(d.expect("a land that may enter as a copy"))
 }
 
@@ -321,16 +340,17 @@ fn asks_cost<L: Layout>(
     asked: Asked<L>,
 ) -> Result<bool, Full> {
     let copied = asked.values(s, t, slot)?;
-    let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
-    else {
+    let entry = played(s, slot, asked.face);
+    let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, entry, copied)? else {
         return Ok(false);
     };
     if replacement::payable_with(s, t, s.turn().active(), slot, cost).is_none() {
-        decline(s, t, sink, slot)?;
+        decline(s, t, sink, slot, asked.face)?;
         return Ok(true);
     }
     s.ask(Pending::EnterPaying {
         slot,
+        face: asked.face,
         pay_life: asked.pay_life,
         picked: (!may).then_some(Bitboard::EMPTY),
         copied: asked.copied,
@@ -338,20 +358,21 @@ fn asks_cost<L: Layout>(
     Ok(true)
 }
 
-/// Uses the permission of a permanent that the land being played in `slot` relies on, if it is in a
-/// graveyard and neither a rule change nor the card itself lets the active player play it from
-/// there, and says what the land enters changed to under it. The land's questions come first, so
+/// Uses the permission of a permanent that the land being played in `slot` with its face `face`
+/// relies on, if it is in a graveyard and neither a rule change nor the card itself lets the active
+/// player play that face from there, and says what the land enters changed to under it. The land's questions come first, so
 /// that what they find out is still known as the land enters.
 fn use_permanents_permission<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     slot: L::Slot,
+    face: FaceIx,
 ) -> Result<Option<EntryChange<L>>, Full> {
     let player = s.turn().active();
     if t.can(Capability::CastsFromGraveyard)
         && s.object(slot).zone() == Zone::Graveyard
-        && !rule_lands(s, t, player).contains(slot)
-        && own_permission(s, t, player, slot).is_none()
+        && !rule_lands(s, t, player, Some(face)).contains(slot)
+        && own_permission(s, t, player, slot, face).is_none()
     {
         return super::graveyard::play_land(s, t, player);
     }
@@ -365,10 +386,11 @@ fn decline<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
+    face: FaceIx,
 ) -> Result<(), Full> {
     if s.object(slot).zone() == Zone::Graveyard {
         // It was played, though it never enters.
-        use_permanents_permission(s, t, slot)?;
+        use_permanents_permission(s, t, slot, face)?;
         return Ok(());
     }
     event::move_batch(
@@ -382,10 +404,11 @@ fn decline<L: Layout>(
     )
 }
 
-/// How the land being played in `slot` enters, before its replacements apply.
-fn played<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Entry<L> {
+/// How the land being played in `slot` with its face `face` enters, before its replacements
+/// apply.
+fn played<L: Layout>(s: &State<L>, slot: L::Slot, face: FaceIx) -> Entry<L> {
     Entry {
-        face: land_face(s, t, slot).expect("a land face"),
+        face,
         controller: Some(s.turn().active()),
         tapped: enters_tapped_as_played(s, slot),
         ..Entry::default()
@@ -410,16 +433,13 @@ pub(crate) fn paying_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    asked: Asked<L>,
     picked: Option<Bitboard<L::Slot>>,
-    copied: Option<L::Slot>,
 ) -> Result<Decision<L>, Full> {
     let player = s.turn().active();
-    let copied = Asked {
-        pay_life: false,
-        copied,
-    }
-    .values(s, t, slot)?;
-    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
+    let copied = asked.values(s, t, slot)?;
+    let entry = played(s, slot, asked.face);
+    let (cost, _) = replacement::cost_to_enter(s, t, slot, entry, copied)?
         .expect("a land that enters only if paid");
     let able = replacement::payable_with(s, t, player, slot, cost).unwrap_or(Bitboard::EMPTY);
     match picked {
@@ -442,7 +462,8 @@ pub(crate) fn answer_paying<L: Layout>(
 ) -> Result<(), Full> {
     let player = s.turn().active();
     let copied = asked.values(s, t, slot)?;
-    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
+    let entry = played(s, slot, asked.face);
+    let (cost, _) = replacement::cost_to_enter(s, t, slot, entry, copied)?
         .expect("a land that enters only if paid");
     let paying = match (picked, answer) {
         (None, (Some(Opt::Yes), _)) => Some(Bitboard::EMPTY),
@@ -453,11 +474,12 @@ pub(crate) fn answer_paying<L: Layout>(
         _ => None,
     };
     let Some(picked) = paying else {
-        return decline(s, t, sink, slot);
+        return decline(s, t, sink, slot, asked.face);
     };
     if !replacement::enough_to_enter::<L>(cost, picked) {
         s.ask(Pending::EnterPaying {
             slot,
+            face: asked.face,
             pay_life: asked.pay_life,
             picked: Some(picked),
             copied: asked.copied,
@@ -478,7 +500,7 @@ fn choose_or_enter<L: Layout>(
     asked: Asked<L>,
 ) -> Result<(), Full> {
     let copied = asked.values(s, t, slot)?;
-    let entry = played(s, t, slot);
+    let entry = played(s, slot, asked.face);
     let chooses = replacement::chosen_to_enter(s, t, slot, entry, copied)?.is_some()
         || (t.can(Capability::ReadAhead)
             && saga::played_land_chapter(s, t, (slot, s.turn().active()), entry, copied)?
@@ -486,6 +508,7 @@ fn choose_or_enter<L: Layout>(
     if chooses {
         s.ask(Pending::EnterChoosing {
             slot,
+            face: asked.face,
             page: 0,
             pay_life: asked.pay_life,
             copied: asked.copied,
@@ -495,7 +518,7 @@ fn choose_or_enter<L: Layout>(
     if asked.copied.is_some() {
         return enter_answered(s, t, sink, slot, None, asked);
     }
-    enter_played(s, t, sink, slot, asked.pay_life)
+    enter_played(s, t, sink, slot, asked)
 }
 
 /// The question of [`Pending::EnterChoosing`]: page `page` of the catalog the land being played
@@ -510,14 +533,10 @@ pub(crate) fn choosing_page<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     page: u8,
-    copied: Option<L::Slot>,
+    asked: Asked<L>,
 ) -> Result<(Decision<L>, bool), Full> {
-    let copied = Asked {
-        pay_life: false,
-        copied,
-    }
-    .values(s, t, slot)?;
-    let (player, entry) = (s.turn().active(), played(s, t, slot));
+    let copied = asked.values(s, t, slot)?;
+    let (player, entry) = (s.turn().active(), played(s, slot, asked.face));
     let Some(chosen) = replacement::chosen_to_enter(s, t, slot, entry, copied)? else {
         let d = saga::played_land_chapter(s, t, (slot, player), entry, copied)?;
         return Ok((d.expect("a land that chooses as it enters"), false));
@@ -537,16 +556,16 @@ pub(crate) fn enter_played<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    pay_life: bool,
+    asked: Asked<L>,
 ) -> Result<(), Full> {
     let player = s.turn().active();
     let objects = Bitboard::single(slot);
-    let changed = use_permanents_permission(s, t, slot)?;
+    let changed = use_permanents_permission(s, t, slot, asked.face)?;
     let mut entry = Entry {
-        pay_life,
+        pay_life: asked.pay_life,
         cost_paid: true,
         changed,
-        ..played(s, t, slot)
+        ..played(s, slot, asked.face)
     };
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;
@@ -600,37 +619,13 @@ pub(crate) fn permitted_lands<L: Layout>(
     lands
 }
 
-/// Whether a permission to play the lands that `lands` accepts covers the card in `slot` played
-/// with its face `face`: the card's own characteristics where it is, or, of the back face of a
-/// modal double-faced card, that face's (see [CR 712.9]).
-///
-/// [CR 712.9]: https://yawgatog.com/resources/magic-rules/#R7129
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face the land is played with"
-)]
-fn accepts<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-    lands: Filter,
-) -> bool {
-    if face == FaceIx::FRONT {
-        lands.matches(s, t, slot, player, &Words::NONE)
-    } else {
-        let face = s.copiable(slot).turned(t, face).face(t);
-        crate::continuous::rule_change::accepts(lands, face, 0)
-    }
-}
-
 /// The land cards `player` may play under a rule change that lets them play lands from
 /// another zone ([CR 116.2a]): "To play a land, a player puts that land onto the battlefield
 /// from the zone it was in (usually that player's hand)." Each rule names its zone: their
 /// graveyard's land cards, or the top card of their library if it is a land ("You may play
 /// lands from the top of your library"), and may accept only some of them ("You may play
-/// historic lands"). Short-circuits in one bitwise AND when no such rule
+/// historic lands"). With `face`, those that they may play with that face; otherwise with any
+/// face that is a land. Short-circuits in one bitwise AND when no such rule
 /// is in force for `player`. Out of line: only a game with such a rule comes here.
 ///
 /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
@@ -640,6 +635,7 @@ pub(crate) fn rule_lands<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    face: Option<FaceIx>,
 ) -> Bitboard<L::Slot> {
     let in_force =
         crate::continuous::rule_change::permissions(s, t, player, RuleKind::PlayLandsFrom);
@@ -668,11 +664,12 @@ pub(crate) fn rule_lands<L: Layout>(
             s.zone(ZoneKey::Of(player, zone))
         };
         lands |= cards.filter(|slot| {
-            land_face(s, t, slot).is_some_and(|face| {
-                accepted().any(|lands| accepts(s, t, player, slot, face, lands))
-            }) && !crate::continuous::rule_change::prohibits_land_from_zone(
-                s, t, slot, zone, player,
-            )
+            (land_faces(s, t, slot).into_iter().flatten())
+                .filter(|&ix| face.is_none_or(|face| face == ix))
+                .any(|ix| accepted().any(|lands| accepts(s, t, player, slot, ix, lands)))
+                && !crate::continuous::rule_change::prohibits_land_from_zone(
+                    s, t, slot, zone, player,
+                )
         });
     }
     lands
@@ -701,7 +698,8 @@ pub(crate) fn self_permitted_lands<L: Layout>(
     };
     by_permanent
         | s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
-            own_permission(s, t, player, slot).is_some()
+            (land_faces(s, t, slot).into_iter().flatten())
+                .any(|face| own_permission(s, t, player, slot, face).is_some())
                 && !crate::continuous::rule_change::prohibits_land_from_zone(
                     s,
                     t,
@@ -710,27 +708,6 @@ pub(crate) fn self_permitted_lands<L: Layout>(
                     player,
                 )
         })
-}
-
-/// The ability of the land card in `slot`, in a graveyard, that lets `player` play it from
-/// there now, if it has one.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the printed permission on the land face that would be played"
-)]
-fn own_permission<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> Option<&'static vellum_card::Ability> {
-    let face = s.copiable(slot).turned(t, land_face(s, t, slot)?).face(t);
-    face.abilities.iter().find(|ability| {
-        ability.self_play_zone() == Some(Zone::Graveyard)
-            && ability
-                .condition()
-                .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
-    })
 }
 
 /// The land cards of `cards` that `player` may play as a resolving effect lets them, as
@@ -763,7 +740,7 @@ pub(crate) fn playable_during_resolution<L: Layout>(
     })
 }
 
-/// `player` plays the land in `slot` while an effect resolves ([`playable_during_resolution`]
+/// `player` plays the land in `slot`, with its face `face` or with the first that is a land, while an effect resolves ([`playable_during_resolution`]
 /// found it playable): it counts as their land play, and it is put onto the battlefield as a
 /// land they play from their hand is ([CR 305.1]), without giving anyone priority. A land
 /// that enters tapped unless its controller pays life asks them first, in the resolution.
@@ -776,9 +753,10 @@ pub(crate) fn play_during_resolution<L: Layout>(
     resolution: &mut crate::resolution::Resolution<'_, L>,
     player: Seat,
     slot: L::Slot,
+    face: Option<FaceIx>,
 ) -> Result<(), crate::card::Stop> {
     let (s, t) = (&*game.state, game.table);
-    let face = land_face(s, t, slot).expect("a land face");
+    let face = (face.or_else(|| land_face(s, t, slot))).expect("a land face");
     let mut entry = Entry {
         face,
         controller: Some(player),

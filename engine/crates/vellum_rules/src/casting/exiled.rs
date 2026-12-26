@@ -28,8 +28,8 @@ use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx};
+use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
-use crate::engine::land_face;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;

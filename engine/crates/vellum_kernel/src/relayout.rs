@@ -427,6 +427,10 @@ impl<L: Layout> Relayout for Opt<L> {
         match *self {
             Opt::Pass => Opt::Pass,
             Opt::PlayLand(s) => Opt::PlayLand(slot(s)),
+            Opt::PlayLandFace { slot: s, face } => Opt::PlayLandFace {
+                slot: slot(s),
+                face,
+            },
             Opt::Play => Opt::Play,
             Opt::Draw => Opt::Draw,
             Opt::Keep => Opt::Keep,

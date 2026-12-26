@@ -74,6 +74,9 @@ impl Capability {
                 capabilities |= Self::SpellsCast.bit() | Self::LifeLost.bit();
             }
         }
+        if defs.iter().any(|def| has_two_land_faces(def)) {
+            capabilities |= Self::TwoLandFaces.bit();
+        }
         if defs.iter().any(|def| gives_linked_emblem(def)) {
             capabilities |= Self::LinksEmblems.bit();
         }
@@ -450,6 +453,13 @@ fn gives_static_emblem(def: &CardDef) -> bool {
     let mut found = false;
     def.emblems(&mut |emblem| found |= crate::static_ability::emblem_has_static(emblem));
     found
+}
+
+/// Whether `def` is a modal double-faced card whose faces are both lands
+/// ([`Capability::TwoLandFaces`]).
+fn has_two_land_faces(def: &CardDef) -> bool {
+    def.shape == Shape::Modal
+        && (def.face_ixs()).all(|ix| def.face(ix).types.intersects(vellum_card::Types::LAND))
 }
 
 /// Whether `def` gives a player an emblem about the cards exiled with the permanent that gave it

@@ -1,10 +1,11 @@
 //! The engine's open decision and the legal actions it can offer.
 //!
-//! Implements: CR 712.9, CR 724.5
+//! Implements: CR 724.5
 
 use crate::bitboard::Bitboard;
-use crate::card::{ChosenKind, FaceIx, Prompt, Purpose, Types};
+use crate::card::{ChosenKind, Prompt, Purpose};
 use crate::casting::color_for_life::special;
+use crate::casting::land::face::{self, land_face};
 use crate::casting::land::{
     Asked, answer_paying, choosing_page, copying_decision, enter_answered, enter_as, enter_chosen,
     enter_or_choose, paying_decision, permitted_lands, rule_lands, self_permitted_lands,
@@ -20,7 +21,7 @@ use crate::observation::Observation;
 use crate::replacement::event::Sink;
 use crate::scratch::Scratch;
 use crate::state::{Pending, RuleKind, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::turn::paused_step;
 use crate::{
     casting, combat, continuous::arrival_timestamps, interpret::catalog, mana, objects::face_down,
@@ -155,11 +156,19 @@ fn decision_of<L: Layout>(
         .about(Bitboard::single(slot))),
         Pending::EnterPaying {
             slot,
+            face,
+            pay_life,
             picked,
             copied,
-            ..
-        } => paying_decision(s, t, slot, picked, copied),
-        Pending::EnterCopying { slot, .. } => copying_decision(s, t, slot),
+        } => {
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
+            paying_decision(s, t, slot, asked, picked)
+        }
+        Pending::EnterCopying { slot, face, .. } => copying_decision(s, t, slot, face),
         // The question is about the permanent whose mana ability is being activated.
         Pending::ManaColor { slot, ability } => {
             // Only the colors the ability names: "Add {U} or {B}." asks between those two.
@@ -223,8 +232,19 @@ fn decision_of<L: Layout>(
         } => mana::mana_price_decision(s, t, sink, slot, ability, remaining),
         // The question is about the land entering.
         Pending::EnterChoosing {
-            slot, page, copied, ..
-        } => Ok(choosing_page(s, t, slot, page, copied)?.0),
+            slot,
+            face,
+            page,
+            pay_life,
+            copied,
+        } => {
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
+            Ok(choosing_page(s, t, slot, page, asked)?.0)
+        }
         Pending::DeclareAttackers { attacker } => combat::attack_decision(s, t, attacker),
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
@@ -299,9 +319,14 @@ pub(crate) fn priority_decision<L: Layout>(
     };
     list.push(Opt::Pass)?;
     if let Ok(lands) = playable_lands(s, t, player) {
-        Candidates::<L>::extend_options(list, collapse(s, lands), |out, slot| {
-            out.push(Opt::PlayLand(slot))
-        })?;
+        let lands = collapse(s, lands);
+        if t.can(Capability::TwoLandFaces) {
+            face::offer(s, t, player, lands, list)?;
+        } else {
+            Candidates::<L>::extend_options(list, lands, |out, slot| {
+                out.push(Opt::PlayLand(slot))
+            })?;
+        }
     }
     casting::priority_options(s, t, player, list)?;
     mana::instant_options(s, t, player, list)?;
@@ -370,7 +395,7 @@ fn changed_lands<L: Layout>(
     let by_rule = if t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
         Bitboard::EMPTY
     } else {
-        rule_lands(s, t, player)
+        rule_lands(s, t, player, None)
     };
     let in_hand = if rule_change::prohibits_play_from_zone(s, t, player, Zone::Hand) {
         Bitboard::EMPTY
@@ -410,6 +435,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             }
             Opt::Activate { slot, ability } => quiet && casting::pointless(s, t, slot, ability),
             Opt::PlayLand(_)
+            | Opt::PlayLandFace { .. }
             | Opt::Play
             | Opt::Draw
             | Opt::Keep
@@ -441,22 +467,6 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,
     }
-}
-
-/// The first face of a card that is a land, which is the face it is played with
-/// ([CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129)): "A player playing a
-/// modal double-faced card ... as a land chooses one of its faces that's a land before putting
-/// it onto the battlefield." The implemented modal double-faced cards have one land face at most.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be played as a land with"
-)]
-pub(crate) fn land_face<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<FaceIx> {
-    let def = s.card_def(t, slot)?;
-    def.face_ixs().find(|&face| {
-        def.face(face).types.intersects(Types::LAND)
-            && (face == FaceIx::FRONT || def.shape == vellum_card::definition::Shape::Modal)
-    })
 }
 
 /// Why the viewer may neither cast the card in `slot`, from their hand, nor play it as a land
@@ -655,22 +665,25 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::EnterPayingLife { slot, chosen, .. } => {
+        Pending::EnterPayingLife {
+            slot, face, chosen, ..
+        } => {
             s.settle_question();
-            let pay = d.candidates.option(c) == Some(Opt::Yes);
+            let asked = Asked {
+                pay_life: d.candidates.option(c) == Some(Opt::Yes),
+                ..Asked::new(face)
+            };
             act(s, &mut x.events, d.player, None);
             let done = match chosen {
-                Some(chosen) => {
-                    let asked = Asked::life(pay);
-                    enter_answered(s, t, &mut x.events, slot, Some(chosen), asked)
-                }
-                None => enter_or_choose(s, t, &mut x.events, slot, pay),
+                Some(chosen) => enter_answered(s, t, &mut x.events, slot, Some(chosen), asked),
+                None => enter_or_choose(s, t, &mut x.events, slot, asked),
             };
             x.events.leave();
             done
         }
         Pending::EnterPaying {
             slot,
+            face,
             pay_life,
             picked,
             copied,
@@ -678,19 +691,32 @@ pub(super) fn perform_machine<L: Layout>(
             s.settle_question();
             let answer = (d.candidates.option(c), d.candidates.object(c));
             act(s, &mut x.events, d.player, None);
-            let asked = Asked { pay_life, copied };
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
             let done = answer_paying(s, t, &mut x.events, slot, asked, picked, answer);
             x.events.leave();
             done
         }
-        Pending::EnterCopying { slot, pay_life } => {
+        Pending::EnterCopying {
+            slot,
+            face,
+            pay_life,
+        } => {
             s.settle_question();
             let copied = match d.candidates.option(c) {
                 Some(Opt::Object(copied)) => Some(copied),
                 _ => None,
             };
             act(s, &mut x.events, d.player, None);
-            let done = enter_as(s, t, &mut x.events, slot, Asked { pay_life, copied });
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
+            let done = enter_as(s, t, &mut x.events, slot, asked);
             x.events.leave();
             done
         }
@@ -747,12 +773,18 @@ pub(super) fn perform_machine<L: Layout>(
         }
         Pending::EnterChoosing {
             slot,
+            face,
             page,
             pay_life,
             copied,
         } => {
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
             // "Another card" on a page with a later one opens that page.
-            let more = match choosing_page(s, t, slot, page, copied) {
+            let more = match choosing_page(s, t, slot, page, asked) {
                 Ok((_, more)) => more,
                 Err(full) => return Some(Err(full)),
             };
@@ -762,6 +794,7 @@ pub(super) fn perform_machine<L: Layout>(
             if another && more {
                 s.ask(Pending::EnterChoosing {
                     slot,
+                    face,
                     page: page + 1,
                     pay_life,
                     copied,
@@ -771,10 +804,7 @@ pub(super) fn perform_machine<L: Layout>(
             }
             let done = match c {
                 Choice::Index(i) => match u8::try_from(i) {
-                    Ok(i) => {
-                        let asked = Asked { pay_life, copied };
-                        enter_chosen(s, t, &mut x.events, slot, (page, i), asked)
-                    }
+                    Ok(i) => enter_chosen(s, t, &mut x.events, slot, (page, i), asked),
                     Err(_) => Err(Full::here()),
                 },
                 Choice::Number(_) => Err(Full::here()),

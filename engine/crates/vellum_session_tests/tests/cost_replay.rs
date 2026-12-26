@@ -44,13 +44,14 @@ fn auto_pays(v: &PlayerView) -> bool {
     (buttons.iter()).any(|b| b.id == vellum_session::prompt::ButtonId::Auto && b.enabled)
 }
 
-fn decision(v: &PlayerView) -> &vellum_session::protocol::DecisionView {
+pub(crate) fn decision(v: &PlayerView) -> &vellum_session::protocol::DecisionView {
     let Status::Deciding { decision } = &v.status else {
         panic!("a decision")
     };
     decision
 }
-fn answer(g: &mut Game, v: &PlayerView, i: usize) -> PlayerView {
+/// Takes candidate `i` of the decision open in `v`, for the view it leads to.
+pub(crate) fn answer(g: &mut Game, v: &PlayerView, i: usize) -> PlayerView {
     g.choose(
         g.answer(decision(v).id, CandidateIndex(u16::try_from(i).unwrap()))
             .unwrap(),
@@ -71,7 +72,8 @@ fn name_as_before_v10(file: &mut serde_json::Value, now: &str, before: &str) {
         }
     }
 }
-fn setup(scenario: &Scenario) -> (Game, PlayerView) {
+/// A game that starts from `scenario`, whose record can be saved and replayed.
+pub(crate) fn setup(scenario: &Scenario) -> (Game, PlayerView) {
     let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
     let decks = [Seat::P0, Seat::P1].map(|p| {
         let mut cards = std::collections::BTreeMap::new();

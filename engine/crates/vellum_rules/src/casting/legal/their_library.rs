@@ -8,8 +8,8 @@
 use vellum_card::{Governed, OneAtATime, Types};
 
 use crate::bitboard::Bitboard;
+use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
-use crate::engine::land_face;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State, Zone};

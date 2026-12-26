@@ -605,6 +605,7 @@ pub fn phyrexian_least_life<L: Layout>(
         Opt::PlotTop(slot) => crate::game::plot_top::least_life(s, t, player, slot).unwrap_or(0),
         Opt::Pass
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Play
         | Opt::Draw
         | Opt::Keep

@@ -10,7 +10,7 @@ use vellum_engine::{Layout, Opt, Zone};
 impl<L: Layout> Expert<'_, L> {
     pub(super) fn main(&self, o: Opt<L>, precombat: bool) -> i32 {
         match o {
-            Opt::PlayLand(slot) => self.land(slot, precombat),
+            Opt::PlayLand(slot) | Opt::PlayLandFace { slot, .. } => self.land(slot, precombat),
             Opt::Cast { slot, face, costs } => {
                 let v = self.main_cast(slot, face, costs, precombat);
                 if v > 0 && self.spoils_tax_room(slot, face, costs) {

@@ -145,7 +145,7 @@ impl Tally {
             || !d
                 .candidates
                 .options()
-                .any(|o| matches!(o, Opt::PlayLand(_)))
+                .any(|o| matches!(o, Opt::PlayLand(_) | Opt::PlayLandFace { .. }))
         {
             return;
         }
@@ -158,7 +158,10 @@ impl Tally {
                 played: false,
             };
         }
-        if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+        if matches!(
+            d.candidates.option(c),
+            Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+        ) {
             self.turns[seat].played = true;
         }
     }

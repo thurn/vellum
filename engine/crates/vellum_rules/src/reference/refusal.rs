@@ -40,6 +40,7 @@ pub(super) fn check_refusals<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(
 fn priority_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
     match opt {
         Opt::PlayLand(slot)
+        | Opt::PlayLandFace { slot, .. }
         | Opt::Cast { slot, .. }
         | Opt::Activate { slot, .. }
         | Opt::Mana { slot, .. }
@@ -89,6 +90,7 @@ fn attack_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::No
         | Opt::Done
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Cast { .. }
         | Opt::Activate { .. }
         | Opt::Mana { .. }

@@ -304,7 +304,10 @@ impl<L: Layout> Check<'_, L> {
                         Some(c) => {
                             if matches!(mode, Mode::Branching)
                                 && s.turn().number() == self.start_turn
-                                && matches!(d.candidates.option(c), Some(Opt::PlayLand(_)))
+                                && matches!(
+                                    d.candidates.option(c),
+                                    Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                                )
                             {
                                 self.played_land_on_start = true;
                             }
@@ -373,12 +376,20 @@ impl<L: Layout> Check<'_, L> {
             tried.extend(
                 (0..d.len())
                     .map(Choice::at)
-                    .filter(|&c| matches!(d.candidates.option(c), Some(Opt::PlayLand(_))))
+                    .filter(|&c| {
+                        matches!(
+                            d.candidates.option(c),
+                            Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                        )
+                    })
                     .take(RESPONSES),
             );
         }
         for c in tried {
-            let after = if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+            let after = if matches!(
+                d.candidates.option(c),
+                Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+            ) {
                 Mode::AfterLand
             } else {
                 Mode::Responding {
@@ -446,12 +457,14 @@ impl<L: Layout> Check<'_, L> {
         let mut lands: Vec<Choice> = (0..pass.decision.len())
             .map(Choice::at)
             .filter(|&c| {
-                matches!(pass.decision.candidates.option(c), Some(Opt::PlayLand(_)))
-                    && scores
-                        .get(usize::from(c.index()))
-                        .copied()
-                        .flatten()
-                        .is_some_and(|score| score > 0)
+                matches!(
+                    pass.decision.candidates.option(c),
+                    Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                ) && scores
+                    .get(usize::from(c.index()))
+                    .copied()
+                    .flatten()
+                    .is_some_and(|score| score > 0)
             })
             .collect();
         sorting::by_key(&mut lands, |&c| {
@@ -603,7 +616,10 @@ impl<L: Layout> Check<'_, L> {
                     let before = sim.clone();
                     let c = sim.follow(Observation::new(&s, self.me), &d)?;
                     if s.turn().number() == self.start_turn {
-                        if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+                        if matches!(
+                            d.candidates.option(c),
+                            Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                        ) {
                             return None;
                         }
                         if d.kind == DecisionKind::Priority
@@ -615,7 +631,10 @@ impl<L: Layout> Check<'_, L> {
                             && s.stack().is_empty()
                             && d.candidates.option(c) == Some(Opt::Pass)
                             && (0..d.len()).any(|i| {
-                                matches!(d.candidates.option(Choice::at(i)), Some(Opt::PlayLand(_)))
+                                matches!(
+                                    d.candidates.option(Choice::at(i)),
+                                    Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                                )
                             })
                         {
                             self.x.counts.copied();

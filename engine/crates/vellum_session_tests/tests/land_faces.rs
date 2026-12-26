@@ -1,12 +1,20 @@
-//! The choice between casting a modal double-faced card and playing its other face as a land.
+//! The choice between the faces of a modal double-faced card that can be played as a land: a spell
+//! and a land, or two lands (CR 712.9), as a Pathway's are; and that a save says which land face
+//! was played.
 
-use crate::play::Play;
-
-use vellum_cards::names::{BALA_GED_RECOVERY, FOREST, GRIZZLY_BEARS};
+use vellum_cards::CARDS;
+use vellum_cards::names::{
+    BALA_GED_RECOVERY, BRIGHTCLIMB_PATHWAY, FOREST, GRIMCLIMB_PATHWAY, GRIZZLY_BEARS, PLAINS,
+};
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_session::prompt::{ButtonId, ShapeBody};
-use vellum_session::protocol::{Candidate, Side, ZoneName};
+use vellum_session::protocol::{Candidate, Side, Step, ZoneName};
+use vellum_session::{Game, PlayerView};
+
+use crate::common;
+use crate::cost_replay::{answer, decision, setup};
+use crate::play::{Play, SESSION};
 
 const RECOVERY: Scenario = Scenario::new("land face")
     .at(3, P0, TurnStep::PrecombatMain)
@@ -44,4 +52,77 @@ fn the_faces_of_a_modal_double_faced_card_stand_without_labels() {
     play.press(ButtonId::Option { index: land });
     let sanctuary = play.named("Bala Ged Sanctuary", ZoneName::Battlefield, Side::YOU);
     assert_eq!(sanctuary.len(), 1);
+}
+
+const PATHWAY: Scenario = Scenario::new("a Pathway to play")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[BRIGHTCLIMB_PATHWAY])
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+/// The names of the lands that the player has on the battlefield.
+fn lands(view: &PlayerView) -> Vec<&str> {
+    (view.objects.iter())
+        .filter(|o| o.zone == ZoneName::Battlefield)
+        .filter_map(|o| o.name.as_deref())
+        .collect()
+}
+
+#[test]
+fn a_click_on_a_card_with_two_land_faces_asks_which_to_play() {
+    for (nth, face) in [BRIGHTCLIMB_PATHWAY, GRIMCLIMB_PATHWAY].iter().enumerate() {
+        let mut play = Play::scenario(&PATHWAY);
+        let slot = play.named(BRIGHTCLIMB_PATHWAY, ZoneName::Hand, Side::YOU)[0];
+        let opened = play
+            .on(slot)
+            .expect("the choice opens, and nothing is played");
+        assert!(opened.starts_with("mode act"), "{opened}");
+        let ways: Vec<_> = (play.decision().prompt.buttons.iter())
+            .filter(|button| matches!(button.id, ButtonId::Option { .. }))
+            .map(|button| (button.id, common::english(&button.label), button.enabled))
+            .collect();
+        let labels: Vec<_> = ways
+            .iter()
+            .map(|(_, label, on)| (label.as_str(), *on))
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                ("Play Brightclimb Pathway", true),
+                ("Play Grimclimb Pathway", true)
+            ]
+        );
+        // Both faces are shown whole, so neither needs its label written beside it.
+        let ShapeBody::Mode { displays, .. } = &play.decision().prompt.body else {
+            panic!("a choice of ways")
+        };
+        assert!(
+            (ways.iter()).all(|(id, ..)| (displays.iter())
+                .any(|d| d.button == *id && d.captions.is_empty() && !d.label_below)),
+            "{displays:?}"
+        );
+        play.press(ways[nth].0);
+        assert_eq!(play.named(face, ZoneName::Battlefield, Side::YOU).len(), 1);
+    }
+}
+
+#[test]
+fn a_save_says_which_land_face_was_played() {
+    for name in [BRIGHTCLIMB_PATHWAY, GRIMCLIMB_PATHWAY] {
+        // A saved position starts in an upkeep.
+        const SAVED: Scenario = PATHWAY.at(3, P0, TurnStep::Upkeep);
+        let (mut game, mut view) = setup(&SAVED);
+        while view.turn.step != Step::PrecombatMain {
+            view = answer(&mut game, &view, 0);
+        }
+        let play = (decision(&view).candidates.iter())
+            .position(|c| common::english(&c.label) == format!("Play {name}"))
+            .expect("the face is offered");
+        let view = answer(&mut game, &view, play);
+        assert_eq!(lands(&view), [name]);
+        let saved = serde_json::to_string(game.replay()).unwrap();
+        let loaded = serde_json::from_str(&saved).unwrap();
+        let (_, again) = Game::replay_exactly(&CARDS, &loaded, SESSION).unwrap();
+        assert_eq!(lands(&again), [name]);
+    }
 }

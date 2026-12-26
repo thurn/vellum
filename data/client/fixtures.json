@@ -27,6 +27,7 @@
     "casting-foretell": "card \"Kaya's Onslaught\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
     "ways-land-face": "card \"Bala Ged Recovery\"",
+    "ways-pathway": "card \"Brightclimb Pathway\"",
     "ways-kicker-x": "card \"Thieving Skydiver\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
     "disguise-chooser": "card \"Unyielding Gatekeeper\"",
@@ -1973,6 +1974,13 @@
       "board": "ways-land-face-only",
       "until": "first priority decision for seat 0",
       "clicks": ["Bala Ged Recovery"]
+    },
+    {
+      "name": "ways-pathway",
+      "board": "ways-pathway",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Brightclimb Pathway"],
+      "clicks": ["Brightclimb Pathway"]
     },
     {
       "name": "ways-kicker-x",

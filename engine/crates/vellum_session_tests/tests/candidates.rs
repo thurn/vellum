@@ -41,7 +41,9 @@ fn candidates(scenarios: &[Scenario]) -> Vec<(CandidateView, Option<String>)> {
             };
             for c in decision.candidates {
                 let slot = match c.option {
-                    Candidate::PlayLand { slot } | Candidate::Activate { slot, .. } => Some(slot),
+                    Candidate::PlayLand { slot, .. } | Candidate::Activate { slot, .. } => {
+                        Some(slot)
+                    }
                     _ => None,
                 };
                 let name = slot.and_then(|slot| {

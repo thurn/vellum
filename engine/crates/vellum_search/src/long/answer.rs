@@ -183,7 +183,10 @@ impl<L: Layout> LongSearch<L> {
             // land available. Take the last land drop before giving up the turn.
             if library_goal() {
                 let c = self.root().choose(&self.table, obs, d);
-                if matches!(d.candidates.option(c), Some(Opt::PlayLand(_))) {
+                if matches!(
+                    d.candidates.option(c),
+                    Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+                ) {
                     return Some(c);
                 }
             }
@@ -367,7 +370,10 @@ pub fn guarded<L: Layout>(
             // can normally play one land during their turn"), and a search that sees every
             // line win eventually scores passing and the land play alike, so a tiny lead
             // for passing is noise. Passing then needs the anchor's margin to win.
-            Some(Opt::Pass) => matches!(d.candidates.option(default), Some(Opt::PlayLand(_))),
+            Some(Opt::Pass) => matches!(
+                d.candidates.option(default),
+                Some(Opt::PlayLand(_) | Opt::PlayLandFace { .. })
+            ),
             _ => false,
         },
         DecisionKind::Attacker | DecisionKind::ChooseUpTo => true,

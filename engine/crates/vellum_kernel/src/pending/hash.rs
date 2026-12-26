@@ -20,8 +20,13 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 }
             }
             Self::LegendRule { kept } => (4_isize, kept).hash(state),
-            Self::EnterPayingLife { slot, life, chosen } => {
-                (5_isize, slot, life).hash(state);
+            Self::EnterPayingLife {
+                slot,
+                face,
+                life,
+                chosen,
+            } => {
+                (5_isize, slot, face, life).hash(state);
                 if let Some(chosen) = chosen {
                     chosen.hash(state);
                 }
@@ -59,11 +64,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::OrderEntered { group } => (14_isize, group).hash(state),
             Self::EnterChoosing {
                 slot,
+                face,
                 page,
                 pay_life,
                 copied,
             } => {
-                (15_isize, slot, page, pay_life).hash(state);
+                (15_isize, slot, face, page, pay_life).hash(state);
                 if let Some(copied) = copied {
                     copied.hash(state);
                 }
@@ -97,16 +103,21 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::ManaAction(action) => (27_isize, action).hash(state),
             Self::EnterPaying {
                 slot,
+                face,
                 pay_life,
                 picked,
                 copied,
             } => {
-                (26_isize, slot, pay_life, picked).hash(state);
+                (26_isize, slot, face, pay_life, picked).hash(state);
                 if let Some(copied) = copied {
                     copied.hash(state);
                 }
             }
-            Self::EnterCopying { slot, pay_life } => (36_isize, slot, pay_life).hash(state),
+            Self::EnterCopying {
+                slot,
+                face,
+                pay_life,
+            } => (36_isize, slot, face, pay_life).hash(state),
             Self::CommandZone { chosen } => (28_isize, chosen).hash(state),
             Self::Exert { attacker } => (29_isize, attacker).hash(state),
             Self::KeepTapped { kept } => (30_isize, kept).hash(state),

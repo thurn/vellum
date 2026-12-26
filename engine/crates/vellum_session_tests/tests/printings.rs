@@ -261,7 +261,7 @@ fn clicking_a_stand_in_twin_trades_its_printing_and_undo_restores_it() {
         let d =
             deciding(&view).expect("game reaches a priority with two differently printed Islands");
         if let Some(offered) = d.candidates.iter().find_map(|c| match c.option {
-            Candidate::PlayLand { slot } => {
+            Candidate::PlayLand { slot, .. } => {
                 let obj = view.objects.iter().find(|o| o.slot == slot)?;
                 (obj.name.as_deref() == Some(ISLAND)).then_some(slot)
             }

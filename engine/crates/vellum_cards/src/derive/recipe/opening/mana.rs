@@ -249,6 +249,12 @@ fn append_modal_back_land_openings(
         a.replacement()
             .is_some_and(|r| matches!(r.rewrite, Rewrite::EntersTapped))
     });
+    // A land play names the card, or the back face where the front is a land too.
+    let card = if def.front().types.contains(Types::LAND) {
+        back.name
+    } else {
+        def.name
+    };
     for color in ManaColor::ALL {
         if back_kinds & ManaSet::one(color).colors == 0 {
             continue;
@@ -262,10 +268,9 @@ fn append_modal_back_land_openings(
             format!("play back face and spend {color:?} mana"),
         );
         opening.fund(def, &[]);
-        opening.stimuli.push(Stimulus::Try(Action::PlayLand {
-            player: P0,
-            card: def.name,
-        }));
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::PlayLand { player: P0, card }));
         if enters_tapped {
             opening
                 .stimuli

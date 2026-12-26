@@ -89,7 +89,8 @@ impl Player {
         }
     }
 
-    /// Plays the land `card` from their hand.
+    /// Plays the land `card`. A card with two faces that are lands is named by the face to play
+    /// it with.
     pub const fn plays(self, card: &'static str) -> Action {
         Action::PlayLand {
             player: self.0,

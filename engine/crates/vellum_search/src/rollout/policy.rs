@@ -212,7 +212,7 @@ impl<L: Layout> Policy<'_, L> {
             return 0;
         }
         match o {
-            Opt::PlayLand(slot) => 1000 - self.value(slot),
+            Opt::PlayLand(slot) | Opt::PlayLandFace { slot, .. } => 1000 - self.value(slot),
             Opt::Cast { slot, face, costs } => self.cast(slot, face, costs),
             Opt::Activate { slot, ability } => match ability {
                 ObjectAbility::Own(i) => self.activate::<RESTRICTED>(slot, i.get()),

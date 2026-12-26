@@ -39,7 +39,7 @@ pub use each::apply_each;
 pub use paused::{observe, paused_events, view};
 pub use questions::decision;
 pub use questions::refusal;
-pub(crate) use questions::{controlled, land_face, playable_lands, priority_decision};
+pub(crate) use questions::{controlled, playable_lands, priority_decision};
 use questions::{lists_unpriced, unchecked_decision};
 use questions::{only_idle, perform_machine};
 
@@ -537,6 +537,7 @@ fn perform_priority<L: Layout>(
 ) -> Result<(), Full> {
     match option {
         Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Cast { .. }
         | Opt::Activate { .. }
         | Opt::TurnFaceUp(_)
@@ -589,7 +590,10 @@ fn take_action<L: Layout>(
     option: Opt<L>,
 ) -> Result<(), Full> {
     match option {
-        Opt::PlayLand(slot) => play_land(s, t, &mut x.events, player, slot),
+        Opt::PlayLand(slot) => play_land(s, t, &mut x.events, player, slot, None),
+        Opt::PlayLandFace { slot, face } => {
+            play_land(s, t, &mut x.events, player, slot, Some(face))
+        }
         cast_option @ Opt::Cast { .. } => {
             casting::begin_cast(s, t, &mut x.events, player, cast_option, None)
         }
@@ -707,6 +711,7 @@ fn perform_unpaused<L: Layout>(
             }
             Opt::Pass
             | Opt::PlayLand(_)
+            | Opt::PlayLandFace { .. }
             | Opt::Play
             | Opt::Draw
             | Opt::Keep

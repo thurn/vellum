@@ -1,6 +1,6 @@
 //! The choice a scripted action names, found among a decision's candidates.
 
-use vellum_engine::card::{ChosenKind, ManaSet, Prompt, Purpose, Types};
+use vellum_engine::card::{ChosenKind, FaceIx, ManaSet, Prompt, Purpose, Types};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::table::{is_consumed, is_simple};
@@ -91,12 +91,27 @@ pub(super) fn cast_from<L: Layout>(
     None
 }
 
+/// The name of the land face `face` of the card in `slot`, which [`Action::PlayLand`] plays by it.
+pub(crate) fn further_land<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Option<&'static str> {
+    s.card_def(t, slot).map(|def| def.face_name(face))
+}
+
 /// Whether `o` is the priority option `action` takes: playing, casting, activating or turning
 /// face up its card.
 fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> bool {
     let name = |slot| s.name(t, slot);
     match *action {
-        Action::PlayLand { card, .. } => matches!(o, Opt::PlayLand(slot) if name(slot) == card),
+        // A card with two faces that are lands is named by the face it is played with.
+        Action::PlayLand { card, .. } => match o {
+            Opt::PlayLand(slot) => name(slot) == card,
+            Opt::PlayLandFace { slot, face } => further_land(t, s, slot, face) == Some(card),
+            _ => false,
+        },
         Action::Cast {
             card, face, costs, ..
         } => matches!(o, Opt::Cast { slot, face: f, costs: m }

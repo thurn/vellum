@@ -2,8 +2,8 @@
 //! casts.
 
 use vellum_card_names::names::{
-    AKOUM_HELLHOUND, BALA_GED_RECOVERY, FOREST, GRIZZLY_BEARS, HILL_GIANT, ISLAND, LEONIN_SCIMITAR,
-    MAKINDI_OX, PLAINS, THIEVING_SKYDIVER, TRINKET_MAGE,
+    AKOUM_HELLHOUND, BALA_GED_RECOVERY, BRIGHTCLIMB_PATHWAY, COUNTERSPELL, FOREST, GRIZZLY_BEARS,
+    HILL_GIANT, ISLAND, LEONIN_SCIMITAR, MAKINDI_OX, PLAINS, THIEVING_SKYDIVER, TRINKET_MAGE,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Scenario};
@@ -51,6 +51,14 @@ pub(super) const LANDFALL: &[Scenario] = &[
     RECOVERY
         .titled("ways-land-face-only")
         .battlefield(P0, &[FOREST, FOREST]),
+    // Both faces are lands, and a click asks which to play.
+    Scenario::new("ways-pathway")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[BRIGHTCLIMB_PATHWAY, COUNTERSPELL])
+        .battlefield(P0, &[ISLAND, PLAINS])
+        .library(P0, LANDS)
+        .battlefield(P1, &[HILL_GIANT, ISLAND])
+        .library(P1, LANDS),
     SKYDIVER.battlefield(P0, &[ISLAND; 3]),
     SKYDIVER
         .titled("ways-kicker-x-unpaid")

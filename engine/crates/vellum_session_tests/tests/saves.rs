@@ -445,7 +445,7 @@ fn an_answer_no_candidate_does_stops_the_replay_naming_the_step() {
     let Entry::Choice(Chosen {
         what:
             Some(Described {
-                act: Act::PlayLand { card } | Act::Cast { card, .. },
+                act: Act::PlayLand { card, .. } | Act::Cast { card, .. },
                 ..
             }),
         ..

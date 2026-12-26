@@ -224,6 +224,7 @@ fn sample_decision() -> DecisionView {
                 "Play Island",
                 Candidate::PlayLand {
                     slot: ObjectId(101),
+                    face: None,
                 },
             ),
         ],

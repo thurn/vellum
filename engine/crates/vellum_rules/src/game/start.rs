@@ -130,6 +130,7 @@ pub(crate) fn declare<L: Layout>(
         }
         Opt::Pass
         | Opt::PlayLand(_)
+        | Opt::PlayLandFace { .. }
         | Opt::Play
         | Opt::Draw
         | Opt::Trigger(_)

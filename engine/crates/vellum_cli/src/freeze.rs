@@ -240,7 +240,7 @@ fn covers(file: &ReplayFile) -> BTreeSet<Target> {
         };
         covers.insert(Target::Kind(what.kind));
         match &what.act {
-            Act::PlayLand { card } | Act::Cast { card, .. } | Act::Activate { card, .. } => {
+            Act::PlayLand { card, .. } | Act::Cast { card, .. } | Act::Activate { card, .. } => {
                 covers.insert(Target::Card(card.name.clone()));
             }
             Act::Mana { source, .. } => {

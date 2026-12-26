@@ -254,32 +254,52 @@ pub(super) fn settle<L: Layout>(
         // The card it copies left with its owner, so what to copy is asked again.
         Pending::EnterPaying {
             slot,
+            face,
             pay_life,
             copied: Some(copied),
             ..
         }
         | Pending::EnterChoosing {
             slot,
+            face,
             pay_life,
             copied: Some(copied),
             ..
         } if s.object(copied).zone() == Zone::Nowhere => {
             s.settle_question();
-            casting::land::enter_or_choose(s, t, sink, slot, pay_life)
+            let asked = Asked {
+                pay_life,
+                ..Asked::new(face)
+            };
+            casting::land::enter_or_choose(s, t, sink, slot, asked)
         }
         Pending::EnterPaying {
             slot,
+            face,
             pay_life,
             copied,
             ..
         } => {
             s.settle_question();
-            casting::land::enter_as(s, t, sink, slot, Asked { pay_life, copied })
+            let asked = Asked {
+                face,
+                pay_life,
+                copied,
+            };
+            casting::land::enter_as(s, t, sink, slot, asked)
         }
         // Fewer cards may be left to copy, or none.
-        Pending::EnterCopying { slot, pay_life } => {
+        Pending::EnterCopying {
+            slot,
+            face,
+            pay_life,
+        } => {
             s.settle_question();
-            casting::land::enter_or_choose(s, t, sink, slot, pay_life)
+            let asked = Asked {
+                pay_life,
+                ..Asked::new(face)
+            };
+            casting::land::enter_or_choose(s, t, sink, slot, asked)
         }
         Pending::EnterPayingLife { .. } | Pending::EnterChoosing { .. } => Ok(()),
         // The mana ability is resolving: its player adds the mana even if its source left.
