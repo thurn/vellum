@@ -3833,11 +3833,11 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   lands, the check passes on `staging` after it, or a fleet machine runs the
   check on newer inputs to verify a failure. The next landing then compares the
   check at the tip. The landing reports an older failure at the commit where it
-  was seen. Cloud containers and fleet machines
-  do not share verdicts, and neither do operating systems, because a check can
-  fail only in a container. An earlier pass on a fleet machine does count for a
-  container's landing. A comparison that ends without a verdict, or that has run
-  for 30 minutes, can be begun again by any landing.
+  was seen. Cloud containers and fleet machines do not share verdicts, and
+  neither do operating systems, because a check can fail only in a container. An
+  earlier pass on a fleet machine does count for a container's landing. A
+  comparison that ends without a verdict, or that has run for 30 minutes, can be
+  begun again by any landing.
 
 These still refuse the landing: a check that fails with the change and passes on
 `staging` (or passed there, as above), a failure that nobody has seen without
