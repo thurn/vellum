@@ -127,16 +127,10 @@ pub(super) fn x_options_with<L: Layout>(
         } = entry.item
             && !costs.is_empty()
             && let Some(object) = entry.object()
-            && !super::parts::among_counters_x_covers(
-                s,
-                t,
-                c.player,
-                object.slot,
-                t.def(card).face(face),
-                costs,
-                s.entry_words(entry),
-                x,
-            )
+            && let (slot, face) = (object.slot, t.def(card).face(face))
+            && let words = s.entry_words(entry)
+            && !(parts::x_payable(s, t, c.player, slot, face, costs, x)?
+                && parts::among_counters_x_covers(s, t, c.player, slot, face, costs, words, x))
         {
             return Ok(false);
         }

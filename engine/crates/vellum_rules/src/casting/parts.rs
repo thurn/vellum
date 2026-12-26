@@ -77,11 +77,12 @@ pub(in crate::casting) use eligibility::payable_through;
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable, purpose,
 };
-pub(super) use eligibility::{tap_beside_mana, untap_payable};
+pub(super) use eligibility::{tap_beside_mana, untap_payable, x_objects_fit};
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
 pub(crate) use mill::can_mill;
+pub(super) use moving::x_payable;
 pub(crate) use player_counters::{
     counter_parts_fit, counter_payment_fits, pay_player_counter_count, pay_player_counters,
 };
@@ -314,7 +315,7 @@ fn spell_parts_payable<L: Layout>(
         );
     }
     if moving::has_moving_parts(t, face, costs) {
-        return moving::payable(s, t, player, slot, face, costs);
+        return moving::payable(s, t, player, slot, face, costs, 0);
     }
     let mut has_object_cost = false;
     let mut shares_objects = false;

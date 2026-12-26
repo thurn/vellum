@@ -4834,6 +4834,13 @@
     "gap": "The spell on top of the library may be cast under Glarb's permission or under Falco Spara's. Forge has a cast for each, and the harness has no way to say which one the script means. In one run of two Forge took Glarb's before X was chosen, so no counter was removed."
   },
   {
+    "oracle": "xmage",
+    "card": "Eliminate the Competition",
+    "scenario": "X leaves the creature whose counter the cast from the library takes",
+    "failure": "Can't find ability to activate command: Cast Eliminate the Competition",
+    "gap": "XMage pays Falco Spara's counter before the spell's sacrifice and asks which creature gives it. Vellum settles that without asking, so XMage takes the exporter's answer for the sacrifice, a creature with no counter, and gives up the cast."
+  },
+  {
     "oracle": "forge",
     "card": "The Fall of Kroog",
     "scenario": "a copy given a new opponent takes that opponent's land",

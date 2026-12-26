@@ -59,8 +59,9 @@ pub enum Measure {
     /// Any number up to this, none included, as harmonize's "tapping up to one untapped
     /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
     UpTo(u8),
-    /// Exactly the X announced for the ability, none included: "Tap X untapped artifacts you
-    /// control" and "Exile X artifact cards from your graveyard" ([CR 107.3a]): "If a spell or
+    /// Exactly the X announced for the ability, or for the spell whose additional cost it is, none
+    /// included: "Tap X untapped artifacts you control", "Exile X artifact cards from your
+    /// graveyard" and "sacrifice X creatures" ([CR 107.3a]): "If a spell or
     /// activated ability has a mana cost, alternative
     /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the
     /// value of X isn't defined by the text of that spell or ability, the controller of that

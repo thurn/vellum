@@ -2338,6 +2338,20 @@ public final class VellumForgeHarness {
                 this.picks = picks;
             }
 
+            /**
+             * The AI gives up a cast rather than sacrifice a permanent the spell targets
+             * (`ComputerUtilCost.paymentChoicesWithoutTargets`), which the rules allow. So it
+             * isn't asked, and `payAsDecided` takes the script's picks.
+             */
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 // "+WithDifferentNames" is no property of a card: `scriptedCostCards` reads it.
