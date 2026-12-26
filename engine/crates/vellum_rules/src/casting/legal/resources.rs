@@ -35,6 +35,9 @@ pub(super) fn ability_payable<L: Layout>(
         }
         CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
         CostPart::Behold(quality) => parts::behold_payable(s, t, player, slot, quality, words),
+        CostPart::This(CostAction::PutCounters(kind, _)) => {
+            !crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, *kind)
+        }
         // Its mana abilities may tap the permanents an untap part untaps, so that is asked with
         // the mana ([`super::activation`]).
         CostPart::Chosen(..)

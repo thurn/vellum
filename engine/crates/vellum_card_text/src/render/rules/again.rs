@@ -121,6 +121,11 @@ impl Ctx {
                      only once"
                 )
             }
+            PermanentRule::CantGetCounters(kind) => format!(
+                "{} can't have {} counters put on them",
+                self.group(permanents),
+                kind.name()
+            ),
         }
     }
 

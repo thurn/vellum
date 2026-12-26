@@ -79,6 +79,23 @@ pub(super) fn attack_trigger<L: Layout>(
             } else {
                 L::Count::ZERO
             };
+            // For "the player or planeswalker it's attacking" (`Recipients::AttackedByThis`),
+            // record what the creature was attacking now (see CR 508.1b, see CR 508.5):
+            // `amount == 0` with `player` for a player, `amount == 1` with `Some(walker)` for a
+            // planeswalker, or `amount == 1` with `None` for a battle (which is neither).
+            if names_attacked_by_this(ability) {
+                return Ok(Some(match s.object(slot).attack_target() {
+                    Some(AttackTarget::Player(target)) => {
+                        TriggerInfo::new(None, target, L::Count::ZERO)
+                    }
+                    Some(AttackTarget::Planeswalker(walker)) => {
+                        TriggerInfo::new(Some(s.object_ref(walker)), defending, L::Count::ONE)
+                    }
+                    Some(AttackTarget::Battle(_) | AttackTarget::Removed) | None => {
+                        TriggerInfo::new(None, defending, L::Count::ONE)
+                    }
+                }));
+            }
             Some(TriggerInfo::new(
                 Some(s.object_ref(slot)),
                 defending,
@@ -287,6 +304,35 @@ fn names_carried(ability: &vellum_card::Ability) -> bool {
         );
     });
     named
+}
+
+/// Whether `ability` deals damage to [`vellum_card::Recipients::AttackedByThis`].
+fn names_attacked_by_this(ability: &vellum_card::Ability) -> bool {
+    let vellum_card::Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect_names_attacked_by_this(effect)
+}
+
+fn effect_names_attacked_by_this(effect: &vellum_card::Effect) -> bool {
+    use vellum_card::{Effect, Recipients};
+    match effect {
+        Effect::DealDamage {
+            to: Recipients::AttackedByThis,
+            ..
+        } => true,
+        Effect::Sequence(effects) => effects.iter().any(effect_names_attacked_by_this),
+        Effect::If {
+            then, otherwise, ..
+        } => {
+            effect_names_attacked_by_this(then)
+                || otherwise.is_some_and(effect_names_attacked_by_this)
+        }
+        Effect::May { effect, .. }
+        | Effect::ForEachPlayer { effect, .. }
+        | Effect::Unless { effect, .. } => effect_names_attacked_by_this(effect),
+        _ => false,
+    }
 }
 
 /// Has `pending`, a "whenever one or more creatures you control deal combat damage to a player"

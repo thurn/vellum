@@ -178,7 +178,8 @@ impl Scope<'_> {
                     Recipients::Players(_)
                     | Recipients::Permanents(_)
                     | Recipients::Both(..)
-                    | Recipients::PlayersWho(..) => {
+                    | Recipients::PlayersWho(..)
+                    | Recipients::AttackedByThis => {
                         return Err(Malformed::Target);
                     }
                 };

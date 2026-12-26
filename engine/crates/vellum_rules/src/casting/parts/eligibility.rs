@@ -61,6 +61,8 @@ pub(crate) fn candidates_through<L: Layout>(
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
                     && (action != CostAction::Untap || s.object(slot).is_tapped())
                     && !(action == CostAction::Sacrifice && cant_be_sacrificed(s, t, slot))
+                    && !matches!(action, CostAction::PutCounters(kind, _)
+                        if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))
                     && super::among::removes(action)
                         .is_none_or(|taken| any::on(s, slot, taken.0) > 0)
             })

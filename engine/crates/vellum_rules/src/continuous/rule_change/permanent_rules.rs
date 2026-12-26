@@ -127,3 +127,73 @@ pub(crate) fn cant_get_counters<L: Layout>(
         && (s.rules_for(player).common(of_kind).iter())
             .any(|id| matches!(t.rule(id).what, Governed::GetCounters(of) if of == kind))
 }
+
+/// Whether a rule change in force keeps the permanent in `slot` from having counters of `kind`
+/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, CR 122.6), so that it gets none
+/// and no replacement applies (see CR 614.17c). One test in a game with no such card.
+#[inline]
+pub(crate) fn permanent_cant_get_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+) -> bool {
+    !t.rules_of(RuleKind::PermanentCantGetCounters).is_empty()
+        && permanent_blocked_from_counters(s, t, slot, kind)
+}
+
+#[cold]
+#[inline(never)]
+fn permanent_blocked_from_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+) -> bool {
+    makers(s, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, you)| {
+        matches!(t.rule(id).what, Governed::OfPermanents {
+            permanents: Objects::All { filter, .. },
+            rule: PermanentRule::CantGetCounters(k),
+        } if k == kind && filter.matches(s, t, slot, you, &s.words_of(maker)))
+    })
+}
+
+/// [`permanent_cant_get_counters`] for an object entering the battlefield with counters
+/// (see CR 122.6, CR 614.12): checks the permanent as it would exist on the battlefield.
+/// One test in a game with no such card.
+#[inline]
+pub(crate) fn entering_cant_get_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+    entering: crate::replacement::Entering<L>,
+) -> Result<bool, crate::fixed::Full> {
+    if t.rules_of(RuleKind::PermanentCantGetCounters).is_empty() {
+        return Ok(false);
+    }
+    entering_blocked_from_counters(s, t, slot, kind, entering)
+}
+
+#[cold]
+#[inline(never)]
+fn entering_blocked_from_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+    entering: crate::replacement::Entering<L>,
+) -> Result<bool, crate::fixed::Full> {
+    let entry = crate::replacement::event::Entry {
+        controller: Some(entering.controller),
+        ..entering.entry
+    };
+    crate::continuous::layers::entered(s, t, slot, entry, entering.copied, |as_it_would_exist| {
+        makers(s, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, you)| {
+            matches!(t.rule(id).what, Governed::OfPermanents {
+                permanents: Objects::All { filter, .. },
+                rule: PermanentRule::CantGetCounters(k),
+            } if k == kind && filter.matches(as_it_would_exist, t, slot, you, &s.words_of(maker)))
+        })
+    })
+}

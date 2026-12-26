@@ -116,6 +116,7 @@ impl Filter {
                     players.walk(visit);
                     condition.walk(visit);
                 }
+                crate::Recipients::AttackedByThis => {}
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)

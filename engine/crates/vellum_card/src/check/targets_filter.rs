@@ -364,9 +364,10 @@ const fn what_read(what: &Recipients) -> Checked {
             objects_read(objects)
         }
         Recipients::Permanents(objects) => objects_read(objects),
-        Recipients::Players(_) | Recipients::Both(..) | Recipients::PlayersWho(..) => {
-            Err(Malformed::SpellTargets)
-        }
+        Recipients::Players(_)
+        | Recipients::Both(..)
+        | Recipients::PlayersWho(..)
+        | Recipients::AttackedByThis => Err(Malformed::SpellTargets),
     }
 }
 

@@ -15,6 +15,7 @@ impl Recipients {
                 condition: Some(condition),
                 ..Operands::of_players(players)
             },
+            Recipients::AttackedByThis => Operands::NONE,
         }
     }
 }

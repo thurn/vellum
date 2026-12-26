@@ -793,6 +793,16 @@ impl RuleChange {
                 },
                 _,
             ) => "with loyalty abilities they may activate twice each turn".to_owned(),
+            (
+                Governed::OfPermanents {
+                    rule: PermanentRule::CantGetCounters(kind),
+                    ..
+                },
+                _,
+            ) => format!(
+                "with permanents that can't have {} counters put on them",
+                kind.name()
+            ),
             (Governed::CastExiledWithThis { .. } | Governed::CastOwnedExiledWithThis { .. }, _) => {
                 "able to cast the cards a permanent exiled".to_owned()
             }

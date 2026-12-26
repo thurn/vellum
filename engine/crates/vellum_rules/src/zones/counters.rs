@@ -114,7 +114,10 @@ fn add_with_cause<L: Layout>(
         return Ok(());
     };
     let slot = object.reference().slot;
-    if amount.is_zero() || !game.state.object(slot).on_battlefield() {
+    if amount.is_zero()
+        || !game.state.object(slot).on_battlefield()
+        || rule_change::permanent_cant_get_counters(game.state, game.table, slot, kind)
+    {
         return Ok(());
     }
     let amount = replacement::counters(
@@ -160,7 +163,10 @@ fn place<L: Layout>(
         return Ok(None);
     };
     let slot = object.reference().slot;
-    if amount.is_zero() || !game.state.object(slot).on_battlefield() {
+    if amount.is_zero()
+        || !game.state.object(slot).on_battlefield()
+        || rule_change::permanent_cant_get_counters(game.state, game.table, slot, kind)
+    {
         return Ok(None);
     }
     let amount = replacement::counters(

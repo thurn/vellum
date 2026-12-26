@@ -359,7 +359,9 @@ impl Effect {
                     players: Some(players),
                     ..Operands::NONE
                 },
-                Some(Recipients::Permanents(_)) | None => Operands::NONE,
+                Some(Recipients::Permanents(_) | Recipients::AttackedByThis) | None => {
+                    Operands::NONE
+                }
             }
             .filter(Some(&matching.source)),
             Effect::ReplaceUntil { replacement, .. } => {
@@ -381,13 +383,15 @@ impl Effect {
                     Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
                         Some(objects)
                     }
-                    Recipients::Players(_) | Recipients::PlayersWho(..) => None,
+                    Recipients::Players(_)
+                    | Recipients::PlayersWho(..)
+                    | Recipients::AttackedByThis => None,
                 },
                 players: match *to {
                     Recipients::Players(players)
                     | Recipients::Both(players, _)
                     | Recipients::PlayersWho(players, _) => Some(players),
-                    Recipients::Permanents(_) => None,
+                    Recipients::Permanents(_) | Recipients::AttackedByThis => None,
                 },
                 ..Operands::of_objects(from).amount(amount)
             },

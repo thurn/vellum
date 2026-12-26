@@ -216,7 +216,7 @@ impl Ability {
                         players.walk(visit);
                         objects.walk(visit);
                     }
-                    None => {}
+                    Some(crate::Recipients::AttackedByThis) | None => {}
                 }
             }
             Some(

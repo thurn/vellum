@@ -674,7 +674,7 @@ pub(super) fn prevention_followed(def: &CardDef) -> Vec<Followed> {
             Effect::PreventDamage { to, side, .. } if side != PreventSide::By => match to {
                 Recipients::Players(_) | Recipients::PlayersWho(..) => players,
                 Recipients::Permanents(_) => !players,
-                Recipients::Both(..) => true,
+                Recipients::Both(..) | Recipients::AttackedByThis => true,
             },
             _ => false,
         }

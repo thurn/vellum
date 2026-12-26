@@ -176,6 +176,9 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::This(CostAction::Sacrifice) => {
             !crate::continuous::rule_change::cant_be_sacrificed(s, t, itself)
         }
+        CostPart::This(CostAction::PutCounters(kind, _)) => {
+            !crate::continuous::rule_change::permanent_cant_get_counters(s, t, itself, *kind)
+        }
         CostPart::This(_) => true,
         CostPart::Loyalty(_)
         | CostPart::LoyaltyX

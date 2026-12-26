@@ -67,8 +67,13 @@ fn gain_events<L: Layout>(
     events: L::Count,
 ) -> Result<(), Full> {
     let rules = game.table.can(Capability::LifeGainRules);
-    if rules && !rule_change::life_can_rise(game.state, game.table, player) {
-        return Ok(());
+    if rules {
+        if !game.table.rules_of(RuleKind::Player).is_empty() {
+            crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        }
+        if !rule_change::life_can_rise(game.state, game.table, player) {
+            return Ok(());
+        }
     }
     // "If you would gain life, you gain twice that much life instead", or that much plus 1, after
     // the test of whether the player can gain life at all (CR 119.7).
@@ -125,8 +130,11 @@ pub(crate) fn gain_apart<L: Layout>(
 /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
 #[inline]
 pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) -> Result<(), Full> {
-    if !rule_change::life_can_change(game.state, game.table, player) {
-        return Ok(());
+    if !game.table.rules_of(RuleKind::Player).is_empty() {
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        if !rule_change::life_can_change(game.state, game.table, player) {
+            return Ok(());
+        }
     }
     // "If an opponent would lose life, they lose twice that much life instead", after the test of
     // whether the player can lose life at all.
@@ -164,10 +172,11 @@ pub(crate) fn pay<L: Layout>(
     player: Seat,
     amount: L::Life,
 ) -> Result<(), Full> {
-    if !game.table.rules_of(RuleKind::PayLife).is_empty()
-        && pays_from_library(game.state, game.table, player, amount)
-    {
-        return exile_as_payment(game, player, amount);
+    if !game.table.rules_of(RuleKind::PayLife).is_empty() {
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        if pays_from_library(game.state, game.table, player, amount) {
+            return exile_as_payment(game, player, amount);
+        }
     }
     lose_alone(game, player, amount)
 }

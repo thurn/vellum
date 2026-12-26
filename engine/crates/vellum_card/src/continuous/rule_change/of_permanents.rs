@@ -1,5 +1,7 @@
 //! The rules that [`super::Governed::OfPermanents`] changes about some permanents.
 
+use crate::counter::CounterKind;
+
 /// A change to a rule about the permanents that [`super::Governed::OfPermanents`] names, for the
 /// player who controls the ability that makes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,4 +34,12 @@ pub enum PermanentRule {
     ///
     /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
     ActivateLoyaltyTwice,
+    /// "[Permanents] can't have [kind] counters put on them." ([CR 122.1], [CR 122.6]): applies
+    /// both to counters put on the permanent while on the battlefield and to counters it would be
+    /// given as it enters the battlefield. Only a static ability says it, of the permanents a
+    /// filter accepts. Blightbeetle.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    CantGetCounters(CounterKind),
 }

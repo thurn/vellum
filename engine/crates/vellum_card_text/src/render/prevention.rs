@@ -216,7 +216,8 @@ impl Ctx {
                 Recipients::Players(_)
                 | Recipients::Permanents(_)
                 | Recipients::Both(..)
-                | Recipients::PlayersWho(..) => self.recipients(to),
+                | Recipients::PlayersWho(..)
+                | Recipients::AttackedByThis => self.recipients(to),
             };
             let damage = if let Amount::Fixed(_) | Amount::X = amount {
                 self.quantity(amount, "damage")
@@ -251,6 +252,7 @@ impl Ctx {
                 let (one, _) = self.players_who(players, *condition);
                 format!("each {one}")
             }
+            Recipients::AttackedByThis => "the player or planeswalker it's attacking".to_owned(),
         }
     }
 
@@ -752,6 +754,9 @@ impl Ctx {
                 let permanents = self.counted_objects(objects);
                 format!("{} and {permanents}", self.player(players))
             }
+            Some(Recipients::AttackedByThis) => {
+                "the player or planeswalker it's attacking".to_owned()
+            }
         };
         let source = if matching.source == Filter::Any {
             String::new()
@@ -816,6 +821,7 @@ impl Ctx {
                 };
                 format!("{} or {permanents}", player(players))
             }
+            Recipients::AttackedByThis => "the player or planeswalker it's attacking".to_owned(),
         }
     }
 }

@@ -5,7 +5,7 @@
 //! card exposed while casting a spell from the top waits until the spell becomes cast.
 
 use vellum_card::SpecIx;
-use vellum_card::effect::build::{draw, gain_life, put_into_library, shuffle};
+use vellum_card::effect::build::{draw, gain_life, lose_life, put_into_library, sequence, shuffle};
 use vellum_card::prelude::{
     Ability, CardDef, Face, Filter, Governed, LibraryPosition, ManaCost, Objects, PlayerRules,
     Players, RuleChange, TargetKind, TargetSpec, Types, When, card,
@@ -422,4 +422,57 @@ fn all_players_reveal_top_card_with_each_player() {
     g.decide();
     assert!(g.s.knows(me, mine) && g.s.knows(them, mine));
     assert!(g.s.knows(me, theirs) && g.s.knows(them, theirs));
+}
+
+#[test]
+fn draw_then_lose_life_refreshes_dirty_layers() {
+    use vellum_card::{Amount, LayerSpec, Modification};
+
+    const HAND: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Hand,
+        players: &Players::You,
+        filter: Filter::Any,
+    });
+    static CREATURE: CardDef = card(
+        "Test Hand Scaled",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(1, 1)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::plus_pt_by(&HAND, &HAND)],
+            })])],
+    );
+    static DRAW_AND_LOSE: CardDef = card(
+        "Test Draw And Lose",
+        &[Face::EMPTY
+            .cost(ManaCost::NONE)
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                draw(Players::You, 1),
+                lose_life(Players::You, 1),
+            ]))])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &REVEALER, &CREATURE, &DRAW_AND_LOSE]);
+    let deck = &[
+        (37, LAND.name),
+        (1, REVEALER.name),
+        (1, CREATURE.name),
+        (1, DRAW_AND_LOSE.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let me = g.me;
+    g.give(me, REVEALER.name, Zone::Battlefield);
+    let scaled = g.give(me, CREATURE.name, Zone::Battlefield);
+    let spell = g.give(me, DRAW_AND_LOSE.name, Zone::Hand);
+    let drawn = unknown_on_top(&mut g, me, LAND.name);
+    let life_before = g.s.player(me).life();
+
+    g.pick(cast(spell));
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.player(me).life(), life_before - 1);
+    assert_eq!(g.s.object(drawn).zone(), Zone::Hand);
+    assert_eq!(g.s.derived(scaled).power, 2);
 }

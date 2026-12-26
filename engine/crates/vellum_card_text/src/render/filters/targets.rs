@@ -75,9 +75,10 @@ impl Ctx {
                 format!("{creature} or {player}")
             }
             // The definition check refuses any other.
-            Recipients::Players(_) | Recipients::Permanents(_) | Recipients::PlayersWho(..) => {
-                "it".to_owned()
-            }
+            Recipients::Players(_)
+            | Recipients::Permanents(_)
+            | Recipients::PlayersWho(..)
+            | Recipients::AttackedByThis => "it".to_owned(),
         };
         if only { format!("only {named}") } else { named }
     }

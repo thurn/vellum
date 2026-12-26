@@ -106,6 +106,9 @@ fn add_entering<L: Layout>(
         by_effect: true,
         by: player,
     };
+    if crate::continuous::rule_change::entering_cant_get_counters(s, t, m.slot, kind, entering)? {
+        return Ok(());
+    }
     let count = super::entering_counters(s, t, sink, proposal, entering)?;
     m.entry.enters_with(kind, count)
 }

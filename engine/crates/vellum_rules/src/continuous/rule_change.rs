@@ -72,7 +72,8 @@ pub(crate) use makers::{
     each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,
 };
 pub(crate) use permanent_rules::{
-    attackers_allowed, cant_get_counters, loyalty_again, too_new_to_tap,
+    attackers_allowed, cant_get_counters, entering_cant_get_counters, loyalty_again,
+    permanent_cant_get_counters, too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{

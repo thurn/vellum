@@ -61,6 +61,16 @@ pub(crate) fn may_replace_counters<L: Layout>(s: &State<L>) -> bool {
         || s.has_lasting_replacements()
 }
 
+/// Whether entering counters may be modified or prevented by a replacement effect or a
+/// `PermanentRule::CantGetCounters` static ability.
+#[inline]
+pub(crate) fn may_modify_entering_counters<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    may_replace_counters(s)
+        || !t
+            .rules_of(crate::state::RuleKind::PermanentCantGetCounters)
+            .is_empty()
+}
+
 /// Applies the replacement effects of counters to `proposal`, about a permanent on the
 /// battlefield, and returns the number of counters to put on it.
 ///

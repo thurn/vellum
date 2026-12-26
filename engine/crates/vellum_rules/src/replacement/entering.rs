@@ -390,7 +390,7 @@ pub(super) fn entering<L: Layout>(
     for (kind, n) in s.entry_counters(s.object_ref(slot)) {
         entry.enters_with(kind, n)?;
     }
-    if super::may_replace_counters(s) {
+    if super::may_modify_entering_counters(s, t) {
         entry = others::counters_entering(s, t, sink, slot, entry, copied, controller, compleated)?;
     } else if let Some((_, fewer)) = compleated {
         entry.fewer_loyalty(fewer);

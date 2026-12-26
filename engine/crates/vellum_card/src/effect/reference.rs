@@ -526,6 +526,14 @@ pub enum Recipients {
     ///
     /// [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
     PlayersWho(Players, &'static crate::Condition),
+    /// "The player or planeswalker it's attacking" ([CR 508.1b], [CR 508.5]): in an attack
+    /// trigger of this creature, the defending player when attacking a player or the attacked
+    /// planeswalker when attacking a planeswalker (and nothing if attacking a battle or if the
+    /// planeswalker has left the battlefield). Scorch Spitter.
+    ///
+    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    AttackedByThis,
 }
 
 impl Recipients {
@@ -538,6 +546,7 @@ impl Recipients {
             Recipients::PlayersWho(players, condition) => {
                 players.names_paid() || condition.names_paid()
             }
+            Recipients::AttackedByThis => false,
         }
     }
 

@@ -255,38 +255,60 @@ pub(super) fn counters_entering<L: Layout>(
         compleated,
     };
     if let Some((kind, amount)) = entry.counters {
-        let proposal = super::super::Counters {
-            on: slot,
-            kind,
-            amount,
-            by_effect: true,
-            by: controller,
+        let n = if crate::continuous::rule_change::entering_cant_get_counters(
+            s, t, slot, kind, entering,
+        )? {
+            L::Count::default()
+        } else {
+            let proposal = super::super::Counters {
+                on: slot,
+                kind,
+                amount,
+                by_effect: true,
+                by: controller,
+            };
+            super::super::entering_counters(s, t, sink, proposal, entering)?
         };
-        let n = super::super::entering_counters(s, t, sink, proposal, entering)?;
         entry.counters = Some((kind, n));
     }
     if entry.saga_lore > L::Count::default() {
-        let proposal = super::super::Counters {
-            on: slot,
-            kind: CounterKind::Lore,
-            amount: entry.saga_lore,
-            by_effect: true,
-            by: controller,
+        entry.saga_lore = if crate::continuous::rule_change::entering_cant_get_counters(
+            s,
+            t,
+            slot,
+            CounterKind::Lore,
+            entering,
+        )? {
+            L::Count::default()
+        } else {
+            let proposal = super::super::Counters {
+                on: slot,
+                kind: CounterKind::Lore,
+                amount: entry.saga_lore,
+                by_effect: true,
+                by: controller,
+            };
+            super::super::entering_counters(s, t, sink, proposal, entering)?
         };
-        entry.saga_lore = super::super::entering_counters(s, t, sink, proposal, entering)?;
     }
     for place in &mut entry.additional {
         let Some((kind, amount)) = *place else {
             break;
         };
-        let proposal = super::super::Counters {
-            on: slot,
-            kind,
-            amount,
-            by_effect: true,
-            by: controller,
+        let n = if crate::continuous::rule_change::entering_cant_get_counters(
+            s, t, slot, kind, entering,
+        )? {
+            L::Count::default()
+        } else {
+            let proposal = super::super::Counters {
+                on: slot,
+                kind,
+                amount,
+                by_effect: true,
+                by: controller,
+            };
+            super::super::entering_counters(s, t, sink, proposal, entering)?
         };
-        let n = super::super::entering_counters(s, t, sink, proposal, entering)?;
         *place = Some((kind, n));
     }
     Ok(entry)

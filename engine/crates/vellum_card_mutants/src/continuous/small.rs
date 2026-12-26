@@ -248,7 +248,7 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
                     )
                 }));
             }
-            Recipients::Players(_) | Recipients::PlayersWho(..) => {}
+            Recipients::Players(_) | Recipients::PlayersWho(..) | Recipients::AttackedByThis => {}
         }
     }
     // "Combat damage" read as any damage, and as noncombat damage.
@@ -506,12 +506,11 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
                 )
             })
             .collect(),
-        PermanentRule::ActivateAsThoughHasty | PermanentRule::ActivateLoyaltyTwice => {
-            objects_of(permanents, |permanents| Governed::OfPermanents {
-                permanents,
-                rule,
-            })
-        }
+        PermanentRule::ActivateAsThoughHasty
+        | PermanentRule::ActivateLoyaltyTwice
+        | PermanentRule::CantGetCounters(_) => objects_of(permanents, |permanents| {
+            Governed::OfPermanents { permanents, rule }
+        }),
     }
 }
 

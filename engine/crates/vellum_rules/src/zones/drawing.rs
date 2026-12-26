@@ -458,6 +458,7 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
     if REWRITE {
         for player in drawers.clone() {
             let game = run.game();
+            rule_change::settle_for_draws(game.state, game.table, game.sink)?;
             let count = rule_change::draws_allowed(game.state, game.table, player, count);
             let plan = replacement::draw_count(game, player, count)?;
             rounds = rounds.max(plan.cards);

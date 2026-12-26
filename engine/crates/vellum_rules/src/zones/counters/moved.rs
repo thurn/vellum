@@ -132,11 +132,31 @@ fn transfer<L: Layout>(
     let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
     let by = Putter::effect(run.you());
     let game = run.game();
+    // See CR 122.5: if putting a counter onto `onto` isn't possible, no counter of that kind is
+    // removed from `source` or put onto `onto`.
+    let allowed = |game: &crate::game::Game<'_, L>, kind: CounterKind| {
+        !crate::continuous::rule_change::permanent_cant_get_counters(
+            game.state,
+            game.table,
+            onto.slot(),
+            kind,
+        )
+    };
+    let mut total: u64 = 0;
     for &(kind, n) in moved {
-        super::remove(game, source, kind, count(n)?)?;
+        if allowed(game, kind) {
+            super::remove(game, source, kind, count(n)?)?;
+            total += n;
+        }
+    }
+    if total == 0 {
+        return Ok(Outcome::NOTHING);
     }
     let mut together = listened(game.table).then(|| Together::new(by));
     for &(kind, n) in moved {
+        if !allowed(game, kind) {
+            continue;
+        }
         match &mut together {
             Some(together) => {
                 together.add(game, onto, kind, count(n)?, CounterAction::Plain)?;
@@ -147,7 +167,6 @@ fn transfer<L: Layout>(
     if let Some(together) = together {
         together.finish(game.state, game.table)?;
     }
-    let total = moved.iter().map(|&(_, n)| n).sum();
     Ok(Outcome::of_count(
         Bitboard::single(onto.slot()),
         count(total)?,

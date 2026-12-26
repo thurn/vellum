@@ -83,6 +83,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
   reference that counts snow mana does not cover games with priced mana
   abilities, so no random game looks for this class.
+- **Losing or gaining life after drawing a card in the same resolution could
+  panic with `rules read while dirty`.** Drawing a card dirties continuous
+  effects when a permanent depends on hand size, and a following life-loss,
+  life-gain, life-payment, or player-damage step in the same resolution (such as
+  Audacious Thief's attack trigger) read player rules before recomputing layers.
+  `deal_alternately` in shared-deck draw-count rewrites had the same gap. Those
+  paths now refresh layers when player rules (or life-payment rules) are in the
+  game, at zero cost when none are. Guard:
+  `draw_then_lose_life_refreshes_dirty_layers` in
+  `engine/crates/vellum_rules_tests/tests/all/revealed_top.rs`, backed by the
+  debug assertion in `State::rules_for`.
 
 - With mana floating that can't pay generic mana costs (Jegantha, the
   Wellspring's), a convoke spell for {5} was offered and could not be paid for.

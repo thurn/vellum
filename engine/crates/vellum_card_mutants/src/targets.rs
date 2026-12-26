@@ -449,7 +449,7 @@ fn targets_filter_parts(
             );
         }
         // The definition check refuses it in this filter.
-        Recipients::PlayersWho(..) => {}
+        Recipients::PlayersWho(..) | Recipients::AttackedByThis => {}
     }
     out
 }

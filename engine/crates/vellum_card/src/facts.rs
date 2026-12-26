@@ -602,6 +602,7 @@ impl Effect {
                 | Recipients::Both(players, _)
                 | Recipients::PlayersWho(players, _) => includes_opponent(players),
                 Recipients::Permanents(_) => false,
+                Recipients::AttackedByThis => true,
             }
         {
             changed |= Quantities::OPPONENT_LIFE;

@@ -37,7 +37,9 @@ pub(crate) fn instruction<L: Layout>(
         _ if matching.players_and_kind().is_some() => Players::You,
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
         None => Players::You,
-        Some(Recipients::Permanents(_) | Recipients::PlayersWho(..)) => {
+        Some(
+            Recipients::Permanents(_) | Recipients::PlayersWho(..) | Recipients::AttackedByThis,
+        ) => {
             return Ok(Outcome::NOTHING);
         }
     };

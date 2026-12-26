@@ -381,7 +381,16 @@ fn deal_to_player<L: Layout>(
     combat: bool,
     base: L::Count,
 ) -> Result<(vellum_kernel::event::Event<L>, LifeLost<L>), Full> {
-    // Read before the damage is noted, which may make the layer results stale.
+    // Refresh before reading player rules, in case an earlier instruction in the same resolution
+    // dirtied layers, and read before noting damage, which may make the layer results stale.
+    if !base.is_zero()
+        && !game
+            .table
+            .rules_of(crate::state::RuleKind::Player)
+            .is_empty()
+    {
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    }
     let loses_life =
         !base.is_zero() && rule_change::life_can_change(game.state, game.table, player);
     if game.table.can_either(
@@ -702,6 +711,16 @@ fn parts<L: Layout>(
         Recipients::Both(players, objects) => (Some(run.scene().players(players)), Some(objects)),
         Recipients::PlayersWho(players, condition) => {
             (Some(run.scene().players_who(players, condition)?), None)
+        }
+        Recipients::AttackedByThis => {
+            let Some(&info) = run.resolution().entry.info() else {
+                return Ok((None, None));
+            };
+            if info.amount.is_zero() {
+                (Some(PlayerSet::only(info.player())), None)
+            } else {
+                (None, Some(Objects::TriggeredOn))
+            }
         }
     })
 }
