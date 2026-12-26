@@ -375,7 +375,8 @@ def client_packages() -> dict[str, Any]:
 
 def read_by(path: str, inputs: list[str]) -> bool:
     """Whether a check with `inputs` hashes `path`, resolving each `crate-lib:` pattern to
-    the package and its runtime dependencies, without their tests, benches and examples."""
+    the package and its runtime dependencies, without their tests, benches and examples.
+    """
     globs = [p for p in inputs if not p.startswith("crate-lib:")]
     if any(pattern(glob).fullmatch(path) for glob in globs):
         return True

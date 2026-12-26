@@ -925,11 +925,7 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     def landing_pass() -> dict[str, str]:
         outcomes: dict[str, str] = {}
         for check, patterns in inputs.items():
-            read = tuple(
-                text
-                for path, text in tree.items()
-                if read_by(path, patterns)
-            )
+            read = tuple(text for path, text in tree.items() if read_by(path, patterns))
             if (check, *read) not in cache:
                 run = (
                     adapter.source_run
