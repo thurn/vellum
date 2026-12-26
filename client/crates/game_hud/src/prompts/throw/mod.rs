@@ -231,10 +231,15 @@ impl Feature for Throw {
             target.anchor = Some(Anchor::Point(layout.home, Vec2::splat(0.5)));
             screen = screen.child(target);
         }
-        let [left, right] = layout.sides;
+        let [(left, lean), (right, trail)] = layout.buttons;
         let controls = [
-            (key.practice, left, 0.0, Message::TogglePractice as fn(_) -> _),
-            (key.auto_throw, right, 1.0, Message::AutoThrow),
+            (
+                key.practice,
+                left,
+                lean,
+                Message::TogglePractice as fn(_) -> _,
+            ),
+            (key.auto_throw, right, trail, Message::AutoThrow),
         ];
         for (control, point, pivot, message) in controls {
             let Some(control) = control else {

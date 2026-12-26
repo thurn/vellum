@@ -537,9 +537,7 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         &SessionCommand::RespondShortcut(request) => SeatCommand::Respond(request),
         &SessionCommand::CancelProposal(request) => SeatCommand::CancelProposal(request),
         &SessionCommand::PassOn(decision) => SeatCommand::PassOn(PassOnRequest { decision }),
-        &SessionCommand::Delegate(decision) => {
-            SeatCommand::Delegate(DelegateRequest { decision })
-        }
+        &SessionCommand::Delegate(decision) => SeatCommand::Delegate(DelegateRequest { decision }),
         &SessionCommand::SetStops(session, stops) => {
             SeatCommand::SetStops(SetStopsRequest { session, stops })
         }
@@ -577,9 +575,7 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         SessionCommand::Shortcut(request) => decided(request.decision, error),
         &SessionCommand::Cancel(decision)
         | &SessionCommand::Undo(decision)
-        | &SessionCommand::Delegate(decision) => {
-            decided(decision, error)
-        }
+        | &SessionCommand::Delegate(decision) => decided(decision, error),
         SessionCommand::Start(_) | SessionCommand::StartRoom => Reply::Started(Err(error)),
         SessionCommand::PlaygroundFind(text) => Reply::PlaygroundFound(text.clone(), None),
         SessionCommand::PlaygroundExamples(_) => Reply::PlaygroundExamples(Err(error.to_string())),

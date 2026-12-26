@@ -111,9 +111,10 @@ impl Client {
         // A shown focus on one of the screen's buttons means confirm presses it.
         let open = self.features.layer_open;
         let pressing_a_button = self.focus_shown()
-            && self.layer.focused_press(open).is_some_and(|action| {
-                !matches!(action.downcast_ref(), Some(Message::Grab(_)))
-            });
+            && self
+                .layer
+                .focused_press(open)
+                .is_some_and(|action| !matches!(action.downcast_ref(), Some(Message::Grab(_))));
         let Some(grip) = self.throw_grip().filter(|_| !pressing_a_button) else {
             return false;
         };
