@@ -564,11 +564,7 @@ def list_checks(
             dump_key = oracle_listing.page_key(binary(repo), generated, key, repo)
             stream = cache.saved_dump(
                 json.dumps([dump_key, cards]),
-                lambda: (
-                    dump_lines(repo, generated)
-                    if cards is None
-                    else dump_lines(repo, generated, None, None, cards)
-                ),
+                lambda: dump_lines(repo, generated, None, None, cards),
             )
             found = oracle_listing.read(stream, cache, kept)
             if groups:
