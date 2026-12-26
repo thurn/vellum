@@ -6,7 +6,9 @@
 use vellum_card::{Filter, Objects, Players, Prevention, Recipients, Words};
 use vellum_kernel::filter::Evaluate as _;
 
-use super::{Damage, Recipient, accepts_source, affected, body_of, prevention_filter};
+use super::{
+    Candidate, Change, Damage, Recipient, accepts_source, affected, body_of, prevention_filter,
+};
 use crate::departed::departed_matches;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -218,8 +220,8 @@ pub(super) fn candidate<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     shield: ShieldAt<L>,
-) -> Result<super::Candidate<L::Slot>, crate::fixed::Full> {
-    use super::{Candidate, Change, Key};
+) -> Result<Candidate<L::Slot>, crate::fixed::Full> {
+    use super::Key;
     use crate::state::ShieldLimit;
     let (change, shown) = match shield.shield.filter {
         ShieldFilter::Linked(link) if s.permanent(link.target()).is_some() => {
@@ -242,4 +244,32 @@ pub(super) fn candidate<L: Layout>(
         at: shield.at,
         shown,
     })
+}
+
+/// The effects of `found` that prevent part of the damage: the first that prevents all but some of
+/// it, and the first that prevents some of it. A shield that can't be shown waits for one of the
+/// former, and so prevents some of what it leaves.
+pub(super) fn partial<S: Copy>(
+    found: &(impl Iterator<Item = Candidate<S>> + Clone),
+) -> [Option<Candidate<S>>; 2] {
+    let all_but = (found.clone()).find(|c| matches!(c.change, Change::PreventAllBut(_)));
+    let shield = (found.clone())
+        .find(|c| matches!(c.change, Change::PreventEach(_)))
+        .or_else(|| found.clone().find(|c| c.change == Change::PreventSome))
+        .filter(|c| all_but.is_none() || c.shown.is_some());
+    [all_but, shield]
+}
+
+/// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
+/// all but `n` of what each of them deals is prevented.
+pub(super) fn all_but<L: Layout>(
+    amount: L::Count,
+    n: u8,
+    sources: u64,
+) -> Result<L::Count, crate::fixed::Full> {
+    let kept = u64::from(n).saturating_mul(sources);
+    <L::Count as vellum_kernel::Number>::try_from_u64(
+        vellum_kernel::UnsignedNumber::to_u64(amount).min(kept),
+    )
+    .ok_or_else(crate::fixed::Full::here)
 }

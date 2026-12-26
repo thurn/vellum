@@ -23,8 +23,8 @@ mod count;
 mod counters;
 mod happening;
 pub(super) use count::Count;
-pub(super) use happening::replacement_destination;
 use happening::{card_type_among, shuffled_instead};
+pub(super) use happening::{lasting_tokens, replacement_destination};
 
 /// Whether `filter` asks for a basic land type
 /// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)): "The basic land types are
@@ -422,6 +422,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::Prevent(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Prevented(n))]
             }
+            (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::AllButPrevented(n))]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
                 vec![self.prevented_to_mill(*matching, players, 1)]
             }
@@ -615,6 +618,8 @@ impl Ctx {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
+                | Rewrite::PreventAllBut(_)
+                | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
                 | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)

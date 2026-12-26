@@ -10,7 +10,9 @@
 //! more
 //! (`(a - s) * n <= a * n - s`), nor before adding, and multiplying before adding never deals
 //! more (`a * n + k <= (a + k) * n`). Raising the damage to a minimum last never deals more than
-//! multiplying or adding after it (`max(a * n, m) <= max(a, m) * n`). It reads only the objects
+//! multiplying or adding after it (`max(a * n, m) <= max(a, m) * n`). An ability that prevents all
+//! but some of the damage leaves the least after everything that makes it more, and before a
+//! shield, which then has less to prevent. The policy reads only the objects
 //! offered, which are public.
 //!
 //! [`Purpose::Replace`]: vellum_engine::card::Purpose::Replace
@@ -34,6 +36,10 @@ impl<L: Layout> Policy<'_, L> {
 
     /// The answer to a choice [`Policy::orders_damage`] holds of: the least damage.
     pub(super) fn damage_order(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let leaves_some = (0..d.len()).map(Choice::at).any(|c| {
+            matches!(d.candidates.option(c), Some(Opt::Object(slot))
+                if matches!(self.damage_change(slot), Some(Rewrite::PreventAllBut(_))))
+        });
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
             Some(match self.damage_change(slot) {
@@ -41,6 +47,8 @@ impl<L: Layout> Policy<'_, L> {
                 // largest trigger, last.
                 Some(Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)) => -2,
                 Some(Rewrite::AtLeast(_)) => -1,
+                Some(Rewrite::PreventAllBut(_)) => -3,
+                None if leaves_some => -4,
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
                 // Or it takes counters that a shield would spare, or puts one.
@@ -85,6 +93,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
                     | Rewrite::AsCounters(_)
+                    | Rewrite::PreventAllBut(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::PreventAndBothDrawHalf

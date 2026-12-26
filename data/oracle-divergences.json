@@ -9928,5 +9928,29 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crafty Cutpurse",
+    "scenario": [
+      "an opponent's Anointed Procession doesn't double the tokens that ",
+      "become yours"
+    ],
+    "reason": [
+      "XMage puts every applicable replacement of the token creation into one ",
+      "list and has the player who would create the tokens choose among them, ",
+      "so it offers Anointed Procession beside the effect that changes who ",
+      "controls the tokens, which has to be applied first."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java",
+      "#replaceEvent"
+    ],
+    "cr": [
+      "CR 616.1b (https://yawgatog.com/resources/magic-rules/#R6161b): \"If ",
+      "any of the replacement and/or prevention effects would modify under ",
+      "whose control an object would enter the battlefield, one of them must ",
+      "be chosen. If not, proceed to rule 616.1c.\""
+    ]
   }
 ]

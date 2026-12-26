@@ -206,19 +206,23 @@ pub(crate) fn aim<L: Layout>(
     Ok(())
 }
 
-/// Creates permanents with `make` under `controller`'s control, arriving as `arrival` says
-/// ([`plan`], then [`aim`]). `make` takes how each enters and whether they may be one stack
-/// of tokens, and returns them. An arrival of [`Arrival::NONE`] costs one compare.
+/// Creates tokens with `make` that an effect would have `player` create, arriving as `arrival` says
+/// ([`plan`], then [`aim`]). `make` takes the player who creates them, which another effect may
+/// change ([`crate::replacement::creator`]), how each enters and whether they may be one stack of
+/// tokens, and returns them. What they attack is asked of the player who creates them, so tokens
+/// that one who is not the attacking player creates are "never considered to be" attacking (see
+/// CR 506.3b). An arrival of [`Arrival::NONE`] costs one compare.
 pub(crate) fn arrive<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
-    controller: Seat,
+    player: Seat,
     (arrival, counters): (Arrival, ArrivalCounters<L>),
     defending: PlayerSet,
-    make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
+    make: impl FnOnce(&mut Game<'_, L>, Seat, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    let controller = crate::replacement::creator(game, player)?;
     if arrival.is_none() {
-        return Ok(make(game, Entry::default(), true)?);
+        return Ok(make(game, controller, Entry::default(), true)?);
     }
     let arrival = (arrival, counters);
     arrive_cold(game, resolution, controller, arrival, defending, make)
@@ -232,10 +236,10 @@ fn arrive_cold<L: Layout>(
     controller: Seat,
     (arrival, counters): (Arrival, ArrivalCounters<L>),
     defending: PlayerSet,
-    make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
+    make: impl FnOnce(&mut Game<'_, L>, Seat, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let arriving = plan(game, arrival, counters, controller, defending)?;
-    let arrived = make(game, arriving.entry, arriving.may_stack())?;
+    let arrived = make(game, controller, arriving.entry, arriving.may_stack())?;
     aim(game, resolution, controller, arrived, &arriving)?;
     Ok(arrived)
 }

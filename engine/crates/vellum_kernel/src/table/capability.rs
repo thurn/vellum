@@ -19,7 +19,7 @@ mod rule_facts;
 use game::mana_change_capabilities;
 pub(in crate::table) use game::{
     before_state_actions, bottoms_spells, granted_trigger, life_gain_rules, merged_listen_away,
-    target_prices,
+    ordered_replacements, target_prices,
 };
 mod set;
 mod targets;

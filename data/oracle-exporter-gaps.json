@@ -8716,5 +8716,35 @@
     "card": "New Perspectives",
     "scenario": "Seven cards in hand let a player cycle for nothing",
     "gap": "Forge lists Street Wraith's printed cycling ability and a second one costing {0}, and the script cannot say which of two abilities named Cycling to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crafty Cutpurse",
+    "scenario": "a player with two opposing Crafty Cutpurses chooses who takes the tokens first",
+    "gap": "Vellum asks the player which opponent takes the tokens, and the exporter scripts that player's name as the choice. XMage offers replacement effects to choose from and never a player, so the scripted choice is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crafty Cutpurse",
+    "scenario": "a player with two opposing Crafty Cutpurses chooses who takes the tokens first",
+    "gap": "Vellum asks the player which opponent takes the tokens (\"choose-player\"). Forge offers replacement effects to choose from and never a player, and the harness has no answer that names an effect by its controller."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Temple Altisaur",
+    "scenario": "Temple Altisaur prevents what Furnace of Rath adds to 1 damage unasked",
+    "gap": "XMage offers Temple Altisaur's effect for 1 damage, of which it prevents nothing, beside Furnace of Rath's, and asks for an order. Vellum offers it only once there is more than 1 damage, so the exporter has no answer to the extra choice (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "forge",
+    "card": "Temple Altisaur",
+    "scenario": "Temple Altisaur prevents what Furnace of Rath adds to 1 damage unasked",
+    "gap": "Forge offers Temple Altisaur's effect for 1 damage, of which it prevents nothing, beside Furnace of Rath's. Vellum asks for no order, so the harness has no answer to give and Forge applies Temple Altisaur's first, which leaves 2 damage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Temple Altisaur",
+    "scenario": "two blockers each deal 1 damage to a Dinosaur beside Temple Altisaur",
+    "gap": "Vellum's player ends the division of the attacker's damage between its two blockers with \"Done\". The harness scripts only a division that names numbers, so Forge's AI divides the damage and the harness waits for the answer until the game ends."
   }
 ]

@@ -138,6 +138,20 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a recipient], prevent all but [n] of that damage"
+    /// ([`Rewrite::PreventAllBut`]), of the damage `matching` accepts, for each such source and each
+    /// such recipient by itself ([CR 615.1]): "Some continuous effects are prevention effects." Two
+    /// permanents that say it prevent no more than one does, and damage that can't be prevented is
+    /// dealt in full (see CR 615.12). (Temple Altisaur)
+    ///
+    /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+    pub const fn prevents_all_but(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAllBut(n),
+        }
+    }
+
     /// "If [a source] would deal [damage] to [a permanent], put that many [kind] counters on that
     /// permanent instead" ([`Rewrite::AsCounters`]), of the damage `matching` accepts, whose
     /// recipients are permanents. The controller of the permanent with the ability puts them. No

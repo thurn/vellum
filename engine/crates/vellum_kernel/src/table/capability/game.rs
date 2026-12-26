@@ -74,6 +74,41 @@ pub(in crate::table) fn bottoms_spells(defs: &[&CardDef]) -> bool {
         })
 }
 
+/// Whether an effect of one of `defs` may have another player create the tokens an effect would
+/// create ([`vellum_card::Rewrite::CreateUnder`]).
+fn moves_token_creation(defs: &[&CardDef]) -> bool {
+    defs.iter()
+        .flat_map(|def| def.faces)
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(vellum_card::Ability::data_effects)
+        .any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::ReplaceUntil { replacement, .. }
+                        if matches!(replacement.rewrite, vellum_card::Rewrite::CreateUnder(_))
+                )
+            })
+        })
+}
+
+/// The events whose replacements a player may order (see CR 616.1) though no static ability of
+/// `defs` replaces them: damage, where a permanent may be granted a replacement of it, and token
+/// creation, where effects of several players may each have that player create the tokens.
+pub(in crate::table) fn ordered_replacements(
+    defs: &[&CardDef],
+    capabilities: Capabilities,
+) -> Replaces {
+    let mut found = Replaces::NONE;
+    if capabilities.contains(Capability::GrantsDamageReplacement) {
+        found = found | ReplacementKind::Damage;
+    }
+    if moves_token_creation(defs) {
+        found = found | ReplacementKind::Tokens;
+    }
+    found
+}
+
 impl GameTable {
     /// Whether rules can change the cost or legality of a spell when its caster chooses X.
     #[inline]

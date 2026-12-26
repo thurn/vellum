@@ -5,9 +5,9 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::types as type_names;
 use super::super::words::{list, number, with_article};
-use crate::continuous::{Replaced, Rewrite};
+use crate::continuous::{DamageMatch, Duration, Replaced, Rewrite};
 use crate::definition::CardDef;
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -302,5 +302,51 @@ pub(super) fn card_type_among(among: &Filter) -> String {
         format!("a card type other than {left_out}")
     } else {
         "a card type".to_owned()
+    }
+}
+
+/// "Until end of turn, if one or more tokens would be created under your control, twice that many
+/// of those tokens are created instead", or "each token that would be created under an opponent's
+/// control this turn is created under your control instead" ([`Rewrite::CreateUnder`]).
+pub(in crate::render) fn lasting_tokens(
+    rewrite: Rewrite,
+    duration: Duration,
+    prefix: &str,
+) -> String {
+    if let Rewrite::CreateUnder(_) = rewrite {
+        let (prefix, this_turn) = if duration == Duration::EndOfTurn {
+            ("", " this turn")
+        } else {
+            (prefix, "")
+        };
+        return format!(
+            "{prefix}each token that would be created under an opponent's control{this_turn} is \
+             created under your control instead"
+        );
+    }
+    let Rewrite::Multiply(n) = rewrite else {
+        return String::new();
+    };
+    let times = times(n);
+    format!(
+        "{prefix}if one or more tokens would be created under your control, {times} that many of \
+         those tokens are created instead"
+    )
+}
+
+impl Ctx {
+    /// "Another Dinosaur you control", of damage to each permanent but the one with the ability,
+    /// or none for damage to anything else.
+    pub(in crate::render) fn another(&mut self, matching: DamageMatch) -> Option<String> {
+        let Some(Recipients::Permanents(Objects::Other(&Objects::All { filter, .. }))) =
+            matching.to
+        else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        Some(format!(
+            "another {}",
+            self.noun(filter, kind).singular(kind)
+        ))
     }
 }

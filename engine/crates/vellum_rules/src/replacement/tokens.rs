@@ -23,7 +23,9 @@ use crate::table::GameTable;
 use crate::zones::tokens::predefined;
 
 mod change;
+mod creator;
 pub(super) use change::Change;
+pub(crate) use creator::creator;
 
 /// Token creation proposed before the tokens are made: the proposal that replacement effects
 /// of token creation rewrite ([`tokens`]).
@@ -233,8 +235,8 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
 /// too, since the tokens summed are of one kind. An addition ("those tokens plus an
 /// additional one") applies once per event, so it would add less to the sum, and a rewrite of
 /// another kind is not read here. The effects that resolved spells and abilities start
-/// ([`State::lasting_replacements`]) need no look, since the check of a card definition lets them
-/// only multiply tokens.
+/// ([`State::lasting_replacements`]) need no look: tokens are created one resolution at a time
+/// while one is in force.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {

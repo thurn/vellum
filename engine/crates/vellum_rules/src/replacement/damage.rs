@@ -212,6 +212,8 @@ enum Change {
     PreventSome,
     /// Prevents N of it, or of what each token of a stack deals of it, without using up a shield.
     PreventEach(u8),
+    /// Prevents all but N of it, or of what each token of a stack deals of it.
+    PreventAllBut(u8),
     /// Multiplies it by N.
     Multiply(u8),
     /// Adds N to it, or to what each token of a stack deals of it: "it deals that much damage plus
@@ -323,7 +325,8 @@ fn replaced<L: Layout>(
     };
     let mut applied = L::Queue::<Option<Key<L::Slot>>, MOST>::default();
     while p.amount > L::Count::default() {
-        let found = candidates(game.state(), game.table(), &p, applied.as_slice())?;
+        let (s, t, sources) = (game.state(), game.table(), counters.sources());
+        let found = candidates(s, t, &p, sources, applied.as_slice())?;
         let Some(c) = modifiers::choose(game, &p, found.as_slice())? else {
             break;
         };
@@ -349,6 +352,7 @@ fn replaced<L: Layout>(
                 )
                 .ok_or_else(Full::here)?
             }
+            Change::PreventAllBut(n) => shields::all_but::<L>(p.amount, n, sources)?,
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
@@ -460,11 +464,12 @@ fn prevented_by_shield<L: Layout>(
 
 /// The effects that apply to `p` now and are not among `applied`, protection first, then the
 /// shields in the order they began, then the static abilities in the order of the
-/// battlefield.
+/// battlefield. `sources` tokens of a stack deal the damage together, or 1.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
+    sources: u64,
     applied: &[Option<Key<L::Slot>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
@@ -528,7 +533,7 @@ fn candidates<L: Layout>(
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
-        modifiers::changed(s, t, p, preventable, &mut add)?;
+        modifiers::changed(s, t, p, (preventable, sources), &mut add)?;
         modifiers::redirected(s, t, p, &mut add)?;
     }
     if s.has_damage_effects() {

@@ -23,6 +23,7 @@ use crate::facade::{
     Replay, Scratch, State, Step, TurnStep, apply, next,
 };
 
+mod all_but;
 mod one_counter;
 mod sources;
 
@@ -296,6 +297,7 @@ static TABLE: CardTable = CardTable::new(&[
     &sources::SOURCE_COUNTER,
     &sources::TORCH,
     &MILLER,
+    &all_but::WARD,
     &one_counter::HALO,
     &gains::BONUS,
 ]);
@@ -314,6 +316,7 @@ const DECK: &Decklist = &[
     (4, "Source Counter"),
     (4, "Test Torch"),
     (4, "Gain Bonus"),
+    (1, all_but::WARD.name),
 ];
 
 struct LargeGame {

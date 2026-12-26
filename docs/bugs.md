@@ -49,6 +49,13 @@ was not found and fixed in the same session. Newest first.
   the ability. They now read its last known characteristics (CR 608.2h).
   Scenarios for those cards and Evolved Sleeper cover triggered, granted and
   printed abilities, including a subtype gained before death.
+- A damage shield whose card is in no public zone was used up before Temple
+  Altisaur's "prevent all but 1 of that damage", without asking, so 5 damage met
+  by a shield of 3 dealt 1 damage where the player could have had none. A shield
+  that can't be shown to the player was always applied first, which was never
+  worse beside the changes that existed then. Such a shield now waits for an
+  ability that prevents all but some of the damage. Guard:
+  `a_shield_that_cannot_be_shown_prevents_what_is_left` in `vellum_rules_tests`.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -10022,6 +10029,10 @@ was not found and fixed in the same session. Newest first.
   checks the draw. checks the draw. draw. color is chosen. checks the draw.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
   color is chosen. checks the draw. color is chosen. draw.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

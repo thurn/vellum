@@ -532,8 +532,7 @@ impl Ctx {
     /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
-    /// counters on it instead", or "until end of turn, if one or more tokens would be created under
-    /// your control, twice that many of those tokens are created instead", or "until your next turn,
+    /// counters on it instead", or of tokens created ([`super::replacements::lasting_tokens`]), or "until your next turn,
     /// each creature you control enters with an additional +1/+1 counter on it".
     pub(super) fn lasting_replacement(
         &mut self,
@@ -544,17 +543,8 @@ impl Ctx {
             return self.next_enter(*objects, replacement.rewrite);
         }
         let prefix = self.duration_prefix(duration);
-        if let (Replaced::Tokens { .. }, Rewrite::Multiply(n)) =
-            (replacement.replaces, replacement.rewrite)
-        {
-            let times = match n {
-                2 => "twice".to_owned(),
-                n => format!("{} times", number(n)),
-            };
-            return format!(
-                "{prefix}if one or more tokens would be created under your control, {times} that \
-                 many of those tokens are created instead"
-            );
+        if let Replaced::Tokens { .. } = replacement.replaces {
+            return super::replacements::lasting_tokens(replacement.rewrite, duration, &prefix);
         }
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);
@@ -670,6 +660,8 @@ pub(super) enum Dealt {
     Times(u8),
     /// "Prevent N of that damage."
     Prevented(u8),
+    /// "Prevent all but N of that damage."
+    AllButPrevented(u8),
 }
 
 impl Ctx {
@@ -715,6 +707,12 @@ impl Ctx {
             Dealt::Prevented(n) => {
                 return format!(
                     "if {source} would deal {damage} to {to}, prevent {n} of that damage"
+                );
+            }
+            Dealt::AllButPrevented(n) => {
+                let to = self.another(matching).unwrap_or(to);
+                return format!(
+                    "if {source} would deal {damage} to {to}, prevent all but {n} of that damage"
                 );
             }
             // Said above.

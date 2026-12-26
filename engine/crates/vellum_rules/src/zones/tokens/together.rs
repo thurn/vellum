@@ -5,8 +5,6 @@
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
-use std::iter::once;
-
 use vellum_card::{Arrival, CardDef, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
@@ -72,7 +70,8 @@ enum Hosts<'a, L: Layout> {
     None,
     /// This permanent, each that may be ([`attached`]).
     IfMayBe(L::Slot),
-    /// Those of each kind, an Aura, the permanent in the same place of this list.
+    /// Those of each kind, an Aura, the permanent in the same place of this list, which starts
+    /// again for a player who creates the kinds more than once.
     Each(&'a [L::Slot]),
 }
 
@@ -87,7 +86,8 @@ pub(crate) fn create_on_each<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let kinds = vec![(what, L::Count::ONE, L::Count::ZERO); hosts.len()];
     let hosts = Hosts::Each(hosts);
-    create_together(game, players, &kinds, Entry::default(), false, hosts)
+    let by = creators(game, players)?;
+    create_together(game, &by, &kinds, Entry::default(), false, hosts)
 }
 
 /// Has each of `players` create the tokens `kinds` says, arriving as `arrival` says, all in one
@@ -110,9 +110,11 @@ pub(super) fn create_for<L: Layout>(
         let by = run.state().players_in_turn_order(players);
         let entry = arrival::entry(arrival, counters);
         let may_stack = entry.counters.is_none();
+        let game = run.game();
+        let by = creators(game, by)?;
         return Ok(create_together(
-            run.game(),
-            by,
+            game,
+            &by,
             kinds,
             entry,
             may_stack,
@@ -122,14 +124,14 @@ pub(super) fn create_for<L: Layout>(
     let defending = attacked_players(run, arrival);
     for player in run.state().players_in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let make = |game: &mut Game<'_, L>, entry: Entry<L>, may_stack: bool| match *kinds {
+        let make = |game: &mut Game<'_, L>, creator, entry: Entry<L>, may_stack| match *kinds {
             [(what, count, x)] => {
                 let entry = Entry { x, ..entry };
                 // An X/X token's copies remember its X, and so are not one stack.
                 let may_stack = may_stack && x.is_zero();
-                create_batch(game, player, what, count, entry, may_stack)
+                create_batch(game, creator, what, count, entry, may_stack)
             }
-            _ => create_together(game, once(player), kinds, entry, may_stack, Hosts::None),
+            _ => create_together(game, &[(creator, 1)], kinds, entry, may_stack, Hosts::None),
         };
         created |= arrival::arrive(
             game,
@@ -154,15 +156,33 @@ struct Created<L: Layout> {
     instead: Vec<bool>,
 }
 
-/// Creates the tokens `kinds` says for each of `players`, entering together as `entry` says but
-/// each with the face up and the X of its own kind, then has one `TokensCreated` event follow for
-/// each player. `may_stack` says whether several tokens of a kind may be one stack. Each enters
+/// The players who create the tokens that an effect would have each of `players` create, once every
+/// effect that has another player create them has applied ([`crate::replacement::creator`]), and
+/// for how many of `players` each creates them.
+fn creators<L: Layout>(
+    game: &mut Game<'_, L>,
+    players: impl Iterator<Item = Seat>,
+) -> Result<Vec<(Seat, usize)>, Full> {
+    let mut by: Vec<(Seat, usize)> = Vec::new();
+    for player in players {
+        let creator = crate::replacement::creator(game, player)?;
+        match by.iter_mut().find(|(seat, _)| *seat == creator) {
+            Some((_, times)) => *times += 1,
+            None => by.push((creator, 1)),
+        }
+    }
+    Ok(by)
+}
+
+/// Creates the tokens `kinds` says for each of `creators`, as many times as it says, entering
+/// together as `entry` says but each with the face up and the X of its own kind, then has one
+/// `TokensCreated` event follow for each player. `may_stack` says whether several tokens of a kind may be one stack. Each enters
 /// attached as `hosts` says.
 #[cold]
 #[inline(never)]
 fn create_together<L: Layout>(
     game: &mut Game<'_, L>,
-    players: impl Iterator<Item = Seat>,
+    creators: &[(Seat, usize)],
     kinds: &[(Copiable<L>, L::Count, L::Count)],
     entry: Entry<L>,
     may_stack: bool,
@@ -170,13 +190,19 @@ fn create_together<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     // Every player's replacement effects are asked about before any token is made.
     let mut each = Vec::new();
-    for controller in players {
+    for &(controller, times) in creators {
         // See CR 800.4b: "If a token would be created under the control of a player who has left
         // the game, no token is created."
         if game.state.has_departures() && !game.state.players().contains(controller) {
             continue;
         }
-        each.push(replaced(game, controller, kinds)?);
+        // What one player creates for several is one event, which each of their replacement
+        // effects applies to once (see CR 614.5).
+        each.push(if times == 1 {
+            replaced(game, controller, kinds)?
+        } else {
+            replaced(game, controller, &kinds.repeat(times))?
+        });
     }
     let (s, t) = (&mut *game.state, game.table);
     let (mut tokens, mut added) = (Bitboard::EMPTY, Bitboard::EMPTY);
@@ -205,7 +231,7 @@ fn create_together<L: Layout>(
                 (Hosts::IfMayBe(host), Some(token)) => {
                     attached(s, t, token, Entry { face, x, ..entry }, host)?
                 }
-                (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place])),
+                (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place % hosts.len()])),
                 _ => None,
             };
             own.extend(made.sorted(|slot| slot).into_iter().map(|token| OwnEntry {

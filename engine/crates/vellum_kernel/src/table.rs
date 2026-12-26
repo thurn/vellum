@@ -475,11 +475,7 @@ impl GameTable {
         if rule_changes.gives_madness() {
             replaces_any = replaces_any | ReplacementKind::MoveChoice;
         }
-        // A permanent may be granted a replacement of damage, whose order against another a
-        // player chooses (see CR 616.1).
-        if capabilities.contains(Capability::GrantsDamageReplacement) {
-            replaces_any = replaces_any | ReplacementKind::Damage;
-        }
+        replaces_any |= capability::ordered_replacements(&defs, capabilities);
         let needy = defs.iter().any(|d| {
             d.faces
                 .iter()

@@ -29,6 +29,18 @@ impl Replacement {
         }
     }
 
+    /// "Each token that would be created under [players'] control is created under [creator's]
+    /// control instead" ([`Rewrite::CreateUnder`]), "you" being the controller of the spell or
+    /// ability that started it. It is started by [`crate::Effect::ReplaceUntil`] and never a static
+    /// ability. The creator is the player who creates the tokens, and so their owner ([CR 111.2]):
+    /// "The player who creates a token is its owner." How many there are and what they are stays,
+    /// and they enter tapped and with counters as they would have. (Crafty Cutpurse)
+    ///
+    /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+    pub const fn tokens_created_under(players: Players, creator: Players) -> Replacement {
+        Replacement::tokens_created(players, Rewrite::CreateUnder(creator))
+    }
+
     /// "You may look at an additional [n] cards each time you surveil." (Enhanced
     /// Surveillance): [players] surveil that many more. The cards looked at may all be kept on
     /// top in any order, so looking at more takes nothing from a player, and nobody is asked

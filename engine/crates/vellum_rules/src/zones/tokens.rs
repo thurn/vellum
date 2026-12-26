@@ -74,7 +74,8 @@ pub fn create<L: Layout>(
     count: L::Count,
     how: TokenEntry,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    create_batch(game, controller, what, count, how.entry(), true)
+    let creator = crate::replacement::creator(game, controller)?;
+    create_batch(game, creator, what, count, how.entry(), true)
 }
 
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control, each
@@ -87,7 +88,8 @@ pub(crate) fn create_entering<L: Layout>(
     count: L::Count,
     entry: Entry<L>,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    create_batch(game, controller, what, count, entry, false)
+    let creator = crate::replacement::creator(game, controller)?;
+    create_batch(game, creator, what, count, entry, false)
 }
 
 impl TokenEntry {
@@ -124,6 +126,9 @@ pub(super) fn reclaim_token_slots<L: Layout>(
     Ok(())
 }
 
+/// Creates `count` tokens with the copiable values `what`, entering as `entry` says, under the
+/// control of `controller`, who creates them once every effect that has another player create them
+/// has applied ([`crate::replacement::creator`]).
 fn create_batch<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
@@ -285,7 +290,7 @@ pub fn create_attacking<L: Layout>(
         controller,
         (arrival, Default::default()),
         defending,
-        |game, entry, stack| create_batch(game, controller, what, count, entry, stack),
+        |game, creator, entry, stack| create_batch(game, creator, what, count, entry, stack),
     )
 }
 
@@ -344,12 +349,12 @@ fn create_predefined<L: Layout>(
             player,
             arrival,
             defending,
-            |game, entry, may_stack| {
+            |game, creator, entry, may_stack| {
                 let entry = Entry {
                     crafted: exiled_by,
                     ..entry
                 };
-                create_batch(game, player, what, count, entry, may_stack)
+                create_batch(game, creator, what, count, entry, may_stack)
             },
         )?;
     }
@@ -400,10 +405,10 @@ pub(crate) fn create_sized_instruction<L: Layout>(
             player,
             arrival,
             defending,
-            |game, entry, may_stack| {
+            |game, creator, entry, may_stack| {
                 let entry = Entry { x: size, ..entry };
                 let may_stack = may_stack && size.is_zero();
-                create_batch(game, player, what, count, entry, may_stack)
+                create_batch(game, creator, what, count, entry, may_stack)
             },
         )?;
     }
@@ -447,7 +452,8 @@ pub(crate) fn create_sized<L: Layout>(
         x,
         ..Entry::default()
     };
-    create_batch(game, controller, what, count, entry, x.is_zero())
+    let creator = crate::replacement::creator(game, controller)?;
+    create_batch(game, creator, what, count, entry, x.is_zero())
 }
 
 /// The card a resolving ability copies as "this card" where its source was no permanent, as embalm

@@ -37,9 +37,10 @@ pub(super) fn instruction<L: Layout>(
     let by = run.in_turn_order(players);
     let (game, resolution) = run.resolving();
     let what = tokens::predefined(game.table, token);
-    let created = tokens::create_on_each(game, by.clone(), what, &hosts)?;
+    let created = tokens::create_on_each(game, by, what, &hosts)?;
     if created.count() > 1 {
-        for player in by {
+        // An effect may have had another player create them.
+        for player in (game.state).players_in_turn_order(game.state.players()) {
             for &host in &hosts {
                 // Ordering the Roles of the host before left the characteristics to derive again.
                 layers::refresh(game.state, game.table, game.sink)?;
