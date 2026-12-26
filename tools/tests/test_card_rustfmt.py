@@ -1,11 +1,11 @@
-"""`python -m vellum_tools.card_files rustfmt`, the engine's part of `just fmt`."""
+"""`python -m vellum_tools.card_rustfmt`, the engine's part of `just fmt`."""
 
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import card_files
+from vellum_tools import card_rustfmt
 
 
 @pytest.mark.parametrize("failing", [False, True])
@@ -25,8 +25,8 @@ def test_every_card_file_is_formatted_in_short_commands(
         failed = failing and any(part.endswith("_0.rs") for part in command)
         return subprocess.CompletedProcess(command, 1 if failed else 0)
 
-    monkeypatch.setattr(card_files.subprocess, "run", run)
-    assert card_files.rustfmt_step("--check") == (1 if failing else 0)
+    monkeypatch.setattr(card_rustfmt.subprocess, "run", run)
+    assert card_rustfmt.rustfmt_step("--check") == (1 if failing else 0)
     assert commands[0] == ["cargo", "fmt", "--all", "--check"]
     formatted = [Path(p).name for c in commands[1:] for p in c if p.endswith(".rs")]
     assert sorted(formatted) == sorted(names)

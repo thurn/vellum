@@ -146,7 +146,7 @@
     "tools/tests/test_card_facts.py": [
       "data/oracle-token-names.json"
     ],
-    "tools/tests/test_card_files_rustfmt.py": [
+    "tools/tests/test_card_rustfmt.py": [
       "tools/src/vellum_tools/card_ingest/format.py"
     ],
     "tools/tests/test_card_header.py": [

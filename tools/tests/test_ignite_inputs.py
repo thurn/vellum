@@ -202,6 +202,10 @@ def test_the_exporters_tests_are_selected_by_what_they_read_alone() -> None:
 
 
 def test_every_family_declares_the_modules_its_adapter_loads() -> None:
+    """A module a family loads and does not declare can change without rerunning any of the
+    family's checks. The oracle families name their exporters by prefix (`forge*.py` and
+    `xmage*.py`), so a new one is declared without a manifest edit.
+    """
     assert undeclared() == {}
 
 
@@ -209,23 +213,17 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
     """Each edit to a module in the oracle family's `inputs` reruns all ~14,400 of its checks,
     while a module that only builds the exported Java and Forge JSON is hashed through each
     check's digest and reruns only the scenarios whose export it changed. In the 7 days to
-    2026-12-10, 22 tip rounds reran the whole family for an edit to such a module alone. So
-    the fixed oracle families' Python `inputs` are exactly the adapter's `RUN_MODULES`, and
-    every other module they load is a `digest_input`. The generated family discovers new
-    scenarios when it runs, so it uses a different input list.
+    2026-12-10, 22 tip rounds reran the whole family for an edit to such a module alone. A
+    module left out of `inputs` while its code decides a verdict keeps stale verdicts. So the
+    fixed oracle families' Python `inputs` are exactly the adapter's `RUN_MODULES`. The
+    generated family discovers new scenarios when it runs, so it uses a different input list.
     """
     from vellum_tools.ignite import oracle
 
     families = tomllib.loads((REPO / "ignite/checks/oracle.toml").read_text())["family"]
-    files = python.project_files(REPO / "tools")
     for name in ("oracle", "oracle-nightly"):
-        family = families[name]
-        modules = {p for p in family["inputs"] if p.endswith(".py")}
+        modules = {p for p in families[name]["inputs"] if p.endswith(".py")}
         assert modules == set(oracle.RUN_MODULES), name
-        deep = deep_in(files, family["digest_inputs"])
-        export_only = set(loaded("vellum_tools.ignite.oracle", files, deep)) - modules
-        assert export_only <= set(family["digest_inputs"]), name
-        assert "tools/src/vellum_tools/xmage_java.py" in export_only, name
 
 
 def test_every_oracle_harness_file_belongs_to_one_engine() -> None:

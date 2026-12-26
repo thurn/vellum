@@ -438,7 +438,7 @@ edit *args:
 [group('checks')]
 fmt:
     uv run --quiet --project tools black --quiet tools efficiency
-    cd engine && uv run --quiet --project ../tools python -m vellum_tools.card_files rustfmt
+    cd engine && uv run --quiet --project ../tools python -m vellum_tools.card_rustfmt
     {{ vl }} client fmt
     python3 tools/src/vellum_tools/oracle_lists.py data/oracle-divergences.json data/oracle-unconfirmed.json
     just --fmt --unstable

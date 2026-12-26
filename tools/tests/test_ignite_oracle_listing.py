@@ -270,6 +270,19 @@ def test_an_exporter_edit_reexports_everything(
     assert fake.listed() == []
 
 
+def test_an_edit_to_an_exporter_declared_by_pattern_reexports_everything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = Fake(tmp_path, monkeypatch, ENTRIES)
+    pattern = MODULE.removesuffix(".py") + "*.py"
+    (fake.repo / "ignite/checks/oracle.toml").write_text(
+        f'[family.oracle]\ndigest_inputs = ["{pattern}"]\n'
+    )
+    fake.listed()
+    (fake.repo / MODULE).write_text("# an exporter, edited\n")
+    assert len(fake.listed()) == len(ENTRIES)
+
+
 def test_a_harness_edit_neither_dumps_nor_exports_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

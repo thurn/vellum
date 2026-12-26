@@ -85,13 +85,25 @@ def path() -> Path:
     return oracles.root() / "ignite" / "exports.sqlite"
 
 
+def expanded(repo: Path, declared: Sequence[str]) -> list[str]:
+    """`declared` with each pattern, such as `.../xmage*.py`, replaced by the files it
+    matches, relative to `repo`."""
+    return [
+        name
+        for p in declared
+        for name in (
+            (f.relative_to(repo).as_posix() for f in repo.glob(p)) if "*" in p else [p]
+        )
+    ]
+
+
 def exporter_key(repo: Path, pins: Sequence[str]) -> str:
     """A hash of what every export reads besides its line (see the module's docstring)."""
     manifest = tomllib.loads((repo / "ignite" / "checks" / "oracle.toml").read_text())
     declared = cast(list[str], manifest["family"]["oracle"]["digest_inputs"])
     modules = [
         p
-        for p in declared
+        for p in expanded(repo, declared)
         if p.startswith("tools/src/vellum_tools/")
         and p.endswith(".py")
         and not p.startswith("tools/src/vellum_tools/ignite/")

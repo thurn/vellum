@@ -11,10 +11,7 @@ from __future__ import annotations
 
 import functools
 import re
-import subprocess
-import sys
 from collections.abc import Iterable
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import card_store, paths, set_groups
@@ -27,10 +24,6 @@ BASIC_LANDS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 FILE: re.Pattern[str] = re.compile(r"^engine/cards/(\w+)/(\w+)/(\w+)\.rs$")
 # A decklist's line: `<count> <name>`.
 DECK_LINE: re.Pattern[str] = re.compile(r"^\d+ (.+?)\s*$", re.M)
-
-# The card files given to one `rustfmt` process. All of them together are longer than a command
-# line may be: 1 MB on macOS, and 32,767 characters on Windows.
-RUSTFMT_FILES = 400
 
 
 def files(root: Path = CARDS) -> list[Path]:
@@ -89,35 +82,7 @@ def deck_names(decks: Path = DECKS) -> list[str]:
     )
 
 
-def rustfmt_step(*args: str) -> int:
-    """Formats the workspace in the working directory, `engine/`, or with `--check` says what is
-    not formatted: `cargo fmt --all`, then the card files, which rustfmt does not reach from a
-    crate's root because a build script writes their `mod` lines. A failure in one batch of
-    card files does not stop the others."""
-    # Imported here because the ingest package imports this module.
-    from .card_ingest.format import core_grant
-
-    code = subprocess.run(["cargo", "fmt", "--all", *args], check=False).returncode
-    if code != 0:
-        return code
-    cards = [str(path) for path in files(Path("cards"))]
-    commands = [
-        ["rustfmt", "--edition", "2024", *args, *cards[start : start + RUSTFMT_FILES]]
-        for start in range(0, len(cards), RUSTFMT_FILES)
-    ]
-    with ThreadPoolExecutor(max_workers=core_grant()) as pool:
-        codes = pool.map(lambda c: subprocess.run(c, check=False).returncode, commands)
-        return next((code for code in list(codes) if code != 0), 0)
-
-
 def constants(root: Path = CARDS, decks: Path = DECKS) -> dict[str, str]:
     """The constants of `vellum_cards::names`, each with its card's name."""
     names = [*deck_names(decks), *BASIC_LANDS, *implemented(root)]
     return {set_groups.constant(name): name for name in names}
-
-
-if __name__ == "__main__":
-    # `python -m vellum_tools.card_files rustfmt [--check]`, run in `engine/` by `just fmt`.
-    if sys.argv[1:2] != ["rustfmt"]:
-        sys.exit("usage: python -m vellum_tools.card_files rustfmt [--check]")
-    sys.exit(rustfmt_step(*sys.argv[2:]))

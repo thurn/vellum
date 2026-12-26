@@ -133,7 +133,7 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json", ".agents/skills/cifix
 rules = [
   { paths = ["ignite/**/*.rs"], dir = "ignite", command = "cargo fmt" },
   # `cargo fmt` does not reach the card files, whose `mod` lines a build script writes, so the
-  # files are named directly, as `vellum_tools.card_files rustfmt` does.
+  # files are named directly, as `vellum_tools.card_rustfmt` does.
   { paths = ["engine/**/*.rs"], dir = "engine", command = "rustfmt --edition 2024 {files}" },
   { paths = ["client/**/*.rs"], dir = "client", command = "rustfmt --edition 2024 {files}" },
   { paths = ["**/*.md"], exclude = [".agents/**"], command = "uv run --quiet --project tools mdformat {files}" },
