@@ -9137,5 +9137,54 @@
       "until"
     ],
     "extra": []
+  },
+  "Rise from the Grave": {
+    "reason": "wording",
+    "note": "Both put the targeted creature card onto the battlefield under your control and then add black and Zombie without removing its other colors or types.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Liliana, the Necromancer": {
+    "reason": "wording",
+    "note": "Both have you choose up to two creature cards in any graveyards, without targeting, after the destruction and put them onto the battlefield under your control.",
+    "missing": [],
+    "extra": [
+      "among",
+      "player"
+    ]
+  },
+  "Liliana, Untouched by Death": {
+    "reason": "wording",
+    "note": "Both drain only if a Zombie is among the three milled cards, and both allow casting Zombie spells from your graveyard for the rest of the turn.",
+    "missing": [
+      "milled"
+    ],
+    "extra": [
+      "among",
+      "end",
+      "until"
+    ]
+  },
+  "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen": {
+    "reason": "wording",
+    "note": "Exiling the top cards numbering one fewer than the library leaves exactly the bottom card of the targeted player's library.",
+    "missing": [
+      "bottom",
+      "but"
+    ],
+    "extra": [
+      "difference",
+      "top"
+    ]
+  },
+  "Novice Knight": {
+    "reason": "wording",
+    "note": "An enchanted or equipped creature is an enchanted permanent or an equipped permanent.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }

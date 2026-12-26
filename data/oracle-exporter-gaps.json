@@ -8113,5 +8113,17 @@
     "card": "Djinn of Wishes",
     "scenario": "generated 3: activate ability 1 on the battlefield",
     "gap": "XMage's Djinn of Wishes asks a yes/no whether to play the revealed card. The exporter treats a played offer as hideaway's and answers with the card or a skip, so XMage reads the card's name as no and exiles it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Demanding Dragon",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "gap": "XMage does not ask a player who has no creature whether to sacrifice one, so the skipped choice the exporter queues for that player is never used and the test fails on the leftover."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana, the Necromancer",
+    "scenario": "generated 42: activate ability 2 on the battlefield with regeneration shields",
+    "gap": "The -7 ability targets up to two creatures. The exporter gives XMage no target definition for this activation, and XMage's strict test player asks for one."
   }
 ]
