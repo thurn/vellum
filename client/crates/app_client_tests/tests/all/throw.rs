@@ -189,7 +189,7 @@ fn pickup_shown(client: &mut Client, at: u64) -> bool {
 }
 
 /// Where every card in the frame is drawn, and which way up.
-fn cards(client: &mut Client, at: u64) -> Vec<[f32; 16]> {
+fn cards(client: &mut Client, at: u64) -> Vec<[f32; 12]> {
     client
         .frame(at * MS)
         .draws
@@ -274,7 +274,7 @@ fn throws_by(event: impl Fn(Option<Nav>, NavPhase) -> DeviceInput) {
     client.frame(1310 * MS);
     assert!(answers(&mut client).is_empty());
     finish(&mut client, 3000);
-    let [SessionCommand::Click(request)] = answers(&mut client).try_into().unwrap() else {
+    let [SessionCommand::Click(request)] = &answers(&mut client)[..] else {
         panic!("one throw")
     };
     let Click::Throw { release } = request.click else {
