@@ -158,6 +158,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected TestPlayer playerE;
     protected TestPlayer playerF;
 
+    /** The names that effects of this scenario set, which no permanent has printed. */
+    private final Set<String> namesSet = new HashSet<>();
+
     private static final String PASS = "vellum:pass";
     private static final String RESOLVE = "vellum:resolve";
     private static final String STACK = "vellum:stack:";
@@ -286,14 +289,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** XMage's own player, asked what the script leaves to XMage. */
         private final TestComputerPlayer computer;
 
-        VellumTestPlayer(TestComputerPlayer computerPlayer) {
+        /** The scenario's set of names that effects set, filled after the players are made. */
+        private final Set<String> namesSet;
+
+        VellumTestPlayer(TestComputerPlayer computerPlayer, Set<String> namesSet) {
             super(computerPlayer);
             this.computer = computerPlayer;
+            this.namesSet = namesSet;
         }
 
         VellumTestPlayer(final VellumTestPlayer player) {
             super(player);
             this.computer = player.computer;
+            this.namesSet = player.namesSet;
         }
 
         @Override
@@ -332,7 +340,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         .filter(player -> player.getName().equalsIgnoreCase(parts[1]))
                         .findFirst().orElseThrow(() -> new AssertionError("Unknown controller " + parts[1]));
                 String name = parts[3].isEmpty() ? null : parts[3];
-                MageObject chosen = snapshotObject(controller, Zone.BATTLEFIELD, name, Integer.parseInt(parts[2]));
+                MageObject chosen = snapshotObject(namesSet, controller, Zone.BATTLEFIELD, name, Integer.parseInt(parts[2]));
                 return object.getId().equals(chosen.getId());
             }
             int separator = nameOrAlias == null ? -1 : nameOrAlias.indexOf('\t');
@@ -1016,7 +1024,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 Assert.assertTrue("no door scripted to unlock", queuedStartsWith(DOOR));
                 String[] door = getChoices().get(0).substring(DOOR.length()).split("\t", 3);
                 room = locked.stream()
-                        .filter(p -> named(p, door[2])
+                        .filter(p -> named(p, door[2], namesSet)
                                 && !(door[1].equals("left") ? p.isLeftDoorUnlocked() : p.isRightDoorUnlocked()))
                         .findFirst()
                         .orElseThrow(() -> new AssertionError("no locked " + door[1] + " door of " + door[2]));
@@ -1594,7 +1602,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .anyMatch(ability -> {
                         Permanent permanent = game.getPermanent(ability.getSourceId());
                         if (permanent != null) {
-                            return permanent.isControlledBy(getId()) && named(permanent, name);
+                            return permanent.isControlledBy(getId()) && named(permanent, name, namesSet);
                         }
                         Card card = getGraveyard().get(ability.getSourceId(), game);
                         return card != null && card.getName().equals(name);
@@ -1671,7 +1679,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     @Override
     protected TestPlayer createNewPlayer(String playerName, RangeOfInfluence rangeOfInfluence) {
-        return new VellumTestPlayer(new TestComputerPlayer(playerName, rangeOfInfluence));
+        return new VellumTestPlayer(new TestComputerPlayer(playerName, rangeOfInfluence), namesSet);
     }
 
     /** `player` passes priority at its first priority in this turn and step. */
@@ -2070,7 +2078,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      * permanent, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its
      * card's.
      */
-    private static boolean named(Permanent permanent, String name) {
+    private static boolean named(Permanent permanent, String name, Set<String> namesSet) {
         if (permanent.getName().equals(name)) {
             return true;
         }
@@ -2079,22 +2087,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return true;
         }
         Card card = currentGame.getCard(permanent.getId());
-        return (permanent.isFaceDown(currentGame) || NAMES_SET.contains(permanent.getName()))
+        return (permanent.isFaceDown(currentGame) || namesSet.contains(permanent.getName()))
                 && card != null && card.getName().equals(name);
     }
 
-    /** The names that effects of the scenarios set, which no permanent has printed. */
-    private static final Set<String> NAMES_SET = new HashSet<>();
-
     /** Says that an effect of this scenario gives a permanent the name `name`. */
-    protected static void nameSetByEffect(String name) {
-        NAMES_SET.add(name);
+    protected void nameSetByEffect(String name) {
+        namesSet.add(name);
     }
 
     /** The permanents named `name` that `controller` controls, in the order they entered. */
     private List<Permanent> controlled(Player controller, String name) {
         return currentGame.getBattlefield().getAllActivePermanents().stream()
-                .filter(p -> p.isControlledBy(controller.getId()) && named(p, name))
+                .filter(p -> p.isControlledBy(controller.getId()) && named(p, name, namesSet))
                 .collect(Collectors.toList());
     }
 
@@ -2121,20 +2126,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     protected void assertOwnedOnBattlefield(Player owner, String name, int count) {
         long found = currentGame.getBattlefield().getAllActivePermanents().stream()
-                .filter(p -> p.isOwnedBy(owner.getId()) && (name == null || named(p, name)))
+                .filter(p -> p.isOwnedBy(owner.getId()) && (name == null || named(p, name, namesSet)))
                 .count();
         Assert.assertEquals("(Battlefield) " + owner.getName() + " owns " + name, count, found);
     }
 
-    /** XMage's own count reads only the name a permanent has now. */
+    /**
+     * Counts as XMage does, by a permanent's name now or a test alias, and also by the other
+     * names {@link #named} knows, such as the card of a face-down permanent.
+     */
     @Override
     public void assertPermanentCount(Player player, String cardName, int count) throws AssertionError {
-        if (NAMES_SET.isEmpty() && !cardName.contains(" // ")) {
-            super.assertPermanentCount(player, cardName, count);
-        } else {
-            Assert.assertEquals("(Battlefield) " + player.getName() + " controls " + cardName, count,
-                    controlled(player, cardName).size());
-        }
+        Assert.assertNotEquals("", cardName);
+        String wanted = mage.constants.EmptyNames.replaceTestCommandByObjectName(cardName);
+        long found = currentGame.getBattlefield().getAllActivePermanents().stream()
+                .filter(p -> p.isControlledBy(player.getId())
+                        && (((TestPlayer) player).hasObjectTargetNameOrAlias(p, wanted)
+                                || named(p, wanted, namesSet)))
+                .count();
+        Assert.assertEquals("(Battlefield) " + player.getName() + " controls " + cardName, count, found);
     }
 
     protected void assertTappedControlled(Player controller, String name, int count) {
@@ -2262,11 +2272,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 .orElseThrow(() -> new AssertionError(player.getName() + " has no " + name + " in " + zone));
     }
 
-    protected static MageObject snapshotObject(Player player, Zone zone, String name, int index) {
+    protected MageObject snapshotObject(Player player, Zone zone, String name, int index) {
+        return snapshotObject(namesSet, player, zone, name, index);
+    }
+
+    private static MageObject snapshotObject(
+            Set<String> namesSet, Player player, Zone zone, String name, int index) {
         Stream<? extends MageObject> objects = zone == Zone.BATTLEFIELD
                 ? currentGame.getBattlefield().getAllActivePermanents(player.getId()).stream()
                         .filter(p -> name == null ? p.isFaceDown(currentGame)
-                                : !p.isFaceDown(currentGame) && named(p, name))
+                                : !p.isFaceDown(currentGame) && named(p, name, namesSet))
                 : player.getGraveyard().getCards(currentGame).stream().filter(card -> card.getName().equals(name));
         return objects.skip(index).findFirst().orElseThrow(() -> new AssertionError(
                 player.getName() + " has no " + (name == null ? "face-down permanent" : name)
