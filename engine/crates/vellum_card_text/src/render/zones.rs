@@ -200,6 +200,16 @@ impl Ctx {
             self.acts(("exile", "exiles"), objects, "")
         };
         self.done_this_way = Some("exiled");
+        // "Exile all opponents' graveyards": the zones themselves, with every card in them.
+        let clause = if objects
+            == (Objects::All {
+                zone: Zone::Graveyard,
+                filter: Filter::Whose(&Players::EachOpponent),
+            }) {
+            "exile all opponents' graveyards".to_owned()
+        } else {
+            clause
+        };
         // Sunfall's "Incubate X, where X is the number of creatures exiled this way."
         if matches!(objects, Objects::All { .. }) {
             let counted = self.counted_objects(objects);

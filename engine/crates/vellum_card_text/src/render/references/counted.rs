@@ -97,12 +97,22 @@ impl Ctx {
                 players,
                 filter,
             } => {
-                let owner = self.possessive(*players);
+                // "For each card in your opponents' hands": all of them together.
+                let (owner, plural) = if *players == Players::EachOpponent {
+                    ("your opponents'".to_owned(), true)
+                } else {
+                    (self.possessive(*players), false)
+                };
+                let zone = if plural {
+                    super::super::words::plural(zone_name(zone))
+                } else {
+                    zone_name(zone).to_owned()
+                };
                 let noun = self.noun(filter, Kind::Card(None));
                 format!(
                     "{} in {owner} {}",
                     noun.every(Kind::Card(None), false),
-                    zone_name(zone)
+                    zone
                 )
             }
             Objects::DrawnThisTurn(&players) => {

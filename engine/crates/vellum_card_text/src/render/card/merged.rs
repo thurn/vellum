@@ -87,7 +87,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
 
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
 pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
-    prohibitions_join(before, ability)
+    prohibitions_join(before, ability) || tapped_then_chooses_color(before, ability)
 }
 
 /// "This land enters tapped. As it enters, choose a color.": two replacements of one entry

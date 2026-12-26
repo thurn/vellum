@@ -276,8 +276,23 @@ impl Ctx {
             lead = both;
         } else {
             for other in trigger.events().skip(1) {
-                lead.push_str(" and ");
-                lead.push_str(&self.trigger_text(other));
+                let said = self.trigger_text(other);
+                // "Whenever a creature dies or a creature card is put into a graveyard from a
+                // library": two events of other objects share one "whenever".
+                match said.strip_prefix("whenever ") {
+                    Some(rest)
+                        if !matches!(trigger.subject, Subject::This)
+                            && !matches!(other.subject, Subject::This)
+                            && lead.starts_with("whenever ") =>
+                    {
+                        lead.push_str(" or ");
+                        lead.push_str(rest);
+                    }
+                    _ => {
+                        lead.push_str(" and ");
+                        lead.push_str(&said);
+                    }
+                }
             }
         }
         // "At the beginning of each player's upkeep, this artifact deals 1 damage to that
@@ -374,6 +389,12 @@ impl Ctx {
             None => clauses.push(lead),
         }
         say_trigger_limits(ability, &mut clauses);
+        // The trigger has said where the card is, so what moves it need not.
+        if self.said_buried {
+            for clause in &mut clauses {
+                *clause = clause.replace(" from your graveyard on top of ", " on top of ");
+            }
+        }
         clauses
     }
 

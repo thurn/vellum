@@ -150,6 +150,8 @@ impl Ctx {
         if let Amount::Count(_)
         | Amount::Times(2, &Amount::Count(_))
         | Amount::Counters(..)
+        | Amount::Greatest(..)
+        | Amount::ManaSpent(_)
         | Amount::ManaValue(Objects::All { .. }) = count
         {
             let whose = self.possessive(player);
