@@ -8382,5 +8382,17 @@
     "scenario": "generated 7: cast from hand with filter partners",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brood Keeper",
+    "scenario": "the Dragon that Brood Keeper made grows twice until end of turn",
+    "gap": "The exporter cannot map the activated ability of the Dragon token (ability Own 0) to one of XMage's, so the script cannot activate it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Brood Keeper",
+    "scenario": "the Dragon that Brood Keeper made grows twice until end of turn",
+    "gap": "Forge's card descriptions do not list the activated ability of the Dragon token, so the harness cannot pick it to activate."
   }
 ]

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use vellum_engine::card::{Ability, CardDef, FaceIx, TargetKind, TriggerEvent};
 
-use vellum_card::{Players, Purpose, Seat};
+use vellum_card::{Objects, Players, Purpose, Seat};
 use vellum_engine::{CardTable, Decision, DecisionKind, Layout, Opt, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, Pick, Scenario};
 
@@ -166,7 +166,12 @@ fn wait_for_step_trigger(def: &CardDef, place: Place) -> Option<Stimulus> {
             _ => false,
         })
         .map(|trigger| {
-            let late = trigger.exact_turn || trigger.whose == Players::Enchanted;
+            // An Aura cast in this turn's main phase has missed its own upkeep.
+            let late = trigger.exact_turn
+                || matches!(
+                    trigger.whose,
+                    Players::Enchanted | Players::ControllerOf(Objects::AttachedTo)
+                );
             (if late { LAST_TURN } else { TURN }, TurnStep::End)
         })
         .chain(skips)

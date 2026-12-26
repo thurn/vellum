@@ -709,6 +709,10 @@ impl Ctx {
             (Players::You, false) => format!("your {step}"),
             (Players::EachOpponent, false) => format!("each opponent's {step}"),
             (Players::EachPlayer, false) => format!("each {step}"),
+            // "The upkeep of enchanted creature's controller", never two possessives.
+            (other @ Players::ControllerOf(Objects::AttachedTo), false) => {
+                format!("the {step} of {}", self.player(other))
+            }
             (other, false) => format!("{} {step}", self.possessive(other)),
         }
     }

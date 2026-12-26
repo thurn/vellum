@@ -12,7 +12,7 @@ use super::subject::MatchSubject;
 use super::targeted::{self, Targeting};
 use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
-    player_targeted, tapping,
+    player_targeted, step, tapping,
 };
 use crate::card::{CastingKinds, Castings, Trigger, Words};
 use crate::filter::{Evaluate as _, is_for};
@@ -343,7 +343,12 @@ pub(super) fn fires<L: Layout>(
             if !begins(kind, step, || s.current_step_is_first()) {
                 return Ok(None);
             }
-            whose(active).then(|| info(None, active, L::Count::ZERO))
+            let theirs = if step::is_of_hosts_controller(trigger) {
+                step::controls_host(&subject, active)
+            } else {
+                whose(active)
+            };
+            theirs.then(|| info(None, active, L::Count::ZERO))
         }
         MatchedEvent::Tokens { controller, tokens } => {
             let ClassifiedTrigger::Tokens = classified else {

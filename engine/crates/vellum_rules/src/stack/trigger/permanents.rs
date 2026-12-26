@@ -2,6 +2,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
+use vellum_card::{Filter, Objects};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
@@ -90,7 +91,13 @@ pub(super) fn attachment_changed<L: Layout>(
         no_greater_mana_value,
     } = *classified
     {
-        to.matches(s, t, host.slot, subject.controller, &words)
+        // "Becomes attached to this creature" is the permanent the ability is on.
+        let accepted = if *to == Filter::OneOf(&Objects::This) {
+            subject.source == Some(host.slot)
+        } else {
+            to.matches(s, t, host.slot, subject.controller, &words)
+        };
+        accepted
             && (!no_greater_mana_value
                 || s.mana_value(t, host.slot) <= s.mana_value(t, attachment.slot))
     } else {

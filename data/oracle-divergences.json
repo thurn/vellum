@@ -9444,5 +9444,27 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brood Keeper",
+    "scenario": [
+      "an Aura that takes Brood Keeper makes the Dragon for its new controller"
+    ],
+    "reason": [
+      "XMage fires the event of the Aura becoming attached before it applies ",
+      "the Aura's own effect, so the player who controlled Brood Keeper ",
+      "before Control Magic moved it controls the ability and makes the ",
+      "Dragon. A ruling on Brood Keeper gives the ability to the new ",
+      "controller."
+    ],
+    "code": "Mage/src/main/java/mage/cards/CardImpl.java#addAttachment",
+    "cr": [
+      "CR 603.3a (https://yawgatog.com/resources/magic-rules/#R6033a): \"A ",
+      "triggered ability is controlled by the player who controlled its ",
+      "source at the time it triggered, unless it's a delayed triggered ",
+      "ability. To determine the controller of a delayed triggered ability, ",
+      "see rules 603.7d-g.\""
+    ]
   }
 ]

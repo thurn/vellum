@@ -1,12 +1,14 @@
 //! An Aura or Equipment becoming attached to a permanent, an effect that lasts while it stays
 //! attached, and a card that enters attached to a permanent its controller chooses: Eriette, the
 //! Beguiler, One Last Job and Magnetic Snuffler. Also an amass that counts what was attached just
-//! before it: Shagrat, Loot Bearer.
+//! before it: Shagrat, Loot Bearer. Also an Aura becoming attached to the permanent with the
+//! ability, Brood Keeper, and the upkeep of the player who controls what an Aura is attached to,
+//! Stab Wound.
 
 use vellum_engine::card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Pick, Resolve, THEM, advance_to};
+use vellum_scenario::{GameFormat, P0, P1, P2, Scenario};
+use vellum_scenario_types::{ME, Pick, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -24,6 +26,20 @@ const CHEAP: &str = props::VANILLA.card;
 /// Mana value 3.
 const DEAR: &str = props::FLIER.card;
 const EQUIPMENT: &str = props::EQUIPMENT.card;
+const KEEPER: &str = names::BROOD_KEEPER;
+const WOUND: &str = names::STAB_WOUND;
+const ANGER: &str = names::BLIND_WITH_ANGER;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const CONTROL: &str = names::CONTROL_MAGIC;
+const DRAGON: &str = "Dragon Token";
+const PLAINS: &str = names::PLAINS;
+const ISLAND: &str = names::ISLAND;
+const SWAMP: &str = names::SWAMP;
+const MOUNTAIN: &str = names::MOUNTAIN;
+/// A 6/4, which one Stab Wound leaves alive.
+const WURM: &str = names::CRAW_WURM;
+/// A 6/6, which two Stab Wounds leave alive.
+const DREADMAW: &str = names::COLOSSAL_DREADMAW;
 
 /// "Whenever an Aura you control becomes attached to a nonland permanent an opponent controls with
 /// mana value less than or equal to that Aura's mana value, gain control of that permanent for as
@@ -380,6 +396,259 @@ const COUNTED_AFTER_ATTACHING: &[Scenario] =
             ]),
     ];
 
+/// "Whenever an Aura becomes attached to this creature": any player's Aura that enters attached to
+/// it or moves onto it from another permanent, and never one that stays where it is ([CR 603.2e]).
+/// The Dragon is made by whoever controls the creature once the Aura is on it.
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+const ONTO_THIS: &[Scenario] = &[
+    Scenario::new("each Aura that enters attached to Brood Keeper makes a Dragon")
+        .interaction(&[PACIFISM])
+        .hand(P0, &[PACIFISM, PACIFISM])
+        .battlefield(P0, &[KEEPER, PLAINS, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.casts(PACIFISM),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(DRAGON, 1),
+            ME.token_pt(DRAGON, 2, 2),
+            ME.casts(PACIFISM),
+            ME.targets(KEEPER),
+            Resolve,
+            Resolve,
+            ME.controls(DRAGON, 2),
+        ]),
+    Scenario::new("the Dragon that Brood Keeper made grows twice until end of turn")
+        .interaction(&[PACIFISM])
+        .hand(P0, &[PACIFISM])
+        .battlefield(P0, &[KEEPER, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            ME.casts(PACIFISM),
+            Resolve,
+            Resolve,
+            ME.activates(DRAGON, 0),
+            Resolve,
+            ME.token_pt(DRAGON, 3, 2),
+            ME.activates(DRAGON, 0),
+            Resolve,
+            ME.token_pt(DRAGON, 4, 2),
+            advance_to(2, TurnStep::Upkeep),
+            ME.token_pt(DRAGON, 2, 2),
+        ]),
+    Scenario::new("an Aura on another creature or an Equipment on Brood Keeper makes no Dragon")
+        .interaction(&[PACIFISM])
+        .hand(P0, &[PACIFISM])
+        .battlefield(
+            P0,
+            &[
+                KEEPER, CHEAP, EQUIPMENT, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.casts(PACIFISM),
+            ME.targets(CHEAP),
+            Resolve,
+            stack(0),
+            ME.activates(EQUIPMENT, 1),
+            ME.targets(KEEPER),
+            Resolve,
+            stack(0),
+            ME.controls(DRAGON, 0),
+        ]),
+    Scenario::new("an Aura moved onto Brood Keeper makes a Dragon and one that stays makes none")
+        .interaction(&[PACIFISM, FINESSE])
+        .hand(P0, &[PACIFISM, FINESSE, FINESSE])
+        .library(P0, &[ISLAND, ISLAND])
+        .battlefield(P0, &[KEEPER, CHEAP, PLAINS, PLAINS, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(PACIFISM),
+            ME.targets(CHEAP),
+            Resolve,
+            ME.controls(DRAGON, 0),
+            ME.casts(FINESSE),
+            ME.targets(KEEPER),
+            Resolve,
+            Resolve,
+            ME.controls(DRAGON, 1),
+            ME.casts(FINESSE),
+            ME.targets(KEEPER),
+            Resolve,
+            stack(0),
+            ME.controls(DRAGON, 1),
+        ]),
+    Scenario::new("an opponent's Aura on Brood Keeper makes its controller a Dragon")
+        .interaction(&[PACIFISM])
+        .hand(P0, &[PACIFISM])
+        .battlefield(P0, &[PLAINS, PLAINS])
+        .battlefield(P1, &[KEEPER])
+        .actions(&[
+            ME.casts(PACIFISM),
+            Resolve,
+            Resolve,
+            THEM.controls(DRAGON, 1),
+            ME.controls(DRAGON, 0),
+        ]),
+    Scenario::new("an Aura on one Brood Keeper of two makes one Dragon")
+        .interaction(&[PACIFISM])
+        .hand(P0, &[PACIFISM])
+        .battlefield(P0, &[KEEPER, KEEPER, PLAINS, PLAINS])
+        .actions(&[
+            ME.casts(PACIFISM),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(DRAGON, 1),
+        ]),
+    Scenario::new("an Aura that takes Brood Keeper makes the Dragon for its new controller")
+        .interaction(&[CONTROL])
+        .hand(P0, &[CONTROL])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[KEEPER])
+        .actions(&[
+            ME.casts(CONTROL),
+            Resolve,
+            Resolve,
+            ME.controls(KEEPER, 1),
+            ME.controls(DRAGON, 1),
+            THEM.controls(DRAGON, 0),
+        ]),
+];
+
+/// "At the beginning of the upkeep of enchanted creature's controller, that player loses 2 life."
+/// The ability triggers for the player who controls the creature as the step begins
+/// ([CR 303.4e]), and that player loses the life whatever happens to the Aura or to the creature
+/// before it resolves.
+///
+/// [CR 303.4e]: https://yawgatog.com/resources/magic-rules/#R3034e
+const UPKEEP_OF_THE_HOSTS_CONTROLLER: &[Scenario] = &[
+    Scenario::new(
+        "Stab Wound costs the enchanted creature's controller life in their upkeep alone",
+    )
+    .hand(P0, &[WOUND])
+    .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+    .battlefield(P1, &[WURM])
+    .actions(&[
+        ME.casts(WOUND),
+        Resolve,
+        THEM.pt(WURM, 4, 2),
+        advance_to(2, TurnStep::Upkeep),
+        stack(1),
+        Resolve,
+        THEM.life(18),
+        ME.life(20),
+        advance_to(2, TurnStep::BeginningOfCombat),
+        THEM.passes(),
+        THEM.done_attacking(),
+        advance_to(3, TurnStep::Upkeep),
+        stack(0),
+        THEM.life(18),
+        ME.life(20),
+    ]),
+    Scenario::new("Stab Wound on a stolen creature costs the player who took it life")
+        .interaction(&[CONTROL])
+        .hand(P0, &[WOUND, CONTROL])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[WURM])
+        .actions(&[
+            ME.casts(WOUND),
+            Resolve,
+            ME.casts(CONTROL),
+            Resolve,
+            ME.controls(WURM, 1),
+            advance_to(2, TurnStep::Upkeep),
+            stack(0),
+            advance_to(3, TurnStep::Upkeep),
+            stack(1),
+            Resolve,
+            ME.life(18),
+            THEM.life(20),
+        ]),
+    Scenario::new("two Stab Wounds on one creature each cost its controller life")
+        .hand(P0, &[WOUND, WOUND])
+        .battlefield(P0, &[SWAMP; 6])
+        .battlefield(P1, &[DREADMAW])
+        .actions(&[
+            ME.casts(WOUND),
+            Resolve,
+            ME.casts(WOUND),
+            Resolve,
+            THEM.pt(DREADMAW, 2, 2),
+            advance_to(2, TurnStep::Upkeep),
+            stack(2),
+            Resolve,
+            Resolve,
+            THEM.life(16),
+        ]),
+    Scenario::new("Stab Wound returned to hand in response still costs that player life")
+        .hand(P0, &[WOUND])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .hand(P1, &[props::REMOVAL.card])
+        .battlefield(P1, &[WURM, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(WOUND),
+            Resolve,
+            advance_to(2, TurnStep::Upkeep),
+            THEM.casts(props::REMOVAL.card),
+            Resolve,
+            ME.has(Zone::Hand, WOUND, 1),
+            stack(1),
+            Resolve,
+            THEM.life(18),
+            ME.life(20),
+        ]),
+    Scenario::new(
+        "a creature stolen in response leaves the life loss with the player it began with",
+    )
+    .interaction(&[ANGER, BOLT])
+    .hand(P0, &[WOUND, ANGER, BOLT])
+    .battlefield(
+        P0,
+        &[
+            SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+        ],
+    )
+    .battlefield(P1, &[WURM])
+    .actions(&[
+        ME.casts(WOUND),
+        Resolve,
+        advance_to(2, TurnStep::Upkeep),
+        THEM.passes(),
+        // Holding a Bolt, the caster is asked for priority again, so nothing resolves yet.
+        ME.casts(ANGER),
+        stack(2),
+        Resolve,
+        ME.controls(WURM, 1),
+        stack(1),
+        THEM.life(20),
+        Resolve,
+        THEM.life(18),
+        ME.life(20),
+    ]),
+    Scenario::new("Stab Wound among three players waits for the enchanted creature's controller")
+        .seats(3)
+        .format(GameFormat::Commander)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .command_zone(P0, &[CHEAP])
+        .command_zone(P1, &[CHEAP])
+        .command_zone(P2, &[CHEAP])
+        .hand(P0, &[WOUND])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .battlefield(P2, &[WURM])
+        .actions(&[
+            Player(P0).casts(WOUND),
+            Resolve,
+            advance_to(2, TurnStep::Upkeep),
+            stack(0),
+            advance_to(3, TurnStep::Upkeep),
+            stack(1),
+            Resolve,
+            Player(P0).life(40),
+            Player(P1).life(40),
+            Player(P2).life(38),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -387,4 +656,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (JOB, ENTERS_ATTACHED),
     (SNUFFLER, ATTACHED_TO_THIS),
     (SHAGRAT, COUNTED_AFTER_ATTACHING),
+    (KEEPER, ONTO_THIS),
+    (WOUND, UPKEEP_OF_THE_HOSTS_CONTROLLER),
 ];

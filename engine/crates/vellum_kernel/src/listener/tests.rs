@@ -312,6 +312,9 @@ fn players_the_engine_does_not_match_are_refused() {
         Trigger::casts(Players::ThatPlayer, Filter::Any),
         Trigger::draws(Players::ControllerOf(Objects::This)),
         Trigger::step(TurnStep::Upkeep, Players::OwnerOf(Objects::This)),
+        Trigger::step(TurnStep::Upkeep, Players::OwnerOf(Objects::AttachedTo)),
+        Trigger::step(TurnStep::Upkeep, Players::ControllerOf(Objects::AttachedTo)).next(),
+        Trigger::draws(Players::ControllerOf(Objects::AttachedTo)),
     ] {
         assert_eq!(
             listens_to(&trigger, B),
@@ -394,5 +397,36 @@ fn an_aura_hears_the_enchanted_players_creatures_enter() {
         listens_to(&enters.whose(Players::You), B),
     ] {
         assert_eq!(refused, Err(Unmatched::Whose));
+    }
+}
+
+/// "At the beginning of the upkeep of enchanted creature's controller" is heard only from the
+/// battlefield, where the source is attached to something.
+#[test]
+fn an_attached_permanent_hears_the_steps_of_its_hosts_controller() {
+    let upkeep = Trigger::step(TurnStep::Upkeep, Players::ControllerOf(Objects::AttachedTo));
+    assert_eq!(listens_to(&upkeep, B), Ok(Some(EventKind::Step)));
+    assert_eq!(
+        listens_to(&upkeep, ZoneSet::GRAVEYARD),
+        Err(Unmatched::Whose)
+    );
+}
+
+/// "Whenever an Aura becomes attached to this creature" names the source alone. A host that is
+/// another object, or the source with a further condition, is one the matcher does not read.
+#[test]
+fn an_attachment_names_its_own_source_as_the_host() {
+    const TO_THIS: Filter = Filter::OneOf(&Objects::This);
+    let becomes = |to| Trigger::becomes_attached(Subject::A(Filter::Any), to);
+    assert_eq!(
+        listens_to(&becomes(&TO_THIS), B),
+        Ok(Some(EventKind::BecomesAttached))
+    );
+    for to in [
+        &Filter::OneOf(&Objects::AttachedTo),
+        &Filter::Not(&TO_THIS),
+        &Filter::All(&[Filter::Tapped, TO_THIS]),
+    ] {
+        assert_eq!(listens_to(&becomes(to), B), Err(Unmatched::Subject));
     }
 }
