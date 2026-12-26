@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   battlefield. It now matches the creature as it last existed there. Guard: the
   self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
   type stops the class.
+  [Fix](https://github.com/thurn/vellum/commit/a4d2ea567b320fcb33a3f2a88f2a81202e2c05d5).
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
