@@ -107,11 +107,6 @@ impl Ctx {
                 format!("{who} {base}")
             }
         };
-        if let (true, Subject::A(filter)) = (trigger.or_you, trigger.subject) {
-            let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
-            let verb = self.becomes_target(trigger);
-            return format!("whenever you and/or at least one {noun} {verb}");
-        }
         match trigger.event {
             // Who turned it, rather than whose it is: "whenever you turn a permanent face up".
             TriggerEvent::TurnedFaceUp if trigger.whose != Players::EachPlayer => {

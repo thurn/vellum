@@ -1,7 +1,8 @@
 //! "Whenever you become the target of a spell or ability", alone or joined to a permanent's.
 
 use super::super::Ctx;
-use crate::trigger::{Trigger, TriggerEvent};
+use super::super::filters::Kind;
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "Whenever you become the target of a spell or ability an opponent controls".
@@ -12,6 +13,19 @@ impl Ctx {
         });
         let target = becomes.strip_prefix("becomes ").unwrap_or(&becomes);
         format!("whenever you become {target}")
+    }
+
+    /// "Whenever you and/or at least one permanent you control becomes the target of a spell
+    /// or ability an opponent controls" ([`Trigger::or_you`]).
+    pub(super) fn you_and_or_becomes_target(&mut self, trigger: &Trigger) -> Option<String> {
+        let (true, Subject::A(filter)) = (trigger.or_you, trigger.subject) else {
+            return None;
+        };
+        let noun = self
+            .noun(filter, Kind::Permanent)
+            .singular(Kind::Permanent);
+        let verb = self.becomes_target(trigger);
+        Some(format!("whenever you and/or at least one {noun} {verb}"))
     }
 
     /// "Whenever you or another permanent you control becomes the target of a spell or ability an

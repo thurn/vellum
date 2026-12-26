@@ -90,10 +90,9 @@ pub struct Trigger {
     /// Whether this delayed trigger happens only to a spell of the creature type that the
     /// resolution making it chose ([`Trigger::of_the_chosen_type`]).
     pub chosen_type: bool,
-    /// "Whenever you and/or at least one permanent you control becomes the target": the
-    /// controller of the ability counts beside the permanents the subject accepts, and one
-    /// spell or ability that targets any of them, however many, triggers it once
-    /// ([`Trigger::or_you`]). Leyline of Combustion.
+    /// "Whenever you and/or at least one permanent you control becomes the target": you count
+    /// beside the permanents the subject accepts, and one spell or ability that targets any
+    /// of them triggers it once ([`Trigger::or_you`]). Leyline of Combustion.
     pub or_you: bool,
 }
 
