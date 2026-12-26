@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::OrzhovRacketeers
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
             .effect(&discard(that_player(), 1)),
-        Ability::afterlife(&SPIRITS)])
+        Ability::afterlife(&SPIRITS),
+    ])
     .card()
     .creating(&[&SPIRIT]);

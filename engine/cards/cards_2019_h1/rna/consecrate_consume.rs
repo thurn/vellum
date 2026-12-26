@@ -22,9 +22,8 @@ pub static CARD: CardDef = card_with_shape(
         Printed::Consecrate.abilities(&[Ability::spell()
             .target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::Any))
             .effect(&sequence(&[exile(target()), draw(you(), 1)]))]),
-        Printed::Consume.abilities(&[Ability::spell()
-            .target(&TargetSpec::player())
-            .effect(&sequence(&[
+        Printed::Consume.abilities(&[Ability::spell().target(&TargetSpec::player()).effect(
+            &sequence(&[
                 sacrifice_chosen(
                     target_player(),
                     Filter::All(&[
@@ -37,6 +36,7 @@ pub static CARD: CardDef = card_with_shape(
                     player: you(),
                     amount: Amount::Power(Objects::Sacrificed),
                 },
-            ]))]),
+            ]),
+        )]),
     ],
 );

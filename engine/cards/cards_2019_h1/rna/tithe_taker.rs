@@ -32,6 +32,7 @@ pub static CARD: CardDef = Printed::TitheTaker
     .abilities(&[
         Ability::rule_change(&SPELLS_COST_MORE).only_if(&Condition::TurnOf(Players::You)),
         Ability::rule_change(&ABILITIES_COST_MORE).only_if(&Condition::TurnOf(Players::You)),
-        Ability::afterlife(&SPIRITS)])
+        Ability::afterlife(&SPIRITS),
+    ])
     .card()
     .creating(&[&SPIRIT]);

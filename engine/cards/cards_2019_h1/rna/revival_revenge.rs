@@ -24,9 +24,8 @@ pub static CARD: CardDef = card_with_shape(
                 mana_value_at_most(3),
             ])))
             .effect(&return_to_battlefield(target()))]),
-        Printed::Revenge.abilities(&[Ability::spell()
-            .target(&TargetSpec::opponent())
-            .effect(&sequence(&[
+        Printed::Revenge.abilities(&[Ability::spell().target(&TargetSpec::opponent()).effect(
+            &sequence(&[
                 set_life(you(), Amount::Times(2, &Amount::Life(you()))),
                 Effect::LoseLife {
                     player: target_player(),
@@ -35,6 +34,7 @@ pub static CARD: CardDef = card_with_shape(
                         round_up: true,
                     },
                 },
-            ]))]),
+            ]),
+        )]),
     ],
 );

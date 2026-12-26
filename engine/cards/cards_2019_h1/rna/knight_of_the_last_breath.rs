@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::KnightOfTheLastBreath
             ]))],
         ))
         .effect(&create_tokens(you(), &SPIRIT, 1)),
-        Ability::afterlife(&SPIRITS)])
+        Ability::afterlife(&SPIRITS),
+    ])
     .card()
     .creating(&[&SPIRIT]);

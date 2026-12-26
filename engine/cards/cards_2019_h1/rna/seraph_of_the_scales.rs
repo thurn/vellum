@@ -28,6 +28,7 @@ pub static CARD: CardDef = Printed::SeraphOfTheScales
             &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
             Duration::EndOfTurn,
         )),
-        Ability::afterlife(&SPIRITS)])
+        Ability::afterlife(&SPIRITS),
+    ])
     .card()
     .creating(&[&SPIRIT]);
