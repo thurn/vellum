@@ -415,18 +415,16 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             &|base, choice| choice_refusal(x, base, less, choice),
         )
     };
-    let cost_refusal = |x, base| lowered_refusal(x, base, 0);
     let base = |x| base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
-    // The same with what the targets being tried add to the cost.
-    let raised_base_refusal = |x, base: &dyn Fn() -> ManaCost<u64>, raise: Raise| {
-        // The base cost may be a choice of costs, some of which take life too.
+    let raised_base_refusal = |x, base, raise: Raise| {
+        // A choice of costs must leave enough life for the targets.
         now.target_life.set(raise.life);
-        let base = target_costs::raised(base(), raise.mana.max(0));
+        let base = target_costs::raised(base, raise.mana.max(0));
         let refusal = lowered_refusal(x, base, raise.mana.min(0).unsigned_abs());
         now.target_life.set(0);
         refusal
     };
-    let raised_refusal = |x, raise| raised_base_refusal(x, &|| base(x), raise);
+    let raised_refusal = |x, raise| raised_base_refusal(x, base(x), raise);
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
@@ -456,14 +454,14 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             Itself::casting(slot, face_index, costs).costing_more(increase),
             modal,
             |picks| {
-                let with_modes = || super::costs::add_mode_costs(base(0), modal, picks);
-                let unpriced = cost_refusal(0, with_modes());
+                let with_modes = super::costs::add_mode_costs(base(0), modal, picks);
+                let unpriced = lowered_refusal(0, with_modes, 0);
                 if !(TARGETS && target_costs::priced(t))
                     || unpriced.is_some() && !target_costs::may_lower(t)
                 {
                     return unpriced;
                 }
-                let pays = |raise| raised_base_refusal(0, &with_modes, raise).is_none();
+                let pays = |raise| raised_base_refusal(0, with_modes, raise).is_none();
                 payment::modes_refused(
                     view, t, now, slot, face_index, face, costs, increase, picks, pays,
                 )
@@ -488,10 +486,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         && target_costs::may_fall(t, face.spell_ability_with(costs));
     let unpriced_refusal = || {
         let x = u64::from(least.unwrap_or(0));
-        let refusal = cost_refusal(x, base(x))?;
+        let refusal = lowered_refusal(x, base(x), 0)?;
         let higher = least.is_some_and(|least| {
             higher_x_is_payable(s, t, now, face, least, |x| {
-                within_max(x) && cost_refusal(x, base(x)).is_none()
+                within_max(x) && lowered_refusal(x, base(x), 0).is_none()
             })
         });
         if higher {

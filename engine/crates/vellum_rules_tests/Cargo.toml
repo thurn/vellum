@@ -20,6 +20,8 @@ doctest = false
 vellum_card = { path = "../vellum_card" }
 # Some tests also compare a test card's rules text.
 vellum_card_text = { path = "../vellum_card_text" }
+# Exercise the cast and resolution of real spells with interacting additional costs.
+vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 vellum_engine = { path = "../vellum_engine" }
 vellum_kernel = { path = "../vellum_kernel" }
 vellum_rules = { path = "../vellum_rules" }

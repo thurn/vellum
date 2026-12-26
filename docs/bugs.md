@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Bogslither's Embrace could disappear from the casting options when Blood
+  Vassal had to die for mana. Adding {3} to the already reduced cost lost the
+  second Jace's Sanctum reduction. Each alternative now gets its own total cost.
+  The blight test in `vellum_rules_tests` checks that two Sanctums let the spell
+  resolve and one leaves it a mana short. Fixed in `bd5bafcbaadb`.
+
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
   `record_paid` until after the card moved to exile, so `entry.paid()` pointed

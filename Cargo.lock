@@ -8674,6 +8674,7 @@ version = "0.1.0"
 dependencies = [
  "vellum_card",
  "vellum_card_text",
+ "vellum_cards",
  "vellum_engine",
  "vellum_kernel",
  "vellum_rules",

@@ -337,9 +337,12 @@ fn eligible<L: Layout>(
 ) -> bool {
     parts_payable(s, t, player, slot, cost, s.words_of(slot))
         && (life == 0
-            || cost.parts().iter().all(|part| match part {
-                CostPart::Life(n) => life::can_pay_to_cast(s, t, player, n.saturating_add(life)),
-                _ => true,
+            || cost.parts().iter().all(|part| {
+                if let CostPart::Life(n) = part {
+                    life::can_pay_to_cast(s, t, player, n.saturating_add(life))
+                } else {
+                    true
+                }
             }))
 }
 
