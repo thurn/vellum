@@ -462,7 +462,7 @@ pub enum RuleKind {
     /// or damage would give them some.
     CantGetCounters,
     /// The permanents a filter accepts can't have counters of a kind put on them (see CR 122.1,
-    /// CR 122.6). Asked when counters are put on a permanent or it enters with them.
+    /// see CR 122.6). Asked when counters are put on a permanent or it enters with them.
     PermanentCantGetCounters,
     /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
     /// it, and the untap step asks it of each phased-out permanent.

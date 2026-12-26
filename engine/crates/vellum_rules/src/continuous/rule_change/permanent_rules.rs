@@ -129,8 +129,8 @@ pub(crate) fn cant_get_counters<L: Layout>(
 }
 
 /// Whether a rule change in force keeps the permanent in `slot` from having counters of `kind`
-/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, CR 122.6), so that it gets none
-/// and no replacement applies (see CR 614.17c). One test in a game with no such card.
+/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, see CR 122.6), so that it gets
+/// none and no replacement applies (see CR 614.17c). One test in a game with no such card.
 #[inline]
 pub(crate) fn permanent_cant_get_counters<L: Layout>(
     s: &State<L>,
@@ -159,7 +159,7 @@ fn permanent_blocked_from_counters<L: Layout>(
 }
 
 /// [`permanent_cant_get_counters`] for an object entering the battlefield with counters
-/// (see CR 122.6, CR 614.12): checks the permanent as it would exist on the battlefield.
+/// (see CR 122.6, see CR 614.12): checks the permanent as it would exist on the battlefield.
 /// One test in a game with no such card.
 #[inline]
 pub(crate) fn entering_cant_get_counters<L: Layout>(
