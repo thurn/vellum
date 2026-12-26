@@ -8521,5 +8521,19 @@
     "card": "Rescuer Sphinx",
     "scenario": "Rescuer Sphinx returns a permanent and enters with a counter",
     "gap": "XMage asks whether to return a permanent and then which one. Vellum asks one pick of up to one permanent, and the exporter has no answer to XMage's first question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dauntless Bodyguard",
+    "scenario": "generated 14: pay exact targeted cost for ability 1 on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step not started, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage's ChooseCreatureEffect asks for as Dauntless Bodyguard enters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dauntless Bodyguard",
+    "scenario": "generated 1: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage's ChooseCreatureEffect asks for as Dauntless Bodyguard enters."
   }
 ]

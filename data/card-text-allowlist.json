@@ -9323,5 +9323,20 @@
     "extra": [
       "1"
     ]
+  },
+  "Sylvan Awakening": {
+    "reason": "wording",
+    "note": "The renderer says each part of the change on its own: the lands become creatures and Elementals in addition to their other types, which is Oracle's \"They're still lands\", with base power and toughness 2/2 and the three keywords, all until your next turn.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
