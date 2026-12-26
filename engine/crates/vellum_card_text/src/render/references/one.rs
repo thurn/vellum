@@ -106,6 +106,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -141,6 +142,11 @@ impl Ctx {
                 let kind = Kind::Card(None);
                 let noun = self.noun(filter, kind).indefinite(kind);
                 format!("{noun} exiled this way")
+            }
+            Objects::PutIntoGraveyardThisWay => {
+                let kind = Kind::Card(None);
+                let noun = self.noun(filter, kind).indefinite(kind);
+                format!("{noun} put into your graveyard this way")
             }
             // "A creature card from among the top ten cards of your library".
             _ => {

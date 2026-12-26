@@ -45,6 +45,15 @@ pub enum EntryAction {
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
     /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
     ExileFromGraveyard,
+    /// Exile one chosen card from any graveyard as the permanent enters, before it enters (see
+    /// [CR 614.12a]). For example, Dermotaxi says "As this Vehicle enters, exile a creature card
+    /// from a graveyard." The choice is mandatory if any graveyard holds a card the filter accepts.
+    /// The card is exiled with the permanent ([`crate::Objects::ExiledWithThis`]), so a linked
+    /// ability of its own finds it (see [CR 607.2b]). `per` is 0; no counters are added.
+    ///
+    /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    ExileOneFromAnyGraveyard,
 }
 
 impl Replacement {
@@ -158,6 +167,16 @@ impl Replacement {
         Replacement::this_enters(Rewrite::ForEach {
             action: EntryAction::ExileFromGraveyard,
             per,
+            filter,
+        })
+    }
+
+    /// "As this enters, exile a [card `filter` accepts] from a graveyard."
+    /// ([`EntryAction::ExileOneFromAnyGraveyard`]). Mandatory if any graveyard holds one.
+    pub const fn exile_from_graveyard_as_enters(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::ExileOneFromAnyGraveyard,
+            per: 0,
             filter,
         })
     }

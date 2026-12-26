@@ -102,6 +102,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Milled
         | Objects::Discarded
         | Objects::ExiledThisWay
+        | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget

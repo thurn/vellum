@@ -74,9 +74,16 @@ impl Ability {
     ///
     /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
     pub const fn echo(cost: ManaCost) -> Ability {
+        Self::echo_cost(Cost::mana(cost))
+    }
+
+    /// Echo ([CR 702.30a]) with any cost, such as a discard (Rakdos Headliner).
+    ///
+    /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
+    pub const fn echo_cost(cost: Cost) -> Ability {
         Ability {
             of_kind: OfKind::Echo,
-            cost: Cost::mana(cost),
+            cost,
             ..Ability::triggered(&ECHO_TRIGGER)
                 .only_if(&Condition::EchoDue)
                 .effect(&ECHO_EFFECT)

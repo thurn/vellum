@@ -321,7 +321,8 @@ pub fn dig<L: Layout>(
             taken = put::choose_total(run, player, looked, choose)?;
         }
         Taken::ChooseRevealed(&choose) => {
-            revealed::reveal_dig(run.resolving().0, player, looked)?;
+            // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
+            revealed::reveal_dig(run.resolving().0, owner, looked)?;
             taken = put::choose_from_look(
                 run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
@@ -415,14 +416,28 @@ pub fn dig<L: Layout>(
     } else {
         arrange
     };
+    let rest_player = if matches!(
+        (take, rest),
+        (
+            Taken::ChooseRevealed(_),
+            LibraryRest::Bottom(vellum_card::LibraryOrder::Random),
+        )
+    ) {
+        owner
+    } else {
+        player
+    };
     put_rest(
         game,
         resolution,
-        player,
+        rest_player,
         left,
         rest,
         (bottom_arrange, top_arrange),
     )?;
+    if matches!(rest, LibraryRest::Graveyard) {
+        run.keep_put_into_graveyard(left);
+    }
     Ok(taken)
 }
 

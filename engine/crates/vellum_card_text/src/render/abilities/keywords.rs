@@ -80,7 +80,7 @@ impl Ctx {
             return Some(cumulative_upkeep(ability, reminder));
         }
         if ability.is_echo() {
-            return Some(super::permanent_costs::echo_line(ability, reminder));
+            return Some(super::permanent_costs::echo_line(self, ability, reminder));
         }
 
         if let Some(line) = self.annihilator_line(ability, reminder) {

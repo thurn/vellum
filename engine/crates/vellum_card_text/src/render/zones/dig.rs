@@ -43,16 +43,18 @@ impl Ctx {
     /// on top are "up to" `top`: "Put up to one of them on top of your library and the rest
     /// on the bottom of your library in a random order", or, when the rest are exiled, "You
     /// may put one of those cards back on top of your library. Exile the rest."
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::render) fn dig(
         &mut self,
         player: Players,
+        library: Option<&'static Players>,
         look: Amount,
         take: Taken,
         top: u8,
         top_optional: bool,
         rest: LibraryRest,
     ) -> Vec<String> {
-        let mut clauses = self.dig_clauses(player, look, take, top, top_optional, rest);
+        let mut clauses = self.dig_clauses(player, library, look, take, top, top_optional, rest);
         // "Look at the top X cards of your library ... put one of those cards into your
         // hand".
         if matches!(look, Amount::Count(_)) || matches!(look, Amount::Power(_)) && self.where_x {
@@ -63,10 +65,12 @@ impl Ctx {
         clauses
     }
 
+    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
     fn dig_clauses(
         &mut self,
         player: Players,
+        library: Option<&'static Players>,
         look: Amount,
         take: Taken,
         top: u8,
@@ -102,7 +106,8 @@ impl Ctx {
         if let Taken::ChooseLooked(choose) = take {
             // The look is said by the instruction that showed the cards.
             let choose = Taken::Choose(choose);
-            let mut clauses = self.dig_clauses(player, look, choose, top, top_optional, rest);
+            let mut clauses =
+                self.dig_clauses(player, library, look, choose, top, top_optional, rest);
             clauses.remove(0);
             clauses[0] = clauses[0].replacen("from among them", "from among those cards", 1);
             return clauses;
@@ -117,7 +122,15 @@ impl Ctx {
                 | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
         );
-        let looks = if let Taken::MayCastFreeBelow(&below) = take
+        let owner = match library {
+            Some(&lib) if lib != player => Some(lib),
+            _ => None,
+        };
+        let looks = if let Some(lib) = owner
+            && reveals
+        {
+            self.clause(lib, ("reveal", "reveals"), |c| c.top_cards(lib, look))
+        } else if let Taken::MayCastFreeBelow(&below) = take
             && below == look
             && !matches!(look, Amount::Fixed(_))
         {
@@ -318,8 +331,9 @@ impl Ctx {
         let rest_clause = if top == 0 && rest == LibraryRest::Exile {
             self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
         } else {
-            self.clause(player, ("put", "puts"), |c| {
-                let library = c.possessive(player);
+            let putter = owner.unwrap_or(player);
+            self.clause(putter, ("put", "puts"), |c| {
+                let library = c.possessive(putter);
                 if top > 0 {
                     format!(
                         "{}{} of the rest on top of {library} library and {}",

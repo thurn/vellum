@@ -27,6 +27,11 @@ impl Scope<'_> {
         ) {
             return Err(error);
         }
+        if self.ability.is_echo()
+            && let Err(error) = super::costs::echo_cost(self.ability.cost())
+        {
+            return Err(error);
+        }
         if !valid_rule(self.ability.rule()) {
             return Err(Malformed::Rules);
         }
@@ -201,6 +206,7 @@ impl Scope<'_> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -465,6 +471,7 @@ impl Scope<'_> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::Paid(_)
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent

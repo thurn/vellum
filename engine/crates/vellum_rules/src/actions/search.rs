@@ -438,6 +438,13 @@ pub(crate) fn instruction<L: Layout>(
                 all |= cards;
                 continue;
             }
+            // Leave the found cards in the library so a following instruction can move them
+            // together with other objects before shuffling (see CR 701.23b: "that player isn't
+            // required to find some or all of those cards").
+            Found::KeepWithoutShuffle => {
+                all |= cards;
+                continue;
+            }
             Found::OntoBattlefieldTapped | Found::DifferentNamesOntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }

@@ -219,6 +219,19 @@ impl Ctx {
         ]
     }
 
+    /// "As this Vehicle enters, exile a creature card from a graveyard"
+    /// ([`crate::EntryAction::ExileOneFromAnyGraveyard`]).
+    pub(in crate::render) fn exile_one_from_any_graveyard(
+        &mut self,
+        this: &str,
+        filter: Filter,
+    ) -> Vec<String> {
+        let kind = Kind::Card(Some(crate::Zone::Graveyard));
+        let noun = self.noun(filter, kind);
+        let one = noun.indefinite(kind);
+        vec![format!("as {this} enters, exile {one} from a graveyard")]
+    }
+
     fn devoured_nouns(&mut self, filter: &Filter) -> (Option<String>, String) {
         let noun = self.noun(*filter, Kind::Permanent);
         let creatures = matches!(filter, Filter::Types(crate::Types::CREATURE));

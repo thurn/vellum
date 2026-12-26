@@ -348,6 +348,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -489,6 +490,9 @@ impl<L: Layout> Scene<'_, L> {
             Objects::ExiledThisWay => self
                 .still_there(&self.registers.exiled)
                 .filter(|slot| s.object(slot).zone() == Zone::Exile),
+            Objects::PutIntoGraveyardThisWay => self
+                .still_there(&self.registers.put_into_graveyard)
+                .filter(|slot| s.object(slot).zone() == Zone::Graveyard),
             Objects::Each => self
                 .registers
                 .each
@@ -561,12 +565,14 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 drawn
             }
-            // See CR 701.20a: the cards these players showed, until the resolution ends.
+            // See CR 701.20a and see CR 400.7: the cards these players showed that are still the
+            // same objects ("An object that moves from one zone to another becomes a new object").
             Objects::RevealedBy(players) => {
                 let mut revealed = Bitboard::EMPTY;
-                if let Some(by) = &self.registers.revealed {
-                    for player in self.players(*players).in_seat_order() {
-                        revealed |= by[player.index()];
+                let who = self.players(*players);
+                for &(player, object) in &self.registers.revealed {
+                    if who.contains(player) && s.current(object).is_some() {
+                        revealed.insert(object.slot);
                     }
                 }
                 revealed

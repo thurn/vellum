@@ -101,6 +101,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair

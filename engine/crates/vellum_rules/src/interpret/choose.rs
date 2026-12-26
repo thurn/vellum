@@ -143,6 +143,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::Milled
         | Objects::Discarded
         | Objects::ExiledThisWay
+        | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget

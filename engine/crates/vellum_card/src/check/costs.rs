@@ -145,6 +145,26 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     }
 }
 
+/// Whether an [`crate::Ability::echo_cost`] offers a cost that echo's upkeep trigger can ask
+/// for as it resolves: anything [`may_pay_cost`] accepts, plus discarding from hand without mana.
+pub(super) const fn echo_cost(cost: &Cost) -> Checked {
+    if matches!(
+        cost.parts(),
+        [CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                other: false,
+                measure: Measure::Count(1..),
+                ..
+            },
+        )] if cost.mana.x == 0
+    ) {
+        return Ok(());
+    }
+    may_pay_cost(cost)
+}
+
 /// Whether an [`crate::Effect::MayPayAnyTimes`] offers mana alone, without {X} or Phyrexian
 /// mana, and more than none, so that the asking ends ([`Malformed::MayPayCost`]).
 pub(super) const fn any_times_cost(cost: &Cost) -> Result<(), Malformed> {

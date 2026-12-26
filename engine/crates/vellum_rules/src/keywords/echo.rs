@@ -19,7 +19,7 @@
 //! [`KeywordEffect::Echo`]: vellum_card::KeywordEffect::Echo
 //! [`Purpose::UnlessPays`]: vellum_card::Purpose::UnlessPays
 
-use vellum_card::{Effect, Objects};
+use vellum_card::{Effect, Objects, Players};
 use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::reference::Permanent;
 
@@ -48,11 +48,18 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
     if run.permanents(Objects::This).slots().is_empty() {
         return run.carry_out_or_nothing(None);
     }
-    // The question is about the permanent the payment keeps.
-    let about = run.scene().objects(Objects::This);
-    let (game, resolution) = run.resolving();
-    let (cost, player) = (resolution.ability.cost(), resolution.controller());
-    let paid = payment::may_pay(game, resolution, player, cost.mana, payment::UNLESS, about)?;
+    let (cost, player) = {
+        let resolution = run.resolution();
+        (resolution.ability.cost(), resolution.controller())
+    };
+    let paid = if cost.parts().is_empty() {
+        // The question is about the permanent the payment keeps.
+        let about = run.scene().objects(Objects::This);
+        let (game, resolution) = run.resolving();
+        payment::may_pay(game, resolution, player, cost.mana, payment::UNLESS, about)?
+    } else {
+        payment::may_pay_instruction(run, Players::You, *cost)?.did
+    };
     run.carry_out_or_nothing((!paid).then_some(&SACRIFICE))
 }
 

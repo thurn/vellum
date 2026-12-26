@@ -48,8 +48,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
     /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
-    /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]): no row until one is.
-    pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
+    /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]), as the objects
+    /// they were: a card that moves to another zone becomes a new object (see CR 400.7).
+    pub(crate) revealed: Vec<(Seat, ObjectRef<L>)>,
     /// The cards the last [`vellum_card::Effect::LookAt`] showed, until the resolution ends
     /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
     /// ones (see CR 701.20d).
@@ -84,6 +85,9 @@ pub(crate) struct Registers<L: Layout> {
     /// What the instructions to exile of this resolution exiled
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
+    /// What the library-to-graveyard instructions of this resolution put into a graveyard
+    /// ([`vellum_card::Objects::PutIntoGraveyardThisWay`]), kept in a game with a card that reads it.
+    pub(crate) put_into_graveyard: Vec<ObjectRef<L>>,
     /// How many counters the last payment of any number of them paid
     /// ([`vellum_card::Amount::CountersPaid`]).
     pub(crate) counters_paid: L::Count,
@@ -117,7 +121,7 @@ impl<L: Layout> Default for Registers<L> {
             each_is_one: false,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
-            revealed: None,
+            revealed: Vec::new(),
             sacrificed: None,
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,
@@ -128,6 +132,7 @@ impl<L: Layout> Default for Registers<L> {
             milled: Vec::new(),
             discarded: Vec::new(),
             exiled: Vec::new(),
+            put_into_graveyard: Vec::new(),
             counters_paid: L::Count::from(0_u8),
             paid_x: None,
             kept_on_top: L::Count::from(0_u8),

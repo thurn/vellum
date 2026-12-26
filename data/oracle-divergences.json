@@ -7496,5 +7496,28 @@
       "zone, in any order. Then they pay all remaining costs in any order. ",
       "Partial payments are not allowed. Unpayable costs can't be paid.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dermotaxi",
+    "scenario": [
+      "generated 3: pay with Geist of the Moors for ability 1 on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "XMage's DermotaxiCopyEffect calls ",
+      "sourcePermanent.getImprinted().get(0) without checking whether any ",
+      "card was imprinted, throwing IndexOutOfBoundsException when Dermotaxi ",
+      "has no exiled card. When there is no exiled card to reference, the ",
+      "ability should do nothing (Forge and Vellum agree)."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/d/Dermotaxi.java#DermotaxiCopyEffect.apply"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

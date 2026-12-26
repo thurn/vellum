@@ -152,6 +152,9 @@ pub enum Objects {
     /// "Cards exiled this way": those the exile instructions of this resolution have put into
     /// exile that are still there.
     ExiledThisWay,
+    /// "Cards put into your graveyard this way": those the library-to-graveyard instructions of
+    /// this resolution have put into a graveyard that are still there.
+    PutIntoGraveyardThisWay,
     /// The top `count` cards of each named player's library: "the top three cards", "the top
     /// X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact" (Memorial Vault). The amount is read once, as the instruction applies (see
@@ -356,6 +359,7 @@ impl Objects {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -605,6 +609,7 @@ impl Objects {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

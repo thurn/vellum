@@ -132,27 +132,22 @@ impl Ctx {
             (
                 _,
                 Rewrite::ForEach {
-                    action: crate::EntryAction::Sacrifice,
+                    action,
                     per,
                     filter,
                 },
-            ) => self.devour_clauses(&this, per, filter),
-            (
-                _,
-                Rewrite::ForEach {
-                    action: crate::EntryAction::RevealFromHand,
-                    per,
-                    ..
-                },
-            ) => self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per),
-            (
-                _,
-                Rewrite::ForEach {
-                    action: crate::EntryAction::ExileFromGraveyard,
-                    per,
-                    filter,
-                },
-            ) => self.exiled_as_it_enters(&this, per, *filter),
+            ) => match action {
+                crate::EntryAction::Sacrifice => self.devour_clauses(&this, per, filter),
+                crate::EntryAction::RevealFromHand => {
+                    self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per)
+                }
+                crate::EntryAction::ExileFromGraveyard => {
+                    self.exiled_as_it_enters(&this, per, *filter)
+                }
+                crate::EntryAction::ExileOneFromAnyGraveyard => {
+                    self.exile_one_from_any_graveyard(&this, *filter)
+                }
+            },
             (_, Rewrite::Tribute(n)) => {
                 self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)
             }

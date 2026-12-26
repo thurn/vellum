@@ -105,6 +105,12 @@ impl Ctx {
                 let card = self.noun(filter, kind).indefinite(kind);
                 format!("{card} exiled this way")
             }
+            Objects::PutIntoGraveyardThisWay => "cards put into your graveyard this way".to_owned(),
+            Objects::Matching(&Objects::PutIntoGraveyardThisWay, filter) => {
+                let kind = Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                format!("{card} put into your graveyard this way")
+            }
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -290,6 +296,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -356,6 +363,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)

@@ -98,9 +98,19 @@ pub(crate) fn into_instruction<L: Layout>(
     if matches!(objects, Objects::Target(_)) {
         run.remember(cards)?;
     }
+    let from_battlefield = cards & run.state().in_zone(Zone::Battlefield);
     zones::move_all_by(run.game(), taker, cards, Zone::Library, Reason::Effect)?;
     shuffle_for_players(run, who)?;
-    Ok(run.now_in(cards, Zone::Library))
+    // A permanent that left the battlefield counts even if a replacement effect sent it to
+    // another zone (such as a commander to the command zone) or if it was a token.
+    let moved = run.state().in_zone(Zone::Library) & cards;
+    let left_bf = from_battlefield.filter(|slot| {
+        !matches!(
+            run.state().object(slot).zone(),
+            Zone::Battlefield | Zone::Merged
+        )
+    });
+    Ok(Outcome::acted_on(run.state(), moved | left_bf))
 }
 
 #[inline]

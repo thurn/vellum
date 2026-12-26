@@ -73,8 +73,13 @@ pub(in crate::render) fn warp_line(
 /// Echo's whole ability ([CR 702.30a]), with Oracle's reminder text where `reminder` asks.
 ///
 /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
-pub(super) fn echo_line(ability: &Ability, reminder: bool) -> String {
-    let keyword = format!("Echo {}", mana_text(ability.cost().mana));
+pub(super) fn echo_line(ctx: &mut Ctx, ability: &Ability, reminder: bool) -> String {
+    let cost = ability.cost();
+    let keyword = if cost.parts().is_empty() {
+        format!("Echo {}", mana_text(cost.mana))
+    } else {
+        format!("Echo\u{2014}{}.", dashed_cost(ctx, cost.mana, cost.parts()))
+    };
     if !reminder {
         return keyword;
     }

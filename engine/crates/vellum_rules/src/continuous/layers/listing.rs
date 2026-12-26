@@ -72,6 +72,7 @@ fn static_target<L: Layout>(
         | Objects::Milled
         | Objects::Discarded
         | Objects::ExiledThisWay
+        | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget

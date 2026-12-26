@@ -222,6 +222,7 @@ fn departed_original<L: Layout>(
         | Objects::Milled
         | Objects::Discarded
         | Objects::ExiledThisWay
+        | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)

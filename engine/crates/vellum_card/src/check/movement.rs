@@ -1,12 +1,8 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
-use super::look_places::{misplaced_take, misplaced_total};
 use crate::PerPlayer;
 use crate::continuous::Duration;
-use crate::effect::{
-    Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Quality, Revealed,
-    Taken,
-};
+use crate::effect::{Amount, Effect, Found, Objects, PutTo, Quality, Revealed};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{ByType, PutOnto, TargetKind, TargetSpec, TransformedAttached};
@@ -261,6 +257,7 @@ impl Moved {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
@@ -301,6 +298,7 @@ impl Moved {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -370,6 +368,7 @@ impl super::Scope<'_> {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
@@ -401,131 +400,7 @@ impl super::Scope<'_> {
     }
 }
 
-/// A look at the top of a library ([`Effect::Dig`]). Only the exile of cards face down is
-/// built for a library apart from the looker's: every other way takes cards into the looker's
-/// own hand or puts them in an order. So the rest go to the bottom at random, except in the
-/// controller's own library, where they may go in any order.
-#[allow(clippy::too_many_lines)] // One exhaustive match of what each way of taking cards allows.
-pub(super) const fn dig(effect: &Effect) -> Checked {
-    let Effect::Dig {
-        library,
-        take,
-        top,
-        rest,
-        ..
-    } = effect
-    else {
-        return Ok(());
-    };
-    if misplaced_take(take) || misplaced_total(take, *top) {
-        return Err(Malformed::Dig);
-    }
-    match (take, rest) {
-        (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Random)) if *top == 0 => Ok(()),
-        // Another player may know the order of their own library, which the looker would change.
-        (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Any))
-            if *top == 0 && matches!(library, None | Some(crate::Players::You)) =>
-        {
-            Ok(())
-        }
-        (Taken::FaceDown(_), _) => Err(Malformed::Dig),
-        // "Then shuffle" is worded only after a choice of cards to put somewhere.
-        (take, LibraryRest::Shuffled) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
-            Err(Malformed::Dig)
-        }
-        _ if library.is_some() => Err(Malformed::Dig),
-        // The two piles are all the cards, and only the graveyard is built for the other one.
-        (
-            Taken::FaceDownPile { .. }
-            | Taken::RevealedPiles { .. }
-            | Taken::SeparatedBy { .. }
-            | Taken::ExiledPiles { .. },
-            rest,
-        ) if *top > 0 || !matches!(rest, LibraryRest::Graveyard) => Err(Malformed::Dig),
-        (
-            Taken::ChooseThen(
-                Choose {
-                    filter: Filter::Any,
-                    ..
-                },
-                _,
-            ),
-            _,
-        ) if *top == 0 => Ok(()),
-        // "A creature card and/or a land card": two picks that may each take nothing.
-        (Taken::ChooseThen(first, then) | Taken::ChooseThenRevealed(first, then), _)
-            if *top == 0 && first.up_to && then.up_to =>
-        {
-            Ok(())
-        }
-        // "If you don't" follows a choice that may take nothing, and both look at all the cards.
-        (Taken::ChooseElse(first, otherwise), _) if *top > 0 || !first.up_to || otherwise.up_to => {
-            Err(Malformed::Dig)
-        }
-        (Taken::ChooseThen(..) | Taken::ChooseThenRevealed(..), _) => Err(Malformed::NotYet(
-            "a look with two picks whose first names a kind of card, or that puts cards on top",
-        )),
-        // The cards are taken from among those looked at, none kept back for the top.
-        (
-            Taken::ExiledOneOfEachType
-            | Taken::OneOfEachCastNoncreatureType
-            | Taken::ChooseRevealed(_)
-            | Taken::ChooseLooked(_),
-            _,
-        ) if *top > 0 => Err(Malformed::Dig),
-        // One card for each of two or more kinds, all to one place where nothing more is asked.
-        (Taken::OneOfEach(filter, to), _) => {
-            let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));
-            let place = matches!(
-                to,
-                PutTo::Battlefield { .. }
-                    | PutTo::Hand { reveal: false }
-                    | PutTo::BattlefieldOrHand {
-                        only: crate::Types::NONE,
-                        your_turn: false,
-                        ..
-                    }
-            );
-            if *top == 0 && kinds && place {
-                Ok(())
-            } else {
-                Err(Malformed::Dig)
-            }
-        }
-        // A card revealed is not revealed again, and none is offered the battlefield alone.
-        (
-            Taken::IntoHand(Amount::Divided { .. })
-            | Taken::ChooseRevealed(Choose {
-                to:
-                    PutTo::BattlefieldOrHand { .. }
-                    | PutTo::BattlefieldOrHandIf { .. }
-                    | PutTo::Hand { reveal: true },
-                ..
-            }),
-            _,
-        ) => Err(Malformed::Dig),
-        // Only a choice that may stop short has "with different powers", and only a quality
-        // with one value for each card can differ.
-        (Taken::Choose(choose) | Taken::ChooseRevealed(choose), _)
-            if choose.different.is_some()
-                && !(choose.up_to
-                    && choose.count > 1
-                    && matches!(choose.different, Some(Quality::Power | Quality::Name))) =>
-        {
-            Err(Malformed::Dig)
-        }
-        // "You may put it onto the battlefield" offers one card.
-        (
-            Taken::Choose(Choose {
-                count,
-                to: PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. },
-                ..
-            }),
-            _,
-        ) if *count != 1 => Err(Malformed::Dig),
-        _ => Ok(()),
-    }
-}
+pub(super) use super::look_places::dig;
 
 /// Whether `effect` is a search that asks what no search can do: one card of each of two or
 /// three kinds names as many kinds as cards, a found card that arrives some way attacks
@@ -586,7 +461,8 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesRevealToHand
                 | Found::DifferentNamesExileWithThis
-                | Found::OntoBattlefieldTappedWithoutShuffle,
+                | Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::KeepWithoutShuffle,
             ..
         }
         // One question, about one card.

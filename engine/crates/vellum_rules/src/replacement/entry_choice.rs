@@ -114,6 +114,11 @@ fn own_choice<L: Layout, T>(
 /// The cards are exiled at once, and those that reach exile are counted. Once the permanent has
 /// entered, they are exiled with it ([`link_exiled`]).
 ///
+/// "As this enters, exile a creature card from a graveyard"
+/// ([`EntryAction::ExileOneFromAnyGraveyard`]): mandatory if any graveyard holds a card the
+/// filter accepts (see [CR 614.12a]). The card is exiled with the permanent ([`link_exiled`],
+/// see [CR 607.2b]), and no counters are added (`per` is 0).
+///
 /// A printed card with devour or amplify enters with no counters of another kind, so the
 /// counters join any +1/+1 counters it already enters with. Out of line: only a game with a card
 /// that chooses as it enters comes here.
@@ -125,6 +130,7 @@ fn own_choice<L: Layout, T>(
 /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines)] // One match over EntryAction's entry choices.
 pub(crate) fn for_each<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -168,7 +174,7 @@ pub(crate) fn for_each<L: Layout>(
             Prompt::new(Purpose::Amplify).count(u16::from(per)),
             Bitboard::EMPTY,
         ),
-        EntryAction::ExileFromGraveyard => {
+        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromAnyGraveyard => {
             (Prompt::new(Purpose::ExileCost), Bitboard::single(m.slot))
         }
     };
@@ -176,6 +182,7 @@ pub(crate) fn for_each<L: Layout>(
     let limit = match action {
         EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
+        EntryAction::ExileOneFromAnyGraveyard => 1,
     };
     let mut picked = Bitboard::EMPTY;
     // The cards to reveal in the order they were picked.
@@ -185,21 +192,38 @@ pub(crate) fn for_each<L: Layout>(
         if left.is_empty() || picked.count() >= limit {
             break;
         }
-        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-        options.push(Opt::Done)?;
-        Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
-            out.push(Opt::Object(p))
-        })?;
-        let most = left.count().min(limit - picked.count());
-        let most = u16::try_from(most).unwrap_or(u16::MAX);
-        let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
+        if matches!(action, EntryAction::ExileOneFromAnyGraveyard) {
+            let d = Decision::objects(
+                player,
+                DecisionKind::ChooseObject,
+                collapse(s, left),
+                prompt.most(1),
+            )
             .about(about);
-        match d.candidates.option(answer(s, sink, &d)?) {
-            Some(Opt::Object(p)) => {
-                picked.insert(p);
-                order.push(p)?;
+            match d.candidates.object(answer(s, sink, &d)?) {
+                Some(p) => {
+                    picked.insert(p);
+                    order.push(p)?;
+                }
+                None => break,
             }
-            _ => break,
+        } else {
+            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+            options.push(Opt::Done)?;
+            Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
+                out.push(Opt::Object(p))
+            })?;
+            let most = left.count().min(limit - picked.count());
+            let most = u16::try_from(most).unwrap_or(u16::MAX);
+            let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
+                .about(about);
+            match d.candidates.option(answer(s, sink, &d)?) {
+                Some(Opt::Object(p)) => {
+                    picked.insert(p);
+                    order.push(p)?;
+                }
+                _ => break,
+            }
         }
     }
     if picked.is_empty() {
@@ -216,7 +240,7 @@ pub(crate) fn for_each<L: Layout>(
                 s.reveal(sink, player, card);
             }
         }
-        EntryAction::ExileFromGraveyard => {
+        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromAnyGraveyard => {
             exile(s, t, sink, m.slot, player, picked)?;
             let exiled = picked & s.in_zone(Zone::Exile);
             chosen = exiled.count();
@@ -231,6 +255,9 @@ pub(crate) fn for_each<L: Layout>(
                     .map(|card| (by, card)),
             );
         }
+    }
+    if per == 0 {
+        return Ok(m);
     }
     let count = L::Count::try_from_u64(u64::from(chosen) * u64::from(per)).ok_or(Full::here())?;
     m.entry.enters_with(CounterKind::PlusOne, count)?;
@@ -367,6 +394,12 @@ fn candidates<L: Layout>(
         EntryAction::ExileFromGraveyard => {
             let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
             graveyard.filter(|card| {
+                card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)
+            })
+        }
+        EntryAction::ExileOneFromAnyGraveyard => {
+            let graveyards = s.only_cards(s.in_zone(Zone::Graveyard));
+            graveyards.filter(|card| {
                 card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)
             })
         }

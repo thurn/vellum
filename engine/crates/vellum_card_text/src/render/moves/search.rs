@@ -92,6 +92,7 @@ impl Ctx {
             | Found::DifferentNamesRevealToHand
             | Found::DifferentQualityOpponentShuffles { .. }
             | Found::OntoBattlefieldTappedWithoutShuffle
+            | Found::KeepWithoutShuffle
             | Found::ToHand
             | Found::ItToHand
             | Found::RevealToHand
@@ -191,6 +192,7 @@ impl Ctx {
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::KeepWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesRevealToHand

@@ -9,6 +9,7 @@ use crate::target::TargetKind;
 impl Ctx {
     /// Objects an instruction moves: a whole zone is "all cards from target player's
     /// library".
+    #[allow(clippy::too_many_lines)] // Exhaustive match over Objects variants.
     pub(in crate::render) fn moved(&mut self, objects: Objects) -> String {
         // "Destroy each creature with mana value 3 or less".
         if let Some((other, filter)) = capped(objects) {
@@ -89,6 +90,7 @@ impl Ctx {
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget

@@ -7193,5 +7193,28 @@
     "extra": [
       "much"
     ]
+  },
+  "Sword of Hearth and Home": {
+    "reason": "wording",
+    "note": "\"Return cards exiled this way and it to the battlefield under your control\" puts both the exiled creature and the searched basic land card onto the battlefield under your control.",
+    "missing": [
+      "both"
+    ],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Glimpse of Tomorrow": {
+    "reason": "wording",
+    "note": "Returning the revealed non-Aura permanent cards, then the revealed Aura cards, then putting the remaining revealed cards on the bottom of your library in a random order is the same sequence as the Oracle text.",
+    "missing": [
+      "rest",
+      "same"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "owner"
+    ]
   }
 }

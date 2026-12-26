@@ -669,7 +669,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.x)));
         if let Some(moved) = moved {
             moved
-        } else if matches!(of, Objects::Target(_) | Objects::Those) {
+        } else if matches!(
+            of,
+            Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
+        ) {
             use crate::state::Zone;
             let s = run.state();
             // A card revealed on top of a library is copied there (see CR 701.20a).

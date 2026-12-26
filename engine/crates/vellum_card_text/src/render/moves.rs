@@ -650,6 +650,9 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle => {
                     return format!("{library} library for {cards} and {put} {it} onto the battlefield tapped");
                 }
+                Found::KeepWithoutShuffle => {
+                    return format!("{library} library for {cards}");
+                }
                 Found::DifferentNamesOpponentSplit { to_graveyard } => {
                     let n = super::words::number(to_graveyard);
                     return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");

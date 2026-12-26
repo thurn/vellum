@@ -399,13 +399,13 @@ impl Ctx {
             } => self.dig_face_down(player, library, look, n, rest),
             Effect::Dig {
                 player,
-                library: _,
+                library,
                 look,
                 take,
                 top,
                 top_optional,
                 rest,
-            } => self.dig(player, look, take, top, top_optional, rest),
+            } => self.dig(player, library, look, take, top, top_optional, rest),
             Effect::Fateseal {
                 player,
                 library,

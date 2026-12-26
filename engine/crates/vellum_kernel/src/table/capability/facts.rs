@@ -400,7 +400,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell) => Capability::ReadsDestroyed.bit(),
         Node::Objects(
-            Objects::Tapped | Objects::Milled | Objects::Discarded | Objects::ExiledThisWay,
+            Objects::Tapped
+            | Objects::Milled
+            | Objects::Discarded
+            | Objects::ExiledThisWay
+            | Objects::PutIntoGraveyardThisWay,
         ) => Capability::ReadsKeptObjects.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),

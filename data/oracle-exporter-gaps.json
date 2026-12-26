@@ -6941,5 +6941,23 @@
     "card": "Yasharn, Implacable Earth",
     "scenario": "Yasharn leaves the price of Fetid Heath's mana ability to a Swamp under K'rrik",
     "gap": "The harness activates a filter land's mana ability without asking for its two colors, so the answers that choose them are left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glimpse of Tomorrow",
+    "scenario": "generated 29: cast on removal of the last time counter and attack from hand",
+    "gap": "Glimpse of Tomorrow shuffles all permanents you own into your library and reveals that many cards from the top, so which cards enter the battlefield depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glimpse of Tomorrow",
+    "scenario": "generated 5: take its special action, then cast it later from hand",
+    "gap": "Glimpse of Tomorrow shuffles all permanents you own into your library and reveals that many cards from the top, so which cards enter the battlefield depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glimpse of Tomorrow",
+    "scenario": "generated 5: take its special action, then cast it later from hand",
+    "gap": "Glimpse of Tomorrow shuffles all permanents you own into your library and reveals that many cards from the top, so which cards enter the battlefield depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   }
 ]
