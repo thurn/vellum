@@ -53,7 +53,7 @@ pub mod scenarios {
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 0),
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 THEM.yes(),
                 THEM.has(Zone::Ante, Card::Plains, 1),
@@ -66,7 +66,7 @@ pub mod scenarios {
             .library(P1, &[Card::Plains, Card::Island])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 0),
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 THEM.no(),
                 wins(ME),
@@ -77,7 +77,7 @@ pub mod scenarios {
             .library(P1, &[])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 0),
-                ME.targets_player(P1),
+                ME.targets_player(THEM),
                 Resolve,
                 wins(THEM),
             ]),
@@ -91,7 +91,7 @@ pub mod scenarios {
             .battlefield(P2, &[Card::Island])
             .actions(&[
                 ME.activates(Card::AmuletOfQuoz, 0),
-                ME.targets_player(P2),
+                ME.targets_player(Player(P2)),
                 Resolve,
                 Player(P2).controls(Card::Island, 0),
                 THEM.controls(Card::Plains, 1),
