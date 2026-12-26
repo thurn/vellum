@@ -4260,5 +4260,10 @@
     "label": "Ignite builds the command-line and scenario programs in one Cargo invocation when a group of checks needs both, and keeps each program’s own snapshot for rechecks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A whole `oracle` listing hashed all of the card store into every saved export's key, so adding or refreshing one card exported every scenario again (44,783 on December 26, 2026). Each export is now keyed by the store records of the cards its scenario names, so it exports only the scenarios that changed or name a changed card.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
