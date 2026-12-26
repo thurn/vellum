@@ -796,7 +796,10 @@ mod tests {
             .collect();
         assert_eq!(
             waits,
-            [("land:hub".to_owned(), 65.0), ("land:listing".to_owned(), 75.0)]
+            [
+                ("land:hub".to_owned(), 65.0),
+                ("land:listing".to_owned(), 75.0)
+            ]
         );
     }
 }

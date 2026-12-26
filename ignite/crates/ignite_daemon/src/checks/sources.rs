@@ -244,8 +244,7 @@ pub(crate) fn stats_of<'a>(
                                     tip.platforms.get(family).copied().flatten(),
                                 );
                                 let seconds = tip.clock.now().seconds_since(asked);
-                                let checks =
-                                    reply.as_ref().map_or(0, |reply| reply.checks.len());
+                                let checks = reply.as_ref().map_or(0, |reply| reply.checks.len());
                                 if let Some(line) = slow_read(family, "the hub", seconds, checks) {
                                     eprintln!("{line}");
                                 }

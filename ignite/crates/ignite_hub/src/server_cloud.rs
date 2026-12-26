@@ -254,9 +254,7 @@ fn read_body(
 ) -> Option<(Result<rusqlite::Connection, Response>, Vec<u8>)> {
     let release_for_read = matches!(
         kind,
-        CloudRouteKind::LookupResults
-            | CloudRouteKind::Bundle
-            | CloudRouteKind::UploadAttachment
+        CloudRouteKind::LookupResults | CloudRouteKind::Bundle | CloudRouteKind::UploadAttachment
     );
     let conn = if release_for_read {
         shared.give_back(conn);
