@@ -84,12 +84,7 @@ impl Ctx {
             } else {
                 ", if "
             });
-            // "While creatures you control have total power 8 or greater".
-            let condition = condition
-                .strip_prefix("all ")
-                .filter(|_| ability.condition_at_trigger_only())
-                .unwrap_or(&condition);
-            lead.push_str(condition);
+            lead.push_str(&condition);
         }
         lead
     }
