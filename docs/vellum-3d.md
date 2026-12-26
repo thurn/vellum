@@ -1711,9 +1711,8 @@ tries `vellum://j/<code>` once, and shows an Open in Vellum link, the code with
 a Copy button, and install instructions linking to the website.
 
 `just worker deploy join` uploads the Worker and adds its routes (`JOIN_ROUTES`
-in `worker_deploy.py`). When the API token gets HTTP
-403 on routes, the command says which permission to add (Zone | Workers Routes |
-Edit) and still succeeds.
+in `worker_deploy.py`). When the API token gets HTTP 403 on routes, the command
+says which permission to add (Zone | Workers Routes | Edit) and still succeeds.
 
 ## Telemetry and consent
 
