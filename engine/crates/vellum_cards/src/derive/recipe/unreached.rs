@@ -1,15 +1,15 @@
 //! Openings and positions for a card that nothing else could play: a card in a graveyard for its
 //! target or its count, several objects for a target that takes more than one, lands for its
 //! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
-//! resolved this turn, two blocking creatures, and a creature that was dealt damage this turn.
-//! Only a card with no scenario yet gets these, so no other
-//! card's scenario numbers move.
+//! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
+//! dealt damage this turn, and a blue instant to counter. Only a card with no scenario yet gets
+//! these, so no other card's scenario numbers move.
 
 use std::collections::BTreeSet;
 
 use vellum_card::{
-    AbilityKind, Amount, CardDef, Comparison, Condition, Filter, Node, Objects, Seat, TargetKind,
-    TargetSpec,
+    AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart, Filter, Node,
+    Objects, Seat, TargetKind, TargetSpec,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
@@ -25,6 +25,8 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(resolved_this_turn(def));
     out.extend(two_blockers(def));
     out.extend(damaged_this_turn(def));
+    out.extend(damage_dealer_sacrificed(def));
+    out.extend(blue_instant_to_answer(def));
     out
 }
 
@@ -316,5 +318,62 @@ fn damaged_this_turn(def: &'static CardDef) -> Option<Opening> {
     opening
         .stimuli
         .push(Stimulus::Try(Action::cast(P0, def.name)));
+    Some(opening)
+}
+
+/// For a spell that costs a sacrifice of a creature that dealt damage this turn, which no
+/// starting position holds: player 0 deals 1 damage to player 1 with Prodigal Pyromancer, then
+/// casts this spell, sacrificing the Pyromancer.
+fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
+    let mut wanted = false;
+    for part in def.front().additional_cost {
+        if let CostPart::Chosen(CostAction::Sacrifice, chosen) = part {
+            chosen.filter.walk(&mut |node| {
+                wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
+            });
+        }
+    }
+    if !wanted {
+        return None;
+    }
+    let pinger = names::PRODIGAL_PYROMANCER;
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast sacrificing a creature that dealt damage",
+    );
+    opening.permanent(P0, pinger);
+    opening.admit(def, pinger);
+    opening.stimuli.extend([
+        Stimulus::Try(Action::activate(P0, pinger, 0)),
+        Stimulus::Aim(Action::answer(
+            P0,
+            DecisionKind::Target,
+            Pick::Player { player: P1 },
+        )),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    Some(opening)
+}
+
+/// For a spell that targets a blue instant spell, which the other openings' leads are not:
+/// player 1 casts Opt, and player 0 casts this spell at it.
+fn blue_instant_to_answer(def: &'static CardDef) -> Option<Opening> {
+    let lead = names::OPT;
+    let instant = CARDS.get(lead)?;
+    let wanted = (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| {
+            spec.kind == TargetKind::Spell && matches(spec.filter, instant, P1, Zone::Stack)
+        });
+    if !wanted {
+        return None;
+    }
+    let mut opening = stack::opponent_lead(def, "respond to a blue instant", lead);
+    opening.permanent(P1, names::ISLAND);
+    opening.admit(def, lead);
+    opening
+        .stimuli
+        .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
     Some(opening)
 }
