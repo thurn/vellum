@@ -176,10 +176,20 @@ impl<'a, L: Layout> Observation<'a, L> {
     }
 
     /// Whether this turn has used up at least half of the decisions that search and random games
-    /// allow it ([`Limits::DEFAULT`]), for the seats dealt into the game.
+    /// allow it ([`Limits::DEFAULT`]), for the seats dealt into the game, counting those that what is
+    /// on the stack and the delayed triggers will still take.
+    ///
+    /// Each object on the stack takes a pass of every player to resolve, and may leave a delayed
+    /// trigger, which takes as many passes and a decision to put it on the stack. An ability that costs
+    /// {0} and leaves a trigger for the end step otherwise fills the turn's other half with them.
     pub fn is_long_turn(&self) -> bool {
         let seats = self.state.seating.seated().count();
-        self.state.budgets().decisions >= Limits::DEFAULT.decisions_for(seats) / 2
+        let on_stack = self.state.stack().len() as u64;
+        let delayed = self.state.delayed().len() as u64;
+        let passes = u64::from(seats);
+        let to_come = on_stack * passes + (on_stack + delayed) * (passes + 1);
+        let used = u64::from(self.state.budgets().decisions);
+        used + to_come >= u64::from(Limits::DEFAULT.decisions_for(seats)) / 2
     }
 
     /// The player chosen to take the first turn; none while the coin flip's winner chooses.

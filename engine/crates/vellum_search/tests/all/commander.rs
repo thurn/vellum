@@ -195,20 +195,31 @@ fn four_seat_commander_combat_with_propaganda_checks_references() {
 /// with no candidates or one asked of the player who left.
 ///
 /// A player who concedes during a subgame leaves only the subgame (CR 730.1a: it is "a
-/// completely separate Magic game"), so the check for them ends once the main game resumes.
-fn plays_on_without(t: &GameTable, s: &State<Large>, leaver: Seat, seed: u64) {
+/// completely separate Magic game"). They play on in the main game once it resumes, and in any
+/// subgame that starts later, so the check is only for games they are not a player of. Returns
+/// whether they were asked something in such a later subgame.
+fn plays_on_without(t: &GameTable, s: &State<Large>, leaver: Seat, seed: u64) -> bool {
     let mut s = s.clone();
     let mut x = Scratch::<Large>::new();
     let mut rng = vellum_engine::rng::SplitMix64::new(seed);
     let depth = s.subgame_depth();
+    let mut resumed = false;
+    let mut in_later_subgame = false;
     concede(&mut s, t, &mut x, leaver);
+    assert!(
+        s.outcome().is_some() || !s.players().contains(leaver),
+        "{leaver:?} conceded a game that goes on with them"
+    );
     for _ in 0..40 {
         let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
             break;
         };
         assert!(!d.is_empty(), "a decision with no candidates: {d:?}");
-        if s.subgame_depth() >= depth {
+        resumed |= s.subgame_depth() < depth;
+        if !s.players().contains(leaver) {
             assert_ne!(d.decider, leaver, "a decision for the player who left");
+        } else if d.decider == leaver {
+            in_later_subgame |= resumed && s.subgame_depth() >= depth;
         }
         if let Err(v) = vellum_engine::check_references(&s, t) {
             panic!("a reference: {v:?}");
@@ -226,6 +237,7 @@ fn plays_on_without(t: &GameTable, s: &State<Large>, leaver: Seat, seed: u64) {
         "stalled: {:?}",
         x.capacity_stall()
     );
+    in_later_subgame
 }
 
 /// Names the position when the engine panics after a concession.
@@ -292,6 +304,41 @@ fn players_leave_at_each_question(seeds: impl IntoIterator<Item = u64>, tries: u
 #[test]
 fn a_player_leaves_at_each_open_question() {
     players_leave_at_each_question(0..1, 2);
+}
+
+/// A player who concedes one subgame is asked for their mulligan and more in the next, which has
+/// the same depth. The random games' check once took that for a question in the game they left.
+#[test]
+fn a_player_who_leaves_a_subgame_plays_in_the_next_one() {
+    let deck: &Decklist = &[(20, names::PLAINS), (20, names::SHAHRAZAD)];
+    let lists = [deck; SEATS];
+    let leaders: Vec<_> = COMMANDERS.iter().map(|&c| [(1u8, c)]).collect();
+    let leaders: Vec<&Decklist> = leaders.iter().map(<[(u8, &str); 1]>::as_slice).collect();
+    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+        .expect("a table of Shahrazads");
+    let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).expect("deal");
+    let mut x = Scratch::<Large>::new();
+    let mut rng = vellum_engine::rng::SplitMix64::new(0);
+    // Play until a subgame has started, then leave two players in it.
+    let decision = loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended before a subgame");
+        };
+        if s.in_subgame() {
+            break d;
+        }
+        let c = Choice::at(rng.below(d.len() as u64));
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    };
+    let leaver = decision.decider;
+    while s.players().count() > 2 {
+        let other = s.next_player(leaver);
+        concede(&mut s, &t, &mut x, other);
+    }
+    assert!(
+        (0..100).any(|seed| plays_on_without(&t, &s, leaver, seed)),
+        "no game reached a second subgame"
+    );
 }
 
 /// [`a_player_leaves_at_each_open_question`] in more games, and more often in each.

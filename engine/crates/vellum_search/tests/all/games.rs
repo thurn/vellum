@@ -106,6 +106,30 @@ fn random_agents_end_a_turn_with_a_free_ability() {
     }
 }
 
+/// Random agents end a turn in which each activation of a {0} ability leaves a delayed trigger
+/// for the end step, as Varchild's Crusader's does. They once stopped activating only when half
+/// of the turn's budget of decisions was gone, and what they had activated used up the other half.
+/// The games are in [`Large`], because [`Small`] runs out of room for the triggers first.
+#[test]
+fn random_agents_end_a_turn_with_a_free_ability_and_delayed_triggers() {
+    let deck: &[(u8, &str)] = &[(20, names::MOUNTAIN), (20, names::VARCHILDS_CRUSADER)];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    for seed in 0..10 {
+        let mut s = State::new(&t, seed, Profile::EXACT).unwrap().widen();
+        let outcome = play(
+            &t,
+            &mut s,
+            &mut Scratch::new(),
+            &mut agents(seed),
+            |_, _| {},
+        );
+        assert!(
+            !matches!(outcome, Outcome::Stalled(StallReason::DecisionsPerTurn)),
+            "seed {seed}: {outcome:?}"
+        );
+    }
+}
+
 /// Plays game `seed` from `s` with random agents, checking the reference implementations at
 /// every decision and counting the decisions by kind. Debug assertions, which `just fuzz`
 /// keeps on, check the invariants at every step. Returns the outcome and, if the game
