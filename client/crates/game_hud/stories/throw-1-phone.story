@@ -1,0 +1,4 @@
+story table 844x390 phone
+card "Sol Ring" #1 battlefield.yours.others
+card "Island" #2 battlefield.theirs.lands tapped
+prompt {"cancellable":false,"candidates":[],"halt":false,"id":{"seq":63,"session":1},"kind":"target","passOn":null,"passTo":null,"prompt":{"about":[1],"body":{"shape":"throw","mat":[2],"columns":1,"sway":42,"practice":null},"buttons":[],"count":null,"from":null,"marks":[],"part":"pick","previews":[],"purpose":"throw","revision":0,"title":"","words":{"auto":"","cancel":{"id":"prompt-cancel"},"confirm":{"id":"prompt-submit"},"counted":{"id":"prompt-submit"},"decline":{"args":{"picked":0},"id":"prompt-submit"},"no":"","piles":["",""],"yes":""}},"refused":[],"resolving":null,"source":1,"undo":0,"undoDepth":0}

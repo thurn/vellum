@@ -121,6 +121,11 @@ or removes an entry; nothing else does.
     that layout's stack shows a card being cast (BCVH7). Arena leaves a dropped
     card where it was let go, out of the hand's fan, while Choose One among its
     ways to play it is open.
+16. **Throwing a card.** When an effect calls for throwing a card, the player
+    flicks it onto a tilted mat of the chosen player's permanents. A shadow
+    shows where the card would be released. After it lands, an outline shows
+    each card it touched. A throw that did not turn over touches nothing. Arena
+    has no cards that ask a player to throw a card.
 
 ## Settled as Arena
 

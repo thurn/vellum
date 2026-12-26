@@ -57,6 +57,7 @@ impl Client {
         self.advance_gesture(now);
         self.close_log_for_inspector();
         self.advance_prompt(table_now);
+        self.advance_throw(table_now);
         self.advance_bug_hint(table_now);
         self.settle_pickup();
         let seen_cards = self.seen_cards_mounted();
@@ -70,7 +71,7 @@ impl Client {
         self.pose_opening_coin(table_now);
         self.layer
             .visit_shows(|placement| self.show.update_show(placement));
-        let visible = self.hud_shown();
+        let visible = self.hud_shown() && !self.features.throw_open();
         // An open pile viewer covers the table's life totals and pile counts, not notices.
         let counted = visible && self.features.viewer().open().is_none();
         let card = self.data().card.size();
@@ -119,42 +120,23 @@ impl Client {
         let settled = self.show.settled() && !self.features.opening.view_pending(&self.show);
         self.features.layer_open = reporting || console_open || settled || seen_cards;
         own::focus_catalog_prompt(&mut self.features, &mut self.layer, settled);
-        let faces = self.show.faces();
-        // While scripts play only what waits for the table (`Element::waits`) is left out.
-        let face_layers = |face, size| match size {
-            FaceSize::Board => faces.board_layer_of(face),
-            FaceSize::Full => faces.full_layer_of(face),
-        };
-        let layers = layout::FaceLayers {
-            back: CARD_BACK,
-            layer: &face_layers,
-        };
         let plane = table.camera().screen_plane();
         let open = layer_open(&self.features, reporting, console_open);
-        self.layer
-            .write_with(&mut builder, &plane, open, Some(&layers), |builder| {
-                draw_orb_effects(&self.show, &self.features, (table_now, visible), builder);
-                if menu != Some(true) {
-                    result::write(&self.show, &self.features, table_now, &plane, builder);
-                }
-                if visible {
-                    game_hud::hud::orb_marks::write(
-                        self.show.lit(),
-                        self.show.focused_player(),
-                        table_now,
-                        table,
-                        &plane,
-                        self.layer.icons(),
-                        builder,
-                    );
-                }
-            });
+        let throwing = write_game_layer(
+            &self.show,
+            &self.features,
+            &self.layer,
+            &plane,
+            table_now,
+            (visible, open, menu != Some(true)),
+            &mut builder,
+        );
         self.show.write_scroll((table_now, visible), &mut builder);
         let lit = (menu_open, focus, pointer);
         (self.features).draw_menu(lit, now, reporting, &plane, &mut builder);
         builder.finish();
         self.follow_entry();
-        self.finish_frame(now, table_now, transitioning);
+        self.finish_frame(now, table_now, transitioning || throwing);
         self.update_navigation(transitioning);
         self.place_story();
     }
@@ -253,6 +235,62 @@ impl Client {
                 .or_at(self.features.console().soft_lock.due())
         };
     }
+}
+
+/// Paints the screen and its live decorations. A held or tumbling card needs another frame.
+fn write_game_layer(
+    show: &Show,
+    features: &features::Features,
+    layer: &Layer,
+    plane: &ScreenPlane,
+    table_now: u64,
+    (visible, open, result_visible): (bool, bool, bool),
+    builder: &mut FrameBuilder,
+) -> bool {
+    let table = show.table();
+    let faces = show.faces();
+    // While scripts play only what waits for the table (`Element::waits`) is left out.
+    let face_layers = |face, size| match size {
+        FaceSize::Board => faces.board_layer_of(face),
+        FaceSize::Full => faces.full_layer_of(face),
+    };
+    let layers = layout::FaceLayers {
+        back: CARD_BACK,
+        layer: &face_layers,
+    };
+    let mut throwing = false;
+    layer.write_with(builder, plane, open, Some(&layers), |builder| {
+        draw_orb_effects(show, features, (table_now, visible), builder);
+        if result_visible {
+            result::write(show, features, table_now, plane, builder);
+        }
+        if open
+            && features.throw_open()
+            && features.screen == Screen::Game
+            && features.sheet.is_none()
+        {
+            throwing = features.throw_state().draw(
+                table_now,
+                table.profile(),
+                table.data().pointer.throw,
+                faces,
+                plane,
+                builder,
+            );
+        }
+        if visible {
+            game_hud::hud::orb_marks::write(
+                show.lit(),
+                show.focused_player(),
+                table_now,
+                table,
+                plane,
+                layer.icons(),
+                builder,
+            );
+        }
+    });
+    throwing
 }
 
 /// Draws the life orbs' turn and decision glows, the AI thinking indicator and the pulse in the

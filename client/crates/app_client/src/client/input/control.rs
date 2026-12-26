@@ -15,6 +15,7 @@ pub(in crate::client) enum Control {
     None,
     /// Wait for a horizontal drag or tap before changing the level.
     TouchSlider(ElementId),
+    Throw,
     ScrollThumb(kit_ui::layout::ScrollThumb),
     Slider(ElementId),
     Field(ElementId),
@@ -29,6 +30,11 @@ impl Client {
         self.routes.held_protection = None;
         self.routes.action = None;
         match std::mem::take(&mut self.routes.control) {
+            Control::Throw if self.features.throw_state().held().is_some() => {
+                self.dispatch(&kit_ui::element::Action::new(
+                    game_hud::prompts::throw::Message::Cancel,
+                ));
+            }
             Control::Order(carry) if carry.lifted => self.put_item_down(),
             Control::Held(pickup) => {
                 if pickup.in_row() {

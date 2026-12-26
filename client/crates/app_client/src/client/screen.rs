@@ -267,7 +267,7 @@ impl Client {
 
     /// Fills the HUD positions in the game screen from the registered views.
     fn game_furniture(&mut self, visible: bool) -> Furniture {
-        if !visible || self.features.screen != Screen::Game {
+        if !visible || self.features.screen != Screen::Game || self.features.throw_open() {
             return Furniture::default();
         }
         let input = self.screen_in().hud();

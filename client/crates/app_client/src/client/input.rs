@@ -319,7 +319,9 @@ impl Client {
                     return;
                 }
             }
-            self.deliver_point(&point);
+            if !self.throw_point(&point, primary_down) {
+                self.deliver_point(&point);
+            }
             if point.captured && ends_gesture(&pointer) {
                 self.end_control();
             }
@@ -395,6 +397,42 @@ impl Client {
     }
 
     /// Delivers the routed event to the feature using the captured node.
+    fn throw_point(&mut self, point: &ScenePoint, primary_down: bool) -> bool {
+        use game_hud::prompts::throw::{Layout, Message};
+
+        if primary_down
+            && let Some(&Message::Grab(grip)) = point.action().and_then(Action::downcast_ref)
+        {
+            self.routes.control = Control::Throw;
+            self.dispatch(&Action::new(Message::Begin(
+                grip,
+                point.pointer.position,
+                self.table_time(self.now),
+            )));
+            return true;
+        }
+        if !matches!(self.routes.control, Control::Throw) {
+            return false;
+        }
+        let pointer = point.pointer;
+        if point.captured
+            && (pointer.phase == PointerPhase::Move
+                || (pointer.phase == PointerPhase::Up && pointer.button == Button::Primary))
+        {
+            let held = self.features.throw_state().held();
+            if let Some(mat) = held {
+                let layout =
+                    Layout::new(self.show.table().profile(), mat, self.data().pointer.throw);
+                self.dispatch(&Action::new(Message::Sample(
+                    pointer,
+                    layout,
+                    self.table_time(self.now),
+                )));
+            }
+        }
+        true
+    }
+
     fn deliver_point(&mut self, point: &ScenePoint) {
         let pointer = point.pointer;
         // A finger that slides off a menu control gives up its press. A mouse press keeps it

@@ -99,7 +99,7 @@ const REGISTRY: &[Registration] = &[
     Registration::prompt::<prompts::Divide>("prompt-divide", Placement::Shape(Shape::Divide)),
     Registration::prompt::<prompts::Pay>("prompt-pay", Placement::Shape(Shape::Pay)),
     Registration::prompt::<prompts::Declare>("prompt-declare", Placement::Shape(Shape::Declare)),
-    Registration::prompt::<prompts::Candidates>("prompt-throw", Placement::Shape(Shape::Throw)),
+    Registration::prompt::<prompts::Throw>("prompt-throw", Placement::Shape(Shape::Throw)),
     Registration::prompt::<prompts::Candidates>("prompt-candidates", Placement::Candidates),
 ];
 

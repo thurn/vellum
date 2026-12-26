@@ -297,6 +297,15 @@
       }
     },
     {
+      "kind": "exception",
+      "number": 16,
+      "name": "Throwing a card",
+      "rule": "When an effect calls for throwing a card, the player flicks it onto a tilted mat of the chosen player's permanents. A shadow shows where the card would be released. After it lands, an outline shows each card it touched. A throw that did not turn over touches nothing.",
+      "arena": {
+        "does": "Arena has no cards that ask a player to throw a card."
+      }
+    },
+    {
       "kind": "settled",
       "name": "A batch exile",
       "rule": "Cards exiled together leave one at a time, about 0.3 s apart. A batch from a graveyard, from exile or from a library spreads its starts over at most 1.5 s, however many cards it holds.",

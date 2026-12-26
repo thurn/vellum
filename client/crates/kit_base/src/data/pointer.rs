@@ -81,8 +81,38 @@ pub struct PointerTuning {
     pub scroll_step_points: f32,
     #[serde(deserialize_with = "positive")]
     pub wheel_notch_points: f32,
+    pub throw: ThrowTuning,
     pub scroll: ScrollTuning,
     pub touch: TouchTuning,
+}
+
+/// Projection, gesture sampling and flight timing for a flick across a surface.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ThrowTuning {
+    #[serde(deserialize_with = "positive")]
+    pub tilt_degrees: f32,
+    #[serde(deserialize_with = "positive")]
+    pub finger_offset_points: f32,
+    #[serde(deserialize_with = "positive")]
+    pub runway_rows: f32,
+    pub sway_radians_per_second: [f32; 4],
+    #[serde(deserialize_with = "positive")]
+    pub sway_start_mm: f32,
+    #[serde(deserialize_with = "positive")]
+    pub sway_growth_mm_per_second: f32,
+    #[serde(deserialize_with = "positive")]
+    pub sway_limit_mm: f32,
+    pub speed_ms: u32,
+    pub bend_ms: u32,
+    pub flight_ms: u32,
+    #[serde(deserialize_with = "positive_fraction")]
+    pub last_half_speed: f32,
+    pub result_ms: u32,
+    #[serde(deserialize_with = "positive")]
+    pub lift_mm: f32,
+    #[serde(deserialize_with = "positive")]
+    pub apex_mm: f32,
 }
 
 /// Keyboard and pointer scrolling, including post-release momentum.
@@ -122,6 +152,23 @@ impl PointerTuning {
     /// Parses the host's pointer thresholds and gesture timings.
     pub fn parse(text: &str) -> Result<Self, String> {
         let tuning: Self = read("pointer.json", text)?;
+        let flick = tuning.throw;
+        if flick
+            .sway_radians_per_second
+            .iter()
+            .any(|rate| !rate.is_finite() || *rate <= 0.0)
+        {
+            return Err(
+                "pointer.json: the sway frequencies must be positive and finite".to_owned(),
+            );
+        }
+        if flick.tilt_degrees >= 90.0
+            || flick.speed_ms == 0
+            || flick.bend_ms == 0
+            || flick.flight_ms == 0
+        {
+            return Err("pointer.json: a throw needs a tilt below 90 degrees and positive sample and flight times".to_owned());
+        }
         if tuning.scroll.coast_ms == 0 {
             return Err("pointer.json: scroll.coast_ms must be positive".to_owned());
         }

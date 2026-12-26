@@ -56,6 +56,11 @@ impl Client {
         let order = self.order_version();
         let Ok(reply) = reply else {
             self.features.prompts.rejected(&mut self.show);
+            if self.features.throw_open() && self.features.throw_state().sent() {
+                self.dispatch(&kit_ui::element::Action::new(
+                    game_hud::prompts::throw::Message::Reset,
+                ));
+            }
             if order.is_some() {
                 self.preview_order(None);
             }
@@ -71,6 +76,29 @@ impl Client {
             }
             self.prepare_counts();
             self.show_screen();
+        }
+    }
+
+    pub(super) fn advance_throw(&mut self, now: u64) {
+        if !self.features.throw_state().active() {
+            return;
+        }
+        let prompts = &self.features.prompts;
+        let revision = prompts.current().and_then(|prompt| {
+            matches!(
+                prompt.body,
+                vellum_protocol::prompt::ShapeBody::Throw { .. }
+            )
+            .then_some(prompt.revision)
+        });
+        let message = self.features.throw_state().advance(
+            prompts.decision(),
+            revision,
+            now,
+            self.data().pointer.throw,
+        );
+        if let Some(message) = message {
+            self.dispatch(&kit_ui::element::Action::new(message));
         }
     }
 

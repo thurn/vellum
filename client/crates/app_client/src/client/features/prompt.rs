@@ -39,6 +39,19 @@ fn prompt_placement(body: &ShapeBody) -> Option<Placement> {
 }
 
 impl Features {
+    pub(in crate::client) fn throw_open(&self) -> bool {
+        self.prompts
+            .current()
+            .is_some_and(|prompt| matches!(prompt.body, ShapeBody::Throw { .. }))
+    }
+
+    pub(in crate::client) fn throw_state(&self) -> std::cell::Ref<'_, prompts::throw::State> {
+        std::cell::Ref::map(
+            prompts::Throw::prompt_slot(&self.slots).borrow(),
+            prompts::Mounted::state,
+        )
+    }
+
     fn draw_prompt(
         &self,
         placement: Placement,

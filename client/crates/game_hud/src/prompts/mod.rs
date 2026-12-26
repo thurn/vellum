@@ -16,6 +16,7 @@ mod pick;
 pub mod router;
 pub mod slider;
 mod split;
+pub mod throw;
 mod tray;
 mod yes_no;
 
@@ -30,6 +31,7 @@ pub use order::Order;
 pub use pay::Pay;
 pub use pick::Pick;
 pub use split::Split;
+pub use throw::Throw;
 pub use yes_no::YesNo;
 
 use vellum_protocol::prompt::{
@@ -44,13 +46,14 @@ pub use bar::title as prompt_title;
 /// its dock, the ways of a mode, the entries of a catalog and its search panel, and the row of
 /// an order. A probe that tells the prompt's controls from the rest of the screen reads these,
 /// so a renamed or new container changes what it reads too.
-pub const PARTS: [&str; 6] = [
+pub const PARTS: [&str; 7] = [
     bar::NAME,
     bar::DOCK,
     mode::WAYS,
     catalog::NAME,
     catalog::SEARCH_PANEL,
     order::NAME,
+    throw::NAME,
 ];
 pub use tray::{Piles, ordered_cards};
 
@@ -138,7 +141,12 @@ pub fn faces(input: &HudIn) -> Vec<FaceId> {
         .prompt
         .filter(|_| !input.browser_hidden)
         .map_or_else(Vec::new, |prompt| {
-            if let Some(selection) = modal_selection(prompt) {
+            if let ShapeBody::Throw { mat, .. } = &prompt.body {
+                throw::faces(input, mat)
+                    .flatten()
+                    .chain([game_table::faces::CARD_BACK])
+                    .collect()
+            } else if let Some(selection) = modal_selection(prompt) {
                 mode::modal_faces(prompt, selection, input)
                     .into_iter()
                     .flatten()
@@ -158,7 +166,7 @@ pub fn faces(input: &HudIn) -> Vec<FaceId> {
 pub fn covers_table(prompt: &PromptView) -> bool {
     matches!(
         prompt.body,
-        ShapeBody::Order { .. } | ShapeBody::Catalog { .. }
+        ShapeBody::Order { .. } | ShapeBody::Catalog { .. } | ShapeBody::Throw { .. }
     ) || ways(prompt).next().is_some()
         || modal_selection(prompt).is_some()
 }

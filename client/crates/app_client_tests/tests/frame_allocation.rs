@@ -20,6 +20,8 @@ fn card() -> glam::Vec2 {
 mod common;
 #[path = "frame_allocation/layer.rs"]
 mod layer;
+#[path = "frame_allocation/throw.rs"]
+mod throw;
 
 use game_hud::hud::anchors::anchor_target;
 use kit_ui::input::Input as DeviceInput;
@@ -467,6 +469,7 @@ fn a_badged_table_allocates_nothing(tier: Tier) {
 
 /// A badged table, a hand card rising under the mouse and a row sliding as it scrolls.
 fn tables_allocate_nothing() {
+    throw::flight_allocates_nothing();
     for tier in [Tier::Baseline, Tier::Enhanced] {
         a_badged_table_allocates_nothing(tier);
     }

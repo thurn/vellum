@@ -104,6 +104,7 @@ feature_slots! {
         prompt_order: prompts::Order,
         prompt_split: prompts::Split,
         prompt_yes_no: prompts::YesNo,
+        prompt_throw: prompts::Throw,
         prompt_number: prompts::Number,
         prompt_mode: prompts::Mode,
         prompt_catalog: prompts::Catalog,

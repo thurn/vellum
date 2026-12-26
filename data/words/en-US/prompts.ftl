@@ -42,3 +42,8 @@ prompt-discard-optional =
            *[other] Discard up to { $most } cards?
         }
     .decline = Decline
+
+# Composed for throwing a card onto the mat.
+prompt-flick-to-throw = Flick to throw
+# Composed for a throw that fell short of one complete turn.
+prompt-didnt-turn-over = Didn't turn over
