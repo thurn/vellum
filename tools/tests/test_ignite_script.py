@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import functools
+import hashlib
 import json
 import subprocess
 import sys
@@ -33,16 +34,21 @@ FORBIDDEN: list[str] = [
 
 def test_the_manifest_declares_the_families_and_their_products() -> None:
     families = tomllib.loads(MANIFEST.read_text())["family"]
-    assert set(families) == {"script", *native_app.CHECKS}
+    assert set(families) == {"script", adapter.FIXTURE_FAMILY, *native_app.CHECKS}
     script = families["script"]
     assert script["needs"] == ["engine-cli", "python-env"]
-    # Each fixture check declares `data/client/fixtures.json` in its own inputs, so the
-    # family omits it and fixture edits do not invalidate card-moment checks.
+    fixtures = families[adapter.FIXTURE_FAMILY]
+    assert fixtures["needs"] == script["needs"]
+    assert fixtures["list_needs"] == ["python-env"]
+    assert fixtures["digest_inputs"] == ["engine/cards/*/*/*.rs"]
     assert adapter.FIXTURES not in script["inputs"]
+    assert adapter.FIXTURES in fixtures["inputs"]
     for name, family in families.items():
         assert family["adapter"] == "jsonl"
         assert family["kind"] == "regression"
-        module = "script" if name == "script" else "native_app"
+        module = (
+            "script" if name in {"script", adapter.FIXTURE_FAMILY} else "native_app"
+        )
         assert family["list"].endswith(f"vellum_tools.ignite.{module} list {name}")
         assert family["run"].endswith(
             f"vellum_tools.ignite.{module} run {name} {{checks}}"
@@ -329,6 +335,11 @@ if sys.argv[1] == 'specs-check':
     print('2 moments, 0 candidates skipped')
 elif sys.argv[1] == 'script-check':
     with Path(os.environ['VELLUM_CHECK_RESULTS']).open('a') as out:
+        if all(name.startswith('fixtures/') for name in sys.argv[3:]):
+            import json
+            for name in sys.argv[3:]:
+                print(json.dumps({'check': 'script:' + name, 'outcome': 'pass'}), file=out)
+            sys.exit(0)
         print('{"check":"script:alpha/start/yours","outcome":"pass","seconds":0.1}', file=out)
         print('{"check":"script:beta/start/yours","outcome":"fail","seconds":0.2}', file=out)
     print('FAILED: script:beta/start/yours')
@@ -420,11 +431,10 @@ def test_a_split_card_slug_maps_to_its_card_file(repo: Path) -> None:
     ]
 
 
-def test_every_card_and_fixture_is_listed_without_a_card(repo: Path) -> None:
+def test_every_card_is_listed_without_a_card(repo: Path) -> None:
     names = [c["check"] for c in adapter.script_checks(repo, [])]
     assert "script:beta/start/theirs" in names
-    assert "script:fixtures/opening/yours" in names
-    assert "script:fixtures/second/theirs" in names
+    assert len(names) == 4
 
 
 def test_only_live_edited_modules_play_in_a_scoped_gate(
@@ -447,12 +457,10 @@ def test_only_live_edited_modules_play_in_a_scoped_gate(
     assert adapter.main(["list", "script"]) == 0
     actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert actual == adapter.script_checks(repo, ["Alpha", "Fire // Ice"])
-    # The gate can name cards, or the fixtures, beside the ones the change edits.
-    assert adapter.main(["list", "script", "alpha", "beta", "fixtures"]) == 0
+    # The gate can name cards beside the ones the change edits.
+    assert adapter.main(["list", "script", "alpha", "beta"]) == 0
     actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-    assert actual == adapter.script_checks(
-        repo, ["Alpha", "Fire // Ice", "Beta", "fixtures"]
-    )
+    assert actual == adapter.script_checks(repo, ["Alpha", "Fire // Ice", "Beta"])
     monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
     assert adapter.main(["list", "script"]) == 0
     assert capsys.readouterr().out == ""
@@ -466,7 +474,7 @@ def test_only_live_edited_modules_play_in_a_scoped_gate(
             adapter.main(["list", "script"])
     monkeypatch.delenv("IGNITE_GATE_PATHS")
     assert adapter.main(["list", "script"]) == 0
-    assert "script:fixtures/" in capsys.readouterr().out
+    assert "script:beta/" in capsys.readouterr().out
 
 
 def test_an_unknown_card_is_an_error(repo: Path) -> None:
@@ -496,12 +504,12 @@ def results_of(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
-def test_run_answers_moment_checks_from_the_listing_and_runs_fixtures(
+def test_run_answers_moment_checks_from_the_listing(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The listing played every moment in the build the checks run, so a moment's check takes
-    the verdict of its listing's play. `script-check`, which the fake fails `beta` in, runs
-    only for the checks the listing did not play: here the fixture."""
+    the verdict of its listing's play. The fake `script-check` fails `beta` if called.
+    """
     monkeypatch.setenv("PANIC_ALPHA", "1")
     listed = [c["check"] for c in adapter.script_checks(repo, [])]
     assert "script:alpha/probe/yours" in listed
@@ -510,7 +518,6 @@ def test_run_answers_moment_checks_from_the_listing_and_runs_fixtures(
         [
             "script:alpha/probe/yours",
             "script:beta/start/yours",
-            "script:fixtures/second/theirs",
         ],
         repo,
         results,
@@ -522,13 +529,6 @@ def test_run_answers_moment_checks_from_the_listing_and_runs_fixtures(
             "message": "thread panicked: bad view",
         },
         {"check": "script:beta/start/yours", "outcome": "pass"},
-        # What the fake `script-check` reports once it runs, for the fixture.
-        {"check": "script:alpha/start/yours", "outcome": "pass"},
-        {
-            "check": "script:beta/start/yours",
-            "outcome": "fail",
-            "message": "thread panicked: boom",
-        },
     ]
 
 
@@ -653,18 +653,119 @@ def test_card_references_match_names_variants_and_constants() -> None:
     assert adapter.letters("MANA_CRYPT") == adapter.letters("Mana Crypt")
 
 
-def test_a_fixture_check_reads_native_definitions_and_every_card_file(
+def test_fixture_listing_uses_the_checkout_without_the_cli(
     repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    checks = {c["check"]: c for c in adapter.script_checks(repo, [])}
-    assert checks["script:fixtures/opening/yours"] == {
-        "check": "script:fixtures/opening/yours",
-        "inputs": [
-            "data/client/fixtures.json",
-            "engine/cards",
-            "docs/sample-decks",
+    monkeypatch.chdir(repo)
+    adapter.binary(repo).unlink()
+    assert adapter.main(["list", adapter.FIXTURE_FAMILY]) == 0
+    checks = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert checks == [
+        {
+            "check": f"script-fixtures:fixtures/{name}/{seat}",
+            "inputs": [adapter.FIXTURES, adapter.CARDS],
+        }
+        for name, seat in (("opening", "yours"), ("second", "theirs"))
+    ]
+
+
+def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
+    definitions = repo / adapter.FIXTURES
+    definitions.write_text(
+        json.dumps(
+            {
+                "fixtures": [
+                    {
+                        "name": "fixed",
+                        "decks": ["starter", "starter"],
+                        "agents": ["first", "first"],
+                        "seed": 1,
+                    },
+                    {
+                        "name": "fuzz",
+                        "decks": ["starter", "fuzz:2"],
+                        "agents": ["first", "first"],
+                        "seed": 1,
+                    },
+                    {"name": "board", "board": "scripted"},
+                ]
+            }
+        )
+    )
+    decks = repo / adapter.DECKS
+    decks.parent.mkdir(parents=True)
+    decks.write_text("""
+        "starter" => Some(NamedDeck { list: STARTER, shared: false, sideboard: &[], commanders: &[], }),
+        pub const STARTER: &[(u8, &str)] = &[(4, names::ALPHA), (2, names::GAMMA),];
+        """)
+    (repo / adapter.SET_GROUPS).write_text(
+        json.dumps({"groups": [{"crate": "cards_1", "sets": ["set"]}]})
+    )
+    card_store.write(
+        repo / adapter.STORE,
+        [
+            card_store.line(
+                "card",
+                name,
+                {"name": name, "first_set": "set", "faces": [{"name": name}]},
+            )
+            for name in ("Alpha", "Beta", "Gamma")
         ],
-    }
+    )
+    alpha = "engine/cards/cards_1/set/alpha.rs"
+    beta = "engine/cards/cards_1/set/beta.rs"
+    gamma = "engine/cards/cards_1/set/gamma.rs"
+    (repo / gamma).write_text(card("Gamma"))
+    rule: str = "engine/crates/vellum_rules/src/lib.rs"
+    (repo / rule).parent.mkdir(parents=True)
+    (repo / rule).write_text("base rules")
+
+    def keys() -> dict[str, tuple[str | None, str]]:
+        result = {}
+        for check in adapter.fixture_checks(repo):
+            paths = {repo / rule}
+            for path in map(repo.joinpath, check["inputs"]):
+                paths.update(path.rglob("*.rs") if path.is_dir() else [path])
+            content = hashlib.sha256()
+            for path in sorted(p for p in paths if p.is_file()):
+                content.update(path.relative_to(repo).as_posix().encode())
+                content.update(path.read_bytes())
+            result[check["check"]] = (check.get("digest"), content.hexdigest())
+        return result
+
+    fixed, fuzz, board = (
+        f"script-fixtures:fixtures/{name}/yours" for name in ("fixed", "fuzz", "board")
+    )
+    checks = {c["check"]: c for c in adapter.fixture_checks(repo)}
+    assert checks[fixed]["inputs"] == [adapter.FIXTURES, alpha, gamma]
+    assert "digest" in checks[fixed]
+    assert all(
+        checks[name]["inputs"] == [adapter.FIXTURES, adapter.CARDS]
+        for name in (fuzz, board)
+    )
+    base = keys()
+    (repo / beta).write_text(card("Beta", "{1}"))
+    tip = keys()
+    assert {name for name in tip if tip[name] != base[name]} == {fuzz, board}
+    # The fixed fixture can reuse its verdict on the new tip. The fuzz fixture still runs.
+    results = repo / "results.jsonl"
+    adapter.run_script([fixed, fuzz], repo, results, adapter.FIXTURE_FAMILY)
+    expected = results_of(results)
+    results.unlink()
+    adapter.run_script([fuzz], repo, results, adapter.FIXTURE_FAMILY)
+    assert [expected[0], *results_of(results)] == expected
+
+    for changed in (alpha, gamma, rule, adapter.FIXTURES):
+        path = repo / changed
+        before = path.read_text()
+        path.write_text(before + "\n")
+        assert set(name for name, key in keys().items() if key != tip[name]) == set(tip)
+        path.write_text(before)
+
+    (repo / alpha).write_text(card("Alpha") + "CARD.creating(TOKENS)")
+    assert "digest" not in adapter.fixture_checks(repo)[0]
 
 
 def test_a_card_named_only_in_a_comment_is_not_a_reference() -> None:
@@ -681,4 +782,4 @@ def test_every_input_a_check_prints_is_in_check_inputs(repo: Path) -> None:
     that prints an input they do not name."""
     declared = tomllib.loads(MANIFEST.read_text())["family"]["script"]["check_inputs"]
     printed = {i for c in adapter.script_checks(repo, []) for i in c.get("inputs", [])}
-    assert printed and printed <= set(declared)
+    assert printed <= set(declared)

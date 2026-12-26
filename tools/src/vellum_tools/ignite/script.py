@@ -3,12 +3,9 @@
 
 Run from the repository's root as `python -m vellum_tools.ignite.script <verb> <family> ...`:
 
-- `list <family> [card...]` prints one JSON line per check: `{"check": "script:<card>/<moment>/
-  <seat>", "digest": "<hex>"}` for a card's moment, and `{"check": "script:fixtures/<fixture>/
-  <seat>", "inputs": [...]}` for a fixture recording, whose inputs are the paths it reads in
-  addition to the family's own `inputs` in the manifest. For `script`, naming cards (by name or
-  slug; `fixtures` for the fixture recordings) lists only theirs. `IGNITE_GATE_PATHS`, the card
-  files a gate's change edits, lists those cards beside the ones named.
+- `list <family> [card...]` prints one JSON line per check. For `script`, naming cards (by name
+  or slug) lists only their moments. `IGNITE_GATE_PATHS`, the card files a gate's change edits,
+  lists those cards beside the ones named. `script-fixtures` lists recordings from the checkout.
 - `run <family> <check>...` runs the checks named and writes one JSON line per check that reached
   a verdict to the file named by `IGNITE_RESULTS`: `{"check", "outcome"}` and, for a failure,
   `message`. A check the tool ended without judging gets no line, so Ignite records it as
@@ -18,15 +15,14 @@ The families:
 
 - `script`: `vellum_cli script-check`, in a debug build (the `cli` product), where every
   script the session builds is held to the replay check and the rule invariants. One check per
-  card, moment and seat, and one per fixture. The moments of a card are what `vellum_cli
+  card, moment and seat. The moments of a card are what `vellum_cli
   specs-check --digests` lists, with each seat of a candidate whose play panicked, which is
   dropped from the moments and fails as a check of its own. Listing them plays every moment from both seats in the same
   debug build the check runs, and prints a digest of each play: every view the seat was shown,
   and the panic or failure that stopped it. Playing is deterministic, so a moment's check can
   only change its verdict when its digest does. The digest is the check's own input in place of
   the engine's files (`digest_inputs` in ignite/checks/script.toml), so an engine edit reruns
-  only the checks of the moments whose play it changed. A fixture records a whole game, which
-  costs as much as its check, so a fixture check has no digest and reads every card file.
+  only the checks of the moments whose play it changed.
 
   The listing's play of a moment is the play its check judges: `script-check` generates the
   card's moments with the same function, in the same build. So the listing keeps what each play
@@ -35,6 +31,10 @@ The families:
   moment whose digest changed was played a second time to reach the verdict its listing had
   already seen. Fixture checks, and a moment the kept listing does not hold, still run
   `script-check`.
+
+- `script-fixtures`: each fixture's recording, from its human's seat. The listing names the
+  card files of a fixed deck when it can account for their catalog dependencies. Other fixtures
+  read the full registry. Both run through the same `script-check` command as the moments.
 """
 
 from __future__ import annotations
@@ -55,8 +55,16 @@ from .. import paths
 RESULTS_ENV = "IGNITE_RESULTS"
 CARDS = "engine/cards"
 FIXTURES = "data/client/fixtures.json"
-# What a fixture check reads beyond its definitions, the card files and `engine-cli`' inputs.
-FIXTURE_DATA = ("docs/sample-decks",)
+FIXTURE_FAMILY = "script-fixtures"
+DECKS = "engine/crates/vellum_card_names/src/lib.rs"
+STORE = "data/card-store.tsv"
+SET_GROUPS = "data/set-groups.json"
+DECK_CARD = r"\(\s*\d+\s*,\s*names::([A-Z][A-Z0-9_]*)\s*\)\s*,\s*"
+# These definitions can enlist cards or tokens beyond the starting lists. Token printing
+# lookup can consult makers in the full registry, including makers outside the game.
+CATALOG_DEPENDENCY: re.Pattern[str] = re.compile(
+    r"\b(?:Meld|ChooseUnchosenCardCopy|may_cast_copy_of_unchosen|creating|tokens|include|macro_rules)\b"
+)
 # The seats of a card's moment, as `vellum_cli` names them.
 SEATS = ("yours", "theirs")
 # The longest message a result carries.
@@ -354,43 +362,108 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
     return found
 
 
-def fixture_checks(root: Path) -> list[dict[str, Any]]:
-    """One check for each fixture's recording, from the seat its human sits in.
+def fixed_deck(source: str, key: str) -> set[str] | None:
+    """Read the literal lists `fixture::start_decks` deals. Other Rust expressions stay broad."""
+    if key == "forgetful-fish":
+        deck = "FORGETFUL_FISH"
+    else:
+        arm = re.search(
+            rf'"{re.escape(key)}"\s*=>\s*Some\(NamedDeck\s*\{{\s*'
+            r"list:\s*([A-Z][A-Z0-9_]*)\s*,\s*shared:\s*false\s*,",
+            source,
+        )
+        if arm is None:
+            return None
+        deck = arm[1]
+    found = re.search(
+        rf"\bpub const {deck}:\s*&\[\(u8,\s*&str\)\]\s*=\s*&\[(.*?)\];",
+        source,
+        re.DOTALL,
+    )
+    if found is None or not re.fullmatch(rf"\s*(?:{DECK_CARD})+", found[1]):
+        return None
+    return set(re.findall(DECK_CARD, found[1]))
 
-    A fixture plays whole decks, so any card file can change what it records: each fixture
-    check reads every card file (`CARDS`, a directory whose git tree ID covers them all). It
-    also reads the data files the `engine-cli` build does not: the sample decks a fixture may
-    deal.
-    """
+
+def fixed_fixture_cards(
+    root: Path, fixtures: list[dict[str, Any]]
+) -> dict[str, list[str]]:
+    """The card files of fixtures with fully resolved fixed decks and no catalog lookup."""
+    from .. import card_files as registry, card_store, set_groups
+
+    if not all((root / path).is_file() for path in (DECKS, STORE, SET_GROUPS)):
+        return {}
+    source = code_only((root / DECKS).read_text())
+    groups = set_groups.SetGroups(set_groups.load(root / SET_GROUPS))
+    fixed: dict[str, list[str]] = {}
+    with card_store.Store(root / STORE) as store:
+        constants = registry.spelled(store.path)
+        for fixture in fixtures:
+            decks = fixture.get("decks")
+            if (
+                fixture.get("board") is not None
+                or not isinstance(decks, list)
+                or len(decks) != 2
+            ):
+                continue
+            if any(not isinstance(deck, str) or ":" in deck for deck in decks):
+                continue
+            if "forgetful-fish" in decks and decks[0] != decks[1]:
+                continue
+            lists = [fixed_deck(source, deck) for deck in decks]
+            if any(deck is None for deck in lists):
+                continue
+            inputs: set[str] = set()
+            for constant in {name for deck in lists if deck for name in deck}:
+                names = constants.get(constant.lower(), ())
+                record = store.card(names[0]) if len(names) == 1 else None
+                if record is None or record.get("layout") == "meld":
+                    break
+                try:
+                    path = groups.card_path(record, Path(CARDS))
+                except (LookupError, ValueError):
+                    break
+                file = root / path
+                if not file.is_file():
+                    # Ignite cannot key a literal path that has no tracked file.
+                    break
+                if CATALOG_DEPENDENCY.search(code_only(file.read_text())):
+                    break
+                inputs.add(path.as_posix())
+            else:
+                fixed[fixture["name"]] = sorted(inputs)
+    return fixed
+
+
+def fixture_checks(root: Path) -> list[dict[str, Any]]:
+    """List each recording from its human's seat, without building the CLI."""
     fixtures = json.loads((root / FIXTURES).read_text())["fixtures"]
+    fixed = fixed_fixture_cards(root, fixtures)
     out: list[dict[str, Any]] = []
     for fixture in fixtures:
         # A game is seen from the seat its `until` stop names, seat 0 by default.
         seat = re.search(r"seat (\d+)", fixture.get("until") or "")
         view = SEATS[1] if seat and seat[1] != "0" else SEATS[0]
-        out.append(
-            {
-                "check": f"script:fixtures/{fixture['name']}/{view}",
-                "inputs": [FIXTURES, CARDS, *FIXTURE_DATA],
-            }
-        )
+        name = fixture["name"]
+        check = {"check": f"{FIXTURE_FAMILY}:fixtures/{name}/{view}"}
+        if name in fixed:
+            check["digest"] = hashlib.sha256(
+                json.dumps(fixture, sort_keys=True).encode()
+            ).hexdigest()
+        out.append({**check, "inputs": [FIXTURES, *fixed.get(name, [CARDS])]})
     return out
 
 
 def script_checks(root: Path, cards: Sequence[str]) -> list[dict[str, Any]]:
     files = card_files(root)
     wanted = [slug(c) for c in cards]
-    unknown = [c for c in wanted if c != "fixtures" and c not in files]
+    unknown = [c for c in wanted if c not in files]
     if unknown:
         raise ValueError(f"no card file for {', '.join(unknown)}")
-    named = [c for c in wanted if c != "fixtures"]
-    out: list[dict[str, Any]] = []
-    if named or not wanted:
-        for check, digest in moments(root, named).items():
-            out.append({"check": f"script:{check}", "digest": digest})
-    if not wanted or "fixtures" in wanted:
-        out += fixture_checks(root)
-    return out
+    return [
+        {"check": f"script:{check}", "digest": digest}
+        for check, digest in moments(root, wanted).items()
+    ]
 
 
 def clip(text: str) -> str:
@@ -438,12 +511,14 @@ def answered(
     return lines, rest
 
 
-def run_script(names: Sequence[str], root: Path, results: Path) -> None:
+def run_script(
+    names: Sequence[str], root: Path, results: Path, family: str = "script"
+) -> None:
     """Answers the moment checks a kept listing played (`answered`), and runs the rest through
     `script-check`, which writes its own result lines to a scratch file; they are copied on
     without its `seconds`, a failure with its panic text.
     """
-    known, names = answered(names, root)
+    known, names = answered(names, root) if family == "script" else ([], names)
     append(results, known)
     if not names:
         return
@@ -454,7 +529,7 @@ def run_script(names: Sequence[str], root: Path, results: Path) -> None:
                 str(binary(root)),
                 "script-check",
                 str(root / FIXTURES),
-                *[n.removeprefix("script:") for n in names],
+                *[n.removeprefix(f"{family}:") for n in names],
             ],
             cwd=root / "engine",
             env={**os.environ, "VELLUM_CHECK_RESULTS": str(scratch_results)},
@@ -472,7 +547,7 @@ def run_script(names: Sequence[str], root: Path, results: Path) -> None:
         for text in scratch_results.read_text().splitlines():
             line = json.loads(text)
             result: dict[str, Any] = {
-                "check": line["check"],
+                "check": f"{family}:{line['check'].removeprefix('script:')}",
                 "outcome": line["outcome"],
             }
             if line["outcome"] == "fail":
@@ -505,11 +580,19 @@ def edited_cards(root: Path, encoded: str) -> list[str]:
 
 def main(argv: Sequence[str]) -> int:
     root = Path.cwd()
-    if len(argv) < 2 or argv[0] not in ("list", "run") or argv[1] != "script":
+    if (
+        len(argv) < 2
+        or argv[0] not in ("list", "run")
+        or argv[1] not in ("script", FIXTURE_FAMILY)
+    ):
         print(__doc__, file=sys.stderr)
         return 1
-    verb, rest = argv[0], list(argv[2:])
+    verb, family, *rest = argv
     if verb == "list":
+        if family == FIXTURE_FAMILY:
+            for line in fixture_checks(root):
+                print(json.dumps(line))
+            return 0
         if (selected := os.environ.get("IGNITE_GATE_PATHS")) is not None:
             # The gate names the cards of the checks it must run beside those the change edits.
             cards = [*edited_cards(root, selected), *map(slug, rest)]
@@ -525,7 +608,7 @@ def main(argv: Sequence[str]) -> int:
     if not results:
         print(f"{RESULTS_ENV} is not set", file=sys.stderr)
         return 1
-    run_script(rest, root, Path(results))
+    run_script(rest, root, Path(results), family)
     return 0
 
 

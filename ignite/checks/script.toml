@@ -2,8 +2,7 @@
 # tools/src/vellum_tools/ignite/script.py lists checks with their own inputs and reports JSON
 # lines. See docs/ignite.md, "Declaring a family".
 
-# One check per card, moment and seat (`script:<card>/<moment>/<seat>`), and one per UI fixture
-# recording (`script:fixtures/<fixture>/<seat>`).
+# One check per card, moment and seat (`script:<card>/<moment>/<seat>`).
 #
 # Each moment's check carries a `digest`: listing the family runs `vellum_cli specs-check
 # --digests`, which plays every moment from both seats in the same debug build the checks run,
@@ -31,9 +30,6 @@
 # `data/client/fixtures.json`, and 55 (2.8) in landings that edited none of these: those ran
 # checks whose keys had no result yet because an earlier engine landing had changed every key.
 #
-# A fixture check records a whole game, which costs as much as its check, so fixture checks
-# have no digest. They keep the `engine-cli` inputs whole and read `data/client/fixtures.json`,
-# every card file and the two data files `engine-cli` does not read, as their own inputs.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.script]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
@@ -62,7 +58,7 @@ import json
 from pathlib import Path
 from vellum_tools.ignite.script import edited_cards
 paths = sorted(p.as_posix() for p in Path("engine/cards").glob("*/*/*.rs"))
-groups = [*edited_cards(Path.cwd(), json.dumps(paths)), "fixtures"]
+groups = edited_cards(Path.cwd(), json.dumps(paths))
 print(json.dumps({"groups": groups, "reserved": []}))
 """,
 ]
@@ -81,8 +77,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list
 listing_ignores_comments = true
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.script run script {checks}"
 # What the digest of a moment's play is computed from, beyond the adapter: the inputs of
-# `engine-cli`, which builds `vellum_cli`, and the data files it reads at run time. Fixture
-# checks, which have no digest, still hash the `engine-cli` inputs whole.
+# `engine-cli`, which builds `vellum_cli`, and the data files it reads at run time.
 #
 # The crates are the ones `engine-cli` builds from, named the same way, so that a change can
 # affect the family only through what the program it plays with is built from. A change confined
@@ -138,19 +133,39 @@ inputs = [
 # One landing spent 10, 20, 12 and 32 minutes of its gates that way. `ignite test 'script:*'`
 # still lists every card on a fleet machine, because its author asked for it.
 list_cpu_seconds = 5400
-# Every input a check prints of its own: a fixture check's definitions, card files and the two
-# data files `engine-cli` does not read (`fixture_checks` in the adapter). Moment checks print
-# none. Declared, they let a landing whose tree has no kept listing judge the family without
-# listing it, which plays every moment from both seats (about 2.6 trillion instructions on a Mac,
-# 200 to 300 CPU-seconds). Before, a landing that edited nothing the family reads listed it
-# whenever no machine had kept a listing of the tip it was based on: in the 24 hours to 9:13 PM
-# Pacific on 2026-12-09, 55 of the family's 119 gate runs (2.8 of 6.1 core-hours) were such
-# landings. On 2026-12-11 (UTC), 101 tickets ran the family in 183 gate runs that listed it,
-# while only about 78 of that day's 224 landings on staging edited a file it reads.
-check_inputs = [
+# Moment checks print no paths of their own. A nonempty declaration lets a cold gate use the
+# manifest to scope the family before paying to play the moments. The adapter is already a
+# family input, so declaring it here adds no paths to the family's scope.
+check_inputs = ["tools/src/vellum_tools/ignite/script.py"]
+
+# A fixture listing reads the checkout. It can key cached results and narrow replay checks
+# before Ignite requests the executable. Both families share the same executable when they run.
+[family.script-fixtures]
+severity = 10
+behavior_path = true
+stage = "candidate"
+cpu_minutes = 3.0
+legacy_stage = "gate"
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["engine-cli", "python-env"]
+list_needs = ["python-env"]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list script-fixtures"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.script run script-fixtures {checks}"
+# A fixed deck's listing puts its exact card paths back into the check key. Shared rules,
+# registry configuration and runtime data still come from the full product. An open fixture
+# prints no digest and continues to inherit the full product's inputs.
+digest_inputs = ["engine/cards/*/*/*.rs"]
+inputs = [
   "data/client/fixtures.json",
-  "engine/cards",
   "docs/sample-decks",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/ignite/script.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/paths.py",
 ]
 
 # Launch the native desktop executable headlessly to check its start screen, library reload,
