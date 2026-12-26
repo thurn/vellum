@@ -612,8 +612,14 @@ impl Ctx {
                     noun.suffix("you own but don't control".to_owned());
                     return;
                 }
-                for &each in filters {
+                // "Nonland permanents you own and control".
+                let yours = [Filter::Owned(&Players::You), Filter::Whose(&Players::You)];
+                let both = yours.iter().all(|part| filters.contains(part));
+                for &each in filters.iter().filter(|part| !both || !yours.contains(part)) {
                     self.add(noun, each, kind);
+                }
+                if both {
+                    noun.suffix("you own and control".to_owned());
                 }
             }
             Filter::AnyOf(_) if kind == Kind::Spell && filter.is_cast_zone() => {}

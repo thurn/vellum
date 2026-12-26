@@ -24,10 +24,13 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::SharesCreatureTypeWithThis => false,
-        // A printed number or the permanent's own power: X, the source's power and an amount are
+        // A printed number, the permanent's own power, or whether its number is odd or even: X, the source's power and an amount are
         // another object's or a resolution's.
         Filter::Stat { value, .. } => {
-            matches!(value, StatValue::Number(_) | StatValue::OwnPower)
+            matches!(
+                value,
+                StatValue::Number(_) | StatValue::OwnPower | StatValue::Odd | StatValue::Even
+            )
         }
         Filter::Any
         | Filter::HasActivatedAbility

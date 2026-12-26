@@ -456,9 +456,11 @@ pub(super) fn plans_from<L: Layout>(
     let check_all = check_all || (check && paying.tap_cost.is_some());
     // Whether what made the mana may say that a plan does not pay.
     let by_source = sources.watched.is_some() || sources.is_limited();
+    let remembers = sources.has_memory();
     let mut accepted = |p: PlanRef<'_, L>| {
         if by_source
             && !(sources.keeps_limit(p, cost.total(0), snow) && sources.pays_snow(p, cost.total(0)))
+            || remembers && p.sequence.is_none() && !sources.keeps_generic(p.remembered, cost)
         {
             return false;
         }
@@ -671,6 +673,9 @@ pub(super) fn plans_from<L: Layout>(
     }
     if sources.costly.is_some() {
         drop_costlier(sources, &mut kept);
+    }
+    if remembers && sources.colored_entries() != 0 && !colors && !watching && !sources.has_rider() {
+        super::colored::keep_most_spent(sources, &mut kept);
     }
     // Only a pool can leave mana floating that a source would make again: a source's own
     // leftover mana is `wasteful`'s.

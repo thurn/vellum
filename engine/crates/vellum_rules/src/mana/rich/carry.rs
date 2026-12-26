@@ -58,6 +58,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     let mut steps = Steps {
         sources,
         restricted_spend: seq.restricted_spend,
+        colored_spend: seq.colored_spend,
         spent: &mut spent,
     };
     for op in order {
@@ -91,7 +92,7 @@ pub(in crate::mana) fn pay<L: Layout>(
         }
     }
     let rem_spend = steps.restricted_spend;
-    debug_assert_eq!(rem_spend, [0; KINDS]);
+    debug_assert_eq!((rem_spend, steps.colored_spend), ([0; KINDS], [0; KINDS]));
     for (k, &n) in seq.final_spend.iter().enumerate() {
         if !n.is_zero() {
             remembered::spend_planned(s, t, player, ManaColor::ALL[k], n, &mut paying)?;
@@ -283,6 +284,8 @@ pub(super) fn order<L: Layout>(
 struct Steps<'a, L: Layout> {
     sources: &'a Sources<L>,
     restricted_spend: [u32; KINDS],
+    /// Of that, the mana that can't pay generic mana (`mana::colored`), counted apart.
+    colored_spend: [u32; KINDS],
     spent: &'a mut [L::Mana; KINDS],
 }
 
@@ -327,11 +330,16 @@ impl<L: Layout> Steps<'_, L> {
         )?;
         if act.restricted {
             let after_rem = s.player(player).remembered_mana().len();
+            let left = if act.colored {
+                &mut self.colored_spend
+            } else {
+                &mut self.restricted_spend
+            };
             for at in (before_rem..after_rem).rev() {
                 let k = s.player(player).remembered_mana()[at].color.index();
-                if self.restricted_spend[k] > 0 {
+                if left[k] > 0 {
                     remembered::spend(s, t, player, at, paying)?;
-                    self.restricted_spend[k] -= 1;
+                    left[k] -= 1;
                     self.spent[k] = self.spent[k]
                         .checked_add(L::Mana::ONE)
                         .ok_or(Full::here())?;

@@ -37,7 +37,7 @@ impl Filter {
                 | Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType)
                 | Filter::Stat {
                     stat: Stat::ManaValue,
-                    value: StatValue::Number(_),
+                    value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
                     ..
                 }
         )

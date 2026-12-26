@@ -143,6 +143,9 @@ impl Ctx {
 
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
+        if restriction.also == AlsoPays::EverythingButGeneric {
+            return "This mana can't be spent to pay generic mana costs.".to_owned();
+        }
         if restriction.also == AlsoPays::Everything {
             let spell = self
                 .noun(Filter::Not(&restriction.cast), Kind::Spell)

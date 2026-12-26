@@ -45,6 +45,20 @@ pub(crate) struct Extra<L: Layout = Small> {
 }
 
 impl<L: Layout> Extra<L> {
+    /// Leaves only the activations that `keep` accepts.
+    pub(in crate::mana) fn keep_activations(
+        &mut self,
+        keep: impl Fn(&RichActivation<L::Mana>) -> bool,
+    ) {
+        self.activations.retain(keep);
+        self.most = (self.activations.iter())
+            .map(RichActivation::total_mana)
+            .max()
+            .unwrap_or(0);
+        self.free = std::cell::OnceCell::new();
+        self.outcomes = std::cell::OnceCell::new();
+    }
+
     /// Whether a payment may activate all of it up front, since more mana never makes a cost
     /// unpayable: its activations take no mana, nor life or energy the payment may need for others, nor
     /// keep an exhaust ability from being activated again.

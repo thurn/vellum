@@ -344,7 +344,7 @@ fn a_granted_product_is_its_controllers_alone() {
 }
 
 /// Answers the open decision with `choice` in a [`Large`] copy of the game, as a game whose pool outgrows the
-/// four restricted mana of [`crate::facade::layout::Small`] does.
+/// five restricted mana of [`crate::facade::layout::Small`] does.
 fn choose_in_large(g: &Game, choice: Choice) -> (State<Large>, Scratch<Large>) {
     let mut wide = g.s.widen();
     let mut scratch = Scratch::<Large>::new();

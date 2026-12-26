@@ -606,6 +606,14 @@ fn controls<L: Layout>(
         .is_none_or(|condition| crate::interpret::holds_for_source(s, t, source, condition, *words))
 }
 
+/// Whether a card of the game makes mana that can't pay generic mana
+/// (`AlsoPays::EverythingButGeneric`), which the reference's units, each a set of kinds, cannot
+/// say: the reference then has no answer, and `vellum_rules_tests`' `colored_mana` states the
+/// answers.
+fn limits_generic(t: &GameTable) -> bool {
+    (t.restrictions().iter()).any(|r| r.also == vellum_card::AlsoPays::EverythingButGeneric)
+}
+
 /// Whether `units` pay `cost`: each colored or colorless symbol matched to a distinct unit
 /// that may be its kind (augmenting paths), and enough units left for the generic part.
 ///

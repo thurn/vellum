@@ -22,7 +22,8 @@ use super::super::remembered::Paying;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 use super::{
-    RichSupply, activate_extra_step, each_pool_payment, pays_from_state, pays_from_state_with,
+    RichActivation, RichSupply, activate_extra_step, each_pool_payment, pays_from_state,
+    pays_from_state_with,
 };
 
 /// Offers priced and multi-term mana abilities whose price is payable from the pool and, if
@@ -64,22 +65,7 @@ pub(in crate::mana) fn manual_extra_options<
                     for (a, &m) in after.iter_mut().zip(&made) {
                         *a = a.checked_add(m).ok_or(Full::here())?;
                     }
-                    let mut spare = RichSupply::NONE;
-                    for (k, &n) in restricted_made.iter().enumerate() {
-                        if !n.is_zero() {
-                            spare.add(1 << k, n.to_i64());
-                        }
-                    }
-                    ok = pays_from_state_with(
-                        after,
-                        sources,
-                        &Table::filled(0),
-                        0,
-                        &extra_used,
-                        None,
-                        remaining,
-                        &spare,
-                    )?;
+                    ok = pays_after(act, sources, after, restricted_made, &extra_used, remaining)?;
                     Ok(!ok)
                 })
             })?;
@@ -101,6 +87,42 @@ pub(in crate::mana) fn manual_extra_options<
         }
     }
     Ok(())
+}
+
+/// Whether `remaining` can be paid once `act` was activated: from `pool`, the restricted mana
+/// `made` that `act` made, and the sources not in `extra_used`.
+fn pays_after<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    act: &RichActivation<L::Mana>,
+    sources: &Sources<L>,
+    pool: [L::Mana; KINDS],
+    made: [L::Mana; KINDS],
+    extra_used: &Taps<L>,
+    remaining: ManaCost<N, S>,
+) -> Result<bool, Full> {
+    let taps = Table::filled(0);
+    if act.colored {
+        if remaining.has_other_ways() {
+            return super::super::monocolored::any(remaining, &mut |cost| {
+                pays_after(act, sources, pool, made, extra_used, cost)
+            });
+        }
+        let made = made.map(vellum_kernel::UnsignedNumber::to_u64);
+        // Mana that pays no symbol is made to no end.
+        if !(0..KINDS).any(|k| made[k] > 0 && super::super::colored::helps(remaining, k)) {
+            return Ok(false);
+        }
+        return super::super::colored::covers(remaining, made, &mut |rest, _| {
+            let spare = &RichSupply::NONE;
+            pays_from_state_with(pool, sources, &taps, 0, extra_used, None, rest, spare)
+        });
+    }
+    let mut spare = RichSupply::NONE;
+    for (k, &n) in made.iter().enumerate() {
+        if !n.is_zero() {
+            spare.add(1 << k, n.to_i64());
+        }
+    }
+    pays_from_state_with(pool, sources, &taps, 0, extra_used, None, remaining, &spare)
 }
 
 /// Whether spending one unit of `color` toward `remaining` after tapping a source leaves the rest
@@ -307,22 +329,7 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
             for (a, &m) in after.iter_mut().zip(&made) {
                 *a = a.checked_add(m).ok_or(Full::here())?;
             }
-            let mut spare = RichSupply::NONE;
-            for (k, &n) in restricted_made.iter().enumerate() {
-                if !n.is_zero() {
-                    spare.add(1 << k, n.to_i64());
-                }
-            }
-            if pays_from_state_with(
-                after,
-                sources,
-                &Table::filled(0),
-                0,
-                extra_used,
-                None,
-                remaining,
-                &spare,
-            )? {
+            if pays_after(act, sources, after, restricted_made, extra_used, remaining)? {
                 chosen = Some((price_spend, made, restricted_made));
                 return Ok(false);
             }

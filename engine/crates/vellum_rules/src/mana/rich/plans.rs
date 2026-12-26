@@ -14,6 +14,7 @@ use std::collections::BTreeSet;
 
 use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
+use super::colored::Spent;
 use super::converted::Asked;
 use super::extra::Priced;
 use super::payability::exact_concrete_spend;
@@ -40,9 +41,7 @@ use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 mod by_source;
 
-use super::walk::{
-    Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
-};
+use super::walk::{Chosen, Free, Walk, WalkCost, is_free, restricted_units, unrestricted};
 use super::waste::Wastes;
 use super::{
     Extra, RichSupply, Searched, Sequence, Step, add_units, each_least_units_payment,
@@ -682,7 +681,7 @@ impl<L: Layout> PlanSearch<'_, L> {
         steps: &[Step<L::Mana>],
     ) -> bool {
         self.weighed += 1;
-        let (rest, restricted_spend) = if self.sources.has_memory() {
+        let spent = if self.sources.has_memory() {
             let mut units = restricted_units(self.sources, ch, &extra_restricted);
             for (k, &n) in pool.iter().enumerate() {
                 units.add(1 << k, n.to_i64());
@@ -690,10 +689,16 @@ impl<L: Layout> PlanSearch<'_, L> {
             if !units.pays(self.cost) {
                 return false;
             }
-            after_restricted(self.cost, self.sources, ch, &extra_restricted)
+            Spent::of(self.sources, ch, pool, &extra_restricted, steps, self.cost)
         } else {
-            (self.cost, [0; KINDS])
+            Ok(Some(Spent::none(self.cost)))
         };
+        self.full |= spent.is_err();
+        let Ok(Some(spent)) = spent else {
+            return false;
+        };
+        let (rest, restricted_spend) = (spent.rest, spent.restricted);
+        self.sequence.colored_spend = spent.colored;
         if self.sources.counts_for_snow()
             && let Some(paid) = self.pay_by_source(ch, pool, steps, rest, restricted_spend)
         {

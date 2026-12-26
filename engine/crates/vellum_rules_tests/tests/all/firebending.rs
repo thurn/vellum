@@ -418,7 +418,7 @@ fn firebending_mana_pays_in_the_declare_blockers_step() {
 }
 
 /// The kept mana of one color is one entry whatever its amount, so many firebending
-/// attackers fit in `Small`. An entry marks up to 255, and four entries are all `Small`
+/// attackers fit in `Small`. An entry marks up to 255, and five entries are all `Small`
 /// holds: more is `Full`, which moves the game to `Large`.
 #[test]
 fn kept_mana_of_one_color_fits_the_small_layout() {
@@ -445,10 +445,12 @@ fn kept_mana_of_one_color_fits_the_small_layout() {
         s.add_kept_mana(me, None, color, 1, Duration::EndOfCombat)
             .unwrap();
     }
-    s.add_kept_mana(me, None, ManaColor::Red, 1, Duration::EndOfCombat)
-        .unwrap();
+    for color in [ManaColor::Red, ManaColor::Green] {
+        s.add_kept_mana(me, None, color, 1, Duration::EndOfCombat)
+            .unwrap();
+    }
     assert!(matches!(
-        s.add_kept_mana(me, None, ManaColor::Green, 1, Duration::EndOfCombat),
+        s.add_kept_mana(me, None, ManaColor::Colorless, 1, Duration::EndOfCombat),
         Err(Full { .. })
     ));
 }

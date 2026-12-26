@@ -47,6 +47,7 @@ pub mod combat_and_exile;
 pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_roles;
+mod companions;
 mod completed_dungeons;
 mod constrained_choices;
 pub mod continuous;
@@ -410,6 +411,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     entering_ways::BY_CARD,
     secrets_and_piles::BY_CARD,
     interactions::BY_CARD,
+    companions::BY_CARD,
     kept_and_restricted::BY_CARD,
     kept_objects::BY_CARD,
     layer_amounts::BY_CARD,

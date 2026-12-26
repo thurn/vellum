@@ -30,9 +30,10 @@ use crate::object::ObjectRef;
 use crate::state::State;
 use crate::table::GameTable;
 
-/// The entries of mana that remembers one player's pool holds in [`Small`]. A fifth is
-/// [`Full`], which stalls the game into [`crate::Large`], whose pool grows.
-pub const REMEMBERED_MANA: usize = 4;
+/// The entries of mana that remembers one player's pool holds in [`Small`]. One
+/// ability makes as many as five at once, a mana of each color. A sixth is [`Full`], which stalls
+/// the game into [`crate::Large`], whose pool grows.
+pub const REMEMBERED_MANA: usize = 5;
 
 /// The number of a mana restriction in a game: its place among those the game's cards name, in
 /// order of first appearance ([`crate::GameTable::restriction`]). The high bit
@@ -235,7 +236,7 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
         | AlsoPays::EquipAbilities
         | AlsoPays::SpecialActions(_) => 0,
         AlsoPays::Nothing | AlsoPays::CostsWithX => 1,
-        AlsoPays::Everything => 2,
+        AlsoPays::Everything | AlsoPays::EverythingButGeneric => 2,
     });
     assert!(
         list.iter().filter(|r| r.also.pays_abilities()).count() <= 32,

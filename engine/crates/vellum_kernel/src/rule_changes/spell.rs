@@ -337,6 +337,12 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
             ManaValues::Bounded => cmp != Comparison::Prime,
             ManaValues::Any => true,
         },
+        // No bound says which mana values are odd or even, as none says which are prime.
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            value: StatValue::Odd | StatValue::Even,
+            ..
+        } => values == ManaValues::Any,
         // A face doesn't say whether its card has another.
         Filter::DoubleFaced
         | Filter::Transformed

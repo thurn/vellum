@@ -36,6 +36,15 @@ pub struct ManaRestriction {
 }
 
 impl ManaRestriction {
+    /// "This mana can't be spent to pay generic mana costs."
+    /// ([`AlsoPays::EverythingButGeneric`]).
+    pub const NO_GENERIC: ManaRestriction = ManaRestriction {
+        cast: Filter::Any,
+        from: ZoneSet::ALL,
+        also: AlsoPays::EverythingButGeneric,
+        rider: None,
+    };
+
     /// Whether the mana may be spent on anything and does nothing itself to what it is spent on:
     /// an ability of its source only asks which spells were cast with it
     /// ([`Rider::WheneverCast`]). The text of such a mana ability is "{T}: Add {U}" alone.
@@ -147,6 +156,12 @@ pub enum AlsoPays {
     ///
     /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
     CostsWithX,
+    /// Everything, but only the colored part of a cost: "This mana can't be spent to pay generic
+    /// mana costs." (Jegantha, the Wellspring). It pays colored and hybrid symbols, and a
+    /// monocolored hybrid symbol such as {2/W} by its color, not by its two generic mana. A cost of
+    /// {X} is generic mana (see CR 107.3a). The mana solver reads it of a mana ability that adds
+    /// several terms of mana ([`crate::Ability::product`]).
+    EverythingButGeneric,
 }
 
 /// Special actions that cost mana (see CR 116.2), a bit for each: those that
@@ -191,8 +206,15 @@ impl AlsoPays {
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
             | AlsoPays::SpecialActions(_)
-            | AlsoPays::CostsWithX => None,
+            | AlsoPays::CostsWithX
+            | AlsoPays::EverythingButGeneric => None,
         }
+    }
+
+    /// Whether the mana pays for everything but the spells its restriction's `cast` rejects, in
+    /// whole or but for generic mana.
+    pub const fn pays_everything(self) -> bool {
+        matches!(self, AlsoPays::Everything | AlsoPays::EverythingButGeneric)
     }
 
     /// Whether the mana pays for some activated abilities or for some special actions, which
@@ -203,7 +225,10 @@ impl AlsoPays {
             | AlsoPays::AbilitiesOfSources(_)
             | AlsoPays::EquipAbilities
             | AlsoPays::SpecialActions(_) => true,
-            AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::CostsWithX => false,
+            AlsoPays::Nothing
+            | AlsoPays::Everything
+            | AlsoPays::CostsWithX
+            | AlsoPays::EverythingButGeneric => false,
         }
     }
 }

@@ -697,6 +697,22 @@ fn role_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
 }
 
 fn stat_parts(stat: vellum_card::Stat, cmp: Comparison, value: StatValue) -> Neighbours<Filter> {
+    // Odd and even are each other's neighbours, and neither is a number that a comparison orders.
+    if value.is_parity() {
+        let other = if value == StatValue::Odd {
+            StatValue::Even
+        } else {
+            StatValue::Odd
+        };
+        return vec![(
+            format!("filter stat {other:?}"),
+            Filter::Stat {
+                stat,
+                cmp,
+                value: other,
+            },
+        )];
+    }
     let is_amount = matches!(value, StatValue::Amount(_));
     // `CardDef::check` rejects `MoreThan` and `Equal` with `StatValue::Amount` in effect
     // filters, so use `AtLeast`/`LessThan` there instead.

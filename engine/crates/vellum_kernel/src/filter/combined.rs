@@ -85,6 +85,11 @@ pub(super) fn combined<L: Layout>(
         Filter::AnyOf(fs) => fs
             .iter()
             .any(|f| f.matches_wide(s, t, slot, you, words, wide)),
+        Filter::Stat {
+            stat,
+            cmp,
+            value: value @ (StatValue::Odd | StatValue::Even),
+        } => super::parity::parity_holds(s.filter_stat(t, slot, stat), cmp, value),
         // Out of line: most filters compare no stat.
         Filter::Stat { stat, cmp, value } => {
             let limit = match value {
@@ -96,6 +101,8 @@ pub(super) fn combined<L: Layout>(
                 StatValue::Number(_)
                 | StatValue::SourcePower
                 | StatValue::OwnPower
+                | StatValue::Odd
+                | StatValue::Even
                 | StatValue::Amount(_) => {
                     super::stat_value(value, x, || s.filter_stat(t, slot, Stat::Power))
                 }

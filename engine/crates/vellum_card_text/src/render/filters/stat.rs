@@ -21,6 +21,15 @@ impl Ctx {
             Stat::PowerPlusToughness => "total power and toughness",
         };
         let phrase = match value {
+            // "With an odd mana value".
+            StatValue::Odd => {
+                noun.suffix(format!("with an odd {name}"));
+                return;
+            }
+            StatValue::Even => {
+                noun.suffix(format!("with an even {name}"));
+                return;
+            }
             StatValue::Number(n) => number_phrase(cmp, &n.to_string()),
             StatValue::X => {
                 let x = self.x.map_or_else(|| "X".to_owned(), |x| x.to_string());
@@ -128,7 +137,9 @@ impl Ctx {
             | StatValue::XPlus(_)
             | StatValue::SourcePower
             | StatValue::OwnPower
-            | StatValue::BasePower => {
+            | StatValue::BasePower
+            | StatValue::Odd
+            | StatValue::Even => {
                 return false;
             }
         }

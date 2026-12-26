@@ -46,6 +46,9 @@ pub(in crate::ability) enum OfKind {
     /// Companion, a keyword ability that works outside the game: what every card of its
     /// owner's starting deck must be ([`Ability::companion`]).
     Companion(&'static super::super::companion::DeckCondition),
+    /// Companion with a condition on the starting deck as a whole
+    /// ([`Ability::companion_rule`]).
+    CompanionRule(&'static super::super::companion::DeckRule),
     /// An action from an opening hand ([`Ability::opening_hand`]). Its action is the ability's
     /// body and its condition the ability's condition, so that what reads or changes an
     /// ability's effect and condition reads or changes these.

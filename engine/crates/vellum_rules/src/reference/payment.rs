@@ -87,6 +87,9 @@ fn reference_units<L: Layout>(
     paying: Paying<L>,
     exclude: Bitboard<L::Slot>,
 ) -> Option<Units> {
+    if super::limits_generic(t) {
+        return None;
+    }
     let mut units = Units::new();
     for (k, &n) in s.player(player).mana().amounts().iter().enumerate() {
         for _ in 0..vellum_kernel::UnsignedNumber::to_u64(n) {

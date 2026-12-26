@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Enumerates mana assignments for rich mana abilities.
 
-use vellum_card::CounterKind;
+use vellum_card::{AlsoPays, CounterKind};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
@@ -65,6 +65,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// the cost, while `extra_terms` and `type_produced` from mana-changing triggers are
     /// unrestricted.
     pub(super) restricted: bool,
+    /// Whether that mana can't pay generic mana ([`super::super::colored`]).
+    pub(in crate::mana) colored: bool,
     /// Whether the ability's restriction attaches a rider to the spell it pays for.
     pub(super) rider: bool,
     /// Whether the ability has a condition ("Activate only if ..."), read as the board stood
@@ -107,6 +109,11 @@ impl<M: UnsignedNumber> RichActivation<M> {
         &self.terms[..usize::from(self.term_count)]
     }
 
+    /// Whether it makes mana that can't pay generic mana, and costs no mana, life or energy.
+    pub(in crate::mana) fn is_free_colored(&self) -> bool {
+        self.colored && !self.fewer && self.price.is_zero() && self.toll.is_none()
+    }
+
     pub(super) fn own_terms(&self) -> &[EvaluatedTerm<M>] {
         &self.terms[..usize::from(self.own_term_count)]
     }
@@ -136,7 +143,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
 
     /// Calls `f` with each (unrestricted, restricted) concrete color assignment. The ability's
     /// own terms are restricted when `self.restricted`; triggered mana is unrestricted.
-    pub(super) fn each_made_split(
+    pub(in crate::mana) fn each_made_split(
         &self,
         f: &mut dyn FnMut([M; KINDS], [M; KINDS]) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
@@ -293,6 +300,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             consumed: false,
             untaps: false,
             restricted: false,
+            colored: false,
             rider: false,
             conditional: false,
             limited: false,
@@ -535,7 +543,7 @@ struct Numbers {
     x: u8,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn eval_activation<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -610,6 +618,8 @@ fn eval_activation<L: Layout>(
         consumed: a.consumes_permanent(),
         untaps: a.cost().untaps(),
         restricted,
+        colored: restricted
+            && (a.spend()).is_some_and(|r| r.also == AlsoPays::EverythingButGeneric),
         rider,
         conditional: a.condition().is_some(),
         limited: a.limit().is_once(),

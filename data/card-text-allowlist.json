@@ -4884,5 +4884,15 @@
       "revealed",
       "weren't"
     ]
+  },
+  "Yorion, Sky Nomad": {
+    "reason": "wording",
+    "note": "The cards were chosen among permanents you own, so their owner's control is yours, which the Oracle text leaves unsaid.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

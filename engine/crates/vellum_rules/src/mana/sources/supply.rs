@@ -26,6 +26,12 @@ impl<L: Layout> Sources<L> {
         if self.has_memory() {
             return self.units_left(pool, tapped, 0);
         }
+        self.plain_units(pool, tapped)
+    }
+
+    /// [`Sources::units`] where nothing among them remembers.
+    #[inline]
+    fn plain_units(&self, pool: [L::Mana; KINDS], tapped: &Taps<L>) -> Supply<L> {
         let mut u = Supply::<L>::NONE;
         for (k, &n) in pool.iter().enumerate() {
             u.add(1 << k, L::mana_supply(n));
@@ -38,7 +44,8 @@ impl<L: Layout> Sources<L> {
     }
 
     /// [`Sources::units`], excluding the remembered mana marked in `spent`. Untapped sources
-    /// with twin classes use [`capacity`].
+    /// with twin classes use [`capacity`]. The mana that can't pay generic mana is left out, since
+    /// no count of units says that: [`Sources::pays`] counts it.
     #[inline]
     pub(in crate::mana) fn units_left(
         &self,
@@ -61,6 +68,35 @@ impl<L: Layout> Sources<L> {
     /// [`Units::pays_with_either`]: super::units::Units::pays_with_either
     #[inline]
     pub(in crate::mana) fn pays(
+        &self,
+        pool: [L::Mana; KINDS],
+        tapped: &Taps<L>,
+        cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    ) -> bool {
+        if self.memory {
+            return self.pays_remembering(pool, tapped, cost);
+        }
+        self.plain_units(pool, tapped).pays(cost)
+    }
+
+    /// [`Sources::pays`] where a class is restricted or the pool holds mana that remembers.
+    #[cold]
+    #[inline(never)]
+    fn pays_remembering(
+        &self,
+        pool: [L::Mana; KINDS],
+        tapped: &Taps<L>,
+        cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    ) -> bool {
+        if self.colored().is_some() {
+            self.pays_beside_colored(pool, tapped, cost)
+        } else {
+            self.pays_without_colored(pool, tapped, cost)
+        }
+    }
+
+    /// [`Sources::pays`] with none of the mana that can't pay generic mana.
+    pub(in crate::mana) fn pays_without_colored(
         &self,
         pool: [L::Mana; KINDS],
         tapped: &Taps<L>,
@@ -97,6 +133,7 @@ impl<L: Layout> Sources<L> {
         mut either: Option<&mut Vec<Either>>,
     ) {
         if !self.remembered.is_empty() {
+            let spent = spent | self.colored_entries();
             for (i, &(_, kind, _)) in self.remembered().iter().enumerate() {
                 if spent & (1 << i) == 0 {
                     u.add(1 << kind, 1_u8.into());

@@ -19,7 +19,7 @@ impl Filter {
             | Filter::Whose(Players::You | Players::EachOpponent | Players::EachPlayer)
             | Filter::Stat {
                 stat: Stat::Power | Stat::Toughness | Stat::PowerPlusToughness,
-                value: StatValue::Number(_) | StatValue::OwnPower,
+                value: StatValue::Number(_) | StatValue::OwnPower | StatValue::Odd | StatValue::Even,
                 ..
             } => true,
             Filter::Not(filter) => filter.reads_last_known_row(),

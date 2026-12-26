@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Counts the mana with riders that a plan spends (see CR 106.6a).
 
+use vellum_kernel::mana_memory::REMEMBERED_MANA;
+
 use super::super::rich;
 use super::super::solver::RememberedSet;
 use super::{Class, PlanRef, Sources};
@@ -15,8 +17,8 @@ pub(super) fn same_before<L: Layout>(
     s: &State<L>,
     player: Seat,
     remembered: &[(u8, u8, bool)],
-) -> L::Queue<RememberedSet, 4> {
-    let mut same: L::Queue<RememberedSet, 4> = Default::default();
+) -> L::Queue<RememberedSet, REMEMBERED_MANA> {
+    let mut same: L::Queue<RememberedSet, REMEMBERED_MANA> = Default::default();
     let held = s.player(player).remembered_mana();
     for (i, &(place, ..)) in remembered.iter().enumerate() {
         let before = (remembered[..i].iter().enumerate())

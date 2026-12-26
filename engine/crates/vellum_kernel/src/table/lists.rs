@@ -278,7 +278,7 @@ pub(super) fn gather_lists<'a>(
                 for (player, list) in Seat::ALL.into_iter().zip(&outside) {
                     let companion = |&i: &usize| {
                         let abilities = defs[i].front().abilities;
-                        abilities.iter().any(|a| a.companion_condition().is_some())
+                        abilities.iter().any(vellum_card::Ability::is_companion)
                     };
                     if !list.iter().all(companion) {
                         return Err(TableError::NotCompanion { player });

@@ -40,6 +40,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
   reference that counts snow mana does not cover games with priced mana
   abilities, so no random game looks for this class.
+- With mana floating that can't pay generic mana costs (Jegantha, the
+  Wellspring's), a convoke spell for {5} was offered and could not be paid for.
+  The check of convoke payments counted every floating mana that the payment
+  accepts as one that pays for anything. It now asks the planner that knows
+  which mana pays only colored symbols. Guard:
+  `convoke_pays_the_generic_mana_that_floating_mana_cannot` in
+  `engine/crates/vellum_rules_tests/tests/all/colored_mana.rs`, whose other
+  tests compare every payment check with a small matcher.
 
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller

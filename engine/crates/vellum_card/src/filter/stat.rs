@@ -95,6 +95,13 @@ pub enum StatValue {
     /// value equal to the number of coin counters on this artifact") and the mana value of what
     /// its ability triggered on ("with lesser mana value").
     Amount(&'static Amount),
+    /// An odd number: "a source you control with an odd mana value". The object the filter tests
+    /// answers it, so its reader passes no number for it. Written with [`Comparison::Equal`]
+    /// ([`mana_value_odd`]). Obosh, the Preypiercer.
+    Odd,
+    /// An even number, which 0 is: "a creature card with an even mana value". Read as
+    /// [`StatValue::Odd`] is ([`mana_value_even`]). Gyruda, Doom of Depths.
+    Even,
 }
 
 impl StatValue {
@@ -105,6 +112,11 @@ impl StatValue {
         } else {
             None
         }
+    }
+
+    /// Whether this asks if the number is odd or even, and names no number to compare with.
+    pub const fn is_parity(self) -> bool {
+        matches!(self, StatValue::Odd | StatValue::Even)
     }
 }
 
@@ -232,7 +244,12 @@ impl Filter {
             | Filter::Multicolored
             | Filter::ColorCount(_)
             | Filter::Stat {
-                value: StatValue::Number(_) | StatValue::OwnPower | StatValue::BasePower,
+                value:
+                    StatValue::Number(_)
+                    | StatValue::OwnPower
+                    | StatValue::BasePower
+                    | StatValue::Odd
+                    | StatValue::Even,
                 ..
             } => 0,
         }
@@ -315,6 +332,16 @@ pub const fn mana_value_at_least(n: i8) -> Filter {
 /// "With mana value N".
 pub const fn mana_value_is(n: i8) -> Filter {
     Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(n))
+}
+
+/// "With an odd mana value".
+pub const fn mana_value_odd() -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Odd)
+}
+
+/// "With an even mana value", which a mana value of 0 is.
+pub const fn mana_value_even() -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Even)
 }
 
 /// "With mana value X or less".

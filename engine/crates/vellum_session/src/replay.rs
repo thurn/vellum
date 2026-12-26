@@ -400,7 +400,7 @@ impl ReplayFile {
             let companion = |&(_, name): &(u8, &'static str)| {
                 cards.get(name).is_some_and(|def| {
                     let abilities = def.front().abilities;
-                    abilities.iter().any(|a| a.companion_condition().is_some())
+                    abilities.iter().any(vellum_card::Ability::is_companion)
                 })
             };
             let (commanders, companions): (Vec<_>, Vec<_>) = sideboards

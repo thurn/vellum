@@ -66,6 +66,7 @@ impl OfKind {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -139,6 +140,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -248,6 +250,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -357,6 +360,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -443,6 +447,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -511,6 +516,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -629,6 +635,7 @@ impl Ability {
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -675,6 +682,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -724,6 +732,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
@@ -773,6 +782,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::Companion(_)
+            | OfKind::CompanionRule(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)

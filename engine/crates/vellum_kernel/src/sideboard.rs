@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 400.11, CR 702.139b
 
-use vellum_card::{CardDef, DeckCondition, Words};
+use vellum_card::{
+    Ability, CardDef, DeckCondition, DeckRule, Face, FaceIx, Filter, ManaCost, Types, Words,
+};
 
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -84,6 +86,54 @@ fn fulfills<'a>(
         .all(|card| !reads(&condition.each, card) || reads(&condition.has, card))
 }
 
+/// Whether a deck fulfills a condition that a companion ability sets on it as a whole. The deck
+/// and its commander are read as [`fulfills`] reads them.
+fn keeps_rule(
+    rule: &DeckRule,
+    deck: &mut dyn Iterator<Item = &CardDef>,
+    minimum: Option<usize>,
+    owner: Seat,
+) -> bool {
+    let is = |filter: &Filter, card| {
+        crate::filter::matches_outside(filter, card, owner, &Words::NONE, 0)
+    };
+    match *rule {
+        DeckRule::ExtraCards(more) => {
+            minimum.is_some_and(|least| deck.count() >= least + usize::from(more))
+        }
+        DeckRule::UniqueNames(filter) => {
+            let mut names: Vec<&str> = Vec::new();
+            deck.filter(|card| is(&filter, card)).all(|card| {
+                let first = !names.contains(&card.name);
+                names.push(card.name);
+                first
+            })
+        }
+        DeckRule::SharedCardType(filter) => {
+            let mut cards = (deck.filter(|card| is(&filter, card))).map(|card| {
+                read_faces(card).fold(Types::NONE, |types, face| types.union(face.types))
+            });
+            // No card at all is a deck whose every such card shares a type.
+            let Some(first) = cards.next() else {
+                return true;
+            };
+            let shared = cards.fold(first.0, |shared, types| shared & types.0);
+            shared != 0
+        }
+        // The mana cost of a split card is those of its two halves together (see CR 709.4b).
+        DeckRule::NoDuplicateManaSymbols => deck
+            .map(|card| read_faces(card).fold(ManaCost::NONE, |cost, face| cost.plus(face.cost)))
+            .all(|cost| !cost.repeats_a_symbol()),
+    }
+}
+
+/// The faces that a card outside the game has the characteristics of: both halves of a split
+/// card, and the front face alone of any other (see CR 709.4, see CR 712.8a).
+fn read_faces(card: &CardDef) -> impl Iterator<Item = &Face> {
+    let back = card.shape.is_split().then(|| card.face(FaceIx::BACK));
+    std::iter::once(card.front()).chain(back)
+}
+
 impl<L: Layout> State<L> {
     /// The remaining sideboard occurrences and their game indices, in list order.
     ///
@@ -129,11 +179,20 @@ impl<L: Layout> State<L> {
                 .sideboard::<L::Card>(player)
                 .position(|other| other == card);
             first == Some(usize::from(index))
-                && table.def(card).front().abilities.iter().any(|ability| {
-                    ability
-                        .companion_condition()
-                        .is_some_and(|condition| fulfills(condition, deck(), player))
-                })
+                && table
+                    .def(card)
+                    .front()
+                    .abilities
+                    .iter()
+                    .any(|ability: &Ability| {
+                        if let Some(rule) = ability.companion_deck_rule() {
+                            let minimum = table.format().minimum_deck();
+                            return keeps_rule(rule, &mut deck(), minimum, player);
+                        }
+                        ability
+                            .companion_condition()
+                            .is_some_and(|condition| fulfills(condition, deck(), player))
+                    })
         })
     }
 

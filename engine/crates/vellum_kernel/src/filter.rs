@@ -12,10 +12,12 @@ mod keyword_cost;
 mod kicked;
 mod names;
 mod no_abilities;
+mod parity;
 mod players;
 mod shared;
 mod toxic;
 mod warp;
+use parity::parity_holds;
 
 pub use vellum_card::Filter;
 use vellum_card::{
@@ -398,6 +400,7 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
         StatValue::OwnPower | StatValue::BasePower => own_power(),
         StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
+        StatValue::Odd | StatValue::Even => unreachable!("`parity_holds` reads these"),
     }
 }
 
@@ -529,6 +532,9 @@ fn matches_printed(
                 }
             };
             let power = || i64::from(front.power.unwrap_or(0));
+            if value.is_parity() {
+                return parity_holds(have, cmp, value);
+            }
             cmp.holds_wide(have, stat_value(value, x, power))
         }
         // A split card's mana cost is its two halves' together (see CR 709.4b), which is never

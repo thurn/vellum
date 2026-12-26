@@ -58,10 +58,10 @@ pub mod words;
 
 pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, Custom, DeckCondition,
-    Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED, EachTurnCast,
-    ExtraModes, GraveyardCopy, GraveyardPlay, Limit, MADNESS_CAST, Modal, Mode, ModeCount,
-    ModePicks, OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says,
-    Timing,
+    DeckRule, Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED,
+    EachTurnCast, ExtraModes, GraveyardCopy, GraveyardPlay, Limit, MADNESS_CAST, Modal, Mode,
+    ModeCount, ModePicks, OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST,
+    SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -143,9 +143,10 @@ pub mod prelude {
     pub use crate::effect::build::*;
     pub use crate::effect::{grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
-        mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_is,
-        mana_value_is_x, mana_value_is_x_plus, power_above_base, power_at_least, power_at_most,
-        total_power_and_toughness_at_most, toughness_at_least, toughness_at_most,
+        mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_even,
+        mana_value_is, mana_value_is_x, mana_value_is_x_plus, mana_value_odd, power_above_base,
+        power_at_least, power_at_most, total_power_and_toughness_at_most, toughness_at_least,
+        toughness_at_most,
     };
     pub use crate::filter::{two_colors, with_any_counter, with_counter};
     pub use crate::mana::Rider;
@@ -173,7 +174,7 @@ pub mod prelude {
         CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose, Chosen, ChosenKind,
         Colors, CombatSide, CommanderKeyword, Comparison, Condition, CopyChange, CopyException,
         Cost, CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower,
-        DamageMatch, DeckCondition, Declared, Departure, DieResult, Duration, EMBALMED,
+        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, Duration, EMBALMED,
         ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face,
         FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay,
         HandSize, Join, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,

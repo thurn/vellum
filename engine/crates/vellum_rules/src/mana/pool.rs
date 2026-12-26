@@ -572,6 +572,10 @@ impl<L: Layout> Funds<L> {
         if !any_source && entries.is_empty() {
             return false;
         }
+        // Mana that can't pay generic mana is no unit that these funds could count.
+        if super::colored::floats(s, t, self.player, paying) {
+            return self.pays_limited(s, t, cost, exclude, paying);
+        }
         let mut either = Vec::new();
         let units = self.restricted_units(s, t, exclude, paying, restricted, Some(&mut either));
         let pays = if either.is_empty() {
@@ -691,7 +695,7 @@ impl<L: Layout> Funds<L> {
             super::rich::pays_with_objects(s, t, player, cost, exclude, paying, objects, kinds)
         };
         // These funds count mana that may not pay, and the rich path scans only what may.
-        if paying.is_limited() {
+        if paying.is_limited() || super::colored::floats(s, t, self.player, paying) {
             return rich();
         }
         // More restricted sources than a small layout holds, as in [`Funds::pays_restricted`].
