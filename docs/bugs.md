@@ -63,6 +63,7 @@ was not found and fixed in the same session. Newest first.
   let the two be confused. Guard: the changeling scenario in
   `engine/cards/cards_2002/ons/patriarchs_bidding.rs`.
   legal targets when the opponent casts the Adventure.
+
 - A creature that has the activated abilities of another permanent did not have
   those that the other one had only from a third. A Scheming Fence that chose a
   Scheming Fence that chose Llanowar Elves could not make mana. Every lent
