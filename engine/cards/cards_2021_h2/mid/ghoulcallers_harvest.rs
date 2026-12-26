@@ -14,21 +14,19 @@ use crate::prelude::*;
 use crate::tokens::ZOMBIE_DECAYED;
 
 pub static CARD: CardDef = Printed::GhoulcallersHarvest
-    .abilities(&[Ability::spell()
-        .where_x()
-        .effect(&create_tokens_arriving(
-            you(),
-            &ZOMBIE_DECAYED,
-            Amount::Half {
-                of: &Amount::Count(&cards_in(
-                    Zone::Graveyard,
-                    &Players::You,
-                    Filter::Types(Types::CREATURE),
-                )),
-                round_up: true,
-            },
-            Arrival::NONE,
-        ))])
+    .abilities(&[Ability::spell().where_x().effect(&create_tokens_arriving(
+        you(),
+        &ZOMBIE_DECAYED,
+        Amount::Half {
+            of: &Amount::Count(&cards_in(
+                Zone::Graveyard,
+                &Players::You,
+                Filter::Types(Types::CREATURE),
+            )),
+            round_up: true,
+        },
+        Arrival::NONE,
+    ))])
     .casting(&[CastingOption::Flashback {
         cost: mana("{3}{B}{G}"),
         parts: &[],

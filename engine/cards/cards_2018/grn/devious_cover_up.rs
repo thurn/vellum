@@ -14,11 +14,7 @@ pub static CARD: CardDef = Printed::DeviousCoverUp
     .abilities(&[Ability::spell()
         .targeting(&[
             TargetSpec::spell(),
-            TargetSpec::up_to(
-                4,
-                TargetKind::GraveyardCard,
-                Filter::Whose(&Players::You),
-            ),
+            TargetSpec::up_to(4, TargetKind::GraveyardCard, Filter::Whose(&Players::You)),
         ])
         .effect(&sequence(&[
             counter_and_exile(target()),
