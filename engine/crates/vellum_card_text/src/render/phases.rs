@@ -296,16 +296,25 @@ impl Ctx {
         self.begin(ability.targets(), ability.trigger());
         let clauses = match (ability.trigger(), ability.body()) {
             // The time belongs to the creation of the copy. Describe how it enters separately.
-            (Some(trigger), Behavior::Data(&Effect::CreateCopies {
-                player,
-                of: Objects::Carried,
-                count: Amount::Fixed(1),
-                except,
-                arrival,
-            })) if matches!(trigger.event, TriggerEvent::Step(_)) && !arrival.counters.is_empty() => {
+            (
+                Some(trigger),
+                Behavior::Data(&Effect::CreateCopies {
+                    player,
+                    of: Objects::Carried,
+                    count: Amount::Fixed(1),
+                    except,
+                    arrival,
+                }),
+            ) if matches!(trigger.event, TriggerEvent::Step(_)) && !arrival.counters.is_empty() => {
                 let mut clauses = self.create_copies(
-                    player, Objects::Carried, Amount::Fixed(1), except,
-                    crate::Arrival { counters: &[], ..*arrival },
+                    player,
+                    Objects::Carried,
+                    Amount::Fixed(1),
+                    except,
+                    crate::Arrival {
+                        counters: &[],
+                        ..*arrival
+                    },
                 );
                 let lead = self.trigger_text(trigger);
                 if let Some(last) = clauses.last_mut() {
