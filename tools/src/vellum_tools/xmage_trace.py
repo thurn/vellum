@@ -84,6 +84,8 @@ class Position:
     rolls: list[Json] = field(default_factory=list)
     # The cards in each seat's graveyard before the cast.
     graveyard_cards: list[int] | None = None
+    # The zone of the next spell or land play.
+    cast_from: str | None = None
     # The open decision chooses what an entering permanent copies, or a kind of counter to remove.
     enter_as_copy: bool = False
     counter_kinds: list[list[object]] = field(default_factory=list)
@@ -228,16 +230,6 @@ class Position:
         return f"{source}\tstack ability ("
 
     @staticmethod
-    def delves_next(trace: list[Position], index: int) -> bool:
-        """Whether the position after `trace[index]` is a choice of the cards delve exiles, or
-        Vellum made those choices unasked."""
-        after = trace[index + 1 : index + 2]
-        return bool(after) and (
-            after[0].purpose == "delve"
-            or any(f.get("purpose") == "delve" for f in after[0].forced)
-        )
-
-    @staticmethod
     def of(t: Json) -> Position:
         """The position one entry of the dump's trace records. A decision one player answers
         for another who they control is the other's (`as_their_own`)."""
@@ -287,6 +279,7 @@ class Position:
             creatures=cast(list[int], t.get("creatures", [1] * 6)),
             kept=cast("Json | None", t.get("kept")),
             graveyard_cards=cast("list[int] | None", t.get("graveyard_cards")),
+            cast_from=cast("str | None", t.get("cast_from")),
             enter_as_copy=cast(bool, t.get("enter_as_copy", False)),
             morphed=cast(list[str], t.get("morphed", [])),
             counter_kinds=cast(list[list[object]], t.get("counter_kinds", [])),
@@ -296,7 +289,7 @@ class Position:
 
 @dataclass
 class ObjectPayment:
-    """The trace of a spell's convoke or improvise, including its ordinary mana.
+    """The trace of a spell's convoke, improvise or delve, including its ordinary mana.
 
     A scripted pick precedes the taps it causes. Forced picks travel with the taps
     they caused, including at the next priority. Some taps are visible before
@@ -315,8 +308,6 @@ class ObjectPayment:
         actions: Sequence[Json],
         trace: Sequence[Position],
         index: int,
-        *,
-        collect_delve: bool = False,
     ) -> ObjectPayment | None:
         purposes: set[str] = set()
         answers: list[Json] = []
@@ -347,11 +338,7 @@ class ObjectPayment:
             mana.extend(p.mana)
             for forced in p.forced:
                 purpose = cast(str, forced.get("purpose"))
-                if (
-                    purpose in TAPPED_FOR_A_SPELL
-                    or collect_delve
-                    and purpose == "delve"
-                ):
+                if purpose in (*TAPPED_FOR_A_SPELL, "delve"):
                     if forced.get("convoke_pair") is not None:
                         raise Unsupported(
                             "choosing among multiple hybrid symbols with convoke"
@@ -366,9 +353,7 @@ class ObjectPayment:
                 break
             action = actions[i]
             purpose = p.purpose
-            if purpose is not None and (
-                purpose in TAPPED_FOR_A_SPELL or collect_delve and purpose == "delve"
-            ):
+            if purpose is not None and purpose in (*TAPPED_FOR_A_SPELL, "delve"):
                 if action["action"] == "Answer":
                     if p.convoke_pair is not None:
                         raise Unsupported(

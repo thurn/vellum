@@ -308,6 +308,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (separator < 0) {
                 return super.hasAbilityTargetNameOrAlias(game, ability, selector);
             }
+            if (selector.startsWith("Play ")) {
+                Zone from = Zone.valueOf(selector.substring(separator + 1));
+                return ability.getAbilityType() == AbilityType.PLAY_LAND
+                        && game.getState().getZone(ability.getSourceId()) == from
+                        && super.hasAbilityTargetNameOrAlias(game, ability, selector.substring(0, separator));
+            }
             // A mana ability is tapped by `tapSource`, so "{T}:" alone names the other ability.
             return !ability.isManaAbility()
                     && hasObjectTargetNameOrAlias(ability.getSourceObject(game), selector.substring(0, separator))
@@ -469,6 +475,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          */
         @Override
         public boolean choose(Outcome outcome, Target target, Ability source, Game game, Map<String, Serializable> options) {
+            if (payment != null && payment.choosingObjects > 0 && payment.script.method.equals("Delve")
+                    && source != null && source.getAbilityType() == AbilityType.SPECIAL_MANA_PAYMENT) {
+                String name = payment.script.objects[payment.nextObject].name;
+                UUID selected = target.possibleTargets(getId(), source, game).stream()
+                        .filter(id -> isNamed(game, id, name))
+                        .findFirst().orElseThrow(() -> new AssertionError("no eligible " + name + " for delve"));
+                target.add(selected, game);
+                return true;
+            }
             if (source != null && source.getEffects().stream()
                     .anyMatch(e -> e.getClass().getSimpleName().equals("GhostlyDancersEffect"))) {
                 if (target instanceof TargetPermanent) {
@@ -1069,6 +1084,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return payWithObjects(1, ability, unpaid, promptText, game);
             }
             if (objects > 0 && remaining.getGeneric() == objects && remaining.count() == objects) {
+                if (payment.script.method.equals("Delve")) {
+                    return payWithDelve(ability, unpaid, promptText, game);
+                }
                 // XMage unlocks one unit per prompt, even when improvise adds several.
                 payment.improviseMana = objects - 1;
                 return payWithObjects(objects, ability, unpaid, promptText, game);
@@ -1091,6 +1109,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             payment.mana.merge(color, -1, Integer::sum);
             getManaPool().unlockManaType(color);
             return true;
+        }
+
+        private boolean payWithDelve(Ability ability, ManaCost unpaid, String promptText, Game game) {
+            // With auto-payment off, XMage delves one card per special action.
+            String name = payment.script.objects[payment.nextObject].name;
+            long copies = getGraveyard().getCards(game).stream().filter(c -> isNamed(game, c.getId(), name)).count();
+            payment.choosingObjects = 1;
+            getChoices().add(0, "Exile a card");
+            try {
+                Assert.assertTrue(super.playMana(ability, unpaid, promptText, game));
+                Assert.assertEquals("XMage did not exile " + name + " for delve", copies - 1,
+                        getGraveyard().getCards(game).stream().filter(c -> isNamed(game, c.getId(), name)).count());
+                payment.nextObject++;
+                return true;
+            } finally {
+                payment.choosingObjects = 0;
+            }
         }
 
         private boolean payWithObjects(int count, Ability ability, ManaCost unpaid, String promptText, Game game) {
@@ -1761,7 +1796,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         actions.set(last, new CastCommand(actions.get(last), cost, null));
     }
 
-    /** Replays the last scheduled cast's mana abilities and convoke or improvise picks. */
+    /** Replays the last scheduled cast's mana abilities and convoke, improvise or delve picks. */
     protected void setCastPayment(TestPlayer player, String method, ManaTap[] sources, ObjectTap[] objects) {
         List<PlayerAction> actions = player.getActions();
         int last = actions.size() - 1;

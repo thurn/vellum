@@ -49,6 +49,7 @@ from . import (
     xmage_java,
     xmage_mana_choice,
     xmage_retarget,
+    xmage_recorded_mana,
     xmage_stack,
     xmage_waterbend,
 )
@@ -500,7 +501,8 @@ class Exporter:
             name = self.faces.land_back.get(card, card)
             xmage_guards.refuse_tapped_land_under_type_change(self, name)
             xmage_guards.order_entering_untapped(self, action["player"], name)
-            self.emit(f"playLand({self.at(p)}, {who}, {java_string(name)});")
+            selector = xmage_exile.land_selector(self, action, p, name)
+            self.emit(f"playLand({self.at(p)}, {who}, {java_string(selector)});")
             following = self.actions[self.index + 1 : self.index + 2]
             if not following or following[0].get("kind") != "ChooseUpTo":
                 oracle = self.cards.oracle.get(name, "")
@@ -561,13 +563,7 @@ class Exporter:
         if xmage_exile.own_ability_cast(self, action, p, face):
             return
         no_mana = self.cards.forbids_spending_mana(card, face)
-        if not no_mana and Position.delves_next(self.trace, self.index):
-            payment = self.payment()
-            paid = None if payment is None else list(payment.taps)
-            self.cards.delve_reachable(self.setup, action["player"], paid)
-        objects = ObjectPayment.after_cast(
-            self.actions, self.trace, self.index, collect_delve=no_mana
-        )
+        objects = ObjectPayment.after_cast(self.actions, self.trace, self.index)
         # A split card is cast from its graveyard as one of its halves, never fused.
         split_half = self.cards.shapes.get(card) in ("Split", "Room") and face in (0, 1)
         whole = face == 0 and name == card
@@ -581,10 +577,15 @@ class Exporter:
         xmage_stack.wait_for_top(self, who, p)
         cast_payment = None
         if objects is None:
-            cast_payment = self.payments.for_triggering_cast(who, p, self.payment())
+            paid = self.payment()
+            cast_payment = self.payments.for_triggering_cast(who, p, paid)
+            if cast_payment is None and face == 0 and not action["costs"]:
+                cast_payment = xmage_recorded_mana.for_cast(self, who, p, paid, card)
             if cast_payment is None:
                 self.pay(who, p, None)
         else:
+            if objects.delve and objects.objects and not no_mana:
+                raise Unsupported("delve combined with convoke or improvise")
             cost = self.faces.mana_cost.get(card, "")
             if (
                 face != 0
@@ -593,7 +594,7 @@ class Exporter:
                 or "/" in cost
                 and not no_mana
             ):
-                raise Unsupported("convoke or improvise with a nonstandard mana cost")
+                raise Unsupported(f"{objects.purpose} with a nonstandard mana cost")
             self.taken.update(map(id, objects.answers))
         # After the payment's mana sources, whose colors XMage asks before the cost.
         xmage_answer.settled_first_cost(self, action, p)
