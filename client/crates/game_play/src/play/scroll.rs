@@ -28,6 +28,32 @@ impl Show {
         true
     }
 
+    /// Scrolls the stack, when a prompt asks for `wanted`, its items counted from the bottom,
+    /// and none of them is in view, so that the highest of them is the front card with the items
+    /// beneath it in view too. The phone's stack shows a few cards, and a target scrolled out of
+    /// it is not drawn, so it cannot be seen or pressed. Returns whether the stack scrolled.
+    pub fn reveal_on_stack(&mut self, wanted: &[usize]) -> bool {
+        let window = self.table.row_window(Scroller::Stack);
+        let in_view = window.first()..window.first() + window.shown();
+        let Some(&highest) = wanted.iter().max() else {
+            return false;
+        };
+        if wanted.iter().any(|index| in_view.contains(index)) {
+            return false;
+        }
+        let first = (highest + 1).saturating_sub(window.shown());
+        self.scroll_row(
+            Scroller::Stack,
+            isize::try_from(first).unwrap_or(isize::MAX),
+        )
+    }
+
+    /// Scrolls the stack back to show its top item. Returns whether it scrolled.
+    pub fn show_stack_top(&mut self) -> bool {
+        let last = self.table.row_window(Scroller::Stack).last();
+        self.scroll_row(Scroller::Stack, isize::try_from(last).unwrap_or(isize::MAX))
+    }
+
     /// Focuses the phone pager on the opponent `side` by hand (`table::focus`), lays the table
     /// out again and compiles every script not yet ended again, as a scroll does. Returns
     /// whether the focus changed.

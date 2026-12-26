@@ -8,9 +8,8 @@ use app_client::command::SessionCommand;
 use game_table::table::labels::ABILITY_ROLE;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{Nav, NavEvent, NavPhase, PointerPhase};
+use kit_ui::input::{Insets, Nav, NavEvent, NavPhase, PointerPhase, Size};
 use vellum_messages::Msg;
-use vellum_protocol::GameUpdate;
 use vellum_protocol::ipc::ChooseRequest;
 use vellum_protocol::prompt::{Purpose, ShapeBody};
 use vellum_protocol::protocol::{
@@ -18,6 +17,7 @@ use vellum_protocol::protocol::{
     Status, ZoneName,
 };
 use vellum_protocol::testing::ViewBuilder;
+use vellum_protocol::{GameUpdate, PlayerView};
 
 use super::flat_layer::{self, client, decision, pointer};
 use super::prompts::prompt;
@@ -78,6 +78,26 @@ fn asked() -> Client {
     };
     let mut view = view.build();
     view.stack = vec![trigger("Mountain"), spell, trigger("Swamp")];
+    view.status = choosing(vec![
+        target("Mountain's ability", Candidate::Ability { place: 0 }),
+        target("Swamp's ability", Candidate::Ability { place: 2 }),
+    ]);
+    show(&mut client, view, 0);
+    client
+}
+
+/// Hands `client` the game as `view` has it and draws it until it rests, from `at` on.
+fn show(client: &mut Client, view: PlayerView, at: u64) {
+    client.handle(Input::Update(Box::new(GameUpdate {
+        session: SessionId(1),
+        view,
+    })));
+    client.frame(at);
+    client.frame(at + 5_000 * MS);
+}
+
+/// A decision to target one of `candidates`, which the session holds no prompt state for.
+fn choosing(candidates: Vec<CandidateView>) -> Status {
     let mut unheld = prompt(
         Purpose::Target,
         "Choose a target.",
@@ -85,14 +105,11 @@ fn asked() -> Client {
         ShapeBody::Candidates,
     );
     unheld.words.cancel = Msg::literal("Cancel");
-    view.status = Status::Deciding {
+    Status::Deciding {
         decision: DecisionView {
             id: decision(),
             kind: Kind::Target,
-            candidates: vec![
-                target("Mountain's ability", Candidate::Ability { place: 0 }),
-                target("Swamp's ability", Candidate::Ability { place: 2 }),
-            ],
+            candidates,
             resolving: None,
             prompt: Box::new(unheld),
             pass_to: None,
@@ -106,14 +123,7 @@ fn asked() -> Client {
             acting_for: None,
             shortcuts: Vec::new(),
         },
-    };
-    client.handle(Input::Update(Box::new(GameUpdate {
-        session: SessionId(1),
-        view,
-    })));
-    client.frame(0);
-    client.frame(5_000 * MS);
-    client
+    }
 }
 
 fn ability(frame: &Frame, name: &str) -> usize {
@@ -166,4 +176,37 @@ fn the_main_action_key_chooses_no_target() {
         phase: NavPhase::Down,
     })));
     assert_eq!(client.next_command(), None);
+}
+
+/// A phone's stack shows only some of a long stack. With the abilities to choose between beneath
+/// the ones in view, none could be seen or pressed, and the client reported itself stuck.
+#[test]
+fn a_phone_scrolls_the_stack_to_the_targets_and_back() {
+    let mut client = client();
+    client.handle(Input::Device(DeviceInput::Surface {
+        size: Size {
+            width: 375.0,
+            height: 647.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    }));
+    let mut view = ViewBuilder::new().build();
+    view.stack = ["Mountain", "Swamp", "Island", "Forest"]
+        .map(trigger)
+        .to_vec();
+    let resting = view.status.clone();
+    view.status = choosing(vec![
+        target("Mountain's ability", Candidate::Ability { place: 0 }),
+        target("Swamp's ability", Candidate::Ability { place: 1 }),
+    ]);
+    show(&mut client, view.clone(), 0);
+    let frame = client.frame(8_000 * MS);
+    let element = &frame.resolved[ability(frame, "Swamp")];
+    assert!(element.interactive && element.state.has(StateBits::ELIGIBLE));
+
+    view.status = resting;
+    show(&mut client, view, 10_000 * MS);
+    let frame = client.frame(18_000 * MS);
+    ability(frame, "Forest");
 }
