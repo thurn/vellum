@@ -535,6 +535,7 @@ fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
                 card: names::GRIZZLY_BEARS,
             },
             ME.face_down(names::GRIZZLY_BEARS, 0),
+            ME.passes(),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
             advance_to(4, TurnStep::Upkeep),
             ME.passes(),
