@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - **An Aura's "when enchanted creature dies, return that card" returned
   nothing.** Demonic Vigor's trigger resolved and left the creature card in the
   graveyard, which XMage and Forge both moved. "That card" named only the
@@ -171,6 +172,7 @@ was not found and fixed in the same session. Newest first.
   `replicate::decision` offers 0 kicks only where that can be paid. Guard:
   `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
   the numbers of kicks with the mana of several boards.
+
 - Fortified Beachhead asked its controller to reveal a Soldier card in hand but
   identified the entering land as the object of that choice. The offered cards
   now identify the hand. The scenario check
