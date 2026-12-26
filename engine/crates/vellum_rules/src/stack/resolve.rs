@@ -216,11 +216,11 @@ fn resolve_on_copy<L: Layout>(
     mut random: u32,
 ) -> Result<(), Full> {
     let inline = a.inline();
+    // The body runs on the state itself, with the scratch copy kept to go back to: a run
+    // that finishes stays as it is, so it costs one copy of the state, and a run that
+    // stops at a question or fails is undone from the copy (§7.3).
+    let (mut spare, mut sink) = x.copy_to_spare(s);
     loop {
-        // The body runs on the state itself, with the scratch copy kept to go back to: a run
-        // that finishes stays as it is, so it costs one copy of the state, and a run that
-        // stops at a question or fails is undone from the copy (§7.3).
-        let (spare, sink) = x.copy_to_spare(s);
         let payment = rewind(s, sink);
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
@@ -245,15 +245,18 @@ fn resolve_on_copy<L: Layout>(
             }
         };
         sink.truncate(mark);
-        // The spare takes the position at the question, and the state goes back to the copy.
-        std::mem::swap(s, spare);
         let hidden = sink.asking.take_hidden();
         // Only an instruction that plays a subgame pauses with an engine-only question.
         if State::<L>::SUPPORTS_SUBGAMES && question.is_empty() {
+            std::mem::swap(s, spare);
             return crate::game::subgame::enter(s, spare, t, sink, (record, random), question);
         }
         if inline {
-            match answer_inline(s, &mut Game::new(spare, t, sink), a, &question)? {
+            // The answer is counted on the copy, which holds the committed state while the state
+            // itself holds the position at the question.
+            let answer = answer_inline(spare, &mut Game::new(s, t, sink), a, &question);
+            (spare, sink) = x.copy_back(s);
+            match answer? {
                 Some(c) => crate::resolution::record_choice(&question, c, hidden, |word| {
                     record.push(word)
                 })?,
@@ -261,6 +264,8 @@ fn resolve_on_copy<L: Layout>(
             }
             continue;
         }
+        // The spare takes the position at the question, and the state goes back to the copy.
+        std::mem::swap(s, spare);
         keep_what_was_seen(s, spare, chance::replaying(sink));
         // While the question is open no one holds priority; the finished resolution gives
         // it to the active player (see CR 117.3b).

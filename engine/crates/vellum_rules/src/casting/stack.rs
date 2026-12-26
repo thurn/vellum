@@ -16,7 +16,7 @@ use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
     AbilityRef, Continuous, Duration, MoveReplacement, StackEntry, State, TriggeredAbility, Zone,
 };
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 use super::{adventure::finish_adventure, omen::finish_omen, plotted_spell};
 
@@ -230,7 +230,9 @@ pub(super) fn remember_cast_from<L: Layout>(
     card: L::Card,
     from: Zone,
 ) -> Result<(), Full> {
-    if t.can_any([Capability::RemembersCast, Capability::RemembersCastZone]) {
+    if t.can_any(
+        const { Capabilities::any_of([Capability::RemembersCast, Capability::RemembersCastZone]) },
+    ) {
         remember_zone(s, t, spell, face, card, from)?;
     }
     Ok(())

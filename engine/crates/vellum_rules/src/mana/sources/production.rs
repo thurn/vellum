@@ -314,6 +314,9 @@ pub(in crate::mana) fn sacrifice_without_tap<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, ManaSet)> {
+    if !super::may_be_sacrificed_for_mana(s, t, slot) {
+        return None;
+    }
     let (ability, a) = super::may_sacrifice_for_mana(s, t, slot).find(|&(ability, a)| {
         is_consumed(a)
             && !a.timing().needs_priority()

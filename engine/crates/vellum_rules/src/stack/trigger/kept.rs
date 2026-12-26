@@ -15,7 +15,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
 use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx};
 
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
@@ -54,19 +54,23 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::RemembersModes) {
         super::unchosen::keep_sources(s, t, leaving.clone())?;
     }
-    if t.can_any([
-        Capability::ReadsSaddled,
-        Capability::ReadsSuspected,
-        Capability::RemembersCast,
-        Capability::RemembersCastZone,
-        Capability::ReadsCrewedBy,
-        Capability::ReadsCrewerKinds,
-        Capability::CombatDeclarations,
-        Capability::ReadsDamagedPlayers,
-        Capability::RemembersAttacks,
-        Capability::AttackedThisCombat,
-        Capability::ReadsTappedSource,
-    ]) {
+    if t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::ReadsSaddled,
+                Capability::ReadsSuspected,
+                Capability::RemembersCast,
+                Capability::RemembersCastZone,
+                Capability::ReadsCrewedBy,
+                Capability::ReadsCrewerKinds,
+                Capability::CombatDeclarations,
+                Capability::ReadsDamagedPlayers,
+                Capability::RemembersAttacks,
+                Capability::AttackedThisCombat,
+                Capability::ReadsTappedSource,
+            ])
+        },
+    ) {
         keep_marked_sources(s, t, leaving)?;
     }
     Ok(())

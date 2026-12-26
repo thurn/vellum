@@ -8,12 +8,12 @@ use vellum_card::{Keywords, Zone};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use crate::trackers::Tracker;
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 15] = [
+const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ReadsFormerAttachments,
     Capability::ReadsBlocks,
     Capability::ReadsPaid,
@@ -29,7 +29,7 @@ const DEPARTING_SOURCES: [Capability; 15] = [
     Capability::NoncombatDamageByColor,
     Capability::NotesForSource,
     Capability::CopiesToEnter,
-];
+]);
 
 impl<L: Layout> State<L> {
     /// Records what the objects in `slots`, about to move, may still be asked once they have:
@@ -69,11 +69,15 @@ impl<L: Layout> State<L> {
             if t.can(Capability::ReadsBlocks) {
                 self.record_blocks(slot)?;
             }
-            if t.can_any([
-                Capability::Deathtouch,
-                Capability::Lifelink,
-                Capability::DamageKeywords,
-            ]) {
+            if t.can_any(
+                const {
+                    Capabilities::any_of([
+                        Capability::Deathtouch,
+                        Capability::Lifelink,
+                        Capability::DamageKeywords,
+                    ])
+                },
+            ) {
                 self.record_damage_source(t, slot)?;
             }
             if t.can(Capability::ReadsPaid) {
@@ -82,10 +86,14 @@ impl<L: Layout> State<L> {
             if t.can(Capability::Hexproof) {
                 self.record_target_source(t, slot)?;
             }
-            if t.can_any([
-                Capability::RecordsDamageSources,
-                Capability::NoncombatDamageByColor,
-            ]) {
+            if t.can_any(
+                const {
+                    Capabilities::any_of([
+                        Capability::RecordsDamageSources,
+                        Capability::NoncombatDamageByColor,
+                    ])
+                },
+            ) {
                 self.record_waiting_source(t, slot)?;
             }
             if t.can(Capability::CarriesEntrants) {

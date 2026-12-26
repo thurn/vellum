@@ -15,7 +15,7 @@ use crate::layout::Layout;
 use crate::layout::Queue as _;
 use crate::replacement::event::Sink;
 use crate::state::{RuleKind, State};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 /// Taps one creature for a part measured in total power, as crewing or saddling does, and
 /// returns the power still needed. The creature counts as [`crew_power`] says. See CR 702.122b: "A creature 'crews a Vehicle' when it's
@@ -112,11 +112,15 @@ fn enough_crew<L: Layout>(
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 #[inline]
 pub fn may_tap_more(t: &GameTable) -> bool {
-    t.can_any([
-        Capability::ReadsCrewedBy,
-        Capability::ReadsCrewerKinds,
-        Capability::ReadsMountedBy,
-    ])
+    t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::ReadsCrewedBy,
+                Capability::ReadsCrewerKinds,
+                Capability::ReadsMountedBy,
+            ])
+        },
+    )
 }
 
 /// Applies an answer to a crew or saddle cost: the creature `picked` is tapped for it, and with

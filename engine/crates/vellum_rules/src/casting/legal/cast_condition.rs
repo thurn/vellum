@@ -7,16 +7,18 @@ use vellum_card::Supertypes;
 use super::super::timing::{flash_cost_fits, instant_speed, sorcery_timing};
 use super::granted::cost_as_instant;
 use super::ways::free_as_instant;
+use crate::table::Capabilities;
+
 use super::{
     Capability, Castings, Face, From, GameTable, Layout, Seat, Situation, State, Types, rule_change,
 };
 
 /// What a face may say of when and how it is cast, beside its costs and its card types.
-pub(super) const CAST_LIMITS: [Capability; 3] = [
+pub(super) const CAST_LIMITS: Capabilities = Capabilities::any_of([
     Capability::CastConditions,
     Capability::CantSpendMana,
     Capability::FlashConditions,
-];
+]);
 
 /// See CR 601.3: "A player can begin to cast a spell only if a rule or effect allows
 /// that player to cast it and no rule or effect prohibits that player from casting it."

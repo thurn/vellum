@@ -21,7 +21,7 @@ use crate::replacement::event::{EventKind, Listens, Reason};
 use crate::state::{
     AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
 };
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 /// Matches abilities that look back in time and keeps the last-known information of
 /// departing permanents their effects read ([`kept`]).
@@ -43,29 +43,33 @@ pub(crate) fn match_look_back<L: Layout>(
         crate::stack::delayed_triggers::fire_on_leaving(s, t, leaving.clone().map(to))?;
         super::delayed::match_leaving(s, t, leaving.clone())?;
     }
-    if t.can_any([
-        Capability::LooksBackOnLeaving,
-        Capability::CopiesPermanentSource,
-        Capability::ReadsTriggeringController,
-        Capability::ReadsPaid,
-        Capability::ReadsGranter,
-        Capability::ReadsSaddled,
-        Capability::ReadsSuspected,
-        Capability::RemembersCast,
-        Capability::RemembersCastZone,
-        Capability::ReadsCrewedBy,
-        Capability::ReadsCrewerKinds,
-        Capability::ReadsSourceStats,
-        Capability::SharingTargets,
-        Capability::ReadsDepartedHost,
-        Capability::LeavingCausesAgain,
-        Capability::LorePutBy,
-        Capability::CombatDeclarations,
-        Capability::ReadsDamagedPlayers,
-        Capability::RemembersModes,
-        Capability::ReadsTappedSource,
-        Capability::ExploresAfterLeaving,
-    ]) {
+    if t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::LooksBackOnLeaving,
+                Capability::CopiesPermanentSource,
+                Capability::ReadsTriggeringController,
+                Capability::ReadsPaid,
+                Capability::ReadsGranter,
+                Capability::ReadsSaddled,
+                Capability::ReadsSuspected,
+                Capability::RemembersCast,
+                Capability::RemembersCastZone,
+                Capability::ReadsCrewedBy,
+                Capability::ReadsCrewerKinds,
+                Capability::ReadsSourceStats,
+                Capability::SharingTargets,
+                Capability::ReadsDepartedHost,
+                Capability::LeavingCausesAgain,
+                Capability::LorePutBy,
+                Capability::CombatDeclarations,
+                Capability::ReadsDamagedPlayers,
+                Capability::RemembersModes,
+                Capability::ReadsTappedSource,
+                Capability::ExploresAfterLeaving,
+            ])
+        },
+    ) {
         if t.can(Capability::SharingTargets) {
             let cards = leaving_graveyards.clone().map(|(slot, ..)| slot);
             kept::keep_sharing_cards(s, t, cards)?;

@@ -6,7 +6,7 @@ use vellum_card::{Ability, CardDef, Cost, Duration, Face, Keywords, Modification
 
 use super::LAND;
 use super::cast::{Game, REMOVAL};
-use crate::facade::table::Capability;
+use crate::facade::table::{Capabilities, Capability};
 use crate::facade::{CardTable, Profile};
 
 /// A creature with deathtouch that can give itself shroud.
@@ -83,7 +83,7 @@ fn a_game_has_its_cards_capabilities_in_both_words_and_no_others() {
     for capability in UNSET {
         assert!(!g.t.can(capability), "{capability:?}");
     }
-    assert!(!g.t.can_any(UNSET));
+    assert!(!g.t.can_any(Capabilities::any_of(UNSET)));
     // At least one of them is in the second word of the set.
     assert!(UNSET.iter().any(|&c| c as u32 >= u64::BITS));
 }

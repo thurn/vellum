@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _, Table};
 use crate::state::{Count, State, TurnFlag, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 /// The players who controlled a permanent that a batch of moves takes off the battlefield.
 #[derive(Clone, Copy)]
@@ -40,7 +40,9 @@ impl Left {
 /// void): one AND.
 #[inline]
 pub(super) fn notes_left(t: &GameTable) -> bool {
-    t.can_any([Capability::LeftBattlefield, Capability::NonlandLeft])
+    t.can_any(
+        const { Capabilities::any_of([Capability::LeftBattlefield, Capability::NonlandLeft]) },
+    )
 }
 
 /// Finds each player who controlled a permanent in `moves` that is leaving the battlefield

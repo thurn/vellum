@@ -14,7 +14,7 @@ use crate::continuous::rule_change::targetable_in_graveyards;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 /// What [`candidates`] chooses from: the players and abilities a spec can choose, and the
 /// objects its filter is still to pass on. This excludes permanents with shroud or protection
@@ -145,11 +145,15 @@ fn domain_of_kind<L: Layout>(
     }
     within = crate::continuous::rule_change::without_opponent_untargetable(s, t, within, you);
     if s.may_protect()
-        || t.can_any([
-            Capability::Shroud,
-            Capability::Hexproof,
-            Capability::LimitsCastTargets,
-        ])
+        || t.can_any(
+            const {
+                Capabilities::any_of([
+                    Capability::Shroud,
+                    Capability::Hexproof,
+                    Capability::LimitsCastTargets,
+                ])
+            },
+        )
     {
         within = targetable_objects(s, t, within, source, itself, you);
     }

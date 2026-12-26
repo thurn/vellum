@@ -28,7 +28,7 @@ use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink, Tagged};
 use crate::scratch::Scratch;
-use crate::state::{PausedRun, Pending, State};
+use crate::state::{PausedRun, Pending, State, TurnStep};
 use crate::table::{Capability, GameTable};
 use crate::{chance, stack::resolve, turn};
 
@@ -46,7 +46,7 @@ pub(crate) fn end_step<L: Layout>(
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
     if turn::end_step_before_actions(s, t, &mut x.events)? {
-        if crate::replacement::step_may_ask(s, t, &x.events) {
+        if causes_events(s.turn().step(), t) && crate::replacement::step_may_ask(s, t, &x.events) {
             step_actions(s, t, x, a)?;
         } else {
             turn::step_actions(s, t, &mut x.events)?;
@@ -54,6 +54,29 @@ pub(crate) fn end_step<L: Layout>(
         Ok(())
     } else {
         begin_turn(s, t, x, a)
+    }
+}
+
+/// Whether the turn-based actions of `step` ([`turn::step_actions`]) may cause an event, such as a
+/// draw, which a replacement effect may ask about. The other steps have none, or, as the
+/// declare attackers step does, only open their declaration (see CR 703.4, which lists every
+/// turn-based action), so they cannot ask in any game, and run on the state itself.
+#[inline]
+fn causes_events(step: TurnStep, t: &GameTable) -> bool {
+    match step {
+        TurnStep::Untap
+        | TurnStep::Draw
+        | TurnStep::DeclareBlockers
+        | TurnStep::FirstStrikeDamage
+        | TurnStep::CombatDamage
+        | TurnStep::Cleanup => true,
+        TurnStep::PrecombatMain => t.can(Capability::Saga),
+        TurnStep::Upkeep
+        | TurnStep::BeginningOfCombat
+        | TurnStep::DeclareAttackers
+        | TurnStep::EndOfCombat
+        | TurnStep::PostcombatMain
+        | TurnStep::End => false,
     }
 }
 
@@ -151,11 +174,11 @@ fn run_pausing<L: Layout>(
 ) -> Result<(), Full> {
     let mut record = (s.pending().paused()).map_or_else(Default::default, |r| r.record.clone());
     let inline = a.inline();
+    // It runs on the state itself, with the scratch copy kept to go back to, as a
+    // paused resolution's body does ([`resolve`]): a run that finishes stays as it is, and
+    // a run that stops at a question or fails is undone from the copy.
+    let (mut spare, mut sink) = x.copy_to_spare(s);
     loop {
-        // It runs on the state itself, with the scratch copy kept to go back to, as a
-        // paused resolution's body does ([`resolve`]): a run that finishes stays as it is, and
-        // a run that stops at a question or fails is undone from the copy.
-        let (spare, sink) = x.copy_to_spare(s);
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
         let question = match run(s, t, sink, record.as_slice(), which) {
@@ -167,10 +190,11 @@ fn run_pausing<L: Layout>(
             }
         };
         sink.truncate(mark);
-        // The spare takes the position at the question, and the state goes back to the copy.
-        std::mem::swap(s, spare);
         if inline {
-            match resolve::answer_inline(s, &mut Game::new(spare, t, sink), a, &question)? {
+            // Counted on the copy, as a resolution's answer is.
+            let answer = resolve::answer_inline(spare, &mut Game::new(s, t, sink), a, &question);
+            (spare, sink) = x.copy_back(s);
+            match answer? {
                 Some(c) => {
                     crate::resolution::record_choice(&question, c, false, |word| {
                         record.push(word)
@@ -180,6 +204,8 @@ fn run_pausing<L: Layout>(
             }
             continue;
         }
+        // The spare takes the position at the question, and the state goes back to the copy.
+        std::mem::swap(s, spare);
         resolve::keep_what_was_seen(s, spare, chance::replaying(sink));
         s.pause_run(record, question, which);
         return Ok(());

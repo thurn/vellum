@@ -26,7 +26,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, Casting, StackEntry, StackItem, State};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 /// Whether the effect of `entry`'s ability reads the mana spent on its X.
 fn reads_spent<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
@@ -105,12 +105,16 @@ pub(super) fn record<L: Layout>(
     c: &Casting<L>,
     spent: [L::Mana; 6],
 ) -> Result<(), Full> {
-    if !t.can_any([
-        Capability::SpentOnX,
-        Capability::ColorsSpent,
-        Capability::ManaSpent,
-        Capability::ManaSpentOnAnySpell,
-    ]) && t
+    if !t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::SpentOnX,
+                Capability::ColorsSpent,
+                Capability::ManaSpent,
+                Capability::ManaSpentOnAnySpell,
+            ])
+        },
+    ) && t
         .tally_place(
             crate::state::Count::ManaSpentOnSpells,
             vellum_card::Span::ThisTurn,

@@ -17,7 +17,7 @@ use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::objects::designation;
 use crate::state::{CounterKind, State, Tracker, Zone, ZoneKey};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 use super::super::activation_payment::{self, ActivationPayment};
 use super::super::convoke;
@@ -615,13 +615,17 @@ pub(super) fn activation_options<L: Layout, const TARGETS: bool>(
 ) -> Result<(), Full> {
     // Split second shares this test, which already reads the capabilities' second word, so
     // the common path costs no more for it.
-    if t.can_any([
-        Capability::Grants,
-        Capability::Merges,
-        Capability::AbilityUsedThisTurn,
-        Capability::StackStatics,
-        Capability::OpponentsActivate,
-    ]) {
+    if t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::Grants,
+                Capability::Merges,
+                Capability::AbilityUsedThisTurn,
+                Capability::StackStatics,
+                Capability::OpponentsActivate,
+            ])
+        },
+    ) {
         return special_activation_options(s, t, now, out);
     }
     activation_options_for::<L, TARGETS, false>(s, t, now, out)

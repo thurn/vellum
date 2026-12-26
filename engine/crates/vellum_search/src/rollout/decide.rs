@@ -40,11 +40,15 @@ impl RolloutPolicy {
         pick: &mut Pick<'_, '_>,
     ) -> Choice {
         let p = self.view(t, obs, d.player, expert);
-        if t.can_any([
-            vellum_engine::table::Capability::AlternativeCostRule,
-            vellum_engine::table::Capability::Phyrexian,
-            vellum_engine::table::Capability::AbilityUsedThisTurn,
-        ]) && let Some(choice) = policy::special_choice(&p, d, pick)
+        if t.can_any(
+            const {
+                vellum_engine::table::Capabilities::any_of([
+                    vellum_engine::table::Capability::AlternativeCostRule,
+                    vellum_engine::table::Capability::Phyrexian,
+                    vellum_engine::table::Capability::AbilityUsedThisTurn,
+                ])
+            },
+        ) && let Some(choice) = policy::special_choice(&p, d, pick)
         {
             return choice;
         }

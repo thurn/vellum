@@ -17,7 +17,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::mana::{self, Funds};
 use crate::state::{CounterKind, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 use super::costs::{
     From, Only, base_spell_cost, foretold_sets, only_sets, option_sets, x_range_start,
@@ -311,16 +311,20 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 return Some(Refusal::Mana);
             };
             let pays = payment::pays_plainly(s, t, funds, cost, face, costs)
-                || (t.can_any([
-                    Capability::MarksMana,
-                    Capability::RemembersMana,
-                    Capability::PricedMana,
-                    Capability::ManaChanges,
-                    Capability::PaysWithObjects,
-                    Capability::Phyrexian,
-                    Capability::AnyTypeMana,
-                    Capability::CastsExiled,
-                ]) && (pays_fallback(
+                || (t.can_any(
+                    const {
+                        Capabilities::any_of([
+                            Capability::MarksMana,
+                            Capability::RemembersMana,
+                            Capability::PricedMana,
+                            Capability::ManaChanges,
+                            Capability::PaysWithObjects,
+                            Capability::Phyrexian,
+                            Capability::AnyTypeMana,
+                            Capability::CastsExiled,
+                        ])
+                    },
+                ) && (pays_fallback(
                     s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free,
                     x, life,
                 ) || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)

@@ -16,7 +16,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{CastingKind, GraveyardCopy, Span, Subject, ZoneSet};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
@@ -404,11 +404,15 @@ pub(crate) fn tapped_for_mount<L: Layout>(
     t: &GameTable,
     by: L::Slot,
 ) -> Result<(), Full> {
-    if t.can_any([
-        Capability::ReadsCrewedBy,
-        Capability::ReadsCrewerKinds,
-        Capability::ReadsMountedBy,
-    ]) {
+    if t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::ReadsCrewedBy,
+                Capability::ReadsCrewerKinds,
+                Capability::ReadsMountedBy,
+            ])
+        },
+    ) {
         remember_mount(s, t, by)?;
     }
     if t.listens_anywhere().hears(EventKind::Acted) {

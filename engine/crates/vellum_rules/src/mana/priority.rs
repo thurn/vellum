@@ -371,7 +371,11 @@ fn list_instant_options<L: Layout>(
                     && super::sorcery::can_activate(s, t, player, slot, (ability, a), funds))
         })
     };
-    let objects = unlocked(s, t, player, |slot, _| instant(slot).next().is_some());
+    let objects = unlocked(s, t, player, |slot, _| {
+        (has_instant
+            || super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap))
+            && instant(slot).next().is_some()
+    });
     Candidates::<L>::extend_options(out, crate::engine::collapse(s, objects), |out, slot| {
         for (ability, _) in instant(slot) {
             out.push(Opt::Activate { slot, ability })?;
