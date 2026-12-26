@@ -15,7 +15,7 @@ pub const NO_GROUP: u8 = u8::MAX;
 /// stack names some permanents and lands in other rows count toward the land threshold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Group {
-    /// A library, graveyard or exile pile (`None` for the shared piles of a shared-deck table).
+    /// A library, graveyard, exile or ante pile (`None` for the shared piles of a shared-deck table).
     Pile {
         side: Option<Side>,
         zone: ZoneName,
@@ -29,7 +29,7 @@ pub enum Group {
 }
 
 /// The groups of one side, in the order `place` lays them out.
-const fn side_groups(side: Side) -> [Group; 7] {
+const fn side_groups(side: Side) -> [Group; SIDE_GROUPS] {
     [
         Group::Pile {
             side: Some(side),
@@ -43,6 +43,10 @@ const fn side_groups(side: Side) -> [Group; 7] {
             side: Some(side),
             zone: ZoneName::Exile,
         },
+        Group::Pile {
+            side: Some(side),
+            zone: ZoneName::Ante,
+        },
         Group::Hand(side),
         Group::Row { side, row: ROWS[0] },
         Group::Row { side, row: ROWS[1] },
@@ -50,8 +54,8 @@ const fn side_groups(side: Side) -> [Group; 7] {
     ]
 }
 
-/// How many groups each side has: three piles, a hand and three rows.
-const SIDE_GROUPS: usize = 7;
+/// How many groups each side has: four piles, a hand and three rows.
+const SIDE_GROUPS: usize = 8;
 /// The stack's `Group::index`, after the first two sides' groups.
 const STACK: usize = 2 * SIDE_GROUPS;
 /// The first shared pile's `Group::index`.
@@ -94,7 +98,7 @@ impl Group {
 
     /// How many of the groups in `ALL`, from the first, a table of `seats` sides uses. The
     /// groups after them belong to sides it does not seat, so a two-player table, which uses
-    /// the first 18, never loops over the groups of further sides.
+    /// the first 20, never loops over the groups of further sides.
     #[must_use]
     pub const fn used(seats: usize) -> usize {
         if seats <= 2 {
@@ -139,7 +143,13 @@ impl Group {
         !matches!(
             (self, shape),
             (Group::Pile { side: None, .. }, TableShape::PerPlayerPiles)
-                | (Group::Pile { side: Some(_), .. }, TableShape::SharedPiles)
+                | (
+                    Group::Pile {
+                        side: Some(_),
+                        zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile
+                    },
+                    TableShape::SharedPiles
+                )
         )
     }
 
@@ -158,6 +168,7 @@ impl Group {
         let zone_slot = |zone| match zone {
             ZoneName::Library => 0,
             ZoneName::Graveyard => 1,
+            ZoneName::Ante => 3,
             _ => 2,
         };
         match self {
@@ -166,8 +177,8 @@ impl Group {
                 zone,
             } => first(side) + zone_slot(zone),
             Group::Pile { side: None, zone } => SHARED + zone_slot(zone),
-            Group::Hand(side) => first(side) + 3,
-            Group::Row { side, row } => first(side) + 4 + row_index(row),
+            Group::Hand(side) => first(side) + 4,
+            Group::Row { side, row } => first(side) + 5 + row_index(row),
             Group::Stack => STACK,
         }
     }
@@ -181,7 +192,7 @@ impl Group {
             self,
             Group::Hand(_)
                 | Group::Pile {
-                    zone: ZoneName::Exile,
+                    zone: ZoneName::Exile | ZoneName::Ante,
                     ..
                 }
         )
@@ -196,10 +207,12 @@ impl Group {
                 (ZoneName::Battlefield | ZoneName::Merged | ZoneName::Exile, Some(row)) => {
                     Group::Row { side, row }
                 }
-                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile, _) => Group::Pile {
-                    side: Some(side),
-                    zone,
-                },
+                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante, _) => {
+                    Group::Pile {
+                        side: Some(side),
+                        zone,
+                    }
+                }
                 (ZoneName::Hand, _) => Group::Hand(side),
                 (ZoneName::Stack, _) => Group::Stack,
                 _ => return None,
@@ -233,6 +246,10 @@ impl Group {
             }));
         }
         Some(match object.zone {
+            ZoneName::Ante => Group::Pile {
+                side: Some(side),
+                zone: object.zone,
+            },
             ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile => Group::Pile {
                 side: (!shared).then_some(side),
                 zone: object.zone,

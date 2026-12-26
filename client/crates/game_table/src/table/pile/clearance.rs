@@ -13,7 +13,10 @@ impl Table {
             if !region.turned() || !self.layout().shows(side) {
                 continue;
             }
-            for zone in ZONES {
+            for zone in ZONES
+                .into_iter()
+                .chain([vellum_protocol::protocol::ZoneName::Ante])
+            {
                 if !self.layout().pile_visible(zone) {
                     continue;
                 }

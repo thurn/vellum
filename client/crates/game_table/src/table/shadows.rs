@@ -97,7 +97,7 @@ impl Table {
                     return true;
                 }
                 match zone {
-                    ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile => {}
+                    ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante => {}
                     _ => return false,
                 }
                 (Some(side), zone)
@@ -213,6 +213,7 @@ impl Floors {
                     zone: ZoneName::Library
                         | ZoneName::Graveyard
                         | ZoneName::Exile
+                        | ZoneName::Ante
                         | ZoneName::Battlefield,
                     ..
                 }

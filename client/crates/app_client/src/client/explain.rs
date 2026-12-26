@@ -275,7 +275,7 @@ fn table_place(
         }
         if matches!(
             zone,
-            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile
+            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
         ) {
             return placement.piles[PileShown::index(Some(side), zone)].count;
         }

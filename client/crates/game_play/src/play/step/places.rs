@@ -45,9 +45,10 @@ impl Motion<'_> {
             };
             if matches!(
                 zone,
-                ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile
+                ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
             ) {
-                let side = (!table.layout().shape.is_shared()).then_some(raw_side);
+                let side = (zone == ZoneName::Ante || !table.layout().shape.is_shared())
+                    .then_some(raw_side);
                 let count = self.members[Group::Pile { side, zone }.index()].len();
                 let mut pose = table.pile_top_pose(side, zone, count);
                 if zone == ZoneName::Library && object.name.is_none() {

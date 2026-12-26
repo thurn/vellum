@@ -86,6 +86,7 @@ impl super::FloatFeature for PileCounts {
         floats::PILE_COUNT
             .into_iter()
             .flatten()
+            .chain(floats::ANTE_COUNT)
             .chain([floats::STACK_COUNT])
     }
 }
@@ -308,7 +309,12 @@ fn float(index: usize) -> FloatId {
     if index == PILE_SLOTS {
         floats::STACK_COUNT
     } else {
-        floats::PILE_COUNT[index / 3][index % 3]
+        let ordinary = floats::PILE_COUNT.as_flattened();
+        if index < ordinary.len() {
+            ordinary[index]
+        } else {
+            floats::ANTE_COUNT[index - ordinary.len()]
+        }
     }
 }
 
@@ -325,7 +331,7 @@ fn count_of(key: u64) -> u64 {
 /// How many cards `view` has in the pile at `index`.
 fn count_in(view: &PlayerView, index: usize) -> usize {
     let (side, zone) = PileShown::of_index(index);
-    if side.is_none() != view.shared.is_some()
+    if (zone != ZoneName::Ante && side.is_none() != view.shared.is_some())
         || side.is_some_and(|side| side.index() >= view.players.sides().count())
     {
         return 0;
@@ -345,7 +351,7 @@ fn count_in(view: &PlayerView, index: usize) -> usize {
                     .is_some_and(in_hand_fan)
             })
             .count(),
-        _ => exiled(view, side).count(),
+        _ => unordered(view, side, zone).count(),
     }
 }
 
@@ -354,16 +360,22 @@ fn count_in(view: &PlayerView, index: usize) -> usize {
 pub fn pile_cards(view: &PlayerView, side: Option<Side>, zone: ZoneName) -> Vec<ObjectId> {
     match zone {
         ZoneName::Library | ZoneName::Graveyard => view.ordered_pile(side, zone).to_vec(),
-        _ => exiled(view, side).map(|object| object.slot).collect(),
+        _ => unordered(view, side, zone)
+            .map(|object| object.slot)
+            .collect(),
     }
 }
 
-/// The cards in `side`'s exile pile (or the shared exile pile when `side` is `None`) in `view`.
+/// Exile and ante follow the view's object order, grouped by owner.
 /// A card that lies under the permanent holding it in exile is not in the pile.
-fn exiled(view: &PlayerView, side: Option<Side>) -> impl Iterator<Item = &ObjectView> {
+fn unordered(
+    view: &PlayerView,
+    side: Option<Side>,
+    zone: ZoneName,
+) -> impl Iterator<Item = &ObjectView> {
     let find = |slot: ObjectId| view.objects.iter().find(|host| host.slot == slot);
     view.objects.iter().filter(move |object| {
-        object.zone == ZoneName::Exile
+        object.zone == zone
             && side.is_none_or(|side| object.owner == side)
             && host_slot(object, find).is_none()
     })

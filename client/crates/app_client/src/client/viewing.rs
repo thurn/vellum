@@ -558,7 +558,7 @@ pub(super) fn pointer_pile(place: FramePlace, screen: Screen, no_sheet: bool) ->
     let opens = match screen {
         Screen::Game => matches!(
             zone,
-            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile
+            ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante
         ),
         _ => false,
     };

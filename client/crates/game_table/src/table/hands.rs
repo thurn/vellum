@@ -10,7 +10,7 @@ use kit_space::arrange::{
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
 use super::place::{Placement, Rest, turn};
-use super::{Camera, Group, HandData, Layout, Place, RowWindow, TableShape};
+use super::{Camera, Group, HandData, Layout, PileShown, Place, RowWindow, TableShape};
 
 pub(super) fn hand(
     placement: &mut Placement,
@@ -135,6 +135,10 @@ fn fan(
     if layout.shape == TableShape::SharedPiles {
         data.back_left = None;
     }
+    // On a phone the ante sits in the otherwise unused third slot. The pile is
+    // placed before the hand, so empty ante slots never displace an ordinary fan.
+    let ante = data.back_left.is_some()
+        && placement.piles[PileShown::index(Some(Side::YOU), ZoneName::Ante)].count > 0;
     let strip = layout.strip;
     let arrange = || {
         let mut centred = data;
@@ -147,7 +151,7 @@ fn fan(
             camera,
             scroll,
         );
-        if data.back_left.is_some() && covers_pile(&solved, layout, camera) {
+        if data.back_left.is_some() && covers_pile(&solved, layout, camera, ante) {
             return fan_rests((count, split), (yours, turned), data, strip, camera, scroll);
         }
         solved
@@ -156,7 +160,7 @@ fn fan(
     // The cache holds fans by their count alone, so a fan with a gap is laid afresh.
     let plain = split == 0 || split == count;
     let solved = if let Some(cache) =
-        cache.filter(|_| plain && count <= HandFits::MAX_CACHED && scroll == 0)
+        cache.filter(|_| !ante && plain && count <= HandFits::MAX_CACHED && scroll == 0)
     {
         if cache.0.len() <= side.index() {
             cache.0.resize_with(side.index() + 1, Vec::new);
@@ -232,8 +236,13 @@ fn split(objects: &[&ObjectView], side: Side) -> usize {
 }
 
 /// The phone's piles need a press point even when the back row rises into their strip.
-fn covers_pile(fan: &Solved, layout: &Layout, camera: &Camera) -> bool {
-    let piles = [ZoneName::Library, ZoneName::Graveyard, ZoneName::Exile];
+fn covers_pile(fan: &Solved, layout: &Layout, camera: &Camera, ante: bool) -> bool {
+    let third = if ante {
+        ZoneName::Ante
+    } else {
+        ZoneName::Exile
+    };
+    let piles = [ZoneName::Library, ZoneName::Graveyard, third];
     let mut centres = piles
         .into_iter()
         .zip(layout.region(Side::YOU).piles)

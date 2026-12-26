@@ -214,7 +214,8 @@ impl<'a> Piles<'a> {
                 } else if tabs
                     || prompt.from.is_some_and(|lies| {
                         (lies.zone == ZoneName::Hand && lies.player == Side::OPPONENT)
-                            || (lies.zone == ZoneName::Exile && prompt.is(Purpose::Choose))
+                            || (matches!(lies.zone, ZoneName::Exile | ZoneName::Ante)
+                                && prompt.is(Purpose::Choose))
                     })
                 {
                     Kind::Fan

@@ -124,6 +124,15 @@ impl<'a> Motion<'a> {
         if !self.touched.is_empty() || dirty[Group::Stack.index()] {
             self.piles.update(&zones, &mut dirty, counts_may_change);
         }
+        // The back row of a phone hand must leave a press point on a new ante pile.
+        if table.layout().bands.is_some() {
+            let viewer = vellum_protocol::protocol::Side::YOU;
+            let ante = Group::Pile {
+                side: Some(viewer),
+                zone: ZoneName::Ante,
+            };
+            dirty[Group::Hand(viewer).index()] |= dirty[ante.index()];
+        }
         let fit = (table, &zones, &self.piles, &self.names);
         zoom(&mut self.fresh.zooms, fit, (&mut dirty, used));
         if table.layout().stack_follows_battlefield() && zones.has_stack() {

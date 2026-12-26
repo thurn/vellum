@@ -64,7 +64,7 @@ impl<'a> Zones<'a> {
         }
     }
 
-    /// The same zones, whose hands and exile piles list their cards in the order `arrival` gives
+    /// The same zones, whose hands, exile and ante piles list their cards in the order `arrival` gives
     /// by slot (`arrival`), where the table a script plays over would list them by slot.
     #[must_use]
     pub fn arrived(self, arrival: &'a [u32]) -> Self {
@@ -114,7 +114,7 @@ impl<'a> Zones<'a> {
     }
 }
 
-/// The order in which the hands and exile piles of the table a script plays over list their cards,
+/// The order in which the hands, exile and ante piles of the table a script plays over list their cards,
 /// as a number for each slot, `u32::MAX` for a card in neither: the order of the view the script
 /// leads to, where its cards rest at the end, with each card that only the view it starts from
 /// holds (one that leaves during the script) just after the card it follows there. The table
@@ -129,7 +129,12 @@ pub fn arrival(before: &PlayerView, after: &PlayerView) -> Vec<u32> {
     let listed = |view: &'_ PlayerView| {
         view.objects
             .iter()
-            .filter(|object| matches!(object.zone, ZoneName::Hand | ZoneName::Exile))
+            .filter(|object| {
+                matches!(
+                    object.zone,
+                    ZoneName::Hand | ZoneName::Exile | ZoneName::Ante
+                )
+            })
             .map(|object| usize::from(object.slot.0))
             .collect::<Vec<usize>>()
     };

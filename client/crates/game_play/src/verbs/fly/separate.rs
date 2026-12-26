@@ -354,7 +354,7 @@ pub(super) fn straight_spline(
     between: Segment,
     spec: &StraightSpline,
 ) -> Shape {
-    if matches!(step.act, Act::Fly { from: ZoneName::Exile, object, .. } if object.zone == ZoneName::Stack)
+    if matches!(step.act, Act::Fly { from: ZoneName::Exile | ZoneName::Ante, object, .. } if object.zone == ZoneName::Stack)
     {
         return step
             .places

@@ -69,7 +69,7 @@ pub struct Objects {
     abilities: Vec<(u32, SceneObject)>,
     /// The numbers assigned to the stack's abilities, bottom first.
     pub(crate) numbers: Vec<u32>,
-    /// Each library, graveyard and exile pile, by `PileShown::index`.
+    /// Each library, graveyard, exile and ante pile, by `PileShown::index`.
     pub(crate) piles: [PileShown; PILE_SLOTS],
     rows: Rows,
     /// The cards among `cards` that lie on the table, for contact shadows.

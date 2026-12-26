@@ -63,8 +63,8 @@ impl Motion<'_> {
     }
 }
 
-/// Whether a card resting at `before` and then at `after` stays in the same library, graveyard
-/// or exile pile and moves no more than `PILE_SETTLE`.
+/// Whether a card resting at `before` and then at `after` stays in the same library, graveyard,
+/// exile or ante pile and moves no more than `PILE_SETTLE`.
 fn settles_in_pile(before: &Rest, after: &Rest) -> bool {
     // A tucked exile card can leave a battlefield row's visible window after moving only a
     // fraction of a millimetre. Its track must hide it when the other cards take its place.
@@ -72,7 +72,7 @@ fn settles_in_pile(before: &Rest, after: &Rest) -> bool {
         before.place,
         Place::SharedPile(_)
             | Place::Card {
-                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile,
+                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante,
                 row: None,
                 ..
             }

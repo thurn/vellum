@@ -109,7 +109,9 @@ impl TableScene<'_> {
                 (ZoneName::Stack, _) => STACK,
                 // The opponent's hand is drawn on their side of the table.
                 (ZoneName::Battlefield | ZoneName::Hand, Side::OPPONENT) => THEIRS,
-                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile, _) => PILES,
+                (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante, _) => {
+                    PILES
+                }
                 _ => return None,
             },
             (_, TablePlace::SharedPile(_)) => PILES,

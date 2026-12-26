@@ -71,7 +71,7 @@ pub struct Placement {
     pub rests: Vec<Option<Rest>>,
     /// The abilities on the stack, sorted by number.
     pub abilities: Vec<(u32, Rest)>,
-    /// Each library, graveyard and exile pile, by `PileShown::index`.
+    /// Each library, graveyard, exile and ante pile, by `PileShown::index`.
     pub piles: [PileShown; PILE_SLOTS],
     /// Which groups of each battlefield row, and which cards of the viewer's hand and the
     /// stack, are in view.
@@ -267,7 +267,12 @@ pub(crate) fn place_reusing(
         if group == Group::Stack && fit_stack {
             continue;
         }
-        let same = objects.len() == was.len()
+        let ante = PileShown::index(Some(Side::YOU), ZoneName::Ante);
+        let hand_changed = group == Group::Hand(Side::YOU)
+            && rules.0.bands.is_some()
+            && (placement.piles[ante].count == 0) != (known.piles[ante].count == 0);
+        let same = !hand_changed
+            && objects.len() == was.len()
             && objects.iter().zip(&was).all(|(a, b)| a == b)
             && (group != Group::Stack || zones.stack == known_zones.stack)
             && piles.same_for_row(&known_piles, group, &objects)
@@ -358,7 +363,7 @@ pub(super) fn side_index(side: Side) -> usize {
 /// What placement reads of a table, borrowed from where it is kept: a view, or the table a
 /// script is played over.
 pub struct Zones<'a> {
-    /// A view's objects, in the order its hands and exile piles list them; none for the table a
+    /// A view's objects, in the order its hands, exile and ante piles list them; none for the table a
     /// script plays over, which lists them by slot, the order of `slots`.
     in_view_order: Option<&'a [ObjectView]>,
     /// Every object, by slot.
@@ -386,7 +391,7 @@ pub struct Zones<'a> {
     shared_piles: [&'a [ObjectId]; 2],
     /// The cards the opponent is handling, which rest lifted off their pile (`lifted`).
     pub(crate) handling: Option<lifted::Handled>,
-    /// For the table a script plays over, the order in which its hands and exile piles list
+    /// For the table a script plays over, the order in which its hands, exile and ante piles list
     /// their cards, by slot (`arrived`); none to list them by slot.
     arrival: Option<&'a [u32]>,
 }
@@ -455,7 +460,7 @@ impl<'a> Zones<'a> {
     }
 
     /// The zones of the table a script plays over. It keeps its objects by slot, which is the
-    /// order its hands and exile piles list them in.
+    /// order its hands, exile and ante piles list them in.
     pub fn of_table(table: &'a Played) -> Self {
         let piles = |piles: &'a Piles| [&piles.library[..], &piles.graveyard[..]];
         let end = table
@@ -587,7 +592,9 @@ fn by_slot<'a>(
 /// The objects of `group`, in the order it lays them out from.
 pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView> {
     match group {
-        Group::Pile { side, .. } if side.is_none() != zones.shared => Vec::new(),
+        Group::Pile { side, zone } if zone != ZoneName::Ante && side.is_none() != zones.shared => {
+            Vec::new()
+        }
         Group::Pile {
             side,
             zone: ZoneName::Library,
@@ -667,8 +674,10 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
             command[side_index(side_of(object))].push(object);
         } else if object.zone == ZoneName::Sideboard {
             outside[side_index(side_of(object))].push(object);
-        } else if matches!(object.zone, ZoneName::Hand | ZoneName::Exile)
-            && let Some(group) = Group::of_in(object, zones.shared)
+        } else if matches!(
+            object.zone,
+            ZoneName::Hand | ZoneName::Exile | ZoneName::Ante
+        ) && let Some(group) = Group::of_in(object, zones.shared)
         {
             all[group.index()].push(object);
         }
@@ -742,7 +751,7 @@ fn lay(
     }
     match group {
         Group::Pile { side, zone } => {
-            if side.is_none() != layout.shape.is_shared() {
+            if !group.in_shape(layout.shape) {
                 return;
             }
             if layout.pile_visible(zone) {

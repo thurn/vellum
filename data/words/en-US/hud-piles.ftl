@@ -21,6 +21,8 @@ hud-pile-shared-library = Library
 hud-pile-shared-graveyard = Graveyard
 # Composed: as `hud-pile-shared-library`.
 hud-pile-shared-exile = Exile
+# Composed: both players can inspect either face-up ante pile.
+hud-pile-ante = Ante
 
 # Arena: 2VW6ZzmS8U4 12:47.0 (the title of the library viewer, capital L, with the owner's name
 # in front of it for the other player's).

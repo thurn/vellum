@@ -132,7 +132,9 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
     match (*from, object.zone) {
         (ZoneName::Hand, ZoneName::Stack) if mine => Path::CastLocal,
         (ZoneName::Hand, ZoneName::Stack) => Path::CastOpponent,
-        (ZoneName::Exile, ZoneName::Stack | ZoneName::Battlefield) => Path::ExileTransfer,
+        (ZoneName::Exile | ZoneName::Ante, ZoneName::Stack | ZoneName::Battlefield) => {
+            Path::ExileTransfer
+        }
         (_, ZoneName::Stack) => Path::Bowed {
             bowing: if mine { fly.bows.cast } else { fly.bows.theirs },
             toward,
@@ -151,7 +153,7 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
         }
         (ZoneName::Library, ZoneName::Battlefield) => Path::FetchFar,
         (ZoneName::Graveyard, ZoneName::Hand) if !mine && object.name.is_some() => Path::FetchFar,
-        (ZoneName::Hand, ZoneName::Exile)
+        (ZoneName::Hand, ZoneName::Exile | ZoneName::Ante)
             if !mine && object.name.is_some() && object.facing == Facing::Up =>
         {
             Path::ExileFromHandOpponent

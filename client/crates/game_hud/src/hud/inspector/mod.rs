@@ -523,7 +523,7 @@ impl Inspector {
             ZoneName::Hand => {
                 face_down || pinned.is_some() || refusal.is_some() || permission_tip.is_some()
             }
-            ZoneName::Graveyard | ZoneName::Exile | ZoneName::Library => {
+            ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante | ZoneName::Library => {
                 // Only a face-down card in a pile the player is still separating takes the
                 // pointer (`Turned::Down` in `game_table`).
                 element.state.has(StateBits::SHOWN) && (!face_down || element.interactive)

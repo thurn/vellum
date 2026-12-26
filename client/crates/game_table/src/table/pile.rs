@@ -1,4 +1,4 @@
-//! The library, graveyard and exile piles (docs/vellum-3d.md, "Cards have real heights"): each
+//! The library, graveyard, exile and ante piles (docs/vellum-3d.md, "Cards have real heights"): each
 //! card one card `layer` (`card.json`) above the last, so that a 60-card library is 18 millimetres tall.
 //!
 //! - A pile draws few records however tall it is. Only its top card and the card under it are
@@ -46,10 +46,10 @@ use kit_space::arrange::Pile;
 /// of `PileShown::index`.
 pub const PILE_IDS: u32 = REVEALED_FACE + (1 << 16);
 
-/// The number of pile slots: each side's three piles, for as many sides as a table seats, plus
-/// the three shared piles. The tables kept by pile index (the piles a placement holds, their
-/// names and their count floats) hold this many.
-pub const PILE_SLOTS: usize = 3 * (MAX_SIDES + 1);
+/// Ante piles follow the ordinary piles so the ordinary piles keep their element IDs.
+const FIRST_ANTE: usize = 3 * (MAX_SIDES + 1);
+/// All ordinary pile slots and one ante slot per player.
+pub const PILE_SLOTS: usize = FIRST_ANTE + MAX_SIDES;
 
 /// The zones a side has a pile for, in the order of their places in `Region::piles`.
 const ZONES: [ZoneName; 3] = [ZoneName::Library, ZoneName::Graveyard, ZoneName::Exile];
@@ -84,6 +84,9 @@ impl PileShown {
     /// piles, then each later player's. The two-player table's nine piles so come first.
     #[must_use]
     pub fn index(side: Option<Side>, zone: ZoneName) -> usize {
+        if let (Some(side), ZoneName::Ante) = (side, zone) {
+            return FIRST_ANTE + side.index();
+        }
         let zone = ZONES.iter().position(|z| *z == zone).unwrap_or(2);
         let set = match side {
             Some(side) if side.index() < 2 => side.index(),
@@ -114,6 +117,10 @@ impl PileShown {
     /// The side and zone of the pile at `index`, the inverse of `index`.
     #[must_use]
     pub fn of_index(index: usize) -> (Option<Side>, ZoneName) {
+        if index >= FIRST_ANTE {
+            let side = Side::new(u8::try_from(index - FIRST_ANTE).expect("a few sides"));
+            return (Some(side), ZoneName::Ante);
+        }
         let side = match index / 3 {
             set @ 0..2 => Some(set),
             2 => None,
@@ -144,8 +151,16 @@ pub(super) fn fit(
     (side, zone): (Option<Side>, ZoneName),
     (count, top): (usize, Option<ObjectId>),
 ) -> PileShown {
-    let index = PileShown::index(side, zone);
-    let zone_index = index % 3;
+    // Desktop extends the strip one place past exile. Phone keeps exile beneath the
+    // graveyard, leaving the third position free. Both use the exile pile's tilt and skew.
+    let zone_index = ZONES.iter().position(|z| *z == zone).unwrap_or(2);
+    let anchor = |points: [Vec2; 3]| {
+        if zone == ZoneName::Ante && layout.pile_visible(ZoneName::Exile) {
+            points[2] + (points[2] - points[1])
+        } else {
+            points[zone_index]
+        }
+    };
     let nominal = nominal_scale(layout, side);
     let mut pile = PileShown {
         count,
@@ -155,8 +170,8 @@ pub(super) fn fit(
     };
     let Some(fitted) = layout.fitted_piles else {
         let anchor = match side {
-            Some(side) => layout.region(side).piles[zone_index],
-            None => layout.shared_piles[zone_index],
+            Some(side) => anchor(layout.region(side).piles),
+            None => anchor(layout.shared_piles),
         };
         pile.base = camera.on_table(anchor);
         return pile;
@@ -166,11 +181,11 @@ pub(super) fn fit(
     let at = if let Some(own) = own {
         pile.tilt = own.piles.tilt;
         pile.skew = own.piles.skew[zone_index];
-        own.piles.tops[zone_index]
+        anchor(own.piles.tops)
     } else {
         pile.tilt = fitted.shared_tilt;
         pile.skew = fitted.shared_skew[zone_index];
-        fitted.shared_tops[zone_index]
+        anchor(fitted.shared_tops)
     };
     let bottom = Pile::vertical(camera.data.card).fit_top(camera, at, count, nominal, pile.tilt);
     pile.scale = bottom.scale;
@@ -193,7 +208,7 @@ pub(super) fn nominal_scale(layout: &Layout, side: Option<Side>) -> f32 {
     })
 }
 
-/// Places a library, graveyard or exile pile, `objects` bottom first. Each card rests
+/// Places a library, graveyard, exile or ante pile, `objects` bottom first. Each card rests
 /// one card `layer` above the last, and only the top two are drawn. A card lies
 /// face up where its face is known to the viewer, as a known top card shows face up on its
 /// library (UI Conventions, "Known cards in a library").
@@ -285,7 +300,7 @@ pub(super) fn uncovered(resting: SceneObject, last: Option<SceneObject>) -> bool
         resting.place,
         Place::SharedPile(_)
             | Place::Card {
-                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile,
+                zone: ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile | ZoneName::Ante,
                 row: None,
                 ..
             }
@@ -453,7 +468,11 @@ impl Table {
             };
             let (side, zone) = match resting.place {
                 Place::Card {
-                    zone: zone @ (ZoneName::Library | ZoneName::Graveyard | ZoneName::Exile),
+                    zone:
+                        zone @ (ZoneName::Library
+                        | ZoneName::Graveyard
+                        | ZoneName::Exile
+                        | ZoneName::Ante),
                     side,
                     row: None,
                 } => (Some(side), zone),
@@ -585,7 +604,7 @@ impl Table {
             let element = builder.resolved(
                 &names[index],
                 Resolved {
-                    id: ElementId(PILE_IDS + u32::try_from(index).expect("nine pile slots")),
+                    id: ElementId(PILE_IDS + u32::try_from(index).expect("a few pile slots")),
                     parent: u32::MAX,
                     role: Role::Pile,
                     name: NameRef::default(),

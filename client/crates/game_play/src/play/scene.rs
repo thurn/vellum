@@ -472,6 +472,7 @@ impl Scene<'_> {
                         object.zone,
                         vellum_protocol::protocol::ZoneName::Graveyard
                             | vellum_protocol::protocol::ZoneName::Exile
+                            | vellum_protocol::protocol::ZoneName::Ante
                             | vellum_protocol::protocol::ZoneName::Library
                     )
                 }) {
