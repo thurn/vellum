@@ -38,6 +38,9 @@ pub enum LentFrom {
     /// ([`crate::Effect::ChooseFor`]), while it is in exile: "the last chosen card", as Koh,
     /// the Face Stealer says.
     LastChosen,
+    /// The permanent chosen as this entered, while it remains on the battlefield
+    /// (see CR 607.2d). As with [`Self::Battlefield`], it cannot lend borrowed abilities.
+    ChosenPermanent,
 }
 
 /// Which kinds of abilities of each lending card a lending effect ([`Lent`]) gives.
@@ -79,6 +82,8 @@ pub enum Lends {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     ActivatedAnyColor,
+    /// As [`Self::ActivatedAnyColor`], except for loyalty abilities (see CR 606.2).
+    NonloyaltyAnyColor,
 }
 
 impl Lends {
@@ -100,6 +105,6 @@ impl Lends {
     /// Whether mana may be spent as though it were mana of any color to activate each ability
     /// lent.
     pub const fn any_color(self) -> bool {
-        matches!(self, Lends::ActivatedAnyColor)
+        matches!(self, Lends::ActivatedAnyColor | Lends::NonloyaltyAnyColor)
     }
 }

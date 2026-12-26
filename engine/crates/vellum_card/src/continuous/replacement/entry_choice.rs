@@ -65,7 +65,10 @@ impl Replacement {
     /// "As this enters, choose another [permanent `among` accepts]"
     /// ([`Rewrite::ChoosePermanent`]). The permanent that enters is never offered.
     pub const fn choose_permanent_as_enters(among: &'static Filter) -> Replacement {
-        Replacement::this_enters(Rewrite::ChoosePermanent(among))
+        Replacement::this_enters(Rewrite::ChoosePermanent {
+            among,
+            optional: false,
+        })
     }
 
     /// "As this enters, look at an opponent's hand" ([`Rewrite::LookAtHand`]).
@@ -162,7 +165,7 @@ impl Rewrite {
         matches!(
             self,
             Rewrite::Choose(..)
-                | Rewrite::ChoosePermanent(_)
+                | Rewrite::ChoosePermanent { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }

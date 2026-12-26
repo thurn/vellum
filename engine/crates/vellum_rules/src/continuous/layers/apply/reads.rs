@@ -244,7 +244,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             vellum_card::LentFrom::ExiledWithThis(filter)
             | vellum_card::LentFrom::Graveyards(filter)
             | vellum_card::LentFrom::Battlefield(filter) => filter_reads(filter),
-            vellum_card::LentFrom::LastChosen => Characteristics::NONE,
+            vellum_card::LentFrom::ChosenPermanent | vellum_card::LentFrom::LastChosen => {
+                Characteristics::NONE
+            }
         };
     }
     let (power, toughness) = static_ability::amounts_of(spec, part);

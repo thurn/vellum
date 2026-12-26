@@ -242,7 +242,9 @@ impl Ability {
                 | Rewrite::PreventAndMillTimes { players, .. } => {
                     players.walk(visit);
                 }
-                Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent(of) => of.walk(visit),
+                Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent { among: of, .. } => {
+                    of.walk(visit)
+                }
                 Rewrite::EnterAsCopyWithCounter {
                     of,
                     counter,
@@ -647,7 +649,7 @@ impl crate::RuleChange {
             }
             Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::Any,
+                sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::Any,
                 ..
             }
             | Governed::CastNamed(_)

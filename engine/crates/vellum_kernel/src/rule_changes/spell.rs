@@ -446,6 +446,7 @@ pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind,
             | AbilitySources::Others(_)
             | AbilitySources::Named(_)
             | AbilitySources::AttachedTo
+            | AbilitySources::ChosenPermanent
             | AbilitySources::Any,
             _,
         ) => Ok(RuleKind::AbilityCost),

@@ -44,7 +44,7 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
 /// Whether a lending effect gives `ability`, one of a donor's.
 fn gives(which: Lends, ability: &Ability) -> bool {
     match ability.kind() {
-        AbilityKind::Activated => true,
+        AbilityKind::Activated => which != Lends::NonloyaltyAnyColor || !ability.is_loyalty(),
         AbilityKind::Mana => which.mana(),
         AbilityKind::Triggered => which.triggered(),
         AbilityKind::Spell
@@ -233,7 +233,10 @@ impl<L: Layout> State<L> {
             remaining -= 1;
             ControlFlow::Continue(())
         };
-        if let LentFrom::Battlefield(_) = spec.from {
+        if matches!(
+            spec.from,
+            LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
+        ) {
             return self
                 .walk_permanents(t, matching, spec.which, |donor, ability, lent| {
                     nth((donor, Some(ability), lent))
@@ -276,7 +279,10 @@ impl<L: Layout> State<L> {
                 let lender = row.lender()?;
                 let spec = lent_spec(t, row)?;
                 // What a permanent has changes with the layers, so it is read as it is asked.
-                if matches!(spec.from, LentFrom::Battlefield(_)) {
+                if matches!(
+                    spec.from,
+                    LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
+                ) {
                     return None;
                 }
                 let (pool, filter) = self.lent_pool(t, lender, spec.from);
@@ -359,7 +365,7 @@ impl<L: Layout> State<L> {
     pub(crate) fn lent_land_mana(&self, t: &GameTable, row: GrantRow<L>) -> Option<Keywords> {
         let lender = row.lender()?;
         let &Lent { from, which } = lent_spec(t, row)?;
-        if !matches!(from, LentFrom::Battlefield(_)) || !which.mana() {
+        if !matches!(from, LentFrom::Battlefield(_) | LentFrom::ChosenPermanent) || !which.mana() {
             return None;
         }
         let kinds = self.donors(t, lender, from).fold(0, |kinds, donor| {
@@ -401,6 +407,7 @@ impl<L: Layout> State<L> {
             LentFrom::Graveyards(filter) => (self.in_zone(Zone::Graveyard), filter),
             // The phased-out permanents are "treated as though they don't exist" (see CR 702.26b).
             LentFrom::Battlefield(filter) => (self.battlefield().iter().copied().collect(), filter),
+            LentFrom::ChosenPermanent => (self.chosen_as_entered(lender), Filter::Any),
             LentFrom::LastChosen => (
                 self.linked(LinkKind::LastChosen, self.object_ref(lender)),
                 Filter::Any,

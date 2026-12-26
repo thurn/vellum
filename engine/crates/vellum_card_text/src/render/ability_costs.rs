@@ -108,6 +108,9 @@ impl Ctx {
     /// activate". `who` names the players who activate them.
     pub(super) fn activated_abilities_of(&mut self, sources: AbilitySources, who: &str) -> String {
         match sources {
+            AbilitySources::ChosenPermanent => {
+                format!("activated abilities of {}", self.chosen_permanent())
+            }
             AbilitySources::AttachedTo => {
                 let permanent = self.objects(Objects::AttachedTo);
                 format!("{permanent}'s activated abilities")

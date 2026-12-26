@@ -273,8 +273,11 @@ fn collect_lent<L: Layout>(
     spec: &vellum_card::Lent,
     out: &mut Vec<LentKey>,
 ) -> Option<()> {
-    if let LentFrom::Battlefield(filter) = spec.from {
-        return lent_by_permanents(s, t, from, you, words, (filter, spec.which), out);
+    if matches!(
+        spec.from,
+        LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
+    ) {
+        return lent_by_permanents(s, t, from, you, words, (spec.from, spec.which), out);
     }
     let (pool, filter) = match spec.from {
         LentFrom::ExiledWithThis(f) => {
@@ -284,7 +287,9 @@ fn collect_lent<L: Layout>(
             (s.referred_to(t, card, linked), f)
         }
         LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
-        LentFrom::Battlefield(_) => unreachable!("permanents are read by the abilities they have"),
+        LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
+            unreachable!("permanents are read by the abilities they have")
+        }
         LentFrom::LastChosen => (
             s.linked(LinkKind::LastChosen, s.object_ref(from)),
             vellum_card::Filter::Any,
@@ -309,6 +314,9 @@ fn collect_lent<L: Layout>(
 /// Whether a lending effect of `which` gives `a`.
 fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
     match which {
+        Lends::NonloyaltyAnyColor => {
+            matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) && !a.is_loyalty()
+        }
         Lends::ActivatedNonMana => a.kind() == AbilityKind::Activated,
         Lends::Activated | Lends::ActivatedOnceEachTurn | Lends::ActivatedAnyColor => {
             matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana)
@@ -329,15 +337,20 @@ fn lent_by_permanents<L: Layout>(
     from: L::Slot,
     you: crate::ids::Seat,
     words: &vellum_card::Words,
-    (filter, which): (vellum_card::Filter, Lends),
+    (source, which): (LentFrom, Lends),
     out: &mut Vec<LentKey>,
 ) -> Option<()> {
     use vellum_card::Filter;
     const NOT_ITS_NAME: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
-    let Filter::All(parts) = filter else {
-        return None;
+    let parts = match source {
+        LentFrom::Battlefield(Filter::All(parts)) => parts,
+        LentFrom::ChosenPermanent => &[],
+        _ => return None,
     };
     for &donor in s.battlefield() {
+        if source == LentFrom::ChosenPermanent && !s.chosen_as_entered(from).contains(donor) {
+            continue;
+        }
         let accepted = parts.iter().all(|part| {
             if *part == NOT_ITS_NAME {
                 s.permanent_name(t, donor).is_empty()

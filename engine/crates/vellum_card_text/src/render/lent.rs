@@ -20,6 +20,7 @@ impl Ctx {
                 crate::LentFrom::ExiledWithThis(_)
                 | crate::LentFrom::Graveyards(_)
                 | crate::LentFrom::Battlefield(_)
+                | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
                     which: crate::Lends::Activated,
                     ..*lent
@@ -33,6 +34,7 @@ impl Ctx {
             crate::Lends::Activated
             | crate::Lends::ActivatedNonMana
             | crate::Lends::ActivatedOnceEachTurn
+            | crate::Lends::NonloyaltyAnyColor
             | crate::Lends::ActivatedAnyColor => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
         };
@@ -51,7 +53,13 @@ impl Ctx {
                 let permanents = self.permanents_but_its_namesakes(filter);
                 format!("{which} of {permanents}")
             }
+            crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+        };
+        let from = if lent.which == crate::Lends::NonloyaltyAnyColor {
+            format!("{from} except for loyalty abilities")
+        } else {
+            from
         };
         if lent.which.any_color() {
             format!(
@@ -145,6 +153,7 @@ impl Ctx {
                 let perm = self.permanents_but_its_namesakes(filter);
                 format!("one of {perm}")
             }
+            crate::LentFrom::ChosenPermanent => self.chosen_permanent(),
             crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
         }
     }

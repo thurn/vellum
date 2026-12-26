@@ -17,7 +17,7 @@ use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::super::answer;
 use crate::bitboard::Bitboard;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -86,7 +86,7 @@ pub(super) fn permanent<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     player: Seat,
-    among: &Filter,
+    (among, optional): (&Filter, bool),
 ) -> Result<(), Full> {
     sink.chosen_permanents.retain(|&(by, _)| by != slot);
     // The battlefield's list has no phased-out permanent (see CR 702.26b).
@@ -98,10 +98,21 @@ pub(super) fn permanent<L: Layout>(
         return Ok(());
     }
     let prompt = Prompt::new(Purpose::Choose).most(1);
-    let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt)
-        .about(Bitboard::single(slot));
-    let choice = answer(s, sink, &d)?;
-    if let Some(chosen) = d.candidates.object(choice) {
+    let about = Bitboard::single(slot);
+    let selected = if optional {
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        options.push(Opt::Done)?;
+        Candidates::<L>::extend_options(&mut options, offered, |out, p| out.push(Opt::Object(p)))?;
+        let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt).about(about);
+        let Some(Opt::Object(chosen)) = d.candidates.option(answer(s, sink, &d)?) else {
+            return Ok(());
+        };
+        Some(chosen)
+    } else {
+        let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
+        d.candidates.object(answer(s, sink, &d)?)
+    };
+    if let Some(chosen) = selected {
         let chosen = crate::zones::tokens::stack::split_one(s, sink, chosen)?;
         sink.chosen_permanents.push((slot, chosen));
     }

@@ -739,7 +739,7 @@ fn chosen_as_enters_what<L: Layout>(
 ) -> Option<String> {
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     face.abilities.iter().find_map(|ability| {
-        if let Rewrite::ChoosePermanent(among) = ability.replacement()?.rewrite {
+        if let Rewrite::ChoosePermanent { among, .. } = ability.replacement()?.rewrite {
             let zone = Zone::Battlefield;
             let objects = vellum_card::Objects::All {
                 zone,

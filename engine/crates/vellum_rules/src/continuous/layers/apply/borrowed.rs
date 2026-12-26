@@ -32,7 +32,7 @@ fn lenders<L: Layout>(
         LentFrom::ExiledWithThis(filter) => (linked(LinkKind::ExiledWith), filter),
         LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),
         LentFrom::LastChosen => (linked(LinkKind::LastChosen), Filter::Any),
-        LentFrom::Battlefield(_) => {
+        LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
             unreachable!("the definition check refuses keywords borrowed from the battlefield")
         }
     };

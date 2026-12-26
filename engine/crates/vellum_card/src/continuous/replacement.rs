@@ -775,10 +775,12 @@ pub enum Rewrite {
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     LookAtHand(Players),
-    /// "As this enters, choose another creature you control": its controller chooses one of the
-    /// permanents already on the battlefield that the filter accepts, before it enters (see
-    /// CR 614.12a), and [`Objects::ChosenPermanent`] names it. With none, nothing is chosen.
-    ChoosePermanent(&'static Filter),
+    /// Choose a permanent before entry (see CR 614.12a). [`Objects::ChosenPermanent`]
+    /// names it unless the choice was declined or impossible (see CR 607.2d).
+    ChoosePermanent {
+        among: &'static Filter,
+        optional: bool,
+    },
     /// "As this creature transforms into [name], [do something]": the event happens, and the
     /// ability's [`body`](crate::Ability::body) is done with it. The body is an instruction that
     /// asks nothing, and "you" is the permanent's controller. Sephiroth, One-Winged Angel's "you

@@ -256,6 +256,7 @@ fn reductions_in_force<L: Layout>(
                 }
             }
             let reaches = match cost.sources {
+                AbilitySources::ChosenPermanent => s.chosen_as_entered(maker).contains(source),
                 AbilitySources::AttachedTo => s.object(maker).attached_to() == Some(source),
                 AbilitySources::Matching(sources) if names_maker(&sources) => source == maker,
                 AbilitySources::Matching(sources) => {
