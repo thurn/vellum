@@ -48,7 +48,7 @@ fn a_disk_that_survives_itself_keeps_no_last_known_information() {
 
 /// Ajani's Last Stand's controller can't sacrifice it once an opponent has taken it in response
 /// to its death trigger (CR 701.21a), so they get no Avatar. This is not one of the card's own
-/// scenarios because XMage and Forge both let them sacrifice it.
+/// scenarios because `XMage` and Forge both let them sacrifice it.
 #[test]
 fn a_stand_an_opponent_has_taken_is_not_sacrificed() {
     let scenario = Scenario::new("Word of Seizing answers Ajani's Last Stand's death trigger")
