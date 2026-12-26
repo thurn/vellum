@@ -2050,10 +2050,9 @@ Rules for cores:
   use at the new size is known. A command that uses less than half of its cores
   by the same measure, such as a build that waits for another command's lock,
   does not grow and keeps no lower class waiting, until its use rises. Over an
-  hour on 2026-11-18, before this rule,
-  every core was granted while the machine stayed half idle and requests queued:
-  Ignite's commands used about one core on average. `ignite status` shows the
-  cores granted, used and counted.
+  hour on 2026-11-18, before this rule, every core was granted while the machine
+  stayed half idle and requests queued: Ignite's commands used about one core on
+  average. `ignite status` shows the cores granted, used and counted.
 
 - While swap grows by a quarter of a gigabyte within a minute, or free memory is
   under a gigabyte, nothing new starts and no grant grows, unless Ignite runs
