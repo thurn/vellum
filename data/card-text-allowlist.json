@@ -9184,5 +9184,14 @@
       "not",
       "true"
     ]
+  },
+  "Kheru Lich Lord": {
+    "reason": "wording",
+    "note": "Choosing a creature card in your graveyard at random and then returning it returns one at random, and its owner is you because the graveyard is yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
