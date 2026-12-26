@@ -185,11 +185,7 @@ impl Ctx {
 
     /// "Choose X cards at random from among [the objects]", where no instruction after it
     /// makes one sentence with the choice (`Renderer::chosen_at_random`).
-    pub(super) fn choose_randoms(
-        &mut self,
-        among: Objects,
-        count: Amount,
-    ) -> Vec<String> {
+    pub(super) fn choose_randoms(&mut self, among: Objects, count: Amount) -> Vec<String> {
         let clause = self.clause(Players::You, ("choose", "chooses"), |c| {
             let count = c.count_of(count, "object", "objects");
             format!("{count} at random from among {}", c.each_of(among))
