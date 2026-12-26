@@ -25,6 +25,13 @@ def may_discard(cards: Cards, card: str | None) -> bool:
     )
 
 
+def optional_discard_cost(card: str) -> bool:
+    """Whether XMage checks that a discard cost can be paid before it asks yes or no."""
+    return xmage_classes.uses(card, "new DoIfCostPaid(") and xmage_classes.uses(
+        card, "new DiscardCardCost("
+    )
+
+
 def forced_to_discard_next(exporter: Exporter) -> bool:
     """Whether the picks to discard from here end in one Vellum made without asking. If they
     empty the hand, XMage discards it without asking for any of them."""

@@ -41,6 +41,7 @@ from .xmage_optional import (
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
+    optional_discard_cost,
     offered_card,
     optional_answer,
     pays_without_asking,
@@ -741,11 +742,7 @@ def queue_answer(
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
             unasked_yes = what == "Yes" and pays_without_asking(resolving)
-            discard_cost = (
-                purpose == "may"
-                and xmage_classes.uses(resolving, "new DoIfCostPaid(")
-                and xmage_classes.uses(resolving, "new DiscardCardCost(")
-            )
+            discard_cost = purpose == "may" and optional_discard_cost(resolving)
             exporter.emit(
                 optional_answer(exporter, who, p, "No" if what == "No" else "Yes")
                 if declines or unasked_yes or discard_cost
