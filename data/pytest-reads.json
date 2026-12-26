@@ -12,7 +12,8 @@
       "data/efficiency-prices.json"
     ],
     "efficiency/tests/test_cli.py": [
-      "data/efficiency-command-kinds.json"
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
     ],
     "efficiency/tests/test_codex.py": [
       "data/efficiency-command-kinds.json",
@@ -24,7 +25,8 @@
       "data/efficiency-prices.json"
     ],
     "efficiency/tests/test_findings.py": [
-      "data/efficiency-command-kinds.json"
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
     ],
     "efficiency/tests/test_ignite.py": [
       "data/efficiency-changes.json",
