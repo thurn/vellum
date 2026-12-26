@@ -514,6 +514,11 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let player = now.player;
+    let cards = if t.can(Capability::LendsLibraryTop) {
+        library_top::options_unlent::<L, TARGETS, SEARCH>(s, t, now, cards, from, out)?
+    } else {
+        cards
+    };
     // Cards no face of which may be cast now are left out before collapsing, which saves
     // comparing them: whether one may depends only on its card, which interchangeable cards
     // share, so the cards kept are the same.

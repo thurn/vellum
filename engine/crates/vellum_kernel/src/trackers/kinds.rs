@@ -406,6 +406,10 @@ kinds! {
         ///
         /// [CR 701.49d]: https://yawgatog.com/resources/magic-rules/#R70149d
         Ventures = "times they ventured into the dungeon this turn" => None,
+        /// The noncombat damage the player was dealt this turn, after replacement and prevention
+        /// effects (`vellum_card`'s `Tally::NoncombatDamageTaken`). Chandra's Incinerator's "the
+        /// total amount of noncombat damage dealt to your opponents this turn" reads it.
+        NoncombatDamageTaken = "noncombat damage dealt to them this turn" => None,
     }
 }
 

@@ -1,6 +1,7 @@
 //! What a permission to cast makes the card it is about ([`super::CastTerms`]).
 
 use crate::effect::CastTerms;
+use crate::{Filter, Types};
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
 /// or warped. A card is one of these only while such a permission is on it.
@@ -34,6 +35,14 @@ pub enum PermitStatus {
 }
 
 impl CastTerms {
+    /// Whether they are for creature spells, a kind of spell that a permission that lasts can keep
+    /// ([`CastTerms::spell`]): "you may cast a creature spell from among cards exiled with this
+    /// artifact", as Idol of Endurance says.
+    #[must_use]
+    pub const fn of_creatures(&self) -> bool {
+        matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::CREATURE.0)
+    }
+
     /// The most cards [`CastTerms::max_casts`] can say.
     pub const MOST_CASTS: u8 = 15;
 

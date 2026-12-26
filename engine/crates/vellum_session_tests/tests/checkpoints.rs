@@ -339,18 +339,23 @@ fn a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recove
     });
     let until = Memo::ExiledUntil(Link::to(initial.object_ref(bat)));
     initial.remember(bear, until).unwrap();
-    initial.mark(bear, ObjectMarks::RETURNS_TO_HAND).unwrap();
 
-    let saved = Checkpoint::of(&table, &initial);
-    let serialized = serde_json::to_string(&saved).unwrap();
-    let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
-    let mut recovered = State::<vellum_engine::Small>::deal(&table, 5, Profile::EXACT).unwrap();
-    loaded.arrange(&table, &mut recovered, 5).unwrap();
+    for mark in [
+        ObjectMarks::RETURNS_TO_HAND,
+        ObjectMarks::RETURNS_TO_GRAVEYARD,
+    ] {
+        let mut marked = initial.clone();
+        marked.mark(bear, mark).unwrap();
+        let saved = Checkpoint::of(&table, &marked);
+        let serialized = serde_json::to_string(&saved).unwrap();
+        let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
+        let mut recovered = State::<vellum_engine::Small>::deal(&table, 5, Profile::EXACT).unwrap();
+        loaded.arrange(&table, &mut recovered, 5).unwrap();
 
-    let exiled = recovered.zone(ZoneKey::Of(Seat::P1, Zone::Exile));
-    let returns = recovered.marked(ObjectMarks::RETURNS_TO_HAND);
-    assert_eq!(exiled.count(), 1);
-    assert_eq!(returns, exiled);
+        let exiled = recovered.zone(ZoneKey::Of(Seat::P1, Zone::Exile));
+        assert_eq!(exiled.count(), 1);
+        assert_eq!(recovered.marked(mark), exiled);
+    }
 }
 
 #[test]

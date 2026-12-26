@@ -130,6 +130,7 @@ impl Ctx {
             .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
             .or_else(|| self.keywords_and_protection_borrowed(layer))
+            .or_else(|| self.lent_by_library_top(layer))
     }
 
     /// "Enchanted land is a 3/3 red Spirit creature with haste. It's still a land": a land that what

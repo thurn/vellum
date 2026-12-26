@@ -7,7 +7,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, FACE_DOWN, Face,
-    Modification, Replacement, Subtype, Words, Zone,
+    LentFrom, Modification, Replacement, Subtype, Words, Zone,
 };
 
 mod replacements;
@@ -299,6 +299,10 @@ impl Capability {
                             Capabilities::when(lent.which.triggered(), Capability::LendsTriggers);
                         found |=
                             Capabilities::when(lent.which.any_color(), Capability::LentAnyColor);
+                        found |= Capabilities::when(
+                            matches!(lent.from, LentFrom::LibraryTop(_)),
+                            Capability::LendsLibraryTop,
+                        );
                         // A mana ability with such a limit is planned in sequence, as one that
                         // prints its limit is ([`crate::table::is_planned`]).
                         if lent.which.once_each_turn() {

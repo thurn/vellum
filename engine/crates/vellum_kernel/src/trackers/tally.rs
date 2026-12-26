@@ -51,6 +51,7 @@ impl Count {
             // The definition check refuses a kind but +1/+1.
             Tally::CountersPutOnYourPermanents(Some(_)) => Some(Count::PlusOneCountersPut),
             Tally::DamageTaken => Some(Count::DamageTaken),
+            Tally::NoncombatDamageTaken => Some(Count::NoncombatDamageTaken),
             // The definition check refuses a kind but +1/+1.
             Tally::PutCounterOnCreature(_) => Some(Count::PlusOnePutOnCreatures),
             Tally::PermanentsLeft
@@ -116,6 +117,7 @@ impl TurnFlag {
             | Tally::CardsLeftGraveyard
             | Tally::ArtifactsEntered
             | Tally::CombatDamageTaken
+            | Tally::NoncombatDamageTaken
             | Tally::NoncombatDamage(_)
             | Tally::ExhaustActivations
             | Tally::CreaturesEntered

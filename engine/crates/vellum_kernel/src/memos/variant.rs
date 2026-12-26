@@ -147,6 +147,7 @@ impl<L: Layout> Memo<L> {
                 && matches!(self, Memo::Marks(marks)
                     if ObjectMarks::SUSPEND
                         .union(ObjectMarks::RETURNS_TO_HAND)
+                        .union(ObjectMarks::RETURNS_TO_GRAVEYARD)
                         .union(ObjectMarks::RETURNING)
                         .contains(marks)))
             || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)

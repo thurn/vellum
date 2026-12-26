@@ -67,8 +67,8 @@ impl ObjectMarks {
 
     /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
     /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
-    /// the only other statuses of a card in exile are [`ObjectMarks::RETURNS_TO_HAND`] and
-    /// [`ObjectMarks::RETURNING`]. Written only in a game with
+    /// the only other statuses of a card in exile are [`ObjectMarks::RETURNS_TO_HAND`],
+    /// [`ObjectMarks::RETURNS_TO_GRAVEYARD`] and [`ObjectMarks::RETURNING`]. Written only in a game with
     /// [`crate::Capability::GivesSuspend`].
     pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
 
@@ -76,6 +76,12 @@ impl ObjectMarks {
     /// ([`Memo::ExiledUntil`]), so it returns there and not to the battlefield (see CR 610.3).
     /// Only that return reads it, and it ends as the card leaves exile.
     pub const RETURNS_TO_HAND: ObjectMarks = ObjectMarks::of(1 << 13);
+
+    /// The card in exile was exiled from its owner's graveyard until a permanent leaves the
+    /// battlefield ([`Memo::ExiledUntil`]), so it returns there (see CR 610.3), as
+    /// [`ObjectMarks::RETURNS_TO_HAND`] says of a card from a hand. It is one of the bits of the seat
+    /// in [`ObjectMarks::EXERT`], which only an exerted creature has.
+    pub const RETURNS_TO_GRAVEYARD: ObjectMarks = ObjectMarks::of(1 << ObjectMarks::EXERTER_SHIFT);
 
     /// The permanent this card in exile was exiled until the leaving of has left, and the card
     /// returns as soon as the engine can ask what it, or a card returning with it, chooses as it

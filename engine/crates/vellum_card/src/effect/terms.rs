@@ -262,8 +262,8 @@ pub struct CastTerms {
     /// with an instant face offers that face as an instant spell and not as a permanent one.
     /// A lasting permission says it only of instant and sorcery spells
     /// ([`CastTerms::of_instants_and_sorceries`]): "You may cast instant and sorcery spells from
-    /// among them this turn", and of spells with exactly three colors
-    /// ([`CastTerms::of_three_colors`]).
+    /// among them this turn", of creature spells ([`CastTerms::of_creatures`]), and of spells
+    /// with exactly three colors ([`CastTerms::of_three_colors`]).
     pub spell: Option<&'static Filter>,
     /// "As an Adventure": the card may be cast only as its Adventure ([CR 716.3]): "As a player
     /// plays an adventurer card, the player chooses whether they play the card normally or as an

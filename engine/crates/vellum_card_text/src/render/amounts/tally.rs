@@ -85,6 +85,12 @@ impl Ctx {
             Tally::CombatDamageTaken => {
                 format!("the amount of combat damage {who} was dealt {when}")
             }
+            Tally::NoncombatDamageTaken if players == Players::EachOpponent => {
+                format!("the total amount of noncombat damage dealt to your opponents {when}")
+            }
+            Tally::NoncombatDamageTaken => {
+                format!("the amount of noncombat damage {who} was dealt {when}")
+            }
             Tally::DamageTaken => format!("the amount of damage {who} was dealt {when}"),
             Tally::PutCounterOnCreature(kind) => format!(
                 "the number of {} counters {who} put on creatures {when}",

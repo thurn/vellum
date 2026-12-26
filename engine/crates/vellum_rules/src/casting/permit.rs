@@ -200,6 +200,7 @@ pub(super) fn allows_face<L: Layout>(
     match terms.faces {
         FacesPermitted::InstantsAndSorceries
         | FacesPermitted::AdventureOnly
+        | FacesPermitted::Creatures
         | FacesPermitted::ThreeColors => allows_that_face(s, t, terms, slot, face),
         FacesPermitted::Any | FacesPermitted::NotAdventure => terms.allows_face(face, &Face::EMPTY),
     }

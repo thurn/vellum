@@ -75,6 +75,14 @@ pub enum Tally {
     /// dealt 6 or more combat damage this turn" (Sidequest: Play Blitzball) compares the most any
     /// player was dealt ([`crate::Amount::Most`]).
     CombatDamageTaken,
+    /// The noncombat damage the player was dealt this turn, whatever its source or color, for
+    /// Chandra's Incinerator's cost reduction. That is all the damage but what creatures deal in the
+    /// combat damage step ([CR 120.2b]): "Damage may be dealt as an effect of a spell or ability."
+    /// Each amount is as it was after replacement and prevention effects. Damage to a permanent the
+    /// player controls is not counted.
+    ///
+    /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+    NoncombatDamageTaken,
     /// The noncombat damage that sources of this color the player controlled dealt this turn, to
     /// players and permanents alike: "red sources you controlled dealt 4 or more noncombat damage
     /// this turn" (Temple of Power). Each source is judged as it deals the damage, by last known

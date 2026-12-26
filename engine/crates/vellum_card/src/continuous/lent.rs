@@ -38,6 +38,15 @@ pub enum LentFrom {
     /// ([`crate::Effect::ChooseFor`]), while it is in exile: "the last chosen card", as Koh,
     /// the Face Stealer says.
     LastChosen,
+    /// The top card of the lender's controller's library if it matches the filter, as Conspicuous
+    /// Snoop's "As long as the top card of your library is a Goblin card, this creature has all
+    /// activated abilities of that card." The card lends only while every player knows it, and
+    /// nothing while a spell is being cast from that library ([CR 401.5]): "If the top card of the
+    /// player's library changes while a spell is being cast, the new top card won’t be revealed
+    /// and can’t be looked at until the spell becomes cast (see rule 601.2i)."
+    ///
+    /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
+    LibraryTop(Filter),
     /// The permanent chosen as this entered, while it remains on the battlefield
     /// (see CR 607.2d). As with [`Self::Battlefield`], it cannot lend borrowed abilities.
     ChosenPermanent,

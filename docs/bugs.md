@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who cast a spell from the top of their library saw the next card
+  before the spell became cast (CR 401.5), if a mana ability activated to pay
+  for it asked them something. The code that reveals a library's top card waited
+  only while the casting itself was the open question. It now asks
+  `State::being_cast`, which also finds a casting that waits for such an answer.
+  Guard: the same function tells `LentFrom::LibraryTop` that a spell is being
+  cast, so both agree. No test reaches the case, because it needs a mana ability
+  that asks a question during a cast from a library.
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded

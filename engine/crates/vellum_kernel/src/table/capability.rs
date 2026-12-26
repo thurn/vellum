@@ -468,4 +468,8 @@ with_first_capabilities! {
     /// An ability asks whether its source exploited the creature that died
     /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
     AsksExploited = 236,
+    /// A permanent has the abilities of the top card of a library
+    /// ([`vellum_card::LentFrom::LibraryTop`]), so a spell cast from there is offered without the
+    /// mana those abilities make, and the casting is noted before anything is paid for it.
+    LendsLibraryTop = 237,
 }

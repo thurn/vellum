@@ -12,10 +12,12 @@ use vellum_card::{
 use crate::bitboard::Bitboard;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::memos::AbilityKey;
 use crate::memos::LinkKind;
 use crate::object::{AbilityMask, CACHED_LENT, CachedLent, GrantRow, LentAbility, LentSpan};
+use crate::pending::{Casting, ManaActionStart, Pending};
 use crate::state::{GRANTS, State};
 use crate::table::{Capability, GameTable};
 
@@ -278,10 +280,11 @@ impl<L: Layout> State<L> {
                 }
                 let lender = row.lender()?;
                 let spec = lent_spec(t, row)?;
-                // What a permanent has changes with the layers, so it is read as it is asked.
+                // What a permanent has changes with the layers, so it is read as it is asked. So is
+                // the top card of a library, whose changes don't mark the layers stale.
                 if matches!(
                     spec.from,
-                    LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
+                    LentFrom::Battlefield(_) | LentFrom::ChosenPermanent | LentFrom::LibraryTop(_)
                 ) {
                     return None;
                 }
@@ -412,7 +415,49 @@ impl<L: Layout> State<L> {
                 self.linked(LinkKind::LastChosen, self.object_ref(lender)),
                 Filter::Any,
             ),
+            LentFrom::LibraryTop(filter) => (self.lending_top(self.controller(lender)), filter),
         }
+    }
+
+    /// The top card of `player`'s library, if it can lend its abilities
+    /// ([`LentFrom::LibraryTop`]): every player knows it, and no spell is being cast from that
+    /// library (see CR 401.5).
+    #[cold]
+    #[inline(never)]
+    fn lending_top(&self, player: Seat) -> Bitboard<L::Slot> {
+        self.library_cards_from_top(player)
+            .next()
+            .filter(|&top| self.known_to_all(top) && !self.is_casting_from_library_of(player))
+            .map_or(Bitboard::EMPTY, Bitboard::single)
+    }
+
+    /// Whether every player knows the card in `slot`.
+    pub fn known_to_all(&self, slot: L::Slot) -> bool {
+        (self.players().in_seat_order()).all(|player| self.knows(player, slot))
+    }
+
+    /// The spell being cast or the ability being activated, also while a mana ability activated to
+    /// pay for it asks its player something.
+    pub fn being_cast(&self) -> Option<&Casting<L>> {
+        if let Pending::Casting(casting) = self.pending() {
+            Some(casting)
+        } else if let Pending::ManaAction(action) = self.pending()
+            && let ManaActionStart::Casting(casting) = &action.start
+        {
+            Some(casting)
+        } else {
+            None
+        }
+    }
+
+    /// Whether a spell is being cast from `player`'s library. That spell is on the stack, and the
+    /// card that was under it is now on top.
+    pub fn is_casting_from_library_of(&self, player: Seat) -> bool {
+        // Players who share a library have the same top card.
+        let top = |player| self.library_cards_from_top(player).next();
+        self.being_cast().is_some_and(|casting| {
+            casting.from == Zone::Library && top(casting.player) == top(player)
+        })
     }
 
     fn walk_lent<B>(

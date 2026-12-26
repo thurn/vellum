@@ -76,15 +76,18 @@ pub(crate) fn return_may_ask<L: Layout>(
     reason = "a card in exile returns with the face it has there"
 )]
 fn any_asks<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>) -> bool {
-    let onto_battlefield = cards & !s.marked(ObjectMarks::RETURNS_TO_HAND);
+    let onto_battlefield = cards
+        & !s.marked(ObjectMarks::RETURNS_TO_HAND)
+        & !s.marked(ObjectMarks::RETURNS_TO_GRAVEYARD);
     let asks = |slot| replacement::face_enters_choosing_or_aura(s.copiable(slot).face(t));
     !onto_battlefield.is_empty()
         && (t.can(Capability::GrantsEntryChoice) || !onto_battlefield.filter(asks).is_empty())
 }
 
 /// Returns `returning`, objects exiled until a permanent left the battlefield, each to the zone it was exiled from (see [CR 610.3]): "This second one-shot effect returns
-/// the object to its previous zone." That is the battlefield, or its owner's hand for a card with
-/// [`ObjectMarks::RETURNS_TO_HAND`]. See [CR 610.3c]: "An object returned to the battlefield this
+/// the object to its previous zone." That is the battlefield, its owner's hand for a card with
+/// [`ObjectMarks::RETURNS_TO_HAND`], or their graveyard for one with
+/// [`ObjectMarks::RETURNS_TO_GRAVEYARD`]. See [CR 610.3c]: "An object returned to the battlefield this
 /// way returns under its owner's control unless otherwise specified."
 ///
 /// [CR 610.3]: https://yawgatog.com/resources/magic-rules/#R6103
@@ -97,15 +100,18 @@ fn return_exiled<L: Layout>(
 ) -> Result<(), Full> {
     // Read before the first of them moves, which ends its marks.
     let to_hand = returning & s.marked(ObjectMarks::RETURNS_TO_HAND);
+    let to_graveyard = returning & s.marked(ObjectMarks::RETURNS_TO_GRAVEYARD);
+    let onto_battlefield = returning & !to_hand & !to_graveyard;
     // "When an exiled card enters under your control this way" is about the cards as they are now.
     let waiting = if s.delayed().is_empty() {
         Vec::new()
     } else {
-        returned::waiting_for(s, t, returning & !to_hand)
+        returned::waiting_for(s, t, onto_battlefield)
     };
     for (objects, zone) in [
-        (returning & !to_hand, Zone::Battlefield),
+        (onto_battlefield, Zone::Battlefield),
         (to_hand, Zone::Hand),
+        (to_graveyard, Zone::Graveyard),
     ] {
         if objects.is_empty() {
             continue;
