@@ -7,14 +7,14 @@ use vellum_card::{
     TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_engine::DecisionKind;
-use vellum_scenario::{Action, P0, P1, Permanent, Pick};
+use vellum_scenario::{Action, Permanent, Pick, P0, P1};
 
 use super::super::combat;
 use super::events::{add_mana_for, has_subtype, repeated_casts, with_targets};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{OPPONENT_PERMANENTS, Place, TURN, partners};
-use crate::derive::recipe::{self, Opening, players, source_name};
-use crate::{CARDS, names, props};
+use crate::derive::position::{partners, Place, LAST_TURN, OPPONENT_PERMANENTS, TURN};
+use crate::derive::recipe::{self, players, source_name, Opening};
+use crate::{names, props, CARDS};
 
 pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -104,7 +104,10 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
                         vec![Stimulus::PassUntil(TURN, TurnStep::Upkeep), Stimulus::Keep];
                     out.push(opening);
                 }
-                _ => damage(def, place, face, t, &mut out),
+                _ => {
+                    stolen_trigger_openings(def, place, ability, t, &mut out);
+                    damage(def, place, face, t, &mut out);
+                }
             }
         }
     }
@@ -307,16 +310,9 @@ fn sacrifices(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Op
     out.push(opening);
 }
 
-/// Steal an opponent's creature with Control Magic and destroy it with Get Lost so that a
-/// dies trigger naming `controller_of` or `owner_of` the dying creature sees different players.
-fn stolen_dies(
-    def: &'static CardDef,
-    place: Place,
-    ability: &Ability,
-    filter: Option<Filter>,
-    out: &mut Vec<Opening>,
-) {
-    let mut uses_trigger_player = false;
+/// Whether `ability` names the controller or owner of the triggering object.
+fn uses_trigger_player(ability: &Ability) -> bool {
+    let mut found = false;
     ability.walk(&mut |node| {
         if matches!(
             node,
@@ -325,52 +321,189 @@ fn stolen_dies(
                     | Players::OwnerOf(Objects::TriggeredOn)
             )
         ) {
-            uses_trigger_player = true;
+            found = true;
         }
     });
-    if !uses_trigger_player {
+    found
+}
+
+/// Steal a creature with Control Magic and destroy it with Get Lost so that a dies trigger
+/// naming `controller_of` or `owner_of` the dying permanent sees different players. When the
+/// trigger filters for a permanent an opponent controls, player 1 steals player 0's permanent
+/// instead.
+fn stolen_dies(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    filter: Option<Filter>,
+    out: &mut Vec<Opening>,
+) {
+    if !uses_trigger_player(ability) {
         return;
     }
     let is_aura = filter.is_none();
-    let creature = [
+    let pick = |candidates: &[&'static str], controller| {
+        candidates.iter().copied().find(|&name| {
+            name != def.name
+                && filter.is_none_or(|f| {
+                    CARDS
+                        .get(name)
+                        .is_some_and(|c| recipe::matches(f, c, controller, Zone::Battlefield))
+                })
+        })
+    };
+    let creatures = [
         props::GREEN_CREATURE.card,
         props::FLIER.card,
         props::VANILLA.card,
-    ]
-    .into_iter()
-    .find(|&name| {
-        name != def.name
-            && filter.is_none_or(|f| {
-                CARDS
-                    .get(name)
-                    .is_some_and(|c| recipe::matches(f, c, P0, Zone::Battlefield))
-            })
-    });
-    let Some(creature) = creature else {
+        names::ORNITHOPTER,
+    ];
+    if let Some(creature) = pick(&creatures, P0) {
+        let start_place = if is_aura { Place::Hand } else { place };
+        let mut opening = Opening::new(def, start_place, "destroy a stolen creature");
+        opening.permanent(P1, creature);
+        opening.admit(def, creature);
+        add_mana_for(&mut opening, P0, names::CONTROL_MAGIC, 1);
+        if is_aura {
+            add_mana_for(&mut opening, P0, def.name, 1);
+        }
+        add_mana_for(&mut opening, P0, names::GET_LOST, 1);
+        opening.hand(P0, names::ISLAND);
+        opening.hand(P1, names::ISLAND);
+        opening.cast(def, P0, names::CONTROL_MAGIC);
+        opening.aim(P0, creature);
+        if is_aura {
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::cast(P0, def.name)));
+            opening.aim(P0, creature);
+        }
+        opening.cast(def, P0, names::GET_LOST);
+        opening.aim(P0, creature);
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
+        return;
+    }
+    let Some(creature) = pick(&creatures, P1) else {
         return;
     };
-    let start_place = if is_aura { Place::Hand } else { place };
-    let mut opening = Opening::new(def, start_place, "destroy a stolen creature");
+    let mut opening = Opening::new(def, place, "destroy a creature stolen by the opponent");
+    let theirs = &mut opening.start.setup.players[P1.index()];
+    theirs.permanents = Vec::leak(
+        theirs
+            .permanents
+            .iter()
+            .copied()
+            .filter(|p| p.card != creature)
+            .collect(),
+    );
+    opening.permanent(P0, creature);
+    opening.admit(def, creature);
+    opening.own_turn(P1);
+    add_mana_for(&mut opening, P1, names::CONTROL_MAGIC, 1);
+    add_mana_for(&mut opening, P1, names::GET_LOST, 1);
+    opening.hand(P0, names::ISLAND);
+    opening.hand(P1, names::ISLAND);
+    opening.cast(def, P1, names::CONTROL_MAGIC);
+    opening.aim(P1, creature);
+    opening.cast(def, P1, names::GET_LOST);
+    opening.aim(P1, creature);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
+/// Steal an opponent's creature with Control Magic, enchant it with `def` and attack with it on
+/// the next turn so that a deals-damage trigger naming `controller_of` or `owner_of` the
+/// enchanted creature sees different players.
+fn stolen_attached_damage(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let creature = props::GREEN_CREATURE.card;
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "deal damage with an enchanted stolen creature",
+    );
+    opening.start.setup.players[P0.index()].hand = Vec::leak(vec![def.name]);
+    opening.start.setup.players[P1.index()].permanents = &[];
+    opening.start.setup.players[P1.index()].hand = &[];
     opening.permanent(P1, creature);
     opening.admit(def, creature);
     add_mana_for(&mut opening, P0, names::CONTROL_MAGIC, 1);
-    if is_aura {
-        add_mana_for(&mut opening, P0, def.name, 1);
-    }
-    add_mana_for(&mut opening, P0, names::GET_LOST, 1);
-    opening.hand(P0, names::ISLAND);
-    opening.hand(P1, names::ISLAND);
+    add_mana_for(&mut opening, P0, def.name, 1);
     opening.cast(def, P0, names::CONTROL_MAGIC);
     opening.aim(P0, creature);
-    if is_aura {
-        opening
-            .stimuli
-            .push(Stimulus::Try(Action::cast(P0, def.name)));
-        opening.aim(P0, creature);
-    }
-    opening.cast(def, P0, names::GET_LOST);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
     opening.aim(P0, creature);
-    opening.stimuli.push(Stimulus::Keep);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN + 2, TurnStep::EndOfCombat),
+        Stimulus::Keep,
+    ]);
+    out.push(opening);
+}
+
+/// Openings for non-dies triggers that name the triggering object's controller or owner.
+fn stolen_trigger_openings(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    t: &Trigger,
+    out: &mut Vec<Opening>,
+) {
+    if !uses_trigger_player(ability) {
+        return;
+    }
+    match (t.event, t.subject) {
+        (TriggerEvent::DealsDamage { .. }, Subject::AttachedTo) => {
+            stolen_attached_damage(def, out);
+        }
+        (
+            TriggerEvent::BecomesTarget
+            | TriggerEvent::BecomesTargetOfSpell
+            | TriggerEvent::BecomesTargetOfSpellPermanent
+            | TriggerEvent::BecomesTargetOfSpellOrAbility,
+            Subject::This,
+        ) => {
+            stolen_spell_target(def, place, out);
+        }
+        _ => {}
+    }
+}
+
+/// Have player 1 exile a spell from player 0's library with Ragavan and cast it targeting `def`
+/// so that a becomes-target trigger naming `controller_of` or `owner_of` the spell sees
+/// different players.
+fn stolen_spell_target(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    const THEIRS: &[Permanent] = &[
+        Permanent::new(names::RAGAVAN_NIMBLE_PILFERER),
+        Permanent::new(names::MOUNTAIN),
+    ];
+    let mut opening = Opening::new(def, place, "target with a spell owned by the other player");
+    opening.start = opening.start.at(LAST_TURN, P1, TurnStep::BeginningOfCombat);
+    let mine = &mut opening.start.setup.players[P0.index()];
+    mine.permanents = Vec::leak(
+        mine.permanents
+            .iter()
+            .map(|p| Permanent::new(p.card).tapped())
+            .collect(),
+    );
+    mine.hand = &[];
+    mine.library = &[names::LIGHTNING_BOLT, names::PLAINS, names::ISLAND];
+    let theirs = &mut opening.start.setup.players[P1.index()];
+    theirs.permanents = THEIRS;
+    theirs.hand = &[];
+    opening.admit(def, names::RAGAVAN_NIMBLE_PILFERER);
+    opening.admit(def, names::LIGHTNING_BOLT);
+    opening.stimuli = vec![
+        Stimulus::PassUntil(LAST_TURN, TurnStep::PostcombatMain),
+        Stimulus::Try(Action::cast(P1, names::LIGHTNING_BOLT)),
+        Stimulus::Aim(Action::choose(
+            P1,
+            DecisionKind::Target,
+            source_name(def, place),
+        )),
+        Stimulus::Keep,
+    ];
     out.push(opening);
 }
 
