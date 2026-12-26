@@ -27,7 +27,7 @@ impl<L: Layout> Live<L> {
     /// Small: a game for ante is dealt only in Large.
     pub fn deal(cards: &'static CardTable, scenario: &Scenario) -> Result<Self, Failure> {
         let mut runner = Box::new(Runner::deal(cards, scenario, Slots::Dealt)?);
-        runner.fix_rolls(scenario);
+        runner.fix_chance(scenario);
         Ok(Live {
             runner,
             actions: Vec::new(),
@@ -43,12 +43,10 @@ impl<L: Layout> Live<L> {
         }
     }
 
-    /// Has the game's die rolls come up as `scenario` fixes them, as a game from
-    /// [`Live::new`] has them. A game from [`Live::from_position`] rolls at random until this
-    /// is called: a scenario's script, replayed on it, would otherwise meet a result it never
-    /// scripted.
-    pub fn fix_rolls(&mut self, scenario: &Scenario) {
-        self.runner.fix_rolls(scenario);
+    /// Use the scenario’s die rolls and throws when replaying its script from
+    /// [`Live::from_position`], just as [`Live::new`] does for a fresh game.
+    pub fn fix_chance(&mut self, scenario: &Scenario) {
+        self.runner.fix_chance(scenario);
     }
 
     /// The position an action of the same kind as `next` would begin from: an advance or

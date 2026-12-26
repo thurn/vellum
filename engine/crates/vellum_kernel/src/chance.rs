@@ -24,7 +24,7 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use vellum_card::throw::Release;
+use vellum_card::throw::{Aim, Mat, Release, aimed, land, touched};
 
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
@@ -460,6 +460,51 @@ pub fn roll<L: Layout>(
     }
     sink.asking.note_random(index::<L>(usize::from(result)))?;
     Ok(result)
+}
+
+/// A paused resolution needs only the touched slots. Zero means the card
+/// never turned over. Otherwise record one plus the count, so a complete
+/// turn that misses everything still runs the hit instructions.
+pub fn landing<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    mat: &Mat,
+    cells: &[L::Slot],
+    cell: u16,
+    aim: Aim,
+) -> Result<Option<Bitboard<L::Slot>>, Full> {
+    // Advance the stream even on a rerun, as for a die roll.
+    let drawn = aimed(mat, cell, aim, || s.rng.other.next_u64());
+    let mut hits = Bitboard::EMPTY;
+    if let Some(entry) = sink.asking.random_outcome() {
+        let count: usize = entry.into();
+        if count == 0 {
+            return Ok(None);
+        }
+        for _ in 1..count {
+            let slot = sink.asking.random_pick().expect("a recorded touched slot");
+            if let Some(slot) = hidden_pick_of::<L>(*slot) {
+                hits.insert(slot);
+            }
+        }
+        return Ok(Some(hits));
+    }
+    let rest = land(throw(s, sink, player, drawn).clamped(mat));
+    if !rest.turned_over() {
+        sink.asking.note_random(index::<L>(0))?;
+        return Ok(None);
+    }
+    for cell in touched(mat, &rest) {
+        hits.insert(cells[usize::from(cell)]);
+    }
+    sink.asking.note_random(index::<L>(
+        usize::try_from(hits.count()).expect("mat size fits usize") + 1,
+    ))?;
+    for slot in hits.iter() {
+        sink.asking.note_pick(hidden_pick_answer::<L>(Some(slot)))?;
+    }
+    Ok(Some(hits))
 }
 
 /// Record the release so a replay can reproduce the landing independently

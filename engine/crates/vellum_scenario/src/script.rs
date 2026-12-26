@@ -417,6 +417,13 @@ pub fn setup_source(scenario: &Scenario) -> String {
     if !setup.rolls.is_empty() {
         let _ = writeln!(text, "    .rolls(&{:?})", setup.rolls);
     }
+    if !setup.throws.is_empty() {
+        text.push_str("    .throws(&[\n");
+        for release in setup.throws {
+            let _ = writeln!(text, "        vellum_card::throw::{release:?},");
+        }
+        text.push_str("    ])\n");
+    }
     if setup.format != GameFormat::Constructed {
         let _ = writeln!(text, "    .format(GameFormat::{:?})", setup.format);
     }

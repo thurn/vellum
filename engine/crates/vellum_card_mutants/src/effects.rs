@@ -228,6 +228,21 @@ pub(super) fn effect_neighbours(
                 }
             }
         }
+        Effect::Throw(throw) => {
+            for (i, step) in throw.hit.iter().enumerate() {
+                let rebuild = Rc::new(move |changed: &'static Effect| {
+                    let mut hit = throw.hit.to_vec();
+                    hit[i] = *changed;
+                    Effect::Throw(leak(vellum_card::Throw {
+                        hit: leak_slice(hit),
+                        ..*throw
+                    }))
+                });
+                following(throw.hit, i, || {
+                    child(step, format!("{at}, hit {i}"), rebuild);
+                });
+            }
+        }
         Effect::RollDie(roll) => roll_die_children(roll, at, out),
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             coin_flip_children(*flips, at, out);
@@ -405,6 +420,7 @@ fn own_nodes(effect: &'static Effect) -> Vec<String> {
 fn children(effect: &'static Effect) -> Vec<&'static Effect> {
     match *effect {
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().collect(),
+        Effect::Throw(throw) => throw.hit.iter().collect(),
         Effect::If {
             then, otherwise, ..
         } => std::iter::once(then).chain(otherwise).collect(),

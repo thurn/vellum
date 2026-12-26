@@ -221,9 +221,9 @@ pub(super) fn openings<L: Layout>(
     let mut out = Openings::new();
     let top = super::witness::library_top(def, start);
     let mut leads = leads(def, place, targets_abilities);
-    // Build the starting walk once when no fixed rolls are consumed, and clone it for each
+    // Build the starting walk once when no fixed rolls or throws are consumed, and clone it for each
     // lead and for the caller's openings instead of rebuilding GameTable and State each time.
-    let base = if start.setup.rolls.is_empty() {
+    let base = if start.setup.rolls.is_empty() && start.setup.throws.is_empty() {
         Walk::new(cards, start, prelude).ok()
     } else {
         None

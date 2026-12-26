@@ -208,7 +208,7 @@ fn walk<L: Layout>(
         action,
         message,
     };
-    runner.fix_rolls(scenario);
+    runner.fix_chance(scenario);
     let mut positions = Vec::with_capacity(scenario.actions.len());
     for (i, &action) in scenario.actions.iter().enumerate() {
         runner.upcoming = upcoming(&scenario.actions[i..]);
@@ -311,7 +311,7 @@ struct Runner<L: Layout = vellum_engine::Small> {
 /// with the state it works on.
 impl<L: Layout> Clone for Runner<L> {
     fn clone(&self) -> Self {
-        // The die rolls the scenario fixes that have not come up yet.
+        // Keep the fixed die rolls and throws the scenario has not used yet.
         let mut events = Sink::recording();
         events.set_chance(self.events.chance.as_deref().cloned());
         Runner {
@@ -400,13 +400,13 @@ impl Runner {
 }
 
 impl<L: Layout> Runner<L> {
-    /// Has the game's die rolls come up as `scenario` fixes them
-    /// ([`vellum_scenario_types::Setup::rolls`]), before its first action. A scenario that fixes
-    /// none still records the rolls it makes, so the trace tells an oracle which die results
-    /// Vellum's random play rolled.
-    fn fix_rolls(&mut self, scenario: &Scenario) {
+    /// Fix the throws and die rolls before the first action. Even without fixed
+    /// results, the trace records the rolls so an oracle can use the same values.
+    fn fix_chance(&mut self, scenario: &Scenario) {
         let chance = self.events.take_chance().unwrap_or_default();
-        let chance = chance.with_rolls(scenario.setup.rolls);
+        let chance = chance
+            .with_rolls(scenario.setup.rolls)
+            .with_throws(scenario.setup.throws);
         if let Some(comparison) = &mut self.comparison {
             comparison.set_chance(chance.clone());
         }

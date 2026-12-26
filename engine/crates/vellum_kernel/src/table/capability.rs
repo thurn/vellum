@@ -595,4 +595,6 @@ with_first_capabilities! {
     ProcessesExiled = 273,
     /// A permanent can offer to reveal its controller's first draw each turn.
     RevealFirstDraw = 274,
+    /// A throw can land on tokens. Each token needs its own cell on the mat.
+    ThrowsOntoTokens = 275,
 }

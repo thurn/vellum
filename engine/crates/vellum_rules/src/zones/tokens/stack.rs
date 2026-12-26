@@ -38,7 +38,8 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
         return false;
     }
     // Each token granted riot asks its controller about its own counter as it enters.
-    if t.can(Capability::GrantsEntryChoice) {
+    // Tokens on a throw mat occupy different cells even when they look alike.
+    if t.can(Capability::GrantsEntryChoice) || t.can(Capability::ThrowsOntoTokens) {
         return false;
     }
     if !what.may_replace(t).is_empty() || !what.rules(t).iter().all(|id| holds_of_each(t.rule(id)))

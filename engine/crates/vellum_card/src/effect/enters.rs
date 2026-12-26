@@ -254,6 +254,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }

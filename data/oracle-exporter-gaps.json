@@ -1,6 +1,78 @@
 [
   {
     "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "The source can regenerate after a complete flip",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "The source can regenerate after a complete flip",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "generated 10: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "generated 10: activate ability 0 on the battlefield with regeneration shields",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "The flip touches two permanents",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "The flip touches two permanents",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "A token beside the touched card survives",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "A token beside the touched card survives",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "An incomplete flip destroys only the source",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "An incomplete flip destroys only the source",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "The controller throws onto the second opponent's mat",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "The controller throws onto the second opponent's mat",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "xmage",
     "card": "Jecht, Reluctant Guardian",
     "scenario": "generated 21: reach chapter 3 on the battlefield transformed",
     "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."

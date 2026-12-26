@@ -84,6 +84,7 @@ impl Effect {
             // Which of the instructions, and which door, is chosen as it resolves.
             | Effect::OneOf(_)
             | Effect::Doors { .. }
+            | Effect::Throw(_)
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::EachMayPay { .. }
@@ -478,6 +479,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }

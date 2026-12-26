@@ -144,6 +144,7 @@ impl Effect {
                 | Effect::ManifestDread(_)
                 | Effect::Subgame
                 | Effect::FlipCoin(_)
+                | Effect::Throw(_)
                 | Effect::DealDamage { .. }
                 | Effect::DealDamageExcess { .. }
                 | Effect::DealDamageUnpreventable { .. }
@@ -398,6 +399,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }

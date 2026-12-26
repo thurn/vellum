@@ -222,8 +222,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::RepeatDamageWatch(..))
     );
+    let throws_onto_tokens = matches!(instruction,
+        Effect::Throw(throw) if throw.onto != vellum_card::prelude::nontoken()
+    );
     Capabilities::when(watches_damage, Capability::DamageTriggersReadSource)
         | Capabilities::when(prevents_by, Capability::ShieldsReadSource)
+        | Capabilities::when(throws_onto_tokens, Capability::ThrowsOntoTokens)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
         | Capabilities::when(copies_to_enter, Capability::ChoosesAsEnters)

@@ -279,6 +279,7 @@ pub mod targets_together;
 pub mod temples;
 mod things_instead;
 pub mod this_way;
+mod throws;
 pub mod tokens;
 mod tokens_of_choice;
 pub mod tokens_pay;
@@ -538,6 +539,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
+    throws::BY_CARD,
     toxic::BY_CARD,
     keywords_that_give_keywords::BY_CARD,
     one_object::BY_CARD,

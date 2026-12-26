@@ -580,10 +580,10 @@ fn walk_roll(roll: vellum_card::Roll, shape: &Shape, out: &mut Vec<Instruction>)
 #[allow(clippy::too_many_lines, reason = "one arm per kind of instruction")]
 fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
     match *effect {
-        Effect::Sequence(effects) => {
-            for effect in effects {
-                walk(effect, shape, out);
-            }
+        Effect::Sequence(effects) => effects.iter().for_each(|e| walk(e, shape, out)),
+        Effect::Throw(throw) => {
+            out.push(instruction("Throw", shape));
+            walk(&Effect::Sequence(throw.hit), shape, out);
         }
         Effect::If {
             then, otherwise, ..

@@ -122,8 +122,33 @@ pub(crate) fn number_among<L: Layout>(
     prompt: Prompt,
 ) -> Result<u8, Stop> {
     debug_assert_eq!(prompt.purpose.shape(), Shape::Mode);
+    mode_about(game, resolution, player, numbers, prompt, Bitboard::EMPTY)
+}
+
+/// The aim can be the first question a person sees when the mat holds
+/// a single card. Keep the mat on this question too.
+pub(crate) fn throw_aim<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    mat: Bitboard<L::Slot>,
+) -> Result<vellum_card::throw::Aim, Stop> {
+    use vellum_card::throw::AIMS;
+    let prompt = Prompt::new(Purpose::Throw).part(Part::Aim);
+    let count = u8::try_from(AIMS.len()).expect("the aims fit a mode");
+    let aim = mode_about(game, resolution, player, 0..count, prompt, mat)?;
+    Ok(AIMS[usize::from(aim)])
+}
+
+fn mode_about<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    numbers: impl IntoIterator<Item = u8>,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+) -> Result<u8, Stop> {
     let opts = numbers.into_iter().map(|n| Opt::Number(L::Count::from(n)));
-    let about = Bitboard::EMPTY;
     let chosen = option(
         game,
         resolution,
@@ -380,6 +405,10 @@ pub(crate) fn pick_prepared<L: Layout>(
     let d = Decision::objects(player, DecisionKind::ChooseObject, candidates, prompt).about(about);
     let c = resolution.answer(game, &d)?;
     let chosen = d.candidates.object(c).expect("an answer among the objects");
+    // A throw names a place to aim. It does not select a token to act on.
+    if prompt.shape() == Shape::Throw {
+        return Ok(chosen);
+    }
     Ok(crate::zones::tokens::stack::split_one(
         game.state, game.sink, chosen,
     )?)

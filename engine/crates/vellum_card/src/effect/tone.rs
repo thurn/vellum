@@ -336,6 +336,7 @@ impl Effect {
                 }
                 acc
             }
+            Effect::Throw(throw) => Effect::Sequence(throw.hit).tone_acc(target, kind),
             Effect::RollDie(roll) => {
                 let mut acc = Effect::Sequence(roll.zero_or_less).tone_acc(target, kind);
                 for row in roll.results {

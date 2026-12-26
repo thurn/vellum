@@ -422,6 +422,7 @@ mod target_costs;
 mod target_life;
 mod targets_filter;
 mod that_player;
+mod throw;
 mod together;
 mod token_arrival;
 mod tokens_roles;

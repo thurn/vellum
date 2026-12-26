@@ -88,6 +88,7 @@ mod opening;
 mod paid;
 mod permissions;
 mod split_moves;
+mod throw;
 pub use permissions::opponents_exiled_counter_card;
 mod phases;
 mod player_rules;

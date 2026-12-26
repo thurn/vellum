@@ -580,6 +580,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
             ..
         } => read(to, from, prevention),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
+        Effect::Throw(throw) => throw.hit.iter().find_map(find),
         Effect::RollDie(vellum_card::Roll {
             zero_or_less,
             results,

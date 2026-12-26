@@ -8,13 +8,12 @@ use super::dice::die_table;
 use super::modifications::one_keyword_each;
 use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
-use crate::TurnStep;
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
-use crate::{Filter, PickLimit};
+use crate::{Filter, PickLimit, TurnStep};
 
 impl Scope<'_> {
     /// One instruction without those it holds: what the check asks of its entry alone, and
@@ -603,6 +602,7 @@ impl Scope<'_> {
             | Effect::Amass { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
