@@ -34,7 +34,7 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `catalogs.json`, also written by `just cards`: Scryfall's type and keyword
   catalogs plus the counter kinds the pool uses (`catalogs.py`).
 - `card-pool-exclusions.json`: cards left out of the store even though they are
-  legal in Vintage.
+  legal in Vintage, by name with the reason. It names none today.
 - `dungeon-rooms.json`: each room of each dungeon card, with the rectangle it
   takes up on the card's scan as `[left, top, right, bottom]` in thousandths of
   the scan's width and height, measured by hand on the printing that

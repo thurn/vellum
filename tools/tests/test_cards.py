@@ -168,14 +168,22 @@ def test_the_store_keeps_no_volatile_fields(tmp_path: Path) -> None:
 def test_the_pool_is_vintage_legality_less_the_exclusions() -> None:
     pool = sample_pool()
     names = {str(c["name"]) for c in pool.shown.values()}
-    # Banned in Vintage is still in the pool, but a dexterity card is not.
-    assert "Shahrazad" in names
-    assert "Falling Star" not in names
+    # Banned in Vintage is still in the pool, and so is a dexterity card.
+    assert {"Shahrazad", "Falling Star"} <= names
     # Neither is an Alchemy card, an un-card, a token or an emblem.
     assert not {"Kemba's Outfitter", "Goblin Bowling Team", "Treasure"} & names
-    assert pool.dropped[cards.exclusions(cards.EXCLUSIONS)["Falling Star"]] == 1
     assert pool.dropped[cards.NOT_LEGAL] > 2
     assert pool.not_legal["alchemy"] == 1 and pool.not_legal["funny"] == 1
+
+
+def test_an_excluded_card_is_dropped_for_its_reason() -> None:
+    pool = cards.read_pool(
+        scryfall.objects(SAMPLE),
+        cards.printings(cards.PRINTINGS),
+        {"Falling Star": "left out by name"},
+    )
+    assert "Falling Star" not in {str(c["name"]) for c in pool.shown.values()}
+    assert pool.dropped["left out by name"] == 1
 
 
 def test_a_card_printed_only_in_un_sets_is_out_of_the_pool() -> None:

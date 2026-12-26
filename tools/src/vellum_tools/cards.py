@@ -8,7 +8,7 @@ demand (engine/crates/vellum_art/src/lib.rs). Beside the store it writes set-gro
 crates card files go in by first-printing set (set_groups.py), and catalogs.json, Scryfall's
 type and keyword catalogs and the pool's counter kinds (catalogs.py).
 
-The pool is every card in Scryfall's Oracle data except un-set, dexterity and Alchemy cards: a
+The pool is every card in Scryfall's Oracle data except un-set and Alchemy cards: a
 card whose Vintage legality is anything but not_legal (which drops un-cards, Alchemy and other
 digital-only cards, tokens, art cards and oversized cards in one test), less the cards
 data/card-pool-exclusions.json names with its reason, plus the dungeon cards, which no format
