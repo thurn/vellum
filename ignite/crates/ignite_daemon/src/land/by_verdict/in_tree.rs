@@ -78,6 +78,7 @@ impl Landing {
         } else {
             Heeds::Nothing
         };
+        let skips = turns.may_skip();
         let mut families = recheck.families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let ran = turns.limited(ctx, || {
@@ -88,7 +89,14 @@ impl Landing {
                     if let Some(kept) = kept {
                         kept.leased_again(&tree);
                     }
-                    let found = self.run_in(ctx, &tree, &candidate.onto, recheck, options, heeds);
+                    let found = self.run_in(
+                        ctx,
+                        &tree,
+                        &candidate.onto,
+                        recheck,
+                        options,
+                        (heeds, skips),
+                    );
                     let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
                     Some((found, tree))
                 });
@@ -125,7 +133,8 @@ impl Landing {
     }
 
     /// Runs `recheck` in the leased `tree`, for a replay onto `onto`. `Err` when `staging` moved
-    /// and `heeds` lets the recheck end for that.
+    /// and `heeds` lets the recheck end for that. With `skips` it also ends, whatever its time,
+    /// when its checks are listed, none has begun and the newest tip changes what they read.
     fn run_in(
         &self,
         ctx: &Context,
@@ -133,13 +142,17 @@ impl Landing {
         onto: &Commit,
         recheck: &Recheck<'_>,
         options: &RunOptions,
-        heeds: Heeds,
+        (heeds, skips): (Heeds, bool),
     ) -> Result<Results, Stale> {
         if heeds != Heeds::Nothing
             && let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging)
             && tip != *onto
         {
-            return Err(Stale { tip, ran_s: None });
+            return Err(Stale {
+                tip,
+                ran_s: None,
+                only_listed: false,
+            });
         }
         let started = ctx.clock.now();
         let run = |reads: &ReadPaths| {
@@ -160,16 +173,19 @@ impl Landing {
             };
             (verdicts, held)
         };
-        let ran = if heeds == Heeds::Always {
-            stale::unless_stale(ctx, onto, run)
-        } else {
+        // The held checks run before the others are listed.
+        let skips = skips && recheck.held.is_empty();
+        let ran = if heeds == Heeds::Nothing {
             Ok(run(&ReadPaths::default()))
+        } else {
+            stale::unless_stale(ctx, onto, heeds, skips, run)
         };
         let seconds = ctx.clock.now().seconds_since(started);
         ran.map(|(verdicts, held)| (verdicts, held, seconds))
-            .map_err(|tip| Stale {
+            .map_err(|(tip, only_listed)| Stale {
                 tip,
                 ran_s: Some(seconds),
+                only_listed,
             })
     }
 

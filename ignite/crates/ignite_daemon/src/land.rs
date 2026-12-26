@@ -375,7 +375,9 @@ impl Landing {
             let rebased = Self::rebase(ctx, held, &tip)?;
             let (tip, mut rebased) = if passes > 0 {
                 let on_tip = (tip, rebased);
-                self.past_protected(ctx, &ticket, &held.path, on_tip, &mut turns, |tip| {
+                let who = (&*holder, &ticket);
+                let (turns, timeline) = (&mut turns, &mut timeline);
+                self.past_protected(ctx, who, &held.path, on_tip, turns, timeline, |tip| {
                     let rebased = Self::rebase(ctx, held, tip)?;
                     if rebased.head != rebased.onto {
                         protection.cover(&held.path, &rebased.head);

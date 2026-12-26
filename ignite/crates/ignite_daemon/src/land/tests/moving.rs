@@ -77,10 +77,12 @@ fn advance_before_checks(path: &'static str, seconds: f64) -> super::World {
     store_verdict(&world, &base_of(&world));
     world.git.land_other(&[("b.txt", "first")]);
     let (clock, git, hub) = (world.clock.clone(), world.git.clone(), world.hub.clone());
-    *world.gate.on_replay_listing.lock().unwrap() = Some(Box::new(move || {
+    let mut listings = world.gate.on_replay_listing.lock().unwrap();
+    listings.push_back(Box::new(move || {
         clock.advance(seconds);
         assert!(hub.other_takes("staging", || git.land_other(&[(path, "second")])));
     }));
+    drop(listings);
     world
 }
 
@@ -124,18 +126,14 @@ fn the_restarted_recheck_refuses_a_break_introduced_by_the_second_tip() {
 }
 
 #[test]
-fn a_short_listing_or_an_edit_outside_the_selected_inputs_keeps_its_checks() {
-    for (path, seconds) in [("b.txt", 240.0), ("c.txt", 496.0)] {
-        let world = advance_before_checks(path, seconds);
+fn an_edit_outside_the_selected_inputs_keeps_the_checks_of_a_short_or_long_listing() {
+    for seconds in [60.0, 496.0] {
+        let world = advance_before_checks("c.txt", seconds);
         let reply = world.land_as("tree-01", "local_a");
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         let runs = world.gate.checks_runs.lock().unwrap();
         assert_eq!(runs.len(), 2, "{runs:?}");
         assert_eq!(runs[0].1, ["unit:build", "unit:test"]);
-        if path == "c.txt" {
-            assert_eq!(runs[1].1, ["unit:other"]);
-        } else {
-            assert_eq!(runs[1].1, ["unit:build", "unit:test"]);
-        }
+        assert_eq!(runs[1].1, ["unit:other"]);
     }
 }

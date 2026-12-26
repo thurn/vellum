@@ -28,8 +28,9 @@
 //! It reads the tip at every poll and does not wait for the protected landing to end first. Until
 //! December 26, 2026 it did, and three landings spent 52 minutes between them, from 10:42 PM to
 //! 12:33 AM Pacific, waiting with passes that were already lost. Now the next pass begins at once.
-//! That pass is never a turn, because the lease is of no use to a landing that may not push yet
-//! ([`Turns::lost_to_protected`]).
+//! That pass takes no lease before its own wait is over, because the lease is of no use to a landing
+//! that may not push yet ([`Turns::lost_to_protected`]). If a turn is due, it takes it then
+//! ([`Turns::deferred`]).
 //!
 //! Every pass after the first also asks for the protected commits before its checks run, and waits
 //! there while one still conflicts ([`Landing::past_protected`]). When `staging` moves during that
@@ -56,6 +57,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Hub, Rebase, Result};
 
 use super::env::LandTrees;
+use super::timeline::Timeline;
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, replies, short};
 use crate::server::{Context, error_reply};
@@ -333,30 +335,48 @@ impl Landing {
     /// meanwhile, because it has run nothing yet. The change is compared again after each rebase,
     /// so an answer about one commit is never used for another. The time counts towards
     /// [`PROTECTED_S`], after which the pass goes on.
+    ///
+    /// A turn that the pass is due, or that it gave back for the wait, is taken once nothing
+    /// conflicts ([`Turns::deferred`]). The tip is read again under that lease, so the checks run
+    /// once, on the commit that lands. A landing that gave its landing tree away meanwhile takes
+    /// no turn, which would hold the lease for a cold build.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn past_protected(
         &self,
         ctx: &Context,
-        ticket: &TicketId,
+        (holder, ticket): (&str, &TicketId),
         repo: &Path,
         (mut tip, mut rebased): (Commit, Rebased),
         turns: &mut Turns,
+        timeline: &mut Timeline,
         mut rebase: impl FnMut(&Commit) -> std::result::Result<Rebased, Stop>,
     ) -> std::result::Result<(Commit, Rebased), Stop> {
         let io = |error: Error| Box::new(error_reply(&error));
-        let had_turn = turns.has_turn();
         let before_s = turns.waited_protected_s;
         while rebased.head != rebased.onto {
+            let had_turn = turns.has_turn();
             let commit = (repo, &rebased.head, &tip);
             let lost = self.wait_unless_moved(ctx, ticket, commit, turns, &mut Seen::default());
-            if lost.map_err(io)?.is_none() {
-                break;
+            let lost = lost.map_err(io)?;
+            if had_turn && !turns.has_turn() {
+                turns.turn_unused();
+                timeline.gives_turn_back();
             }
-            tip = ctx.git.tip(&ctx.config.repository.staging).map_err(io)?;
-            Self::refuse_if_policy_changed(ctx)?;
-            rebased = rebase(&tip)?;
-        }
-        if had_turn && !turns.has_turn() {
-            turns.turn_unused();
+            if lost.is_none() {
+                let asks = turns.deferred.take();
+                let asks = asks.filter(|_| !turns.kept.was_freed());
+                let Some(asks) = asks else { break };
+                let taken = self.take_turn(ctx, holder, ticket, turns, timeline, asks);
+                if !taken.map_err(io)? {
+                    break;
+                }
+            }
+            let now = ctx.git.tip(&ctx.config.repository.staging).map_err(io)?;
+            if now != tip {
+                tip = now;
+                Self::refuse_if_policy_changed(ctx)?;
+                rebased = rebase(&tip)?;
+            }
         }
         if turns.waited_protected_s > before_s {
             turns.checks_begin(ctx.clock.now());

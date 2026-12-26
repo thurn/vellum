@@ -87,6 +87,7 @@ fn a_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() 
     let stale = |ran_s| Stale {
         tip: new.clone(),
         ran_s,
+        only_listed: false,
     };
     assert_eq!(turns.heeds(), Heeds::Always);
     turns.went_stale("staging", &old, &stale(Some(300.0)));
@@ -100,4 +101,27 @@ fn a_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() 
     turns.went_stale("staging", &old, &stale(None));
     assert_eq!((turns.since_turn, turns.recheck_s), (1, Some(200.0)));
     assert_eq!(turns.heeds(), Heeds::Always);
+}
+
+#[test]
+fn a_recheck_ended_after_its_listing_is_a_lost_pass_without_a_measure_twice_in_a_row() {
+    let commit = |digit: &str| digit.repeat(40).parse::<Commit>().unwrap();
+    let (old, new) = (commit("a"), commit("b"));
+    let mut turns = Turns {
+        since_turn: 1,
+        ..Turns::default()
+    };
+    let listed = Stale {
+        tip: new,
+        ran_s: Some(60.0),
+        only_listed: true,
+    };
+    for skipped in [true, false] {
+        turns.went_stale("staging", &old, &listed);
+        assert_eq!((turns.since_turn, turns.recheck_s), (1, None));
+        assert_eq!(turns.heeds(), Heeds::Always);
+        assert_eq!(turns.may_skip(), skipped);
+    }
+    turns.note_recheck(200.0);
+    assert!(turns.may_skip());
 }

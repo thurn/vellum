@@ -27,7 +27,7 @@ fn protecting() -> World {
     world
 }
 
-fn ask(hub: &LeaseHub, ticket: &str, step: ProtectionStep) -> Option<ProtectedLanding> {
+pub(super) fn ask(hub: &LeaseHub, ticket: &str, step: ProtectionStep) -> Option<ProtectedLanding> {
     let ticket = TicketId::new(ticket).unwrap();
     let request = ProtectionRequest { ticket, step };
     hub.landing_protection(&request).unwrap().protected
@@ -37,7 +37,7 @@ fn tree(name: &str) -> PathBuf {
     PathBuf::from(format!("/ignite-test-trees/{name}"))
 }
 
-fn head(world: &World, name: &str) -> Commit {
+pub(super) fn head(world: &World, name: &str) -> Commit {
     world.git.repo.lock().unwrap().checked_out[&tree(name)].clone()
 }
 
@@ -206,7 +206,7 @@ fn a_landing_protected_while_another_has_the_lease_is_seen_before_the_push() {
 }
 
 /// Every pause advances the clock, and `during` runs in each with its count, from 0.
-fn in_each_pause(world: &mut World, during: impl Fn(u32) + Send + Sync + 'static) {
+pub(super) fn in_each_pause(world: &mut World, during: impl Fn(u32) + Send + Sync + 'static) {
     let (count, clock) = (AtomicU32::new(0), world.clock.clone());
     let landing = Arc::get_mut(&mut world.landing).unwrap();
     landing.pause = Arc::new(move |seconds| {
@@ -249,7 +249,7 @@ fn a_landing_waits_30_minutes_in_all_for_protected_ones_and_then_lands() {
 /// A world in either mode where `t.2` conflicts with the protected `t.1` and whose checks read
 /// `b.txt`, which another landing has just changed. A landing by verdict therefore runs its
 /// checks again on each new tip, as one on the exact tip does.
-fn blocked(by_verdict: bool) -> World {
+pub(super) fn blocked(by_verdict: bool) -> World {
     let mut world = protecting();
     if by_verdict {
         world = in_verdict_mode(world);

@@ -16,6 +16,11 @@
 //!   because its time is what lets the landing take its turn for the next pass. A longer one
 //!   gets no turn anyway.
 //!
+//! The time does not matter while no check has begun. A recheck whose checks are listed compares
+//! what they read with the newest tip, and begins none of them when a commit since has changed it:
+//! the next pass would run them again. A recheck that runs to its end once begun makes this comparison too. After two such restarts in a row
+//! the checks run anyway ([`super::turn::Turns::may_skip`]).
+//!
 //! What had passed stays in the result cache, and Cargo keeps the crates it had compiled. The
 //! pass after one that ended so runs to its end (see [`super::turn::Turns::heeds`]), so
 //! that a `staging` that moves all the time cannot stop the same long compile again and again.
@@ -51,7 +56,7 @@ pub(super) enum Heeds {
     /// Not at all: the landing holds the lease, or what the checks find counts wherever the tip
     /// is.
     Nothing,
-    /// It does not begin once the tip has moved, and it runs to its end once begun.
+    /// It does not begin once the tip has moved, and it runs to its end once a check has begun.
     BeforeItBegins,
     /// It does not begin once the tip has moved, and ends when a move makes it useless.
     Always,
@@ -62,6 +67,8 @@ pub(super) struct Stale {
     pub tip: Commit,
     /// How long its checks had run, or `None` when the tip had moved before they began.
     pub ran_s: Option<f64>,
+    /// Whether the checks were only listed, and none of them had begun.
+    pub only_listed: bool,
 }
 
 /// The files and directories that the checks of a recheck read, which the gate adds as it lists
@@ -71,10 +78,18 @@ pub struct ReadPaths {
     paths: Mutex<HashSet<String>>,
     /// The replay base and start time, present only for a recheck that can end early.
     replay: Option<(Commit, Timestamp)>,
+    /// Whether the recheck may end after a check has begun, once it is long enough.
+    ends_begun: bool,
+    /// Whether it may end before the first check begins, however short it is.
+    skips: bool,
+    /// Whether a check may have begun. Locked while that is decided, because the families are
+    /// listed side by side.
+    begun: Mutex<bool>,
     /// The last tip compared and its edits since the replay base.
     seen: Mutex<Option<(Commit, Vec<String>)>>,
     activity: Option<Arc<Activity>>,
-    stopped: OnceLock<Commit>,
+    /// The tip that ended the recheck, and whether no check had begun.
+    stopped: OnceLock<(Commit, bool)>,
 }
 
 impl ReadPaths {
@@ -98,28 +113,42 @@ impl ReadPaths {
         Side::new(landed, &edited).touches(known.iter().map(String::as_str))
     }
 
-    /// Listing a family can itself take longer than a turn. The timer could not see the
-    /// checks' inputs until now. Check the last fetched tip before starting their commands
-    /// instead of giving them until the next poll to run on obsolete inputs.
+    /// Whether the checks just listed, whose inputs were added, must not begin because `staging`
+    /// has changed what they read. The watcher could not see their inputs until now, and its next
+    /// look may be seconds away. While no check has begun this reads the newest tip and asks no
+    /// minimum time. After that the rule of the watcher holds.
     pub(crate) fn obsolete(&self, ctx: &Context) -> bool {
-        self.check(ctx, false)
+        let mut begun = self.begun.lock().unwrap_or_else(PoisonError::into_inner);
+        let ends = if self.skips && !*begun {
+            self.check(ctx, true, true)
+        } else {
+            self.check(ctx, false, false)
+        };
+        // A family with no selected check begins nothing.
+        let reads = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
+        *begun |= !ends && !reads.is_empty();
+        ends
     }
 }
 
 /// Runs `recheck` on a replay onto `onto`. When the tip makes it obsolete, discard its
-/// verdicts. Without an activity we can still skip work before dispatch, but cannot interrupt
+/// verdicts, and answer with that tip and whether no check had begun. Without an activity we can still skip work before dispatch, but cannot interrupt
 /// running commands.
 pub(super) fn unless_stale<T>(
     ctx: &Context,
     onto: &Commit,
+    heeds: Heeds,
+    skips: bool,
     recheck: impl FnOnce(&ReadPaths) -> T,
-) -> Result<T, Commit> {
+) -> Result<T, (Commit, bool)> {
     let reads = ReadPaths {
         replay: Some((onto.clone(), ctx.clock.now())),
+        ends_begun: heeds == Heeds::Always,
+        skips,
         activity: steps::current(),
         ..ReadPaths::default()
     };
-    let result = if reads.activity.is_some() {
+    let result = if reads.ends_begun && reads.activity.is_some() {
         let (done, ended) = mpsc::channel::<()>();
         thread::scope(|scope| {
             let inputs = &reads;
@@ -132,12 +161,12 @@ pub(super) fn unless_stale<T>(
         recheck(&reads)
     };
     // Someone else's stop that arrived meanwhile stays, and the landing answers as stopped.
-    if let Some(tip) = reads.stopped.into_inner()
+    if let Some(stopped) = reads.stopped.into_inner()
         && reads
             .activity
             .is_none_or(|activity| activity.withdraw_own_stop())
     {
-        return Err(tip);
+        return Err(stopped);
     }
     Ok(result)
 }
@@ -148,15 +177,16 @@ impl ReadPaths {
         let mut count = 0;
         while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
             count += 1;
-            if self.check(ctx, count % fetch_every == 0) {
+            if self.check(ctx, count % fetch_every == 0, false) {
                 return;
             }
         }
     }
 
     /// Only the first caller to stop the activity records a restart. A failed tip read or
-    /// diff leaves the recheck running and the usual push-time comparison in force.
-    fn check(&self, ctx: &Context, fetch: bool) -> bool {
+    /// diff leaves the recheck running and the usual push-time comparison in force. `unbegun` says
+    /// that no check has begun, so that the time so far does not matter.
+    fn check(&self, ctx: &Context, fetch: bool, unbegun: bool) -> bool {
         let Some((onto, began)) = &self.replay else {
             return false;
         };
@@ -165,7 +195,8 @@ impl ReadPaths {
         {
             return true;
         }
-        if ctx.clock.now().seconds_since(*began) <= TURN_LIMIT_S {
+        let long = ctx.clock.now().seconds_since(*began) > TURN_LIMIT_S;
+        if !(unbegun || self.ends_begun && long) {
             return false;
         }
         let staging = &ctx.config.repository.staging;
@@ -200,7 +231,7 @@ impl ReadPaths {
                 super::short(tip)
             ));
         }
-        let _ = self.stopped.set(tip.clone());
+        let _ = self.stopped.set((tip.clone(), unbegun));
         true
     }
 }

@@ -4410,5 +4410,10 @@
     "label": "A Cargo build request that waited behind a build of some of its packages compiles only the rest, as does a combined command of several waiting requests. A replay of a request for a and b behind a build of a ran `-p a` then `-p a -p b` before, and `-p a` then `-p b` now.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing that waited for a protected landing takes the turn it is due after the wait, and a recheck begins none of its checks when the newest tip already changed what they read. In the two-advance tests the checks run once on the final base after the wait or the listings.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
