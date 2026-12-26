@@ -435,7 +435,11 @@ impl<L: Layout> Board<'_, L> {
                 continue;
             }
             let card = self.0.really_is(slot);
-            let face = self.0.doors_under(slot).unwrap_or(FaceIx::FRONT);
+            let face = self
+                .0
+                .doors_under(slot)
+                .or_else(|| self.0.face_under_copy(slot))
+                .unwrap_or(FaceIx::FRONT);
             let o = self.0.object_mut(slot);
             o.card = card;
             o.face = face;

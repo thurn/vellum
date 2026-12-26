@@ -697,6 +697,21 @@ fn of_color_what<L: Layout>(
     ))
 }
 
+/// The name that every candidate of `d` has, with its article: "a Fish". A token named after its
+/// subtypes is named without the word "Token" at the end.
+fn shared_name<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    let mut names = (0..d.len())
+        .map(|i| d.candidates.object(vellum_engine::decision::Choice::at(i)))
+        .map(|slot| super::name(t, obs, slot?));
+    let first = names.next()??;
+    let word = first.strip_suffix(" Token").unwrap_or(first);
+    (names.all(|name| name == Some(first))).then(|| vellum_card_text::with_article(word))
+}
+
 /// What the permanent entering from `slot` may enter as a copy of: "a creature card".
 fn entering_copy_what<L: Layout>(
     t: &GameTable,
@@ -752,6 +767,9 @@ fn resolved_filter_what<L: Layout>(
     {
         return Some(what);
     }
+    if d.prompt.purpose == Purpose::PutCounterOn {
+        return shared_name(t, obs, d);
+    }
     if d.prompt.purpose == Purpose::ChooseOfColor {
         return of_color_what(t, obs, d, resolving?);
     }
@@ -774,7 +792,10 @@ fn resolved_filter_what<L: Layout>(
             // A look or a search that takes several names them in the plural.
             let several = matches!(
                 d.prompt.purpose,
-                Purpose::Look | Purpose::Search | Purpose::SearchDifferentNames
+                Purpose::Look
+                    | Purpose::Search
+                    | Purpose::SearchDifferentNames
+                    | Purpose::SearchDifferentPowers
             );
             if several && d.prompt.most > 1 {
                 Some(render_card_filter_plural(filter, &words, x))

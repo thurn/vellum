@@ -10,13 +10,14 @@ use vellum_card::{
 
 mod triggers;
 
-use triggers::{abilities_watched, draw_facts, reads_damage_source};
+use triggers::{abilities_watched, cast_facts, draw_facts, reads_damage_source};
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
 use super::rule_facts::facts_read_by_rule;
 use super::turn_facts::{facts_of_the_turn, tally_capabilities};
 use super::{Capabilities, Capability};
+use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::memos::Met;
 use crate::rule_changes::Unchecked;
 use crate::trackers::{AS_CAST_QUESTIONS, AsCast, AskedAsCast, Count, HistoryFilters, TurnFlag};
@@ -58,6 +59,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
+    found |= Capabilities::when(
+        ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability),
+        Capability::MarksMana,
+    );
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()
     {
@@ -86,13 +91,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    if let Some(number) = ability.trigger().and_then(|trigger| trigger.cast_number) {
-        found |= match number {
-            CastNumber::InTurn(_) | CastNumber::ByCaster(_) => Capability::SpellsCast,
-            CastNumber::ByCasterMatching(_) => Capability::TracksSpellCasts,
-        }
-        .bit();
-    }
+    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
     found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".
@@ -259,8 +258,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
-        Node::Amount(Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. })
-        | Node::Condition(Condition::ActivationSpentFrom(_)) => Capability::MarksMana.bit(),
+        Node::Amount(
+            Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. } | Amount::SnowManaSpent,
+        )
+        | Node::Condition(
+            Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor,
+        ) => Capability::MarksMana.bit(),
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
         // Read of a spell countered in response: the kernel keeps what was spent on it as
@@ -347,13 +352,15 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsBlocks.bit()
         }
         // The card types of a spell that left the stack before the ability resolved.
-        Node::Filter(Filter::SharesCardTypeWith(_)) => {
+        Node::Filter(Filter::SharesCardTypeWith(Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Filter(
             Filter::SameNameAs(_)
+            | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)
             | Filter::Whose(Players::DefendingPlayer)
             | Filter::Owned(Players::DefendingPlayer)
@@ -483,6 +490,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 && !reads.contains(&(Count::ArtifactActivations, Span::ThisTurn))
             {
                 reads.push((Count::ArtifactActivations, Span::ThisTurn));
+            }
+            if super::rule_facts::caps_ventures(ability) {
+                read_this_turn(&mut reads, Count::Ventures);
             }
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));
@@ -766,6 +776,8 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
             read_this_turn(reads, Count::AttackerKindsThisCombat);
+        } else if let Node::Condition(Condition::AttackedWithTotalPower(..)) = node {
+            read_this_turn(reads, Count::AttackedPowerThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
         } else if let Node::Condition(Condition::DealtExcessDamage(_)) = node {

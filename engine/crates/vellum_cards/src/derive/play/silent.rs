@@ -6,6 +6,11 @@ use vellum_scenario::{Action, Live};
 
 use super::{Walk, act};
 
+/// What starts the error of a witness's prelude that a question no action answers interrupts.
+/// The preludes answer every question of the cards they name, so the question is the card's own:
+/// one that triggers on each spell asks for a target as the first spell of a prelude is cast.
+pub(in crate::derive) const INTERRUPTED: &str = "the witness's prelude: unscripted decision";
+
 /// Plays `prelude` on `live` and returns the actions it ran.
 pub(super) fn prelude(live: &mut Live, prelude: &[Action]) -> Result<Vec<Action>, String> {
     let mut ran = Vec::with_capacity(prelude.len());

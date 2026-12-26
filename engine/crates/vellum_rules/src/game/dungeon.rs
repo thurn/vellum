@@ -11,8 +11,8 @@
 //!
 //! Implements: CR 309.2a, CR 309.4a, CR 309.4c, CR 309.5a, CR 309.5b, CR 309.6, CR 309.7, CR 701.49
 
-use vellum_card::{Players, Prompt, Purpose, Room, Subtype};
-use vellum_kernel::Number as _;
+use vellum_card::{Act, Governed, Players, Prompt, Purpose, Room, Span, Subtype};
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
 use crate::card::{AbilityIx, FaceIx, Stop};
@@ -21,7 +21,11 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility};
+use crate::replacement::event::EventKind;
+use crate::stack::trigger;
+use crate::state::{
+    AbilityRef, Count, PendingTrigger, RuleKind, State, TriggerInfo, TriggeredAbility,
+};
 use crate::table::{Capability, GameTable};
 
 /// The rooms of the dungeon card `card`, in printed order, the topmost first: each the index
@@ -73,9 +77,34 @@ pub(crate) fn venture_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     for player in run.in_turn_order(players) {
-        venture(run, player, quality)?;
+        let game = run.game();
+        if may_venture(game.state, game.table, player)? {
+            game.state.count(game.table, Count::Ventures, player)?;
+            venture(run, player, quality)?;
+        }
     }
     Ok(Outcome::NOTHING)
+}
+
+/// Whether `player` may venture into the dungeon now. A rule change in force for them may say
+/// they can't do so more than a number of times each turn ([`Governed::VentureCap`]): once they
+/// have, an instruction to venture does nothing (see [CR 101.2]): "When a rule or effect allows or
+/// directs something to happen, and another effect states that it can't happen, the “can't” effect
+/// takes precedence." The venture may follow an instruction of the same resolution that left the
+/// layer results stale, so they are brought up to date first. One test in a game with no such card.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+fn may_venture<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) -> Result<bool, Full> {
+    let caps = t.rules_of(RuleKind::VentureCap);
+    if caps.is_empty() {
+        return Ok(true);
+    }
+    crate::continuous::layers::rederive(s, t)?;
+    let ventured = s.counted(t, Count::Ventures, Span::ThisTurn, player);
+    let ventured = ventured.to_u32_saturating();
+    Ok(!s.rules_for(player).common(caps).iter().any(
+        |id| matches!(t.rule(id).what, Governed::VentureCap(limit) if ventured >= u32::from(limit)),
+    ))
 }
 
 /// `player` ventures into the dungeon, with an optional subtype restriction.
@@ -118,7 +147,7 @@ fn venture<L: Layout>(
         return Ok(());
     };
     if room.is_bottommost() {
-        game.state.complete_dungeon(player)?;
+        complete(game.state, game.table, player)?;
         return enter(run, player, quality);
     }
     let mut next = room
@@ -210,7 +239,8 @@ fn move_into<L: Layout>(
 /// room ability is “When you move your venture marker into this room, [effect.]” As long as a
 /// dungeon card is in the command zone, its abilities may trigger. Each room ability is
 /// controlled by the player who owns the dungeon card that is that ability's source." It
-/// waits, as every triggered ability does, for the next time a player would receive priority.
+/// waits, as every triggered ability does, for the next time a player would receive priority. An
+/// effect may have it trigger more than once ([`trigger::queue_room`]).
 fn room_triggers<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
@@ -220,7 +250,7 @@ fn room_triggers<L: Layout>(
     let Some((ability, _)) = room_at(game.table, card, room) else {
         return Ok(());
     };
-    game.state.queue_trigger(PendingTrigger {
+    let pending = PendingTrigger {
         of: AbilityRef {
             source: None,
             card,
@@ -231,7 +261,21 @@ fn room_triggers<L: Layout>(
         info: TriggerInfo::new(None, player, L::Count::ZERO),
         words: None,
         batch: Default::default(),
-    })
+    };
+    trigger::queue_room(game.state, game.table, pending)
+}
+
+/// `player` completes their dungeon as it leaves the game, and the abilities that trigger on that do
+/// ([`Act::CompletesDungeon`]).
+///
+/// [CR 309.7](https://yawgatog.com/resources/magic-rules/#R3097): "A player completes a
+/// dungeon as that dungeon card is removed from the game."
+fn complete<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) -> Result<(), Full> {
+    s.complete_dungeon(player)?;
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        trigger::player_acted(s, t, player, Act::CompletesDungeon)?;
+    }
+    Ok(())
 }
 
 /// Whether `of` is the ability of a room of `player`'s dungeon `card`.
@@ -246,6 +290,11 @@ fn of_dungeon<L: Layout>(
 /// The state-based action of dungeons: each player whose venture marker is on the bottommost
 /// room of their dungeon, with no ability of that dungeon waiting to be put on the stack or
 /// on it, removes the dungeon and completes it. Returns whether anyone did.
+///
+/// State-based actions are performed at once, and an ability that triggers on the completion looks
+/// at the game after all of them (see CR 603.2): a permanent put into the graveyard in the same check
+/// doesn't trigger, and a card in the graveyard that was put there in it does. So
+/// [`crate::sba::check`] calls this only when nothing else is left to do.
 ///
 /// [CR 309.6](https://yawgatog.com/resources/magic-rules/#R3096): "If a player's venture
 /// marker is on the bottommost room of a dungeon card, and that dungeon card isn't the source
@@ -265,10 +314,8 @@ pub(crate) fn complete_finished<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         };
         let bottommost =
             room_at(t, card, place.room()).is_none_or(|(_, room)| room.is_bottommost());
-        if bottommost
-            && !crate::stack::trigger::waiting_or_on_stack(s, |of| of_dungeon(of, player, card))
-        {
-            s.complete_dungeon(player)?;
+        if bottommost && !trigger::waiting_or_on_stack(s, |of| of_dungeon(of, player, card)) {
+            complete(s, t, player)?;
             any = true;
         }
     }

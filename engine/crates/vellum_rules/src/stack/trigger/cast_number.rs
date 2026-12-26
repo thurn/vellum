@@ -39,6 +39,11 @@ pub(super) fn matches<L: Layout>(
             s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
                 == L::Count::from(number)
         }
+        // "A spell other than the first spell they cast each turn".
+        Some(CastNumber::ByCasterAtLeast(number)) => {
+            s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
+                >= L::Count::from(number)
+        }
         Some(CastNumber::ByCasterMatching(number)) => {
             let Subject::A(filter) = trigger.subject else {
                 return false;

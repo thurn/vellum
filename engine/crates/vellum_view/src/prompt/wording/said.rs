@@ -482,7 +482,9 @@ impl Holes<'_> {
             },
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
             // A search for several says how many, and "up to" where it may find fewer.
-            Purpose::Search | Purpose::SearchDifferentNames if most > 1 => {
+            Purpose::Search | Purpose::SearchDifferentNames | Purpose::SearchDifferentPowers
+                if most > 1 =>
+            {
                 Said::picks(if self.optional {
                     named(
                         what,
@@ -498,14 +500,15 @@ impl Holes<'_> {
                 })
                 .declining()
             }
-            Purpose::Search | Purpose::SearchPair | Purpose::SearchDifferentNames => {
-                Said::picks(named(
-                    what,
-                    |what| Msg::prompt_search_title(what),
-                    Msg::prompt_search_unnamed(),
-                ))
-                .declining()
-            }
+            Purpose::Search
+            | Purpose::SearchPair
+            | Purpose::SearchDifferentNames
+            | Purpose::SearchDifferentPowers => Said::picks(named(
+                what,
+                |what| Msg::prompt_search_title(what),
+                Msg::prompt_search_unnamed(),
+            ))
+            .declining(),
             Purpose::Untap => Said::picks(Msg::prompt_untap_title(most)),
             // Composed: the untap step's choice of what stays tapped, as Arena's pick of lands
             // to untap is said, answered by "Submit" and the number picked.

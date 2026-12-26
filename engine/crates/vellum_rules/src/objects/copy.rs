@@ -45,6 +45,9 @@ use crate::state::{
 use crate::table::Capability;
 use crate::table::GameTable;
 
+mod targeting;
+pub(crate) use targeting::instruction as targeting_instruction;
+
 /// Maximum number of individual retarget prompts offered during a large batched `CopySpell`
 /// before remaining copies keep the original targets in one batched stack entry, preventing
 /// `decisions_per_turn` overflow on huge Storm counts.
@@ -219,6 +222,7 @@ fn departed_original<L: Layout>(
         | Objects::Milled
         | Objects::ExiledThisWay
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::ExiledWithThis

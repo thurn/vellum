@@ -27,7 +27,7 @@ const DEPARTING_SOURCES: [Capability; 14] = [
     Capability::ShieldsReadSource,
     Capability::RecordsDamageSources,
     Capability::NoncombatDamageByColor,
-    Capability::NotesCreatureTypes,
+    Capability::NotesForSource,
 ];
 
 impl<L: Layout> State<L> {
@@ -40,8 +40,8 @@ impl<L: Layout> State<L> {
     /// sources dealt damage ([`State::record_waiting_source`]), and, in a game that asks, all of a
     /// permanent that entered this turn, which its tracker forgets as it leaves, or in a game whose
     /// damage triggers or prevention shields ask what a source is. The waiting abilities of a
-    /// permanent for which creature types are noted carry those types
-    /// ([`State::keep_noted_types`]). A game with none of them pays one test.
+    /// permanent with notes carry its last life total or creature types
+    /// ([`State::keep_notes`]). A game with none of them pays one test.
     #[inline]
     pub fn record_departing_sources(
         &mut self,
@@ -90,8 +90,8 @@ impl<L: Layout> State<L> {
             if t.can(Capability::CarriesEntrants) {
                 self.record_carried_entrant(slot)?;
             }
-            if t.can(Capability::NotesCreatureTypes) {
-                self.keep_noted_types(t, slot)?;
+            if t.can(Capability::NotesForSource) {
+                self.keep_notes(t, slot)?;
             }
             // See CR 608.2h: "If the effect requires information from a specific object,
             // including the source of the ability itself, the effect uses the current

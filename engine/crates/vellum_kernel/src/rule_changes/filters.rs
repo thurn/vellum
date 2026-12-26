@@ -7,6 +7,7 @@ use vellum_card::{ChosenKind, Filter, StatValue};
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
 /// permanent is and the controller of the permanent that makes the change: no chosen value, no
 /// X and no other object. A rule change's reader passes no chosen value.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn of_a_permanent(filter: Filter) -> bool {
     match filter {
         // What a spell targets is no permanent's.
@@ -16,6 +17,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Targets { .. }
@@ -218,6 +220,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

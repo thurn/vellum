@@ -62,6 +62,19 @@ impl Ctx {
                     list(&names, "and")
                 )
             }
+            &ChoiceEffect::PutEachKindAmong { among, onto } => {
+                let among = self.counted_objects(among);
+                // "Either of those tokens", of the two just created.
+                let onto = if onto == Objects::Those {
+                    "those tokens".to_owned()
+                } else {
+                    self.objects(onto)
+                };
+                format!(
+                    "for each kind of counter among {among}, put a counter of that kind on either \
+                     of {onto}"
+                )
+            }
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

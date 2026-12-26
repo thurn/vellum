@@ -264,7 +264,10 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
     // "When this enchantment enters and at the beginning of your upkeep, ..."
     let enters_and_later = first.is_this(TriggerEvent::Enters)
         && matches!(second.event, TriggerEvent::Draws(_) | TriggerEvent::Step(_));
-    if !same_other && !enters_and_later && !of_this {
+    // "Whenever you cast a black spell or a Swamp you control enters": two events of different
+    // things that the card says in one paragraph.
+    let either = !same_other && !enters_and_later && !of_this && ability.shares_paragraph();
+    if !same_other && !enters_and_later && !of_this && !either {
         return None;
     }
     ctx.begin(ability.targets(), ability.trigger());
@@ -283,6 +286,17 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
         };
         let (one, other) = (ctx.event_verb(first), ctx.event_verb(second));
         format!("{word} {} {one} or {other}", ctx.this)
+    } else if either {
+        let second = ctx.trigger_text(second);
+        let second = second.strip_prefix("whenever ")?;
+        let first = ctx.trigger_text(first);
+        let first = match first.strip_prefix("whenever ") {
+            Some(rest) if super::super::abilities::removes_its_source(ability.body()) => {
+                format!("when {rest}")
+            }
+            _ => first,
+        };
+        format!("{first} or {second}")
     } else if same_other {
         format!("{} or {}", ctx.trigger_text(first), ctx.event_verb(second))
     } else {

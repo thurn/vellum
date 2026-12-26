@@ -27,7 +27,7 @@ use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 pub(super) struct Before<L: Layout> {
     /// The spell or ability being cast or resolved, on top of the stack, leaves too.
     top_leaves: bool,
-    /// The player being asked for a payment or a choice of their own action.
+    /// The player being asked to declare blockers, pay a cost, or choose their own action.
     asked: Option<Seat>,
     /// Whether every permanent `asked` controls stays.
     kept: bool,
@@ -67,7 +67,9 @@ impl<L: Layout> Before<L> {
             Pending::ColorForLife(ref paying) => {
                 (paying.attacking().is_none()).then(|| special::payer(s, paying))
             }
-            Pending::PayingToBlock { .. } => combat::blocking_player(s),
+            Pending::DeclareBlockers { .. } | Pending::PayingToBlock { .. } => {
+                combat::blocking_player(s)
+            }
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
             | Pending::ManaPrice { slot, .. }
@@ -79,13 +81,13 @@ impl<L: Layout> Before<L> {
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
-            | Pending::DeclareBlockers { .. }
             | Pending::CombatDamage { .. }
             | Pending::Resolving(_)
             | Pending::StepActions(_)
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
             | Pending::TurnStart(_)
+            | Pending::Returning(_)
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::ArrangePiles { .. }
@@ -208,7 +210,7 @@ pub(super) fn settle<L: Layout>(
             combat::settle_block_payment(s, t, sink, remaining, done, asked_left)
         }
         Pending::DeclareBlockers { blocker, done } => {
-            combat::settle_blocks(s, t, sink, blocker, done)
+            combat::settle_blocks(s, t, sink, blocker.zip(before.asked), done)
         }
         Pending::CombatDamage { done, lethal, .. } => {
             combat::settle_damage(s, t, sink, done, lethal.as_slice())
@@ -232,7 +234,7 @@ pub(super) fn settle<L: Layout>(
             }
             Ok(())
         }
-        Pending::StepActions(_) | Pending::TurnStart(_) => {
+        Pending::StepActions(_) | Pending::TurnStart(_) | Pending::Returning(_) => {
             s.forget_answers();
             Ok(())
         }

@@ -66,6 +66,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AddPlayerCounters { player, .. }
         | Effect::MayPayAnyLife { player }
         | Effect::MayPayUpTo { player, .. }
+        | Effect::MayPayBoundedX { player, .. }
         | Effect::MayPayAnyCounters { player, .. }
         | Effect::MayPay { player, .. }
         | Effect::GetEmblem { player, .. }
@@ -161,6 +162,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)
@@ -169,9 +171,11 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Fight(..)
         | Effect::BecomeCopy { .. }
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }
+        | Effect::ReplaceNextDraw { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)

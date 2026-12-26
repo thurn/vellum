@@ -54,6 +54,8 @@ impl RolloutPolicy {
             DecisionKind::CastOffer => pick.choose(d, |c| match c.option() {
                 Some(Opt::Cast { slot, face, costs }) => Some(p.cast(slot, face, costs)),
                 Some(Opt::Pass) => Some(0),
+                // "You may play the exiled card" offers a land beside the spells.
+                Some(o @ Opt::PlayLand(_)) => Some(p.action(o)),
                 _ => None,
             }),
             DecisionKind::PlayOrDraw => {
@@ -201,7 +203,8 @@ impl RolloutPolicy {
                 if matches!(
                     d.prompt.purpose,
                     Purpose::Sacrifice | Purpose::ExileCost | Purpose::TapCost
-                ) && vellum_engine::giving_up_any_number(obs.shown(), t).is_some() =>
+                ) && vellum_engine::giving_up_any_number(obs.shown(), t)
+                    .is_some_and(|(given, _)| given.less > 0) =>
             {
                 p.reducing_sacrifice(d, pick)
             }

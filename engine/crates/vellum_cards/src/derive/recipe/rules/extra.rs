@@ -166,9 +166,10 @@ fn extra_land_play_openings(
             opening.stimuli.push(Stimulus::Try(play));
         }
         if player == P1 || !has_activated {
+            // Tried only: an ability that triggers on the land played can empty the hand.
             opening
                 .stimuli
-                .push(Stimulus::Act(Action::assert(Assertion::Decision {
+                .push(Stimulus::Try(Action::assert(Assertion::Decision {
                     player,
                     kind: DecisionKind::Priority,
                     candidates: 2,

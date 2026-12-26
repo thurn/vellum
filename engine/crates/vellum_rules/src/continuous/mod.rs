@@ -7,8 +7,8 @@
 use std::cmp::Ordering::{Equal, Greater, Less};
 
 use vellum_card::{
-    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, Players,
-    RuleChange, Types,
+    Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, RuleChange,
+    Types,
 };
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -25,6 +25,7 @@ pub(crate) mod land_plays;
 pub mod layers;
 mod multiply;
 pub mod rule_change;
+mod rule_instruction;
 mod settled_protection;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
@@ -35,12 +36,12 @@ mod until_cast;
 pub(crate) use by_choice::by_choice_instruction;
 pub(crate) use control::exchange_instruction;
 pub use control::gain_control;
+pub(crate) use rule_instruction::change_rule_instruction;
 
 use crate::PlayerSet;
 use crate::additions::Addition;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::filter;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -508,6 +509,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // the object or attach it to something else.
         vellum_card::Duration::WhileAttached => Duration::WhileAttached,
         vellum_card::Duration::EndOfCombat => Duration::EndOfCombat,
+        vellum_card::Duration::ControllersNextCombat => Duration::ControllersNextCombat,
         // "For as long as [it] has a [kind] counter on it" (see CR 611.2b): the state-based
         // checks end it once the permanent has none.
         vellum_card::Duration::WhileAffectedHas(_) => Duration::WhileCounter,
@@ -531,72 +533,6 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
             Duration::Seated(SeatBound::new(kind, you))
         }
     }
-}
-
-/// [`Effect::ChangeRule`](vellum_card::Effect::ChangeRule): "[Rule change] [duration]"
-/// (see CR 613.11): [`change_rule`], for as long as the card says. The outcome is that it did.
-pub(crate) fn change_rule_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    rule: &'static RuleChange,
-    duration: vellum_card::Duration,
-) -> Result<Outcome<L>, Full> {
-    let duration = lasting(duration, run.resolution().entry.controller());
-    if let Governed::CantPhaseIn(objects) = rule.what {
-        return crate::objects::phasing::cant_phase_in(run, rule, objects, duration);
-    }
-    // See CR 611.2b at `bound_source`: a duration that never begins changes no rule.
-    if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
-        return Ok(Outcome::NOTHING);
-    }
-    if let Governed::BlocksIfAble {
-        blockers,
-        attackers,
-    } = rule.what
-    {
-        return blocks_if_able(run, rule, blockers, attackers, duration);
-    }
-    let about = run.game().table.rule_id(rule).and_then(|id| {
-        // A rule of a set of permanents is kept for the player who made it, and its filter is
-        // read as the rule is applied (see CR 611.2c).
-        let on_a_permanent =
-            !run.game().table.player_rules().contains(id) && rule.what.started_group().is_none();
-        on_a_permanent.then(|| rule.what.about()).flatten()
-    });
-    if let Some(objects) = about {
-        let mut permanents = run.permanents(objects);
-        let mut about = Bitboard::EMPTY;
-        while let Some(permanent) = run.state().next_permanent(&mut permanents) {
-            // See CR 611.2b: "If the 'for as long as' duration never starts, the effect does
-            // nothing."
-            if duration == Duration::WhileTapped
-                && !run.state().object(permanent.slot()).is_tapped()
-            {
-                continue;
-            }
-            about.insert(permanent.slot());
-            if let Governed::BlockedBy { by, .. } = rule.what
-                && by.names_a_chosen_color()
-            {
-                chosen::unblockable_by_chosen_color(run, rule, permanent, duration)?;
-                continue;
-            }
-            let (game, resolution) = run.resolving();
-            change_rule_about(game, resolution, rule, permanent, duration)?;
-        }
-        return Ok(Outcome::acted_on(run.state(), about));
-    }
-    // The players read for the controller are found without a scene, which only a rule
-    // change on a target or "that player" needs.
-    let players = if matches!(rule.players, Players::Target(_) | Players::ThatPlayer) {
-        run.scene().players(rule.players)
-    } else {
-        let you = run.resolution().entry.controller();
-        (run.state().players()).filter(|player| filter::is_for(&rule.players, player, you))
-    };
-    let by = spell_cost::started::amount(run, rule)?;
-    let (game, resolution) = run.resolving();
-    change_rule_by(game, resolution, rule, by, players, duration)?;
-    Outcome::of(Bitboard::EMPTY, 1)
 }
 
 /// [`Effect::ChangeMana`](vellum_card::Effect::ChangeMana): starts a mana-changing continuous
@@ -646,45 +582,6 @@ pub(crate) fn change_mana_instruction<L: Layout>(
     });
     start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
-}
-
-/// [`Governed::BlocksIfAble`]: "[blockers] block [attackers] this combat if able", a
-/// requirement of each blocker about each attacker (see [CR 509.1c]): "The defending player
-/// checks each creature they control to see whether it's affected by any requirements
-/// (effects that say a creature must block, or that it must block if some condition is
-/// met)." Both sides are read now, as the effect begins (see [CR 611.2c]): "the set of
-/// objects it affects is determined when that continuous effect begins." Each pair is an
-/// Effects entry on the blocker that names the attacker, and ends when either leaves the
-/// battlefield. The outcome is the blockers it is on.
-///
-/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
-/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
-#[cold]
-#[inline(never)]
-fn blocks_if_able<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    rule: &'static RuleChange,
-    blockers: Objects,
-    attackers: Objects,
-    duration: Duration,
-) -> Result<Outcome<L>, Full> {
-    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
-    let mut named = run.permanents(attackers);
-    let mut attacking = Vec::new();
-    while let Some(attacker) = run.state().next_permanent(&mut named) {
-        attacking.push(attacker);
-    }
-    let mut permanents = run.permanents(blockers);
-    let mut about = Bitboard::EMPTY;
-    while let Some(blocker) = run.state().next_permanent(&mut permanents) {
-        for &attacker in &attacking {
-            about.insert(blocker.slot());
-            let (game, resolution) = run.resolving();
-            let change = Continuous::RuleWith(blocker.into(), id, attacker.into());
-            start(game, resolution, change, duration)?;
-        }
-    }
-    Ok(Outcome::acted_on(run.state(), about))
 }
 
 /// Starts the rule change `rule` about `permanent` for `duration`, as "Target creature must

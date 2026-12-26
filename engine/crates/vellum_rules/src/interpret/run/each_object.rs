@@ -1,0 +1,100 @@
+//! "For each of those cards, [effect]" ([`Effect::ForEachObject`]).
+//!
+//! Implements: none. The run module owns the order of an effect's instructions.
+
+use vellum_card::{Effect, Objects, Prompt, Purpose};
+
+use super::Run;
+use crate::bitboard::Bitboard;
+use crate::card::{Flow, Stop};
+use crate::ids::Seat;
+use crate::interpret::{Outcome, choices};
+use crate::layout::{Layout, Table};
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// Carries out `effect` once for each of `objects`, each of them [`Objects::Each`] in it:
+    /// "For each of those cards, pay 4 life or put the card on top of your library." The
+    /// objects are read once, as the instruction begins, and each turn at the effect begins
+    /// from what the instruction before this one did, so [`Objects::Those`] in it is still
+    /// that instruction's objects. The outcome is every turn's together. The instructions are
+    /// followed in the order written for one object before the next object's turn
+    /// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The
+    /// controller of the spell or ability follows its instructions in the order written."
+    /// Nothing in the rules orders the objects, so they take their turns in the order the
+    /// engine holds them. Where the controller of each carries out the effect
+    /// ([`Effect::is_by_each_controller`]), it is done for permanents that have left the
+    /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
+    /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]).
+    #[inline(never)]
+    pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
+        let (before, outer) = (self.registers.outcome, self.registers.each);
+        let by_controllers = effect.is_by_each_controller();
+        let mut left = self.scene().objects(objects);
+        if by_controllers {
+            left = self.one_for_each_permanent(left);
+        }
+        let mut together = Outcome::NOTHING;
+        let mut controlled = self.registers.controlled.clone();
+        let split = crate::zones::tokens::stack::is_non_uniform_body(effect);
+        while let Some(first) = left.min(|slot| slot) {
+            let object = if by_controllers {
+                self.next_of_a_controller(left)?
+            } else {
+                first
+            };
+            let each =
+                if split && self.state().has_stacks() && self.state().multiplicity(object) > 1 {
+                    crate::zones::tokens::stack::split_one(self.game.state, self.game.sink, object)?
+                } else {
+                    left.remove(object);
+                    object
+                };
+            self.registers.each = Some(each);
+            self.registers.outcome = before;
+            self.carry_out(effect)?;
+            together = together.with(self.registers.outcome)?;
+            let its = &self.registers.controlled;
+            controlled = Table::from_fn(|player| controlled[player] | its[player]);
+        }
+        self.registers.each = outer;
+        self.registers.outcome = together;
+        self.registers.controlled = controlled;
+        Ok(())
+    }
+
+    /// `objects`, with one card for each permanent the effect moved. A melded or merged permanent
+    /// left as several cards ([`Run::with_piles`]), and only the one that was the target has what
+    /// is known of the permanent. Where no target was moved, `objects` as they are.
+    #[cold]
+    #[inline(never)]
+    fn one_for_each_permanent(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let scene = self.scene();
+        let targets = objects.filter(|slot| scene.target_moved(slot).is_some());
+        if targets.is_empty() { objects } else { targets }
+    }
+
+    /// Which of `left`, which is not empty, the effect is done for next: one of those that the
+    /// first player in turn order to have controlled any controlled, which that player chooses
+    /// where there are several (see CR 608.2d).
+    #[cold]
+    #[inline(never)]
+    fn next_of_a_controller(&mut self, left: Bitboard<L::Slot>) -> Result<L::Slot, Stop> {
+        let scene = self.scene();
+        let theirs = |player: Seat| left.filter(|slot| scene.last_controller(slot) == player);
+        let everyone = self.state().players();
+        let found = (self.state().players_in_turn_order(everyone))
+            .map(|player| (player, theirs(player)))
+            .find(|(_, theirs)| !theirs.is_empty());
+        let first = left.min(|slot| slot).expect("an object left");
+        match found {
+            Some((player, theirs)) if theirs.count() > 1 => {
+                let (game, resolution) = self.resolving();
+                let prompt = Prompt::new(Purpose::Choose);
+                choices::pick(game, resolution, player, theirs, prompt)
+            }
+            Some((_, theirs)) => Ok(theirs.min(|slot| slot).unwrap_or(first)),
+            // Its controller has left the game.
+            None => Ok(first),
+        }
+    }
+}

@@ -34,6 +34,7 @@ impl Filter {
                 true
             }
             Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

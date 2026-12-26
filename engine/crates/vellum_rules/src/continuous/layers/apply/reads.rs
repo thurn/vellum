@@ -71,6 +71,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // by one of those cards counts is settled before layer 7a, where this is read.
             | Amount::Power(Objects::ExiledWithThis)
             | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
+            | Amount::Count(Objects::ExiledWithThis)
+            // The counters on the permanent that the one with the ability is attached to.
+            | Amount::AllCounters(Objects::AttachedTo)
             | Amount::Counters(Objects::This | Objects::Those, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
@@ -91,6 +94,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 filter_reads(filter).union(Characteristics::COLORS)
             }
             Amount::CreatureTypesOf(Objects::Those) => Characteristics::SUBTYPES,
+            // The creatures you control, by their creature types.
+            Amount::Party(vellum_card::Players::You) => Characteristics::CONTROLLER
+                .union(Characteristics::TYPES)
+                .union(Characteristics::SUBTYPES),
             // Whose life "your life total" is, or whose speed "your speed" is: a change of
             // control changes it. A devotion
             // reads who controls each permanent, and their mana costs, which only copy effects
@@ -98,6 +105,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // turn" is: a change of control changes it too.
             Amount::Life(vellum_card::Players::You)
             | Amount::Speed(vellum_card::Players::You)
+            | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
             | Amount::Devotion {
                 players: vellum_card::Players::You,
                 ..
@@ -150,7 +158,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -168,6 +178,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)

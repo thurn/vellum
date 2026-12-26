@@ -78,6 +78,7 @@ pub(super) fn attack_options<L: Layout>(
     let has_requirement = !(t.rules_of(RuleKind::MustAttack))
         .union(t.rules_of(RuleKind::Goaded))
         .union(t.rules_of(RuleKind::AttacksOthers))
+        .union(t.rules_of(RuleKind::AttacksHostsController))
         .is_empty()
         && !costs.is_some_and(AttackCosts::waives);
 
@@ -380,7 +381,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
 /// of each group it is in ([`groups`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
-/// ([`attacks_others`]), and of its requirements to attack some players those that attacking the
+/// ([`attacks_others`]), and of its requirements to attack some players ([`attacks_player`]) those that attacking the
 /// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]). None for a creature that owes a cost wherever it may attack
 /// ([`attackable::always_pays`]).
@@ -397,7 +398,8 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
     let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
     let toward_players = attacks_player::count(t, on);
     let others = attacks_others::count(s, t, slot);
-    if goaded || toward_players > 0 || others > 0 {
+    if goaded || toward_players > 0 || others > 0 || attacks_player::of_hosts(s, t, slot, None) > 0
+    {
         count = count - toward_players + others;
         let goaders = if goaded {
             goad::goaders_of(s, t, slot)
@@ -406,6 +408,7 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
         };
         let toward = |player| {
             attacks_player::obeyed_by(s, t, slot, on, player)
+                + attacks_player::of_hosts(s, t, slot, Some(player))
                 + attacks_others::obeyed_by(s, t, slot, player)
         };
         count += goad::obeyed_by_attacking(s, t, slot, goaders, toward)?;

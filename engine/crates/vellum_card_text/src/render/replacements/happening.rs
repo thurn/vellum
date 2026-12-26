@@ -94,6 +94,7 @@ impl Ctx {
             (Replaced::Tokens { players, .. }, Rewrite::PlusTokenTo(types, token)) => {
                 self.token_beside(players, types, token.0)
             }
+            (_, Rewrite::MayCreateInstead(tokens)) => self.tokens_instead(tokens),
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
                 let kind = Kind::Permanent;
                 format!("{} enter untapped", self.noun(*objects, kind).plural(kind))
@@ -129,6 +130,18 @@ impl Ctx {
         let kind = Kind::Permanent;
         let explorer = self.noun(explorers, kind).singular(kind);
         format!("if {explorer} would explore, instead you scry {n}, then that creature explores")
+    }
+
+    /// "If you would create one or more tokens, you may instead create that many [tokens] or that
+    /// many [tokens]" ([`Replacement::may_create_instead`](crate::Replacement::may_create_instead)).
+    fn tokens_instead(&mut self, tokens: &[crate::AddedToken]) -> String {
+        let that_many: Vec<String> = (tokens.iter())
+            .map(|token| self.tokens(token.0, Amount::ThatMany))
+            .collect();
+        format!(
+            "if you would create one or more tokens, you may instead create {}",
+            list(&that_many, "or")
+        )
     }
 
     /// "If you would create one or more artifact tokens, instead create those tokens plus an

@@ -42,6 +42,9 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::GainControl { of }) => {
                 vec![format!("gain control of {}", self.taken_spell(of))]
             }
+            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
+                vec![self.copy_targeting(of, to)]
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 vec![format!("{} gains rebound", self.objects(spells))]
             }
@@ -60,9 +63,7 @@ impl Ctx {
             Effect::ItBecomes(time) => vec![format!("it becomes {}", time_of_day(time))],
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
-            Effect::Sequence(effects) => self
-                .taking_a_spell(effects)
-                .unwrap_or_else(|| self.sequence(effects)),
+            Effect::Sequence(effects) => self.sequence_bounding_x(effects),
             Effect::If {
                 condition,
                 then,
@@ -116,7 +117,10 @@ impl Ctx {
                 new_targets,
                 controller,
             } => self.copy_spell(spells, count, except, new_targets, controller),
-            // Permanents, where they are.
+            // "Regenerate each creature you control": each gets its own shield.
+            Effect::Regenerate(objects @ Objects::All { .. }) => {
+                vec![format!("regenerate {}", self.each_of(objects))]
+            }
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
@@ -126,14 +130,19 @@ impl Ctx {
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
             Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],
+            Effect::Goad(objects @ Objects::All { .. }) => {
+                vec![format!("goad {}", self.each_of(objects))]
+            }
             Effect::Goad(objects) => vec![self.goad(objects)],
             Effect::SetPrepared { objects, prepared } => {
                 vec![self.set_prepared(objects, prepared)]
             }
             Effect::Attach { objects, to } => {
                 let host = self.attach_host(to);
-                vec![self.acts(("attach", "attaches"), objects, &format!(" to {host}"))]
+                let rest = format!("{} to {host}", super::attached::attached_from(objects));
+                vec![self.acts(("attach", "attaches"), objects, &rest)]
             }
+            Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
@@ -315,15 +324,7 @@ impl Ctx {
             }
             Effect::PutBack { player, count } => self.put_from_hand(player, Some(count)),
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
-            Effect::Shuffle { player } => {
-                vec![self.clause(player, ("shuffle", "shuffles"), |c| {
-                    if player == Players::You {
-                        String::new()
-                    } else {
-                        format!("{} library", c.possessive(player))
-                    }
-                })]
-            }
+            Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
             // "Shuffle Green Sun's Zenith into its owner's library": the card is the one the
             // player is the owner of, so the clause names the owner after the card.
             Effect::ShuffleInto {
@@ -523,6 +524,7 @@ impl Ctx {
                     });
                 let clause = self.cards(player, ("mill", "mills"), count);
                 self.done_this_way = Some("milled");
+                self.milled_by_you = player == Players::You;
                 self.lost_this_way = false;
                 self.destroyed_this_way = None;
                 vec![clause]
@@ -554,10 +556,10 @@ impl Ctx {
             }
             Effect::GainLife { player, amount } => vec![self.gain_life(player, amount)],
             Effect::LoseLife { player, amount } => vec![self.lose_life(player, amount)],
-            Effect::SetLife { player, to } => {
-                let whose = self.possessive(player);
-                vec![format!("{whose} life total becomes {}", self.amount(to))]
+            Effect::NoteLifeTotal(player) => {
+                vec![format!("note {} life total", self.possessive(player))]
             }
+            Effect::SetLife { player, to } => vec![self.set_life(player, to)],
             // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature
             // tokens", "... that are tapped and attacking".
             Effect::CreateTokens {
@@ -585,7 +587,7 @@ impl Ctx {
                 kind,
                 count,
             } => {
-                let said = self.counters(objects, kind, count, true);
+                let said = values::on_each_of(objects, self.counters(objects, kind, count, true));
                 // "Put a +1/+1 counter on each other creature you control. They gain flying."
                 if let Objects::Other(Objects::All { .. }) = objects {
                     self.plural = true;
@@ -627,6 +629,9 @@ impl Ctx {
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
             Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),
             Effect::MayPay { player, cost } => self.offered_payment(player, cost),
+            Effect::MayPayBoundedX { player, cost, .. } => {
+                self.offered_payment(player, crate::Cost::mana(cost))
+            }
             Effect::RemoveCounters { .. } | Effect::RemovePlayerCounters { .. } => {
                 self.remove_counters(effect)
             }
@@ -749,6 +754,7 @@ impl Ctx {
                 rewrite,
                 duration,
             } => vec![self.lasting_damage(matching, rewrite, duration)],
+            Effect::ReplaceNextDraw { player, instead } => self.next_draw(player, instead),
             Effect::ReplaceUntil {
                 replacement,
                 duration,

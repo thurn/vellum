@@ -11,6 +11,12 @@ use crate::ids::ZoneSet;
 use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
 
 impl Ctx {
+    /// "You may spend mana as though it were mana of any color to cast Case spells."
+    pub(super) fn spends_as_any_color(&mut self, who: &str, filter: Filter) -> String {
+        let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+        format!("{who} may spend mana as though it were mana of any color to cast {spells}")
+    }
+
     /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
     /// can't be countered." or "This mana can't be spent to cast a nonartifact spell."
     /// ([CR 106.6]).

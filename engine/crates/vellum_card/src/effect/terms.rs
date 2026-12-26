@@ -14,10 +14,13 @@ mod any_color;
 mod arrival;
 mod attacking;
 mod copy_change;
+mod costs;
 mod library;
 mod permit;
 mod put;
 mod substitute;
+
+pub use costs::Lowers;
 
 pub use arrival::Arrival;
 pub use library::{LibraryOrder, LibraryRest};
@@ -65,9 +68,8 @@ pub enum ExileMatch {
     SharesTypeWithTriggeringSpell,
 }
 
-/// What ends an [`Effect::Repeat`] after each pass of its process. A pass that brings
-/// a player to 0 life does not end the loop: they lose as a state-based action after
-/// resolution.
+/// What ends an [`Effect::Repeat`] after each pass of its process. A pass that brings a player to 0
+/// life does not end the loop: they lose as a state-based action after resolution.
 #[derive(Clone, Copy, Debug)]
 pub enum Stop {
     /// "You may repeat this process any number of times": before each further pass the
@@ -157,25 +159,30 @@ pub struct CastTerms {
     /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): the total cost is
     /// the mana cost "plus all additional costs and cost increases". Generic mana.
     pub costs_more: u8,
+    /// "If that spell doesn't target a creature you control, it costs {N} more to cast this way":
+    /// what takes the increase of `costs_more` off again, a
+    /// [`Governed::SpellCosts`](crate::Governed) that lowers the cost by as much for the spells
+    /// that target such a creature ([`Filter::Targets`]). Only the spell cast under the permission
+    /// reads it, with its caster as "you", once its targets are chosen (see CR 601.2f). Made with
+    /// [`CastTerms::costing_more_unless`]. Mavinda, Students' Advocate.
+    pub costs_more_unless: Option<Lowers>,
     /// "Each land played this way enters tapped": a land played under the permission enters
     /// tapped ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects
     /// that read ... are replacement effects."
     pub lands_tapped: bool,
-    /// "If that spell would be put into your graveyard, exile it instead": a replacement
-    /// effect on the spell
-    /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use
-    /// the word 'instead' are replacement effects."
+    /// "If that spell would be put into your graveyard, exile it instead": a replacement effect on
+    /// the spell ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that
+    /// use the word 'instead' are replacement effects."
     pub exiled_instead: bool,
     /// "If that spell would be put into a graveyard, put it on the bottom of its owner's library
     /// instead": another replacement effect on the spell (see CR 614.1a), never with
     /// `exiled_instead`. Kylox's Voltstrider.
     pub bottomed_instead: bool,
-    /// "May play it" rather than "may cast it"
-    /// ([CR 701.18b](https://yawgatog.com/resources/magic-rules/#R70118b)): "To play a card
-    /// means to play that card as a land or to cast that card as a spell, whichever is
-    /// appropriate." For a nonland card the two are the same. A land card may be played under
-    /// it, which uses one of the player's land plays and only at the time they could play a
-    /// land from their hand.
+    /// "May play it" rather than "may cast it" ([CR
+    /// 701.18b](https://yawgatog.com/resources/magic-rules/#R70118b)): "To play a card means to
+    /// play that card as a land or to cast that card as a spell, whichever is appropriate." For a
+    /// nonland card the two are the same. A land card may be played under it, which uses one of the
+    /// player's land plays and only at the time they could play a land from their hand.
     pub played: bool,
     /// "On a later turn": the permission starts after the turn that granted it ends.
     pub later_turns: bool,
@@ -214,11 +221,10 @@ pub struct CastTerms {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     pub during_your_turn: bool,
-    /// "Mana of any type can be spent to cast spells this way": every colored, hybrid and
-    /// colorless symbol of the cost, {C} included, can be paid with one mana of any type
-    /// ([CR 609.4b]): "If an effect allows a player to spend mana “as though it were mana of any
-    /// [type or color],” this affects only how the player may pay a cost." Black Cat, Cunning
-    /// Thief.
+    /// "Mana of any type can be spent to cast spells this way": every colored, hybrid and colorless
+    /// symbol of the cost, {C} included, can be paid with one mana of any type ([CR 609.4b]): "If
+    /// an effect allows a player to spend mana “as though it were mana of any [type or color],”
+    /// this affects only how the player may pay a cost." Black Cat, Cunning Thief.
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     pub any_mana: bool,
@@ -240,8 +246,7 @@ pub struct CastTerms {
     /// foretell and warp make it ([`PermitStatus`]).
     pub status: PermitStatus,
     /// Worded "you may play that card this turn", as cards printed since 2021 say, rather than
-    /// "until end of turn, you may play that card": the same permission, read only by the
-    /// renderer.
+    /// "until end of turn, you may play that card": the same permission, read only by the renderer.
     pub worded_this_turn: bool,
     /// "You may play it if you control a Kavu": read for the player each time the card is
     /// offered, and not again once they have begun to cast it
@@ -275,6 +280,7 @@ impl CastTerms {
     /// A permission that says nothing more of the spell.
     pub const PLAIN: CastTerms = CastTerms {
         costs_more: 0,
+        costs_more_unless: None,
         lands_tapped: false,
         exiled_instead: false,
         bottomed_instead: false,
@@ -309,8 +315,7 @@ impl CastTerms {
         ..CastTerms::PLAIN
     };
 
-    /// A foretold card's permission: on a later turn, for its foretell cost (see
-    /// CR 702.143a).
+    /// A foretold card's permission: on a later turn, for its foretell cost (see CR 702.143a).
     pub const FORETOLD: CastTerms = CastTerms {
         later_turns: true,
         status: PermitStatus::Foretold,
@@ -353,25 +358,6 @@ impl CastTerms {
     pub const fn during_your_turn(self) -> CastTerms {
         CastTerms {
             during_your_turn: true,
-            ..self
-        }
-    }
-
-    /// These terms, with "by waterbending {X} rather than paying its mana cost, where X is its
-    /// mana value" (CR 701.67a).
-    #[must_use]
-    pub const fn waterbending_mana_value(self) -> CastTerms {
-        CastTerms {
-            waterbends_mana_value: true,
-            ..self
-        }
-    }
-
-    /// These terms, with "a spell cast this way costs {`generic`} more to cast".
-    #[must_use]
-    pub const fn costing_more(self, generic: u8) -> CastTerms {
-        CastTerms {
-            costs_more: generic,
             ..self
         }
     }
@@ -428,16 +414,6 @@ impl CastTerms {
     #[must_use]
     pub const fn free(self) -> CastTerms {
         CastTerms { free: true, ..self }
-    }
-
-    /// These terms, with "by paying an amount of [`kind` counters] equal to its mana value rather
-    /// than paying its mana cost".
-    #[must_use]
-    pub const fn paying_counters_for_mana_value(self, kind: CounterKind) -> CastTerms {
-        CastTerms {
-            counters_for_mana_value: Some(kind),
-            ..self
-        }
     }
 
     /// Whether they are for instant and sorcery spells, the one kind of spell that a permission
@@ -676,6 +652,8 @@ pub enum Taken {
     ///
     /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
     SeparatedBy { separator: &'static Players },
+    /// [`Taken::RevealedPiles`] with the roles swapped: "An opponent separates those cards".
+    OpponentSeparatesPiles,
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

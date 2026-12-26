@@ -40,6 +40,12 @@ impl Ctx {
                 };
                 Some(format!("{who} {have} max speed"))
             }
+            // A full party has four creatures ([CR 700.8a]).
+            //
+            // [CR 700.8a]: https://yawgatog.com/resources/magic-rules/#R7008a
+            Amount::Party(Players::You) if comparison == Comparison::AtLeast && n == 4 => {
+                Some("you have a full party".to_owned())
+            }
             Amount::Counters(objects, kind) => {
                 Some(self.counter_condition(objects, kind, comparison, n))
             }
@@ -111,6 +117,26 @@ impl Ctx {
                     }
                 ) && let Some((verb, noun)) = self.holding(left)
                 {
+                    // "You control exactly one creature".
+                    let noun = if n == 1 && comparison == Comparison::Equal && verb == "control" {
+                        match *objects {
+                            Objects::All { filter, .. } => {
+                                let kind = super::super::filters::Kind::Permanent;
+                                (self.noun_without_you(filter, kind))
+                                    .unwrap_or_else(|| self.noun(filter, kind))
+                                    .singular(kind)
+                            }
+                            _ => self.one_of_counted(*objects),
+                        }
+                    } else {
+                        noun
+                    };
+                    // "Exactly thirteen cards in your hand".
+                    let noun = if comparison == Comparison::Equal {
+                        noun.replacen(" in hand", " in your hand", 1)
+                    } else {
+                        noun
+                    };
                     return Some(format!("you {verb} {many} {noun}"));
                 }
                 // "There's a Lesson card in your graveyard".
@@ -156,7 +182,7 @@ impl Ctx {
             // "There are five colors among permanents you control": five is every color
             // (CR 105.1), so "at least five" goes unsaid.
             Amount::Distinct(Quality::Color, objects)
-                if n == 5 && comparison == Comparison::AtLeast =>
+                if n == 5 && matches!(comparison, Comparison::AtLeast | Comparison::Equal) =>
             {
                 let among = self.counted_objects(*objects);
                 Some(format!("there are five colors among {among}"))
@@ -190,6 +216,19 @@ impl Ctx {
                     self.objects(Objects::This)
                 ))
             }
+            // "There are five or more mana values among cards in your graveyard".
+            Amount::Distinct(Quality::ManaValue, objects)
+                if matches!(
+                    objects,
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        ..
+                    }
+                ) =>
+            {
+                let among = self.counted_objects(*objects);
+                Some(format!("there are {many} mana values among {among}"))
+            }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".
             Amount::Distinct(
@@ -213,6 +252,10 @@ impl Ctx {
             }
             Amount::Life(Players::ThatPlayer) if comparison == Comparison::AtMost && n > 0 => {
                 Some(format!("that player has {n} or less life"))
+            }
+            // "If you have exactly 1 life": a total is a figure here too.
+            Amount::Life(Players::You) if comparison == Comparison::Equal => {
+                Some(format!("you have exactly {n} life"))
             }
             Amount::Life(Players::You) => Some(format!("you have {many} life")),
             // "As long as you have six or more unspent mana".
@@ -298,13 +341,16 @@ impl Ctx {
             | Amount::ManaSpent(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn

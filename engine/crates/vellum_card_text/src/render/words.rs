@@ -85,7 +85,7 @@ pub(super) fn article(word: &str) -> &'static str {
 }
 
 /// `word` with its article: "an Island".
-pub(super) fn with_article(word: &str) -> String {
+pub fn with_article(word: &str) -> String {
     format!("{} {word}", article(word))
 }
 
@@ -279,6 +279,8 @@ fn mana_text_in_order<S: SymbolCount>(
             text.push_str(&pair.replace('}', "/P}"));
         }
     }
+    // A snow symbol is printed last, as in "{1}{S}" and "{2}{G}{S}".
+    text.push_str(&"{S}".repeat(cost.snow().into()));
     text
 }
 
@@ -586,6 +588,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
             " until you lose control of the spell or the permanent it becomes".to_owned()
         }
         crate::continuous::Duration::WhileAttached => " until it becomes unattached".to_owned(),
+        crate::continuous::Duration::ControllersNextCombat => {
+            " during its controller's next combat phase".to_owned()
+        }
         crate::continuous::Duration::EndOfCombat => " until end of combat".to_owned(),
         crate::continuous::Duration::UntilAnotherExiledWithThis => {
             format!(" until you exile another card with {this}")

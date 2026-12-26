@@ -10,6 +10,7 @@ use vellum_card::{
     ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint, Zone,
 };
 use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
 use crate::filter::matches_outside;
@@ -35,10 +36,26 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn activation_spent_from(&self, from: vellum_card::Subtype) -> bool {
-        let mark = self
-            .t
-            .mana_mark(vellum_kernel::mana_memory::marks::ManaMark::Subtype(from));
+        let mark = self.t.mana_mark(ManaMark::Subtype(from));
         mark.is_some_and(|mark| self.x.to_i64() & (1 << mark) != 0)
+    }
+
+    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
+    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
+    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
+    /// `entered`; see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
+        let of = if objects == Objects::TriggeredOn {
+            self.triggered_on()
+        } else {
+            self.source()
+        };
+        let Some(of) = of else {
+            return self.subject.info.amount.to_i64();
+        };
+        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
     }
 
     /// Whether `condition` holds.
@@ -78,6 +95,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),
             Condition::SpentMana(cost) => self.spent_mana(cost),
             Condition::ActivationSpentFrom(from) => self.activation_spent_from(from),
+            Condition::SpentSnowMana => self.mana_spent_from(Objects::This, ManaMark::Snow) > 0,
+            Condition::SpentSnowManaOfSpellsColor => {
+                self.mana_spent_from(Objects::TriggeredOn, ManaMark::SnowOfSpellsColor) > 0
+            }
             // Each side is never less than zero (CR 107.1b).
             // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
             Condition::Compare(left, comparison, right)
@@ -180,6 +201,11 @@ impl<L: Layout> Scene<'_, L> {
                             Some(AttackTarget::Battle(_))
                         )
                     })
+            }
+            // See CR 506.5. Two objects can't both be the only attacking creature.
+            Condition::AttackingAlone(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.is_attacking_alone(slot))
             }
             Condition::AttackedBattleThisTurn(names) => {
                 let objects = self.objects(names);
@@ -492,6 +518,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AttackedWithThisCombat(players, filter) => self
                 .players(players)
                 .any(|p| self.s.attacked_with_kind_this_combat(self.t, filter, p)),
+            // Noted as the attack was declared (`State::note_attacked_power`).
+            Condition::AttackedWithTotalPower(players, least) => self
+                .players(players)
+                .any(|p| self.s.attacked_with_total_power(self.t, p, least)),
             // Noted as the damage was dealt (`State::note_damager_kinds`), so a player who has
             // left the game since still counts (see CR 800.4i).
             Condition::DealtCombatDamageBy { players, sources } => {

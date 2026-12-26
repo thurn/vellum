@@ -28,6 +28,10 @@ impl Ctx {
         };
         match of {
             Departure::Dying => format!("if {subject} would die this turn, exile {it} instead"),
+            Departure::DyingIndefinitely => {
+                let verb = if plural { "gain" } else { "gains" };
+                format!("{subject} {verb} \"If this creature would die, exile it instead.\"")
+            }
             Departure::Leaving => format!(
                 "if {subject} would leave the battlefield, exile {it} instead of putting {it} \
                  anywhere else"

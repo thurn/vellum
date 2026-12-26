@@ -9,7 +9,8 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
-    /// A choice of a value, noting a type an instant or sorcery chose, which it then calls
+    /// A choice of a value, noting a type that an instant, sorcery or triggered ability
+    /// chose, which it then calls
     /// "that type".
     pub(super) fn choose_value_noting_type(
         &mut self,
@@ -19,7 +20,8 @@ impl Ctx {
     ) -> String {
         self.chose = Some(kind);
         self.chose_type = kind == ChosenKind::CreatureType
-            && self.face.is_some_and(crate::Face::is_instant_or_sorcery);
+            && (self.trigger.is_some()
+                || self.face.is_some_and(crate::Face::is_instant_or_sorcery));
         self.choose_value(player, kind, among)
     }
 
@@ -66,4 +68,16 @@ impl Ctx {
         let lead = self.per_lead(objects);
         format!("{lead}tap {}", self.moved(objects))
     }
+}
+
+/// "Put X +1/+1 counters on each of them", of several just named.
+pub(super) fn on_each_of(objects: Objects, mut said: Vec<String>) -> Vec<String> {
+    if objects == Objects::Those {
+        for clause in &mut said {
+            if let Some(before) = clause.strip_suffix(" on them") {
+                *clause = format!("{before} on each of them");
+            }
+        }
+    }
+    said
 }

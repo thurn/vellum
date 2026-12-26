@@ -81,8 +81,7 @@ impl Scope<'_> {
         else {
             return Ok(());
         };
-        // "A spell or another permanent" is said of the permanents a filter accepts.
-        if (spells || another) && !matches!(sources, crate::TriggerSources::Permanents(_)) {
+        if !sources.takes(cause, spells || another) {
             return Err(Malformed::Rules);
         }
         if let Some(filter) = sources.filter()
@@ -643,70 +642,10 @@ impl Scope<'_> {
     }
 }
 
-impl Scope<'_> {
-    /// An [`Effect::ReplaceUntil`]: "if a card would be put into your graveyard from anywhere
-    /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
-    /// the resolving spell or ability, until an end that no object bounds. More tokens may be
-    /// created under your control, as "twice that many of those tokens are created instead" says.
-    /// Two other kinds are carried out, of objects the filter tells apart by what they are: an exile instead of a graveyard,
-    /// and more counters on permanents, as "if you would put one or more +1/+1 counters on a
-    /// creature you control, put that many plus one" says. The first may also be of permanents that
-    /// an opponent controls ([`about_a_permanent`]). A multiplier of counters is refused:
-    /// a game asks the order of replacements (see CR 616.1) only when a static ability among its
-    /// cards can need it, which one of these would not say.
-    pub(super) const fn lasting_replacement(
-        self,
-        replacement: &crate::Replacement,
-        duration: Duration,
-    ) -> Checked {
-        if !matches!(
-            duration,
-            Duration::EndOfTurn
-                | Duration::UntilYourNextTurn
-                | Duration::UntilYourNextEndStep
-                | Duration::EndOfYourNextTurn
-                | Duration::Indefinite
-        ) {
-            return Err(Malformed::WhileSource);
-        }
-        if let crate::Replaced::NextEnter(filter) = replacement.replaces {
-            return self.next_enter(filter, replacement.rewrite, duration);
-        }
-        let (filter, counters) = match *replacement {
-            _ if super::durations::more_tokens(replacement) => return Ok(()),
-            crate::Replacement {
-                replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
-                rewrite: crate::Rewrite::ToZone(Zone::Exile),
-            } => (filter, false),
-            crate::Replacement {
-                replaces:
-                    crate::Replaced::Counters {
-                        objects,
-                        by: None | Some(Players::You),
-                        players: None,
-                        ..
-                    },
-                rewrite: crate::Rewrite::Plus(1..),
-            } => (objects, true),
-            _ => {
-                return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters or more tokens",
-                ));
-            }
-        };
-        if !about_the_object(filter, counters) && (counters || !about_a_permanent(filter)) {
-            return Err(Malformed::NotYet(
-                "a lasting replacement of objects told apart by more than what they are",
-            ));
-        }
-        self.filter(filter)
-    }
-}
-
 /// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
 /// must hold, one is that the object is on the battlefield, where it has a controller, and the
 /// others ask what it is and whether you or an opponent controls it.
-const fn about_a_permanent(filter: &crate::Filter) -> bool {
+pub(super) const fn about_a_permanent(filter: &crate::Filter) -> bool {
     let Filter::All(each) = filter else {
         return false;
     };

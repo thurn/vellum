@@ -302,8 +302,9 @@ wreck the game, such as paying life to death.
 > show at `--mark`. When one of them fails, decide which side is wrong:
 >
 > - The definition is wrong: fix it.
-> - The oracle plays the card against its text or a ruling: add an entry to
->   `data/oracle-divergences.json` that quotes the rule.
+> - The oracle plays the card against its text or a ruling: record it with
+>   `just card diverge`, with `--code` naming the oracle's code at fault once you
+>   have read it, or `--unconfirmed` (the `card-writing` skill says which).
 > - Our script cannot drive the oracle, such as a choice it never answers or a
 >   command it does not find: add an entry to `data/oracle-exporter-gaps.json`
 >   that names the oracle, the card, the scenario and the gap. The card stays in
@@ -503,6 +504,16 @@ Children of the Playable epic, directly under it, in the order they can start:
   use what it waits for, and each of the others goes in a ticket that can start now. In
   Final Fantasy one card of a clause group needed the warp ticket of Edge of Eternities,
   so the group's other four waited 10 hours more than they had to, and the set with them.
+- **Never file a ticket for each card that waits for another set.** Before you file,
+  look up the status of each ticket that they wait for. A card whose ticket has closed
+  waits for nothing, so it goes in an ordinary batch or clause group. Put the cards that
+  still wait in at most three tickets, whichever sets they wait for: one for cards that
+  need only a definition, one for clauses outside the kernel and one for kernel changes.
+  Each depends on every ticket that its cards need. Split one further only to keep to
+  the size limits of a clause group. Streets of New Capenna filed eight tickets for nine
+  such cards, seven of them for a single card. Everything they waited for had landed
+  before a worker took any of the seven, so the split saved no time, and each would have
+  paid for its own session, build tree and landing.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
 - **Keep the critical path at three**: foundation, mechanic, its cards. Accept merge
@@ -513,7 +524,8 @@ Children of the Playable epic, directly under it, in the order they can start:
   foundation took 9.6 hours, and five tickets waited for both of its mechanics.
 - **Split a batch by what it waits for**, even into batches of fewer than 15 cards. In the
   same set, seven cards whose foundation had landed waited 6.3 hours more, because three
-  cards of their batch needed the other foundation.
+  cards of their batch needed the other foundation. This is for tickets of the same
+  set: cards that wait for another set follow the rule above.
 - **A card with two new mechanics** goes with the one that lands last.
 - **The UI ticket does not wait for its engine ticket.** Specs and films need a real
   card, so the foundation gives a new mechanic its plainest case and lands one card

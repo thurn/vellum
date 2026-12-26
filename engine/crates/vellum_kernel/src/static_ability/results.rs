@@ -71,6 +71,12 @@ pub trait LayerResults {
     /// The number of distinct card types in the named graveyards.
     fn graveyard_types(&self, scope: GraveyardScope) -> usize;
 
+    /// The number of different mana values among the cards in the named graveyards. Only the
+    /// layers' own results, which have the game's table, read it.
+    fn graveyard_mana_values(&self, _scope: GraveyardScope) -> usize {
+        unreachable!("mana values in graveyards are counted as the layer applies")
+    }
+
     /// The number of card types among the cards exiled with the permanent with the ability
     /// (see [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
     fn exiled_card_types(&self) -> u32;
@@ -92,6 +98,13 @@ pub trait LayerResults {
     /// The total number of counters of `kind` among the permanents that pass `filter`, read
     /// for the controller of the permanent with the ability ([`vellum_card::Amount::Counters`]).
     fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize;
+
+    /// The total number of counters of every kind among the permanents that pass `filter`, read
+    /// for the controller of the permanent with the ability ([`vellum_card::Amount::AllCounters`]).
+    /// Only the layers' own results read it.
+    fn counters_among(&self, _filter: Filter) -> usize {
+        unreachable!("counters are read as the layer applies")
+    }
 
     /// The number of unlocked doors among the permanents that pass `filter`, as
     /// [`LayerResults::count`] reads them ([`vellum_card::Amount::UnlockedDoors`]).

@@ -107,6 +107,31 @@ pub fn is_activated_ability_paragraph(paragraph: &str) -> bool {
                 .any(|part| part.contains(':')))
 }
 
+/// The words of `paragraph` before its reminder text, where it says reconfigure: "Reconfigure
+/// {2}". That one paragraph says two activated abilities, the one that attaches the Equipment
+/// and then the one that unattaches it ([CR 702.151a]: "Reconfigure represents two activated
+/// abilities."), so it counts twice where a protocol ability reference counts paragraphs. The
+/// stack shows either ability as these words alone (`sybcO8S7x6A 15:34.5`).
+///
+/// [CR 702.151a]: https://yawgatog.com/resources/magic-rules/#R702151a
+#[must_use]
+pub fn reconfigure_words(paragraph: &str) -> Option<&str> {
+    let words = paragraph
+        .split_once('(')
+        .map_or(paragraph, |(words, _)| words);
+    words.starts_with("Reconfigure {").then(|| words.trim_end())
+}
+
+/// What the choice between reconfigure's two abilities says of each, the attaching one first,
+/// where `words` are [`reconfigure_words`] with the cost to pay (`sybcO8S7x6A 15:32.83`).
+#[must_use]
+pub fn reconfigure_choices(words: &str) -> [String; 2] {
+    [
+        format!("{words} (Attach to target creature you control.)"),
+        format!("{words} (Unattach from a creature.)"),
+    ]
+}
+
 /// The words of `paragraph` before its reminder text, where it says a special action taken from
 /// the hand: "Plot {1}{R}", "Foretell {W}" or "Suspend 3—{R}"
 /// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special

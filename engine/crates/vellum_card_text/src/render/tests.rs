@@ -3,6 +3,7 @@
 //! way that card's file writes it; the expected text is the card's Oracle text.
 
 mod adventures;
+mod anaphora;
 mod attack_keywords;
 mod attack_or_block;
 mod attackers_count;
@@ -43,6 +44,7 @@ mod others_enter;
 mod paid_entry;
 mod paid_kinds;
 mod payments;
+mod phrasing;
 mod protection;
 mod quantifiers;
 mod references;
@@ -65,6 +67,7 @@ mod upkeep;
 mod ward;
 mod wordings;
 mod xvalues;
+mod zone_timing;
 mod zone_words;
 
 use super::{render, render_ability};

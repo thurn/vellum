@@ -43,6 +43,27 @@ impl Ctx {
         format!("whenever {who} lose exactly {n} life")
     }
 
+    /// `who` "casts or copies a spell". A number is of the casts alone: "casts a spell other than
+    /// the first spell they cast each turn or copies a spell".
+    pub(in crate::render) fn cast_or_copy_text(
+        &mut self,
+        trigger: &Trigger,
+        who: &str,
+        third: bool,
+    ) -> String {
+        let (cast, copy) = [("cast", "copy"), ("casts", "copies")][usize::from(third)];
+        if trigger.cast_number.is_none() {
+            return self.cast_trigger_text(trigger, &format!("{who} {cast} or {copy}"), None);
+        }
+        let casts = self.cast_trigger_text(trigger, &format!("{who} {cast}"), None);
+        let spell = if let Subject::A(filter) = trigger.subject {
+            self.noun(filter, Kind::Spell).indefinite(Kind::Spell)
+        } else {
+            "a spell".to_owned()
+        };
+        format!("{casts} or {copy} {spell}")
+    }
+
     /// A player casts a spell, optionally specifying its previous zone.
     pub(in crate::render) fn cast_trigger_text(
         &mut self,
@@ -78,6 +99,16 @@ impl Ctx {
                     };
                     format!("whenever {cast} {whose} {} {spell} each turn", ordinal(n))
                 }
+                CastNumber::ByCasterAtLeast(n) => {
+                    let they = ["they", "you"][usize::from(trigger.whose == Players::You)];
+                    let earlier = match n {
+                        0..=2 => "first spell".to_owned(),
+                        _ => format!("first {} spells", crate::render::words::number(n - 1)),
+                    };
+                    format!(
+                        "whenever {cast} a spell other than the {earlier} {they} cast each turn"
+                    )
+                }
             };
         }
 
@@ -88,6 +119,9 @@ impl Ctx {
                     "a spell that's {}",
                     super::super::protection::ONE_OR_MORE_COLORS
                 )
+            }
+            Subject::A(crate::Filter::Chosen(crate::ChosenKind::CardName)) => {
+                "a spell with the chosen name".to_owned()
             }
             Subject::A(filter) => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             Subject::Another(filter) => {
@@ -116,7 +150,8 @@ impl Ctx {
         }
         if let Some(zone) = from {
             let name = zone_name(zone);
-            if zone == Zone::Hand {
+            // "From your graveyard" for your own spells, but "from exile".
+            if zone == Zone::Hand || zone == Zone::Graveyard && trigger.whose == Players::You {
                 let whose = if trigger.whose == Players::You {
                     "your"
                 } else {
@@ -576,6 +611,12 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
         }
         (Draws::ExceptFirstInDrawStep, _) => {
             "a card except the first one they draw in each of their draw steps".to_owned()
+        }
+        (Draws::FirstInDrawStep, Players::You) => {
+            "your first card during each of your draw steps".to_owned()
+        }
+        (Draws::FirstInDrawStep, _) => {
+            "their first card during each of their draw steps".to_owned()
         }
         (Draws::Nth(n), Players::You) => format!("your {} card each turn", ordinal(n)),
         (Draws::Nth(n), _) => format!("their {} card each turn", ordinal(n)),

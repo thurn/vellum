@@ -200,6 +200,7 @@ impl Scope<'_> {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -456,6 +457,11 @@ impl Scope<'_> {
             Objects::Each => Err(Malformed::Each),
             // The attacking creature is "this creature" there, and the object the trigger
             // keeps is its granter.
+            // Only a spell cast "that targets only" one permanent has one to name.
+            Objects::TriggeringSpellTarget => match self.ability.trigger() {
+                Some(trigger) if trigger.names_one_target() => Ok(()),
+                _ => Err(Malformed::TriggeredOn),
+            },
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.granted_attack() => {
                 Err(Malformed::TriggeredOn)
             }
@@ -552,6 +558,8 @@ impl Scope<'_> {
             | Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor
                 if self.casting() =>
             {
                 Err(Malformed::CastCondition)
@@ -585,6 +593,34 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            Condition::SpentSnowMana
+                if matches!(self.ability.kind(), crate::AbilityKind::Spell)
+                    || self.ability.triggers_as_this_enters() =>
+            {
+                Ok(())
+            }
+            Condition::SpentSnowMana => Err(Malformed::NotYet(
+                "Condition::SpentSnowMana outside the object's own spell or enters ability",
+            )),
+            // The payment asks which spells the trigger is about, of a face, before the spell is
+            // on the stack.
+            Condition::SpentSnowManaOfSpellsColor
+                if matches!(
+                    self.ability.trigger(),
+                    Some(crate::Trigger {
+                        event: crate::TriggerEvent::Casts,
+                        subject: crate::Subject::A(crate::Filter::Any | crate::Filter::Types(_)),
+                        whose: crate::Players::You,
+                        ..
+                    })
+                ) =>
+            {
+                Ok(())
+            }
+            Condition::SpentSnowManaOfSpellsColor => Err(Malformed::NotYet(
+                "Condition::SpentSnowManaOfSpellsColor outside a \"whenever you cast a [card type] \
+                 spell\" trigger",
+            )),
             Condition::ActivationSpentFrom(_) => Err(Malformed::NotYet(
                 "Condition::ActivationSpentFrom outside an activated ability",
             )),
@@ -611,6 +647,7 @@ impl Scope<'_> {
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
+            | Condition::AttackedWithTotalPower(players, _)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. } => self.players(players),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
@@ -647,6 +684,7 @@ impl Scope<'_> {
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
+            | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Paired(objects)

@@ -57,6 +57,8 @@ type PlacedOnPermanent<L> = (
 pub struct EnteringCopy<L: Layout = Small> {
     /// The permanent.
     pub copier: L::Slot,
+    /// The side up before the copy effect, for a double-faced permanent.
+    pub original_face: FaceIx,
     /// The copiable values it takes.
     pub values: Copiable<L>,
     /// How long it has them: as long as it stays, or "until end of turn".
@@ -68,6 +70,7 @@ impl<L: Layout> Default for EnteringCopy<L> {
     fn default() -> Self {
         EnteringCopy {
             copier: Default::default(),
+            original_face: FaceIx::FRONT,
             values: Copiable::default(),
             duration: Duration::Indefinite,
         }

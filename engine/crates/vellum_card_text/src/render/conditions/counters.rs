@@ -34,6 +34,14 @@ impl Ctx {
         comparison: Comparison,
         n: u8,
     ) -> String {
+        // "There are two or more counters among creatures you control".
+        if matches!(objects, Objects::All { .. }) {
+            let among = self.counted_objects(objects);
+            return format!(
+                "there are {} counters among {among}",
+                how_many(comparison, n)
+            );
+        }
         let subject = self.objects(objects);
         if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) {
             return format!("{subject} has no counters on it");

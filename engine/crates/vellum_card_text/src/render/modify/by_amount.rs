@@ -108,6 +108,11 @@ impl Ctx {
             let among = self.counted_objects(*objects);
             return format!("+1/+{toughness} for each color among {among}");
         }
+        // "+1/+0 for each creature in your party".
+        if let (Amount::Party(players), Amount::Fixed(0)) = (power, toughness) {
+            let whose = self.possessive(players);
+            return format!("+1/+0 for each creature in {whose} party");
+        }
         if let Some(one_sided) = self.one_side_by(power, toughness) {
             return one_sided;
         }
@@ -154,6 +159,15 @@ impl Ctx {
                 self.objects(objects)
             );
         }
+        // "Equipped creature gets +1/+1 for each counter on it."
+        if let Amount::AllCounters(objects) = power {
+            let on = if *objects == Objects::AttachedTo {
+                "it".to_owned()
+            } else {
+                self.objects(*objects)
+            };
+            return format!("+1/+1 for each counter on {on}");
+        }
         if let Amount::CreatureTypesOf(objects) = power {
             let whose = self.objects_possessive(objects);
             return format!("+1/+1 for each of {whose} creature types");
@@ -170,6 +184,15 @@ impl Ctx {
                 "+1/+1 for each creature in {} party",
                 self.possessive(players)
             );
+        }
+        // "+2/+2 for each differently named dungeon you've completed".
+        let (n, one) = match power {
+            Amount::Times(n, of) => (n, *of),
+            other => (1, other),
+        };
+        if let Amount::CompletedDungeonsDistinct(players) = one {
+            let who = self.has_completed(players);
+            return format!("+{n}/+{n} for each differently named dungeon {who}");
         }
         if power == Amount::X {
             return "+X/+X".to_owned();

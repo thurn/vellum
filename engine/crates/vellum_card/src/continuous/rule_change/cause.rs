@@ -88,16 +88,35 @@ pub enum TriggerSources {
     ///
     /// [CR 114.2]: https://yawgatog.com/resources/magic-rules/#R1142
     ThisOrYourEmblem,
+    /// Those of the rooms of the dungeons its controller owns: "Room abilities of dungeons you own
+    /// trigger an additional time." ([CR 309.4c]): "Each room ability is controlled by the player
+    /// who owns the dungeon card that is that ability's source." The venture marker moves only
+    /// once. Always with [`TriggerCause::Any`], since only moving the marker into a room has its
+    /// ability trigger. Hama Pashar, Ruin Seeker says it.
+    ///
+    /// [CR 309.4c]: https://yawgatog.com/resources/magic-rules/#R3094c
+    DungeonRoomsYouOwn,
 }
 
 impl TriggerSources {
+    /// Whether an ability about these sources may name `cause`, and with `wider` spells too or
+    /// "another". "A spell or another permanent" is said of the permanents a filter accepts, and
+    /// only moving the venture marker into a room has its ability trigger.
+    pub(crate) const fn takes(&self, cause: TriggerCause, wider: bool) -> bool {
+        match self {
+            TriggerSources::Permanents(_) => true,
+            TriggerSources::ThisOrAttached(_) | TriggerSources::ThisOrYourEmblem => !wider,
+            TriggerSources::DungeonRoomsYouOwn => !wider && matches!(cause, TriggerCause::Any),
+        }
+    }
+
     /// The filter its permanents must pass, if it has one.
     #[must_use]
     pub const fn filter(&self) -> Option<&Filter> {
         match self {
             TriggerSources::Permanents(filter) => Some(filter),
             TriggerSources::ThisOrAttached(filter) => Some(filter),
-            TriggerSources::ThisOrYourEmblem => None,
+            TriggerSources::ThisOrYourEmblem | TriggerSources::DungeonRoomsYouOwn => None,
         }
     }
 }

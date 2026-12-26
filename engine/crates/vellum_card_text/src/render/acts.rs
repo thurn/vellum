@@ -3,6 +3,7 @@
 //! creature crews a Vehicle", "whenever day becomes night or night becomes day".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::list;
 use crate::filter::Filter;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
@@ -24,6 +25,13 @@ impl Ctx {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
             } else if acts.has(Act::ActivatesAbility) {
                 " that isn't a mana ability".to_owned()
+            } else if acts.has(Act::ActivatesLoyalty)
+                && let Subject::A(filter) = trigger.subject
+                && filter != Filter::Any
+            {
+                // "Whenever you activate a loyalty ability of a Chandra planeswalker".
+                let of = self.noun(filter, Kind::Permanent);
+                format!(" of {}", of.indefinite(Kind::Permanent))
             } else {
                 String::new()
             };
@@ -132,6 +140,41 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "shuffle your library"
         });
     }
+    activation_verbs(acts, third, &mut verbs);
+    for (act, you, they) in [
+        (Act::GivesGift, "give a gift", "gives a gift"),
+        (Act::Forages, "forage", "forages"),
+        (
+            Act::CollectsEvidence,
+            "collect evidence",
+            "collects evidence",
+        ),
+        (Act::ManifestsDread, "manifest dread", "manifests dread"),
+        (Act::SolvesCase, "solve a Case", "solves a Case"),
+        (Act::Discovers, "discover", "discovers"),
+        (Act::Proliferates, "proliferate", "proliferates"),
+        (
+            Act::CompletesDungeon,
+            "complete a dungeon",
+            "completes a dungeon",
+        ),
+        // In the order Avatar Aang names them.
+        (Act::Waterbends, "waterbend", "waterbends"),
+        (Act::Earthbends, "earthbend", "earthbends"),
+        (Act::Firebends, "firebend", "firebends"),
+        (Act::Airbends, "airbend", "airbends"),
+    ] {
+        if acts.has(act) {
+            verbs.push(if third { they } else { you });
+        }
+    }
+    let verbs: Vec<String> = verbs.into_iter().map(str::to_owned).collect();
+    list(&verbs, "or")
+}
+
+/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu or loyalty ability, or of
+/// any.
+fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
     if acts.has(Act::ActivatesExhaustMana) {
         verbs.push(if third {
             "activates an exhaust ability"
@@ -152,6 +195,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "activate a ninjutsu ability"
         });
     }
+    if acts.has(Act::ActivatesLoyalty) {
+        verbs.push(if third {
+            "activates a loyalty ability"
+        } else {
+            "activate a loyalty ability"
+        });
+    }
     if acts.has(Act::ActivatesAbility) {
         verbs.push(if third {
             "activates an ability"
@@ -159,50 +209,4 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "activate an ability"
         });
     }
-    if acts.has(Act::GivesGift) {
-        verbs.push(if third { "gives a gift" } else { "give a gift" });
-    }
-    if acts.has(Act::Forages) {
-        verbs.push(if third { "forages" } else { "forage" });
-    }
-    if acts.has(Act::CollectsEvidence) {
-        verbs.push(if third {
-            "collects evidence"
-        } else {
-            "collect evidence"
-        });
-    }
-    if acts.has(Act::ManifestsDread) {
-        verbs.push(if third {
-            "manifests dread"
-        } else {
-            "manifest dread"
-        });
-    }
-    if acts.has(Act::SolvesCase) {
-        verbs.push(if third {
-            "solves a Case"
-        } else {
-            "solve a Case"
-        });
-    }
-    if acts.has(Act::Discovers) {
-        verbs.push(if third { "discovers" } else { "discover" });
-    }
-    if acts.has(Act::Proliferates) {
-        verbs.push(if third { "proliferates" } else { "proliferate" });
-    }
-    // In the order Avatar Aang names them.
-    for (act, you, they) in [
-        (Act::Waterbends, "waterbend", "waterbends"),
-        (Act::Earthbends, "earthbend", "earthbends"),
-        (Act::Firebends, "firebend", "firebends"),
-        (Act::Airbends, "airbend", "airbends"),
-    ] {
-        if acts.has(act) {
-            verbs.push(if third { they } else { you });
-        }
-    }
-    let verbs: Vec<String> = verbs.into_iter().map(str::to_owned).collect();
-    list(&verbs, "or")
 }

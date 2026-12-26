@@ -80,6 +80,10 @@ impl Ctx {
                 "mana from {} was spent to activate this ability",
                 super::words::with_article(from.name())
             ),
+            Condition::SpentSnowMana => "{S} was spent to cast this spell".to_owned(),
+            Condition::SpentSnowManaOfSpellsColor => {
+                "{S} of any of that spell's colors was spent to cast it".to_owned()
+            }
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }
@@ -161,6 +165,7 @@ impl Ctx {
             Condition::AttackingBattle(objects) => {
                 self.designated(objects, "attacking a battle", true)
             }
+            Condition::AttackingAlone(objects) => self.designated(objects, "attacking alone", true),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
@@ -237,6 +242,9 @@ impl Ctx {
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, true),
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], true)
+            }
+            Condition::AttackedWithTotalPower(players, least) => {
+                self.attacked_with_total_power(players, least, true)
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
@@ -331,6 +339,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -391,6 +400,10 @@ impl Ctx {
                 "no mana from {} was spent to activate this ability",
                 super::words::with_article(from.name())
             ),
+            Condition::SpentSnowMana => "{S} wasn't spent to cast this spell".to_owned(),
+            Condition::SpentSnowManaOfSpellsColor => {
+                "{S} of any of that spell's colors wasn't spent to cast it".to_owned()
+            }
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_) => {
@@ -439,6 +452,9 @@ impl Ctx {
             Condition::Renowned(objects) => self.designated(objects, "renowned", false),
             Condition::AttackingBattle(objects) => {
                 self.designated(objects, "attacking a battle", false)
+            }
+            Condition::AttackingAlone(objects) => {
+                self.designated(objects, "attacking alone", false)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
@@ -499,6 +515,9 @@ impl Ctx {
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], false)
+            }
+            Condition::AttackedWithTotalPower(players, least) => {
+                self.attacked_with_total_power(players, least, false)
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }

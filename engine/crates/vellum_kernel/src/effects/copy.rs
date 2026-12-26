@@ -183,6 +183,17 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// A double-faced permanent can still turn over while a copy effect supplies its
+    /// characteristics (see [CR 701.27c](https://yawgatog.com/resources/magic-rules/#R70127c)): "Any effects that applied to that permanent
+    /// will continue to apply to it." Save the side before overwriting the visible face.
+    fn keep_side(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        let object = self.object(slot);
+        if !object.flags.has(Flag::Copy) && t.def(object.card).shape.is_double_faced() {
+            self.remember(slot, Memo::FaceUnderCopy(object.face))?;
+        }
+        Ok(())
+    }
+
     /// Makes `permanent` become a copy with the copiable values `values`, by an
     /// effect of the card `source` lasting for `duration` (see [CR 707.2]): "When copying an
     /// object, the copy acquires the copiable values of the original object's characteristics".
@@ -211,6 +222,7 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let slot = permanent.slot();
         let flipped = self.object(slot).flags.has(Flag::Flipped);
+        self.keep_side(t, slot)?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.set_copy(source, permanent, values, duration)
     }
@@ -235,6 +247,7 @@ impl<L: Layout> State<L> {
         if o.is_token() && !o.flags.has(Flag::Copy) {
             self.remember(slot, Memo::Really(o.card))?;
         }
+        self.keep_side(t, slot)?;
         let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.show_copied_face(slot, values.face_up());
         self.flags.derived_dirty = true;
@@ -300,7 +313,10 @@ impl<L: Layout> State<L> {
                     self.object(slot).card
                 });
                 // A Room has the doors it unlocked itself (see CR 709.5b).
-                let face = self.doors_under(slot).unwrap_or(FaceIx::FRONT);
+                let face = self
+                    .doors_under(slot)
+                    .or_else(|| self.face_under_copy(slot))
+                    .unwrap_or(FaceIx::FRONT);
                 self.object_mut(slot).card = card;
                 self.show_copied_face(slot, face);
                 self.object_mut(slot).flags.set(Flag::Copy, false);
@@ -309,7 +325,11 @@ impl<L: Layout> State<L> {
         }
         if !cleared.is_empty() {
             let _ = self.memos.end(|e| {
-                !(cleared.contains(e.slot) && matches!(e.memo, Memo::Really(_) | Memo::Doors(_)))
+                !(cleared.contains(e.slot)
+                    && matches!(
+                        e.memo,
+                        Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_)
+                    ))
             });
         }
     }

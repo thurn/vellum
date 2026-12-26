@@ -4,12 +4,13 @@
 //!
 //! Implements: CR 121
 
-use vellum_card::{Amount, Players};
+use vellum_card::{Amount, Behavior, Effect, Players};
 
 use crate::bitboard::Bitboard;
 #[cfg(doc)]
 use crate::card::Replaced;
 use crate::card::{Ability, Stop};
+use crate::card::{AbilityIx, FaceAbility};
 use crate::continuous::rule_change;
 use crate::decision::{Answers, Choice, Decision};
 use crate::filter;
@@ -23,10 +24,12 @@ use crate::observation::Observation;
 #[cfg(doc)]
 use crate::replacement::event::Sink;
 use crate::replacement::event::{Event, ReplacementKind};
-use crate::replacement::{self, DrawReplacement};
+use crate::replacement::{self, DrawReplacement, DrawnInstead};
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, Count, PendingTrigger, TriggerInfo, TurnStep, Zone, ZoneKey};
+use crate::state::{
+    AbilityRef, Count, NextDrawAt, PendingTrigger, TriggerInfo, TurnStep, Zone, ZoneKey,
+};
 use crate::table::Capability;
 use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::replacement::{self as card_replacement, Instead};
@@ -42,7 +45,8 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 ///
 /// Each draw is offered first to the dredge abilities of cards in the player's graveyard
 /// ([`replacement::dredge`]), which the player may choose one of, then to the replacement effects of
-/// permanents ([`Replaced::Draw`], [`replacement::draw`]), an empty library or not (see [CR 614.11]):
+/// permanents ([`Replaced::Draw`], [`replacement::draw`]) and of resolved spells and abilities
+/// ([`Effect::ReplaceNextDraw`]), an empty library or not (see [CR 614.11]):
 /// "Some effects replace card draws. These effects are applied even if no cards could be drawn
 /// because there are no cards in the affected player's library." What happens instead follows
 /// the cards drawn before it ([`instead`]). Where it ends the game, the draws left are never
@@ -151,6 +155,8 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
                 .replacing()
                 .unwrap_or(table_replacements)
                 .replaces(ReplacementKind::Draw)
+                || (table_replacements.replaces(ReplacementKind::Draw)
+                    && game.state.has_next_draws())
             {
                 replaced = replacement::draw(game, player)?;
                 if replaced.is_some() {
@@ -217,8 +223,13 @@ fn draw_cards<L: Layout>(game: &mut Game<'_, L>, player: Seat, cards: u64) -> Re
 fn instead<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
-    replacement: DrawReplacement<L>,
+    replacement: DrawnInstead<L>,
 ) -> Result<(), Full> {
+    let replacement = match replacement {
+        DrawnInstead::Static(replacement) => replacement,
+        // Its one use is already spent, so a draw in its instructions never meets it again.
+        DrawnInstead::Next(next) => return next_instead(game, player, &next),
+    };
     let s = &*game.state;
     let named = |players| {
         let controller = replacement.controller;
@@ -236,7 +247,7 @@ fn instead<L: Layout>(
         }
         Ok(Instead::Instructions) => {
             game.sink.applied.push(replacement.applied())?;
-            let done = instructions(game, player, replacement);
+            let done = static_instructions(game, player, replacement);
             game.sink.applied.pop();
             done?;
         }
@@ -245,25 +256,73 @@ fn instead<L: Layout>(
     Ok(())
 }
 
-/// Carries out the instructions of `replacement` in place of `player`'s draw ([`instead`]).
-fn instructions<L: Layout>(
+/// Does what `next`, an effect that replaced `player`'s next draw, has happen instead
+/// ([`Effect::ReplaceNextDraw`]). "You" in it is the player who controlled the spell or ability
+/// that made it (see CR 109.5).
+#[cold]
+#[inline(never)]
+fn next_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    next: &NextDrawAt<L>,
+) -> Result<(), Full> {
+    let of = next.instead;
+    let Some(ability) = replacement::ability_of(game.table, next.source, of.face, of.ability)
+    else {
+        return Ok(());
+    };
+    let Some(effect) = ability.next_draw_at(of.part) else {
+        return Ok(());
+    };
+    crate::coverage::hit(ability);
+    // An instruction of a spell is no numbered ability of its card, and is said by the spell's.
+    let number = of.ability.unwrap_or(FaceAbility::Own(AbilityIx::new(0)));
+    let made = AbilityRef {
+        source: of.by,
+        card: next.source,
+        face: of.face,
+        ability: TriggeredAbility::of(number),
+        controller: of.you.into(),
+    };
+    instructions(game, player, made, ability, effect)
+}
+
+/// Carries out the instructions of the static ability `replacement` in place of `player`'s draw
+/// ([`instead`]).
+fn static_instructions<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     replacement: DrawReplacement<L>,
 ) -> Result<(), Full> {
+    let Behavior::Data(effect) = replacement.ability.body() else {
+        return Ok(());
+    };
     let s = &*game.state;
     let source = replacement.permanent.into();
     // An ability of a card under a merged permanent is that card's, as its triggered
     // abilities are.
     let (card, face, index) = replacement.card(s, game.table);
+    let of = AbilityRef {
+        source: Some(source),
+        card,
+        face,
+        ability: TriggeredAbility::own(index),
+        controller: replacement.controller.into(),
+    };
+    instructions(game, player, of, replacement.ability, effect)
+}
+
+/// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw.
+fn instructions<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    of: AbilityRef<L, TriggeredAbility>,
+    ability: &'static Ability,
+    effect: &'static Effect,
+) -> Result<(), Full> {
+    let source = of.source;
     let of = PendingTrigger {
-        of: AbilityRef {
-            source: Some(source),
-            card,
-            face,
-            ability: TriggeredAbility::own(index),
-            controller: replacement.controller.into(),
-        },
+        of,
         info: TriggerInfo::default(),
         words: None,
         batch: Default::default(),
@@ -275,10 +334,14 @@ fn instructions<L: Layout>(
         // size, so leaking one allocates nothing.
         Some(Box::leak(Box::new(FirstAnswer)))
     };
-    let mut resolution = Resolution::of_trigger(&of, replacement.ability).answered_by(answers);
-    game.sink.enter_source(|| source);
-    let flow = interpret::instead_of_drawing(game, &mut resolution, player);
-    game.sink.leave();
+    let mut resolution = Resolution::of_trigger(&of, ability).answered_by(answers);
+    if let Some(source) = source {
+        game.sink.enter_source(|| source);
+    }
+    let flow = interpret::instead_of_drawing(game, &mut resolution, player, effect);
+    if source.is_some() {
+        game.sink.leave();
+    }
     match flow {
         Ok(()) => Ok(()),
         Err(Stop::EndTurn | Stop::RestartGame) => {

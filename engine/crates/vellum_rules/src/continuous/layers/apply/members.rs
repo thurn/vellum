@@ -103,6 +103,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Carried
@@ -331,6 +332,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
@@ -346,6 +348,18 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Blocking
             | Filter::Blocked => self.select_each(filter),
         }
+    }
+
+    /// Whose graveyards `scope` names, and for which player: the controller, as layer 2 left it, of
+    /// the permanent with the ability or of the one that it is attached to.
+    fn graveyards(&self, scope: GraveyardScope) -> (GraveyardScope, Option<Seat>) {
+        if scope != GraveyardScope::AttachedController {
+            return (scope, Some(self.by.you));
+        }
+        let host = (self.s.object(self.s.battlefield()[self.at]).attached_to())
+            .and_then(|host| self.s.battlefield_position(host));
+        let controller = host.map(|at| self.s.rows()[at].controller);
+        (GraveyardScope::Controller, controller)
     }
 
     /// [`SoFar::select`] by asking the filter of each permanent in turn.
@@ -457,18 +471,13 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {
-        let (scope, player) = if scope == GraveyardScope::AttachedController {
-            let controller = self
-                .s
-                .object(self.s.battlefield()[self.at])
-                .attached_to()
-                .and_then(|host| self.s.battlefield_position(host))
-                .map(|host_at| self.s.rows()[host_at].controller);
-            (GraveyardScope::Controller, controller)
-        } else {
-            (scope, Some(self.by.you))
-        };
+        let (scope, player) = self.graveyards(scope);
         self.s.card_types_in_graveyard_scope(self.t, scope, player)
+    }
+
+    fn graveyard_mana_values(&self, scope: GraveyardScope) -> usize {
+        let (scope, player) = self.graveyards(scope);
+        (self.s).mana_values_in_graveyard_scope(self.t, scope, player)
     }
 
     fn exiled_card_types(&self) -> u32 {
@@ -488,13 +497,13 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn different_powers(&self, filter: Filter) -> usize {
         let rows = self.s.rows();
         let at = |slot| self.s.battlefield_position(slot).expect("a permanent");
-        crate::interpret::party::different_values::<L, _>(self.select(filter), |slot| {
+        crate::interpret::distinct::different_values::<L, _>(self.select(filter), |slot| {
             rows[at(slot)].power
         })
     }
 
     fn counter_kinds(&self, filter: Filter) -> usize {
-        crate::interpret::party::kinds_of_counters(self.s, self.select(filter))
+        crate::interpret::distinct::kinds_of_counters(self.s, self.select(filter))
     }
 
     fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize {
@@ -502,6 +511,14 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         (0..battlefield.len())
             .filter(|&i| self.passes_at(filter, i))
             .map(|i| self.s.counters_on_each(battlefield[i], kind))
+            .fold(0, usize::saturating_add)
+    }
+
+    fn counters_among(&self, filter: Filter) -> usize {
+        let battlefield = self.s.battlefield();
+        (0..battlefield.len())
+            .filter(|&i| self.passes_at(filter, i))
+            .map(|i| self.s.all_counters_on_each(battlefield[i]))
             .fold(0, usize::saturating_add)
     }
 

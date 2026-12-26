@@ -250,6 +250,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -278,15 +279,18 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

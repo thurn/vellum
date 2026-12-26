@@ -14,6 +14,7 @@ use vellum_kernel::layout::{Number as _, PaymentCost};
 use super::super::activation_payment::ActivationPayment;
 use super::super::color_for_life;
 use super::super::convoke;
+use super::super::life_for_less;
 use super::super::mana_payment::PermanentCost;
 use super::super::owed;
 use super::super::target_life;
@@ -75,21 +76,39 @@ impl<L: Layout> Payability<L> {
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
     ) -> Result<bool, Full> {
+        self.covers_by(s, t, c, entry, cost, self.symbols)
+    }
+
+    /// [`Payability::covers`] for a cost that is `symbols` by its own symbols, where the entry does
+    /// not say it yet.
+    #[inline]
+    pub(in crate::casting) fn covers_by(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        c: &Casting<L>,
+        entry: &StackEntry<L>,
+        cost: PaymentCost<L>,
+        symbols: Option<PaymentCost<L>>,
+    ) -> Result<bool, Full> {
         if t.can(Capability::Phyrexian) {
+            if life_for_less::undecided(t, c) {
+                return life_for_less::covers(s, t, c, entry, cost, self);
+            }
             if c.life_for().is_none()
-                && let Some(color) = color_for_life::color(s, t, c.player)
+                && let Some(color) = color_for_life::color_to_cast(s, t, c.player)
             {
-                return self.covers_paying_for(s, t, c, entry, cost, color);
+                return self.covers_paying_for(s, t, c, entry, cost, symbols, color);
             }
             if cost.phyrexian() > 0 {
-                return self.covers_paying_life(s, t, c, entry, cost);
+                return self.covers_paying_life(s, t, c, entry, cost, symbols);
             }
         }
         if !target_life::covers(s, t, entry, c, 0) {
             return Ok(false);
         }
         if super::super::parts::forbids_mana(t, entry) {
-            return convoke::entry_pays(s, t, c, entry, cost, self.symbols, self.tapped);
+            return convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped);
         }
         let mut paying = owed::before(s, t, entry, c, self.paying);
         // Whether the cast is free of its mana cost is known of `c` alone.
@@ -113,7 +132,7 @@ impl<L: Layout> Payability<L> {
         };
         Ok(available
             || (t.can(Capability::PaysWithObjects)
-                && convoke::entry_pays(s, t, c, entry, cost, self.symbols, self.tapped)?))
+                && convoke::entry_pays(s, t, c, entry, cost, symbols, self.tapped)?))
     }
 
     /// [`Payability::covers`] for a cost whose Phyrexian symbols are not yet chosen, as X is
@@ -128,6 +147,7 @@ impl<L: Layout> Payability<L> {
         c: &Casting<L>,
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
+        symbols: Option<PaymentCost<L>>,
     ) -> Result<bool, Full> {
         for life in 0..=mana::life_symbols(s, t, c.player, cost.phyrexian()) {
             let mut paid = cost.paying_life(life);
@@ -140,7 +160,7 @@ impl<L: Layout> Payability<L> {
                 *c
             };
             if target_life::covers(s, t, entry, &chosen, 0)
-                && self.covers(s, t, &chosen, entry, paid)?
+                && self.covers_by(s, t, &chosen, entry, paid, symbols)?
             {
                 return Ok(true);
             }
@@ -153,6 +173,7 @@ impl<L: Layout> Payability<L> {
     /// them are, and of its Phyrexian symbols of another color, as far as the player's life goes.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     fn covers_paying_for(
         &self,
         s: &State<L>,
@@ -160,6 +181,7 @@ impl<L: Layout> Payability<L> {
         c: &Casting<L>,
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
+        symbols: Option<PaymentCost<L>>,
         color: ManaColor,
     ) -> Result<bool, Full> {
         let beside = owed::beside(s, t, entry, c);
@@ -182,7 +204,7 @@ impl<L: Layout> Payability<L> {
                 if let Some(spell) = entry.spell() {
                     paid = super::with_any_mana(s, t, spell, paid)?;
                 }
-                if self.covers(s, t, &chosen, entry, paid)? {
+                if self.covers_by(s, t, &chosen, entry, paid, symbols)? {
                     return Ok(true);
                 }
             }

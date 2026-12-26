@@ -79,6 +79,11 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
     static PERMANENTS: Objects = all(Zone::Battlefield);
     static LIBRARIES: Objects = all(Zone::Library);
     static GRAVEYARDS: Objects = all(Zone::Graveyard);
+    static EVERY_GRAVEYARD: Objects = Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: &Players::EachPlayer,
+        filter: Filter::Any,
+    };
     static EXILED: Objects = all(Zone::Exile);
     static OWNED_IN_EXILE: Objects = Objects::All {
         zone: Zone::Exile,
@@ -110,6 +115,8 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         ),
         (Amount::Count(&PERMANENTS), Some(0)),
         (Amount::Count(&GRAVEYARDS), Some(0)),
+        (Amount::Count(&EVERY_GRAVEYARD), Some(0)),
+        (Amount::CardTypesAmong(&EVERY_GRAVEYARD), Some(0)),
         (Amount::Count(&OWNED_IN_EXILE), Some(0)),
         (Amount::CardTypesAmong(&GRAVEYARDS), Some(0)),
         (Amount::Distinct(Quality::Color, &PERMANENTS), Some(0)),
@@ -119,6 +126,10 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         ),
         (Amount::Distinct(Quality::Name, &PERMANENTS), Some(0)),
         (Amount::Life(Players::You), Some(20)),
+        // A card off the battlefield has exiled none.
+        (Amount::Count(&Objects::ExiledWithThis), Some(0)),
+        (Amount::Party(Players::You), Some(0)),
+        (Amount::Party(Players::EachOpponent), None),
         (Amount::Count(&THEIR_HAND), None),
         (Amount::Count(&CREATURES_IN_HAND), None),
         (Amount::Count(&LIBRARIES), None),
@@ -127,6 +138,7 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Power(Objects::This), None),
         // The layers read these two on a permanent, and nothing reads them elsewhere.
         (Amount::Speed(Players::You), None),
+        (Amount::AllCounters(&Objects::AttachedTo), None),
         (Amount::Times(2, &SPEED), None),
         (Amount::Counters(Objects::This, CounterKind::PlusOne), None),
         (Amount::Sum(&CARDS, &COUNTERS), None),

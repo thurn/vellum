@@ -115,6 +115,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
@@ -236,6 +237,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
@@ -335,6 +337,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
@@ -404,6 +407,7 @@ impl Filter {
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
@@ -592,7 +596,8 @@ impl Filter {
             | Filter::InZone(_)
             | Filter::ChosenNumberIs(_) => false,
             // Its reader passes the source of the resolving ability, or of the one that targets.
-            Filter::CrewedOrSaddledThisThisTurn => true,
+            // No reader outside a resolution asks what is attached to a player.
+            Filter::CrewedOrSaddledThisThisTurn | Filter::AttachedToPlayer(_) => true,
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),

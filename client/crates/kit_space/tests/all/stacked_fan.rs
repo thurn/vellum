@@ -2,8 +2,10 @@
 //! scrolled past an end stack at that end instead of being cut off by the viewport's edge, and
 //! every card a press may reach shows a press square.
 
+use glam::Vec2;
 use kit_base::geometry::Rect;
-use kit_space::arrange::screen::{FanShape, ScreenFit, ScreenView};
+use kit_space::arrange::screen::{FanShape, ScreenFit, ScreenItem, ScreenView};
+use kit_space::arrange::upright_press_square;
 
 /// The desktop tray's space and card sizes, in stage pixels of a stage 900 tall.
 fn browser(count: usize) -> (ScreenView, Rect, f32) {
@@ -71,6 +73,51 @@ fn a_long_search_stacks_its_ends_inside_the_viewport() {
             view.tucked(0) && !view.tucked(count - 1),
             "the left end stacks"
         );
+    }
+}
+
+/// The corners of `item`, turned about its middle.
+fn corners(item: ScreenItem) -> [Vec2; 4] {
+    let half = Vec2::new(item.rect.width, item.rect.height) / 2.0;
+    let middle = Vec2::new(item.rect.x, item.rect.y) + half;
+    let turn = Vec2::from_angle(item.turn.to_radians());
+    [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+        .map(|(x, y)| middle + turn.rotate(half * Vec2::new(x, y)))
+}
+
+/// A search scrolled so that the first card of the spread stood a press square's width from the
+/// left stack's top card left that top card pressable, though the turned card over it covered
+/// part of the square. At each place the fan can be scrolled to, a card that is not tucked shows
+/// a whole upright square.
+#[test]
+fn a_card_sliding_into_a_stack_is_tucked_before_it_shows_too_little() {
+    let count = 17;
+    let (mut view, _, press) = browser(count);
+    let everywhere = Rect {
+        x: -4000.0,
+        y: -4000.0,
+        width: 8000.0,
+        height: 8000.0,
+    };
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a few hundred steps"
+    )]
+    let steps = view.limit().ceil() as u16;
+    for step in 0..=steps {
+        view.scroll_to(f32::from(step));
+        for index in 0..count - 1 {
+            // Under the right stack, the card after this one lies beneath it.
+            if view.tucked(index) || view.tucked(index + 1) {
+                continue;
+            }
+            let [card, over] = [index, index + 1].map(|at| corners(view.shown(at).expect("shown")));
+            assert!(
+                upright_press_square(card, everywhere, press, std::iter::once(over)).is_some(),
+                "scrolled {step}: card {index} is pressable but shows no press square"
+            );
+        }
     }
 }
 

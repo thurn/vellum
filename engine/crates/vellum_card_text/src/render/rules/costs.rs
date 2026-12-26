@@ -68,7 +68,7 @@ impl Ctx {
             .filter(|part| !part.is_empty())
             .collect();
         let cast = cast.join(" ");
-        if nth.is_some() {
+        if nth.is_some() || matches!(change, SpellCost::NextLessBy(_)) {
             // "The first creature spell with flying you cast": after what the spell is.
             noun.suffix(cast);
         } else if !cast.is_empty() {
@@ -76,6 +76,9 @@ impl Ctx {
         }
         if let Some(nth) = nth {
             return self.nth_spell_cost_change(nth, &noun.singular(Kind::Spell), change);
+        }
+        if let SpellCost::NextLessBy(amount) = change {
+            return self.next_spell_costs_less(&noun.singular(Kind::Spell), *amount);
         }
         let plural = self.kinds_of_spells(&spells, &noun.every(Kind::Spell, true));
         match change {
@@ -89,7 +92,7 @@ impl Ctx {
                 let amount = self.amount(*amount);
                 format!("{plural} cost {{X}} more to cast, where X is {amount}")
             }
-            SpellCost::LessBy(amount) => {
+            SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 let less = self.less_by(*amount, "cast");
                 format!("{plural} cost {less}")
             }
@@ -179,6 +182,19 @@ impl Ctx {
         plural.replacen("instant or sorcery", "instant and sorcery", 1)
     }
 
+    /// "The next instant or sorcery spell you cast this turn costs {X} less to cast, where X is this
+    /// creature's power as this ability resolves": an amount is read once, as the effect begins (see
+    /// CR 608.2h). `spell` is its singular noun.
+    fn next_spell_costs_less(&mut self, spell: &str, amount: Amount) -> String {
+        let less = self.less_by(amount, "cast");
+        let settled = if less.contains("where X is") {
+            " as this ability resolves"
+        } else {
+            ""
+        };
+        format!("the next {spell} this turn costs {less}{settled}")
+    }
+
     /// "The first non-Lemur creature spell with flying you cast each turn costs {1} less to
     /// cast": one spell, whichever way its cost changes. `spell` is its singular noun.
     fn nth_spell_cost_change(&mut self, nth: u8, spell: &str, change: SpellCost) -> String {
@@ -193,7 +209,9 @@ impl Ctx {
                 let amount = self.amount(*amount);
                 format!("{one} {{X}} more to cast, where X is {amount}")
             }
-            SpellCost::LessBy(amount) => format!("{one} {}", self.less_by(*amount, "cast")),
+            SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
+                format!("{one} {}", self.less_by(*amount, "cast"))
+            }
             SpellCost::LessMana(mana) => format!(
                 "{one} {} less to cast",
                 super::super::words::mana_text(*mana)
@@ -388,7 +406,7 @@ impl Ctx {
                 let amount = self.amount(*amount);
                 format!("this spell costs {{X}} more to cast, where X is {amount}")
             }
-            SpellCost::LessBy(amount) => {
+            SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
             }
             SpellCost::LessMana(mana) => format!(
@@ -505,7 +523,9 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::UnspentMana(_)
@@ -527,6 +547,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)

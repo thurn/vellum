@@ -27,6 +27,8 @@ impl TriggerEvent {
                 self,
                 Self::Discards
                     | Self::PlaysLand
+                    // The player who cast or copied the spell.
+                    | Self::CastsOrCopies
                     | Self::PlaysFrom { .. }
                     | Self::DealsDamage {
                         to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,

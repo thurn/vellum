@@ -368,14 +368,8 @@ impl Ctx {
                 &player_verb("play"),
                 &player_verb("cast"),
             ),
-            TriggerEvent::CastsOrCopies => {
-                let verb = if third {
-                    format!("{who} casts or copies")
-                } else {
-                    format!("{who} cast or copy")
-                };
-                self.cast_trigger_text(trigger, &verb, None)
-            }
+            TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
+            TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
@@ -601,6 +595,7 @@ impl Ctx {
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::State(_)
             | TriggerEvent::CommitsCrime
@@ -672,7 +667,7 @@ impl Ctx {
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)
-                    && (self.this == super::plays::ANY_PERMANENT
+                    && (self.granted_to_any_permanent
                         || (self.face)
                             .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
                             && self.this != super::THIS_CREATURE
@@ -704,6 +699,19 @@ impl Ctx {
             }
             TriggerEvent::Dies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
+            // "Whenever an artifact is put into a graveyard from the battlefield or is put
+            // into exile from the battlefield": only creatures and planeswalkers die.
+            TriggerEvent::DiesOrExiled
+                if matches!(
+                    trigger.subject,
+                    Subject::A(filter) | Subject::Another(filter)
+                        if need_not_be_creature(&filter) && !creature_or_planeswalker(&filter)
+                ) =>
+            {
+                "is put into a graveyard from the battlefield or is put into exile from the \
+                 battlefield"
+                    .to_owned()
+            }
             TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),
@@ -810,6 +818,7 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::Reflexive
+            | TriggerEvent::ReturnedByThis
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife

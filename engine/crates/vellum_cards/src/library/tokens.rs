@@ -1,5 +1,6 @@
 //! Tokens ([CR 111](https://yawgatog.com/resources/magic-rules/#R111)).
 
+use vellum_engine::state::CounterKind::Poison;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
@@ -285,6 +286,56 @@ pub const TREASURE: &[Scenario] = &[Scenario::new("A Treasure is sacrificed to p
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
+const CHORUS: &str = names::CRAWLING_CHORUS;
+const SHEPHERD: &str = names::BASILICA_SHEPHERD;
+const MITE: &str = "Phyrexian Mite Token";
+
+/// Toxic 1 of the Mite that Crawling Chorus leaves as it dies (CR 702.164c).
+const CHORUS_MITE: &[Scenario] =
+    &[
+        Scenario::new("The Phyrexian Mite of a dead Crawling Chorus gives a poison counter")
+            .battlefield(P0, &[CHORUS])
+            .battlefield(P1, &[names::MOUNTAIN])
+            .hand(P1, &[names::LIGHTNING_BOLT])
+            .library(P0, &[names::PLAINS, names::PLAINS])
+            .library(P1, &[names::MOUNTAIN, names::MOUNTAIN])
+            .interaction(&[names::LIGHTNING_BOLT])
+            .actions(&[
+                THEM.casts(names::LIGHTNING_BOLT),
+                THEM.targets(CHORUS),
+                ME.controls(MITE, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MITE),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.player_counters(Poison, 1),
+                THEM.life(19),
+            ]),
+    ];
+
+/// Toxic 1 of one of the Mites that Basilica Shepherd's entering creates (CR 702.164c).
+const SHEPHERD_MITE: &[Scenario] =
+    &[
+        Scenario::new("A Phyrexian Mite of Basilica Shepherd gives a poison counter")
+            .battlefield(P0, &[names::PLAINS; 6])
+            .hand(P0, &[SHEPHERD])
+            .library(P0, &[names::PLAINS, names::PLAINS])
+            .library(P1, &[names::SWAMP, names::SWAMP])
+            .actions(&[
+                ME.casts(SHEPHERD),
+                Resolve,
+                Resolve,
+                ME.controls(MITE, 2),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MITE),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.player_counters(Poison, 1),
+                THEM.life(19),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TREASURE_TOKEN, TREASURE),
     (names::ADELINE_RESPLENDENT_CATHAR, ATTACKING),
@@ -292,4 +343,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FLAMERUSH_RIDER, ARRIVING_COPIES),
     (names::FRACTURED_IDENTITY, COPIES),
     (names::PARALLEL_LIVES, DOUBLED),
+    (CHORUS, CHORUS_MITE),
+    (SHEPHERD, SHEPHERD_MITE),
 ];

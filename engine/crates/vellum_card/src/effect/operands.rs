@@ -1,17 +1,19 @@
 //! The operands of an instruction: the expressions it holds, whichever entry it is.
 //!
-//! What is asked of every expression of a definition (does it name a target the ability
-//! lacks, which filters does it hold, does it read what a cost took) is asked the same way
-//! of every entry. [`Effect::operands`] is the one place that says which expressions an
-//! entry holds, so a new entry is listed once and each such walk reads it.
+//! Every check of an expression, such as whether it names a missing target, reads
+//! the operands listed here once for each instruction.
 
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
-use crate::cost::{Chosen, Cost, CostPart};
+use crate::cost::CostPart;
 use crate::effect::{
-    Amount, Arrival, Attacking, Branches, Condition, Effect, Objects, Players, Recipients, Taken,
+    Amount, Arrival, Attacking, Condition, Effect, Objects, Players, Recipients, Taken,
 };
 use crate::filter::Filter;
+
+mod chosen;
+
+use chosen::chosen_for;
 
 /// The expressions one instruction holds, without those of any instructions it holds
 /// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
@@ -129,33 +131,6 @@ impl<'a> Operands<'a> {
     }
 }
 
-/// The filter of the objects a cost is paid with, where it is such a cost: what an
-/// [`Effect::Unless`] may have its player discard, or an [`Effect::MayPay`] may have its player
-/// tap. Of a choice of costs, as forage is, the one that says which objects pay it: a Food.
-const fn chosen_for(cost: &Cost) -> Option<&Filter> {
-    match cost.parts() {
-        [CostPart::Chosen(_, Chosen { filter, .. })] => Some(filter),
-        [CostPart::OneOf(costs)] => chosen_among(costs),
-        _ => None,
-    }
-}
-
-/// [`chosen_for`] of a choice of `costs`, the first that names the objects that pay it.
-#[cold]
-#[inline(never)]
-const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
-    let mut i = 0;
-    while i < costs.len() {
-        if let Some(filter) = chosen_for(&costs[i])
-            && !matches!(filter, Filter::Any)
-        {
-            return Some(filter);
-        }
-        i += 1;
-    }
-    None
-}
-
 impl Effect {
     /// The expressions this instruction holds ([`Operands`]).
     #[allow(clippy::too_many_lines)] // A line or five per entry.
@@ -201,6 +176,10 @@ impl Effect {
                 | crate::StackEffect::GainsRebound(spells)
                 | crate::StackEffect::PlotAsResolves(spells),
             ) => Operands::of_objects(spells),
+            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {
+                to: Some(to),
+                ..Operands::of_objects(of)
+            },
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::A(filter) | crate::Tapped::Your(filter),
@@ -216,7 +195,13 @@ impl Effect {
                 } => Operands::NONE,
             },
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
+            Effect::MayPayBoundedX { player, max, .. } => Operands {
+                players: Some(player),
+                amount: Some(max),
+                ..Operands::NONE
+            },
             Effect::May { player, .. }
+            | Effect::ReplaceNextDraw { player, .. }
             | Effect::MayPayAnyLife { player }
             | Effect::MayPayUpTo { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
@@ -240,16 +225,14 @@ impl Effect {
             | Effect::LoseGame(player)
             | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
+            | Effect::NoteLifeTotal(player)
             | Effect::ExchangeLife { with: player } => Operands::of_players(player),
             Effect::RollDie(crate::Roll {
                 player, subtract, ..
-            }) => {
-                let operands = Operands::of_players(player);
-                match subtract {
-                    Some(amount) => operands.amount(amount),
-                    None => operands,
-                }
-            }
+            }) => Operands {
+                amount: *subtract,
+                ..Operands::of_players(player)
+            },
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
             Effect::LoseLifeUnlessEach { players, times, .. } => {
@@ -421,6 +404,10 @@ impl Effect {
                 to: Some(to),
                 ..Operands::of_objects(objects)
             },
+            Effect::EquipPlaneswalker(to) => Operands {
+                to: Some(to),
+                ..Operands::of_objects(&Objects::This)
+            },
             // The source is the permanent it acts on, which no operand names.
             Effect::Monstrosity(count) => Operands::NONE.amount(count),
             Effect::Draw { player, count }
@@ -551,6 +538,9 @@ impl Effect {
             ) => {
                 Operands::of_players(players).filter(Some(among))
             }
+            Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
+                Operands::of_objects(among).objects(onto)
+            }
             Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
                 Operands::of_objects(on)
             }
@@ -634,6 +624,7 @@ impl Effect {
                     | Taken::FaceDownPile { .. }
                     | Taken::RevealedPiles { .. }
                     | Taken::SeparatedBy { .. }
+                    | Taken::OpponentSeparatesPiles
                     | Taken::FaceDown(_) => None,
                 },
                 size: if let Taken::IntoHand(amount) | Taken::MayCastFreeBelow(amount) = take {
@@ -757,85 +748,4 @@ impl Effect {
     }
 }
 
-impl Effect {
-    /// Whether it reads what a cost of its spell or ability took ([`Objects::Paid`]), which
-    /// the engine does not keep: a card table refuses the definition.
-    pub const fn names_paid(&self) -> bool {
-        if self.operands().names_paid() {
-            return true;
-        }
-        match self.branches() {
-            Branches::Sequence(effects) | Branches::OneOf(effects) => {
-                let mut i = 0;
-                while i < effects.len() {
-                    if effects[i].names_paid() {
-                        return true;
-                    }
-                    i += 1;
-                }
-                false
-            }
-            Branches::If {
-                condition,
-                then,
-                otherwise,
-            } => {
-                condition.names_paid()
-                    || then.names_paid()
-                    || match otherwise {
-                        Some(otherwise) => otherwise.names_paid(),
-                        None => false,
-                    }
-            }
-            Branches::Repeat {
-                body,
-                condition,
-                action,
-                times,
-            } => {
-                body.names_paid()
-                    || match times {
-                        Some(times) => times.names_paid(),
-                        None => false,
-                    }
-                    || match condition {
-                        Some(condition) => condition.names_paid(),
-                        None => false,
-                    }
-                    || match action {
-                        Some(action) => action.names_paid(),
-                        None => false,
-                    }
-            }
-            Branches::May(effect)
-            | Branches::Unless(effect, _)
-            | Branches::ForEachPlayer(effect)
-            | Branches::ForEachObject(effect)
-            | Branches::Within(effect) => effect.names_paid(),
-            Branches::Table(zero_or_less, rows) => {
-                if Effect::Sequence(zero_or_less).names_paid() {
-                    return true;
-                }
-                let mut row = 0;
-                while row < rows.len() {
-                    if Effect::Sequence(rows[row].effect).names_paid() {
-                        return true;
-                    }
-                    row += 1;
-                }
-                false
-            }
-            Branches::Single => {
-                if let Effect::Reflexive {
-                    condition: Some(condition),
-                    ..
-                } = self
-                {
-                    condition.names_paid()
-                } else {
-                    false
-                }
-            }
-        }
-    }
-}
+mod paid;

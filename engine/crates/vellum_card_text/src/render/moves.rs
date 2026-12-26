@@ -334,6 +334,11 @@ impl Ctx {
         }
         // "Return this card from your graveyard to your hand": a card goes to its
         // owner's graveyard (CR 404.1), so "your" names the card's owner.
+        // "If this card is in your graveyard, ... return this card to your hand": the trigger
+        // has said where it is.
+        if objects == Objects::This && self.said_buried {
+            return vec![self.acts(("return", "returns"), objects, " to your hand")];
+        }
         if objects == Objects::This && self.in_graveyard {
             return vec![self.acts(
                 ("return", "returns"),
@@ -385,10 +390,24 @@ impl Ctx {
                 "return those creatures to their owners' hands".to_owned(),
             ];
         }
-        let to = if self.is_plural(objects) && self.all_you_control(objects) {
+        // "Return target card from an opponent's graveyard to their hand."
+        let to = if self.opponents_graveyard_target(objects) {
+            "their hand".to_owned()
+        } else if self.is_plural(objects) && self.all_you_control(objects) {
             "their owner's hand".to_owned()
+        } else if self.opponents_graveyard_targets(objects) {
+            "their hand".to_owned()
         } else {
-            owners(self.is_plural(objects), "hand")
+            let others = matches!(objects, Objects::Other(&Objects::All { filter, .. })
+            if !super::references::mentions_owner(filter)
+                // "Return each other permanent that entered this turn to its owner's
+                // hand" speaks of each one.
+                && !matches!(filter, Filter::All(parts) if parts.contains(&Filter::EnteredThisTurn))
+                && !self.all_you_control(Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            }));
+            owners(others || self.is_plural(objects), "hand")
         };
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }
@@ -446,9 +465,20 @@ impl Ctx {
             " from all graveyards",
             1,
         );
+        // "Return all cards exiled with it to the battlefield".
+        let clause = clause.replacen(
+            "return the cards exiled with",
+            "return all cards exiled with",
+            1,
+        );
         let control = match under {
             Some(player) => format!("{} control", self.possessive(player)),
-            None if implicit_owner => return vec![format!("{clause} to the battlefield{how}")],
+            None if implicit_owner => {
+                return vec![format!(
+                    "{} to the battlefield{how}",
+                    total_before_graveyard(&clause)
+                )];
+            }
             None => owners(plural, "control"),
         };
         vec![format!("{clause} to the battlefield{how} under {control}")]
@@ -523,7 +553,14 @@ impl Ctx {
             return None;
         };
         let keyword = |kind: &Filter| matches!(kind, Filter::Keywords(_));
-        if count != Amount::Fixed(1) || !kinds.iter().any(keyword) || kinds.iter().all(keyword) {
+        // "A basic land card or a Gate card" takes both articles too.
+        let basic_land_or = matches!(
+            kinds,
+            [Filter::All(parts), Filter::SubtypeWord(_)]
+                if parts.contains(&Filter::Supertypes(crate::Supertypes::BASIC))
+        );
+        let keyworded = kinds.iter().any(keyword) && !kinds.iter().all(keyword);
+        if count != Amount::Fixed(1) || !(keyworded || basic_land_or) {
             return None;
         }
         let each: Vec<String> = (kinds.iter())
@@ -571,7 +608,11 @@ impl Ctx {
             let cards = if let Some(each) = c.card_or_card_with(filter, count) {
                 each
             } else if matches!(count, Amount::Carried | Amount::ThatMany)
+                // A search for cards of any kind says no "up to": "search your library for
+                // three cards".
                 || matches!(count, Amount::Fixed(n) if n > 1 && n != u8::MAX)
+                    && filter != Filter::Any
+                || matches!(count, Amount::X) && filter == Filter::Any
             {
                 format!("up to {}", c.count_of(count, &one, &many))
             } else {
@@ -590,6 +631,11 @@ impl Ctx {
                 Found::DifferentNamesOpponentSplit { to_graveyard } => {
                     let n = super::words::number(to_graveyard);
                     return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
+                }
+                Found::DifferentQualityOpponentShuffles { quality, shuffle: chosen } => {
+                    let quality = quality.singular();
+                    let n = super::words::number(chosen);
+                    return format!("{library} library for {cards} with different {quality}s and reveal them. An opponent chooses {n} of those cards. {} the chosen cards into {library} library and put the rest into {library} hand", verb("shuffle", "shuffles"));
                 }
                 Found::OnTopAfterShuffle => {
                     return format!(
@@ -719,4 +765,13 @@ const fn exiles(found: Found) -> bool {
             | Found::DifferentNamesExileWithThis
             | Found::ExileFaceDown
     )
+}
+
+/// "Return any number of target creature cards with total power 10 or less from your graveyard":
+/// a total the cards share is said before where they are.
+fn total_before_graveyard(clause: &str) -> String {
+    match clause.split_once(" from your graveyard with total ") {
+        Some((cards, total)) => format!("{cards} with total {total} from your graveyard"),
+        None => clause.to_owned(),
+    }
 }

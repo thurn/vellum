@@ -4,7 +4,8 @@
 #
 # Each check's own input is the `digest` its list line carries: a hash of the scenario's
 # exported Java method and Forge JSON, its own engine's pin and Java harness files
-# (`ENGINE_SIDES` in the adapter) and the entries of data/oracle-divergences.json and
+# (`ENGINE_SIDES` in the adapter) and the entries of data/oracle-divergences.json,
+# data/oracle-unconfirmed.json and
 # data/oracle-exporter-gaps.json that name it. The family `inputs` are only the modules whose
 # code decides a verdict once the scenario is exported (`RUN_MODULES` in the adapter). Every
 # other module the adapter loads, and the `engine-bins` product's inputs, are under
@@ -150,6 +151,7 @@ digest_inputs = [
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
   "data/oracle-divergences.json",
+  "data/oracle-unconfirmed.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
   "data/oracle-xmage-card-bugs.json",
@@ -268,6 +270,7 @@ inputs = [
   "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_exports.py",
   "tools/src/vellum_tools/oracle_linux.py",
+  "tools/src/vellum_tools/oracle_lists.py",
   "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/oracle_runner.py",
   "tools/src/vellum_tools/oracle_summary.py",
@@ -333,6 +336,7 @@ inputs = [
   "tools/src/vellum_tools/oracle_counters.py",
   "tools/src/vellum_tools/oracle_exports.py",
   "tools/src/vellum_tools/oracle_linux.py",
+  "tools/src/vellum_tools/oracle_lists.py",
   "tools/src/vellum_tools/oracle_names.py",
   "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/oracle_runner.py",
@@ -437,6 +441,7 @@ digest_inputs = [
   "tools/oracles/**",
   "tools/src/vellum_tools/VellumScenarioTest.java",
   "data/oracle-divergences.json",
+  "data/oracle-unconfirmed.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
   "data/oracle-xmage-card-bugs.json",
@@ -545,6 +550,7 @@ inputs = [
   "tools/src/vellum_tools/oracle_batch.py",
   "tools/src/vellum_tools/oracle_exports.py",
   "tools/src/vellum_tools/oracle_linux.py",
+  "tools/src/vellum_tools/oracle_lists.py",
   "tools/src/vellum_tools/oracle_pack.py",
   "tools/src/vellum_tools/oracle_runner.py",
   "tools/src/vellum_tools/oracle_summary.py",

@@ -5796,6 +5796,40 @@
       "untestable": "It needs a colored Aura put onto the battlefield without being cast, and no scenario shows it for Emrakul."
     }
   ],
+  "Enclave Elite": [
+    {
+      "published_at": "2024-11-08",
+      "hash": "b1cd002c4a68",
+      "scenario": [
+        "Enclave Elite kicked once enters with one +1/+1 counter"
+      ]
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "4d1e2ee049b0",
+      "covered": "CastingOption::Multikicker"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "2e80da410020",
+      "covered": "CastingOption::Multikicker"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "38de6db38f34",
+      "covered": "Effect::CopySpell"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "6727223542e2",
+      "covered": "Effect::BecomeCopy"
+    },
+    {
+      "published_at": "2024-11-08",
+      "hash": "b44a1a964282",
+      "untestable": "The ruling is about kicker, which can be paid once; Enclave Elite has multikicker, which can be paid any number of times (scenario kicked twice)."
+    }
+  ],
   "Endurance": [
     {
       "published_at": "2021-06-18",
@@ -7273,6 +7307,29 @@
       "hash": "95e644799fa5",
       "scenario": [
         "a melded commander leaves as two cards and only the commander may be saved"
+      ]
+    }
+  ],
+  "Gix, Yawgmoth Praetor": [
+    {
+      "published_at": "2022-10-14",
+      "hash": "02ea05bc3555",
+      "scenario": [
+        "a land and a creature exiled this way are both played as the ability resolves"
+      ]
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "6f6741b41906",
+      "scenario": [
+        "X is 0 in a spell cast this way"
+      ]
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "923fada95006",
+      "scenario": [
+        "with a land already played this turn, only the spell is offered"
       ]
     }
   ],

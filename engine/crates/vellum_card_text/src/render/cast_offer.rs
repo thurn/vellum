@@ -2,13 +2,16 @@
 //! that card without paying its mana cost", "you may cast a noncreature spell from your hand".
 
 use super::filters::{Kind, zone_name};
+use super::words::with_article;
 use super::{Ctx, EachObject};
+use crate::continuous::{Governed, RuleChange};
 use crate::effect::{
     Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo,
-    Taken,
+    Recipients, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::target::TargetKind;
 
 /// How text names the one card an exile-until instruction stopped at.
 pub(super) const FOUND_CARD: &str = "that card";
@@ -140,6 +143,26 @@ impl Ctx {
         })
     }
 
+    /// "You may play lands and cast spells from among cards exiled this way without paying their
+    /// mana costs."
+    pub(super) fn play_any_number(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> String {
+        self.may = true;
+        self.clause(player, ("play", "plays"), |c| {
+            let cards = c.objects(cards);
+            let free = if terms.free {
+                " without paying their mana costs"
+            } else {
+                ""
+            };
+            format!("lands and cast spells from among {cards}{free}")
+        })
+    }
+
     /// "You may cast up to two spells from among them without paying their mana costs".
     pub(super) fn cast_up_to(
         &mut self,
@@ -256,7 +279,19 @@ impl Ctx {
             let this = self.objects(Objects::This);
             return format!("{spell} from among cards{own} exiled with {this}");
         }
-        self.objects(card)
+        let named = self.objects(card);
+        if self.targets_a_graveyard_card(card) {
+            return from_graveyard(named);
+        }
+        named
+    }
+
+    fn targets_a_graveyard_card(&self, card: Objects) -> bool {
+        let Objects::Target(spec) = card else {
+            return false;
+        };
+        (self.targets.get(spec.index()))
+            .is_some_and(|target| target.kind == TargetKind::GraveyardCard)
     }
 
     /// "An Ally spell": one spell that passes every one of `filters`.
@@ -574,4 +609,58 @@ fn without_owned(filter: Filter) -> (Vec<Filter>, bool) {
     let rest: Vec<Filter> = parts.into_iter().filter(|&part| part != YOU_OWN).collect();
     let yours = rest.len() < count;
     (rest, yours)
+}
+
+/// A cast of a targeted card says where it comes from: "target instant card from your
+/// graveyard", and "from a graveyard" where it may be anyone's. A later mention ("that card")
+/// stays as it is.
+fn from_graveyard(named: String) -> String {
+    if !named.contains("target ") {
+        return named;
+    }
+    if !named.contains("graveyard") {
+        return format!("{named} from a graveyard");
+    }
+    named
+        .replacen(" in your graveyard", " from your graveyard", 1)
+        .replacen(
+            " in an opponent's graveyard",
+            " from an opponent's graveyard",
+            1,
+        )
+}
+
+impl Ctx {
+    /// "A spell cast this way costs {2} more to cast", or "if that spell doesn't target a creature
+    /// you control, it costs {8} more to cast this way", where the terms raise the cost.
+    pub(super) fn costs_more(&mut self, terms: CastTerms) -> Option<String> {
+        let more = terms.costs_more;
+        if let Some(target) = terms.lowered_by().and_then(|rule| self.one_targeted(rule)) {
+            return Some(format!(
+                "if that spell doesn't target {target}, it costs {{{more}}} more to cast this way"
+            ));
+        }
+        (more > 0).then(|| format!("a spell cast this way costs {{{more}}} more to cast"))
+    }
+
+    /// What a change to the cost of spells that target something says they target: "a creature you
+    /// control".
+    fn one_targeted(&mut self, rule: &RuleChange) -> Option<String> {
+        if let Governed::SpellCosts {
+            spells:
+                Filter::Targets {
+                    what: Recipients::Permanents(Objects::All { filter, .. }),
+                    ..
+                },
+            ..
+        } = rule.what
+        {
+            let noun = self
+                .noun(*filter, Kind::Permanent)
+                .singular(Kind::Permanent);
+            Some(with_article(&noun))
+        } else {
+            None
+        }
+    }
 }

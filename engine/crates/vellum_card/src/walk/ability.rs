@@ -217,6 +217,7 @@ impl Ability {
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
                 | Replaced::BeginTurn
@@ -236,7 +237,9 @@ impl Ability {
                     amount.walk(visit);
                 }
                 Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => amount.walk(visit),
-                Rewrite::LookAtHand(players) | Rewrite::PreventAndMill(players) => {
+                Rewrite::LookAtHand(players)
+                | Rewrite::PreventAndMill(players)
+                | Rewrite::PreventAndMillTimes { players, .. } => {
                     players.walk(visit);
                 }
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent(of) => of.walk(visit),
@@ -256,7 +259,9 @@ impl Ability {
                     filter.walk(visit);
                 }
                 Rewrite::Tribute(_) => visit(Node::PlacedCounter(CounterKind::PlusOne)),
-                Rewrite::MayAddCounter { kind, .. } | Rewrite::PreventAndAddCounters(kind) => {
+                Rewrite::MayAddCounter { kind, .. }
+                | Rewrite::PreventAndAddCounters(kind)
+                | Rewrite::PreventAndPutCounter(kind) => {
                     visit(Node::PlacedCounter(*kind));
                 }
                 Rewrite::Sunburst => {
@@ -285,9 +290,12 @@ impl Ability {
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::MayCreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
+                | Rewrite::NoteLifeTotal
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Compleated
@@ -446,6 +454,7 @@ impl crate::RuleChange {
             Governed::SpellCosts { spells, change, .. } => {
                 spells.walk(visit);
                 if let crate::SpellCost::LessBy(amount)
+                | crate::SpellCost::NextLessBy(amount)
                 | crate::SpellCost::MoreBy(amount)
                 | crate::SpellCost::LessManaForEach((_, amount)) = *change
                 {
@@ -524,6 +533,7 @@ impl crate::RuleChange {
             | Governed::SpendAnyTypeToCast(filter)
             | Governed::SpendAsAnyColorToCast(filter)
             | Governed::PlayFromExile { cards: filter, .. }
+            | Governed::CastFromExile { cards: filter, .. }
             | Governed::PlayFromExileOnceEachTurn { cards: filter, .. }
             | Governed::AlternativeCost { spells: filter, .. }
             | Governed::KeyedCost { spells: filter, .. }
@@ -531,6 +541,8 @@ impl crate::RuleChange {
             | Governed::CastFreeOnceEachTurn { spells: filter, .. }
             | Governed::CollectEvidenceInstead { spells: filter, .. }
             | Governed::GrantPayment { spells: filter, .. }
+            | Governed::LifeForLess { spells: filter, .. }
+            | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
@@ -545,6 +557,7 @@ impl crate::RuleChange {
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
+            | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)
@@ -587,6 +600,7 @@ impl crate::RuleChange {
                 objects.walk(visit);
                 players.walk(visit);
             }
+            Governed::DrawDuringDrawStepOf(players) => players.walk(visit),
             Governed::BlockedBy { attackers, by } => {
                 attackers.walk(visit);
                 if let Some(filter) = by.filter() {
@@ -639,14 +653,17 @@ impl crate::RuleChange {
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::CounterAny
+            | Governed::TargetGraveyardCards
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
+            | Governed::PayLifeToCastOrActivate
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded
             | Governed::Equip(_)
             | Governed::CombatLimit { .. }
             | Governed::GetCounters(_)
+            | Governed::VentureCap(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::BlockCost(_)

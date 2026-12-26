@@ -165,7 +165,7 @@ fn lives<L: Layout>(
     owed: u16,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for n in 0..=mana::life_symbols(s, t, player, cost.phyrexian()) {
+    for n in 0..=mana::life_symbols_of_action(s, t, player, cost.phyrexian()) {
         let total = owed.saturating_add(2 * u16::from(n));
         let has_life = L::Life::try_from_u64(total.into())
             .is_some_and(|total| life::can_pay_total(s, t, player, total));

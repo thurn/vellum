@@ -131,3 +131,54 @@ pub(in crate::continuous) fn start_allowed<L: Layout>(
     }
     Ok(())
 }
+
+/// Observe even a second removal that changes no printed ability. Only the final
+/// pass over the layers matters when a static ability grants another one.
+struct Removal<S> {
+    slot: S,
+    selected: bool,
+    last: Option<u16>,
+}
+
+impl<L: Layout> Trace<L> for Removal<L::Slot> {
+    fn selected(&mut self, change: LayerChange<L>, members: Bitboard<L::Slot>) {
+        self.selected =
+            matches!(change, LayerChange::LoseAllAbilities) && members.contains(self.slot);
+    }
+
+    fn record(&mut self, _: &Rederive<'_, L>, stage: Stage<'_, L>) {
+        match stage {
+            Stage::Base => self.last = None,
+            Stage::Effect(a) if self.selected => self.last = Some(a.timestamp),
+            Stage::Designation | Stage::Text | Stage::Effect(_) | Stage::Counters => {}
+        }
+    }
+}
+
+/// A permanent can gain an ability after losing all abilities (see [CR 613.7]):
+/// "An effect with an earlier timestamp is applied before an effect with a later
+/// timestamp." Only trace the layers when an ability was actually removed.
+///
+/// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+#[cold]
+pub(crate) fn lost_grant<L: Layout>(
+    s: &mut State<L>,
+    t: &crate::table::GameTable,
+    sink: &mut crate::replacement::event::Sink<L>,
+    slot: L::Slot,
+    since: u16,
+) -> Result<bool, Full> {
+    super::refresh(s, t, sink)?;
+    if s.keeps_merged(slot) {
+        return Ok(false);
+    }
+    let mut removal = Removal {
+        slot,
+        selected: false,
+        last: None,
+    };
+    s.forget_derived();
+    sink.work.layer_recomputes += 1;
+    recompute(s, t, &mut sink.work.dependency_trials, &mut removal)?;
+    Ok(removal.last.is_some_and(|timestamp| timestamp > since))
+}

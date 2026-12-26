@@ -311,6 +311,10 @@ pub(super) fn dies_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<
                 let Some((seat, permanent)) = candidate(def, filter, &used) else {
                     continue;
                 };
+                // Only a token that this card makes is sure to be known in the game.
+                if permanent.token && !def.tokens.iter().any(|t| t.name == permanent.card) {
+                    continue;
+                }
                 let mut opening = Opening::new(
                     def,
                     place,
@@ -320,8 +324,11 @@ pub(super) fn dies_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<
                 opening.permanent(P0, names::FOREST);
                 opening.permanent(P0, names::PLAINS);
                 opening.permanent(P0, names::PLAINS);
-                opening.permanent(seat, permanent.card);
-                opening.admit(def, permanent.card);
+                let setup = &mut opening.start.setup.players[seat.index()];
+                setup.permanents = Vec::leak([setup.permanents, &[permanent]].concat());
+                if !permanent.token {
+                    opening.admit(def, permanent.card);
+                }
                 opening.cast(def, P0, names::REKNIT);
                 opening.aim(P0, permanent.card);
                 opening.cast(def, P0, names::GET_LOST);

@@ -6,7 +6,7 @@ use game_hud::hud::phase::{middle_band, phase_box};
 use game_hud::hud::placement_scene::{Group, PlacementScene};
 use game_hud::prompts::Piles;
 use game_table::table::labels::ABILITY_ROLE;
-use game_table::table::{Camera, Objects, PILE_IDS, PILE_SLOTS, PileShown};
+use game_table::table::{Camera, Objects, PILE_IDS, PILE_SLOTS, PileShown, Place};
 use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::Rect;
 use kit_frame::frame::{ElementId, Role, ability_element};
@@ -153,6 +153,16 @@ fn project(
             {
                 Group::Hand
             }
+            // Exile cards shown beside the permanent that holds them are interactive, too.
+            ZoneName::Exile => match objects.card_place(usize::from(object.slot.0)) {
+                Some(Place::Card {
+                    side: Side::YOU,
+                    row: Some(_),
+                    ..
+                }) => Group::YourRows,
+                Some(Place::Card { row: Some(_), .. }) => Group::TheirRows,
+                _ => continue,
+            },
             _ => continue,
         };
         // A raised card keeps its zone in the view, but its tray pose is not a hand or row

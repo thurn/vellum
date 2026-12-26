@@ -530,6 +530,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
         colorless: 0,
 
         kept: false,
+        snow: 0,
     };
     assert_eq!(
         count(Tally::Pool {

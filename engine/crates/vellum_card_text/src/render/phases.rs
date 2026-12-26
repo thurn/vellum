@@ -92,6 +92,19 @@ impl Ctx {
         let Some(trigger) = granted.trigger() else {
             return clauses;
         };
+        // A permanent's ability that makes one for the turn says so first: "Until end of turn,
+        // whenever you cast a black spell, put a +1/+1 counter on this creature."
+        let from_a_permanent =
+            (self.ability).is_some_and(|ability| ability.kind() != crate::AbilityKind::Spell);
+        if from_a_permanent
+            && trigger.until == Some(Duration::EndOfTurn)
+            && matches!(trigger.event, TriggerEvent::Dies)
+            && let Some(first) = clauses.first_mut()
+        {
+            let said = first.replacen(" this turn", "", 1);
+            *first = format!("until end of turn, {}", super::words::uncapitalized(&said));
+            return clauses;
+        }
         let lead = match (trigger.until, trigger.event) {
             // These events already include "this turn".
             (
@@ -120,6 +133,9 @@ impl Ctx {
                 "until you lose control of the spell or the permanent it becomes".to_owned()
             }
             (Some(Duration::WhileAttached), _) => "until it becomes unattached".to_owned(),
+            (Some(Duration::ControllersNextCombat), _) => {
+                "during its controller's next combat phase".to_owned()
+            }
             (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
             (Some(Duration::UntilAnotherExiledWithThis), _) => {
                 format!("until you exile another card with {}", self.this)

@@ -329,6 +329,7 @@ impl Ctx {
             Filter::Owned(players) if kind == Kind::Card(Some(Zone::Graveyard)) => {
                 self.add_whose(noun, *players, kind);
             }
+            Filter::Owned(Players::EachOpponent) => noun.suffix("your opponents own".to_owned()),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
                 let verb = if owner == "your" {
@@ -365,9 +366,13 @@ impl Ctx {
                     "that were activated this turn".to_owned(),
                 );
             }
-            // "That shares a card type with it": the spell the ability triggered on.
+            // "That shares a card type with it": the spell the ability triggered on, what was just
+            // sacrificed, or the one object an effect is being done for.
             Filter::SharesCardTypeWith(objects) => {
-                let with = if *objects == Objects::TriggeredOn {
+                let with = if matches!(
+                    *objects,
+                    Objects::TriggeredOn | Objects::Sacrificed | Objects::Each
+                ) {
                     "it".to_owned()
                 } else {
                     self.objects(*objects)
@@ -471,6 +476,10 @@ impl Ctx {
             Filter::AttachedTo(Objects::AttachedTo) => noun.suffix("attached to it".to_owned()),
             Filter::AttachedTo(objects) => {
                 let host = self.objects(*objects);
+                noun.suffix(format!("attached to {host}"));
+            }
+            Filter::AttachedToPlayer(players) => {
+                let host = self.player(*players);
                 noun.suffix(format!("attached to {host}"));
             }
             Filter::InCombatWith(side, objects) => noun.suffix(self.in_block(side, *objects)),
@@ -645,6 +654,9 @@ impl Ctx {
             Kind::Player => {
                 if players == Players::EachOpponent {
                     noun.kinds = vec!["opponent".to_owned()];
+                } else if let Players::EachOther(them) = players {
+                    let them = self.player(*them);
+                    noun.suffix(format!("other than {them}"));
                 }
             }
         }

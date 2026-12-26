@@ -19,6 +19,23 @@ impl Ctx {
         }
     }
 
+    /// "Copy that spell. The copy targets ~": Ivy, Gleeful Spellthief's.
+    pub(super) fn copy_targeting(&mut self, of: Objects, to: Objects) -> String {
+        let spell = self.taken_spell(of);
+        format!("copy {spell}. The copy targets {}", self.objects(to))
+    }
+
+    /// A sequence's clauses. "X can't be greater than ..." follows what is done with the X paid.
+    pub(super) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
+        let mut clauses = self
+            .taking_a_spell(effects)
+            .unwrap_or_else(|| self.sequence(effects));
+        if let [Effect::MayPayBoundedX { max, .. }, ..] = effects {
+            clauses.push(format!("X can't be greater than {}", self.amount(**max)));
+        }
+        clauses
+    }
+
     /// The clauses of a sequence that takes a spell and is worded as a whole.
     pub(super) fn taking_a_spell(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.take_and_retarget(effects)

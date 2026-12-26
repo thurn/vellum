@@ -195,7 +195,7 @@ pub(crate) fn value_name<L: Layout>(
         return t.dungeon::<L::Card>(n).map(|(_, def)| def.name);
     }
     if let Purpose::CreateTokenKind | Purpose::CardToCopy = d.prompt.purpose {
-        return t.token_choice::<L::Card>(n).map(|(_, def)| def.name);
+        return t.offered_token(d.prompt, n).map(|def| def.name);
     }
     if d.prompt.purpose == Purpose::Room {
         let (_, def) = t.dungeon::<L::Card>(s.dungeon_place(d.player).dungeon())?;

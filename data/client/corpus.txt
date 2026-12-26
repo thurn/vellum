@@ -2753,6 +2753,8 @@ demonic-tutor/finds-nothing-from-an-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library
 demonic-tutor/must-find-a-card-from-a-non-empty-library-0
 demonic-tutor/searches-a-library-of-every-card-type
+demonic-vigor/returns-the-card-its-dead-creature-became
+demonic-vigor/returns-the-card-its-dead-creature-became-0
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing
 deputized-protester/attacks-only-a-planeswalker-and-gets-nothing-ask-2
 deputized-protester/attacks-the-player-and-gets-11
@@ -3423,6 +3425,10 @@ emrakul-the-aeons-torn/emrakul-sacrificed-from-the-battlefield-shuffles-its-owne
 emrakul-the-aeons-torn/force-of-will-targeting-emrakul-resolves-and-does-not-counter-it
 emrakul-the-aeons-torn/show-and-tell-with-emrakul-gives-no-extra-turn
 enchanted-evening/generated-1-cast-from-hand
+enclave-elite/cast-without-kicking-is-a-22
+enclave-elite/kicked-once-enters-with-one-11-counter
+enclave-elite/kicked-twice-enters-with-two-11-counters
+enclave-elite/kicked-twice-enters-with-two-11-counters-0
 endless-one/cast-for-x2-it-enters-as-a-22
 endless-one/cast-for-x2-it-enters-as-a-22-0
 endurance/another-creature-entering-does-not-trigger-endurances-evoke-sacrifice
@@ -7183,6 +7189,7 @@ reclamation-sage/destroys-an-artifact-ask-2
 reclamation-sage/destroys-an-artifact-no-2
 reclamation-sage/destroys-an-enchantment
 reclamation-sage/enters-with-no-artifact-or-enchantment-to-target
+reconfigure-ways
 red-elemental-blast/cannot-target-a-nonblue-spell-or-permanent
 red-elemental-blast/counters-a-blue-spell
 red-elemental-blast/offers-only-destruction-with-an-empty-stack

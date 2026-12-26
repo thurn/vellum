@@ -8,11 +8,21 @@ use crate::ids::Seat;
 
 /// Whether a target spec can choose `player`: "target player" and "target opponent" ask the
 /// filter, and "any target" may choose every player, since its filter is for permanents.
+/// `carried` is the player a triggered ability carries, whom "target players other than that
+/// player" leaves out. With no such player that spec chooses nobody.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
-pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool {
+pub(crate) fn player_matches(
+    spec: &TargetSpec,
+    player: Seat,
+    you: Seat,
+    carried: Option<Seat>,
+) -> bool {
     match spec.kind {
         TargetKind::Player => match spec.filter {
             Filter::Any => true,
+            Filter::Whose(Players::EachOther(Players::ThatPlayer)) => {
+                carried.is_some_and(|that| that != player)
+            }
             Filter::Whose(players) => filter::is_for(players, player, you),
             Filter::Types(_)
             | Filter::Supertypes(_)
@@ -100,6 +110,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)

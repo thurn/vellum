@@ -32,7 +32,8 @@
 //! Priority offers a single cast option for a spell with replicate. Once X and any Phyrexian
 //! payment are settled, casting computes the greatest number of times the replicate cost can
 //! be paid on top of the spell's cost and asks [`Purpose::Replicate`] over `0..=max` when
-//! `max > 0`. A replicate cost of counters, "Replicate—Pay {E}{E}{E}", is bounded by the
+//! `max > 0`. Where only mana for kicked spells can pay for a spell with multikicker, 0 is no
+//! answer ([`must_kick`]). A replicate cost of counters, "Replicate—Pay {E}{E}{E}", is bounded by the
 //! counters the caster has and is paid as the spell becomes cast. A game whose cards have no
 //! replicate option never reaches any of this
 //! ([`Capability::Replicate`]).
@@ -107,6 +108,16 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
         })
 }
 
+/// The option whose payments a cast counted: the one its caster announced a number for, or the
+/// permanents sacrificed for copies ([`CastingOption::OptionalSacrificeMany`]), which are counted as
+/// they are sacrificed.
+fn paid(face: &Face) -> Option<(usize, CastingOption)> {
+    repeated(face).or_else(|| {
+        (face.casting.iter().copied().enumerate())
+            .find(|(_, option)| matches!(option, CastingOption::OptionalSacrificeMany { .. }))
+    })
+}
+
 /// Records the replicate, multikicker or squad option after its mana was paid so the stack
 /// keeps that choice after casting (CR 702.56a), pays a replicate cost of counters as many
 /// times as announced, once every other cost is paid (see CR 601.2h), and, for multikicker and
@@ -128,7 +139,7 @@ pub(super) fn record_paid<L: Layout>(
     let entry = top(s);
     let player = entry.controller();
     let (index, option) =
-        repeated(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
+        paid(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
     let spell = entry.spell().expect("a spell").slot;
     s.record_paid_option(u8::try_from(index).expect("casting option indices fit in a byte"));
     if let CastingOption::Multikicker(_) | CastingOption::Squad(_) = option {
@@ -177,7 +188,7 @@ pub(crate) fn times_kicked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
     }
 }
 
-/// Adds `replicates` copies of `face`'s replicate or multikicker cost to `cost` (see CR 601.2f,
+/// Adds `replicates` copies of `face`'s replicate or multikicker cost, if it has one, to `cost` (see CR 601.2f,
 /// CR 702.56a and CR 702.33c).
 #[cold]
 #[inline(never)]
@@ -187,10 +198,11 @@ pub(super) fn add_cost<S: SymbolCount>(
     replicates: u64,
 ) -> Result<ManaCost<u64, S>, Full> {
     let mut cost = S::from_printed(cost);
-    let rep = repeated(face)
-        .expect("a spell with a replicate cost")
-        .1
-        .cost();
+    // Permanents sacrificed for copies are counted too, and are no mana.
+    let Some((_, rep)) = repeated(face) else {
+        return Ok(cost);
+    };
+    let rep = rep.cost();
     let add = |base: u64, each: u8| {
         u64::from(each)
             .checked_mul(replicates)
@@ -341,19 +353,22 @@ fn trial_pays_in_large<L: Layout>(
 }
 
 /// The question of [`CastStep::Replicate`]: how many times to pay the replicate or
-/// multikicker cost, from 0 up to the greatest affordable count.
+/// multikicker cost, from 0, or from 1 where the spell must be kicked ([`must_kick`]), up to
+/// the greatest affordable count.
 #[cold]
 #[inline(never)]
 pub(super) fn decision<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
-    entry: &StackEntry<L>,
-    player: crate::ids::Seat,
+    c: &Casting<L>,
     max: L::Count,
 ) -> Result<Decision<L>, Full> {
+    let entry = top(s);
     let option = option_of(t, entry).expect("a spell with a replicate cost");
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let max = u16::try_from(max.to_u64()).map_err(|_| Full::here())?;
-    for n in 0..=max {
+    let least = u16::from(must_kick(s, t, c, entry, option)?);
+    for n in least..=max {
         out.push(Opt::Number(
             L::Count::try_from_u64(u64::from(n)).ok_or_else(Full::here)?,
         ))?;
@@ -366,7 +381,32 @@ pub(super) fn decision<L: Layout>(
         Purpose::Replicate
     };
     let prompt = Prompt::new(purpose).cost(option.cost()).most(max);
-    Ok(Decision::options(player, DecisionKind::Mode, out, prompt))
+    Ok(Decision::options(c.player, DecisionKind::Mode, out, prompt))
+}
+
+/// Whether the player casting `entry` must pay its multikicker cost at least once, where they can:
+/// the only mana they have for the rest of its cost pays only for kicked spells, as Volshe
+/// Tideturner's does ([CR 118.3]): "A player can't pay a cost without having the necessary
+/// resources to pay it fully." The cast is offered only then too (`super::legal`).
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+fn must_kick<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    option: CastingOption,
+) -> Result<bool, Full> {
+    if !t.can(Capability::RemembersMana) || !matches!(option, CastingOption::Multikicker(_)) {
+        return Ok(false);
+    }
+    let unkicked = Casting {
+        step: CastStep::TargetCount,
+        replicates: L::Count::ZERO,
+        ..*c
+    };
+    let cost = total_cost(s, t, entry, &unkicked)?;
+    Ok(!Payability::of(s, t, entry).covers(s, t, &unkicked, entry, cost)?)
 }
 
 /// Whether `of` is replicate's own cast trigger ([`vellum_card::Ability::replicate`]).

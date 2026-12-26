@@ -46,7 +46,7 @@ use optional::may_pay_mana_and_life;
 pub use optional::one_of::offered_costs;
 pub(crate) use optional::{may_collect_evidence_x, may_exile_and_collect_evidence};
 pub(crate) use optional::{
-    may_pay_any_counters, may_pay_any_life, may_pay_instruction, may_pay_up_to,
+    may_pay_any_counters, may_pay_any_life, may_pay_instruction, may_pay_repeated,
 };
 use together::unless_sacrifices;
 pub(crate) use together::{Given, choose_consequence};

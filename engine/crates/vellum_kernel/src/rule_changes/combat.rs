@@ -66,12 +66,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::IgnoresDefender)
         }
-        // Of the creature with the ability, or of the creatures an effect names as it resolves
-        // ("target creature attacks this turn if able", "that token attacks this combat if
-        // able"): the card table refuses a static ability about another, as for `MustBeBlocked`.
-        Governed::MustAttack(Objects::This | Objects::Target(_) | Objects::Those) => {
-            for_controller(rule, RuleKind::MustAttack)
-        }
+        // Of the creature with the ability, of the one that is enchanted or equipped by the
+        // permanent with it ("Enchanted creature attacks each combat if able."), or of the
+        // creatures an effect names as it resolves ("target creature attacks this turn if able",
+        // "that token attacks this combat if able"): the card table refuses a static ability
+        // about another, as for `MustBeBlocked`.
+        Governed::MustAttack(
+            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+        ) => for_controller(rule, RuleKind::MustAttack),
         // "Goblin creatures attack each combat if able.": the filter is read as attackers are
         // declared.
         what @ Governed::MustAttack(_) if let Some(group) = what.group() => {
@@ -88,9 +90,25 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner.
         Governed::AttacksPlayerIfAble(_)
-            if matches!(rule.players, Players::EachOpponent | Players::EachPlayer) =>
+            if matches!(
+                rule.players,
+                Players::EachOpponent | Players::EachPlayer | Players::ThatPlayer
+            ) =>
         {
             Ok(RuleKind::MustAttack)
+        }
+        // "All creatures attack enchanted creature's controller each combat if able.": of the
+        // creatures a filter accepts as attackers are declared, and of the player who controls
+        // what the permanent with the ability is attached to then.
+        Governed::AttacksPlayerIfAble(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) if matches!(rule.players, Players::ControllerOf(Objects::AttachedTo)) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::AttacksHostsController)
+            } else {
+                Err(Unchecked::Filter)
+            }
         }
         Governed::AttacksPlayerIfAble(_) => Err(Unchecked::Players),
         // Of the creatures on the battlefield as attackers are declared, so the filter reads
@@ -168,6 +186,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -180,6 +200,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
@@ -193,6 +216,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
@@ -208,6 +232,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
@@ -216,6 +241,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)

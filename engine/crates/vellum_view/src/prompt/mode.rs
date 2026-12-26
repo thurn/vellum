@@ -21,7 +21,7 @@ use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, improvise_caption, keyword_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
-use crate::protocol::{EvidenceView, HandKeyword, ObjectId, Side, mana_text};
+use crate::protocol::{EvidenceView, ObjectId, Side, WayKeyword, mana_text};
 use crate::script::{Mark, Subject};
 use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
@@ -97,7 +97,7 @@ pub enum Way {
     Offered {
         index: u16,
         level: Option<u8>,
-        keyword: Option<HandKeyword>,
+        keyword: Option<WayKeyword>,
     },
     /// An activated ability of the card that the priority does not offer, as a planeswalker's
     /// loyalty ability that would take more loyalty than it has
@@ -110,7 +110,7 @@ pub enum Way {
         nth: u8,
         label: Msg,
         level: Option<u8>,
-        keyword: Option<HandKeyword>,
+        keyword: Option<WayKeyword>,
         /// The evidence it collects as its cost.
         evidence: Option<EvidenceView>,
     },
@@ -127,7 +127,7 @@ pub enum Way {
 
 impl Way {
     /// The keyword of the way's ability: channel, plot, foretell or suspend.
-    fn keyword(&self) -> Option<HandKeyword> {
+    fn keyword(&self) -> Option<WayKeyword> {
         match *self {
             Self::Offered { keyword, .. } | Self::Unusable { keyword, .. } => keyword,
             Self::UnusableFace { .. } => None,
@@ -171,7 +171,7 @@ impl Way {
 
     /// Whether the way is a special action: plot, foretell or suspend.
     pub fn is_special_action(&self) -> bool {
-        self.keyword().is_some_and(HandKeyword::is_special_action)
+        self.keyword().is_some_and(WayKeyword::is_special_action)
     }
 }
 
@@ -193,8 +193,9 @@ impl Mode {
     pub fn open(purpose: Purpose, decision: &DecisionView) -> Mode {
         let words = &decision.prompt.words;
         let cast = |option: &Candidate| matches!(option, Candidate::Cast { .. });
+        // A land offered beside the one cast leaves "Cast" alone not saying what is cast.
         let casts = (decision.candidates.iter())
-            .filter(|c| cast(&c.option))
+            .filter(|c| cast(&c.option) || matches!(c.option, Candidate::PlayLand { .. }))
             .count();
         let first = (decision.candidates.iter()).position(|c| c.option != Candidate::Pass);
         // The chooser puts the optional end below the choices. A mode run ends with
@@ -322,12 +323,11 @@ impl Mode {
             Way::UnusableFace { .. } => true,
             Way::Unusable { .. } => false,
         });
-        let keywords: Vec<_> = ways.iter().filter_map(Way::keyword).collect();
-        let has_keyword = !keywords.is_empty();
-        // A card with a special action (plot, foretell, suspend) shows its plain cast face as a
-        // card beside the action's, as a card with two ways to cast does; a cast with a named
-        // cost shows that cost's caption below.
-        let has_special = keywords.iter().any(|keyword| keyword.is_special_action());
+        let has_keyword = ways.iter().any(|way| way.keyword().is_some());
+        // Beside a way captioned with its keyword, the card's plain cast face and its other
+        // abilities stand without a label, as Kaito, Bane of Nightmares does beside ninjutsu
+        // (`0VsYGs88NXA 27:51.75`) and Lion Sash's first ability does beside reconfigure's two
+        // (`0VsYGs88NXA 40:00.5`). A cast with a named cost shows that cost's caption below.
         // The dimmed face that promises no gift stands beside the one that does without a label,
         // as it does when it can be cast.
         let gives = offered.iter().any(Offered::gives);
@@ -343,10 +343,10 @@ impl Mode {
                     Way::Offered { index, .. } => {
                         let offered = &offered[usize::from(index)];
                         offered.land
-                            || (has_special && offered.casting.as_ref().is_some_and(Vec::is_empty))
+                            || (has_keyword && offered.casting.as_ref().is_none_or(Vec::is_empty))
                     }
                     Way::UnusableFace { .. } => has_keyword || gives,
-                    Way::Unusable { .. } => false,
+                    Way::Unusable { .. } => has_keyword,
                 };
                 if level.is_some() || way.keyword().is_some() || ((has_keyword || gives) && face) {
                     return Some(WayDisplay {

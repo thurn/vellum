@@ -355,7 +355,10 @@ pub(super) fn large_game() -> (GameTable, State<Large>) {
     large_game_of(&STACK_CARDS, STACK_DECK)
 }
 
-fn large_game_of(cards: &'static CardTable, deck: &Decklist) -> (GameTable, State<Large>) {
+pub(super) fn large_game_of(
+    cards: &'static CardTable,
+    deck: &Decklist,
+) -> (GameTable, State<Large>) {
     let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
     let mut s = State::<Large>::deal(&t, 42, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
@@ -400,7 +403,7 @@ pub(super) fn put_token_stack_on_battlefield(
     slot
 }
 
-fn refresh_and_decide(t: &GameTable, s: &mut State<Large>) -> Decision<Large> {
+pub(super) fn refresh_and_decide(t: &GameTable, s: &mut State<Large>) -> Decision<Large> {
     let mut x = Scratch::new();
     match next(s, t, &mut x, &mut Replay) {
         Step::Decide(d) => d,
@@ -412,7 +415,7 @@ fn options(d: &Decision<Large>) -> impl Iterator<Item = Opt<Large>> + '_ {
     (0..d.len()).filter_map(|i| d.candidates.option(Choice(i as u16)))
 }
 
-fn activate_and_resolve(t: &GameTable, s: &mut State<Large>, ability_index: usize) {
+pub(super) fn activate_and_resolve(t: &GameTable, s: &mut State<Large>, ability_index: usize) {
     let d = refresh_and_decide(t, s);
     let player = d.player;
     let opt = options(&d)

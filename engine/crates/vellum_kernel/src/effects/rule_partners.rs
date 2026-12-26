@@ -67,7 +67,8 @@ impl<L: Layout> State<L> {
 
     /// The numbers that resolved effects on `object` began with, of the rule changes `among`
     /// that keep one ([`Continuous::RuleBy`]): the color, as a set of [`vellum_card::Colors`],
-    /// of each "it can't be blocked by creatures of that color this turn".
+    /// of each "it can't be blocked by creatures of that color this turn", or the seat of
+    /// each "it attacks that player this turn if able".
     ///
     /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
     #[cold]
@@ -93,7 +94,8 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn take_rule_from(&mut self, player: Seat, rule: RuleId) -> Option<L::Card> {
         let held = |e: &ContinuousEffect<L>| {
-            e.affected == Affects::Player(player) && e.payload == Payload::Rule(rule)
+            e.affected == Affects::Player(player)
+                && matches!(e.payload, Payload::Rule(id) | Payload::RuleBy(id, _) if id == rule)
         };
         let source = self.effects.entries.iter().find(|e| held(e))?.source;
         let done = self.effects.end(|e| !held(e));

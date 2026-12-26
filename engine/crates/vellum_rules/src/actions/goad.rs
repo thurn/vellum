@@ -151,7 +151,7 @@ fn of_a_player<L: Layout>(
 
 /// Keeps of the targets offered to `attacker` those that obey the most of its requirements to
 /// attack a player: to attack a player other than a goader ([CR 701.15b]), and to attack some
-/// players this turn (`combat::attacks_player`) or a player other than an effect's own
+/// players this turn or each combat (`combat::attacks_player`) or a player other than an effect's own
 /// (`combat::attacks_others`). A planeswalker or a battle obeys none of them,
 /// since attacking it is attacking no player. Nothing changes for a creature with neither.
 ///
@@ -173,11 +173,13 @@ pub(crate) fn keep_targets<L: Layout>(
     let rules = combat_rules_on(s, t, attacker);
     let toward = |player| {
         attacks_player::obeyed_by(s, t, attacker, rules, player)
+            + attacks_player::of_hosts(s, t, attacker, Some(player))
             + attacks_others::obeyed_by(s, t, attacker, player)
     };
     if goaders.is_empty()
         && attacks_player::count(t, rules) == 0
         && attacks_others::count(s, t, attacker) == 0
+        && attacks_player::of_hosts(s, t, attacker, None) == 0
     {
         return Ok(());
     }

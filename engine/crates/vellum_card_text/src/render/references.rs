@@ -4,13 +4,12 @@
 use super::filters::{Kind, zone_name, zone_of};
 use super::words::{list, plural};
 use super::{Attached, Ctx};
-use crate::characteristics::Types;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
 use crate::target::TargetKind;
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::Subject;
 
 mod aggregate;
 mod carried;
@@ -18,6 +17,7 @@ mod count_of;
 mod counted;
 mod one;
 mod players;
+mod possessive;
 mod quantity;
 mod triggered;
 mod zones;
@@ -111,6 +111,7 @@ impl Ctx {
                 .to_owned(),
             Objects::TriggeredOn => self.triggered_on(),
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::TriggeringSpellTarget => self.spell_target(),
             Objects::ThisIn(_) => "this card".to_owned(),
             // The granting card names itself (see CR 201.5a).
             Objects::Granter => self.name.clone(),
@@ -120,8 +121,16 @@ impl Ctx {
             Objects::Pair => "each of those creatures".to_owned(),
             Objects::ChosenPermanent => self.chosen_permanent(),
             // "This card and target land card".
+            // Three or more make a list: "target artifact, target creature, and target land".
             Objects::And(one, other) => {
-                format!("{} and {}", self.objects(*one), self.objects(*other))
+                let mut parts = vec![self.objects(*one)];
+                let mut rest = *other;
+                while let Objects::And(next, after) = rest {
+                    parts.push(self.objects(*next));
+                    rest = *after;
+                }
+                parts.push(self.objects(rest));
+                list(&parts, "and")
             }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
             Objects::LibraryBottom { players, count } => self.bottom_cards(*players, *count),
@@ -276,6 +285,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -313,121 +323,6 @@ impl Ctx {
             return format!("all other {noun}");
         }
         format!("{} other than those", self.objects(objects))
-    }
-
-    /// Whose they are: "its", "this creature's", "target creature's".
-    pub(super) fn objects_possessive(&mut self, objects: Objects) -> String {
-        let said = self.possessive_named(objects);
-        self.naming(objects, said)
-    }
-
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
-    fn possessive_named(&mut self, objects: Objects) -> String {
-        if let Some(named) = self.possessive_by_kind(objects) {
-            return named;
-        }
-        match objects {
-            Objects::Those if self.revealed_card => "that card's".to_owned(),
-            Objects::Those if self.amassed => "the amassed Army's".to_owned(),
-            Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
-            Objects::TriggeredOn
-                if self.trigger.is_some_and(|trigger| {
-                    matches!(
-                        trigger.event,
-                        TriggerEvent::BecomesTargetOfSpell
-                            | TriggerEvent::Casts
-                            | TriggerEvent::CastsFrom(_)
-                            | TriggerEvent::PlaysFrom { lands: false, .. }
-                    )
-                }) =>
-            {
-                "that spell's".to_owned()
-            }
-            Objects::TriggeredOn
-                if self.trigger.is_some_and(|trigger| {
-                    matches!(trigger.event, TriggerEvent::BecomesTargetOfSpellOrAbility)
-                }) =>
-            {
-                "that spell or ability's".to_owned()
-            }
-            // "That creature's controller loses 2 life": the opposing creature of a block, or
-            // "another creature" that entered.
-            Objects::TriggeredOn
-                if self.trigger.is_some_and(|trigger| {
-                    matches!(
-                        trigger.event,
-                        TriggerEvent::BecomesBlocked { by: Some(_) }
-                            | TriggerEvent::BlocksOrBecomesBlocked { .. }
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (TriggerEvent::Dies, Subject::A(filter)) if mentions_owner(filter)
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (
-                            TriggerEvent::Enters | TriggerEvent::Dies,
-                            Subject::Another(_) | Subject::ThisOr(_)
-                        )
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (TriggerEvent::Enters, Subject::Another(Filter::Types(types)))
-                            if types == Types::CREATURE
-                    )
-                }) =>
-            {
-                "that creature's".to_owned()
-            }
-            Objects::Paid(action) => format!("{}'s", self.paid_noun(action)),
-            // "That Vehicle's": the Vehicle or Mount a creature crewed or saddled.
-            Objects::TriggeredOn if let Some(its) = super::acts::act_possessive(self.trigger) => {
-                its
-            }
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) => "its".to_owned(),
-            Objects::This if self.this_possessive_is_its() => "its".to_owned(),
-            Objects::Target(n)
-                if let Some((target, name)) = &self.named_condition_target
-                    && n == *target =>
-            {
-                format!("{name}'s")
-            }
-            Objects::Target(n) => match self.target(n) {
-                Some(phrase) => format!("{phrase}'s"),
-                None if self.target_is_plural(n) => "their".to_owned(),
-                None => "its".to_owned(),
-            },
-            other @ (Objects::This
-            | Objects::AttachedTo
-            | Objects::Each
-            | Objects::LastOfThose
-            | Objects::ThisIn(_)
-            | Objects::Granter
-            | Objects::Sacrificed
-            | Objects::DestroyedBySpell
-            | Objects::CounteredSources
-            | Objects::Tapped
-            | Objects::Milled
-            | Objects::ExiledThisWay
-            | Objects::ExiledWithThis
-            | Objects::ChosenPermanent
-            | Objects::Pair
-            | Objects::And(..)
-            | Objects::LibraryTop { .. }
-            | Objects::LibraryBottom { .. }
-            | Objects::Matching(..)
-            | Objects::ExceptThose(_)
-            | Objects::ExceptThoseOf(..)
-            | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked
-            | Objects::WasAttachedToThis(_)
-            | Objects::RevealedBy(_)
-            | Objects::DrawnThisTurn(_)
-            | Objects::Carried
-            | Objects::CarriedYouControl
-            | Objects::All { .. }
-            | Objects::InZoneOf { .. }
-            | Objects::CardsIn { .. }
-            | Objects::Everywhere(_)
-            | Objects::Other(_)) => format!("{}'s", self.objects(other)),
-        }
     }
 
     /// Whether the objects may be several, so a verb about them is plural.
@@ -477,6 +372,7 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried
@@ -654,6 +550,8 @@ impl Ctx {
                 super::words::plural_types(from),
                 self.cast_object(objects)
             ),
+            // "The amount of {S} spent to cast this spell".
+            Amount::SnowManaSpent => "the amount of {S} spent to cast this spell".into(),
             Amount::ThoseOf(players) => {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")
@@ -801,14 +699,20 @@ impl Ctx {
                 )
             }
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
-            Amount::Speed(players) => format!("{} speed", self.possessive(players)),
+            Amount::Speed(_) | Amount::CompletedDungeonsDistinct(_) => self.marked(amount),
             Amount::PlayerCount(players) => self.player_count(players),
+            Amount::NotedLifeTotal(objects) => {
+                format!("the last noted life total for {}", self.objects(objects))
+            }
             Amount::StartingLife(players) => {
                 format!("{} starting life total", self.possessive(players))
             }
             Amount::Tally(players, tally, span) => self.tally_amount(players, tally, span),
             Amount::Most(players, inner) | Amount::Fewest(players, inner) => {
                 self.among_players(amount, players, *inner)
+            }
+            Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
+                "the number of opponents you have".to_owned()
             }
             Amount::PlayersWho(players, condition) => {
                 let (_, plural) = self.players_who(players, *condition);

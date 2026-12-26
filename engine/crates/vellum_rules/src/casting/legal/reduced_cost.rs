@@ -22,7 +22,7 @@ use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
-use super::super::{any_mana, color_for_life, owed};
+use super::super::{any_mana, color_for_life, life_for_less, owed};
 use super::payment::{pays_without_spending_mana, permitted};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
@@ -46,6 +46,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     tapped: Bitboard<L::Slot>,
 ) -> bool {
     let pays_as_is = |cost: ForObjects<L>| {
+        let paying = cost.paying(t, paying);
         funds.pays_for(s, t, cost.by_mana(), kept, paying)
             || (t.can(Capability::PaysWithObjects)
                 && (super::super::payment_keywords::of(s, t, now.player, slot, face)
@@ -69,7 +70,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
             || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && {
                 let own = cost.paying_life(0);
                 let permitted = permitted(s, t, now.player, slot, face_index, From::Priority, own);
-                permitted.by_mana() != own && pays_as_is(permitted)
+                (permitted.by_mana() != own || permitted.is_noted()) && pays_as_is(permitted)
             })
     };
     if pays_cost(cost) {
@@ -206,9 +207,26 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             return refusal;
         }
         let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-        let cost = cost.paying_life(0);
-        let pays = |cost, life| Ok(pays_left((x, base), by, kept, cost, life).is_none());
-        match color_for_life::payable_so(s, t, player, cost, beside, pays) {
+        let payable = life_for_less::offers(s, t, player, face).any(
+            base,
+            &|base, color| base.symbols_of(color),
+            &|base, color, n| base.less_symbols_of(color, n),
+            &mut |base, less| {
+                let paid = 2 * u16::from(less);
+                let beside = beside + u64::from(paid);
+                if less > 0 && !life_for_less::has_life(s, t, player, beside) {
+                    return Ok(false);
+                }
+                let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by)?;
+                let cost = fit_cost::<L>(cost)?.paying_life(0);
+                let pays = |cost, life: u16| {
+                    let life = life.saturating_add(paid);
+                    Ok(pays_left((x, base), by, kept, cost, life).is_none())
+                };
+                color_for_life::payable_to_cast(s, t, player, cost, beside, pays)
+            },
+        );
+        match payable {
             Ok(true) => None,
             Ok(false) | Err(_) => refusal,
         }
@@ -229,7 +247,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         refusal
     };
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs);
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     if TARGETS
         && let Some(least) = least
         && t.can(Capability::XTargets)

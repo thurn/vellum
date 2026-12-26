@@ -120,21 +120,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             // A spell countered before the trigger it made resolves is still copied, whether
             // that trigger copies it, has a permanent become a copy of it or carries it to a
             // reflexive ability that does.
-            if effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::CopySpell {
-                        spells: Objects::TriggeredOn,
-                        ..
-                    } | Effect::BecomeCopy {
-                        of: Objects::TriggeredOn,
-                        ..
-                    } | Effect::Reflexive {
-                        object: Some(Objects::TriggeredOn),
-                        ..
-                    }
-                )
-            }) {
+            if copies_triggering_spell(effect) {
                 found |= Capability::ReadsDepartedTriggeringSpell.bit();
             }
             // A card cast face down is turned face up as a morph is, and is told apart from
@@ -202,12 +188,13 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
     );
-    let notes_type = matches!(
+    let notes_for_source = matches!(
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
+            | Effect::NoteLifeTotal(_)
     );
     Capabilities::when(prevents_by, Capability::ShieldsReadSource)
-        | Capabilities::when(notes_type, Capability::NotesCreatureTypes)
+        | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
 }
@@ -238,7 +225,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 walked.set(walked.get() | Capability::ReadsTriggeringController.bit());
             }
         } else if let Effect::CreateCopies {
-            of: vellum_card::Objects::TriggeredOn,
+            of: vellum_card::Objects::TriggeredOn | vellum_card::Objects::TriggeringSpellTarget,
             ..
         } = instruction
         {
@@ -360,6 +347,18 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
 /// the player as that spell becomes cast, or stops lowering its cost, and one that gives the spell delve, convoke or improvise
 /// lets it be paid for with objects.
 fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
+    if let Effect::ChangeRule { rule, .. } = instruction {
+        return Capabilities::when(
+            matches!(
+                rule.what,
+                vellum_card::Governed::SpellCosts {
+                    change: vellum_card::SpellCost::NextLessBy(_),
+                    ..
+                }
+            ),
+            Capability::ProtectsNextSpell,
+        );
+    }
     let Effect::Keyword(keyword) = instruction else {
         return Capabilities::NONE;
     };
@@ -388,6 +387,7 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
                 | Duration::WhileAffectedTapped
                 | Duration::WhileAttachedToIt(_)
                 | Duration::EndOfCombat
+                | Duration::ControllersNextCombat
         ),
         Capability::BoundDurations,
     ) | Capabilities::when(
@@ -420,6 +420,12 @@ fn rule_change_capabilities(effect: &Effect) -> Capabilities {
         for rule in instruction.shared_rules() {
             facts.set(facts.get() | facts_read_by_rule(rule));
         }
+        // The spell cast under the permission reads it as a change of its own.
+        if (instruction.permitted_terms())
+            .is_some_and(|(_, terms)| terms.costs_more_unless.is_some())
+        {
+            facts.set(facts.get() | Capability::SelfCostReduction.bit());
+        }
         false
     });
     found | facts.get()
@@ -435,6 +441,28 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             | Effect::AdditionalPhases { .. }
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
             if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
+}
+
+/// Whether `effect`, or an instruction it holds, copies the spell its ability triggered on.
+fn copies_triggering_spell(effect: &Effect) -> bool {
+    effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::CopySpell {
+                spells: Objects::TriggeredOn,
+                ..
+            } | Effect::OnStack(vellum_card::StackEffect::CopyTargeting {
+                of: Objects::TriggeredOn,
+                ..
+            }) | Effect::BecomeCopy {
+                of: Objects::TriggeredOn,
+                ..
+            } | Effect::Reflexive {
+                object: Some(Objects::TriggeredOn),
+                ..
+            }
+        )
+    })
 }
 
 /// Whether `effect`, or an instruction it holds, copies the spell whose ability it is.
@@ -471,6 +499,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
         ),
         Capability::CastsExiled,

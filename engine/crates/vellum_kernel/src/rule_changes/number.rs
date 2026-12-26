@@ -58,6 +58,17 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
         {
             return Ok(());
         }
+        // So is what the spell can't target as it is cast, which is asked of permanents.
+        if let Governed::CantTargetWhenCasting(refused) = rule.what
+            && ability.kind() == AbilityKind::Static
+            && ability.zones() == vellum_card::ZoneSet::STACK
+        {
+            return if of_a_permanent(refused) {
+                Ok(())
+            } else {
+                Err(Unchecked::Filter)
+            };
+        }
         replaces |= number_for(ability, rule, rules)?;
         Ok(())
     })?;
@@ -83,10 +94,41 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
             change: SpellCost::More(_)
                 | SpellCost::Less(_)
                 | SpellCost::LessBy(_)
+                | SpellCost::NextLessBy(_)
                 | SpellCost::AtLeast(_)
                 | SpellCost::LessMana(_),
             ..
         } if !spells.reads_spell_targets() && !spells.reads_chosen()
+    )
+}
+
+/// Whether `rule` takes off the increase in cost of a permission to cast that `ability` gives
+/// ([`vellum_card::CastTerms::costs_more_unless`]).
+fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
+    let names = |effect: &vellum_card::Effect| {
+        effect.any(&|instruction| {
+            (instruction.permitted_terms())
+                .and_then(|(_, terms)| terms.lowered_by())
+                .is_some_and(|lowers| std::ptr::eq(lowers, rule))
+        })
+    };
+    if let vellum_card::Behavior::Data(effect) = ability.body() {
+        return names(effect);
+    }
+    (ability.modes()).is_some_and(|modal| modal.modes.iter().any(|mode| names(mode.effect)))
+}
+
+/// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
+/// ([`vellum_card::Named::SpellChosen`]), or a lower cost for the next spell a player casts
+/// ([`SpellCost::NextLessBy`]).
+const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
+    matches!(
+        rule.what,
+        Governed::CastNamed(vellum_card::Named::SpellChosen)
+            | Governed::SpellCosts {
+                change: SpellCost::NextLessBy(_),
+                ..
+            }
     )
 }
 
@@ -122,12 +164,23 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
+        // A name chosen as an effect resolves, and "the next spell you cast this turn", are for a
+        // resolved effect alone, which keeps the name or the amount it began with.
+        (true, _) if of_a_resolved_effect(rule) => Err(Unchecked::Rule),
         // A static ability has no target, and no event names a player for it.
         (true, _)
             if matches!(
                 rule.players,
                 vellum_card::Players::Target(_) | vellum_card::Players::ThatPlayer
             ) =>
+        {
+            Err(Unchecked::Players)
+        }
+        // Only a permanent is attached to a player, so no emblem and no spell on the stack says
+        // what "enchanted player" does.
+        (true, _)
+            if rule.players == vellum_card::Players::Enchanted
+                && ability.zones() != ZoneSet::BATTLEFIELD =>
         {
             Err(Unchecked::Players)
         }
@@ -159,7 +212,7 @@ fn number_for(
         // A resolved effect has no permanent whose chosen value it could read, or whose enchanted
         // player, and starts its rule for the players it finds then, not for those who attack later.
         (false, _)
-            if kind.reads_its_maker()
+            if (kind.reads_its_maker() && !of_a_resolved_effect(rule))
                 || matches!(
                     rule.players,
                     vellum_card::Players::Enchanted | vellum_card::Players::OpponentsWhoAttackedYou
@@ -175,12 +228,14 @@ fn number_for(
             Err(Unchecked::Rule)
         }
         // A requirement to attack some players reads them for the creature's owner, and one to
-        // block an attacker names a pair of creatures, which only a resolved effect says.
+        // block an attacker names a pair of creatures, which only a resolved effect says. One to
+        // attack the player who controls the enchanted creature is a static ability's.
         (true, false)
-            if matches!(
-                rule.what,
-                Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
-            ) =>
+            if kind != RuleKind::AttacksHostsController
+                && matches!(
+                    rule.what,
+                    Governed::AttacksPlayerIfAble(_) | Governed::BlocksIfAble { .. }
+                ) =>
         {
             Err(Unchecked::Rule)
         }
@@ -291,6 +346,10 @@ fn number_for(
         (false, false) if kind == RuleKind::SpellCost && prices_without_its_maker(rule) => {
             Ok(Replaces::NONE)
         }
+        // "If that spell doesn't target a creature you control, it costs {8} more to cast this
+        // way.": started on nobody. Only the spell cast under the permission reads it, as its
+        // total cost is found (the rules' `spell_cost::own`).
+        (false, false) if of_a_permitted_spell(ability, rule) => Ok(Replaces::NONE),
         // "The next spell you cast this turn can't be countered": started on that spell as it
         // becomes cast (the rules' `interpret::protect_next_spell`).
         (false, false) if std::ptr::eq(rule, &raw const CANT_BE_COUNTERED) => Ok(Replaces::NONE),

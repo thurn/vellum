@@ -41,6 +41,24 @@ pub enum MoveReplacement {
 }
 
 impl<L: Layout> State<L> {
+    /// The latest grant of "if this creature would die, exile it instead." A separate
+    /// effect that exiles it this turn works even if the creature loses its abilities,
+    /// so in that case the grant's timestamp is irrelevant (see CR 613.1f).
+    pub fn dying_grant(&self, object: ObjectRef<L>) -> Option<u16> {
+        let mut latest = None;
+        for effect in self.effects.of(Kinds::MOVE) {
+            if effect.affected == Affects::object(object)
+                && effect.payload == Payload::Move(MoveReplacement::ExileInsteadOfGraveyard)
+            {
+                if effect.duration != crate::store::Duration::Indefinite {
+                    return None;
+                }
+                latest = Some(effect.timestamp);
+            }
+        }
+        latest
+    }
+
     /// The card whose effect has `spell` become plotted as it resolves
     /// ([`MoveReplacement::PlotAsResolves`]), the first of several, or none. With no replacement
     /// live on any object, one AND.

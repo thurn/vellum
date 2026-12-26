@@ -29,9 +29,9 @@ pub(super) fn pays<L: Layout>(
     player: Seat,
     price: ManaCost,
     kept: Bitboard<L::Slot>,
-    a: &Ability,
+    (slot, a): (L::Slot, &Ability),
 ) -> bool {
-    let paying = price_payment(a);
+    let paying = price_payment(s, t, slot, a);
     let beside = paying.owes();
     let pays = |price: ManaCost, life: u16| {
         let paying = paying.owing(beside.saturating_add(life));
@@ -51,7 +51,7 @@ pub(crate) fn price_terms<L: Layout>(
 ) -> (Paying<L>, Bitboard<L::Slot>) {
     let printed = priced_ability(s, t, slot, ability);
     let kept = kept_from_price(s, t, player, slot, ability, printed);
-    (price_payment(printed), kept)
+    (price_payment(s, t, slot, printed), kept)
 }
 
 /// Begins activating a mana-priced mana ability at priority: pays its mana price as a nested
@@ -108,7 +108,7 @@ pub(crate) fn pay_price<L: Layout>(
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let exclude = kept_from_price(s, t, player, slot, ability, printed);
-        let paying = price_payment(printed);
+        let paying = price_payment(s, t, slot, printed);
         let plans = super::plans(s, t, sink, player, price, exclude, greedy, paying)?;
         debug_assert!(
             !plans.is_empty(),
@@ -144,7 +144,7 @@ pub(crate) fn mana_price_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let player = s.controller(slot);
     let printed = priced_ability(s, t, slot, ability);
-    let paying = price_payment(printed);
+    let paying = price_payment(s, t, slot, printed);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
     let (kind, part, list) = if s.profile().payment == Payment::Manual {
         (
@@ -189,7 +189,7 @@ pub(crate) fn pay_mana_price<L: Layout>(
     let player = s.controller(slot);
     let printed = priced_ability(s, t, slot, ability);
     let exclude = kept_from_price(s, t, player, slot, ability, printed);
-    let paying = price_payment(printed);
+    let paying = price_payment(s, t, slot, printed);
     let remaining = if s.profile().payment == Payment::Manual {
         let option = super::ManualOption::from_opt(option).expect("a manual payment option");
         super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude, paying)?

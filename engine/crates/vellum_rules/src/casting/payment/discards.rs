@@ -128,6 +128,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -159,15 +160,18 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }
+        | Effect::ReplaceNextDraw { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)

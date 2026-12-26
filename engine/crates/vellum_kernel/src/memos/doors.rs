@@ -8,6 +8,17 @@ use super::{AbilityKey, Kinds, Layout, Memo, Memos, Queue, State};
 use crate::store::Ended;
 
 impl<L: Layout> State<L> {
+    /// The physical face under a copy effect, if the permanent can turn over.
+    pub fn face_under_copy(&self, slot: L::Slot) -> Option<FaceIx> {
+        self.memos.find(Kinds::REALLY, slot, |memo| {
+            if let Memo::FaceUnderCopy(face) = memo {
+                Some(face)
+            } else {
+                None
+            }
+        })
+    }
+
     /// The face of the Room that the permanent in `slot` is under a copy effect ([`Memo::Doors`]).
     #[inline]
     pub(crate) fn doors_under(&self, slot: L::Slot) -> Option<FaceIx> {
@@ -22,6 +33,17 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> Memos<L> {
+    /// Turn the card over without changing what it copies (see CR 701.27c).
+    pub(crate) fn turn_under_copy(&mut self, slot: L::Slot, to: FaceIx) -> bool {
+        for entry in self.entries.as_mut_slice() {
+            if entry.slot == slot && matches!(entry.memo, Memo::FaceUnderCopy(_)) {
+                entry.memo = Memo::FaceUnderCopy(to);
+                return true;
+            }
+        }
+        false
+    }
+
     /// Has the Room that the permanent in `slot` is under a copy effect, if it is one, take the
     /// face `up`.
     pub(crate) fn change_doors(&mut self, slot: L::Slot, up: FaceIx) {

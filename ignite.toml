@@ -46,6 +46,7 @@ test_paths = [
   "data/client/gates.json",       # Limits for shader and interface audit checks.
   "data/client/conventions/**",   # Recordings and moments that demonstrate UI conventions.
   "data/client/screens.json",     # Expected screens and prompts in recorded examples.
+  "data/oracle-unconfirmed.json", # Expected oracle disagreements nobody has proven.
   "data/oracle-divergences.json", # Expected oracle divergences, not rules or card behavior.
   "data/efficiency-changes.json", # Efficiency change log, not product code.
   "docs/**",                      # Documentation changes are not product fixes.
@@ -137,6 +138,7 @@ rules = [
   { paths = ["client/**/*.rs"], dir = "client", command = "rustfmt --edition 2024 {files}" },
   { paths = ["**/*.md"], exclude = [".agents/**"], command = "uv run --quiet --project tools mdformat {files}" },
   { paths = ["tools/**/*.py", "efficiency/**/*.py"], command = "uv run --quiet --project tools black --quiet {files}" },
+  { paths = ["data/oracle-divergences.json", "data/oracle-unconfirmed.json"], command = "python3 tools/src/vellum_tools/oracle_lists.py {files}" },
   { paths = ["justfile"], command = "just --fmt --unstable" },
 ]
 
@@ -884,31 +886,34 @@ program = "ignite-codex-cloud"
 client = "0.173.0"
 worker_env = "/workspace/.vellum-codex/env.sh"
 worker_setup = '''
-Use the shell tool's `with_additional_permissions` mode with
-`additional_permissions.file_system.write: ["/workspace/scratch"]` for the following
-Bash commands and each later command in this checkout. Keep the managed checkout read-only.
+Find the mounted project under `/workspace` by its `tools/cloud/setup_codex.sh`
+file. The mount may still have the previous project name. Change into that
+repository before running this Bash block. Keep the managed checkout read-only.
+For setup and subsequent commands requiring writes, request scoped write access
+to `/workspace/scratch` with `with_additional_permissions` when available.
+If the shell offers only `require_escalated`, use that per-command review for
+the required writes. If permission is denied, stop and report the refusal.
 
 ```bash
 set -e
-work=/workspace/scratch/ignite-vellum
+repo=$(git rev-parse --show-toplevel)
+test -f "$repo/tools/cloud/setup_codex.sh"
+work=$(mktemp -d /workspace/scratch/ignite-vellum.XXXXXXXX)
+echo "Worker directory: $work"
 checkout="$work/checkout"
-mkdir -p "$work"
-if [ ! -d "$checkout/.git" ]; then
-  git clone --shared --no-checkout /workspace/vellum "$checkout"
-  git -C "$checkout" remote set-url origin "$(git -C /workspace/vellum remote get-url origin)"
-fi
+git clone --shared --no-checkout "$repo" "$checkout"
+git -C "$checkout" remote set-url origin "$(git -C "$repo" remote get-url origin)"
 git -C "$checkout" fetch --no-tags origin '+refs/heads/staging:refs/remotes/origin/staging'
 git -C "$checkout" checkout --detach refs/remotes/origin/staging
 env -u CARGO_HOME -u RUSTUP_HOME -u IGNITE_HOME -u IGNITE_CLOUD_DIR \
   -u VELLUM_CACHE -u UV_CACHE_DIR -u UV_TOOL_DIR \
-  VELLUM_CODEX_TOOLCHAIN_CACHE=/workspace/.vellum-dev \
+  VELLUM_CODEX_TOOLCHAIN_CACHE="/workspace/.${repo##*/}-dev" \
   VELLUM_CODEX_HOME="$work/setup" bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
 ```
 
-Wait for setup to finish. Use `/workspace/scratch/ignite-vellum/checkout` as the working
-folder and source `/workspace/scratch/ignite-vellum/setup/env.sh` in each shell before
-using Ignite. If the scoped write request is denied or setup fails, report the failure
-and stop before exchanging the code.
+Wait for setup to finish. Use the printed worker directory in place of `$work` in
+each shell. Run `cd "$work/checkout" && source "$work/setup/env.sh"` before using
+Ignite. If setup fails, report the failure and stop before exchanging the code.
 '''
 
 # `just video` (the `arena-video` skill) for cloud sessions. The Arena recordings and their

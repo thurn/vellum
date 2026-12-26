@@ -236,7 +236,7 @@ fn add_pitch_cards(def: &CardDef, opening: &mut Opening, parts: &[CostPart]) {
 /// Give the active opponent a spell with no cast-time choices for the source to answer.
 /// Leave Counterspell available so the walk records passing priority to resolve the
 /// response even when the caster had no choices to make while paying for it.
-fn opponent_lead(def: &'static CardDef, label: &str, lead: &'static str) -> Opening {
+pub(super) fn opponent_lead(def: &'static CardDef, label: &str, lead: &'static str) -> Opening {
     let mut opening = Opening::new(def, Place::Hand, label);
     opening.start = opening
         .start
@@ -387,6 +387,8 @@ fn castable_lead(def: &CardDef, card: &CardDef, untargeted_only: bool) -> bool {
     }
     let face = card.front();
     if face.types.contains(Types::LAND)
+        // A card with no mana cost, such as Evermind, can't be cast (see CR 118.6).
+        || !face.has_mana_cost
         || face.cast_condition.is_some()
         || face.is_legendary_spell()
         || !face.additional_cost.is_empty()

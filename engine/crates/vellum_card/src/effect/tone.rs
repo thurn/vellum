@@ -52,8 +52,7 @@ impl ToneAcc {
 }
 
 impl Effect {
-    /// Whether this effect helps or harms what was chosen for the `target`th instance of the
-    /// word "target" (`kind`), or `None` when the effect is neutral, mixed, or unrecognized.
+    /// Whether it helps or harms the `target`th "target" (`kind`); `None` if mixed or unknown.
     pub fn target_tone(&self, target: SpecIx, kind: TargetKind) -> Option<TargetTone> {
         self.tone_acc(target, kind).finish()
     }
@@ -353,13 +352,9 @@ impl Effect {
                 }
                 acc
             }
-            Effect::OneOf(effects) => {
-                let mut acc = ToneAcc::None;
-                for effect in effects {
-                    acc = acc.merge(effect.tone_acc(target, kind));
-                }
-                acc
-            }
+            Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
+                acc.merge(effect.tone_acc(target, kind))
+            }),
             Effect::If {
                 then, otherwise, ..
             } => {
@@ -377,7 +372,10 @@ impl Effect {
             }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
-            | Effect::ForEachColor(effect) => effect.tone_acc(target, kind),
+            | Effect::ForEachColor(effect)
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => effect.tone_acc(target, kind),
             Effect::Repeat { body, stop, .. } => {
                 let acc = body.tone_acc(target, kind);
                 match stop.action() {
@@ -390,8 +388,10 @@ impl Effect {
                 None => ToneAcc::None,
             },
             Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)
@@ -420,6 +420,7 @@ impl Effect {
             | Effect::BecomeCopy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { kind: None, .. }
@@ -692,6 +693,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -706,6 +708,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastNamed(_)
         | Governed::Counter(_)
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -718,6 +722,9 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
@@ -727,6 +734,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
@@ -754,6 +762,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::AttacksOthersIfAble(_)
@@ -786,6 +795,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::ExiledWithThis

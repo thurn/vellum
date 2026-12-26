@@ -49,7 +49,8 @@ stage = "candidate"
 cpu_minutes = 3.0
 legacy_stage = "gate"
 # A landing and an `ignite check` play only the edited cards, and those whose checks they must
-# name (see `list_cpu_seconds`). A candidate still lists every moment.
+# name (see `list_cpu_seconds`). A release train lists the cards it
+# edits in the same way, and sweeps of `master` list every moment once in 12 hours.
 gate_list_paths = ["engine/cards/*/*/*.rs"]
 # A selector without a slash can match longer card names. Resolve the live
 # modules in registry order, including split cards, before playing any moments.

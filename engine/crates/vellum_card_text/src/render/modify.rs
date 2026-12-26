@@ -261,7 +261,7 @@ impl Ctx {
                 Some(last),
             ) = (after_grant, modification, &said_part, predicates.last_mut())
             {
-                gains.push(predicate.strip_prefix(gain).unwrap_or(predicate).to_owned());
+                gains.extend(gained_words(modification, predicate, gain));
                 *last = format!("{gain}{}", list(&gains, "and"));
                 continue;
             }
@@ -275,12 +275,7 @@ impl Ctx {
                 Said::Clause(clause) => clauses.push(clause),
                 Said::Predicate(predicate) => {
                     if after_grant {
-                        gains = vec![
-                            predicate
-                                .strip_prefix(gain)
-                                .unwrap_or(&predicate)
-                                .to_owned(),
-                        ];
+                        gains = gained_words(modification, &predicate, gain);
                     }
                     predicates.push(predicate);
                 }
@@ -288,10 +283,15 @@ impl Ctx {
         }
         if !predicates.is_empty() {
             // "Up to two target creatures each get +1/+0": what several targets get, each
-            // gets.
+            // gets. "Any number of target creatures each gain double strike", though a
+            // counted few just "gain" it.
             let each = if let Objects::Target(n) = objects
                 && self.target_is_plural(n)
-                && !grants_only(modifications)
+                && (!grants_only(modifications)
+                    || modifications
+                        .iter()
+                        .any(|m| matches!(m, Modification::Grant(_)))
+                    || (self.targets.get(n.index())).is_some_and(|spec| spec.count == u8::MAX))
             {
                 " each"
             } else {
@@ -368,8 +368,14 @@ impl Ctx {
                 | Modification::Lend(_) => {}
             }
         }
+        // "Loses all abilities and becomes a blue Frog with base power and toughness 1/1":
+        // the creature type says it is a creature.
+        let frog = modifications.contains(&Modification::LoseAllAbilities)
+            && (modifications.iter()).any(|m| matches!(m, Modification::SetSubtypeWord(_)));
         for &modification in modifications {
-            if let Modification::SetTypes(set) = modification {
+            if let Modification::SetTypes(set) = modification
+                && !(frog && set == crate::Types::CREATURE)
+            {
                 words.push(types(set).join(" "));
             }
         }
@@ -643,7 +649,12 @@ pub(super) fn with_duration(
     after: &str,
 ) -> String {
     if duration_leads(modifications, duration) {
-        return format!("until end of turn, {text}");
+        let until = if duration == Duration::UntilYourNextTurn {
+            "until your next turn"
+        } else {
+            "until end of turn"
+        };
+        return format!("{until}, {text}");
     }
     if let Some((change, amount)) = text.split_once(", where ") {
         return format!("{change}{after}, where {amount}");
@@ -659,13 +670,45 @@ pub(super) fn with_duration(
     format!("{text}{after}")
 }
 
+/// Whether an effect changes power or toughness, or sets the base ones, by an amount worked out
+/// as it resolves.
+pub(super) fn sizes_vary(modifications: &[Modification]) -> bool {
+    modifications.iter().any(|modification| {
+        let set = match modification {
+            Modification::SetBasePt(power, toughness) => Some((*power, *toughness)),
+            _ => None,
+        };
+        set.is_some_and(|(power, toughness)| {
+            !matches!(power, Amount::Fixed(_)) || !matches!(toughness, Amount::Fixed(_))
+        }) || (modification.pt_amounts().into_iter())
+            .flat_map(|(power, toughness)| [power, toughness])
+            .flatten()
+            .any(|amount| !matches!(amount, Amount::Fixed(_)))
+    })
+}
+
 /// Whether the duration of an effect goes before it, because what a permanent becomes and what
 /// it gains are both long: "Until end of turn, target creature you control becomes a Citizen
 /// with base power and toughness 1/1 and gains hexproof."
 fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
-    duration == Duration::EndOfTurn
-        && becomes_a_subtype(modifications)
-        && (modifications.iter()).any(|m| matches!(m, Modification::AddKeywords(_)))
+    let has = |part: fn(&Modification) -> bool| modifications.iter().any(part);
+    let gains = has(|m| matches!(m, Modification::AddKeywords(_)));
+    match duration {
+        // "Until end of turn, target creature becomes an artifact ... and gains
+        // indestructible" and "Until end of turn, Angels you control gain "{T}: ...""
+        Duration::EndOfTurn => {
+            gains && (becomes_a_subtype(modifications)
+                || has(|m| matches!(m, Modification::AddTypes(_))))
+                // "Until end of turn, creatures you control have base power and toughness
+                // X/X, where X is ...".
+                || matches!(modifications, [Modification::SetBasePt(..)])
+                    && sizes_vary(modifications)
+        }
+        // "Until your next turn, creatures target player controls have base power and
+        // toughness 1/1."
+        Duration::UntilYourNextTurn => matches!(modifications, [Modification::SetBasePt(..)]),
+        _ => false,
+    }
 }
 
 /// Whether a part is said in "becomes a [colors] [subtype] [types] with base power and
@@ -696,4 +739,17 @@ pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
         });
     }
     found
+}
+
+/// What `predicate` says is gained, each keyword on its own so that a granted ability after
+/// them continues one list: "gains reach, hexproof, and "[ability]"".
+fn gained_words(modification: Modification, predicate: &str, gain: &str) -> Vec<String> {
+    let said = predicate.strip_prefix(gain).unwrap_or(predicate);
+    if let Modification::AddKeywords(set) = modification {
+        let each = keywords(set);
+        if list(&each, "and") == said {
+            return each;
+        }
+    }
+    vec![said.to_owned()]
 }

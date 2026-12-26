@@ -302,7 +302,7 @@ fn grant_opening(def: &'static CardDef, index: usize, color: ManaColor) -> Optio
                 .abilities
                 .iter()
                 .enumerate()
-                .find(|(_, a)| a.is_equip())?;
+                .find(|(_, a)| a.equips_a_creature())?;
             let mut out = Opening::new(def, Place::Battlefield(FaceIx::FRONT), label);
             out.fund(
                 def,

@@ -3,10 +3,9 @@
 //! "Modules"). The instructions that hold others ([`Effect::Sequence`], [`Effect::If`] and
 //! the like) carry those out through [`Run::carry_out`].
 //!
-//! An instruction acts on every object it names at once where the engine has a primitive
-//! that does, and otherwise on each permanent in the order they entered the battlefield, an
-//! order the game can see (slots are none: the deal puts cards in them at random). Either
-//! way the events of such an instruction are kept as one group ([`at_once`]).
+//! An instruction acts on all named objects together when its primitive supports that.
+//! Otherwise it visits permanents in battlefield entry order, independent of the random
+//! slot assignment. [`at_once`] keeps the resulting events in one group.
 //!
 //! Implements: CR 608.2f
 
@@ -30,7 +29,7 @@ use crate::layout::Layout;
 use crate::objects::{copy, linked, one_shot};
 use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
-use crate::{combat::damage, continuous, mana};
+use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out one instruction: the table of the entries, each naming its arm. The
@@ -144,13 +143,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::stack::control::instruction(self, of)?;
                 self.registers.outcome
             }
-            Effect::OnStack(vellum_card::StackEffect::GainsRebound(spells)) => {
-                crate::casting::gain_rebound(self, spells)?;
-                self.registers.outcome
-            }
-            Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(spells)) => {
-                crate::casting::plot_as_resolves(self, spells)?;
-                self.registers.outcome
+            Effect::OnStack(other) => {
+                crate::stack::of_a_spell(self, other)?.unwrap_or(self.registers.outcome)
             }
             Effect::ForEachPlayer {
                 players,
@@ -222,6 +216,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Tap(objects) => crate::actions::tap::instruction(self, objects)?,
             Effect::Untap(objects) => tap::untap_instruction(self, objects)?,
             Effect::SkipNextUntap(objects) => tap::skip_next_untap_instruction(self, objects)?,
+            Effect::EquipPlaneswalker(to) => attach::equip_planeswalker(self, to)?,
             Effect::Unattach(objects) => attach::unattach_instruction(self, objects)?,
             Effect::ExiledInstead { objects, of } => {
                 crate::interpret::instead::instruction(self, objects, of)?
@@ -482,6 +477,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
             | Effect::MayCastUpTo { .. }
@@ -497,8 +493,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 let outcome = payment::may_pay_any_life(self, player)?;
                 self.optional_taken(outcome)?
             }
-            Effect::MayPayUpTo { player, cost, most } => {
-                let outcome = payment::may_pay_up_to(self, player, cost, most)?;
+            Effect::MayPayUpTo { .. } | Effect::MayPayBoundedX { .. } => {
+                let outcome = payment::may_pay_repeated(self, *effect)?;
                 self.optional_taken(outcome)?
             }
             Effect::MayPay { player, cost } => {
@@ -537,7 +533,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 spells,
                 kind,
                 count,
-            } => crate::replacement::enters_with_additional(self, spells, kind, count)?,
+            } => replacement::enters_with_additional(self, spells, kind, count)?,
             Effect::Monstrosity(count) => crate::actions::monstrosity::instruction(self, count)?,
             Effect::Adapt(n) => crate::actions::adapt::instruction(self, n)?,
             Effect::MarkAbilityUsed => self.mark_ability_used()?,
@@ -592,6 +588,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
+            Effect::NoteLifeTotal(player) => life::note_instruction(self, player)?,
             Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
             Effect::DealDamageSplit { from, parts } => {
                 let lost = self.sum_life_lost();
@@ -620,17 +617,18 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
+            Effect::ReplaceNextDraw { player, instead } => {
+                replacement::next_instruction(self, player, instead)?
+            }
             Effect::ReplaceUntil {
                 replacement,
                 duration,
-            } => crate::replacement::lasting::instruction(self, replacement, duration)?,
+            } => replacement::lasting::instruction(self, replacement, duration)?,
             Effect::ReplaceDamage {
                 matching,
                 rewrite,
                 duration,
-            } => {
-                crate::replacement::damage::lasting::instruction(self, matching, rewrite, duration)?
-            }
+            } => replacement::damage::lasting::instruction(self, matching, rewrite, duration)?,
             Effect::ControlPlayer(players, span) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }
@@ -819,6 +817,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }

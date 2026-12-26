@@ -88,7 +88,8 @@ impl Filter {
             | Filter::Owned(players)
             | Filter::RingBearer(players)
             | Filter::AttackingPlayer(players)
-            | Filter::ProtectedBy(players) => {
+            | Filter::ProtectedBy(players)
+            | Filter::AttachedToPlayer(players) => {
                 players.walk(visit);
             }
             Filter::Stat { value, .. } => {
@@ -152,6 +153,7 @@ impl Objects {
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried
@@ -242,6 +244,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::SnowManaSpent
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..
@@ -272,6 +275,7 @@ impl Amount {
             | Amount::ThoseOf(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => players.walk(visit),
@@ -309,6 +313,7 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
@@ -345,6 +350,8 @@ impl Condition {
             | Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor
             | Condition::FirstOfTurn(_)
             | Condition::During { turn: None, .. } => {}
             Condition::During {
@@ -363,6 +370,7 @@ impl Condition {
             | Condition::TurnsBegun(players, ..)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
+            | Condition::AttackedWithTotalPower(players, _)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 attacker.walk(visit);
@@ -417,6 +425,7 @@ impl Condition {
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
+            | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::Renowned(objects)

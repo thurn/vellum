@@ -455,3 +455,14 @@ pub const fn may_pay_cost(player: Players, cost: crate::Cost) -> Effect {
 pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKind]) -> Effect {
     Effect::AddCounterOfChoice { objects, kinds }
 }
+
+/// [`crate::ChoiceEffect::PutEachKindAmong`]: "for each kind of counter among [permanents], put a
+/// counter of that kind on either of [permanents]". The kinds are those that any of `among` has as
+/// the instruction runs, each once however many permanents have it. The ability's controller
+/// chooses one of `onto` for each kind ([CR 608.2d]), with nothing to ask where `onto` is one
+/// permanent, and then all of the counters are put at the same time. Exotic Pets.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn put_each_kind_among(among: Objects, onto: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto })
+}

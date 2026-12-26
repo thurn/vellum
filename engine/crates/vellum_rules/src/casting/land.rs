@@ -14,6 +14,7 @@ use crate::replacement::{
     self,
     event::{self, Entry, EntryChange, Reason, Sink},
 };
+use crate::saga;
 use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_card::{FaceIx, Filter, Governed, Words};
@@ -458,8 +459,8 @@ pub(crate) fn answer_paying<L: Layout>(
     choose_or_enter(s, t, sink, slot, asked)
 }
 
-/// Puts the land being played onto the battlefield, or first asks for the value it chooses as
-/// it enters ([`Pending::EnterChoosing`]).
+/// Puts the land being played onto the battlefield, or first asks for the value, or the chapter
+/// of a Saga with read ahead, that it chooses as it enters ([`Pending::EnterChoosing`]).
 fn choose_or_enter<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -468,24 +469,30 @@ fn choose_or_enter<L: Layout>(
     asked: Asked<L>,
 ) -> Result<(), Full> {
     let copied = asked.values(s, t, slot)?;
-    match replacement::chosen_to_enter(s, t, slot, played(s, t, slot), copied)? {
-        Some(_) => {
-            s.ask(Pending::EnterChoosing {
-                slot,
-                page: 0,
-                pay_life: asked.pay_life,
-                copied: asked.copied,
-            });
-            Ok(())
-        }
-        None if asked.copied.is_some() => enter_answered(s, t, sink, slot, None, asked),
-        None => enter_played(s, t, sink, slot, asked.pay_life),
+    let entry = played(s, t, slot);
+    let chooses = replacement::chosen_to_enter(s, t, slot, entry, copied)?.is_some()
+        || (t.can(Capability::ReadAhead)
+            && saga::played_land_chapter(s, t, (slot, s.turn().active()), entry, copied)?
+                .is_some());
+    if chooses {
+        s.ask(Pending::EnterChoosing {
+            slot,
+            page: 0,
+            pay_life: asked.pay_life,
+            copied: asked.copied,
+        });
+        return Ok(());
     }
+    if asked.copied.is_some() {
+        return enter_answered(s, t, sink, slot, None, asked);
+    }
+    enter_played(s, t, sink, slot, asked.pay_life)
 }
 
 /// The question of [`Pending::EnterChoosing`]: page `page` of the catalog the land being played
 /// in `slot` chooses a value of as it enters, and whether a later page follows it
-/// ([`catalog::entering_page`]).
+/// ([`catalog::entering_page`]); or for a land that chooses no value, the chapter it starts on
+/// ([`saga::played_land_chapter`]).
 ///
 /// Out of line: only a game with a land that chooses as it enters asks it.
 #[inline(never)]
@@ -501,9 +508,11 @@ pub(crate) fn choosing_page<L: Layout>(
         copied,
     }
     .values(s, t, slot)?;
-    let chosen = replacement::chosen_to_enter(s, t, slot, played(s, t, slot), copied)?;
-    let chosen = chosen.expect("a land that chooses as it enters");
-    let player = s.turn().active();
+    let (player, entry) = (s.turn().active(), played(s, t, slot));
+    let Some(chosen) = replacement::chosen_to_enter(s, t, slot, entry, copied)? else {
+        let d = saga::played_land_chapter(s, t, (slot, player), entry, copied)?;
+        return Ok((d.expect("a land that chooses as it enters"), false));
+    };
     let start = usize::from(page) * catalog::PAGE;
     catalog::entering_page(t, player, chosen, slot, start)
 }

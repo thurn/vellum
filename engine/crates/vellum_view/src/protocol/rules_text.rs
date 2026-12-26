@@ -24,7 +24,9 @@ use vellum_engine::card::{
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{CastStep, Count, Flag, ObjectMarks, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
-use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_ability_paragraph};
+use vellum_protocol::protocol::{
+    is_activated_ability_paragraph, is_triggered_ability_paragraph, reconfigure_words,
+};
 
 use super::outcome::ability_ref;
 use super::{AbilityClass, AbilityRef};
@@ -628,7 +630,8 @@ pub(super) fn printed_text(name: &str) -> Option<String> {
 /// "... you may cast the exiled card without paying its mana cost if that spell's mana value is
 /// 4 or less." (`_R14oAqrau4 30:05.0`), and "Cast a spell from among cards exiled this way
 /// without paying its mana cost?" (`TbrYIs2juCw 54:45.5`). The sentence stops before a
-/// condition that starts with "if", and reminder text is not read. None where the printed
+/// condition that starts with "if", and reminder text is not read. A sentence that also lets
+/// lands be played, "you may play lands and cast spells from among them", is asked whole. None where the printed
 /// text says no such sentence.
 pub fn cast_offer_question(asker: &str) -> Option<String> {
     question_in(&printed_text(asker)?)
@@ -647,7 +650,9 @@ fn question_in(printed: &str) -> Option<String> {
         }
     }
     let lower = said.to_lowercase();
-    let start = lower.find("you may cast ")? + "you may ".len();
+    let start = (lower.find("you may cast "))
+        .or_else(|| lower.find("you may play lands and cast "))?
+        + "you may ".len();
     let sentence = &said[start..];
     let end = [". ", ".\n", " if "]
         .iter()
@@ -687,15 +692,21 @@ fn paragraphs(text: &str, at: AbilityRef) -> usize {
     ability_paragraphs(text, at.kind).count()
 }
 
+/// The paragraphs of `text` that say an ability of `kind`, once for each ability they say:
+/// reconfigure's says two.
 fn ability_paragraphs(text: &str, kind: AbilityClass) -> impl Iterator<Item = &str> {
-    text.lines().filter(move |&p| match kind {
-        AbilityClass::Triggered => is_triggered_ability_paragraph(p),
-        AbilityClass::Activated => is_activated_ability_paragraph(p),
-        AbilityClass::Static => {
-            (p.ends_with('.') || p.ends_with(".)"))
-                && !is_triggered_ability_paragraph(p)
-                && !is_activated_ability_paragraph(p)
-        }
+    text.lines().flat_map(move |p| {
+        let says = match kind {
+            AbilityClass::Triggered => is_triggered_ability_paragraph(p),
+            AbilityClass::Activated => is_activated_ability_paragraph(p),
+            AbilityClass::Static => {
+                (p.ends_with('.') || p.ends_with(".)"))
+                    && !is_triggered_ability_paragraph(p)
+                    && !is_activated_ability_paragraph(p)
+            }
+        };
+        let twice = kind == AbilityClass::Activated && reconfigure_words(p).is_some();
+        std::iter::repeat_n(p, usize::from(says) + usize::from(says && twice))
     })
 }
 
@@ -728,6 +739,11 @@ mod tests {
         let treasure = "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this \
                         artifact: Add one mana of any color.\")";
         assert_eq!(paragraphs(treasure, at(AbilityClass::Activated)), 0);
+        // Reconfigure's one paragraph says two activated abilities.
+        let sash = "{W}: Exile target card from a graveyard.\n\
+                    Reconfigure {2} ({2}: Attach to target creature you control; or unattach \
+                    from a creature.)";
+        assert_eq!(paragraphs(sash, at(AbilityClass::Activated)), 3);
         // A trigger after an ability word is not a static ability, though it ends in a period.
         let landfall = "Landfall — Whenever a land you control enters, you gain 1 life.\n\
                         Threshold — This creature gets +2/+2.";
@@ -776,6 +792,18 @@ mod tests {
             )
             .as_deref(),
             Some("Cast a spell from among cards exiled this way without paying its mana cost?")
+        );
+        assert_eq!(
+            question_in(
+                "{4}{B}{B}{B}, Discard X cards: Exile the top X cards of target opponent's \
+                 library. You may play lands and cast spells from among cards exiled this way \
+                 without paying their mana costs."
+            )
+            .as_deref(),
+            Some(
+                "Play lands and cast spells from among cards exiled this way without paying \
+                 their mana costs?"
+            )
         );
         // Reminder text is not read: miracle's offer keeps its own words.
         assert_eq!(

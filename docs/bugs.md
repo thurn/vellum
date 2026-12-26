@@ -6,6 +6,82 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The card check of Evermind reported that no scenario exercised "Draw a card",
+  although its splice scenario drew that card. Splicing a card marked only its
+  splice ability as exercised, not the spell ability whose text the spell gains.
+  Both are now marked. Guard: Evermind's own card check, since a card with no
+  mana cost can only be exercised by splicing it.
+
+- A stack of tokens with two party types counted as one creature in its
+  controller's party, so two Cleric Wizard tokens gave a party of one instead of
+  two. The count looked at each permanent once and ignored how many tokens it
+  stands for in a `Large` game. `party_among` in
+  `engine/crates/vellum_kernel/src/query/party.rs` now takes that number with
+  each creature's types, so no caller can leave it out. Guard:
+  `a_stack_of_two_type_tokens_fills_two_places` in
+  `engine/crates/vellum_rules_tests/tests/all/party.rs`.
+
+- A copy of a triggered ability with a target "that player controls" offered no
+  new targets, for example when Strionic Resonator copied it, because the copy
+  was asked for its targets without the player that the ability carries. The
+  choice now reads that player from the ability being copied
+  (`Itself::naming_triggered_on` in
+  `engine/crates/vellum_rules/src/casting/targets.rs`), as it already read the
+  object the ability triggered on. Guard: the scenario "a copy of Curse of
+  Surveillance's ability can't target the enchanted player" in
+  `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
+  whose copy must be offered another player.
+- A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
+  though the Signet's mana pays {1} and the snow land {S}. A payment that
+  activates mana abilities in sequence chose which mana to spend by color alone,
+  spent the Signet's two mana, and refused the plan because neither was snow
+  mana. It now tries each way to spend the mana of a cost that asks what made it
+  (`rich::plans::by_source`). Guard: `a_priced_source_pays_beside_snow_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
+  reference that counts snow mana does not cover games with priced mana
+  abilities, so no random game looks for this class.
+
+- When a player took control of The True Scriptures, chapter III returned
+  Sheoldred under the card owner's control. The definition left the controller
+  implicit, which Vellum's battlefield instruction reads as the owner. Chapter
+  III now puts Sheoldred under the control of the player resolving the ability,
+  as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
+  the player who controlled chapter III" checks the result after Steal
+  Enchantment changes who controls the Saga.
+
+- **An Aura's "when enchanted creature dies, return that card" returned
+  nothing.** Demonic Vigor's trigger resolved and left the creature card in the
+  graveyard, which XMage and Forge both moved. "That card" named only the
+  permanent the ability triggered on, which was gone. It now also finds the card
+  that permanent became in the graveyard (see CR 400.7e). Guard: the scenario
+  "Demonic Vigor returns the card its dead creature became" in
+  `engine/cards/cards_2018/dom/demonic_vigor.rs`, which XMage and Forge play.
+
+- Demonic Torment, Muzzle, Temporal Isolation, Defang and Candletrap prevented
+  none of the damage that the enchanted creature dealt. Their source is
+  `Filter::OneOf(&Objects::AttachedTo)`, and a filter read without a resolution
+  accepts no object for `OneOf`. The rules read only "this creature" apart from
+  the filter. `accepts` in
+  `engine/crates/vellum_rules/src/replacement/damage/modifiers.rs` now also
+  reads the permanent the ability's own is attached to. Guard: `damage_match` in
+  `engine/crates/vellum_kernel/src/replacement.rs` refuses a card whose damage
+  replacement names any other single object as its source, and the Sandskin
+  scenarios in `engine/crates/vellum_cards/src/tests/playable_forms.rs`.
+
+- Activating Aryel, Knight of Windgrace's "{B}, {T}, Tap X untapped Knights you
+  control: Destroy target creature with power X or less" stopped the game with
+  "a decision with no candidates". The player was offered X = 0 where no
+  creature had power 0, and then had no target to choose. The values of X for a
+  cost paid with X objects were limited by the objects alone, and the check that
+  some X has a target did not count the objects. `exactly_x_options` in
+  `engine/crates/vellum_rules/src/casting/x_options.rs` now leaves out an X with
+  no legal target, and `some_x_has_targets` in
+  `engine/crates/vellum_rules/src/casting/legal/activation/some_x.rs` leaves out
+  an X above the number of objects. Guard: the Aryel scenarios in
+  `engine/crates/vellum_cards/src/tests/playable_forms.rs`, and the assertion in
+  `vellum_rules`' `engine.rs` that every decision has a candidate, which each
+  generated scenario of a card with such a cost runs under.
+
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as
@@ -48,14 +124,16 @@ was not found and fixed in the same session. Newest first.
   "Magma Pummeler loses its counters after both halves of a fight"; no type says
   which damage is dealt at the same time.
 
-- "The exiled cards" left out a card that a search had exiled earlier in the same
-  effect, so an instruction about them, such as Kotose, the Silent Spider's
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
+
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
   `vellum_rules_tests/tests/all/play_limits.rs`.
+
 - With one Island, a 3-power creature and Killian, Ink Duelist ("Spells you cast
   that target a creature cost {2} less to cast"), Ureni's Rebuff could not be
   cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays
@@ -75,6 +153,93 @@ was not found and fixed in the same session. Newest first.
   is offered before the creature that pays for it is chosen" in the same file,
   and the engine's assertion that no decision is empty. No type can say that a
   later question will have an answer.
+
+- A permanent that chooses something as it enters was not asked when it returned
+  from an exile that lasted until another permanent left the battlefield: a
+  Siege got its first anchor word and a Saga with read ahead started on chapter
+  I. The return happens in the same run of the engine as the leaving, and when a
+  spell destroys the exiler, a state-based action kills it or a cost sacrifices
+  it, that run could not stop for a question. A resolution now runs where it can
+  stop while such a card is exiled, and in any other run the card waits
+  (`ObjectMarks::RETURNING`) for the engine's loop to return it
+  (`Pending::Returning`). A played land given read ahead was not asked for its
+  chapter either, and now is before it moves. Guard: `returning_choices.rs`,
+  `multiplayer/leave_questions/returning.rs` and the land tests in
+  `read_ahead.rs`, all in `vellum_rules_tests/tests/all/`. No type says which
+  runs can stop, because `replacement::answer` takes the first option where the
+  run can't.
+
+- Vesuvan Duplimancy made no token when the targeted creature died before its
+  trigger resolved. Which last-known information the game keeps is decided by a
+  scan of the card definitions in `vellum_kernel`'s capability tables, and that
+  scan named `Objects::TriggeredOn` alone, not the new
+  `Objects::TriggeringSpellTarget`. It now names both. Guard: the scenario
+  "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
+  ties a new `Objects` variant to the information it needs kept, because the
+  scan matches the variants it cares about.
+
+- An ability that costs {1}{S} could not be activated with Sol Ring and one
+  Snow-Covered Island. Sol Ring alone makes two mana, so the payment search left
+  out every plan that also tapped the Island, as one that taps a source in vain.
+  It now asks whether enough snow mana is left without the source. Guards:
+  `a_source_of_two_mana_pays_beside_a_snow_land`, and the check of every {S}
+  ability's payment against a count of the mana in `vellum_rules`'
+  `reference::snow`; no type says which plans a search may leave out.
+
+- An ability that costs {1}{S}, paid with floating mana, spent two snow mana
+  where one and another mana of the same color would do, which left none for the
+  next {S}. A payment spent all the snow mana of a color first. It now does so
+  only for as many {S} symbols as are still unpaid. Guard:
+  `floating_snow_mana_is_kept_for_the_next_snow_symbol`.
+
+- A player with two Islands and three Volshe Tideturners ("Spend this mana only
+  to cast an instant or sorcery spell or a kicked spell") was not offered
+  Enclave Elite, a creature with multikicker, even where kicking it made the
+  whole cost payable. The offer checked the cost with no kick, and the number of
+  kicks is asked only as the spell is cast. `legal/kicked.rs` in
+  `vellum_rules/src/casting/` now checks a refused cast again with one kick, and
+  `replicate::decision` offers 0 kicks only where that can be paid. Guard:
+  `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
+  the numbers of kicks with the mana of several boards.
+
+- Fortified Beachhead asked its controller to reveal a Soldier card in hand but
+  identified the entering land as the object of that choice. The offered cards
+  now identify the hand. The scenario check
+  `every_decision_says_a_prompt_its_shape_and_part_allow` rejects a pick whose
+  object set excludes its candidates.
+  [Fix](https://github.com/thurn/vellum/commit/908fcaae4cda09aa65cce14f77a1e2deb0c1877d).
+
+- In a game with multiple opponents, an encore copy could attack an opponent
+  other than the one it was created for. Its attack requirement named every
+  opponent. The effect now records the opponent for each copy as it is made.
+  Guard: the scenario "Each encore copy attacks the opponent it was made for".
+
+- A Commander game could panic when a defender conceded while choosing what a
+  stolen creature would block. The open choice followed the creature back to a
+  defender whose declaration had already ended. The engine remembers who chose
+  the blocker and removes it from combat if its controller changes. The Control
+  Magic scenario in the multiplayer rules library checks that the creature
+  returns and the unblocked attacker deals combat damage.
+
+- A finished dungeon left the game before the other state-based actions of the
+  same check, so "whenever you complete a dungeon" would trigger for a permanent
+  that died in that check, and not for a card that the check put into the
+  graveyard. State-based actions are performed at once, and abilities look at
+  the game after all of them. `sba::check` now completes a dungeon only in a
+  check that moves nothing. Guard:
+  `a_completion_is_heard_from_where_cards_are_after_the_same_state_based_actions`
+  in `engine/crates/vellum_rules_tests/tests/all/dungeon_completion.rs`.
+- Two unblocked attackers could deal lethal damage together and leave the
+  defending player below 3 life after a replacement set their life to 3. Each
+  source applied the replacement separately. The damage step now combines the
+  life loss before applying it. The two-attacker scenario in `enduring_angel.rs`
+  guards this case.
+
+- A double-faced permanent that transformed while copying another card showed
+  the back of the copied card and lost the ability that made it transform. A
+  copy effect now keeps the physical face separately from the copied values. The
+  test `a_double_faced_copy_turns_over_but_keeps_the_replacement` checks that
+  the ability works a second time.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
@@ -126,6 +291,17 @@ was not found and fixed in the same session. Newest first.
   the scenario "An ability removed for want of a target leaves the next one
   taxed once"; a place on the stack is a number, so no type tells an old one
   from a new one.
+
+- A land with an added basic land type tapped for that type's mana at its normal
+  cost, though a static ability made the land's mana abilities cost more. Found
+  while adding Thran Portal, whose mana takes 1 life: a player with 1 life and
+  two of them could have been offered a spell that needs both. The reader of
+  mana sources takes a shortcut for such lands (`with_added_land_mana`) that
+  never asked about added costs, and an effect such as "Activated abilities of
+  sources with the chosen name cost {2} more to activate" went unread there too.
+  In a game with such a card the shortcut now gives way to the full reader.
+  Guard: the scenario "a player with 1 life can't pay for two Thran Portals'
+  mana", and the shortcut's debug assertion that the full reader agrees with it.
 
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast
@@ -8222,6 +8398,7 @@ was not found and fixed in the same session. Newest first.
   lets through. A creature that became a copy of a face-down one also took its
   hidden card, where CR 707.2 copies only the blank values; the copy instruction
   now takes `Copiable::recorded`, as token copies and entering copies do.
+
 - A debug build stopped with "derived read while dirty" when one effect put
   +1/+1 counters on two permanents while a permanent whose static ability reads
   something counted this turn was in the game (Sigardian Paladin beside
@@ -8244,6 +8421,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `layout_contract` in
   `engine/crates/vellum_kernel/src/table/tests/layout_contract.rs`, which now
   lists it.
+
 - After Storyweave ("the next time one or more enchantment creatures you control
   enter this turn, each enters with two additional +1/+1 counters on it"), an
   enchantment creature that devoured another creature as it entered got its
@@ -8256,3 +8434,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/next_enter.rs`. No type stops the
   class: a new list in `Sink` for one batch must be set aside in `apart`
   (`replacement/entry_choice.rs`) and `pay` (`replacement/paid_entry.rs`).
+
+- The `card-scenarios` check of Greenhouse // Rickety Gazebo ("Lands you control
+  have '{T}: Add one mana of any color.'") never finished, and the 80 cards
+  checked beside it got no result either. To decide whether a cost could be
+  paid, `search_pays` in `engine/crates/vellum_rules/src/mana/rich/mod.rs` built
+  every combination of colors that all the lands together could make, and that
+  number multiplied with each land. Commit `9e1eecfd4c` counts one mana of any
+  color as one outcome that pays any of its colors, and stops at the first
+  combination that pays. Guard: that card's own check, which did not finish in
+  40 seconds before the fix and takes 2 seconds after it.

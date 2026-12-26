@@ -6,11 +6,14 @@
 //! "relations hold" check faults an outline off its card.
 
 use super::verbs_point::Played as PlayedShow;
-use crate::common::{MS, before, discard, empty_frame, frame, show};
+use crate::common::{MS, before, discard, empty_frame, frame, show, window};
+use crate::table_compact::card_faults;
 use game_play::light::marks;
 use game_play::play::Show;
 use game_play::play::record::ScriptRecord;
 use game_probe::agent::steps::{no_jumps, rest_equals_placement, step_times};
+use game_table::table::labels::OVERLAPPED;
+use game_table::table::{Scroller, Table};
 use glam::Vec3;
 use kit_base::data::light::Light;
 use kit_base::data::profiles::SizeClass;
@@ -19,15 +22,15 @@ use kit_frame::frame::{
     Band, Draw, ElementId, Frame, FrameBuilder, Material, Resolved, Role, ShapeAnchor, StateBits,
     sprites,
 };
-use kit_probe::agent::checks::relations_hold;
+use kit_probe::agent::checks::{reachable, relations_hold};
 use kit_probe::agent::{Context, Rule};
 use kit_ui::input::{Insets, Tier};
 use vellum_protocol::GameUpdate;
-use vellum_protocol::protocol::{ObjectId, Side};
+use vellum_protocol::protocol::{CardType, ObjectId, RowName, Side, ZoneName};
 use vellum_protocol::script::{
     Act, Mark, Span as Edge, Subject, Table as Played, Verb, time_script,
 };
-use vellum_protocol::testing::ScriptBuilder;
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 const fn card(slot: ObjectId) -> Subject {
     Subject::Object { slot }
@@ -420,6 +423,57 @@ fn a_permanent_picked_to_pay_turns_and_wears_a_tap_symbol() {
         tap.z,
         face.z
     );
+}
+
+/// In a lands row so full that its cards overlap, a land picked to pay was raised over the land
+/// right of it, which kept too narrow a strip to press between it and the next land.
+#[test]
+fn a_land_picked_to_pay_in_a_full_row_leaves_its_neighbours_pressable() {
+    let window = window(1440.0, 900.0);
+    let row = Scroller::Row(Side::YOU, RowName::Lands);
+    let board = |count: usize| {
+        let mut view = ViewBuilder::new();
+        for index in 0..count {
+            view.card(ZoneName::Battlefield, Side::YOU, &format!("Land {index}"))
+                .types = vec![CardType::Land];
+        }
+        view.script(ScriptBuilder::reset().build());
+        view.update()
+    };
+    let whole = |count: usize| {
+        let mut show = Show::new(Table::new(crate::test_data::data(), window));
+        show.push(Box::new(board(count)), Vec::new());
+        frame(&mut show, &mut empty_frame(), 0);
+        !show.table().row_window(row).scrolls()
+    };
+    let most = (2..40)
+        .take_while(|&count| whole(count))
+        .last()
+        .expect("a short row shows every land");
+    let start = board(most);
+    let mut crowded = 0;
+    for &land in &start.view.battlefield {
+        let mut show = Show::new(Table::new(crate::test_data::data(), window));
+        let mut scratch = empty_frame();
+        show.push(Box::new(start.clone()), Vec::new());
+        crowded += frame(&mut show, &mut scratch, 0)
+            .resolved
+            .iter()
+            .filter(|card| card.state.has(OVERLAPPED))
+            .count();
+        let paying = marked(&start, Edge::Begin, Mark::Paying, card(land));
+        let script = paying.view.script.as_ref().expect("a script");
+        let timings = time_script(script, &Played::of(&start.view));
+        show.push(Box::new(paying), timings);
+        frame(&mut show, &mut scratch, 10 * MS);
+        let after = frame(&mut show, &mut scratch, 2000 * MS);
+        assert_eq!(
+            card_faults(&after, window, reachable),
+            Vec::<String>::new(),
+            "with land {land:?} of {most} picked to pay"
+        );
+    }
+    assert!(crowded > 0, "the full row overlaps its lands");
 }
 
 /// The "relations hold" check passes an outline the table drew round its card through a

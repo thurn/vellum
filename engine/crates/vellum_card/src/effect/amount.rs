@@ -161,6 +161,8 @@ pub enum Amount {
     ///
     /// [CR 119.1]: https://yawgatog.com/resources/magic-rules/#R1191
     Life(Players),
+    /// The last life total noted for each of these permanents (see CR 607.2).
+    NotedLifeTotal(Objects),
     /// The most any of the players has of an amount, as "an opponent controls more lands
     /// than you" holds the most lands any opponent controls against yours. The amount is
     /// read for each of them in your place: its "you" is that player. Zero with no such
@@ -277,6 +279,13 @@ pub enum Amount {
         objects: Objects,
         from: crate::Types,
     },
+    /// "The amount of {S} spent to cast this spell" ([CR 107.4h]): "The {S} symbol can also be used
+    /// to refer to mana of any type produced by a snow source spent to pay a cost." It is
+    /// [`Amount::ManaSpentFrom`] of snow permanents, read of the object itself alone, on the stack or
+    /// as the permanent enters. Graven Lore.
+    ///
+    /// [CR 107.4h]: https://yawgatog.com/resources/magic-rules/#R1074h
+    SnowManaSpent,
     /// The mana spent to cast the permanents a "one or more permanents enter" trigger is about,
     /// all of them together, as Satoru, the Infiltrator's "if none of them were cast or no mana
     /// was spent to cast them" asks: that is 0 when no mana was spent on any of them. One put onto
@@ -363,6 +372,13 @@ pub enum Amount {
     ///
     /// [CR 702.179f]: https://yawgatog.com/resources/magic-rules/#R702179f
     Speed(Players),
+    /// "The number of differently named dungeons you've completed" ([CR 309.7]): "A player
+    /// completes a dungeon as that dungeon card is removed from the game." A dungeon completed
+    /// twice counts once, and those completed before the amount was first asked for count too. Of
+    /// several players, their total. The emblem of Ellywick Tumblestrum reads it.
+    ///
+    /// [CR 309.7]: https://yawgatog.com/resources/magic-rules/#R3097
+    CompletedDungeonsDistinct(Players),
     /// "The number of players in the game" ([CR 102.1]), of [`Players::EachPlayer`]: a player
     /// who has left the game is not counted.
     ///
@@ -556,7 +572,8 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
-            | Amount::CrewersThisTurn => false,
+            | Amount::CrewersThisTurn
+            | Amount::SnowManaSpent => false,
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
@@ -593,6 +610,7 @@ impl Amount {
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
@@ -619,6 +637,7 @@ impl Amount {
             Amount::Power(objects)
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
@@ -654,6 +673,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::SnowManaSpent
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)
@@ -679,6 +699,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
@@ -698,6 +719,7 @@ impl Amount {
             Amount::Power(objects)
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)

@@ -573,6 +573,7 @@ fn walk_roll(roll: vellum_card::Roll, shape: &Shape, out: &mut Vec<Instruction>)
 }
 
 /// Appends the instructions of `effect` to `out`, in the order written.
+#[allow(clippy::too_many_lines, reason = "one arm per kind of instruction")]
 fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
     match *effect {
         Effect::Sequence(effects) => {
@@ -620,6 +621,18 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 ..shape.clone()
             };
             walk(effect, &inner, out);
+        }
+        // "The next time they would draw a card this turn, instead", then what they do.
+        Effect::ReplaceNextDraw { player, instead } => {
+            out.push(Instruction {
+                player: Some(players_name(&player, shape)),
+                ..instruction("ReplaceNextDraw", shape)
+            });
+            let inner = Shape {
+                that_player: Some(players_name(&player, shape)),
+                ..shape.clone()
+            };
+            walk(instead, &inner, out);
         }
         // "For each of those cards", then what is done for each.
         Effect::ForEachObject { objects, effect } => {
@@ -776,7 +789,9 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::MayPay { cost, .. } if cost.parts().is_empty() => {
             out.cost = mana_cost_facts(cost.mana);
         }
-        Effect::MayPayUpTo { cost, .. } => out.cost = mana_cost_facts(cost),
+        Effect::MayPayUpTo { cost, .. } | Effect::MayPayBoundedX { cost, .. } => {
+            out.cost = mana_cost_facts(cost);
+        }
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. }
         | Effect::DealDamageExcess { amount, .. }

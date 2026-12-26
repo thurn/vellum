@@ -6,13 +6,14 @@
 //! growth among the product's recent builds on this machine, plus a quarter for safety and never
 //! under [`FLOOR`]. A product with fewer than [`MIN_SAMPLES`] measurements, as after an upgrade
 //! from a release that measured nothing, uses the caller's fallback: half the tree ceiling, or
-//! up to a quarter for a build whose outputs are already present ([`warm_fallback`]).
+//! up to a quarter for a build whose outputs are already present ([`warm_fallback`]), and never
+//! more than the product's `cold_gb`, if its manifest gives one.
 //!
 //! Growth is the free space when the build was admitted less the lowest free space read while
 //! it ran (every [`RECHECK`] and once at its end), so transient scratch space counts. A build
 //! that ran while another build was running or started is not measured, because the other
-//! build's writes would be counted as its own. A build that started with none of its product's
-//! output directories filled (a cold build) is estimated only from other cold builds, since an
+//! build's writes would be counted as its own. A build that started without the compiled
+//! crates it reuses (a cold build) is estimated only from other cold builds, since an
 //! incremental build adds far less.
 
 use std::path::PathBuf;
@@ -187,23 +188,25 @@ impl State {
 }
 
 impl BuildManager {
-    /// The estimate for `key`'s build, with `fallback` for a product with too few measurements.
-    /// `present` says whether the product's outputs are already in the tree (`None` for an
-    /// express build): a build without them is cold, and one with them, which hold `held` bytes
-    /// if that is known, reserves the [`warm_fallback`].
+    /// The estimate for `key`'s build, with `fallback`, or `most` if that is less, for a product
+    /// with too few measurements. `most` is what the product's manifest says a cold build adds.
+    /// `present` says whether the compiled crates it reuses are already in the tree (`None`
+    /// for an express build): a build without them is cold, and one with them, whose outputs
+    /// hold `held` bytes if that is known, reserves the [`warm_fallback`].
     pub(super) fn estimate(
         state: &State,
         key: Option<&FlightKey>,
         present: Option<bool>,
         held: Option<u64>,
-        fallback: u64,
+        (fallback, most): (u64, u64),
     ) -> Estimate {
         let cold = present == Some(false);
         let fallback = if present == Some(true) {
             warm_fallback(fallback, held)
         } else {
             fallback
-        };
+        }
+        .min(most.max(FLOOR));
         let samples = key
             .and_then(|(request, _)| state.growth.get(&request.product))
             .map_or(&[][..], Vec::as_slice);

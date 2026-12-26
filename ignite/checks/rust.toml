@@ -385,6 +385,10 @@ needs = ["python-env", "engine-bins"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
 list_names = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios names"
 list_cores = 4
+# `vellum_scenario check` follows `IGNITE_CORES_FILE` (`Crew::following`), so a batch can start
+# on fewer cores under load and take more as they free up instead of waiting for a fixed grant or
+# running single-threaded for the whole batch.
+grows = true
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios run {checks}"
 # The listing comes from what a built program prints, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.

@@ -385,20 +385,25 @@ The verbs an agent uses while working:
   packages that could hold it, when the family's `list` says `{packages}`. A
   check's name is `<package>::<binary>::<path>::<test>`. A name that spells out
   the package selects it. Any other name is cut at its wildcards and colons, and
-  a package with tests can hold it only when each piece is in the path of one of
-  its files, in its manifest, or in the name of a function or module it defines.
-  A file that another package compiles through a `path` counts for both. In a
-  package whose macros make test names (`fn $name`), any mention of the piece
-  counts, and such a package is always listed on a machine that has no listing
-  of the family. The packages of the newest listing's own matches are always
-  included. Of those packages, only the ones changed since the newest listing
-  are built to be listed, and the result is not kept. `<family>:` and
-  `<family>:*` list the whole family, as does a name that no package could hold.
-  Before this, a prefixed name listed every package changed since the newest
-  listing, which was most of the workspace once a tree moved to a newer base: in
-  the 24 hours to 10:30 AM Pacific on 2026-12-23, 176 builds that compiled the
-  test programs of eight or more packages took 36 of the 56 core-hours of the
-  agents' Rust test builds.
+  a package can hold it only when each piece is in a name its manifest gives, in
+  the path of one of its files with tests, or in the name of a function or
+  module such a file defines. A file that another package compiles through a
+  `path` counts for both. For a macro that makes test names (`fn $name`), the
+  piece must be in the file that defines the macro, in one that calls it, or
+  anywhere in a package whose macro passes it the names
+  (`other::list!(make_tests)`). The packages are those of the directory the
+  family's product is built in, less the product's `exclude`, so products that
+  share one Cargo workspace are told apart. The packages of the newest listing's
+  own matches are always included. When no package can hold the name by these
+  rules, the packages with tests that mention each piece anywhere are listed. Of
+  those packages, only the ones changed since the newest listing are built to be
+  listed, and the result is not kept. `<family>:` and `<family>:*` list the
+  whole family, as does a name that no package could hold. Before this, a
+  prefixed name listed every package changed since the newest listing, which was
+  most of the workspace once a tree moved to a newer base: in the 24 hours to
+  10:30 AM Pacific on 2026-12-23, 176 builds that compiled the test programs of
+  eight or more packages took 36 of the 56 core-hours of the agents' Rust test
+  builds.
 
   A name that matches no listed check is refused only when every family it
   needed was listed. When a family could not be listed, because its `list`
@@ -1521,15 +1526,16 @@ Rules for trees:
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
-  of `engine-bins`, which are in the same directory. The copies are beside the
-  tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the command finds
-  them through `IGNITE_PROGRAMS`, a list of directories separated as in `PATH`.
-  They are clones where the file system has them, hard links on other Linux file
-  systems and plain copies elsewhere. A copy that no command holds is deleted
-  once a newer one exists. A tree's size and its cleanups include the copies,
-  and blocks shared with the outputs count once. A product with no copy yet is
-  read from its directory as above. A command that uses copies still shares the
-  tree's lock, so a shell's Cargo command waits for it.
+  of `engine-bins`, which are in the same directory, and `client-tests` builds
+  while a check runs those of `client-headless` or `client`. The copies are
+  beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
+  command finds them through `IGNITE_PROGRAMS`, a list of directories separated
+  as in `PATH`. They are clones where the file system has them, hard links on
+  other Linux file systems and plain copies elsewhere. A copy that no command
+  holds is deleted once a newer one exists. A tree's size and its cleanups
+  include the copies, and blocks shared with the outputs count once. A product
+  with no copy yet is read from its directory as above. A command that uses
+  copies still shares the tree's lock, so a shell's Cargo command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.
@@ -1616,20 +1622,27 @@ Rules for trees:
   builds on that machine, plus a quarter, and at least 2 GB. Growth is the free
   space when the build started less the lowest free space read while it ran, so
   scratch space counts. Only builds that ran with no other build beside them are
-  measured, and a build that starts with its output directories empty is
-  estimated only from other such cold builds. A product with fewer than two
-  measurements uses half a tree ceiling. When its output directories already
-  hold outputs, as after a cloud checkout unpacks a build pack, it uses twice
-  what they hold, at least an eighth and at most a quarter of the ceiling. Until
-  2026-12-23 it always used the quarter, so a landing's two Clippy builds needed
-  20 GB free to run together, though they added 5.4 GB in all in a container
-  where they compiled 214 crates. A cloud container starts with no measurements,
-  and its gates build several products at once, so none of its builds is ever
-  measured. On 2026-12-10 and 2026-12-11 its gates waited for disk space with 30
-  to 40 GB free, because two warm builds each reserved half the 40 GB ceiling,
-  while the lowest free space any cloud gate reached was 8 GB. The local
-  database's `build_growth` table keeps eight measurements per product, with the
-  commit measured.
+  measured, and a build that starts without the compiled crates it reuses (the
+  first directory of the product's `outputs`) is estimated only from other such
+  cold builds. A product with fewer than two measurements uses half a tree
+  ceiling. When the crates are there, as after a cloud checkout unpacks a build
+  pack, it uses twice what its output directories hold, at least an eighth and
+  at most a quarter of the ceiling. A product can state in `cold_gb` the most
+  that a cold build of it adds, and it then never reserves more than that
+  without measurements. On 2026-12-25 cloud landings waited 7.4 hours for disk
+  space. A build pack without `client/target` still held the crates that the
+  client's builds reuse, but those builds counted as cold because their own
+  programs were missing. Ignite's own test builds, which no pack holds, are cold
+  in every new container. Each of these reserved 20 GB of about 34 GB free.
+  Until 2026-12-23 it always used the quarter, so a landing's two Clippy builds
+  needed 20 GB free to run together, though they added 5.4 GB in all in a
+  container where they compiled 214 crates. A cloud container starts with no
+  measurements, and its gates build several products at once, so none of its
+  builds is ever measured. On 2026-12-10 and 2026-12-11 its gates waited for
+  disk space with 30 to 40 GB free, because two warm builds each reserved half
+  the 40 GB ceiling, while the lowest free space any cloud gate reached was 8
+  GB. The local database's `build_growth` table keeps eight measurements per
+  product, with the commit measured.
 - An admitted build reserves its estimate until it ends, succeeds or fails or is
   stopped, and a build needs its own estimate free beyond what the other
   admitted builds may still write. A build that lacks room waits, checking again
@@ -2574,10 +2587,11 @@ The fields:
   both. This holds even when the gate runs with full coverage or the change
   deletes such a file. A listing of part of the family is never kept as the
   family's own, so a check it leaves out keeps its last result and is not taken
-  for a deleted one. `ignite test`, the rounds of a release train and a landing
-  with `--retire-check` for one of the family's checks still list the whole
-  family on a fleet machine. A sweep of `master` lists it whole once in 6 hours
-  (see [Deferred checks after promotion](#deferred-checks-after-promotion)). On
+  for a deleted one. `ignite test` and a landing with `--retire-check` for one
+  of the family's checks still list the whole family on a fleet machine. A
+  release train lists the files it edits, and sweeps of `master` list the family
+  whole once in 12 hours (see
+  [Deferred checks after promotion](#deferred-checks-after-promotion)). On
   December 24, 2026 the gates of one landing spent 10, 20, 12 and 32 minutes
   listing every card of `script`, and it lost five landings to conflicts that
   arrived meanwhile.
@@ -6189,24 +6203,38 @@ generation it has passed.
   the hub was fixed, and `client-interface` stayed without a verdict until
   `master` moved.
 - A family that declares `list_cpu_seconds` and `gate_list_paths` is listed
-  whole once in 6 hours by each verifier's sweeps. In between, a sweep lists
-  only the files edited since the commit of that whole listing, and nothing when
-  there are none. A listing kept for the exact inputs of `master`, such as the
-  one the train made that shipped it, costs nothing and is always used whole. A
-  check that a partial listing leaves out keeps its last verdict, and nothing
-  takes it for passed, missing or deleted. The sweep does not count `master` as
-  swept for the family. It is due again at the same `master` once the whole
-  listing is 6 hours old, and a failure is searched for from the last `master`
-  swept whole for the family. The verifier keeps the commit and time of each
-  whole listing in its saved state. In the 24 hours to 2:40 PM Pacific on
-  December 24, 2026, tip verification played every card about once an hour to
-  list `script`, which took 22.5 CPU-hours.
+  whole once in 12 hours, by the sweeps of a canonical verifier. Every other
+  sweep, and every sweep of a helper, lists only the files edited since the last
+  `master` it swept, and nothing when there are none. A listing kept for the
+  exact inputs of `master` costs nothing and is always used whole. A check that
+  a partial listing leaves out keeps its last verdict, and nothing takes it for
+  passed, missing or deleted. The sweep does not count `master` as swept for the
+  family. The canonical verifier's sweep is due again at the same `master` once
+  the whole listing is 12 hours old, and a failure is searched for from the last
+  `master` swept whole for the family. The verifier keeps the commit and time of
+  each whole listing in its saved state.
+- The rounds of a train list such a family for the files the train edits,
+  together with the groups (`list_groups`) of the train's witnesses and of open
+  regressions. A witness that its group no longer names is dropped as deleted.
+  When the groups cannot be listed, the round waits for the family. A round
+  lists the family whole when this verifier's sweeps have not done so for 18
+  hours, because trains that run back to back leave no time for a sweep. The
+  sweep after that train then uses the listing the round kept.
+- In the 24 hours to 2:40 PM Pacific on December 24, 2026, tip verification
+  played every card about once an hour to list `script`, which took 22.5
+  CPU-hours. Listing it whole once in 6 hours in each verifier's sweeps did not
+  lower that: in the 24 hours to 6:30 PM Pacific on December 25 the family took
+  50.9 CPU-hours. Each generation of a train still listed every card on jarvis.
+  Multivac's sweeps did too, and those that reached the 40-minute hang limit
+  recorded nothing, so the next sweep started again. There were also half again
+  as many cards as two days before.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 
 No check should go more than a day without a verdict at some `master`. Once an
 hour upkeep measures it over the checks the newest promoted train listed at its
-head: every key its last generation required or deferred. A check with a stored
+head: every key its last generation required or deferred. A family that the
+train listed only in part is measured over that part. A check with a stored
 result at its exact key there has a verdict at that `master`, dated from the
 later of the result and the promotion. A check without one is dated from the
 later of its verdict at an earlier retained promoted train (where its exact key
@@ -7304,6 +7332,19 @@ still take their comments. A held-back report at P0 raises the loop ticket to P0
 (reopening it if it closed) and adds one comment naming the report, so an
 emergency is never silent.
 
+Slow landings. Every ten minutes, upkeep measures each ticket landed in the last
+26 hours from the start of its first `class = 'land'` record (`at` minus wall
+and queued seconds) after `claimed_at` to `landed_at`. When at least 8 tickets
+landed in the last 2 hours and at least 20 in the 24 hours before those, and the
+2-hour median is at least 30 minutes and at least twice the 24-hour median,
+upkeep files one P0 ticket (`tier:high`, allocation 1000, ready for any machine)
+with both medians, the hour the rise began in Pacific time, cloud vs fleet
+medians, the 5 check families and `land:` waits whose minutes per landing grew
+most, the 5 slowest landings, and commits touching `ignite/`, `ignite.toml` or
+`ignite/checks/` in the 3 hours before the rise. It files at most one ticket per
+episode: none while an earlier one is open, and none again until the rule has
+stayed false for 4 hours.
+
 Replaced machines. When a daemon registers under a hostname that the hub already
 has, with a new machine ID (cygnus after its reinstall on 2026-12-03), the hub
 marks every other record with that name as replaced by the new ID.
@@ -7450,7 +7491,13 @@ that has one, the same way pins are inherited, so an untiered ticket under an
 epic labelled `tier:opus` runs on Opus. The hub resolves both before it offers
 the ticket and sends them with the ticket's details. The ticket page shows the
 effective values in its Tier and Effort rows and marks inherited ones, and the
-session page names the inherited tier.
+session page names the inherited tier. A `work:<kind>` label only changes how a
+ticket looks: it picks the emoji before the ticket's ID on the home page.
+Without one the hub works the kind out from the ticket's other labels, its type
+and the first word of its title. The kinds are `justiciar`, `incident`,
+`scheduled`, `epic`, `train`, `regression`, `flaky`, `quality`, `investigation`,
+`machine`, `workflow`, `report`, `review`, `verify`, `process`, `docs`,
+`upkeep`, `bug` and `feature`.
 [Machine and provider pins](#machine-and-provider-pins) constrain where the
 ticket runs. `ignite ticket batch` creates or changes many tickets in one
 request that succeeds or fails as a whole.
@@ -9557,10 +9604,12 @@ parts), and `media.wizards.com` (for Comprehensive Rules checks). The owner of
 the managed environment saves and publishes its setup command. When a Codex turn
 ends before claiming, Ignite frees that launch reservation and revokes its
 credentials on the next launcher round. The Codex launcher's `worker_setup`
-fallback can prepare a separate checkout and activate the same setup inside its
-writable scratch directory. This allows a new worker to start while a published
-snapshot is stale. Each command uses the scratch write scope. The tests are
-`tools/tests/test_cloud_setup_codex.py`.
+fallback finds the mounted repository with Git, since the mount can keep an old
+name after a rename. It clones into a private directory under
+`/workspace/scratch` and looks for the image toolchain under the mount's name. A
+shell with scoped write permissions can grant access to scratch. A shell with
+only per-command review must approve the commands that write there. The tests
+are `tools/tests/test_cloud_setup_codex.py`.
 
 ### Allocating workers
 

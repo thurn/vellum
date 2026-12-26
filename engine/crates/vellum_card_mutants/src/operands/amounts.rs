@@ -369,6 +369,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 ("mana from any source".to_owned(), Amount::ManaSpent(of)),
             ]
         }
+        Amount::SnowManaSpent => vec![
+            ("one, not mana spent".to_owned(), Amount::Fixed(1)),
+            (
+                "mana from any source".to_owned(),
+                Amount::ManaSpent(Objects::This),
+            ),
+        ],
         Amount::Distinct(quality, which) => {
             let mut out = match quality {
                 Quality::Power => vec![("count, not powers".to_owned(), Amount::Count(which))],
@@ -474,10 +481,17 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, who)| (name, Amount::PlayerCount(who)))
             .collect(),
+        Amount::CompletedDungeonsDistinct(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::CompletedDungeonsDistinct(who)))
+            .collect(),
         Amount::Speed(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::Speed(who)))
             .collect(),
+        Amount::NotedLifeTotal(_) => {
+            vec![("current life total".to_owned(), Amount::Life(Players::You))]
+        }
         Amount::StartingLife(who) => vec![(
             "life total, not starting life total".to_owned(),
             Amount::Life(who),

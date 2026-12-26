@@ -123,10 +123,13 @@ pub(crate) fn until_instruction<L: Layout>(
     let Some(revealer) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
+    // "A card that shares a card type with it" compares with the types passed as X.
+    let shared = (filter.shares_card_type_with()).map(|objects| run.scene().types_among(objects));
     let (game, resolving) = run.resolving();
     let words = resolving.words(game);
     let you = resolving.entry.controller();
-    let x = vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x);
+    let x = shared
+        .unwrap_or_else(|| vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x));
     let mut shown = Bitboard::EMPTY;
     let mut last = None;
     let mut matched = Bitboard::EMPTY;

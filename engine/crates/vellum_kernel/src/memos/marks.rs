@@ -67,7 +67,8 @@ impl ObjectMarks {
 
     /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
     /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
-    /// the only other status of a card in exile is [`ObjectMarks::RETURNS_TO_HAND`]. Written only in a game with
+    /// the only other statuses of a card in exile are [`ObjectMarks::RETURNS_TO_HAND`] and
+    /// [`ObjectMarks::RETURNING`]. Written only in a game with
     /// [`crate::Capability::GivesSuspend`].
     pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
 
@@ -75,6 +76,14 @@ impl ObjectMarks {
     /// ([`Memo::ExiledUntil`]), so it returns there and not to the battlefield (see CR 610.3).
     /// Only that return reads it, and it ends as the card leaves exile.
     pub const RETURNS_TO_HAND: ObjectMarks = ObjectMarks::of(1 << 13);
+
+    /// The permanent this card in exile was exiled until the leaving of has left, and the card
+    /// returns as soon as the engine can ask what it, or a card returning with it, chooses as it
+    /// enters ([`crate::pending::Pending::Returning`]). No player gets priority before that.
+    /// Written only in a game with a card that chooses as it enters. It shares the bit of
+    /// [`ObjectMarks::PLUS_ONE_PUT`], which only a permanent has, so [`State::returning`] reads it
+    /// of the cards in exile alone.
+    pub const RETURNING: ObjectMarks = ObjectMarks::of(1 << 14);
 
     /// The creature was declared as an attacker in the combat phase in progress
     /// ([`vellum_card::Filter::AttackedThisCombat`]), until that phase ends. Written only in a game
@@ -266,6 +275,53 @@ impl<L: Layout> State<L> {
         let cards = self.marked(ObjectMarks::DISCARDED_IN_CLEANUP);
         for slot in cards.iter() {
             self.unmark(slot, ObjectMarks::DISCARDED_IN_CLEANUP);
+        }
+        cards
+    }
+
+    /// Has `cards`, in exile until a permanent left the battlefield, wait to return
+    /// ([`ObjectMarks::RETURNING`]). That permanent is gone, so they are exiled until nothing any
+    /// more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn wait_to_return(&mut self, cards: Bitboard<L::Slot>) -> Result<(), Full> {
+        let done = (self.memos)
+            .end(|e| !(cards.contains(e.slot) && matches!(e.memo, Memo::ExiledUntil(_))));
+        self.settle_ended(done);
+        for slot in cards.iter() {
+            self.mark(slot, ObjectMarks::RETURNING)?;
+        }
+        Ok(())
+    }
+
+    /// The cards that wait to return ([`State::wait_to_return`]): those in exile, since the same bit
+    /// says something else of a permanent. With no marked object in the game, one AND.
+    #[inline]
+    pub fn returning(&self) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::SOLVED == 0 {
+            return Bitboard::EMPTY;
+        }
+        self.marked_returning()
+    }
+
+    /// [`State::returning`], once some object is marked.
+    #[cold]
+    #[inline(never)]
+    fn marked_returning(&self) -> Bitboard<L::Slot> {
+        self.marked(ObjectMarks::RETURNING) & self.in_zone(crate::state::Zone::Exile)
+    }
+
+    /// The cards that wait to return ([`State::returning`]), which wait no longer.
+    #[cold]
+    #[inline(never)]
+    pub fn take_returning(&mut self) -> Bitboard<L::Slot> {
+        let cards = self.returning();
+        for slot in cards.iter() {
+            self.unmark(slot, ObjectMarks::RETURNING);
         }
         cards
     }

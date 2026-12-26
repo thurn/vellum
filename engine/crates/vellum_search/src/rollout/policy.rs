@@ -406,7 +406,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } | CastingOption::Evidence(_)
                 | CastingOption::AdditionalForFlash { .. }
@@ -539,10 +539,12 @@ impl<L: Layout> Policy<'_, L> {
         // does, equipping again and again passes priority to nobody and never ends the turn.
         if matches!(
             a.body(),
-            Behavior::Data(Effect::Attach {
-                objects: Objects::This,
-                ..
-            })
+            Behavior::Data(
+                Effect::Attach {
+                    objects: Objects::This,
+                    ..
+                } | Effect::EquipPlaneswalker(_)
+            )
         ) && o.attached_to().is_some()
         {
             return 0;

@@ -309,3 +309,31 @@ fn a_cast_numbered_by_its_filter_needs_one() {
     let enters = Trigger::ENTERS.numbered(CastNumber::ByCasterMatching(1));
     assert_eq!(listens_to(&enters, B), Err(Unmatched::CastNumber));
 }
+
+/// "Whenever enchanted player casts a spell other than the first spell they cast each turn or
+/// copies a spell" is heard only from the battlefield, where an Aura has a player it enchants.
+#[test]
+fn an_aura_hears_the_enchanted_players_casts_and_copies() {
+    let from = |n| {
+        Trigger::casts_or_copies(Players::Enchanted, Filter::Any)
+            .numbered(CastNumber::ByCasterAtLeast(n))
+    };
+    assert_eq!(listens_to(&from(2), B), Ok(Some(EventKind::SpellCopied)));
+    assert_eq!(listens_to(&from(0), B), Err(Unmatched::CastNumber));
+    // Only the matcher of a cast compares a spell with the name its source chose.
+    let named = Filter::Chosen(vellum_card::ChosenKind::CardName);
+    assert_eq!(
+        listens_to(&Trigger::casts(Players::Enchanted, named), B),
+        Ok(Some(EventKind::Cast))
+    );
+    assert_eq!(
+        listens_to(&Trigger::casts_or_copies(Players::Enchanted, named), B),
+        Err(Unmatched::Subject)
+    );
+    let casts = Trigger::casts(Players::Enchanted, Filter::Any);
+    assert_eq!(listens_to(&casts, B), Ok(Some(EventKind::Cast)));
+    assert_eq!(
+        listens_to(&casts, ZoneSet::GRAVEYARD),
+        Err(Unmatched::Whose)
+    );
+}

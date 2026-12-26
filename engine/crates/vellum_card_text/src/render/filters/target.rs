@@ -14,15 +14,9 @@ impl Ctx {
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
     pub(in crate::render) fn target_phrase(&mut self, spec: TargetSpec) -> String {
         let (kind, prefix) = match spec.kind {
-            // "Target player or planeswalker": a player, or a permanent the filter accepts.
-            TargetKind::PermanentOrPlayer
-                if spec.filter == Filter::Types(crate::Types::PLANESWALKER) =>
-            {
-                (Kind::Permanent, "player or ")
-            }
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
-            | TargetKind::PermanentOrOpponent => (Kind::Permanent, ""),
+            | TargetKind::PermanentOrOpponent => (Kind::Permanent, before_planeswalker(spec)),
             TargetKind::Spell | TargetKind::SpellOrAbility => (Kind::Spell, ""),
             TargetKind::SpellOrPermanent => (Kind::Permanent, "spell or "),
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
@@ -107,7 +101,10 @@ impl Ctx {
             false => "",
         };
         let count = how_many(spec);
-        let beside = beside_the_filter(spec.kind, several);
+        let beside = match prefix {
+            "opponent or " => "",
+            _ => beside_the_filter(spec.kind, several),
+        };
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
@@ -436,6 +433,19 @@ fn opponent_or_theirs(filter: Filter) -> Option<String> {
     let kinds = type_names(types).into_iter();
     choices.extend(kinds.map(|kind| format!("{kind} an opponent controls")));
     (choices.len() > 2).then(|| format!("target {}", list(&choices, "or")))
+}
+
+/// Who "target player or planeswalker" and "target opponent or planeswalker" name before the
+/// permanent: a player, or a planeswalker that may be anyone's.
+fn before_planeswalker(spec: TargetSpec) -> &'static str {
+    if spec.filter != Filter::Types(crate::Types::PLANESWALKER) {
+        return "";
+    }
+    match spec.kind {
+        TargetKind::PermanentOrPlayer => "player or ",
+        TargetKind::PermanentOrOpponent => "opponent or ",
+        _ => "",
+    }
 }
 
 /// What `kind` names after the noun of its filter: "or ability" of "target spell or ability",

@@ -30,6 +30,7 @@ use super::super::{counted, reveal};
 use super::additions::record_additions;
 use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichSupply};
+use crate::continuous::ability_cost::mana_life_added;
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -255,7 +256,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         None => MatchingChanges::default(),
     };
     activations.clear();
-    let intrinsic = if can_tap {
+    // The life a static ability adds to the cost of each (see CR 601.2f), which the player must
+    // have (see CR 119.4).
+    let life_added = u16::from(mana_life_added(s, t, slot));
+    let has_life = life_added == 0 || paying.life_for_mana(s, t, player) >= life_added.into();
+    let intrinsic = if can_tap && has_life {
         s.intrinsic_mana(t, slot)
     } else {
         0
@@ -299,7 +304,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             spare: 0,
             fewer: false,
             x: 0,
-            toll: Toll::NONE,
+            toll: Toll::NONE.and_life(life_added),
         };
         if changes.can_replace() {
             for &product in &intrinsic_products {
@@ -372,18 +377,18 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         // limit), and so is one whose whole cost is life. One that takes life or energy, or has no
         // limit, is only in a game that says so.
         let mut unlimited = false;
-        let repeats = if special && let Some(n) = life_or_unlimited(s, t, player, paying, a, limit)
-        {
-            if n == 0 {
-                continue;
-            }
-            unlimited = true;
-            Some(n)
-        } else if limit != Limit::None && pays_beside_tap(a) {
-            Some(s.multiplicity(slot))
-        } else {
-            counters.filter(|_| !a.cost().does(CostAction::Tap))
-        };
+        let repeats =
+            if special && let Some(n) = life_or_unlimited(s, t, player, slot, paying, a, limit) {
+                if n == 0 {
+                    continue;
+                }
+                unlimited = true;
+                Some(n)
+            } else if limit != Limit::None && pays_beside_tap(a) {
+                Some(s.multiplicity(slot))
+            } else {
+                counters.filter(|_| !a.cost().does(CostAction::Tap))
+            };
         if let Some(n) = repeats {
             let mut own = Vec::new();
             eval_activation(
@@ -621,7 +626,7 @@ fn eval_activation<L: Layout>(
             && removal.is_none()
             && (a.product().iter())
                 .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
-        toll: Toll::of(a),
+        toll: Toll::of(s, t, slot, a),
     };
     let no_changes = MatchingChanges::default();
     let changes = if a.cost().does(CostAction::Tap) {

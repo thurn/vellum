@@ -5,7 +5,7 @@ use super::Ctx;
 use super::words::{number, ordinal};
 use crate::ability::Ability;
 use crate::continuous::Draws;
-use crate::effect::Players;
+use crate::effect::{Effect, Players};
 
 impl Ctx {
     /// "If [player] would draw one or more cards, they draw that many cards plus N instead."
@@ -47,6 +47,14 @@ impl Ctx {
                     ("they", "their")
                 };
                 format!("a card except the first one {they} draw in each of {their} draw steps")
+            }
+            Draws::FirstInDrawStep => {
+                let their = if players == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!("{their} first card during each of {their} draw steps")
             }
             Draws::Nth(n) => {
                 let their = if players == Players::You {
@@ -90,6 +98,35 @@ impl Ctx {
         vec![format!(
             "if {who} would draw {card}{condition}, {skip} that draw instead"
         )]
+    }
+
+    /// "The next time they would draw a card this turn, instead they exile the top card of their
+    /// library" ([`Effect::ReplaceNextDraw`]), then what follows it.
+    pub(super) fn next_draw(&mut self, player: Players, instead: &Effect) -> Vec<String> {
+        let who = match player {
+            // The player whose step the ability triggered on, named by the trigger.
+            Players::ThatPlayer => "they".to_owned(),
+            player => self.player(player),
+        };
+        // The player is the subject of what happens instead, and "they" from then on.
+        let mut clauses: Vec<String> = (self.effect(instead).iter())
+            .map(|clause| {
+                (clause.replace("that player's", "their"))
+                    .replace("that player ", "they ")
+                    // The one card just named.
+                    .replace(" play that card", " play it")
+            })
+            .collect();
+        if let Some(first) = clauses.first_mut() {
+            let they = if first.starts_with("they ") {
+                ""
+            } else {
+                "they "
+            };
+            *first =
+                format!("the next time {who} would draw a card this turn, instead {they}{first}");
+        }
+        clauses
     }
 
     /// The player who would draw, named in the singular.

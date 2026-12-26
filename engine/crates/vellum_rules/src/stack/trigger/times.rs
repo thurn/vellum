@@ -8,10 +8,11 @@ use crate::bitboard::Bitboard;
 use crate::card::{Subject, Trigger, TriggerEvent};
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
-use crate::state::{AbilityRef, LastKnown, RuleKind, TriggeredAbility, Zone};
+use crate::state::{AbilityRef, LastKnown, PendingTrigger, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::{DamageTaker, Dealing, Filter, Governed, TriggerCause, TriggerSources, Types};
@@ -126,6 +127,8 @@ pub(super) enum Caused<L: Layout> {
     Died(Bitboard<L::Slot>),
     /// Creatures were declared as attackers.
     Attacking,
+    /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
+    Room,
 }
 
 impl<L: Layout> Caused<L> {
@@ -215,7 +218,7 @@ impl<L: Layout> Caused<L> {
                 Caused::as_it_died(s, slot)
                     .is_some_and(|row| row.derived.types.contains(Types::CREATURE))
             }),
-            Caused::Entering(_) | Caused::Attacking | Caused::Otherwise => false,
+            Caused::Entering(_) | Caused::Attacking | Caused::Room | Caused::Otherwise => false,
         }
     }
 
@@ -241,7 +244,7 @@ impl<L: Layout> Caused<L> {
                     crate::departed::departed_matches(s, t, *filter, source, you, &words)
                 })
             }),
-            Caused::Attacking | Caused::Otherwise => false,
+            Caused::Attacking | Caused::Room | Caused::Otherwise => false,
         }
     }
 
@@ -338,6 +341,17 @@ fn said_to_be_silent<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
     })
 }
 
+/// Whether the permanent in `slot`, which has just entered, causes a waiting delayed ability of
+/// `source` not to trigger by entering ([`is_silent`], [`is_silent_to`]).
+pub(crate) fn entry_is_silent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    source: Option<ObjectRef<L>>,
+) -> bool {
+    is_silent(s, t, slot) || is_silent_to(s, t, slot, source)
+}
+
 /// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
 /// ability of the permanent `source` to trigger ([`Governed::EnteringCausesNoTriggersOf`]). Each is
 /// read as it is now, as [`is_silent`] reads them. An ability of anything but a permanent on the
@@ -397,6 +411,29 @@ pub(super) fn additional<L: Layout>(
     said_to_trigger_again(s, t, of, caused())
 }
 
+/// Queues `pending`, the ability of a room its controller moved their venture marker into, once
+/// and as often again as effects have room abilities trigger
+/// ([`TriggerSources::DungeonRoomsYouOwn`], see [CR 603.2d]). The venture may follow an instruction
+/// of the same resolution that left the layer results stale, so they are brought up to date first.
+///
+/// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+pub(crate) fn queue_room<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    pending: PendingTrigger<L>,
+) -> Result<(), Full> {
+    let again = if t.rules_of(RuleKind::TriggersAgain).is_empty() {
+        0
+    } else {
+        crate::continuous::layers::rederive(s, t)?;
+        said_to_trigger_again(s, t, &pending.of, Caused::Room)
+    };
+    for _ in 0..=again {
+        super::queue(s, t, pending)?;
+    }
+    Ok(())
+}
+
 #[cold]
 #[inline(never)]
 fn said_to_trigger_again<L: Layout>(
@@ -425,7 +462,11 @@ fn said_to_trigger_again<L: Layout>(
     // With no source, only an emblem's ability is one a rule change can name. Reading the
     // makers would read the layer results, which are stale where a sourceless ability such as
     // speed's triggers in the middle of dealing damage.
-    if source.is_none() && !(s.player(of.controller.seat()).emblems()).contains(&of.card) {
+    // A room's ability triggers with those results up to date ([`queue_room`]).
+    if source.is_none()
+        && !matches!(caused, Caused::Room)
+        && !(s.player(of.controller.seat()).emblems()).contains(&of.card)
+    {
         return 0;
     }
     let mut again = 0u64;
@@ -457,6 +498,10 @@ fn said_to_trigger_again<L: Layout>(
                         && filter.matches(s, t, source, you, &s.words_of(maker)))
             }
             (TriggerSources::ThisOrYourEmblem, Some(source)) => source == maker,
+            // The owner of the dungeon controls its rooms' abilities (see CR 309.4c).
+            (TriggerSources::DungeonRoomsYouOwn, _) => {
+                matches!(caused, Caused::Room) && of.controller.seat() == you
+            }
             // An ability with no source is an emblem's, or a designation's or a dungeon's.
             (TriggerSources::ThisOrYourEmblem, None) => {
                 of.controller.seat() == you && s.player(you).emblems().contains(&of.card)

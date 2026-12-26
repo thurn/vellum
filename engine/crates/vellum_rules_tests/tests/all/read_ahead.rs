@@ -41,6 +41,28 @@ static PAGE: CardDef = card(
     &[saga(&[Ability::chapter(1).effect(&gain_life(you(), 1))]).keywords(Keywords::READ_AHEAD)],
 );
 
+/// A land that is a Saga, as Urza's Saga is.
+static ARCHIPELAGO: CardDef = card(
+    "Test Archipelago",
+    &[Face {
+        types: Types::ENCHANTMENT.union(Types::LAND),
+        has_mana_cost: false,
+        ..saga(CHAPTERS)
+    }],
+);
+/// "You may have this land enter as a copy of any enchantment on the battlefield."
+static MIRROR: CardDef = card(
+    "Test Mirror",
+    &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::replacing(&Replacement::enter_as_copy(
+            &ENCHANTMENTS,
+            None,
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
 const fn sorcery(ability: &'static [Ability]) -> Face {
     Face {
         types: Types::SORCERY,
@@ -100,7 +122,17 @@ static READER: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &TOME, &PLAIN, &PAGE, &INK, &BLOT, &COPYIST, &ARCHIVE, &READER,
+    &LAND,
+    &TOME,
+    &PLAIN,
+    &PAGE,
+    &INK,
+    &BLOT,
+    &COPYIST,
+    &ARCHIVE,
+    &READER,
+    &ARCHIPELAGO,
+    &MIRROR,
 ]);
 
 fn game(cards: &'static CardTable, deck: &Decklist) -> Game {
@@ -120,6 +152,8 @@ fn reading() -> Game {
             (1, "Test Copyist"),
             (1, "Test Archive"),
             (1, "Test Reader"),
+            (2, "Test Archipelago"),
+            (1, "Test Mirror"),
         ],
     )
 }
@@ -266,6 +300,49 @@ fn a_saga_given_read_ahead_starts_on_a_chapter() {
     cast(&mut g, PLAIN.name);
     g.pass_both();
     start_on(&mut g, 3, 2);
+    assert_eq!(gained(&mut g), 3);
+}
+
+/// A land is asked about before it moves, and only a Saga that has read ahead is.
+#[test]
+fn a_played_land_given_read_ahead_starts_on_a_chapter() {
+    let mut g = reading();
+    let land = g.give(g.me, ARCHIPELAGO.name, Zone::Hand);
+    g.pick(Opt::PlayLand(land));
+    assert_eq!(lore(&g, land), 1);
+
+    for (chapter, life) in [(1, 1), (2, 3), (3, 9)] {
+        let mut g = reading();
+        g.give(g.me, READER.name, Zone::Battlefield);
+        g.current();
+        let plain = g.give(g.me, LAND.name, Zone::Hand);
+        let land = g.give(g.me, ARCHIPELAGO.name, Zone::Hand);
+        g.pick(Opt::PlayLand(land));
+        assert_eq!(g.decide().about.sole(), Some(land));
+        start_on(&mut g, 3, chapter);
+        assert_eq!(lore(&g, land), chapter);
+        assert_eq!(gained(&mut g), life, "chapter {chapter}");
+        // It was the land play of the turn.
+        let d = g.decide();
+        assert!(super::cast::index_of(&d, Opt::PlayLand(plain)).is_none());
+    }
+}
+
+/// A land that enters as a copy of a Saga chooses what to copy, and then its chapter.
+#[test]
+fn a_played_land_that_copies_a_saga_starts_on_a_chapter() {
+    let mut g = reading();
+    g.give(g.me, READER.name, Zone::Battlefield);
+    let saga = g.give(g.them, ARCHIPELAGO.name, Zone::Battlefield);
+    g.s.board()
+        .set_counters(saga, CounterKind::Lore, 1)
+        .unwrap();
+    g.current();
+    let land = g.give(g.me, MIRROR.name, Zone::Hand);
+    g.pick(Opt::PlayLand(land));
+    g.pick(Opt::Object(saga));
+    start_on(&mut g, 3, 2);
+    assert_eq!(lore(&g, land), 2);
     assert_eq!(gained(&mut g), 3);
 }
 

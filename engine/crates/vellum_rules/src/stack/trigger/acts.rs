@@ -123,8 +123,9 @@ pub(crate) fn permanent_acted<L: Layout>(
 }
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
-/// exhaust ability ([`Act::ActivatesExhaust`]), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that watches every activation
-/// ([`Capability::WatchesActivations`]), any other ([`Act::ActivatesAbility`]). The ability is on
+/// exhaust ability ([`Act::ActivatesExhaust`]), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that
+/// watches every activation ([`Capability::WatchesActivations`]), a loyalty ability
+/// ([`Act::ActivatesLoyalty`]) or any other ([`Act::ActivatesAbility`]). The ability is on
 /// the stack and the triggered abilities are not, so they go on above it and resolve first. Its
 /// source is the object of the event, and the trigger records the ability's place too
 /// ([`acted`]). A copy of an ability never comes here (see [CR 707.10]): "a copy of an activated
@@ -146,7 +147,11 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
     } else if t.can(Capability::Ninjutsu) && ability.is_some_and(Ability::is_ninjutsu) {
         Act::ActivatesNinjutsu
     } else if t.can(Capability::WatchesActivations) {
-        Act::ActivatesAbility
+        if ability.is_some_and(Ability::is_loyalty) {
+            Act::ActivatesLoyalty
+        } else {
+            Act::ActivatesAbility
+        }
     } else {
         return Ok(());
     };
@@ -174,7 +179,7 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
 /// crewed, saddled or enlisted, the Vehicle or Mount that became crewed or saddled, or the permanent that
 /// explored. Day and night
 /// changing and a player's act have none, but an activation may be asked what it targets
-/// ([`aimed_at_subject`]).
+/// ([`aimed_at_subject`]), and that of a loyalty ability which permanent it is of.
 #[cold]
 #[inline(never)]
 pub(super) fn acted<L: Layout>(
@@ -197,9 +202,11 @@ pub(super) fn acted<L: Layout>(
     let ClassifiedTrigger::Acted(acts) = *classified else {
         return None;
     };
-    // An exhaust ability is an activated ability too, and so is ninjutsu.
-    let any = matches!(act, Act::ActivatesExhaust | Act::ActivatesNinjutsu)
-        && acts.has(Act::ActivatesAbility);
+    // An exhaust ability is an activated ability too, and so are ninjutsu and a loyalty ability.
+    let any = matches!(
+        act,
+        Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesLoyalty
+    ) && acts.has(Act::ActivatesAbility);
     if !acts.has(act) && !any {
         return None;
     }
@@ -208,9 +215,14 @@ pub(super) fn acted<L: Layout>(
         Act::BecomesCrewed | Act::BecomesSaddled => {
             object.is_some_and(|object| subject.matches(object, words))
         }
-        Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesAbility => {
-            aimed_at_subject(subject, words)
+        // "A loyalty ability of a Chandra planeswalker": the permanent with the ability.
+        Act::ActivatesLoyalty if acts.has(act) => {
+            object.is_some_and(|object| subject.matches(object, words))
         }
+        Act::ActivatesExhaust
+        | Act::ActivatesNinjutsu
+        | Act::ActivatesLoyalty
+        | Act::ActivatesAbility => aimed_at_subject(subject, words),
         Act::Scry
         | Act::ScryBottom
         | Act::Surveil
@@ -229,7 +241,8 @@ pub(super) fn acted<L: Layout>(
         | Act::SolvesCase
         | Act::Discovers
         | Act::Proliferates
-        | Act::ShuffleLibrary => true,
+        | Act::ShuffleLibrary
+        | Act::CompletesDungeon => true,
         Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }
@@ -240,7 +253,10 @@ pub(super) fn acted<L: Layout>(
         // place, for "copy it".
         if matches!(
             act,
-            Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesAbility
+            Act::ActivatesExhaust
+                | Act::ActivatesNinjutsu
+                | Act::ActivatesLoyalty
+                | Act::ActivatesAbility
         ) {
             info.with_stack_entry(subject.state.stack().len() - 1)
         } else {

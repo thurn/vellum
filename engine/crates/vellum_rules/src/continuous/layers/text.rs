@@ -16,7 +16,7 @@ use crate::layout::Layout;
 use crate::state::{Flag, GrantSource, State};
 use crate::table::{GameTable, is_simple};
 
-use super::{Apply, apply, position};
+use super::{Apply, Target, apply, position};
 
 /// What the text changes of a permanent changed of its layer 1 values.
 #[derive(Clone, Copy, Default)]
@@ -39,17 +39,28 @@ impl Changed {
 
 /// Who reads the part `a` of a static ability as its layer applies: the controller of its
 /// permanent as the layers so far left it, and the words of the permanent's text it is read
-/// through ([`words_for`]). None for an effect of a resolved spell or ability, settled as it
+/// through ([`words_for`]). An emblem's holder reads its ability, which has no permanent. None for an effect of a resolved spell or ability, settled as it
 /// began.
 pub(super) fn reader<L: Layout>(s: &Rederive<'_, L>, a: &Apply<L>) -> Option<apply::Reader> {
-    a.from.map(|(from, _)| {
-        let i = position::<L>(from);
-        apply::Reader {
-            you: s.rows()[i].controller,
-            words: words_for(s, s.battlefield()[i], a.grant_source),
-            at: Some(i),
-        }
-    })
+    a.from
+        .map(|(from, _)| {
+            let i = position::<L>(from);
+            apply::Reader {
+                you: s.rows()[i].controller,
+                words: words_for(s, s.battlefield()[i], a.grant_source),
+                at: Some(i),
+            }
+        })
+        .or_else(|| {
+            let Target::Emblem { player, .. } = a.target else {
+                return None;
+            };
+            Some(apply::Reader {
+                you: player,
+                words: Words::NONE,
+                at: None,
+            })
+        })
 }
 
 /// The wording of a static ability, using the effect that granted it when present.

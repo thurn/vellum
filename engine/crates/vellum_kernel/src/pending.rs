@@ -28,6 +28,10 @@ pub enum CastStep<L: Layout = Small> {
     /// ([`vellum_card::Governed::LifeForMana`]), once the total cost is determined and before
     /// any of it is paid (see CR 601.2h).
     ColorForLife,
+    /// Choosing how many times to pay 2 life so that the spell costs as many fewer symbols of
+    /// `color`, as permanents that say so let its caster ([`vellum_card::Governed::LifeForLess`],
+    /// see CR 118.8). Asked once for each such color, before [`CastStep::ColorForLife`].
+    LifeForLess { color: vellum_card::ManaColor },
     /// Announcing how many targets to choose for the current spec (see CR 601.2c).
     TargetCount,
     /// Choosing the targets of the current spec (see CR 601.2c), of which `left` are still to
@@ -259,6 +263,11 @@ pub enum Pending<L: Layout = Small> {
     ///
     /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
     StepActions(Resolving<L>),
+    /// The return of the cards exiled until a permanent left the battlefield
+    /// ([`crate::memos::ObjectMarks::RETURNING`]), paused at a choice one of them makes as it
+    /// enters (see CR 614.12a): the permanent left where the engine had no run that could stop
+    /// for the question, as when a state-based action destroys it.
+    Returning(Resolving<L>),
     /// The controller of the face-down permanent in `slot` turns it face up, a special action
     /// (see CR 116.2b), and chooses which cost to pay or how to pay the chosen cost.
     // Leave the tag of the former post-resolution cast offer unassigned.
@@ -441,12 +450,27 @@ pub enum Pending<L: Layout = Small> {
 
 impl Copy for Pending<Small> {}
 
+/// A run outside a resolution that can pause at a question and run again from its start
+/// ([`State::pause_run`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PausedRun {
+    /// [`Pending::StepActions`].
+    StepActions,
+    /// [`Pending::TurnStart`].
+    TurnStart,
+    /// [`Pending::Returning`].
+    Returning,
+}
+
 impl<L: Layout> Pending<L> {
-    /// The paused run the question belongs to: a resolution, a step's turn-based actions or
-    /// the start of a turn, each run again from its start with the answers it records.
+    /// The paused run the question belongs to: a resolution, a step's turn-based actions, the
+    /// start of a turn or the return of exiled cards, each run again from its start with the answers it records.
     pub fn paused(&self) -> Option<&Resolving<L>> {
         match self {
-            Pending::Resolving(r) | Pending::StepActions(r) | Pending::TurnStart(r) => Some(r),
+            Pending::Resolving(r)
+            | Pending::StepActions(r)
+            | Pending::TurnStart(r)
+            | Pending::Returning(r) => Some(r),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
@@ -500,6 +524,7 @@ impl<L: Layout> State<L> {
                     | Pending::Resolving(_)
                     | Pending::StepActions(_)
                     | Pending::TurnStart(_)
+                    | Pending::Returning(_)
             ),
             "a question to open"
         );
@@ -551,21 +576,20 @@ impl<L: Layout> State<L> {
         });
     }
 
-    /// Pauses the turn-based actions of the step at `question`, a replacement effect's
-    /// choice, with the answers given so far ([`Pending::StepActions`]). What each player
-    /// knew as the actions began is kept from its first pause, as
+    /// Pauses `run`, a run outside a resolution, at `question`, a replacement effect's
+    /// choice, with the answers given so far. What each player
+    /// knew as the run began is kept from its first pause, as
     /// [`State::pause_resolution`] keeps it.
     #[inline]
-    pub fn pause_step_actions(
+    pub fn pause_run(
         &mut self,
         record: L::Queue<L::Index, 32>,
         question: Decision<L>,
-        starting_turn: bool,
+        run: PausedRun,
     ) {
-        let knowledge = if let Pending::StepActions(r) | Pending::TurnStart(r) = &self.pending {
-            r.knowledge.clone()
-        } else {
-            self.knowledge.clone()
+        let knowledge = match self.pending.paused() {
+            Some(r) => r.knowledge.clone(),
+            None => self.knowledge.clone(),
         };
         let paused = Resolving {
             record,
@@ -576,10 +600,10 @@ impl<L: Layout> State<L> {
             asks_hidden: false,
             asks_payment: crate::player_set::PlayerSet::NOBODY,
         };
-        self.pending = if starting_turn {
-            Pending::TurnStart(paused)
-        } else {
-            Pending::StepActions(paused)
+        self.pending = match run {
+            PausedRun::StepActions => Pending::StepActions(paused),
+            PausedRun::TurnStart => Pending::TurnStart(paused),
+            PausedRun::Returning => Pending::Returning(paused),
         };
     }
 
@@ -609,8 +633,10 @@ impl<L: Layout> State<L> {
     #[cold]
     pub fn forget_answers(&mut self) {
         let knowledge = self.knowledge.clone();
-        if let Pending::Resolving(r) | Pending::StepActions(r) | Pending::TurnStart(r) =
-            &mut self.pending
+        if let Pending::Resolving(r)
+        | Pending::StepActions(r)
+        | Pending::TurnStart(r)
+        | Pending::Returning(r) = &mut self.pending
         {
             r.record = Default::default();
             r.hidden = 0;
@@ -629,8 +655,10 @@ impl<L: Layout> State<L> {
     /// If neither is paused.
     #[inline]
     pub fn record_answer(&mut self, answer: L::Index) -> Result<(), Full> {
-        let (Pending::Resolving(r) | Pending::StepActions(r) | Pending::TurnStart(r)) =
-            &mut self.pending
+        let (Pending::Resolving(r)
+        | Pending::StepActions(r)
+        | Pending::TurnStart(r)
+        | Pending::Returning(r)) = &mut self.pending
         else {
             unreachable!("a paused resolution or step");
         };

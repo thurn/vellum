@@ -10,6 +10,7 @@ use super::{
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{TargetKind, TargetSpec};
+use crate::continuous::rule_change::targetable_in_graveyards;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
@@ -17,7 +18,8 @@ use crate::table::{Capability, GameTable};
 
 /// What [`candidates`] chooses from: the players and abilities a spec can choose, and the
 /// objects its filter is still to pass on. This excludes permanents with shroud or protection
-/// from the spell or the ability's source ([`targetable_objects`]).
+/// from the spell or the ability's source ([`targetable_objects`]), and cards in graveyards while
+/// a rule says they can't be targeted ([`targetable_in_graveyards`]).
 ///
 /// A resolving spell's object stays in the stack zone while its entry is held separately
 /// (see [CR 608.2n]): "As the final part of an instant or sorcery spell's resolution, the
@@ -75,10 +77,12 @@ fn domain_of_kind<L: Layout>(
         }
         TargetKind::Spell => s.in_zone(Zone::Stack),
         TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
-        TargetKind::GraveyardCard => s.in_zone(Zone::Graveyard),
-        TargetKind::GraveyardOrExiledCard => s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Exile),
+        TargetKind::GraveyardCard => targetable_in_graveyards(s, t, you),
+        TargetKind::GraveyardOrExiledCard => {
+            targetable_in_graveyards(s, t, you) | s.in_zone(Zone::Exile)
+        }
         TargetKind::PermanentOrGraveyardCard => {
-            s.in_zone(Zone::Battlefield) | s.in_zone(Zone::Graveyard)
+            s.in_zone(Zone::Battlefield) | targetable_in_graveyards(s, t, you)
         }
         // The cards an ability of the source exiled, though it has left since (see CR 607.2a).
         TargetKind::ExiledCard if spec.with_this => {
@@ -125,7 +129,13 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
-    if s.may_protect() || t.can_either(Capability::Shroud, Capability::Hexproof) {
+    if s.may_protect()
+        || t.can_any([
+            Capability::Shroud,
+            Capability::Hexproof,
+            Capability::LimitsCastTargets,
+        ])
+    {
         within = targetable_objects(s, t, within, source, itself, you);
     }
     if spec.whose_carried {

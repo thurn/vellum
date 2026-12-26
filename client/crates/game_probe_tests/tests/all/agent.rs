@@ -677,19 +677,64 @@ fn a_chooser_that_hides_a_card_it_has_room_for_is_a_fault() {
 #[test]
 fn a_box_of_a_chooser_whose_card_is_not_drawn_is_a_fault() {
     let at = rect(0.0, 0.0, 96.0, 134.0);
-    let tray = |drawn: bool| {
+    let tray = |drawn: bool, cover: bool| {
         let grid = rect(0.0, 0.0, 300.0, 200.0);
         let mut specs = vec![
             layer(Role::Region, "tray grid 1", TRAY_GRID_IDS, grid),
             layer(Role::Region, "card box #1", TRAY_CARD_BOX_IDS + 1, at).parent(0),
         ];
         specs.extend(drawn.then(|| card("Island", 1, LANDS, 0.0, 0.0, 10.0)));
+        if cover {
+            specs.push(layer(Role::Region, "card box #2", TRAY_CARD_BOX_IDS + 2, at).parent(0));
+            specs.push(card("Plains", 2, LANDS, 0.0, 0.0, 10.0));
+        }
         frame(specs)
     };
-    let faults = |drawn| summary(&empty_boxes(&tray(drawn), &regular_context()));
+    let faults = |drawn, cover| summary(&empty_boxes(&tray(drawn, cover), &regular_context()));
     let empty = format!("region \"card box #1\" #{}", TRAY_CARD_BOX_IDS + 1);
-    assert_eq!(faults(false), one(Rule::Drawn, &[&empty]));
-    assert_eq!(faults(true), vec![]);
+    assert_eq!(faults(false, false), one(Rule::Drawn, &[&empty]));
+    assert_eq!(faults(true, false), vec![]);
+    assert_eq!(
+        faults(false, true),
+        vec![],
+        "buried under a drawn card at the same spot in a scrolling fan's end stack"
+    );
+
+    // While a scrolling grid's cards are moving, a box partially clipped by the viewport may have
+    // its card clipped outside the viewport until it arrives; at rest it must still be drawn.
+    let clipped_tray = |moving: bool| {
+        let clip = rect(0.0, 0.0, 300.0, 100.0);
+        let mut moving_card = card("Plains", 2, LANDS, 120.0, 0.0, 10.0);
+        if moving {
+            moving_card.element.state = StateBits(StateBits::MOVING);
+        }
+        let mut box1 = layer(Role::Region, "card box #1", TRAY_CARD_BOX_IDS + 1, at).parent(0);
+        box1.element.clip = Some(clip);
+        let mut box2 = layer(
+            Role::Region,
+            "card box #2",
+            TRAY_CARD_BOX_IDS + 2,
+            rect(120.0, 0.0, 96.0, 80.0),
+        )
+        .parent(0);
+        box2.element.clip = Some(clip);
+        frame(vec![
+            layer(Role::Region, "tray grid 1", TRAY_GRID_IDS, clip),
+            box1,
+            box2,
+            moving_card,
+        ])
+    };
+    assert_eq!(
+        summary(&empty_boxes(&clipped_tray(true), &regular_context())),
+        vec![],
+        "clipped box whose card is still flying into the viewport"
+    );
+    assert_eq!(
+        summary(&empty_boxes(&clipped_tray(false), &regular_context())),
+        one(Rule::Drawn, &[&empty]),
+        "clipped box at rest must draw its card"
+    );
 }
 
 #[test]

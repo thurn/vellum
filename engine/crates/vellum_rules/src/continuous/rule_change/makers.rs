@@ -4,6 +4,7 @@
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
 use super::{maker_of, object_rules, own_condition_holds};
+use crate::definition::Definition;
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -59,6 +60,35 @@ pub(crate) fn makers<L: Layout>(
             })
             .map(move |id| (maker, id, d.controller))
     }))
+}
+
+/// Calls `visit` for each static ability in force that makes a rule change of `kind`, one asked of
+/// what says it: those of the permanents ([`makers`]), each with its permanent, and then those of
+/// the players' emblems, with no permanent (see [CR 114.4]): "Abilities of emblems function in the
+/// command zone." The player is the permanent's controller or the emblem's holder. An emblem says
+/// such a rule without a condition (`vellum_kernel::static_ability::check_emblem`).
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[cold]
+#[inline(never)]
+pub(crate) fn each_maker<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kind: RuleKind,
+    visit: &mut dyn FnMut(Option<L::Slot>, RuleId, Seat),
+) {
+    for (maker, id, controller) in makers(s, t, kind) {
+        visit(Some(maker), id, controller);
+    }
+    let of_kind = t.rules_of(kind);
+    for holder in s.players().in_seat_order() {
+        for &card in s.player(holder).emblems() {
+            let made = Definition::<L>::of_card(card).rules(t).common(of_kind);
+            for id in made.iter() {
+                visit(None, id, holder);
+            }
+        }
+    }
 }
 
 /// The first permanent of `player` that makes the rule change `id`, of `kind`, by an ability it has

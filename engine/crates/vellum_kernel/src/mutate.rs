@@ -332,9 +332,11 @@ impl<L: Layout> State<L> {
     /// [CR 613.7g]: https://yawgatog.com/resources/magic-rules/#R6137g
     pub fn transform_permanent(&mut self, t: &GameTable, permanent: Permanent<L>, face: FaceIx) {
         let timestamp = self.take_timestamp();
-        let object = self.object_mut(permanent.slot());
-        object.face = face;
-        object.timestamp = timestamp;
+        let slot = permanent.slot();
+        if !self.object(slot).flags.has(Flag::Copy) || !self.memos.turn_under_copy(slot, face) {
+            self.object_mut(slot).face = face;
+        }
+        self.object_mut(slot).timestamp = timestamp;
         self.mark_source_transformed(t, permanent);
         self.flags.derived_dirty = true;
     }

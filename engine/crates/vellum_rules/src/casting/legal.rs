@@ -40,6 +40,7 @@ mod copies;
 mod costed;
 mod free;
 pub(super) mod granted;
+mod kicked;
 mod library_top;
 mod others;
 mod payment;
@@ -64,10 +65,11 @@ pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
     costs_life, face_costs_life, library_least_x, use_library_permission,
 };
-pub(super) use payment::permitted_cost;
+pub(super) use payment::permitted;
+pub use payment::phyrexian_least_life;
 use payment::{
-    higher_x_is_payable, least_cast_symbols, pays_fallback, pays_with_any_type,
-    pays_without_itself, pays_without_spending_mana,
+    higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,
+    pays_without_spending_mana,
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
@@ -415,7 +417,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             s,
             t,
             now,
-            Itself::casting(slot, face_index, costs),
+            Itself::casting(slot, face_index, costs).costing_more(increase),
             modal,
             |picks| {
                 let with_modes = super::costs::add_mode_costs(base(0), modal, picks);
@@ -429,7 +431,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     (TARGETS && target_costs::priced(t))
                         .then(|| {
                             payment::modes_refused(
-                                s, t, now, slot, face_index, face, costs, picks, pays,
+                                s, t, now, slot, face_index, face, costs, increase, picks, pays,
                             )
                         })
                         .flatten()
@@ -446,7 +448,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             face,
             costs,
             player,
-            Itself::casting(slot, face_index, costs),
+            Itself::casting(slot, face_index, costs).costing_more(increase),
         )
     {
         return targets.refusal(least, &now.probe, &mut { raised_refusal });
@@ -467,13 +469,20 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             })
         })
     {
-        return Some(refusal);
+        // Some mana may pay only for the spell kicked.
+        return if t.can(Capability::Replicate) && t.can(Capability::RemembersMana) {
+            kicked::refusal(
+                s, t, now, slot, face_index, face, costs, from, increase, refusal,
+            )
+        } else {
+            Some(refusal)
+        };
     }
     if !TARGETS {
         return None;
     }
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs);
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     (!targetable(s, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
@@ -742,69 +751,6 @@ pub fn miracle_payable<L: Layout>(
     let from = From::resolution(crate::card::CastTerms::PLAIN, only);
     let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
     found.is_err() || now.complete().is_err() || !out.is_empty()
-}
-
-/// The least life `player` must pay for Phyrexian mana symbols, or the symbols of a color that a rule
-/// lets them pay with life, to take `option` with the mana they have now (see CR 107.4f). Reads only `player`'s own mana,
-/// life and the card's cost, which `player` may see.
-#[cold]
-#[inline(never)]
-pub fn phyrexian_least_life<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    option: Opt<L>,
-) -> u8 {
-    if !t.can(Capability::Phyrexian) {
-        return 0;
-    }
-    match option {
-        Opt::Cast { slot, face, costs } => {
-            let ways = Ways::of(s, t, player, slot, From::Priority);
-            let ways = ways.on_face(s, t, player, slot, face);
-            let free = costs.is_free() || ways.free;
-            let now = Situation::<L, false>::of(player);
-            least_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free)
-                .map_or(0, |symbols| symbols.saturating_mul(2))
-        }
-        Opt::Activate { slot, ability } => {
-            activation::phyrexian_activation_life(s, t, player, slot, ability)
-        }
-        Opt::TurnFaceUp(slot) => {
-            crate::objects::face_down::least_life(s, t, player, slot).unwrap_or(0)
-        }
-        Opt::Unlock { slot, door } => {
-            crate::objects::room::least_life(s, t, player, slot, door).unwrap_or(0)
-        }
-        Opt::PlotTop(slot) => crate::game::plot_top::least_life(s, t, player, slot).unwrap_or(0),
-        Opt::Pass
-        | Opt::PlayLand(_)
-        | Opt::Play
-        | Opt::Draw
-        | Opt::Keep
-        | Opt::Mulligan
-        | Opt::Trigger(_)
-        | Opt::Yes
-        | Opt::No
-        | Opt::Done
-        | Opt::Attack { .. }
-        | Opt::AttackAll(_)
-        | Opt::Defender(_)
-        | Opt::AttackPlayer(_)
-        | Opt::Block(_)
-        | Opt::Lethal(_)
-        | Opt::Mana { .. }
-        | Opt::Pool(_)
-        | Opt::Number(_)
-        | Opt::Plan(_)
-        | Opt::Player(_)
-        | Opt::Ability(_)
-        | Opt::Object(_)
-        | Opt::Lock { .. }
-        | Opt::Companion
-        | Opt::ConvokeHybrid { .. }
-        | Opt::FreeMulligan => 0,
-    }
 }
 
 /// Appends the spells and abilities a player may cast or activate, none while a spell with

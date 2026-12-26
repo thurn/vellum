@@ -362,6 +362,44 @@ pub(crate) fn is_raised<L: Layout>(
         && reductions_in_force(s, t, player, source, ability, None, false).more > 0
 }
 
+/// The life that the static abilities of the permanent in `slot` add to the cost of each of its mana
+/// abilities, as "Mana abilities of this land cost an additional 1 life to activate." says
+/// ([`vellum_card::Governed::ManaAbilitiesCostLife`]). One test in a game whose cards make no
+/// cost higher.
+#[inline]
+pub(crate) fn mana_life_added<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
+    let of_kind = t.rules_of(RuleKind::ManaAbilitiesCostLife);
+    if t.can(Capability::ActivationTax) && !of_kind.is_empty() {
+        life_added(s, t, slot, of_kind)
+    } else {
+        0
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn life_added<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> u8 {
+    // A card anywhere else has mana abilities too, and none of its static ones apply to them.
+    if !s.object(slot).on_battlefield() {
+        return 0;
+    }
+    let lost = s.abilities_may_be_lost();
+    let mut life = 0u8;
+    for id in object_rules(s, t, slot).common(of_kind).iter() {
+        if let vellum_card::Governed::ManaAbilitiesCostLife { life: more, .. } = t.rule(id).what
+            && (!lost || maker_of(s, t, slot, id).is_some())
+            && own_condition_holds(s, t, slot, id)
+        {
+            #[cfg(debug_assertions)]
+            if let Some((_, ability)) = maker_of(s, t, slot, id) {
+                crate::coverage::hit(ability);
+            }
+            life = life.saturating_add(more);
+        }
+    }
+    life
+}
+
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the
 /// increases that static abilities make for `player` are added and their reductions taken off: what a mana ability's
 /// price is as the mana that pays a cost is found, where the activation path's

@@ -4,7 +4,7 @@
 //!
 //! Marked mana is in the pool's counts and pays for anything, as any mana does. A marker entry
 //! beside it, flagged [`RestrictionId::MARKED`], says how much mana of one color is marked and
-//! by which subtypes, a bit for each subtype the game's cards ask about
+//! by which subtypes, a bit for each subtype, or other kind of source, the game's cards ask about
 //! ([`GameTable::mana_marks`]). A payment that no card asks about spends the unmarked mana of a
 //! color first, and one that reads the marks spends the marked mana first
 //! ([`State::spend_marked_mana`]): the player chooses which mana they spend, and a card
@@ -16,13 +16,19 @@
 //! Pools" does. Such mana also remembers which permanent made it ([`RememberedMana::maker`]),
 //! so a marker is about the mana of one of them.
 //!
+//! The mana of snow permanents has a mark in a game with an {S} in some cost, which only that mana
+//! pays (see [CR 107.4h]).
+//!
 //! A game whose cards ask about no mana's source ([`crate::table::Capability::MarksMana`]) has no marks.
 //!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+//! [CR 107.4h]: https://yawgatog.com/resources/magic-rules/#R1074h
 //!
 //! Implements: none. Stores which mana the rules marked.
 
-use vellum_card::{Amount, CardDef, Condition, ManaColor, Node, Objects, Subtype, Types};
+use vellum_card::{
+    Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, Node, Objects, Subtype, Types,
+};
 
 use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
@@ -52,26 +58,60 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 /// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
 /// ([`Amount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
 /// on it ([`Condition::ActivationSpentFrom`]) and what a cost limits its mana to
-/// ([`vellum_card::CastingOption::AlternativeFrom`]).
+/// ([`vellum_card::CastingOption::AlternativeFrom`]). Or a snow permanent, whose mana {S} is
+/// ([`Amount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
+///
+/// [`ManaMark::SnowOfSpellsColor`] is of the mana spent on a spell and never of mana in a pool: snow
+/// mana of a color the spell has ([`Condition::SpentSnowManaOfSpellsColor`]), which is known only as
+/// it is spent. A game with it marks snow mana as [`ManaMark::Snow`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ManaMark {
     Subtype(Subtype),
     Types(Types),
+    Snow,
+    SnowOfSpellsColor,
 }
 
 impl ManaMark {
     /// What `node` asks of the source of the mana spent to cast an object, and which object, if
-    /// it is an amount that asks.
+    /// it is an amount or a condition that asks.
     #[must_use]
     pub fn asked(node: Node<'_>) -> Option<(Objects, ManaMark)> {
         if let Node::Amount(Amount::ManaSpentFrom { objects, from }) = node {
             Some((*objects, ManaMark::Subtype(*from)))
         } else if let Node::Amount(Amount::ManaSpentFromType { objects, from }) = node {
             Some((*objects, ManaMark::Types(*from)))
+        } else if let Node::Amount(Amount::SnowManaSpent)
+        | Node::Condition(Condition::SpentSnowMana) = node
+        {
+            Some((Objects::This, ManaMark::Snow))
+        } else if let Node::Condition(Condition::SpentSnowManaOfSpellsColor) = node {
+            Some((Objects::TriggeredOn, ManaMark::SnowOfSpellsColor))
         } else {
             None
         }
     }
+}
+
+/// Whether casting `face` may take mana of snow sources and no other: its mana cost or a cost of one
+/// of its casting options has {S}.
+#[must_use]
+pub fn asks_snow_to_cast(face: &Face) -> bool {
+    face.cost.snow() > 0 || (face.casting.iter()).any(|option| option.cost().snow() > 0)
+}
+
+/// Whether `ability` lets mana of snow sources be spent as though it were mana of any color.
+#[must_use]
+pub fn spends_snow_as_any_color(ability: &Ability) -> bool {
+    ability.rule().is_some_and(|rule| {
+        matches!(
+            rule.what,
+            Governed::CastFromExile {
+                snow_as_any_color: true,
+                ..
+            }
+        )
+    })
 }
 
 /// What the cards of one game ask of the source of mana.
@@ -111,7 +151,16 @@ impl ManaMarks {
         {
             marks.place(ManaMark::Subtype(from));
         }
+        if defs
+            .iter()
+            .any(|def| def.faces.iter().any(asks_snow_to_cast))
+        {
+            marks.place(ManaMark::Snow);
+        }
         for ability in abilities {
+            if ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability) {
+                marks.place(ManaMark::Snow);
+            }
             ability.walk(&mut |node| {
                 if let Node::Condition(Condition::ActivationSpentFrom(from)) = node {
                     marks.place(ManaMark::Subtype(*from));
@@ -119,6 +168,9 @@ impl ManaMarks {
                 let Some((objects, mark)) = ManaMark::asked(node) else {
                     return;
                 };
+                if mark == ManaMark::SnowOfSpellsColor {
+                    marks.place(ManaMark::Snow);
+                }
                 let place = marks.place(mark);
                 if objects == Objects::TriggeredOn {
                     marks.of_spells_cast |= 1 << place;
@@ -159,6 +211,18 @@ impl<L: Layout> Player<L> {
     pub fn marked_mana(&self) -> &[RememberedMana<L>] {
         let all = self.remembered.as_slice();
         &all[restricted_len(all)..marked_len(all)]
+    }
+
+    /// How much of the pool's mana snow permanents made, the mana with a spending restriction
+    /// included: 0 in a game with no card that asks about snow mana, whose mana has no such mark.
+    pub fn snow_mana(&self, t: &GameTable) -> u64 {
+        let Some(mark) = t.mana_mark(ManaMark::Snow) else {
+            return 0;
+        };
+        let snow = |m: &&RememberedMana<L>| m.marks & (1 << mark) != 0;
+        let counted = (self.marked_mana().iter().filter(snow)).map(|m| u64::from(m.chosen_type));
+        let restricted = self.remembered_mana().iter().filter(snow).count();
+        counted.sum::<u64>() + u64::try_from(restricted).unwrap_or(u64::MAX)
     }
 
     /// Changes how much each marker marks to what `keep` says, which may give a second amount

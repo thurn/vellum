@@ -72,8 +72,11 @@ use run_asks::{dredge_may_ask, dredge_may_ask_in_step, miracle_may_ask, miracle_
 pub(crate) mod protection;
 pub(crate) mod turns;
 
+pub(crate) use damage::ability_of;
 pub use draws::dredges;
-pub(crate) use draws::{DrawReplacement, ability_card, draw, draw_count, dredge};
+pub(crate) use draws::{
+    DrawReplacement, DrawnInstead, ability_card, draw, draw_count, dredge, next_instruction,
+};
 pub(crate) use enchant::{
     Attaches, Enchants, enchants, has_nothing_to_enchant, may_enter_attached,
     may_enter_attached_to, may_enter_enchanting,
@@ -268,6 +271,14 @@ fn moving_with_replacements<L: Layout>(
 ) -> Result<Move<L>, Full> {
     let slot = proposal.slot;
     let object = s.object_ref(slot);
+    // A replacement the permanent gained can itself be removed (see CR 613.1f):
+    // "Layer 6: Ability-adding effects, keyword counters, ability-removing effects,
+    // and effects that say an object can't have an ability are applied."
+    let lost_grant = proposal.from == Zone::Battlefield
+        && match s.dying_grant(object) {
+            Some(since) => crate::continuous::layers::lost_grant(s, t, sink, slot, since)?,
+            None => false,
+        };
     let own = own_move::may_replace(s, t, &proposal);
     let mut applied: Fixed<Option<Source<L::Slot>>, MOST> = Fixed::new();
     let mut checked_copy = false;
@@ -291,6 +302,9 @@ fn moving_with_replacements<L: Layout>(
             }
         };
         for r in s.move_replacements(object) {
+            if lost_grant && r == MoveReplacement::ExileInsteadOfGraveyard {
+                continue;
+            }
             if let Some(instead) = effect_destination(r, to) {
                 add(Source::Effect(r), instead)?;
             }
@@ -549,7 +563,7 @@ pub(crate) fn may_replace_damage<L: Layout>(s: &State<L>) -> bool {
 /// before the rest is dealt.
 #[inline]
 pub(crate) fn may_replace_damage_at_once<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    may_replace_damage(s) || t.can(Capability::GrantsDamageReplacement)
+    may_replace_damage(s) || t.can(Capability::GatherDamage)
 }
 
 /// Whether a replacement effect's choice can come up ([CR 616.1]): an optional replacement
@@ -607,6 +621,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::Tokens,
         ReplacementKind::Counters,
         ReplacementKind::LifeGainPlus,
+        ReplacementKind::LethalLifeLoss,
         ReplacementKind::MoveChoice,
     ])
 }
@@ -655,7 +670,9 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// under a player's control by any means other than by resolving as an Aura spell, ... that
 /// player chooses what it will enchant"). So in a game with such a card
 /// ([`Capability::ChoosesAsEnters`]), a spell or ability whose body, `ability`, may put a
-/// permanent onto the battlefield may ask, and a permanent spell (`ability` is `None`) may ask
+/// permanent onto the battlefield may ask, any resolution may while a card that makes such a
+/// choice is exiled until a permanent leaves the battlefield, since it may be what makes that
+/// permanent leave ([`event::return_may_ask`]), and a permanent spell (`ability` is `None`) may ask
 /// only when its own face makes such a choice ([`Capability::ChoosesAsSpellResolves`],
 /// [`enters_choosing`]). Every other resolution runs on the state itself, as in a game with no
 /// such card. A permanent with both a shield counter and a regeneration shield that an effect
@@ -694,9 +711,9 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         ) && (t.can(Capability::ManaAbilityChoices)
             || s.profile().payment == crate::profile::Payment::Manual))
         || (t.can(Capability::ChoosesAsEnters)
-            && ability.is_some_and(|a| {
+            && (ability.is_some_and(|a| {
                 a.may_enter_permanent() && body_may_enter_choosing(s, t, entry, a)
-            }))
+            }) || event::return_may_ask(s, t, s.exiled_until_any())))
         || (t.can(Capability::ChoosesAsSpellResolves)
             && (ability.is_none() || entry.spell().is_some())
             && enters_choosing(s, t, entry))
@@ -714,7 +731,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
 
 /// Whether a printed face is an Aura or has an entering replacement that asks its controller.
 #[inline]
-fn face_enters_choosing_or_aura(face: &crate::card::Face) -> bool {
+pub(crate) fn face_enters_choosing_or_aura(face: &crate::card::Face) -> bool {
     face.subtypes
         .read(&crate::card::Words::NONE)
         .contains(crate::card::Subtype::Aura)
@@ -798,7 +815,9 @@ fn enters_choosing<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>
 /// answer is taken silently, except under [`Stops::Forced`]. Otherwise the run's record
 /// answers it, or the run stops at it ([`crate::asking`]), returning [`Full`] for whoever
 /// opened the run to tell apart. A run that cannot stop, which a choice no state could
-/// foresee meets, takes the first candidate: declining, for an optional replacement.
+/// foresee meets, takes the first candidate: declining, for an optional replacement. What a
+/// card chooses as it returns from an exile that lasted until a permanent left never comes to
+/// that: the card waits until its return has a run that can stop ([`event::return_waiting`]).
 pub(crate) fn answer<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,

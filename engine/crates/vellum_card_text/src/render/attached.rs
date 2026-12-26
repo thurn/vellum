@@ -181,3 +181,16 @@ impl Ctx {
         clauses
     }
 }
+
+/// "Attach all Equipment on the battlefield to it", whoever controls them.
+pub(super) fn attached_from(objects: Objects) -> &'static str {
+    let equipment = Objects::All {
+        zone: crate::Zone::Battlefield,
+        filter: Filter::Subtype(crate::Subtype::Equipment),
+    };
+    if objects == equipment {
+        " on the battlefield"
+    } else {
+        ""
+    }
+}

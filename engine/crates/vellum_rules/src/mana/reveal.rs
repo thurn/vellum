@@ -141,6 +141,7 @@ pub(super) fn activate<L: Layout>(
     }
     let watched = resolved::begin(s, t, player, slot, true);
     event::set_tapped(s, t, sink, permanent, true)?;
+    super::production::pay_life_added(s, t, sink, permanent)?;
     crate::coverage::hit(printed);
     if picked.is_empty() {
         if let Some(watched) = watched {

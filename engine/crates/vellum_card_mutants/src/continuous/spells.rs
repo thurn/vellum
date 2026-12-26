@@ -1,11 +1,25 @@
 //! Mutations of per-turn casting limits, limits on untapping, spell costs and activation costs.
 
 use vellum_card::{
-    AbilityCost, AbilitySources, CostPart, CostedAbilities, Filter, Governed, ManaCost, SpellCost,
-    Zone,
+    AbilityCost, AbilitySources, CostPart, CostedAbilities, Filter, Governed, ManaCost, Named,
+    SpellCost, Zone,
 };
 
 use super::{Neighbours, costs, filters, leak, leak_slice, operands};
+
+/// The neighbour of a ban on casting the spells `named`: the same names stopped from activating. A
+/// name chosen as an effect resolves stops casting alone, so its neighbour stops every spell.
+pub(super) fn another_named_ban(named: Named) -> (String, Governed) {
+    if named == Named::SpellChosen {
+        return ("every spell".to_owned(), Governed::CastSpells(Filter::Any));
+    }
+    let sources = AbilitySources::Named(named);
+    let ban = Governed::ActivateAbilities {
+        sources,
+        mana_abilities: false,
+    };
+    ("activate named".to_owned(), ban)
+}
 
 pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = costs::unsigned(limit)
@@ -17,6 +31,13 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
             .map(|(name, spells)| (name, Governed::SpellCap { spells, limit })),
     );
     out
+}
+
+/// The neighbours of a limit on venturing: one more or one fewer venture each turn.
+pub(super) fn venture_cap_neighbours(limit: u8) -> Neighbours<Governed> {
+    costs::unsigned(limit)
+        .map(|limit| (limit.to_string(), Governed::VentureCap(limit)))
+        .collect()
 }
 
 /// The neighbours of a limit on untapping: one more or one fewer permanent, but never none, which
@@ -50,6 +71,7 @@ pub(super) fn spell_cost_neighbours(
 ) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = match change {
         SpellCost::LessBy(amount)
+        | SpellCost::NextLessBy(amount)
         | SpellCost::MoreBy(amount)
         | SpellCost::LessManaForEach((_, amount)) => operands::amounts(*amount)
             .into_iter()
@@ -104,6 +126,7 @@ pub(super) fn spell_cost_neighbours(
                 SpellCost::Life(_) => SpellCost::Life,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessBy(_)
+                | SpellCost::NextLessBy(_)
                 | SpellCost::LessMana(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
@@ -341,6 +364,14 @@ pub(super) fn x_limit_neighbours(max: &'static vellum_card::Amount) -> Neighbour
         .collect()
 }
 
+/// The neighbours of what a spell can't target as it is cast: those of the filter it names.
+pub(super) fn cast_target_neighbours(refused: Filter) -> Neighbours<Governed> {
+    filters(refused)
+        .into_iter()
+        .map(|(name, refused)| (name, Governed::CantTargetWhenCasting(refused)))
+        .collect()
+}
+
 /// The neighbours of "[sources'] activated abilities cost {X} less to activate, where X is
 /// [`less`]": the amount's, and those of the rest of the change that give it no other number.
 pub(super) fn ability_costs_by_neighbours(
@@ -387,6 +418,8 @@ pub(super) fn unlock_cost_neighbours(change: SpellCost) -> Neighbours<Governed> 
 fn by_another(change: SpellCost, amount: &'static vellum_card::Amount) -> SpellCost {
     if let SpellCost::MoreBy(_) = change {
         SpellCost::MoreBy(amount)
+    } else if let SpellCost::NextLessBy(_) = change {
+        SpellCost::NextLessBy(amount)
     } else if let SpellCost::LessManaForEach((mana, _)) = change {
         SpellCost::LessManaForEach(leak((*mana, *amount)))
     } else {

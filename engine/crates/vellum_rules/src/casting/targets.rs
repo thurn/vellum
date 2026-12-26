@@ -92,6 +92,10 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// The object a triggered ability triggered on, which a spec for "other than that creature"
     /// leaves out and one for "with lesser mana value" compares with.
     triggered_on: Option<ObjectRef<L>>,
+    /// Whether the permission a spell would be cast under has it cost more, which the right target
+    /// may take off again ([`vellum_card::CastTerms::costs_more_unless`]). A spell on the stack
+    /// remembers its increase itself.
+    pub(super) increased: bool,
 }
 
 /// The face elected before the card moves to the stack, or what marks a copy of a spell before
@@ -113,6 +117,7 @@ impl<L: Layout> Default for Itself<L> {
             changing: None,
             carried: None,
             triggered_on: None,
+            increased: false,
         }
     }
 }
@@ -124,6 +129,16 @@ impl<L: Layout> Itself<L> {
             preview: Some(SpellPreview::Cast(face)),
             cast: Some((face, costs)),
             ..Self::default()
+        }
+    }
+
+    /// The same for a cast that `increase` more generic mana is asked for by the permission it is
+    /// under: 0 for a cast that uses no lasting permission, as one offered while an effect resolves
+    /// and one for a flashback cost are.
+    pub(super) fn costing_more(self, increase: u8) -> Self {
+        Self {
+            increased: increase > 0,
+            ..self
         }
     }
 
@@ -164,14 +179,18 @@ impl<L: Layout> Itself<L> {
             changing: None,
             carried,
             triggered_on,
+            increased: false,
         }
     }
 
-    /// The same, naming what the triggered ability in `entry` triggered on or carries: a copy
-    /// of it compares with that object too (see CR 707.10).
+    /// The same, naming what the triggered ability in `entry` triggered on or carries, and the
+    /// player it carries: a copy of it compares with them too (see CR 707.10).
     pub(crate) fn naming_triggered_on(mut self, entry: &StackEntry<L>) -> Itself<L> {
         if self.triggered_on.is_none() {
             self.triggered_on = entry.info().and_then(|info| info.object);
+        }
+        if self.carried.is_none() {
+            self.carried = entry.info().map(|info| info.player());
         }
         self
     }

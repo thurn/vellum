@@ -15,9 +15,6 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
-/// What an ability calls the permanent it is on, where that may be of any permanent type.
-pub(super) const ANY_PERMANENT: &str = "this permanent";
-
 /// How a permission for `cards`, said as `what`, that states no other duration lasts: what goes before
 /// the clause, how the clause names the cards, and what goes after it.
 pub(super) fn permitted_while_exiled(cards: Objects, what: String) -> (String, String, String) {
@@ -58,13 +55,15 @@ impl Ctx {
             with_article(&noun)
         );
         // Nothing says what kind of permanent the card becomes.
-        let this = std::mem::replace(&mut self.this, ANY_PERMANENT.to_owned());
+        let this = std::mem::replace(&mut self.this, "this permanent".to_owned());
+        let previous = std::mem::replace(&mut self.granted_to_any_permanent, true);
         let mut gains = Vec::new();
         for modification in play.changed {
             if let Modification::Grant(ix) = *modification {
                 gains.push(self.granted(ix));
             }
         }
+        self.granted_to_any_permanent = previous;
         self.this = this;
         if gains.is_empty() {
             line
@@ -135,6 +134,14 @@ impl Ctx {
     /// "X can't be greater than the number of players in the game." ([`Governed::SpellXAtMost`]).
     pub(super) fn x_limit(&mut self, max: &Amount) -> String {
         format!("X can't be greater than {}", self.amount(*max))
+    }
+
+    /// "You can't choose an untapped creature as this spell's target as you cast it."
+    /// ([`Governed::CantTargetWhenCasting`]).
+    pub(super) fn cast_target_limit(&mut self, refused: Filter) -> String {
+        let noun = self.noun(refused, Kind::Permanent);
+        let refused = noun.indefinite(Kind::Permanent);
+        format!("you can't choose {refused} as this spell's target as you cast it")
     }
 
     /// "The number of players in the game" ([`Amount::PlayerCount`]).
@@ -294,6 +301,27 @@ impl Ctx {
             ""
         };
         format!("{who} may play {cards} from exile{mana}")
+    }
+
+    /// "You may cast spells from among cards in exile your opponents own with ice counters on them,
+    /// and you may spend mana from snow sources as though it were mana of any color to cast those
+    /// spells" ([`Governed::CastFromExile`]).
+    pub(super) fn cast_from_exile(
+        &mut self,
+        who: &str,
+        cards: Filter,
+        snow_as_any_color: bool,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let cards = self.noun(cards, kind).plural(kind);
+        let cards = cards.replacen("cards", "cards in exile", 1);
+        let mana = if snow_as_any_color {
+            ", and you may spend mana from snow sources as though it were mana of any color to \
+             cast those spells"
+        } else {
+            ""
+        };
+        format!("{who} may cast spells from among {cards}{mana}")
     }
 
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was

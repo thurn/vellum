@@ -44,7 +44,7 @@ impl CostChanges {
             SpellCost::More(n) => self.more += u64::from(n),
             SpellCost::MoreBy(_) => self.more += u64::from(by),
             SpellCost::Less(n) => self.less += u64::from(n),
-            SpellCost::LessBy(_) => self.less += u64::from(by),
+            SpellCost::LessBy(_) | SpellCost::NextLessBy(_) => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),
             SpellCost::LessManaForEach((mana, _)) => self.add_mana(mana, by),
             SpellCost::AtLeast(n) => self.floor = self.floor.max(n),

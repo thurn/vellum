@@ -8,7 +8,7 @@
 //! [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
 //! [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
 
-use vellum_card::{FaceIx, Zone};
+use vellum_card::{FaceIx, Subtype, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM};
 
@@ -18,6 +18,8 @@ const JOHANN: &str = names::JOHANN_APPRENTICE_SORCERER;
 const END: &str = names::THE_END;
 const WITNESS: &str = names::WITNESS_PROTECTION;
 const CRAG: &str = names::THE_IRENCRAG;
+const TEZZERET: &str = names::TEZZERET_BETRAYER_OF_FLESH;
+const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
 const HUNTER: &str = names::GINGERBREAD_HUNTER;
 const LEGEND: &str = names::ISAMARU_HOUND_OF_KONDA;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -199,21 +201,50 @@ const RENAMED_AND_EQUIPPING: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.yes(),
+            ME.has_subtype(CRAG, Subtype::Equipment, true),
             ME.activates_granted(CRAG, 0),
             Resolve,
             ME.pt(LEGEND, 5, 5),
         ]),
-    // The last Plains casts nothing, so equipping would need mana that Everflame has lost.
+    // Isamaru costs one Plains, so the remaining two cannot pay for equip on their own.
+    // Swords keeps priority available even when the equip ability is absent.
     Scenario::new("Everflame no longer taps for mana")
-        .interaction(&[LEGEND, BOLT])
-        .battlefield(P0, &[CRAG, PLAINS, PLAINS, PLAINS, MOUNTAIN])
-        .hand(P0, &[LEGEND, BOLT])
+        .interaction(&[LEGEND, SWORDS])
+        .battlefield(P0, &[CRAG, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[LEGEND, SWORDS])
         .actions(&[
             ME.casts(LEGEND),
             Resolve,
             Resolve,
             ME.yes(),
             ME.can_activate(CRAG, false),
+        ]),
+    Scenario::new("Everflame and an unrenamed Irencrag can coexist")
+        .interaction(&[LEGEND])
+        .battlefield(P0, &[CRAG, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[LEGEND, CRAG])
+        .actions(&[
+            ME.casts(LEGEND),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.casts(CRAG),
+            Resolve,
+            ME.controls(CRAG, 2),
+        ]),
+    Scenario::new("Everflame stops being a creature after an earlier animation")
+        .interaction(&[TEZZERET, LEGEND])
+        .battlefield(P0, &[CRAG, TEZZERET, PLAINS])
+        .hand(P0, &[LEGEND])
+        .actions(&[
+            ME.activates(TEZZERET, 2),
+            Resolve,
+            ME.creature(CRAG, true),
+            ME.casts(LEGEND),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.creature(CRAG, false),
         ]),
     Scenario::new("The Irencrag stays as it is when its controller declines")
         .interaction(&[LEGEND])

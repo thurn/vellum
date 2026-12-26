@@ -14,6 +14,8 @@ use super::multiplayer::POD;
 use crate::{names, props};
 
 const CURSE: &str = names::CURSE_OF_HOSPITALITY;
+const SURVEILLANCE: &str = names::CURSE_OF_SURVEILLANCE;
+const RESONATOR: &str = names::STRIONIC_RESONATOR;
 const GRACE: &str = names::RADIANT_GRACE;
 const WASH: &str = names::WASH_AWAY;
 const SHAMAN: &str = names::HIVEHEART_SHAMAN;
@@ -235,9 +237,79 @@ const ANY_COLOR: &[Scenario] = &[
         ]),
 ];
 
+const COMMANDERS: &[&str] = &[
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+];
+
+/// "That player" is the one whose upkeep it is, whom neither the ability nor a copy of it may
+/// target. The copy, whose controller chooses new targets, carries the same player.
+const OTHER_THAN_THAT_PLAYER: &[Scenario] = &[
+    POD.titled("Curse of Surveillance targets every player but the enchanted one")
+        .interaction(COMMANDERS)
+        .battlefield(P0, &[ISLAND; 5])
+        .library(P0, &[PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS])
+        .library(P2, &[FOREST, FOREST])
+        .hand(P0, &[SURVEILLANCE])
+        .actions(&[
+            Player(P0).casts(SURVEILLANCE),
+            Player(P0).targets_player(Player(P1)),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Player(P0).passes(),
+            // None, one or both of P0 and P2.
+            Player(P0).deciding(DecisionKind::TargetCount, 3),
+            Player(P0).target_count(2),
+            Player(P0).targets_player(Player(P0)),
+            Resolve,
+            Player(P0).has_cards(Zone::Hand, 1),
+            Player(P1).has_cards(Zone::Hand, 0),
+            Player(P2).has_cards(Zone::Hand, 1),
+        ]),
+    POD.titled("a copy of Curse of Surveillance's ability can't target the enchanted player")
+        .interaction(&[
+            RESONATOR,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, RESONATOR,
+            ],
+        )
+        .library(P0, &[PLAINS, PLAINS])
+        .library(P1, &[PLAINS, PLAINS])
+        .library(P2, &[FOREST, FOREST])
+        .hand(P0, &[SURVEILLANCE])
+        .actions(&[
+            Player(P0).casts(SURVEILLANCE),
+            Player(P0).targets_player(Player(P2)),
+            Resolve,
+            advance_to(2, TurnStep::End),
+            Player(P1).passes(),
+            Player(P0).target_count(1),
+            Player(P0).targets_player(Player(P0)),
+            Player(P0).activates(RESONATOR, 0),
+            Resolve,
+            // The same target or P1.
+            Player(P0).deciding(DecisionKind::Target, 2),
+            Player(P0).targets_player(Player(P1)),
+            Resolve,
+            Resolve,
+            Player(P0).has_cards(Zone::Hand, 1),
+            Player(P1).has_cards(Zone::Hand, 2),
+            Player(P2).has_cards(Zone::Hand, 0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CURSE, ENCHANTED_PLAYER_ONLY),
     (CURSE, ANY_COLOR),
+    (SURVEILLANCE, OTHER_THAN_THAT_PLAYER),
     (GRACE, RETURNS_TO_ENCHANT_A_PLAYER),
     (WASH, CAST_FROM_A_GRAVEYARD),
     (SHAMAN, SHARED_LAND_TYPES),

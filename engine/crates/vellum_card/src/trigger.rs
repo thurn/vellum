@@ -9,6 +9,7 @@ use crate::ids::{TurnStep, Zone, ZoneSet};
 
 mod acts;
 mod attackers;
+mod cast_number;
 mod constructors;
 mod counters;
 mod damage;
@@ -23,6 +24,7 @@ mod subject;
 
 pub use acts::{Act, Acts};
 pub use attackers::Declared;
+pub use cast_number::CastNumber;
 pub use damage::{DamageTaker, Dealing, DealtTo};
 pub use room::Room;
 pub use subject::Subject;
@@ -94,20 +96,6 @@ pub struct Trigger {
     /// Whether this delayed trigger happens only to a spell of the creature type that the
     /// resolution making it chose ([`Trigger::of_the_chosen_type`]).
     pub chosen_type: bool,
-}
-
-/// Which cast this turn a trigger listens for. By [`CastNumber::InTurn`] and
-/// [`CastNumber::ByCaster`] all spells count, even ones that don't pass the trigger's filter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CastNumber {
-    /// "The fourth spell of a turn": count the casts of every player together.
-    InTurn(u8),
-    /// "Their first spell each turn": count the event's caster's spells separately.
-    ByCaster(u8),
-    /// "Your first Human creature spell each turn": count the event's caster's spells that the
-    /// trigger's own filter accepts, each judged as it became cast. One that was countered
-    /// counts, and so does one cast before the ability's source was on the battlefield.
-    ByCasterMatching(u8),
 }
 
 /// The event of a trigger: one of the kinds of event the engine raises. An entry names what
@@ -336,6 +324,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
     Reflexive,
+    /// "When an exiled card enters under [whose] control this way", a delayed trigger that no
+    /// object listens for ([`Trigger::returned_by_this`]). The object is the permanent.
+    ReturnedByThis,
     /// "Whenever [subject] blocks" when `what` is `None`: once for each creature declared as a
     /// blocker, even if it blocks several attackers (see CR 509.3a). The object is the blocker.
     /// With a filter, "blocks a [filter] creature": once for each attacking creature the filter
@@ -844,4 +835,15 @@ pub enum TriggerEvent {
     /// "When [whose] roll a natural [n]" (CR 706.2): fires when a die-rolling event has a
     /// non-ignored natural result equal to `n`. Allowed in `Zone::Graveyard` (Critical Hit).
     RolledNatural(u8),
+}
+
+impl Trigger {
+    /// Whether this is about a spell that targets only one thing, which
+    /// [`crate::Objects::TriggeringSpellTarget`] can then name.
+    pub const fn names_one_target(&self) -> bool {
+        matches!(
+            self.subject,
+            Subject::A(crate::Filter::Targets { only: true, .. })
+        )
+    }
 }

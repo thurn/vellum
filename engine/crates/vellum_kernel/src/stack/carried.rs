@@ -243,6 +243,9 @@ pub(crate) enum Fact {
     /// A creature type noted for the source of the ability, by its number
     /// ([`State::note_creature_type`]).
     CreatureType(u8),
+    /// The low byte of a departed source's last noted life total (see CR 608.2h).
+    /// The rest fits in the count that otherwise holds an entrant's X.
+    NotedLife(u8),
 }
 
 impl<L: Layout> Default for Cargo<L> {
@@ -260,7 +263,7 @@ pub(crate) struct CarriedObject<L: Layout> {
     /// ([`State::carry_entrants`]), or one that had left as a delayed ability was made to copy it
     /// ([`State::delay_trigger_on_departed`]), one more than the X it remembers, which is the size
     /// of an X/X token and part of what a copy of it takes (see CR 707.2) even once it has left. 0
-    /// for an object any other ability carries.
+    /// for an object any other ability carries. A life note uses this for its high bits.
     pub(crate) entrant: L::Count,
     /// How many tokens an entrant that was a stack of them was as it left or phased out whole.
     /// Tokens that leave the stack by themselves get a row of their own ([`State::carry_split`]).
@@ -292,6 +295,7 @@ impl<L: Layout> Hash for CarriedObject<L> {
         match self.what {
             // Hashed as it was before a group could hold anything else.
             Cargo::Object(object) => object.hash(h),
+            Cargo::Fact(Fact::NotedLife(low)) => low.hash(h),
             Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
             Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
         }
@@ -618,6 +622,42 @@ impl<L: Layout> State<L> {
             .any(|row| row.group == group && row.what == Cargo::Fact(Fact::CreatureType(number)))
     }
 
+    /// All pending copies of a trigger share the last note for the same departed source.
+    /// Zigzag encoding gives the same unsigned value in both layouts. Every signed
+    /// 16-bit life total fits in the two available bytes in a small game.
+    pub(crate) fn carry_life(&mut self, group: L::Index, life: L::Life) -> Result<(), Full> {
+        let n = life.to_i64();
+        let bits = ((n << 1) ^ (n >> 63)).cast_unsigned();
+        let note = CarriedObject {
+            group,
+            what: Cargo::Fact(Fact::NotedLife(bits.to_le_bytes()[0])),
+            entrant: L::Count::try_from_u64(bits >> 8).ok_or_else(Full::here)?,
+            ..CarriedObject::default()
+        };
+        for row in self.carried_objects.as_mut_slice() {
+            if row.group == group && matches!(row.what, Cargo::Fact(Fact::NotedLife(_))) {
+                *row = note;
+                return Ok(());
+            }
+        }
+        self.carried_objects.push(note)
+    }
+
+    /// The last note carried by an ability of a permanent that has left.
+    pub fn carried_life(&self, info: TriggerInfo<L>) -> Option<L::Life> {
+        if !info.carries_group() {
+            return None;
+        }
+        self.carried_objects.iter().find_map(|row| match row.what {
+            Cargo::Fact(Fact::NotedLife(low)) if row.group == info.subject => {
+                let bits = (row.entrant.to_u64() << 8) | u64::from(low);
+                let life = (bits >> 1).cast_signed() ^ -i64::from(low & 1);
+                L::Life::try_from_i64(life)
+            }
+            Cargo::Object(_) | Cargo::Fact(_) => None,
+        })
+    }
+
     /// The handle of a group that no row uses.
     pub(crate) fn free_group(&self) -> Result<L::Index, Full> {
         (L::Slot::PLAYERS..stack_ref::<L>())
@@ -735,7 +775,12 @@ impl<L: Layout> State<L> {
             if M::Multiplicity::of(row.left.get()).is_none() {
                 return Err(Misfit::TokenStack);
             }
-            fits_number::<M::Count>("the X of a carried permanent", row.entrant.to_i64())?;
+            let quantity = if matches!(row.what, Cargo::Fact(Fact::NotedLife(_))) {
+                "the high bits of a carried life total"
+            } else {
+                "the X of a carried permanent"
+            };
+            fits_number::<M::Count>(quantity, row.entrant.to_i64())?;
             let group = subject_in::<L, M>(row.group.into());
             if group >= stack_ref::<M>() {
                 return Err(Misfit::IndexTooWide { index: group });

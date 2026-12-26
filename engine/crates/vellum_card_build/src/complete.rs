@@ -18,8 +18,7 @@ use std::path::Path;
 use vellum_card_store::Record;
 
 /// The engine's reader of mana cost notation, which `vellum_card::mana` builds a cost with: a
-/// printed cost it refuses, such as a snow one, keeps a card from being
-/// complete.
+/// printed cost it refuses keeps a card from being complete.
 #[path = "../../vellum_card/src/mana_notation.rs"]
 mod mana_notation;
 
@@ -191,6 +190,11 @@ fn word_ability(words: &str) -> Option<String> {
         .then(|| format!("vellum_card::Ability::bushido({n})"))
 }
 
+/// Whether the engine can pay a spell's printed mana cost: whether it can hold it.
+fn can_be_paid(mana_cost: &str) -> bool {
+    mana_notation::read(mana_cost).is_ok()
+}
+
 /// What `record` has when the card is complete from the store: a card (not a token) of one
 /// face and the `normal` layout, a creature with a mana cost the engine can hold, whose Oracle
 /// text without its reminder text is empty or a list of keywords `keywords` has, the
@@ -204,7 +208,7 @@ pub fn complete_from_store<'k>(record: &Record, keywords: &'k Keywords) -> Optio
     if record.first_set.is_none()
         || record.layout != "normal"
         || !card_types.split(' ').any(|word| word == "Creature")
-        || mana_notation::read(face.mana_cost.as_deref().unwrap_or_default()).is_err()
+        || !can_be_paid(face.mana_cost.as_deref().unwrap_or_default())
     {
         return None;
     }

@@ -102,6 +102,8 @@ impl Generator<'_> {
         };
         match initial {
             Ok(first) => pending.push_back((first, None)),
+            // The card's own question leaves the witness unset, which says nothing against the card.
+            Err(e) if e.starts_with(play::silent::INTERRUPTED) => {}
             Err(e) => self.generated.failures.push(format!("{label}: {e}")),
         }
         let mut taken = Answers::new();

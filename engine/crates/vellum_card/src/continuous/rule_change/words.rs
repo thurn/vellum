@@ -14,6 +14,7 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
+        SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
         SpellCost::LessMana(_) | SpellCost::LessManaForEach(_) => {
             format!("paying less mana for {spells}")
         }
@@ -218,6 +219,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -230,6 +233,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
@@ -243,6 +249,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
@@ -253,6 +260,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
@@ -266,6 +274,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -334,6 +343,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
@@ -425,6 +435,12 @@ impl RuleChange {
             ) => {
                 format!("casting at most {limit} {} each turn", spells(filter))
             }
+            (Governed::VentureCap(1), _) => {
+                "venturing into the dungeon at most once each turn".to_owned()
+            }
+            (Governed::VentureCap(limit), _) => {
+                format!("venturing into the dungeon at most {limit} times each turn")
+            }
             (Governed::CastSpells(filter), When::OnlyAsSorcery) => {
                 format!(
                     "casting {} only when they could cast a sorcery",
@@ -479,6 +495,9 @@ impl RuleChange {
                 "without being attacked, nor their planeswalkers".to_owned()
             }
             (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
+            (Governed::CantTargetWhenCasting(_), _) => {
+                "with a spell whose targets are limited as it is cast".to_owned()
+            }
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()
             }
@@ -625,6 +644,24 @@ impl RuleChange {
             (Governed::LifeForMana(color), _) => {
                 format!("paying 2 life for each {color:?} mana symbol in a cost")
             }
+            (
+                Governed::LifeForLess {
+                    spells: filter,
+                    color,
+                },
+                _,
+            ) => {
+                format!(
+                    "paying 2 life to cast {} for less {color:?} mana",
+                    spells(filter)
+                )
+            }
+            (Governed::PayLifeToCastOrActivate, _) => {
+                "paying life to cast spells or activate abilities".to_owned()
+            }
+            (Governed::ManaAbilitiesCostLife { life, .. }, _) => {
+                format!("with mana abilities that cost {life} more life")
+            }
             (Governed::GrantEmerge { spells: filter }, _) => {
                 format!("casting {} with emerge", spells(filter))
             }
@@ -725,6 +762,12 @@ impl RuleChange {
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()
             }
+            (Governed::DrawDuringDrawStepOf(_), _) => {
+                "drawing a card during other players' draw steps".to_owned()
+            }
+            (Governed::TargetGraveyardCards, _) => {
+                "unable to target cards in graveyards".to_owned()
+            }
             (Governed::TriggersAgain { .. }, _) => {
                 "with triggered abilities that trigger an additional time".to_owned()
             }
@@ -762,6 +805,7 @@ impl RuleChange {
                 "able to cast the cards a permanent exiled".to_owned()
             }
             (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),
+            (Governed::CastFromExile { .. }, _) => "able to cast some exiled cards".to_owned(),
             (Governed::PlayFromExileOnceEachTurn { .. }, _) => {
                 "able to play one of some exiled cards each turn".to_owned()
             }

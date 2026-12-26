@@ -18,7 +18,7 @@ use super::Ability;
 /// names each opponent of the token's owner, the player who activated encore, so in a game of
 /// two it is the opponent the copy was made for ([`Governed::AttacksPlayerIfAble`]).
 pub static ATTACKS_THAT_OPPONENT: RuleChange = RuleChange {
-    players: Players::EachOpponent,
+    players: Players::ThatPlayer,
     what: Governed::AttacksPlayerIfAble(Objects::Those),
     when: When::AsUsual,
 };

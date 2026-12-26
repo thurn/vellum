@@ -9,7 +9,9 @@ use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 use vellum_card::{Amount, Stat, Zone};
 
 use super::Reader;
-use super::filtering::{count_namesakes, count_permanents, devotion, greatest_mana_value, passes};
+use super::filtering::{
+    count_namesakes, count_permanents, devotion, greatest_mana_value, party, passes,
+};
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -175,6 +177,16 @@ pub(super) fn defined<L: Layout>(
                 .collect();
             usize::try_from(s.unlocked_doors(t, rooms)).map_err(|_| Full::here())?
         }
+        // "The number of cards exiled with it" (see CR 607.2a).
+        Amount::Count(Objects::ExiledWithThis) => {
+            usize::try_from(s.exiled_with_count(t, exiling(s, by, member)))
+                .map_err(|_| Full::here())?
+        }
+        // "For each counter on it", of the permanent that the one with the ability is attached to.
+        Amount::AllCounters(Objects::AttachedTo) => (by.at)
+            .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+            .filter(|&host| s.battlefield_position(host).is_some())
+            .map_or(0, |host| s.all_counters_on_each(host)),
         // "The number of cards you own in exile", of the controller as layer 2 left the
         // permanent.
         Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
@@ -199,6 +211,7 @@ pub(super) fn defined<L: Layout>(
             players: crate::card::Players::You,
             colors,
         } => devotion(s, t, colors, by.you),
+        Amount::Party(crate::card::Players::You) => party(s, t, by.you),
         // "Your life total", of the controller as layer 2 left the permanent. A life change
         // marks the results stale ([`static_ability::Inputs::LIFE`]). A negative total reads
         // as 0 (see CR 107.1b).
@@ -211,6 +224,11 @@ pub(super) fn defined<L: Layout>(
         // effect that refers to speed."). A change of speed marks the results stale
         // (`State::set_speed`).
         Amount::Speed(crate::card::Players::You) => usize::from(s.speed(by.you)),
+        // "For each differently named dungeon you've completed" (see CR 309.7). Completing one
+        // marks the results stale (`State::complete_dungeon`).
+        Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
+            usize::from(s.dungeon_place(by.you).completed_distinct())
+        }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
         // ability, which no layer changes.
         Amount::Counters(Objects::This, kind) => {
@@ -268,7 +286,9 @@ pub(super) fn defined<L: Layout>(
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
+        | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -286,6 +306,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)

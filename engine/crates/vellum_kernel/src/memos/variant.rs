@@ -60,6 +60,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
@@ -140,7 +142,10 @@ impl<L: Layout> Memo<L> {
             || (zone == Zone::Hand && matches!(self, Memo::ReducedWith(_)))
             || (zone == Zone::Exile
                 && matches!(self, Memo::Marks(marks)
-                    if ObjectMarks::SUSPEND.union(ObjectMarks::RETURNS_TO_HAND).contains(marks)))
+                    if ObjectMarks::SUSPEND
+                        .union(ObjectMarks::RETURNS_TO_HAND)
+                        .union(ObjectMarks::RETURNING)
+                        .contains(marks)))
             || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
             // A card in exile holds an effect until it is cast, and the spell while it is being cast.
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
@@ -285,6 +290,8 @@ impl<L: Layout> Memo<L> {
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
+            Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
+            Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),

@@ -72,7 +72,10 @@ impl Effect {
             }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
-            | Effect::ForEachColor(effect) => effect.takes(target, how),
+            | Effect::ForEachColor(effect)
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => effect.takes(target, how),
             Effect::Repeat { body, stop, .. } => {
                 body.takes(target, how)
                     || match stop.action() {
@@ -85,8 +88,10 @@ impl Effect {
                 None => false,
             },
             Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
@@ -140,6 +145,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

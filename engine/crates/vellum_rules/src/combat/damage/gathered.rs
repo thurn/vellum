@@ -17,7 +17,7 @@
 //! effects there were before any of it was dealt.
 //!
 //! Only a game in which such a permanent is on the battlefield, or with a card that grants such an
-//! ability, does this.
+//! ability or a replacement of lethal life loss, does this.
 
 use vellum_kernel::Number as _;
 
@@ -65,7 +65,7 @@ impl<L: Layout> Gathered<L> {
     #[inline(never)]
     fn gathering(game: &Game<'_, L>, combat: bool) -> Option<Box<Self>> {
         let (s, t) = (game.state(), game.table());
-        (t.can(Capability::GrantsDamageReplacement) || replacement::redirects(s, t)).then(|| {
+        (t.can(Capability::GatherDamage) || replacement::redirects(s, t)).then(|| {
             Box::new(Self {
                 rows: Vec::new(),
                 prevented: Prevented::new(),
@@ -112,6 +112,34 @@ impl<L: Layout> Gathered<L> {
         Ok((amount, to))
     }
 
+    /// See [CR 510.2](https://yawgatog.com/resources/magic-rules/#R5102): "all combat damage that's been assigned is dealt simultaneously."
+    /// Keep the damage from each source for its own triggers, but apply the whole life
+    /// loss on the first row for each player. Damage from sources with infect gives
+    /// poison counters instead (CR 120.3b).
+    fn losses(&self, game: &Game<'_, L>) -> Result<Vec<(Seat, L::Count)>, Full> {
+        let mut totals: Vec<(Seat, L::Count)> = Vec::new();
+        if !game
+            .table
+            .replaces_any()
+            .replaces(crate::replacement::event::ReplacementKind::LethalLifeLoss)
+        {
+            return Ok(totals);
+        }
+        for row in &self.rows {
+            if let Recipient::Player(player) = row.to {
+                let keywords = super::source_abilities(game.state, game.table, row.source).0;
+                if !keywords.contains(vellum_card::Keywords::INFECT) {
+                    if let Some((_, total)) = totals.iter_mut().find(|(p, _)| *p == player) {
+                        *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                    } else {
+                        totals.push((player, row.amount));
+                    }
+                }
+            }
+        }
+        Ok(totals)
+    }
+
     /// Deals the damage kept, calling `before` ahead of each source's damage to each recipient
     /// and `dealt` with it after, with the player its lifelink gives life to, whom the caller has
     /// gain it. Then the counters that preventing some of it puts are put.
@@ -123,10 +151,18 @@ impl<L: Layout> Gathered<L> {
         mut before: impl FnMut(&Game<'_, L>, Row<L>) -> T,
         mut dealt: impl FnMut(&mut Game<'_, L>, Row<L>, Option<Seat>, T) -> Result<(), Full>,
     ) -> Result<(), Full> {
+        let mut losses = self.losses(game)?;
         for row in std::mem::take(&mut self.rows) {
+            let loss = match row.to {
+                Recipient::Player(p) => losses
+                    .iter_mut()
+                    .find(|(seat, _)| *seat == p)
+                    .map(|(_, total)| std::mem::take(total)),
+                Recipient::Permanent(_) => None,
+            };
             let noted = before(game, row);
             let (amount, to, lifelink) =
-                apply::<L, false>(game, row.source, row.to, row.amount, self.combat)?;
+                apply::<L, false>(game, row.source, row.to, row.amount, self.combat, loss)?;
             let row = Row { to, amount, ..row };
             dealt(game, row, lifelink, noted)?;
         }

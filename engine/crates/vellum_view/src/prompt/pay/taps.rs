@@ -14,7 +14,7 @@
 use std::collections::BTreeMap;
 use vellum_engine::sorting;
 
-use vellum_engine::card::{ManaColor, ManaCost, Part, Purpose, Types};
+use vellum_engine::card::{ManaColor, ManaCost, Part, Purpose, Supertypes, Types};
 use vellum_engine::{
     Choice, Decision, GameTable, Layout, Opt, Replay, Scratch, SlotId as _, State, Step, apply,
     interchangeable, mana_contribution, next,
@@ -518,7 +518,8 @@ fn pay_colored(rest: &mut ManaCost) {
 /// What `roles`, the ways the permanents picked pay, leave of the cost begun at `first` in
 /// `before`, as the screen writes it: for a cost the prompt counts, the `remaining` of it;
 /// for mana, the cost less each unit paid, a unit of mana paying a symbol of its own kind
-/// before generic mana, and a permanent tapped in place of mana paying generic mana.
+/// before generic mana, one of a snow permanent an {S}, and a permanent tapped in place of mana
+/// paying generic mana.
 fn unpaid<L: Layout>(
     before: &State<L>,
     first: &Decision<L>,
@@ -538,6 +539,8 @@ fn unpaid<L: Layout>(
     }
     for role in in_turn {
         let kind = role.mana.map(|activation| activation.color.index());
+        let snow = rest.snow() > 0
+            && (role.mana).is_some_and(|activation| makes_snow(before, activation.slot));
         for _ in 0..role.amount {
             let hybrid = kind.and_then(|kind| {
                 (rest.hybrid.pairs())
@@ -545,6 +548,7 @@ fn unpaid<L: Layout>(
                     .find(|&pair| pair & (1 << kind) != 0)
             });
             match (kind, hybrid) {
+                _ if snow && rest.snow() > 0 => rest = rest.with_snow(rest.snow() - 1),
                 (Some(kind), _) if rest.symbols[kind] > 0 => rest.symbols[kind] -= 1,
                 (Some(COLORLESS), _) if rest.colorless_pays_colored() => pay_colored(&mut rest),
                 (_, Some(pair)) => rest.hybrid = rest.hybrid.without_one(pair),
@@ -554,6 +558,13 @@ fn unpaid<L: Layout>(
         }
     }
     mana_text(rest)
+}
+
+/// Whether the permanent `id` of `s` is snow, so that its mana pays {S} (see CR 107.4h).
+fn makes_snow<L: Layout>(s: &State<L>, id: ObjectId) -> bool {
+    (s.battlefield().iter())
+        .filter(|slot| slot.num() == id.0)
+        .any(|&slot| s.derived(slot).supertypes.intersects(Supertypes::SNOW))
 }
 
 /// A whole payment played ahead: the picks that make it, and what it taps.

@@ -380,6 +380,14 @@ pub enum CastingOption {
     /// sacrificed as it is paid. Like replicate it is chosen during the cast, so it makes no
     /// separate way of casting.
     ReducingSacrifice { filter: crate::Filter, less: u8 },
+    /// "As an additional cost to cast this spell, you may sacrifice one or more [filter]. When you
+    /// do, copy this spell for each creature sacrificed this way": the choice of
+    /// [`CastingOption::ReducingSacrifice`] with no reduction ([CR 118.8b]). The face lists
+    /// [`Ability::replicate`](crate::Ability::replicate) for the copies, since the number
+    /// sacrificed is kept as the times a replicate cost is paid are. Plumb the Forbidden.
+    ///
+    /// [CR 118.8b]: https://yawgatog.com/resources/magic-rules/#R1188b
+    OptionalSacrificeMany { filter: crate::Filter },
     /// "As an additional cost to cast this spell, you may exile any number of [filter] cards from
     /// your hand. This spell costs {less} less to cast for each card exiled this way."
     /// [`CastingOption::ReducingSacrifice`] with cards exiled for permanents sacrificed. The
@@ -492,6 +500,7 @@ impl CastingOption {
             | CastingOption::Offspring(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
@@ -558,6 +567,7 @@ impl CastingOption {
             | CastingOption::Offspring(_)
             | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Impending { .. }
@@ -660,6 +670,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::AdditionalForFlash { .. }
@@ -684,6 +695,7 @@ impl CastingOption {
             }
             CastingOption::Gift
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Kicker { .. }

@@ -23,6 +23,7 @@ use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::mana::Paying;
 use crate::state::{Continuous, CostChange, Duration, ObjectRef, RuleKind, SpendAs, State};
 use crate::table::{Capability, GameTable};
 
@@ -33,6 +34,9 @@ pub(crate) enum Spends {
     AsPrinted,
     /// Colorless mana, too, as though it were mana of any color.
     Colorless,
+    /// Mana from snow sources, too, as though it were mana of any color. What made the mana says
+    /// whether it pays, so the symbols stay as they are and the payment reads this ([`Spends::note`]).
+    SnowAnyColor,
     /// Mana as though it were mana of any color: only `{C}` still asks for its own mana.
     AnyColor,
     /// Mana of any type, for `{C}` too.
@@ -60,6 +64,8 @@ impl Spends {
             Spends::AnyType
         } else if s.paid_with_any_color(object) {
             Spends::AnyColor
+        } else if s.paid_with_snow_as_any_color(object) {
+            Spends::SnowAnyColor
         } else if s.paid_with_colorless(object) {
             Spends::Colorless
         } else {
@@ -93,6 +99,7 @@ impl Spends {
         match exiled::permission(s, t, player, slot) {
             Some(permission) if permission.any_mana => Spends::AnyType,
             Some(permission) if permission.any_color => Spends::AnyColor,
+            Some(permission) if permission.snow_as_any_color => Spends::SnowAnyColor,
             Some(_) | None => Spends::AsPrinted,
         }
     }
@@ -137,6 +144,7 @@ impl Spends {
         let change = match self {
             Spends::AsPrinted => return Ok(()),
             Spends::Colorless => CostChange::ColorlessAnyColor,
+            Spends::SnowAnyColor => CostChange::SnowAnyColor,
             Spends::AnyColor => CostChange::AnyColor,
             Spends::AnyType => CostChange::AnyType,
         };
@@ -166,8 +174,14 @@ impl Spends {
                 let (colored, left) = cost.in_any_color();
                 left.map_generic(|generic| generic.saturating_add(colored))
             }
-            Spends::AsPrinted => cost,
+            Spends::AsPrinted | Spends::SnowAnyColor => cost,
         }
+    }
+
+    /// `paying`, a payment for a spell on which its caster may spend this.
+    #[inline]
+    pub(super) fn note<L: Layout>(self, t: &GameTable, paying: Paying<L>) -> Paying<L> {
+        paying.spending_snow_as_any_color(t, self == Spends::SnowAnyColor)
     }
 
     /// Whether [`Spends::on`] turns colored symbols into generic mana, which hides them from the
@@ -179,9 +193,13 @@ impl Spends {
     /// How many symbols of `cost` [`Spends::on`] turns into generic mana.
     pub(super) fn hidden<N, S: SymbolCount>(self, cost: ManaCost<N, S>) -> u64 {
         match self {
-            Spends::AsPrinted | Spends::Colorless => 0,
+            Spends::AsPrinted | Spends::Colorless | Spends::SnowAnyColor => 0,
             Spends::AnyColor => cost.in_any_color().0,
-            Spends::AnyType => cost.payment_symbols(),
+            // {S} is no type of mana, so it still asks for mana of a snow source.
+            Spends::AnyType => {
+                let snow = u64::from(cost.snow());
+                cost.payment_symbols() - snow
+            }
         }
     }
 
@@ -194,14 +212,15 @@ impl Spends {
         cost: PaymentCost<L>,
     ) -> Result<PaymentCost<L>, Full> {
         let (symbols, left) = match self {
-            Spends::AsPrinted => return Ok(cost),
+            Spends::AsPrinted | Spends::SnowAnyColor => return Ok(cost),
             // As for a total cost, one whose Phyrexian symbols are not yet chosen keeps them.
             Spends::Colorless if cost.phyrexian() != 0 => return Ok(cost),
             Spends::Colorless => return Ok(cost.paid_with_colorless()),
             Spends::AnyColor => cost.in_any_color(),
             Spends::AnyType => (
-                cost.payment_symbols(),
-                L::Mana::from_printed(ManaCost::NONE.map_generic(|_| cost.generic)),
+                self.hidden(cost),
+                L::Mana::from_printed(ManaCost::NONE.map_generic(|_| cost.generic))
+                    .with_snow(cost.snow()),
             ),
         };
         let generic = cost.generic.to_u64().saturating_add(symbols);

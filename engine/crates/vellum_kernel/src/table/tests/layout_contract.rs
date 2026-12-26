@@ -236,6 +236,8 @@ fn numbers() {
         (Memo::ExiledBy(Seat::P0), 83),
         (Memo::ChosenAsEntered(link), 84),
         (Memo::ConvokedBy(1), 85),
+        (Memo::NotedLife(crate::memos::PackedLife(-1)), 86),
+        (Memo::FaceUnderCopy(vellum_card::FaceIx::BACK), 87),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -343,6 +345,7 @@ fn store_bits() {
         (ObjectMarks::PLUS_ONE_PUT, 14),
         (ObjectMarks::ACTIVATED_THIS_TURN, 15),
         (ObjectMarks::LOYALTY_AGAIN, 11),
+        (ObjectMarks::RETURNING, 14),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");
@@ -471,6 +474,8 @@ fn turn_trackers() {
         Count::ArtifactActivations,
         Count::DamageTaken,
         Count::PlusOnePutOnCreatures,
+        Count::AttackedPowerThisCombat,
+        Count::Ventures,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");
@@ -507,6 +512,7 @@ fn durations() {
         (Duration::WhileTapped, 12),
         (Duration::WhileSuspected, 13),
         (Duration::UntilCastFromExile, 14),
+        (Duration::ControllersNextCombat, 15),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

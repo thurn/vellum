@@ -291,7 +291,8 @@ fn complete<L: Layout, const MEMORY: bool>(
 /// Whether a paying plan taps a source it could leave untapped, spending the same floating
 /// mana: three Plains and a Mana Crypt for {3}{W}, when the Crypt and two Plains pay it. The
 /// extra source only turns into floating mana, which tapping it later would make as well, so
-/// the plan is dominated (§10) and never offered or taken. No implemented card has a {C} symbol in a
+/// the plan is dominated (§10) and never offered or taken. A snow source that pays an {S} is not
+/// extra, though the others make as much mana as the cost takes. No implemented card has a {C} symbol in a
 /// cost, so colorless mana left floating is never worth more than the source's own mana.
 // Inline in each copy of [`walk`], as it was in the one walk before there were two: called
 // apart, it costs the rollout benchmark 1M instructions more.
@@ -309,7 +310,8 @@ fn wasteful<L: Layout, const MEMORY: bool>(
             return Ok(found);
         }
         plan.taps[i] -= 1;
-        let fewer = complete::<L, MEMORY>(cost, total, pool, sources, plan)?.is_some();
+        let fewer = complete::<L, MEMORY>(cost, total, pool, sources, plan)?.is_some()
+            && sources.pays_snow(PlanRef::plain(plan), total);
         plan.taps[i] += 1;
         Ok(fewer)
     })
@@ -437,11 +439,27 @@ pub(super) fn plans_from<L: Layout>(
     accept: Accept<'_, L>,
 ) -> Result<Plans<L>, Full> {
     sink.work.solver_runs += 1;
+    // The search finds what pays the cost with {S} as generic mana, and `accepted` those of its
+    // plans whose mana pays what the symbols ask of its sources.
+    let mut snow = 0;
+    // The same cost, where only mana of a color pays a symbol of it, and mana of snow sources pays
+    // each of them too.
+    let mut by_color = None;
+    let mut cost = cost;
+    if paying.asks_snow() {
+        (cost, by_color) = super::snow::searched(sources, cost, paying);
+        snow = sources.snow_needed();
+    }
+    let cost = cost;
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = check_all || (check && paying.tap_cost.is_some());
+    // Whether what made the mana may say that a plan does not pay.
+    let by_source = sources.watched.is_some() || sources.is_limited();
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !sources.keeps_limit(p, cost.total(0)) {
+        if by_source
+            && !(sources.keeps_limit(p, cost.total(0), snow) && sources.pays_snow(p, cost.total(0)))
+        {
             return false;
         }
         if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
@@ -459,8 +477,9 @@ pub(super) fn plans_from<L: Layout>(
     // A mandatory tap can distinguish plans with identical mana and sacrifices.
     let by_outcome = || !check_all && (!check || (!sources.has_consumed && !sources.has_untap));
     // A spell that reads the colors spent offers a plan for each set of colors: a greedy
-    // payment takes the first of them, the most colors.
-    let colors = paying.reads_colors();
+    // payment takes the first of them, the most colors. Where what made the mana says which symbols
+    // it pays, one plan is offered, and paying it spends as many colors as it can find.
+    let colors = paying.reads_colors() && !sources.asks_matching();
     // One for a spell that counts mana by what made it weighs how much of that mana each plan
     // spends, and a greedy payment takes the first of them too.
     let watching = sources.watched.is_some();
@@ -490,16 +509,18 @@ pub(super) fn plans_from<L: Layout>(
             out.entries.push(p)?;
         } else if rich {
             let mut ranked = RankedPlans::<L>::default();
-            super::rich::plans(
-                s,
-                t,
-                sink,
-                (player, cost, exclude, paying),
-                (true, by_outcome()),
-                &mut accepted,
-                sources,
-                &mut ranked,
-            )?;
+            for cost in by_color.into_iter().chain(Some(cost)) {
+                super::rich::plans(
+                    s,
+                    t,
+                    sink,
+                    (player, cost, exclude, paying),
+                    (true, by_outcome()),
+                    &mut accepted,
+                    sources,
+                    &mut ranked,
+                )?;
+            }
             out = ranked.into_plans();
             if out.entries.len() > 1 {
                 exerted_last(sources, &mut out);
@@ -555,6 +576,9 @@ pub(super) fn plans_from<L: Layout>(
         };
         if watching {
             let total = cost.total(0);
+            if !sources.gains() {
+                return rating.sparing(sources.counted(p, total), snow);
+            }
             rating.counting(sources.counted(p, total), total)
         } else {
             rating
@@ -604,16 +628,18 @@ pub(super) fn plans_from<L: Layout>(
         return Err(Full::here());
     }
     if rich {
-        super::rich::plans(
-            s,
-            t,
-            sink,
-            (player, cost, exclude, paying),
-            (false, by_outcome()),
-            &mut accepted,
-            sources,
-            &mut out,
-        )?;
+        for cost in by_color.into_iter().chain(Some(cost)) {
+            super::rich::plans(
+                s,
+                t,
+                sink,
+                (player, cost, exclude, paying),
+                (false, by_outcome()),
+                &mut accepted,
+                sources,
+                &mut out,
+            )?;
+        }
         if failed.get() {
             return Err(Full::here());
         }
@@ -684,7 +710,7 @@ pub(super) fn plans_from<L: Layout>(
         let sequences = &kept.sequences;
         sorting::by_key(kept.entries.as_mut_slice(), |p| {
             let p = PlanRef::resolve(p, sequences);
-            let counted = std::cmp::Reverse(sources.counted(p, cost.total(0)));
+            let counted = std::cmp::Reverse(sources.gained(p, cost.total(0)));
             (sources.price(p).0, sources.sacrificed(p), counted)
         });
     }

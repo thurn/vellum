@@ -44,14 +44,16 @@ pub(in crate::mana) fn spent_by_class<L: Layout>(
         }
     }
     let first = spread(classes, plan, 0, rest, &mut spent, &mut |spent| {
-        pays_with(classes, spent, cost, fixed)
+        pays_with(classes, spent, cost, fixed) && sources.spread_pays(spent, plan)
     });
     // Sources of several mana that all make one kind pay the same however it is spread.
-    if first || !mixed {
+    if first || !(mixed || sources.asks_matching()) {
         return (spent, first);
     }
     let mut tried = spent.clone();
-    let mut any = |spent: &L::Table<u32, CLASSES>| pays_with(classes, spent, cost, fixed);
+    let mut any = |spent: &L::Table<u32, CLASSES>| {
+        pays_with(classes, spent, cost, fixed) && sources.spread_pays(spent, plan)
+    };
     if spread_all(classes, plan, 0, rest, &mut tried, &mut any) {
         return (tried, true);
     }

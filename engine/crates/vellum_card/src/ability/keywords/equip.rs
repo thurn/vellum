@@ -4,15 +4,18 @@
 //! usually appear in the form "Equip [quality]" or "Equip [quality] creature." These equip
 //! abilities may legally target only a creature that's controlled by the player activating
 //! the ability and that has the chosen quality. Additional restrictions for an equip ability
-//! don't restrict what the Equipment may be attached to."
+//! don't restrict what the Equipment may be attached to." And equip planeswalker ([CR 702.6e]):
+//! ""Equip planeswalker" is a variant of the equip ability."
 //!
 //! [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 //! [CR 702.6c]: https://yawgatog.com/resources/magic-rules/#R7026c
+//! [CR 702.6e]: https://yawgatog.com/resources/magic-rules/#R7026e
 
 use crate::characteristics::Types;
 use crate::cost::Cost;
 use crate::effect::{Effect, Objects, Players};
 use crate::filter::Filter;
+use crate::index::SpecIx;
 use crate::mana::ManaCost;
 use crate::phrases::creature_you_control;
 use crate::target::{TargetKind, TargetSpec};
@@ -24,6 +27,19 @@ const EQUIP_TARGET: [TargetSpec; 1] = [TargetSpec::one(
     TargetKind::Permanent,
     creature_you_control(),
 )];
+
+/// Equip planeswalker's target: "target planeswalker you control" (CR 702.6e).
+const PLANESWALKER_TARGET: [TargetSpec; 1] = [TargetSpec::one(
+    TargetKind::Permanent,
+    Filter::All(&[
+        Filter::Types(Types::PLANESWALKER),
+        Filter::Whose(&Players::You),
+    ]),
+)];
+
+/// Equip planeswalker's effect: "Attach this permanent to target planeswalker ... as though that
+/// planeswalker were a creature."
+const EQUIP_PLANESWALKER: Effect = Effect::EquipPlaneswalker(Objects::Target(SpecIx::new(0)));
 
 impl Ability {
     /// Equip ([CR 702.6a](https://yawgatog.com/resources/magic-rules/#R7026a)): "Equip is an
@@ -58,14 +74,39 @@ impl Ability {
             .as_a_sorcery()
     }
 
+    /// "Equip planeswalker [cost]" ([CR 702.6e]): ""Equip planeswalker [cost]" means "[Cost]:
+    /// Attach this permanent to target planeswalker you control as though that planeswalker
+    /// were a creature. Activate only as a sorcery."" An Equipment stays attached only to a
+    /// creature (see CR 301.5c), so it needs another ability that makes its host one, as Luxior,
+    /// Giada's Gift has.
+    ///
+    /// [CR 702.6e]: https://yawgatog.com/resources/magic-rules/#R7026e
+    pub const fn equip_planeswalker(mana: ManaCost) -> Ability {
+        Ability::activated(Cost::mana(mana))
+            .targeting(&PLANESWALKER_TARGET)
+            .effect(&EQUIP_PLANESWALKER)
+            .as_a_sorcery()
+    }
+
     /// Whether this is an equip ability ([CR 702.6a]): "'Equip [cost]' means '[Cost]: Attach
     /// this permanent to target creature you control. Activate only as a sorcery.'", with no
-    /// quality or one its line can say ([`Ability::equip_quality_filter`]). Reconfigure's
-    /// first ability attaches its permanent too, but is not one.
+    /// quality or one its line can say ([`Ability::equip_quality_filter`]), or equip
+    /// planeswalker, a variant of it (see CR 702.6e). Reconfigure's first ability attaches its
+    /// permanent too, but is not one.
     ///
     /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
     pub const fn is_equip(&self) -> bool {
+        self.equips_a_creature() || self.is_equip_planeswalker()
+    }
+
+    /// Whether this is an equip ability whose target is a creature: any but equip planeswalker.
+    pub const fn equips_a_creature(&self) -> bool {
         self.equip_quality_filter().is_some()
+    }
+
+    /// Whether this is equip planeswalker ([`Ability::equip_planeswalker`]).
+    pub const fn is_equip_planeswalker(&self) -> bool {
+        matches!(self.body, Behavior::Data(Effect::EquipPlaneswalker(_)))
     }
 
     /// The quality an equip ability names (see CR 702.6c): `Some(None)` for "Equip [cost]",

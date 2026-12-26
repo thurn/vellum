@@ -45,10 +45,13 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
+                | RuleKind::CantPayLifeToCast
                 | RuleKind::CantBeAttackedWithPlaneswalkers
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree
                 | RuleKind::CantGetCounters
+                | RuleKind::CantTargetGraveyardCards
+                | RuleKind::VentureCap
         )
     }
 
@@ -115,6 +118,7 @@ impl RuleKind {
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
+                | RuleKind::AttacksHostsController
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
         )
@@ -156,7 +160,12 @@ impl RuleKind {
                 | RuleKind::ActivatesLoyaltyTwice
         ) || (self.is_combat()
             && !self.of_players()
-            && !matches!(self, RuleKind::CantBeAttacked | RuleKind::AttackersLimited))
+            && !matches!(
+                self,
+                RuleKind::CantBeAttacked
+                    | RuleKind::AttackersLimited
+                    | RuleKind::AttacksHostsController
+            ))
     }
 
     /// Whether a change of this kind reads the permanent that makes it: a value it chose as it
@@ -172,6 +181,9 @@ impl RuleKind {
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
                 | RuleKind::UnlockCost
+                | RuleKind::LifeForLess
+                | RuleKind::ManaAbilitiesCostLife
+                | RuleKind::AttacksHostsController
         )
     }
 }

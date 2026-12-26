@@ -42,6 +42,10 @@ pub(super) fn instruction<L: Layout>(
             MoveReplacement::ExileInsteadOfGraveyard,
             Duration::EndOfTurn,
         ),
+        Departure::DyingIndefinitely => (
+            MoveReplacement::ExileInsteadOfGraveyard,
+            Duration::Indefinite,
+        ),
         Departure::Leaving => (MoveReplacement::ExileInsteadOfLeaving, Duration::Indefinite),
     };
     let permanents = run.in_game_order(run.permanents(objects).slots())?;

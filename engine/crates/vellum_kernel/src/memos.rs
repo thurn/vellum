@@ -65,6 +65,7 @@ pub use link::{Link, LinkKind};
 pub use marks::ObjectMarks;
 pub use memo::Memo;
 pub use met::Met;
+pub use noted::PackedLife;
 
 /// The memos a [`Small`] game holds at once. One past it stalls the game into
 /// [`crate::Large`], whose store grows.
@@ -232,6 +233,9 @@ impl<L: Layout> Store<L> for Memos<L> {
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         self.combat_fits::<M>()?;
         for e in self.entries.iter() {
+            if let Memo::NotedLife(PackedLife(life)) = e.memo {
+                crate::fit::fits_number::<M::Life>("the noted life total", life.to_i64())?;
+            }
             if let Memo::X(x) = e.memo {
                 crate::fit::fits_number::<M::Count>("remembered X", x.to_i64())?;
             }
@@ -558,6 +562,26 @@ impl<L: Layout> State<L> {
         }
         let until = Memo::ExiledUntil(Link::to(self.object_ref(source)));
         self.memos.remembering(Kinds::EXILED_UNTIL, until)
+    }
+
+    /// Every card exiled until some permanent leaves the battlefield ([`State::exiled_until`]).
+    /// With no card in the game exiled this way, one AND.
+    #[inline]
+    pub fn exiled_until_any(&self) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        self.all_exiled_until()
+    }
+
+    /// [`State::exiled_until_any`], once some card is exiled this way.
+    #[cold]
+    #[inline(never)]
+    fn all_exiled_until(&self) -> Bitboard<L::Slot> {
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| matches!(e.memo, Memo::ExiledUntil(_)))
+            .map(|e| e.slot)
+            .collect()
     }
 
     /// Ends `card`'s memo of what it was exiled until, if it has one: the card

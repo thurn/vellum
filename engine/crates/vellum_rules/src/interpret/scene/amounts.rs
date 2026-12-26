@@ -5,7 +5,7 @@
 
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
-use vellum_kernel::Number as _;
+use vellum_kernel::Number;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
 use crate::PlayerSet;
@@ -13,12 +13,15 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, PendingTrigger};
+use crate::state::{AbilityRef, PendingTrigger, State};
 
-use super::{Known, Scene, party};
+use super::{Known, Scene};
 
 mod aggregate;
+mod departed;
 mod tally;
+
+use tally::dungeons_named;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether at least the colored and total mana in `cost` was spent to cast this spell or
@@ -73,24 +76,6 @@ impl<L: Layout> Scene<'_, L> {
                 let count = i64::try_from(self.s.count_objects(theirs(player))).unwrap_or(i64::MAX);
                 acc.saturating_add(count)
             })
-    }
-
-    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
-    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
-    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
-    /// `entered`; see CR 608.2h).
-    #[cold]
-    #[inline(never)]
-    fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
-        let of = if objects == Objects::TriggeredOn {
-            self.triggered_on()
-        } else {
-            self.source()
-        };
-        let Some(of) = of else {
-            return self.subject.info.amount.to_i64();
-        };
-        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
     }
 
     /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
@@ -294,6 +279,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpentFromType { objects, from } => {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
+            Amount::SnowManaSpent => self.mana_spent_from(Objects::This, ManaMark::Snow),
             // The check keeps it to "this".
             Amount::ColorSpent(_, color) => match self.source() {
                 Some(this) => self.s.color_spent(this.slot, color).into(),
@@ -336,9 +322,19 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(doors).unwrap_or(i64::MAX)
             }
             Amount::Party(players) => (self.players(players).in_seat_order())
-                .map(|player| i64::from(party::party_size(self.s, self.t, player)))
+                .map(|player| i64::from(self.s.party_size(self.t, player)))
                 .sum(),
             Amount::PlayerCounters(players, kind) => self.player_counter_total(players, kind),
+            // See CR 608.2h: "the effect uses the object's last known information."
+            Amount::NotedLifeTotal(Objects::This) if self.source().is_none() => self
+                .s
+                .carried_life(self.subject.info)
+                .map_or(0, Number::to_i64),
+            Amount::NotedLifeTotal(objects) => self.total(
+                objects,
+                |scene, slot| scene.s.noted_life(slot).map_or(0, Number::to_i64),
+                |_| 0,
+            ),
             // See CR 119.1: a player's life total, which may be below zero.
             Amount::Life(players) => {
                 let life = |p| self.s.player(p).life().to_i64();
@@ -359,12 +355,8 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(self.players(players).in_seat_order().count())
                     .map_err(|_| Full::here())?
             }
-            // No speed is 0 (see CR 702.179f).
-            Amount::Speed(players) => self
-                .players(players)
-                .in_seat_order()
-                .map(|player| i64::from(self.s.speed(player)))
-                .sum(),
+            Amount::Speed(players) => self.marked(players, State::speed),
+            Amount::CompletedDungeonsDistinct(players) => self.marked(players, dungeons_named),
             // The format gives every player the same one (see CR 103.4).
             Amount::StartingLife(players) => self
                 .players(players)
@@ -564,88 +556,6 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// Reads the source as it last existed on the battlefield, or zero without a snapshot.
-    #[cold]
-    #[inline(never)]
-    fn departed_this(&self, read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64) -> i64 {
-        (self.subject.of.source)
-            .and_then(|object| self.s.last_known(object))
-            .map_or(0, read)
-    }
-
-    /// The last known information of the object the ability triggered on, once it has left its
-    /// zone and is a new object (see CR 400.7).
-    pub(crate) fn departed_triggered_on_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {
-        let object = self.subject.info.object?;
-        (!self.s.is_current(object))
-            .then(|| self.s.last_known(object))
-            .flatten()
-    }
-
-    fn departed_triggered_on(
-        &self,
-        read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64,
-    ) -> i64 {
-        (self.subject.info.object)
-            .and_then(|object| self.s.last_known(object))
-            .map_or(0, read)
-    }
-
-    /// The number of colors of the object the ability triggered on, which has left its zone,
-    /// as it last existed: a spell from the row kept as it left the stack, a permanent from
-    /// its last-known row, and zero with neither.
-    #[cold]
-    #[inline(never)]
-    fn departed_triggered_on_colors(&self) -> i64 {
-        let Some(object) = self.subject.info.object else {
-            return 0;
-        };
-        if let Some(spell) = self.s.departed_spell(object) {
-            return color_count(spell.colors_and_gift.colors());
-        }
-        self.s
-            .last_known(object)
-            .map_or(0, |row| color_count(row.derived.colors))
-    }
-
-    /// Whether the one object the ability carries is a spell that has left the stack.
-    fn carries_departed_spell(&self) -> bool {
-        let info = self.subject.info;
-        !info.carries_group()
-            && self.triggered_on().is_none()
-            && (info.object).is_some_and(|spell| self.s.departed_spell(spell).is_some())
-    }
-
-    /// The mana value of the object the ability triggered on, which has left its zone, as it last
-    /// existed: a spell from the row kept as it left the stack, with the X it was cast for, a
-    /// permanent from its last-known row, and zero with neither ([CR 608.2h]): "if it's no longer
-    /// in that zone ... the effect uses the object's last known information."
-    ///
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-    #[cold]
-    #[inline(never)]
-    fn departed_triggered_on_mana_value(&self) -> i64 {
-        let Some(object) = self.subject.info.object else {
-            return 0;
-        };
-        if let Some(spell) = self.s.departed_spell(object) {
-            return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
-                .unwrap_or(i64::MAX);
-        }
-        self.departed_triggered_on_row()
-            .map_or(0, |row| known_mana_value(self.t, row))
-    }
-
-    /// The mana spent to cast the spell the ability triggered on, which has left the stack,
-    /// from the row kept as it left; zero with no such row.
-    #[cold]
-    #[inline(never)]
-    fn departed_triggered_on_mana_spent(&self) -> i64 {
-        (self.subject.info.object)
-            .and_then(|object| self.s.departed_spell(object))
-            .map_or(0, |spell| spell.mana_spent.to_i64())
-    }
-
     /// Whether this is a station ability whose cost tapped a creature that stations with its
     /// toughness ([`crate::continuous::rule_change::stations_with_toughness`]). Enlist reads the
     /// creature its cost tapped too, and no rule changes that.
@@ -821,7 +731,7 @@ fn round_half(value: i64, round_up: bool) -> i64 {
 #[cold]
 #[inline(never)]
 pub(crate) fn returned_mana_value<L: Layout>(
-    s: &crate::state::State<L>,
+    s: &State<L>,
     t: &crate::table::GameTable,
     entry: &crate::state::StackEntry<L>,
 ) -> Result<L::Count, Full> {

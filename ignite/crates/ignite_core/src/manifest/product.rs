@@ -12,7 +12,8 @@ pub struct Product {
     /// The directory the command runs in, relative to the checkout's root.
     pub dir: Option<String>,
     pub inputs: Vec<InputPattern>,
-    /// The directories the command writes, which a build tree keeps between tickets.
+    /// The directories the command writes, which a build tree keeps between tickets. The first
+    /// holds the compiled crates that the next build reuses.
     pub outputs: Vec<String>,
     /// The directories of `outputs` that a check reads when it uses the finished product. The
     /// others hold only what the compiler reuses, so another product may write them while such a
@@ -39,6 +40,10 @@ pub struct Product {
     /// each other's compiled crates instead of rebuilding them.
     #[serde(default)]
     pub exclude: Vec<String>,
+    /// The most disk space, in decimal gigabytes, that a build adds when none of its outputs
+    /// exist. It caps what a machine that has not measured the product reserves for a build.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cold_gb: Option<u32>,
 }
 
 impl Product {
@@ -62,6 +67,12 @@ impl Product {
         } else {
             &self.used_outputs
         }
+    }
+
+    /// The directory whose compiled crates a build reuses: the first of `outputs`. A build that
+    /// finds it filled compiles only what changed, even when the finished programs are missing.
+    pub fn reused_output(&self) -> Option<&str> {
+        self.outputs.first().map(String::as_str)
     }
 
     /// The field at fault and what is wrong with it.

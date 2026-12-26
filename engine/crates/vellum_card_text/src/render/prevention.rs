@@ -4,11 +4,12 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{list, number};
+use super::words::{list, number, with_article};
 use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
+use crate::counter::CounterKind;
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
@@ -82,6 +83,9 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        if let Some(clause) = self.damage_to_target_player_first(to, amount) {
+            return vec![clause];
+        }
         let damage = if let Amount::Count(objects) = amount
             && !self.where_x
         {
@@ -114,6 +118,11 @@ impl Ctx {
             to
         {
             self.each_of(objects)
+        } else if let Recipients::Both(Players::Target(a), Objects::Target(b)) = to
+            && a == b
+        {
+            // "Deals 2 damage to each of two targets".
+            self.each_of(Objects::Target(b))
         } else if to == Recipients::Permanents(Objects::This) {
             // The object deals the damage, so it is dealt to "itself", as Stuffy Doll's
             // "{T}: This creature deals 1 damage to itself."
@@ -141,6 +150,23 @@ impl Ctx {
             )];
         }
         vec![format!("{} deals {damage} to {to}", self.this_word())]
+    }
+
+    /// "Deals damage to target player equal to the number of cards in that player's hand":
+    /// the player is named where it is dealt the damage, before the count reads it.
+    fn damage_to_target_player_first(&mut self, to: Recipients, amount: Amount) -> Option<String> {
+        let (Amount::Count(objects), Recipients::Players(Players::Target(_))) = (amount, to) else {
+            return None;
+        };
+        if !self.recipient_first || self.where_x {
+            return None;
+        }
+        let to = self.recipients(to);
+        Some(format!(
+            "{} deals damage to {to} equal to the number of {}",
+            self.this_word(),
+            self.tallied(*objects)
+        ))
     }
 
     /// The clause of an [`crate::Effect::DealDamageSplit`]: "This deals 5 damage to target
@@ -325,6 +351,16 @@ impl Ctx {
                     }
                 )
             );
+        // "Prevent all combat damage that would be dealt this turn by target attacking
+        // creature": how long comes before the target that deals it.
+        if side == PreventSide::By
+            && source.is_none()
+            && prevention == Prevention::All
+            && subject.starts_with("target ")
+            && subject.contains(" with ")
+        {
+            return format!("prevent all {damage} that would be dealt this turn by {subject}");
+        }
         let event = match (side, source.as_deref()) {
             (_, None) if everything => "would be dealt".to_owned(),
             (PreventSide::To, Some(source)) => {
@@ -486,7 +522,8 @@ impl Ctx {
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
     /// counters on it instead", or "until end of turn, if one or more tokens would be created under
-    /// your control, twice that many of those tokens are created instead".
+    /// your control, twice that many of those tokens are created instead", or "until your next turn,
+    /// each creature you control enters with an additional +1/+1 counter on it".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
@@ -511,6 +548,12 @@ impl Ctx {
         if let Replaced::Counters { .. } = replacement.replaces {
             let count = super::replacements::Count::of(replacement.rewrite);
             let clause = self.replaced_number(replacement.replaces, count);
+            return format!("{prefix}{clause}");
+        }
+        if let (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let clause = self.each_enters_with_counters(*objects, kind, *n);
             return format!("{prefix}{clause}");
         }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =
@@ -652,8 +695,20 @@ impl Ctx {
     }
 
     /// "If a source you control would deal damage to an opponent, prevent that damage and each
-    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]).
-    pub(super) fn prevented_to_mill(&mut self, matching: DamageMatch, players: Players) -> String {
+    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]), or "if damage would
+    /// be dealt to you, prevent that damage and mill twice that many cards"
+    /// ([`crate::Rewrite::PreventAndMillTimes`]).
+    pub(super) fn prevented_to_mill(
+        &mut self,
+        matching: DamageMatch,
+        players: Players,
+        times: u8,
+    ) -> String {
+        let many = match times {
+            1 => "that many cards".to_owned(),
+            2 => "twice that many cards".to_owned(),
+            n => format!("{} times that many cards", number(n)),
+        };
         let source = self.noun(matching.source, Kind::Source);
         let source = source.indefinite(Kind::Source);
         let damage = damage_kind(matching.combat);
@@ -661,7 +716,10 @@ impl Ctx {
             || "a permanent or player".to_owned(),
             |to| self.one_recipient(to),
         );
-        let mills = self.clause(players, ("mill", "mills"), |_| "that many cards".to_owned());
+        let mills = self.clause(players, ("mill", "mills"), |_| many.clone());
+        if matching.source == Filter::Any {
+            return format!("if {damage} would be dealt to {to}, prevent that damage and {mills}");
+        }
         format!("if {source} would deal {damage} to {to}, prevent that damage and {mills}")
     }
 
@@ -760,4 +818,14 @@ impl Ctx {
             }
         }
     }
+}
+
+/// "If a source would deal damage to you, prevent that damage and put an incarnation counter on
+/// this enchantment" ([`Rewrite::PreventAndPutCounter`]).
+pub(super) fn prevented_for_a_counter(whom: &str, this: &str, kind: CounterKind) -> String {
+    let counter = with_article(kind.name());
+    format!(
+        "if a source would deal damage to {whom}, prevent that damage and put {counter} counter \
+         on {this}"
+    )
 }

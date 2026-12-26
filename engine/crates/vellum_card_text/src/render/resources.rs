@@ -65,7 +65,10 @@ impl Ctx {
             let chosen = if other && count == Amount::Fixed(1) {
                 // "Another creature or an artifact": the article of the first alternative
                 // gives way to "another".
-                let with_article = if let Filter::AnyOf(parts) = filter {
+                // "Another creature or artifact": card types share the one "another".
+                let with_article = if let Filter::AnyOf(parts) = filter
+                    && !parts.iter().all(|part| matches!(part, Filter::Types(_)))
+                {
                     let each: Vec<String> = parts
                         .iter()
                         .map(|&part| c.noun(part, kind).indefinite(kind))
@@ -197,7 +200,9 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
@@ -215,6 +220,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => {
@@ -275,7 +281,9 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
@@ -293,6 +301,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
@@ -405,7 +414,9 @@ impl Ctx {
                         | Amount::Most(..)
                         | Amount::Fewest(..)
                         | Amount::Speed(_)
+                        | Amount::CompletedDungeonsDistinct(_)
                         | Amount::PlayerCount(_)
+                        | Amount::NotedLifeTotal(_)
                         | Amount::StartingLife(_)
                         | Amount::Tally(..)
                         | Amount::TimesResolvedThisTurn
@@ -423,6 +434,7 @@ impl Ctx {
                         | Amount::ActivationColorsSpent
                         | Amount::ManaSpentFrom { .. }
                         | Amount::ManaSpentFromType { .. }
+                        | Amount::SnowManaSpent
                         | Amount::ManaSpentOnEntrants
                         | Amount::ColorSpent(..)
                         | Amount::ManaSpent(_)
@@ -684,7 +696,9 @@ impl Ctx {
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
                 | Amount::Speed(_)
+                | Amount::CompletedDungeonsDistinct(_)
                 | Amount::PlayerCount(_)
+                | Amount::NotedLifeTotal(_)
                 | Amount::StartingLife(_)
                 | Amount::Tally(..)
                 | Amount::TimesResolvedThisTurn
@@ -702,6 +716,7 @@ impl Ctx {
                 | Amount::ActivationColorsSpent
                 | Amount::ManaSpentFrom { .. }
                 | Amount::ManaSpentFromType { .. }
+                | Amount::SnowManaSpent
                 | Amount::ManaSpentOnEntrants
                 | Amount::ColorSpent(..)
                 | Amount::ManaSpent(_)) => c.amount(other),
@@ -765,7 +780,9 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
@@ -783,6 +800,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)

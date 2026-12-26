@@ -7,6 +7,32 @@ use crate::Join;
 use crate::effect::{Effect, Objects};
 
 impl Ctx {
+    /// The finished `text` of an ability with the words that depend on what its sentence has
+    /// named: once "that player" or "each player" is the one dealt damage, what that player
+    /// has is what "they control", and a spell that changes or counts the permanents of the
+    /// type just chosen says "the chosen type".
+    pub(super) fn as_the_sentence_names(&self, mut text: String) -> String {
+        let damaged = [
+            "damage to that player equal to",
+            "damage to each player equal to",
+        ];
+        if damaged.iter().any(|words| text.contains(words)) {
+            text = text.replace(" that player controls", " they control");
+        }
+        if (self.face).is_some_and(crate::Face::is_instant_or_sorcery) {
+            text = text
+                .replace(
+                    "Creatures you control of that type get",
+                    "Creatures you control of the chosen type get",
+                )
+                .replace(
+                    "the number of permanents you control of that type",
+                    "the number of permanents you control of the chosen type",
+                );
+        }
+        text
+    }
+
     /// Whether the card's text names "you" for its controller's instructions.
     pub(super) fn names_you(&self) -> bool {
         // A card that lists the instructions that name "you" means those after "if you do"

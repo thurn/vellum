@@ -285,6 +285,15 @@ pub(super) fn counter_rewrites(
                 );
             }
         }
+        Rewrite::PreventAndPutCounter(kind) => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::PreventAndPutCounter(other),
+                );
+            }
+        }
         Rewrite::PreventAndRemoveCounters(kind, then) => {
             for (name, other) in operands::counters(kind) {
                 push(
@@ -461,6 +470,15 @@ pub(super) fn other_rewrites(
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
         Rewrite::PreventAndMill(_) => ("milling nothing", Rewrite::PreventAll),
+        // As many cards as there was damage.
+        Rewrite::PreventAndMillTimes { players, .. } => {
+            ("milling that many", Rewrite::PreventAndMill(players))
+        }
+        // The first token alone to choose.
+        Rewrite::MayCreateInstead(tokens @ [_, _, ..]) => (
+            "one token to choose",
+            Rewrite::MayCreateInstead(&tokens[..1]),
+        ),
         Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
         _ => return,
     };

@@ -176,9 +176,7 @@ pub(super) fn entering<L: Layout>(
         if lost.contains(AbilityIx::new(n)) {
             continue;
         }
-        // A replacement applies only while its ability's condition holds, read as the
-        // permanent would enter: bloodthirst's "If an opponent was dealt damage this turn"
-        // (see CR 702.54a).
+        // Check bloodthirst's "If an opponent was dealt damage this turn" as it enters (see CR 702.54a).
         if ability.condition().is_some()
             && !condition_holds(s, t, slot, controller, &entry, ability)
         {
@@ -186,11 +184,11 @@ pub(super) fn entering<L: Layout>(
         }
         match replacement.rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
+            Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,
-            // It becomes day as the permanent arrives ([`super::event::arrive`]), which can
-            // change the game's designation.
+            // It becomes day as the permanent arrives ([`super::event::arrive`]).
             Rewrite::BecomesDay => entry.time_of_day = Some(vellum_card::TimeOfDay::Day),
             Rewrite::EntersTappedUnlessFewLands(n) => {
                 if !few_other_lands(s, controller, n) {
@@ -268,8 +266,7 @@ pub(super) fn entering<L: Layout>(
                     crate::interpret::amount_for_chosen(s, t, slot, controller, amount, chosen)?;
                 entry.enters_with(kind, others::count::<L>(n)?)?;
             }
-            // The mana spent on the spell still in this slot, none for a permanent that was
-            // not cast.
+            // The mana spent on the spell still in this slot, or none if none was cast.
             Rewrite::EntersWithCounters(kind, Amount::ManaSpent(Objects::This)) => {
                 entry.enters_with(kind, others::count::<L>(entry.mana_spent)?)?;
             }
@@ -350,14 +347,18 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
@@ -397,6 +398,7 @@ pub(super) fn entering<L: Layout>(
     if let Some((values, duration)) = taken {
         sink.copies.push(EnteringCopy {
             copier: slot,
+            original_face: entry.face,
             values,
             duration,
         })?;
@@ -523,61 +525,13 @@ fn kept_entering<L: Layout, T>(
 /// The life an "unless you pay N life" replacement of the entering object asks for, if it has
 /// one ([`Rewrite::EntersTappedUnlessPayLife`]), with the index of its ability.
 fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
-    (0u8..)
-        .zip(face.abilities)
-        .find_map(|(n, a)| match a.replacement()?.rewrite {
-            Rewrite::EntersTappedUnlessPayLife(life) => Some((AbilityIx::new(n), life)),
-            Rewrite::None
-            | Rewrite::ToZone(_)
-            | Rewrite::ToZoneWithCounter(..)
-            | Rewrite::ExileLinked
-            | Rewrite::EntersTapped
-            | Rewrite::EntersUntapped
-            | Rewrite::PlusToken(_)
-            | Rewrite::PlusTokenTo(..)
-            | Rewrite::WinFlips
-            | Rewrite::ExtraDieIgnoreLowest
-            | Rewrite::ScryFirst(_)
-            | Rewrite::EntersPrepared
-            | Rewrite::BecomesDay
-            | Rewrite::Sunburst
-            | Rewrite::Compleated
-            | Rewrite::ForEach { .. }
-            | Rewrite::Tribute(_)
-            | Rewrite::ChoosePermanent(_)
-            | Rewrite::LookAtHand(_)
-            | Rewrite::MayAddCounter { .. }
-            | Rewrite::EntersTappedUnlessFewLands(_)
-            | Rewrite::EntersTappedUnlessYouControl(..)
-            | Rewrite::EntersTappedUnlessRevealOrControl(_)
-            | Rewrite::EntersWithCounters(..)
-            | Rewrite::Instead
-            | Rewrite::Also
-            | Rewrite::Dredge(_)
-            | Rewrite::Choose(..)
-            | Rewrite::MaySkipTurnToUntap
-            | Rewrite::RemoveCounterToUntap(_)
-            | Rewrite::Multiply(_)
-            | Rewrite::Madness
-            | Rewrite::RevealAndShuffleIntoLibrary
-            | Rewrite::DealtTo(_)
-            | Rewrite::PreventAll
-            | Rewrite::PreventAndAddCounters(_)
-            | Rewrite::PreventAndRemoveCounters(..)
-            | Rewrite::PreventAndTrigger(_)
-            | Rewrite::PreventAndMill(_)
-            | Rewrite::PreventAndBothDrawHalf
-            | Rewrite::LeaveOneLoyalty
-            | Rewrite::PlusAmount(_)
-            | Rewrite::AtLeast(_)
-            | Rewrite::Plus(_)
-            | Rewrite::OneThenChangeRule
-            | Rewrite::MayCreateCopiesOf(_)
-            | Rewrite::EntersUnless { .. }
-            | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. }
-            | Rewrite::EnterAsCopyWithCounter { .. } => None,
-        })
+    (0u8..).zip(face.abilities).find_map(|(n, a)| {
+        if let Rewrite::EntersTappedUnlessPayLife(life) = a.replacement()?.rewrite {
+            Some((AbilityIx::new(n), life))
+        } else {
+            None
+        }
+    })
 }
 
 /// Pays the life an "unless you pay N life" entering replacement asks for
@@ -722,6 +676,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -747,9 +703,12 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::PlusAmount(_)

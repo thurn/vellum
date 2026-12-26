@@ -7,6 +7,7 @@ use vellum_kernel::UnsignedNumber;
 
 use super::super::max_extras;
 use super::super::remembered::Paying;
+use super::super::toll::Toll;
 use super::{Extra, RichActivation};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Limit};
@@ -14,9 +15,9 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{GameTable, is_unlimited, mana_energy, mana_life};
+use crate::table::{GameTable, is_unlimited};
 
-/// Of a mana ability that takes life or energy or has no limit ([`is_unlimited`]), how many times
+/// Of a mana ability of the permanent in `slot` that takes life or energy or has no limit ([`is_unlimited`]), how many times
 /// what `player` may pay for mana covers what it takes (see CR 119.4 and see CR 118.3), `u64::MAX`
 /// where it takes none.
 /// How often a payment has a use for one without a limit is bounded by its cost
@@ -29,15 +30,17 @@ pub(super) fn life_or_unlimited<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     paying: Paying<L>,
     a: &Ability,
     limit: Limit,
 ) -> Option<u64> {
-    let times = match mana_life(a) {
+    let toll = Toll::of(s, t, slot, a);
+    let times = match toll.life {
         0 => u64::MAX,
         life => paying.life_for_mana(s, t, player) / u64::from(life),
     };
-    let times = match mana_energy(a) {
+    let times = match toll.energy {
         0 => times,
         energy => times.min(paying.energy_for_mana(s, t, player) / u64::from(energy)),
     };

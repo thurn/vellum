@@ -48,6 +48,8 @@ pub fn watched(condition: &Condition) -> bool {
         Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -74,6 +76,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -96,6 +99,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
@@ -127,6 +131,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
                     | Counted::CounterKinds(f)
                     | Counted::UnlockedDoors(f)
                     | Counted::CountersOn(f, _)
+                    | Counted::CountersAmong(f)
                     if mentions(*f)
             )
         }),
@@ -137,6 +142,8 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -161,6 +168,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -183,6 +191,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
@@ -222,6 +231,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
@@ -236,6 +247,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -267,6 +279,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
@@ -317,6 +330,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
                     Counted::GraveyardCards(_)
                         | Counted::MostOpposingGraveyard(_)
                         | Counted::GraveyardTypes(_)
+                        | Counted::GraveyardManaValues(_)
                 )
             }),
             Inputs::GRAVEYARDS,
@@ -336,11 +350,17 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
         ),
         (asks_step(condition), Inputs::STEP),
         (
-            compared(|n| matches!(n, Counted::CounterKinds(_) | Counted::CountersOn(..))),
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::CounterKinds(_) | Counted::CountersOn(..) | Counted::CountersAmong(_)
+                )
+            }),
             Inputs::ANY_COUNTERS,
         ),
         (
-            reads_filter(condition, mentions_attacking),
+            reads_filter(condition, mentions_attacking)
+                || condition.any(&|c| matches!(c, Condition::AttackingAlone(_))),
             Inputs::ATTACKERS,
         ),
         (reads_filter(condition, mentions_block), Inputs::BLOCKS),
@@ -421,6 +441,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Monstrous(Objects::This)
         // "As long as it attacked a battle this turn", marked as attackers are declared.
         | Condition::AttackedBattleThisTurn(Objects::This)
+        // "As long as it's attacking alone", read of the attackers as they are now.
+        | Condition::AttackingAlone(Objects::This)
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
         // "As long as this Aura entered this turn", of the permanent with the ability.
@@ -467,6 +489,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -475,6 +498,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AnyWasControlledBy(..)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -489,6 +514,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
@@ -583,6 +609,7 @@ fn read_amount<L: Layout>(
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
+        Some(Counted::GraveyardManaValues(scope)) => wide(results.graveyard_mana_values(scope)),
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
         Some(Counted::ExiledWithThis) => i64::from(results.exiled_with_count()),
         Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
@@ -614,6 +641,7 @@ fn read_amount<L: Layout>(
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         Some(Counted::CounterKinds(filter)) => wide(results.counter_kinds(filter)),
         Some(Counted::CountersOn(filter, kind)) => wide(results.counters_on(filter, kind)),
+        Some(Counted::CountersAmong(filter)) => wide(results.counters_among(filter)),
         Some(Counted::UnlockedDoors(filter)) => wide(results.unlocked_doors(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
@@ -657,6 +685,7 @@ pub fn holds<L: Layout>(
         Condition::AttackedBattleThisTurn(Objects::This) => {
             s.attacked_battle_this_turn(s.battlefield()[at])
         }
+        Condition::AttackingAlone(Objects::This) => s.is_attacking_alone(s.battlefield()[at]),
         // See CR 702.112b: "Once a permanent becomes renowned, it stays renowned until it
         // leaves the battlefield."
         Condition::Renowned(Objects::This) => {
@@ -742,6 +771,7 @@ pub fn holds<L: Layout>(
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -750,6 +780,8 @@ pub fn holds<L: Layout>(
         | Condition::AnyWasControlledBy(..)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -764,6 +796,7 @@ pub fn holds<L: Layout>(
         | Condition::CastSpellOfColor(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)

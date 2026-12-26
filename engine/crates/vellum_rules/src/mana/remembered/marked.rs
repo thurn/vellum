@@ -22,7 +22,7 @@
 //!
 //! Implements: none. The module above declares the rules of mana that remembers.
 
-use vellum_card::{Filter, Objects, Players, Rewrite, Rider, Subject, TriggerEvent};
+use vellum_card::{Filter, Objects, Players, Rewrite, Rider, Subject, Supertypes, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::{ASKED_ABOUT, MANA_MARKS, ManaMark};
@@ -80,6 +80,13 @@ fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>)
                 (ManaMark::Types(types), false) => {
                     row.is_some_and(|row| row.derived.types.intersects(types))
                 }
+                // See CR 205.4g: "Any permanent with the supertype “snow” is a snow permanent."
+                (ManaMark::Snow, true) => s.supertypes(t, source.slot).intersects(Supertypes::SNOW),
+                (ManaMark::Snow, false) => {
+                    row.is_some_and(|row| row.derived.supertypes.intersects(Supertypes::SNOW))
+                }
+                // Known only as the mana is spent on a spell ([`spent_of_colors`]).
+                (ManaMark::SnowOfSpellsColor, _) => false,
             };
             marks | u8::from(has) << bit
         })
@@ -136,7 +143,8 @@ fn mark_from<L: Layout>(
 }
 
 /// Spends `amount` mana of `color` from the pool's counts on what `paying` is for: the marked
-/// mana first for a spell that reads the marks, which then remembers how much of it was spent.
+/// mana first for a spell that reads the marks, which then remembers how much of it was spent, and
+/// the mana of snow sources first for a cost with {S}.
 /// Each permanent that asks about the spells its mana casts and made some of it triggers.
 #[inline]
 pub(in crate::mana) fn spend_counted<L: Layout>(
@@ -147,7 +155,7 @@ pub(in crate::mana) fn spend_counted<L: Layout>(
     amount: L::Mana,
     paying: &Paying<L>,
 ) -> Result<(), Full> {
-    if paying.marks | paying.only == 0 {
+    if paying.marks | paying.only | paying.snow == 0 {
         s.spend_mana(player, color, amount);
         return Ok(());
     }
@@ -172,11 +180,13 @@ fn spend_marked<L: Layout>(
     // Where only some mana may pay, that mana alone, even beside mana the spell counts.
     let first = if paying.only != 0 {
         paying.only
+    } else if paying.snow != 0 {
+        paying.snow
     } else {
-        paying.marks
+        paying.marks()
     };
     let spent = s.spend_marked_mana(player, color, amount, first);
-    remember(s, paying, spent)?;
+    remember(s, paying, spent_of_colors(paying, color, spent))?;
     let held = |pool: &[RememberedMana<L>], maker| {
         (pool.iter())
             .filter(|m| m.maker == maker && m.color == color)
@@ -189,6 +199,21 @@ fn spend_marked<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// `spent`, how much mana of `color` with each mark was spent on what `paying` is for, with the snow
+/// mana among it counted as of one of the spell's colors too, if `color` is one
+/// ([`ManaMark::SnowOfSpellsColor`]).
+fn spent_of_colors<L: Layout>(
+    paying: &Paying<L>,
+    color: ManaColor,
+    mut spent: [u64; MANA_MARKS],
+) -> [u64; MANA_MARKS] {
+    let of = paying.of_colors;
+    if of.mark != 0 && of.colors & (1 << color.index()) != 0 {
+        spent[of.mark.trailing_zeros() as usize] = spent[of.snow.trailing_zeros() as usize];
+    }
+    spent
 }
 
 /// Has the permanent `maker` trigger if it asks about the spell that `paying` is for, on which
@@ -243,11 +268,11 @@ pub(super) fn remember_one<L: Layout>(
     mana: &RememberedMana<L>,
 ) -> Result<(), Full> {
     let marks = mana.marks;
-    if marks & paying.marks == 0 {
+    if marks & paying.marks() == 0 {
         return Ok(());
     }
     let one = std::array::from_fn(|bit| u64::from(marks >> bit & 1));
-    remember(s, paying, one)?;
+    remember(s, paying, spent_of_colors(paying, mana.color, one))?;
     made_by_asker(s, t, player, paying, mana.maker)
 }
 
@@ -395,6 +420,7 @@ fn some_ability_asks<L: Layout>(
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct MarksRead {
     marks: u8,
+    snow: u8,
     colors: bool,
 }
 
@@ -447,10 +473,17 @@ impl<L: Layout> Paying<L> {
         watched
     }
 
-    /// The marks of the mana that the spell or ability counts, or that alone pays for it.
+    /// The marks of the mana that the spell or ability counts, or that alone pays for it. For a cost
+    /// with {S}, the mark of snow mana alone, since how much of that a plan spends says whether it
+    /// pays.
     #[inline]
     pub(in crate::mana) fn marks(&self) -> u8 {
-        self.marks | self.only
+        if self.snow != 0 {
+            self.snow
+        } else {
+            // Snow mana of the spell's colors is marked in the pool as snow mana.
+            self.marks | self.only | self.of_colors.snow
+        }
     }
 
     /// `paying`, marked as a payment for a spell that reads the colors of mana spent to cast
@@ -500,6 +533,7 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn reading_as(self, other: MarksRead) -> Self {
         Paying {
             marks: other.marks,
+            snow: other.snow,
             activation: other.marks != 0,
             colors: other.colors,
             ..self
@@ -511,6 +545,7 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn reads(&self) -> MarksRead {
         MarksRead {
             marks: self.marks,
+            snow: self.snow,
             colors: self.colors,
         }
     }

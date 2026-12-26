@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads for later instructions what `scene.rs` keeps under CR 608.2h.
 
-use vellum_card::{Amount, CounterKind};
+use vellum_card::{Amount, CounterKind, Types};
 use vellum_kernel::Number as _;
 
 use super::Scene;
@@ -18,6 +18,8 @@ pub(crate) struct Sacrificed<L: Layout> {
     power: i64,
     toughness: i64,
     mana_value: i64,
+    /// Every card type one or more of them had.
+    types: Types,
     /// How many counters of each kind were on them, a row for each permanent and kind.
     counters: Vec<(CounterKind, i64)>,
 }
@@ -39,6 +41,9 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: total(&|slot| {
                 i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
             }),
+            types: slots.fold(Types::NONE, |all, slot| {
+                all.union(self.s.types(self.t, slot))
+            }),
             counters: slots.fold(Vec::new(), |mut all, slot| {
                 let held = self.s.counters(slot);
                 all.extend(
@@ -53,6 +58,12 @@ impl<L: Layout> Scene<'_, L> {
     /// What the last instruction to sacrifice anything sacrificed, where it is now.
     pub(super) fn sacrificed_objects(&self) -> Bitboard<L::Slot> {
         (self.registers.sacrificed.as_ref()).map_or(Bitboard::EMPTY, |kept| kept.objects)
+    }
+
+    /// The card types that what the last instruction to sacrifice anything sacrificed had before
+    /// the sacrifice (see CR 608.2h), or none when nothing was sacrificed.
+    pub(in crate::interpret) fn sacrificed_types(&self) -> Types {
+        (self.registers.sacrificed.as_ref()).map_or(Types::NONE, |kept| kept.types)
     }
 
     /// `amount`, a number of [`vellum_card::Objects::Sacrificed`], as it was before the sacrifice (see

@@ -36,7 +36,7 @@ impl Ctx {
         if let Some(line) = self.entry_keyword_line(ability, reminder) {
             return Some(line);
         }
-        if let Some(line) = crate::render::block_keywords::block_keyword(ability, reminder)
+        if let Some(line) = (self.block_keyword_line(ability, reminder))
             .or_else(|| crate::render::attack_keywords::attack_keyword(ability, reminder))
             .or_else(|| crate::render::combat_triggers::combat_trigger_keyword(ability, reminder))
             .or_else(|| self.dies_line(ability, reminder))
@@ -166,6 +166,10 @@ impl Ctx {
         if ability.is_craft() {
             return self.craft_line(ability, reminder);
         }
+        // A variant of equip (see CR 702.6e).
+        if ability.is_equip_planeswalker() && cost.parts().is_empty() {
+            return Some(format!("Equip planeswalker {}", mana_text(cost.mana)));
+        }
         // Equip's whole ability (CR 702.6a): "[Cost]: Attach this permanent to target creature
         // you control. Activate only as a sorcery."
         // With a quality (see CR 702.6c), as Dúnedain Blade's Equip Human {1} and Blackblade
@@ -257,6 +261,14 @@ impl Ctx {
         };
         let each = self.one_of_counted(objects);
         format!("Affinity for {quality} (This spell costs {{1}} less to cast for each {each}.)")
+    }
+
+    /// Flanking's, rampage's, provoke's or bushido's line. A card that spells bushido out,
+    /// calling its creature "it", keeps its words.
+    fn block_keyword_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+        let spelled_out = ability.bushido_n().is_some()
+            && (self.wording).is_some_and(|wording| !wording.references().is_empty());
+        crate::render::block_keywords::block_keyword(ability, reminder).filter(|_| !spelled_out)
     }
 }
 

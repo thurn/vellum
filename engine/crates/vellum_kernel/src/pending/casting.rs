@@ -104,6 +104,9 @@ pub struct Casting<L: Layout = Small> {
     /// kept once all of them are chosen (see [CR 601.2f]): "Then the resulting total cost becomes
     /// “locked in.”"
     ///
+    /// The 2 life for each time its caster pays for it to cost fewer symbols of a color
+    /// ([`CastStep::LifeForLess`]) is added to it.
+    ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     pub target_life: u8,
     /// Times a repeatable additional cost is paid: replicate or multikicker, as
@@ -150,6 +153,9 @@ impl<L: Layout> std::hash::Hash for Casting<L> {
         }
         if let Some((color, symbols)) = self.life_for() {
             (color, symbols).hash(h);
+        }
+        if self.life_for_less_settled() && self.life_for().is_none() {
+            Self::LESS_SETTLED.hash(h);
         }
         if self.target_life != 0 {
             // The count alone could be another casting's Phyrexian symbols.
@@ -321,7 +327,30 @@ impl<L: Layout> Casting<L> {
     #[inline]
     pub fn life_for(&self) -> Option<(ManaColor, u8)> {
         let color = ((self.packed >> Self::LIFE_COLOR) & 0b111).checked_sub(1)?;
-        Some((ManaColor::ALL[usize::from(color)], self.life_symbols >> 2))
+        let color = *ManaColor::ALL.get(usize::from(color))?;
+        Some((color, self.life_symbols >> 2))
+    }
+
+    /// The value in place of the color of [`Casting::life_for`], past every color's, once
+    /// [`Casting::settle_life_for_less`] is called.
+    const LESS_SETTLED: u8 = 0b111;
+
+    /// Whether the caster has chosen how often to pay life for fewer symbols
+    /// ([`CastStep::LifeForLess`]), or had nothing to choose. The choices themselves are kept on
+    /// the spell ([`crate::effects::CostChange::LifeForLess`]), and their life is part of
+    /// [`Casting::target_life`]. [`Casting::life_for`] is chosen after them.
+    #[inline]
+    pub fn life_for_less_settled(&self) -> bool {
+        (self.packed >> Self::LIFE_COLOR) & 0b111 != 0
+    }
+
+    /// The same casting, with that choice made ([`Casting::life_for_less_settled`]).
+    #[must_use]
+    pub fn settle_life_for_less(mut self) -> Casting<L> {
+        if !self.life_for_less_settled() {
+            self.packed |= Self::LESS_SETTLED << Self::LIFE_COLOR;
+        }
+        self
     }
 
     /// The same casting, paying `symbols` symbols of `color` with life, at most

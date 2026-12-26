@@ -42,7 +42,10 @@ fn turned_face<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) 
     if !printed.shape.is_double_faced() || !visible.shape(t).is_double_faced() {
         return None;
     }
-    let face = match s.object(slot).face() {
+    let face = match s
+        .face_under_copy(slot)
+        .unwrap_or_else(|| s.object(slot).face())
+    {
         FaceIx::FRONT => FaceIx::BACK,
         FaceIx::BACK => FaceIx::FRONT,
         _ => return None,
@@ -73,6 +76,23 @@ fn other_face<L: Layout>(game: &Game<'_, L>, permanent: Permanent<L>) -> Option<
         }
     }
     turned_face(s, t, permanent)
+}
+
+/// Transform immediately during a replacement ([CR 701.27a](https://yawgatog.com/resources/magic-rules/#R70127a)): "turn it over so that
+/// its other face is up." Report the turn itself, even if a copy effect still gives
+/// the permanent the same characteristics afterwards.
+pub(crate) fn during_replacement<L: Layout>(
+    game: &mut Game<'_, L>,
+    permanent: Permanent<L>,
+) -> Result<bool, Full> {
+    let Some(face) = other_face(game, permanent) else {
+        return Ok(false);
+    };
+    game.state.transform_permanent(game.table, permanent, face);
+    layers::refresh(game.state, game.table, game.sink)?;
+    crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
+    transformed(game.state, game.table, permanent.slot())?;
+    Ok(true)
 }
 
 /// Transforms `permanent` by its daybound or nightbound ability (see CR 702.145c and see

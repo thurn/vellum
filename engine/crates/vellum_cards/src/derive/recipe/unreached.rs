@@ -1,12 +1,16 @@
 //! Openings and positions for a card that nothing else could play: a card in a graveyard for its
 //! target or its count, several objects for a target that takes more than one, lands for its
-//! hybrid mana, a spell for it to answer or to be spliced
-//! onto, a spell that resolved this turn, and two blocking creatures. Only a card with no scenario yet gets these, so no other
-//! card's scenario numbers move.
+//! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
+//! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
+//! dealt damage this turn, and a blue instant to counter. Only a card with no scenario yet gets
+//! these, so no other card's scenario numbers move.
 
 use std::collections::BTreeSet;
 
-use vellum_card::{AbilityKind, CardDef, Filter, Node, Objects, Seat, TargetKind, TargetSpec};
+use vellum_card::{
+    AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart, Filter, Node,
+    Objects, Seat, TargetKind, TargetSpec,
+};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 
@@ -18,15 +22,17 @@ use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
-    out.extend(spliced(def));
     out.extend(resolved_this_turn(def));
     out.extend(two_blockers(def));
+    out.extend(damaged_this_turn(def));
+    out.extend(damage_dealer_sacrificed(def));
+    out.extend(blue_instant_to_answer(def));
     out
 }
 
 /// The starting position with a card in a graveyard for each filter of cards there that `def`
-/// targets or counts, as many objects as each of its targets takes, and a land for each hybrid
-/// symbol of its cost. `None` when it needs none of these.
+/// targets or counts, as many objects as each of its targets takes, a land for each hybrid
+/// symbol of its cost, and the permanents that a condition on casting it asks for. `None` when it needs none of these.
 pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option<Scenario> {
     if !matches!(place, Place::Hand | Place::Graveyard) {
         return None;
@@ -68,7 +74,40 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
             changed = true;
         }
     }
+    changed |= permanents_to_cast(&mut opening, def);
     changed.then_some(opening.start)
+}
+
+/// Adds permanents of player 0's to `opening` until there are as many as `def` can be cast with, as
+/// "Cast this spell only if you control two or more Vampires" asks for, each with a name of its
+/// own. Whether it added one.
+fn permanents_to_cast(opening: &mut Opening, def: &'static CardDef) -> bool {
+    let Some(&Condition::Compare(
+        Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(least),
+    )) = def.front().cast_condition
+    else {
+        return false;
+    };
+    let mut changed = false;
+    for _ in 0..least {
+        let setup = &opening.start.setup.players;
+        let used: Vec<&str> = (setup.iter().flat_map(|player| player.permanents))
+            .map(|permanent| permanent.card)
+            .collect();
+        let found = partners::candidate(def, filter, &|name: &str| used.contains(&name));
+        let Some((P0, permanent)) = found.filter(|(_, permanent)| !permanent.token) else {
+            break;
+        };
+        opening.permanent(P0, permanent.card);
+        opening.admit(def, permanent.card);
+        changed = true;
+    }
+    changed
 }
 
 /// Adds objects to `opening` until `spec`, which takes several, has as many candidates as it
@@ -135,13 +174,20 @@ fn several_targets(opening: &mut Opening, def: &'static CardDef, spec: &TargetSp
 
 /// Player 0 casts an Arcane spell that draws a card, and may splice the card onto it (see CR
 /// 702.47a), the only way to use one with no mana cost.
-fn spliced(def: &'static CardDef) -> Option<Opening> {
+pub(in crate::derive) fn spliced(def: &'static CardDef) -> Option<Opening> {
     let arcane = names::REACH_THROUGH_MISTS;
     let splices = (def.front().abilities.iter()).any(|a| a.splice().is_some());
     if !splices || def.name == arcane {
         return None;
     }
     let mut opening = Opening::new(def, Place::Hand, "splice onto an Arcane spell");
+    // A spliced card's targets must be legal for it to be spliced (see CR 702.47b).
+    let targets_permanent = (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| spec.kind == TargetKind::Permanent);
+    if targets_permanent {
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+    }
     opening.cast(def, P0, arcane);
     opening.stimuli.push(Stimulus::Keep);
     Some(opening)
@@ -240,4 +286,94 @@ fn two_blockers(def: &'static CardDef) -> Vec<Opening> {
         Stimulus::Keep,
     ]);
     vec![both, alone]
+}
+
+/// For a spell that targets a creature that was dealt damage this turn, which no starting
+/// position holds: player 0 deals 3 damage to a 0/8 creature of player 1's with Lightning Bolt,
+/// then casts this spell. The creature survives the Bolt, and no other creature is a target.
+fn damaged_this_turn(def: &'static CardDef) -> Option<Opening> {
+    let wanted = (def.front().abilities.iter())
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| {
+            let mut damaged = false;
+            spec.filter.walk(&mut |node| {
+                damaged |= matches!(node, Node::Filter(Filter::DealtDamageThisTurn));
+            });
+            spec.kind == TargetKind::Permanent && damaged
+        });
+    if !wanted {
+        return None;
+    }
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast at a creature Lightning Bolt damaged",
+    );
+    opening.permanent(P0, names::MOUNTAIN);
+    opening.permanent(P1, names::WALL_OF_STONE);
+    opening.admit(def, names::WALL_OF_STONE);
+    opening.cast(def, P0, names::LIGHTNING_BOLT);
+    opening.aim(P0, names::WALL_OF_STONE);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
+    Some(opening)
+}
+
+/// For a spell that costs a sacrifice of a creature that dealt damage this turn, which no
+/// starting position holds: player 0 deals 1 damage to player 1 with Prodigal Pyromancer, then
+/// casts this spell, sacrificing the Pyromancer.
+fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
+    let mut wanted = false;
+    for part in def.front().additional_cost {
+        if let CostPart::Chosen(CostAction::Sacrifice, chosen) = part {
+            chosen.filter.walk(&mut |node| {
+                wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
+            });
+        }
+    }
+    if !wanted {
+        return None;
+    }
+    let pinger = names::PRODIGAL_PYROMANCER;
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast sacrificing a creature that dealt damage",
+    );
+    opening.permanent(P0, pinger);
+    opening.admit(def, pinger);
+    opening.stimuli.extend([
+        Stimulus::Try(Action::activate(P0, pinger, 0)),
+        Stimulus::Aim(Action::answer(
+            P0,
+            DecisionKind::Target,
+            Pick::Player { player: P1 },
+        )),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    Some(opening)
+}
+
+/// For a spell that targets a blue instant spell, which the other openings' leads are not:
+/// player 1 casts Opt, and player 0 casts this spell at it.
+fn blue_instant_to_answer(def: &'static CardDef) -> Option<Opening> {
+    let lead = names::OPT;
+    let instant = CARDS.get(lead)?;
+    let wanted = (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| {
+            spec.kind == TargetKind::Spell && matches(spec.filter, instant, P1, Zone::Stack)
+        });
+    if !wanted {
+        return None;
+    }
+    let mut opening = stack::opponent_lead(def, "respond to a blue instant", lead);
+    opening.permanent(P1, names::ISLAND);
+    opening.admit(def, lead);
+    opening
+        .stimuli
+        .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
+    Some(opening)
 }

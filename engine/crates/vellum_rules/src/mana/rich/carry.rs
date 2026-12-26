@@ -36,7 +36,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     sources: &Sources<L>,
     plan: &Plan<L>,
     seq: &Sequence<L::Mana>,
-    paying: Paying<L>,
+    mut paying: Paying<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
     let mut spent = seq.final_spend;
     if plan.remembered != 0 {
@@ -94,7 +94,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     debug_assert_eq!(rem_spend, [0; KINDS]);
     for (k, &n) in seq.final_spend.iter().enumerate() {
         if !n.is_zero() {
-            remembered::spend_counted(s, t, player, ManaColor::ALL[k], n, &paying)?;
+            remembered::spend_planned(s, t, player, ManaColor::ALL[k], n, &mut paying)?;
         }
     }
     debug_assert!(sources.is_limited() || s.player(player).mana().amounts() == plan.left);

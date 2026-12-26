@@ -156,6 +156,7 @@ impl Effect {
                 | Effect::DistributeCountersBy { .. }
                 | Effect::MayPayAnyLife { .. }
                 | Effect::MayPayUpTo { .. }
+                | Effect::MayPayBoundedX { .. }
                 | Effect::MayPayAnyCounters { .. }
                 | Effect::MayPay { .. }
                 | Effect::RemoveCounters { .. }
@@ -184,14 +185,17 @@ impl Effect {
                 | Effect::AddManaInAnyCombinationOf(_)
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
+                | Effect::NoteLifeTotal(_)
                 | Effect::ExchangeLife { .. }
                 | Effect::ExchangeControl(..)
                 | Effect::DealDamageSplit { .. }
                 | Effect::DealDamageFrom { .. }
                 | Effect::Fight(..)
                 | Effect::Attach { .. }
+                | Effect::EquipPlaneswalker(_)
                 | Effect::ReplaceDamage { .. }
                 | Effect::ReplaceUntil { .. }
+                | Effect::ReplaceNextDraw { .. }
                 | Effect::ChangeMana { .. }
                 | Effect::GrantCardAbility(_)
                 | Effect::GainGraveyardCast { .. }
@@ -279,6 +283,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Sequence(_)
@@ -388,15 +393,18 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GrantCardAbility(_) | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }

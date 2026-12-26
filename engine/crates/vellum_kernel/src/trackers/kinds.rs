@@ -395,6 +395,17 @@ kinds! {
         /// (`vellum_card`'s `Tally::PutCounterOnCreature`). Sigardian Paladin's "as long as you've
         /// put one or more +1/+1 counters on a creature this turn" reads it.
         PlusOnePutOnCreatures = "+1/+1 counters they put on creatures this turn" => None,
+        /// The total power of the attackers the player declared this combat, as each was when it
+        /// became an attacking creature, from 0 to 255: `vellum_card`'s
+        /// `Condition::AttackedWithTotalPower` compares it with a byte. The end of combat clears
+        /// it ([`State::forget_combat_attackers`]).
+        AttackedPowerThisCombat = "total power of the attackers declared this combat" => None,
+        /// The times the player ventured into the dungeon this turn, into Undercity too (see
+        /// [CR 701.49d]): "Venture into [quality] is a variant of venture into the dungeon."
+        /// `vellum_card`'s `Governed::VentureCap` reads it.
+        ///
+        /// [CR 701.49d]: https://yawgatog.com/resources/magic-rules/#R70149d
+        Ventures = "times they ventured into the dungeon this turn" => None,
     }
 }
 

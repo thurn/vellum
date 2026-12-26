@@ -25,6 +25,7 @@ use super::remembered;
 use super::resolved;
 use super::solver::lowest_kind;
 use super::toll::Toll;
+use crate::continuous::ability_cost::mana_life_added;
 
 /// Pays the tap, any self-sacrifice, counter removal and life costs, then adds the product,
 /// asking for its kinds (see [CR 605.3b]): "Rather, it resolves immediately after it is
@@ -79,7 +80,8 @@ pub(super) fn activate_product<L: Layout>(
         let game = &mut crate::game::Game::new(s, t, sink);
         crate::zones::counters::remove_from_object(game, source, kind, n)?;
     }
-    pay_cost_toll(s, t, sink, player, Toll::of(printed))?;
+    let toll = Toll::of(s, t, slot, printed);
+    pay_cost_toll(s, t, sink, player, toll)?;
     let words = s.ability_words(t, slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
@@ -290,6 +292,23 @@ pub(super) fn pay_cost_toll<L: Layout>(
         player,
         L::Life::from(life),
     )
+}
+
+/// Pays the life that a static ability adds to the cost of the mana ability being activated of
+/// `permanent`, whose own cost takes none ([`mana_life_added`]).
+#[inline]
+pub(super) fn pay_life_added<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
+    let life = mana_life_added(s, t, permanent.slot());
+    if life == 0 {
+        return Ok(());
+    }
+    let player = s.controller(permanent.slot());
+    pay_cost_toll(s, t, sink, player, Toll::NONE.and_life(life.into()))
 }
 
 /// How much mana a term of `amount` makes, for a mana ability of `source` that `player` activated

@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 
 use vellum_card::{
-    Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
+    Ability, Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
 };
 
 use super::body::exile_facts;
@@ -45,6 +45,16 @@ pub(super) fn push_spell_cap_filters(face: &Face, filters: &mut Vec<Filter>) {
     }
 }
 
+/// Whether `ability` limits how often players venture into the dungeon each turn
+/// ([`Governed::VentureCap`]), as a static ability or as it resolves.
+pub(super) fn caps_ventures(ability: &Ability) -> bool {
+    let caps = |rule: &RuleChange| matches!(rule.what, Governed::VentureCap(_));
+    ability.rule().is_some_and(caps)
+        || matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(instruction, Effect::ChangeRule { rule, .. } if caps(rule))
+        }))
+}
+
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each
 /// player it applies to drew this turn.
 pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
@@ -69,15 +79,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::RemembersCastZone,
     );
-    found |= Capabilities::when(
-        rule.what.ability_cost().is_some()
-            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
-        Capability::AbilityCostReduction,
-    );
-    // A mana ability whose cost is raised has a price, whatever its card says.
-    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
-        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
-    }
+    found |= ability_cost_facts(rule);
     found |= Capabilities::when(
         matches!(
             rule.what,
@@ -135,11 +137,17 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::GrantPayment { .. }),
         Capability::PaysWithObjects,
     ) | Capabilities::when(
-        matches!(rule.what, Governed::LifeForMana(_)),
+        matches!(
+            rule.what,
+            Governed::LifeForMana(_) | Governed::LifeForLess { .. }
+        ),
         Capability::Phyrexian,
     ) | Capabilities::when(
         matches!(rule.what, Governed::UmbraArmor(_)),
         Capability::ReplacesDestruction,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::CantTargetWhenCasting(_)),
+        Capability::LimitsCastTargets,
     );
     found |= super::given_costs::facts(rule);
     if let Governed::Player(changes) = rule.what {
@@ -152,6 +160,26 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                     !changes.unspent_mana().is_empty(),
                     Capability::KeepsUnspentMana,
                 );
+    }
+    found
+}
+
+/// What a rule that changes what activating abilities costs has the game read.
+fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
+    let mut found = Capabilities::when(
+        rule.what.ability_cost().is_some()
+            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
+        Capability::AbilityCostReduction,
+    );
+    // A mana ability whose cost is raised has a price, whatever its card says.
+    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
+        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
+    }
+    // So does one that takes more life.
+    if matches!(rule.what, Governed::ManaAbilitiesCostLife { .. }) {
+        found |= Capability::ActivationTax.bit()
+            | Capability::PricedMana.bit()
+            | Capability::LifeOrUnlimitedMana.bit();
     }
     found
 }

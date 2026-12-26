@@ -15,8 +15,8 @@ pub struct Notation {
     /// two-color hybrid symbols, three bits a pair in the order of [`HYBRID_PAIRS`],
     /// [`PHYREXIAN_MODE`] for how many of the symbols are Phyrexian, with their color
     /// ([`PHYREXIAN_COLOR`]) where the symbols don't settle it, or with
-    /// [`HYBRID_PHYREXIAN`] for the pair of the one hybrid Phyrexian symbol, and
-    /// [`MONOCOLORED_MODE`] for monocolored hybrid symbols, three bits a color in the order W, U,
+    /// [`HYBRID_PHYREXIAN`] for the pair of the one hybrid Phyrexian symbol, or with [`SNOW`] for
+    /// how many snow symbols there are, and [`MONOCOLORED_MODE`] for monocolored hybrid symbols, three bits a color in the order W, U,
     /// B, R, G.
     pub hybrid: u32,
 }
@@ -47,6 +47,9 @@ pub const PHYREXIAN_COLOR: u32 = 0b111 << PHYREXIAN_COLOR_SHIFT;
 /// Beside [`PHYREXIAN_MODE`], that the cost's one Phyrexian symbol is a hybrid one, such as
 /// {R/G/P}: the low four bits are then the place of its pair in [`HYBRID_PAIRS`].
 pub const HYBRID_PHYREXIAN: u32 = 1 << 28;
+/// Beside [`PHYREXIAN_MODE`], that the word counts {S} symbols and no Phyrexian ones: the low eight
+/// bits are then how many.
+pub const SNOW: u32 = 1 << 27;
 /// The word counts monocolored hybrid symbols.
 pub const MONOCOLORED_MODE: u32 = 2;
 
@@ -87,11 +90,13 @@ const fn pair_of(colors: u8) -> Option<u32> {
 /// their halves in either order, the monocolored hybrid symbols such as `{2/W}`, and the
 /// Phyrexian symbols such as `{B/P}`
 /// ([CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)), up to three of one color
-/// in a cost, beside ordinary symbols of any color, as in `{W}{U}{B/P}{R}{G}`, or one hybrid Phyrexian symbol such as `{R/G/P}` beside symbols of any color.
+/// in a cost, beside ordinary symbols of any color, as in `{W}{U}{B/P}{R}{G}`, or one hybrid Phyrexian symbol such as `{R/G/P}` beside symbols of any color, and the snow symbol `{S}`
+/// ([CR 107.4h](https://yawgatog.com/resources/magic-rules/#R1074h)) beside those with no slash.
 ///
 /// # Errors
 ///
-/// What is wrong, on anything else: colorless hybrid such as `{C/W}` and snow symbols included,
+/// What is wrong, on anything else: colorless hybrid such as `{C/W}` included, a snow symbol
+/// beside one with a slash,
 /// Phyrexian symbols of two colors or beside hybrid symbols, a second hybrid Phyrexian symbol or one
 /// beside a hybrid or Phyrexian symbol of another kind, and monocolored hybrid symbols beside
 /// two-color or Phyrexian ones, which no printed cost has.
@@ -108,6 +113,7 @@ pub const fn read(notation: &str) -> Result<Notation, &'static str> {
         phyrexian: [0; 5],
         hybrid_phyrexian: None,
         monocolored: 0,
+        snow: 0,
     };
     let mut i = 0;
     while i < bytes.len() {
@@ -165,9 +171,12 @@ pub const fn read(notation: &str) -> Result<Notation, &'static str> {
                 b'G' => 4,
                 b'C' => 5,
                 b'X' => 6,
+                b'S' => 7,
                 _ => return Err(CANNOT_HOLD),
             };
-            if index == 6 {
+            if index == 7 {
+                halved.snow += 1;
+            } else if index == 6 {
                 read.x += 1;
             } else {
                 read.symbols[index] += 1;
@@ -185,7 +194,8 @@ pub const fn read(notation: &str) -> Result<Notation, &'static str> {
     halved.into_cost(read)
 }
 
-/// The symbols written with a slash, as [`read`] counts them.
+/// The symbols that [`Notation::hybrid`] counts, those written with a slash and {S}, as [`read`]
+/// counts them.
 #[derive(Clone, Copy)]
 struct Halved {
     /// Two-color hybrid symbols, three bits for each of [`HYBRID_PAIRS`].
@@ -196,6 +206,8 @@ struct Halved {
     hybrid_phyrexian: Option<u32>,
     /// Monocolored hybrid symbols, three bits for each color, W, U, B, R, G.
     monocolored: u32,
+    /// Snow symbols.
+    snow: u8,
 }
 
 impl Halved {
@@ -294,6 +306,12 @@ impl Halved {
                 return Err("hybrid symbols of one kind");
             }
             read.hybrid = (MONOCOLORED_MODE << MODE_SHIFT) | self.monocolored;
+        }
+        if self.snow > 0 {
+            if read.hybrid != 0 {
+                return Err("snow symbols beside hybrid or Phyrexian ones");
+            }
+            read.hybrid = (PHYREXIAN_MODE << MODE_SHIFT) | SNOW | self.snow as u32;
         }
         Ok(read)
     }

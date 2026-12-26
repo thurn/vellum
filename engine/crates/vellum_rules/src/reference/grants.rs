@@ -160,6 +160,7 @@ fn reference_grants<L: Layout>(
                 | Objects::ExiledThisWay
                 | Objects::TriggeredOn
                 | Objects::TriggeredOnIn(_)
+                | Objects::TriggeringSpellTarget
                 | Objects::ThisIn(_)
                 | Objects::Granter
                 | Objects::ExiledWithThis

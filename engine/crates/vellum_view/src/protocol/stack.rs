@@ -105,7 +105,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
-            | CastingOption::ReducingSacrifice { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
+            | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => None,
         })
         .collect();
@@ -441,7 +441,7 @@ fn replicate_text(
         .iter()
         .copied()
         .find_map(|option| match option {
-            CastingOption::Replicate { .. } => {
+            CastingOption::Replicate { .. } | CastingOption::OptionalSacrificeMany { .. } => {
                 vellum_card_text::render_casting_option(def, face_ix, option)
             }
             _ => None,

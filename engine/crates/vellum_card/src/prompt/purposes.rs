@@ -341,8 +341,9 @@ purposes! {
     /// How many times to pay a spell's multikicker cost as it is cast
     /// ([CR 702.33c](https://yawgatog.com/resources/magic-rules/#R70233c)): "You may pay an
     /// additional [cost] any number of times as you cast this spell." The prompt's cost is the
-    /// multikicker cost, and `most` is the greatest number of times it can be paid. Zero is
-    /// option 0.
+    /// multikicker cost, and `most` is the greatest number of times it can be paid. The
+    /// options are the numbers offered, from 0, or from 1 where the spell can be paid for only
+    /// once it is kicked.
     Multikicker = "multikicker" => Number,
     /// Which of learn's actions to take ([CR 701.48a]): "You may discard a card. If you do,
     /// draw a card. If you didn't discard a card, you may reveal a Lesson card you own from
@@ -463,7 +464,10 @@ purposes! {
     AddCounterKind = "add-counter-kind" => Mode,
     /// Which token to create, of those an instruction offers, as "create your choice of a Blood
     /// token, a Clue token, or a Food token" (CR 608.2d). Each option is the number the game
-    /// table gives the token's definition, in the card's order.
+    /// table gives the token's definition, in the card's order. Where a replacement of token
+    /// creation offers tokens instead ([`crate::Rewrite::MayCreateInstead`]), the first option is
+    /// 0, which keeps the tokens the effect would create, and [`Prompt::most`] is the game index
+    /// of the card they are.
     CreateTokenKind = "create-token-kind" => Mode,
     /// How many times to pay a creature spell's squad cost as it is cast
     /// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)): "As an additional
@@ -483,10 +487,6 @@ purposes! {
     /// (see [CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): exactly
     /// [`Prompt::count`] of them, with no way to decline. Secluded Starforge asks it.
     TapX = "tap-x" => Pick,
-    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
-    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
-    /// Fountain asks it.
-    UntapCost = "untap-cost" => Pick,
     /// The keyword an effect gives, of those it offers, chosen as it resolves (CR 608.2d). Each
     /// option is the bit of one keyword in `Keywords`.
     ChooseKeyword = "choose-keyword" => Mode,
@@ -714,4 +714,16 @@ purposes! {
     /// card's order. It is no [`Purpose::CardName`], which numbers names by their place in the
     /// game table and so has no number for a name past the 254th.
     CardToCopy = "card-to-copy" => Mode,
+    /// Which permanent one counter goes on, for an instruction that puts one of each kind on
+    /// permanents its player chooses ([`crate::ChoiceEffect::PutEachKindAmong`]). The prompt's
+    /// count is the kind of counter's place in [`crate::CounterKind::ALL`]
+    /// ([`super::Prompt::put_counter_on`]), and the prompt is about what was already picked for the
+    /// kinds before.
+    PutCounterOn = "put-counter-on" => Pick,
+    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
+    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
+    /// Fountain asks it.
+    UntapCost = "untap-cost" => Pick,
+    /// Find cards that do not share a power with any previous pick.
+    SearchDifferentPowers = "search-different-powers" => Pick,
 }

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Stores the cost changes that casting reads (see CR 601.2f).
 
-use vellum_card::CounterKind;
+use vellum_card::{CounterKind, ManaColor};
 
 use super::{Affects, Kinds, Payload};
 use crate::layout::Layout;
@@ -48,6 +48,12 @@ pub enum CostChange {
     /// "You may spend mana as though it were mana of any color to cast" it: every symbol of its
     /// cost but `{C}` may be paid with any mana ([`vellum_card::ManaCost::in_any_color`]).
     AnyColor,
+    /// "You may spend mana from snow sources as though it were mana of any color to cast" it:
+    /// every symbol of its cost but `{C}` may be paid with any mana of a snow source.
+    SnowAnyColor,
+    /// Its caster paid 2 life this many times for it to cost as many fewer symbols of this color,
+    /// as `vellum_card`'s [`Governed::LifeForLess`](vellum_card::Governed) lets them.
+    LifeForLess { color: ManaColor, times: u8 },
 }
 
 impl<L: Layout> State<L> {
@@ -69,6 +75,37 @@ impl<L: Layout> State<L> {
                     total
                 }
             })
+    }
+
+    /// The colors that the caster of the spell `object` paid life for fewer symbols of, each with how
+    /// many times ([`CostChange::LifeForLess`]).
+    pub fn symbols_less_for_life(
+        &self,
+        object: ObjectRef<L>,
+    ) -> impl Iterator<Item = (ManaColor, u8)> + '_ {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(move |e| e.affected == affected)
+            .filter_map(|e| {
+                if let Payload::Cost(CostChange::LifeForLess { color, times }) = e.payload {
+                    Some((color, times))
+                } else {
+                    None
+                }
+            })
+    }
+
+    /// The card whose permission has the spell `object` cost more, if one does
+    /// ([`CostChange::Increase`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cost_increased_by(&self, object: ObjectRef<L>) -> Option<L::Card> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .find(|e| {
+                e.affected == affected
+                    && matches!(e.payload, Payload::Cost(CostChange::Increase(_)))
+            })
+            .map(|e| e.source)
     }
 
     /// How much of the generic mana in the cost of the spell `object` its caster may tap
@@ -110,6 +147,14 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_color(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyColor)
+    }
+
+    /// Whether mana from snow sources can be spent as though it were mana of any color to cast the
+    /// spell `object` ([`CostChange::SnowAnyColor`]). With no cost change live on any object, one
+    /// AND.
+    #[inline]
+    pub fn paid_with_snow_as_any_color(&self, object: ObjectRef<L>) -> bool {
+        self.has_cost_change(object, CostChange::SnowAnyColor)
     }
 
     /// The rule change that let the spell `object` be cast from a graveyard, if one did

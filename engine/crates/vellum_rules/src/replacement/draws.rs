@@ -7,7 +7,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Draws, Prompt};
+use vellum_card::{Draws, Duration, Effect, Players, Prompt};
 
 use super::{MOST, answer};
 use crate::bitboard::Bitboard;
@@ -20,11 +20,14 @@ use crate::filter;
 use crate::fixed::{Fixed, Full};
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 #[cfg(doc)]
 use crate::replacement::event::Sink;
 use crate::replacement::event::{LossCause, Reason, ReplacementKind};
-use crate::state::{Count, ObjectRef, State, TurnStep, Zone, ZoneKey};
+use crate::state::{
+    Continuous, Count, NextDraw, NextDrawAt, ObjectRef, State, TurnStep, Zone, ZoneKey,
+};
 use crate::table::GameTable;
 use crate::{actions, zones};
 use vellum_kernel::reference::Permanent;
@@ -72,6 +75,81 @@ impl<L: Layout> DrawReplacement<L> {
             ability: Some(FaceAbility::Own(index)),
         }
     }
+}
+
+/// What happens instead of a draw.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum DrawnInstead<L: Layout> {
+    /// What a static ability of a permanent says.
+    Static(DrawReplacement<L>),
+    /// What a resolved spell or ability said of the player's next draw
+    /// ([`Effect::ReplaceNextDraw`]).
+    Next(NextDrawAt<L>),
+}
+
+impl<L: Layout> DrawnInstead<L> {
+    /// Whether applying `other` instead would do the same ([`DrawReplacement::same_as`]). Two
+    /// effects of the same instruction and the same player are alike: the one left replaces the
+    /// draw after this one.
+    fn same_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (DrawnInstead::Static(a), DrawnInstead::Static(b)) => a.same_as(b),
+            (DrawnInstead::Next(a), DrawnInstead::Next(b)) => {
+                let of = |r: &NextDrawAt<L>| {
+                    let i = r.instead;
+                    (r.source, i.you, i.face, i.ability, i.part)
+                };
+                of(a) == of(b)
+            }
+            (DrawnInstead::Static(_), DrawnInstead::Next(_))
+            | (DrawnInstead::Next(_), DrawnInstead::Static(_)) => false,
+        }
+    }
+
+    /// The object the player choosing an order is shown for it: the permanent, or the card of
+    /// the resolved effect while it is in a public zone.
+    fn shown(&self, s: &State<L>, t: &GameTable) -> Result<Option<L::Slot>, Full> {
+        match self {
+            DrawnInstead::Static(r) => Ok(Some(r.permanent.slot())),
+            DrawnInstead::Next(r) => super::damage::shown(s, t, r.source),
+        }
+    }
+}
+
+/// [`Effect::ReplaceNextDraw`]: starts one effect for each of `players`, which replaces the first
+/// card they would draw this turn with `instead`. The player who controls the spell or ability
+/// stays "you" in it, whatever becomes of its source.
+#[cold]
+#[inline(never)]
+pub(crate) fn next_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    instead: &'static Effect,
+) -> Result<Outcome<L>, Full> {
+    let entry = &run.resolution().entry;
+    let (by, you, card) = (entry.object(), entry.controller(), entry.card());
+    let (face, ability) = (entry.face(), entry.ability());
+    let part = super::damage::ability_of(run.game().table, card, face, ability)
+        .and_then(|ability| ability.next_draw_part(instead))
+        .expect("the instruction is in the ability it came from");
+    let duration = crate::continuous::lasting(Duration::EndOfTurn, you);
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let next = NextDraw {
+            by,
+            you,
+            face,
+            ability,
+            part,
+        };
+        crate::continuous::start(
+            game,
+            resolution,
+            Continuous::NextDraw(player, next),
+            duration,
+        )?;
+    }
+    Outcome::of(Bitboard::EMPTY, 1)
 }
 
 /// The card whose replacement ability `index` of the permanent in `slot` is, that card's face and
@@ -173,7 +251,8 @@ pub(crate) fn draw_count<L: Layout>(
     Ok(result)
 }
 
-/// The replacement of `player`'s next draw by a permanent that applies now, if any. It
+/// The replacement of `player`'s next draw that applies now, if any, by a permanent or by an
+/// effect of a resolved spell or ability ([`State::next_draws`]), which this uses up. It
 /// replaces a draw from an empty library too ([CR 614.11]): "Some effects replace card draws.
 /// These effects are applied even if no cards could be drawn because there are no cards in the
 /// affected player's library."
@@ -193,11 +272,11 @@ pub(crate) fn draw_count<L: Layout>(
 pub(crate) fn draw<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
-) -> Result<Option<DrawReplacement<L>>, Full> {
+) -> Result<Option<DrawnInstead<L>>, Full> {
     // The draw may follow an instruction that changed a layer input during resolution.
     layers::refresh(game.state, game.table, game.sink)?;
     let (s, t) = (&*game.state, game.table);
-    let mut found: Fixed<Option<DrawReplacement<L>>, MOST> = Fixed::new();
+    let mut found: Fixed<Option<DrawnInstead<L>>, MOST> = Fixed::new();
     let draws = |slot, ability: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::Draw(players, draws),
@@ -218,13 +297,16 @@ pub(crate) fn draw<L: Layout>(
             .as_slice()
             .contains(&(permanent.into(), index))
         {
-            found.push(Some(DrawReplacement {
+            found.push(Some(DrawnInstead::Static(DrawReplacement {
                 permanent,
                 index,
                 ability,
                 controller: s.controller(slot),
-            }))?;
+            })))?;
         }
+    }
+    for next in s.next_draws(player) {
+        found.push(Some(DrawnInstead::Next(next)))?;
     }
     let Some(&Some(first)) = found.as_slice().first() else {
         return Ok(None);
@@ -234,27 +316,37 @@ pub(crate) fn draw<L: Layout>(
     } else {
         choose_draw_replacement(game, player, &found)?
     };
-    crate::coverage::hit(chosen.ability);
+    match &chosen {
+        DrawnInstead::Static(r) => crate::coverage::hit(r.ability),
+        DrawnInstead::Next(r) => game.state.use_up_next_draw(player, r),
+    }
     Ok(Some(chosen))
 }
 
 /// The drawing player's choice among the replacements of their draw in `found`, which do not
-/// all do the same ([`draw`]): one candidate for each that differs from those before it.
+/// all do the same ([`draw`]): one candidate for each that differs from those before it. An
+/// effect whose card is in no public zone has nothing to be shown as, so it is taken only when no
+/// other applies.
 #[cold]
 fn choose_draw_replacement<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
-    found: &Fixed<Option<DrawReplacement<L>>, MOST>,
-) -> Result<DrawReplacement<L>, Full> {
+    found: &Fixed<Option<DrawnInstead<L>>, MOST>,
+) -> Result<DrawnInstead<L>, Full> {
     let mut candidates = <L::Queue<Opt<L>, OPTIONS>>::default();
-    let mut firsts: Fixed<Option<DrawReplacement<L>>, MOST> = Fixed::new();
+    let mut firsts: Fixed<Option<DrawnInstead<L>>, MOST> = Fixed::new();
     for r in found.iter().flatten() {
-        if !firsts.iter().flatten().any(|f| f.same_as(r)) {
+        if !firsts.iter().flatten().any(|f| f.same_as(r))
+            && let Some(slot) = r.shown(game.state, game.table)?
+            && !(candidates.as_slice()).contains(&Opt::Object(slot))
+        {
             firsts.push(Some(*r))?;
-            candidates.push(Opt::Object(r.permanent.slot()))?;
+            candidates.push(Opt::Object(slot))?;
         }
     }
-    let first = firsts.as_slice()[0].expect("a candidate");
+    let Some(&Some(first)) = firsts.as_slice().first() else {
+        return Ok(found.as_slice()[0].expect("a replacement that applies"));
+    };
     let d = Decision::options(
         player,
         DecisionKind::ChooseObject,
@@ -279,7 +371,7 @@ fn choose_draw_replacement<L: Layout>(
 fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draws: Draws) -> bool {
     match draws {
         Draws::Each => true,
-        Draws::ExceptFirstInDrawStep => {
+        Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => {
             let turn = s.turn();
             let first = turn.step() == TurnStep::Draw
                 && turn.active() == player
@@ -289,7 +381,7 @@ fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draw
                     vellum_card::Span::ThisTurn,
                     player,
                 ));
-            !first
+            first == (draws == Draws::FirstInDrawStep)
         }
         Draws::Nth(n) | Draws::FirstTo(n) => {
             let next = vellum_kernel::Number::to_i64(s.counted(

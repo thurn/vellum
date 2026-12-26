@@ -63,7 +63,9 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
+        | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
@@ -81,6 +83,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
@@ -131,6 +134,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::Is(..)
         | Condition::CardIs(..)
         | Condition::WasCastWith(..)
@@ -147,6 +152,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -175,6 +181,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }

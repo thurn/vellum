@@ -50,32 +50,34 @@ pub static CARD: CardDef = card_with_shape(
                 ))
                 .effect(&sequence(&[exile(this()), return_transformed(those())])),
         ]),
-        Printed::TheTrueScriptures.abilities(&[
-            Ability::chapter(1)
-                .target(
-                    &TargetSpec::permanent(Filter::AnyOf(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Types(Types::PLANESWALKER),
-                    ]))
-                    .for_each_opponent(),
-                )
-                .effect(&destroy(target())),
-            Ability::chapter(2).effect(&sequence(&[
-                discard(each_opponent(), 3),
-                mill(each_opponent(), 3),
-            ])),
-            Ability::chapter(3).effect(&sequence(&[
-                put_onto_battlefield(&onto_battlefield_under(
-                    Objects::All {
-                        zone: Zone::Graveyard,
-                        filter: Filter::Types(Types::CREATURE),
-                    },
-                    you(),
-                )),
-                exile(this()),
-                put_onto_battlefield(&onto_battlefield(those())),
-            ])),
-        ]),
+        Printed::TheTrueScriptures
+            .abilities(&[
+                Ability::chapter(1)
+                    .target(
+                        &TargetSpec::permanent(Filter::AnyOf(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Types(Types::PLANESWALKER),
+                        ]))
+                        .for_each_opponent(),
+                    )
+                    .effect(&destroy(target())),
+                Ability::chapter(2).effect(&sequence(&[
+                    discard(each_opponent(), 3),
+                    mill(each_opponent(), 3),
+                ])),
+                Ability::chapter(3).effect(&sequence(&[
+                    put_onto_battlefield(&onto_battlefield_under(
+                        Objects::All {
+                            zone: Zone::Graveyard,
+                            filter: Filter::Types(Types::CREATURE),
+                        },
+                        you(),
+                    )),
+                    exile(this()),
+                    put_onto_battlefield(&onto_battlefield_under(those(), you())),
+                ])),
+            ])
+            .wordings(&[Wording::of(1).joined(&[Join::Then])]),
     ],
 );
 
@@ -83,5 +85,32 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SAGA: &str = "The True Scriptures";
+    const STEAL: &str = Card::StealEnchantment;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The True Scriptures returns Sheoldred to the player who controlled chapter III",
+    )
+    .interaction(&[STEAL])
+    .at(1, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[STEAL])
+    .battlefield(P0, &[Card::Island; 2])
+    .permanents(
+        P1,
+        &[Permanent::new(Card::Sheoldred)
+            .transformed()
+            .counters(CounterKind::Lore, 2)],
+    )
+    .library(P0, &[Card::Island; 2])
+    .library(P1, &[Card::Island; 2])
+    .actions(&[
+        ME.casts(STEAL),
+        Resolve,
+        ME.controls(SAGA, 1),
+        advance_to(3, TurnStep::PrecombatMain),
+        Resolve,
+        ME.controls(SAGA, 0),
+        ME.controls(Card::Sheoldred, 1),
+        THEM.controls(Card::Sheoldred, 0),
+    ])];
 }

@@ -388,7 +388,9 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Kicker { .. } => " kicked",
         CastingOption::Offspring(_) => " with offspring",
         CastingOption::Replicate { .. } => " replicated",
-        CastingOption::ReducingSacrifice { .. } => " with sacrifices",
+        CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } => {
+            " with sacrifices"
+        }
         CastingOption::ReducingExileFromHand { .. } => " exiling cards",
         CastingOption::ReducingTap { .. } => " tapping creatures",
         CastingOption::Impending { .. } => " for impending",

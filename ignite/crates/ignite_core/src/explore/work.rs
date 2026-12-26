@@ -230,7 +230,7 @@ impl AuditReply {
                 if self.enabled { "enabled" } else { "disabled" },
                 self.debt_cpu_s,
                 if self.overdue {
-                    "Gate relaxation suspended for debt older than 24 hours."
+                    "Audit debt is older than 24 hours."
                 } else {
                     "No overdue debt."
                 },

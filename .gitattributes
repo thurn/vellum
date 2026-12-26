@@ -9,6 +9,7 @@ data/efficiency-changes.json merge=efficiency-changes
 # The same driver, for the lists that every batch of cards adds entries to.
 data/card-text-allowlist.json merge=efficiency-changes
 data/oracle-divergences.json merge=efficiency-changes
+data/oracle-unconfirmed.json merge=efficiency-changes
 data/oracle-exporter-gaps.json merge=efficiency-changes
 data/rulings-ledger.json merge=efficiency-changes
 # And for what each Python test file reads, which every change that adds a test file adds to.

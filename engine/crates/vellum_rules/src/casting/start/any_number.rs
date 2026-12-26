@@ -19,8 +19,10 @@ use super::offer_spell;
 /// for before the next is offered (see CR 608.2g), so one card may be cast because of another. A
 /// card whose cast is over is offered no more, wherever it is. With `copy`, "Copy them. You may
 /// cast any number of the copies": each spell is a copy of its card, made as it is chosen, and one
-/// copy of each is offered. With `most`, "up to": no offer follows that many casts. The slots of
-/// the spells cast.
+/// copy of each is offered. With [`CastFace::Played`], "you may play lands and cast spells from
+/// among them": a land is offered while its player has a land play left on their own turn. With
+/// `most`, "up to": no offer follows that many casts. The slots of the spells cast and the lands
+/// played.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]

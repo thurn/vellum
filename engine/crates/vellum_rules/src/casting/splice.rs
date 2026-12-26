@@ -22,7 +22,7 @@
 //!
 //! Implements: CR 702.47
 
-use vellum_card::{Ability, ManaCost, Prompt, Purpose, SpecIx, TargetSpec};
+use vellum_card::{Ability, AbilityKind, ManaCost, Prompt, Purpose, SpecIx, TargetSpec};
 use vellum_kernel::memos::Memo;
 
 use crate::bitboard::Bitboard;
@@ -219,14 +219,11 @@ pub(super) fn choose<L: Layout>(
         clippy::disallowed_methods,
         reason = "a card in a hand has the abilities of its printed face"
     )]
-    if let Some(ability) = t
-        .def(card)
-        .front()
-        .abilities
-        .iter()
-        .find(|a| a.splice().is_some())
-    {
-        crate::coverage::hit(ability);
+    // Splice, and the spell ability whose text the spell gains (see CR 702.47a).
+    for ability in t.def(card).front().abilities {
+        if ability.splice().is_some() || ability.kind() == AbilityKind::Spell {
+            crate::coverage::hit(ability);
+        }
     }
     s.reveal(sink, c.player, slot);
     Ok(true)

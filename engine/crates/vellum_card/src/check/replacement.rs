@@ -34,6 +34,8 @@ impl Scope<'_> {
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
+                | Rewrite::NoteLifeTotal
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -119,7 +121,10 @@ impl Scope<'_> {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::EntersUnless { .. }

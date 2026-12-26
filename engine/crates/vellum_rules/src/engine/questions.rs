@@ -255,9 +255,10 @@ fn decision_of<L: Layout>(
             player, remaining, ..
         } => plot_top::decision(s, t, sink, player, remaining),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
-        Pending::Resolving(ref r) | Pending::StepActions(ref r) | Pending::TurnStart(ref r) => {
-            Ok(r.question.clone())
-        }
+        Pending::Resolving(ref r)
+        | Pending::StepActions(ref r)
+        | Pending::TurnStart(ref r)
+        | Pending::Returning(ref r) => Ok(r.question.clone()),
     }
 }
 
@@ -520,9 +521,9 @@ pub(super) fn perform_machine<L: Layout>(
             crate::resolution::record_choice(d, c, r.asks_hidden(), |word| s.record_answer(word))
                 .and_then(|()| resolve::resolve(s, t, x, a))
         }
-        Pending::StepActions(_) | Pending::TurnStart(_) => {
+        Pending::StepActions(_) | Pending::TurnStart(_) | Pending::Returning(_) => {
             crate::resolution::record_choice(d, c, false, |word| s.record_answer(word))
-                .and_then(|()| paused_step::step_actions(s, t, x, a))
+                .and_then(|()| paused_step::run_again(s, t, x, a))
         }
         Pending::Casting(casting) => {
             let (option, object) = (d.candidates.option(c), d.candidates.object(c));

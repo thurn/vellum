@@ -573,3 +573,9 @@ pub const fn reflexive_always(ability: u8) -> Effect {
 pub const fn may_pay_up_to(player: Players, cost: ManaCost, most: u8) -> Effect {
     Effect::MayPayUpTo { player, cost, most }
 }
+
+/// [`Effect::MayPayBoundedX`]: "[player] may pay {X}", where X can't be greater than `max`.
+/// The X paid is read as [`Amount::ThatMany`].
+pub const fn may_pay_x_at_most(player: Players, cost: ManaCost, max: &'static Amount) -> Effect {
+    Effect::MayPayBoundedX { player, cost, max }
+}

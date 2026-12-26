@@ -3,15 +3,42 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::effect::{Effect, Objects, Players};
+use crate::effect::{Effect, Objects, Players, Recipients};
+use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
+    /// "That artifact or creature": what the triggering spell targets
+    /// ([`Objects::TriggeringSpellTarget`]), named by the types the trigger asks of it.
+    pub(super) fn spell_target(&mut self) -> String {
+        let filter = self.trigger.and_then(|trigger| match trigger.subject {
+            Subject::A(Filter::Targets {
+                what: Recipients::Permanents(Objects::All { filter, .. }),
+                ..
+            }) => Some(*filter),
+            _ => None,
+        });
+        let types = match filter {
+            Some(Filter::All(parts)) => {
+                (parts.iter().copied()).find(|part| matches!(part, Filter::Types(_)))
+            }
+            other => other,
+        };
+        let noun = types.map_or_else(
+            || "permanent".to_owned(),
+            |types| self.noun(types, Kind::Permanent).singular(Kind::Permanent),
+        );
+        format!("that {noun}")
+    }
+
     /// How a carried object is named once the carried tokens are known: "it", "them",
     /// "that creature" or "that card".
     pub(super) fn carried_reference(&self) -> String {
         if let Some(attached) = self.attached_noun() {
             return attached.to_owned();
+        }
+        if (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::ReturnedByThis) {
+            return "it".to_owned();
         }
         if self.carried_cast_spell {
             return "that spell".to_owned();

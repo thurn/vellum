@@ -67,6 +67,18 @@ impl Ctx {
         self.others_entering(objects, kind, n, "or")
     }
 
+    /// "Each creature you control enters with an additional +1/+1 counter on it", as an effect that
+    /// a spell or ability started says: no permanent makes it, so there is no "other".
+    pub(in crate::render) fn each_enters_with_counters(
+        &mut self,
+        objects: Filter,
+        kind: CounterKind,
+        n: Amount,
+    ) -> String {
+        let clause = self.others_entering(objects, kind, n, "or");
+        clause.replacen("each other ", "each ", 1)
+    }
+
     /// [`Ctx::others_enter_with_counters`] with the kinds of object joined by `joiner`.
     fn others_entering(
         &mut self,

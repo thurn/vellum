@@ -296,6 +296,9 @@ fn word_selection<L: Layout>(
         Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
             view.title = Msg::prompt_search_distinct(holes.most.into(), filter);
         }
+        Purpose::SearchDifferentPowers if let Some(filter) = holes.what => {
+            view.title = Msg::prompt_search_distinct_powers(holes.most.into(), filter);
+        }
         _ => {}
     }
 }
@@ -494,9 +497,7 @@ fn show_choices<L: Layout>(
                 d.prompt.purpose,
                 Purpose::CreateTokenKind | Purpose::CardToCopy
             );
-            let token = (offers_card.then(|| t.token_choice::<L::Card>(number)))
-                .flatten()
-                .map(|(_, token)| token);
+            let token = (offers_card.then(|| t.offered_token(d.prompt, number))).flatten();
             // A dungeon is named with how many rooms its venture marker passes through to
             // complete it, the length of each path from its topmost room to its bottommost.
             let label = if let Some(token) = token {

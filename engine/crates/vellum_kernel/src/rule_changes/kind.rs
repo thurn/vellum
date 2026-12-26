@@ -306,7 +306,7 @@ pub enum RuleKind {
     /// CR 514.2).
     KeepsDamage,
     /// The permanents this is about untap during some other players' untap steps too (see
-    /// CR 502.3). Asked of the permanents that say it as each untap step begins.
+    /// CR 502.3). Asked of the permanents and emblems that say it as each untap step begins.
     UntapsInOthersStep,
     /// The triggered abilities of the permanents a filter accepts trigger an additional time
     /// (see [CR 603.2d]): "determine how many times it should trigger, then that ability
@@ -464,6 +464,35 @@ pub enum RuleKind {
     /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
     /// it, and the untap step asks it of each phased-out permanent.
     CantPhaseIn,
+    /// The controller of the permanent that says it may pay 2 life as they cast some spells, which
+    /// then cost one symbol of a color less (see CR 118.8). Asked as those spells are cast, once for
+    /// each permanent that says it.
+    LifeForLess,
+    /// The players this applies to can't pay life to cast spells or to activate abilities that
+    /// aren't mana abilities (see CR 118.3). Asked as a cost that takes life is checked.
+    CantPayLifeToCast,
+    /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
+    /// as the mana that a player can make is found, and as one of those abilities is paid for.
+    ManaAbilitiesCostLife,
+    /// The creatures a filter accepts attack, each combat if able, the player who controls the
+    /// permanent that the one with the ability is attached to (see [CR 508.1d]). Only a static
+    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    AttacksHostsController,
+    /// The controller of what says this draws a card during some other players' draw steps, right
+    /// after them (see CR 504.1). Asked of the permanents and emblems that say it as each draw step
+    /// begins.
+    DrawsInOthersStep,
+    /// The players this applies to can't choose cards in graveyards as the targets of their spells
+    /// and abilities (see [CR 101.2]): "the "can't" effect takes precedence." Asked as the
+    /// candidates in a graveyard are listed, and again as the target is checked on resolution.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantTargetGraveyardCards,
+    /// Some players can't venture into the dungeon more than a number of times each turn (see
+    /// CR 701.49). Asked as an instruction would have a player venture.
+    VentureCap,
 }
 
 impl RuleKind {
@@ -471,5 +500,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantPhaseIn as usize + 1;
+    pub(super) const COUNT: usize = Self::VentureCap as usize + 1;
 }

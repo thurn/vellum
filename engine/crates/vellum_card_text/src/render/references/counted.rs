@@ -3,7 +3,8 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun, zone_name};
-use crate::effect::Objects;
+use super::super::words::plural;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -34,6 +35,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
                 | Filter::AttachedTo(_)
+                | Filter::AttachedToPlayer(_)
                 | Filter::InCombatWith(..)
                 | Filter::OneOf(_)
                 | Filter::RingBearer(_)
@@ -96,15 +98,7 @@ impl Ctx {
                 zone,
                 players,
                 filter,
-            } => {
-                let owner = self.possessive(*players);
-                let noun = self.noun(filter, Kind::Card(None));
-                format!(
-                    "{} in {owner} {}",
-                    noun.every(Kind::Card(None), false),
-                    zone_name(zone)
-                )
-            }
+            } => self.one_in_zone(zone, *players, filter),
             Objects::DrawnThisTurn(&players) => {
                 format!("card in {} hand drawn this turn", self.possessive(players))
             }
@@ -119,10 +113,13 @@ impl Ctx {
             }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
-                format!(
-                    "{} revealed this way",
-                    self.noun(filter, card).singular(card)
-                )
+                let how = match self.done_this_way {
+                    Some("exiled") => "exiled",
+                    Some("milled") if self.milled_by_you => "put into your graveyard",
+                    Some("milled") => "put into their graveyard",
+                    _ => "revealed",
+                };
+                format!("{} {how} this way", self.noun(filter, card).singular(card))
             }
             Objects::Matching(&Objects::ExiledWithThis, filter) => {
                 let card = Kind::Card(None);
@@ -150,6 +147,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -195,5 +193,16 @@ impl Ctx {
         } else {
             self.counted_objects(objects)
         }
+    }
+
+    /// "Creature card in your graveyard", or "card in your opponents' hands" of all of them.
+    fn one_in_zone(&mut self, zone: Zone, players: Players, filter: Filter) -> String {
+        let (owner, zone) = if players == Players::EachOpponent {
+            ("your opponents'".to_owned(), plural(zone_name(zone)))
+        } else {
+            (self.possessive(players), zone_name(zone).to_owned())
+        };
+        let noun = self.noun(filter, Kind::Card(None));
+        format!("{} in {owner} {zone}", noun.every(Kind::Card(None), false))
     }
 }

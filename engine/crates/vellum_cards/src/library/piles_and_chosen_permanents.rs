@@ -19,6 +19,7 @@ const CUT_DOWN: &str = names::CUT_DOWN;
 const VOLSHE: &str = names::VOLSHE_TIDETURNER;
 const PRODIGY: &str = names::VINESHAPER_PRODIGY;
 const CHALICE: &str = names::EVERFLOWING_CHALICE;
+const ELITE: &str = names::ENCLAVE_ELITE;
 const UNSUMMON: &str = names::UNSUMMON;
 const CONTROL_MAGIC: &str = names::CONTROL_MAGIC;
 #[cfg(test)]
@@ -301,6 +302,29 @@ const KICKED: &[Scenario] = &[
             Resolve,
             ME.counters(CHALICE, CounterKind::Charge, 1),
         ]),
+    // {2}{U}, and {1}{U} for each kick: the Forests don't pay for {U}, so 0 is no answer, and
+    // seven mana pays for one kick or two.
+    Scenario::new("a creature spell that only Volshe Tideturner's mana can pay for is kicked")
+        .interaction(&[ELITE])
+        .battlefield(
+            P0,
+            &[VOLSHE, VOLSHE, VOLSHE, VOLSHE, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[ELITE])
+        .actions(&[
+            ME.casts(ELITE),
+            ME.deciding(DecisionKind::Mode, 2),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+            ME.tapped(VOLSHE, 4),
+            Resolve,
+            ME.pt(ELITE, 4, 4),
+        ]),
+    Scenario::new("Volshe Tideturner's mana can't pay for less than one whole kick")
+        .interaction(&[ELITE, UNSUMMON])
+        .battlefield(P0, &[VOLSHE, VOLSHE, ISLAND, ISLAND])
+        .hand(P0, &[ELITE, UNSUMMON])
+        // Pass, or cast Unsummon.
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
     Scenario::new("Volshe Tideturner's mana casts an instant spell")
         .interaction(&[UNSUMMON])
         .battlefield(P0, &[VOLSHE])

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
-use vellum_card::{AbilityKind, Amount, CardDef, Face, Modification, Objects, Zone};
+use vellum_card::{AbilityKind, Amount, CardDef, Face, Modification, Objects, Players, Zone};
 
 use super::Unapplied;
 
@@ -13,8 +13,9 @@ use super::Unapplied;
 /// The layers list an emblem's static abilities with those of the permanents
 /// (`vellum_rules`' `layers`), with what they affect found by their filter, "you" read as
 /// the emblem's holder. Within a layer its effect applies by the emblem's timestamp (see
-/// [CR 613.7a]), which matters to a change that sets a value. Only one with fixed amounts is
-/// accepted: the emblem's effects are resolved with no permanent to read an amount for. One may
+/// [CR 613.7a]), which matters to a change that sets a value. A change of power and toughness
+/// may count something of the holder alone ([`counts_its_holder`]); any other amount is fixed,
+/// since the emblem is no permanent to read one for. One may
 /// give the permanents a triggered or activated ability, as "Knights you control ... have ward
 /// {1}" does ([`gives_an_ability`]).
 ///
@@ -56,30 +57,19 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         if spec.modifications.len() != 1 {
             return Err(Unapplied::EmblemParts);
         }
-        if !spec.modifications.iter().all(|&m| {
-            // A protection the layer results have no bit for is read through the permanent or
-            // the resolved effect that gives it, and an emblem is neither.
-            if let Modification::AddProtection(from) = m {
-                return !crate::protection::needs_a_row(from);
-            }
-            if let Modification::Grant(grant) = m {
-                return gives_an_ability(face, grant.index());
-            }
-            matches!(
-                m,
-                Modification::ModifyPt(..)
-                    | Modification::ModifyPtLarge(..)
-                    | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
-                    | Modification::AddKeywords(_)
-                    | Modification::AddSupertypes(_)
-            )
-        }) {
+        if !spec.modifications.iter().all(|&m| changes_a_group(face, m)) {
             return Err(Unapplied::EmblemModification);
         }
         if super::Inputs::of_effect(spec) != super::Inputs::NONE {
             return Err(Unapplied::Unwatched);
         }
     }
+    check_rules(emblem)
+}
+
+/// The first rule change of a static ability of `emblem` that nothing reads from the command zone
+/// ([`check_emblem`]).
+fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
     for ability in emblem
         .faces
         .iter()
@@ -89,6 +79,21 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         let Some(rule) = ability.rule() else {
             continue;
         };
+        // "Untap all permanents you control during each opponent's untap step" and "You draw a
+        // card during each opponent's draw step", which those steps read from the emblems. Neither
+        // reads a condition there, and an emblem is no permanent that could untap itself.
+        if matches!(
+            rule.what,
+            vellum_card::Governed::UntapDuringUntapStepOf {
+                objects: Objects::All { .. },
+                ..
+            } | vellum_card::Governed::DrawDuringDrawStepOf(_)
+        ) {
+            if ability.condition().is_some() {
+                return Err(Unapplied::EmblemCondition);
+            }
+            continue;
+        }
         // A rule for players, one about the creatures a filter accepts that the combat
         // declarations read from the emblems (the Ring's "Your Ring-bearer ... can't be blocked
         // by creatures with greater power"), or a spell-cost rule with no condition and a fixed
@@ -130,6 +135,49 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         }
     }
     Ok(())
+}
+
+/// Whether the layers apply `m` for an ability of an emblem's `face` ([`check_emblem`]).
+fn changes_a_group(face: &Face, m: Modification) -> bool {
+    // A protection the layer results have no bit for is read through the permanent or
+    // the resolved effect that gives it, and an emblem is neither.
+    if let Modification::AddProtection(from) = m {
+        return !crate::protection::needs_a_row(from);
+    }
+    if let Modification::Grant(grant) = m {
+        return gives_an_ability(face, grant.index());
+    }
+    if let Modification::ModifyPtBy {
+        power, toughness, ..
+    } = m
+    {
+        return counts_its_holder(power) && counts_its_holder(toughness);
+    }
+    matches!(
+        m,
+        Modification::ModifyPt(..)
+            | Modification::ModifyPtLarge(..)
+            | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
+            | Modification::AddKeywords(_)
+            | Modification::AddSupertypes(_)
+    )
+}
+
+/// Whether `amount` is a number, or is reckoned from something of the emblem's holder that needs no
+/// permanent to be read for and marks the layer results stale itself as it changes: their speed or
+/// the dungeons they have completed. "Creatures you control ... get +2/+2 for each differently named
+/// dungeon you've completed", as the emblem of Ellywick Tumblestrum says.
+fn counts_its_holder(amount: &Amount) -> bool {
+    if let Amount::Times(_, of) | Amount::Plus(_, of) | Amount::AtMost(_, of) = amount {
+        counts_its_holder(of)
+    } else {
+        matches!(
+            amount,
+            Amount::Fixed(_)
+                | Amount::Speed(Players::You)
+                | Amount::CompletedDungeonsDistinct(Players::You)
+        )
+    }
 }
 
 /// Whether the ability at `grant` in the [`Face::grants`] of an emblem's `face` is one that the

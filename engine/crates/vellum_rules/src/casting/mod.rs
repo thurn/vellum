@@ -36,6 +36,7 @@ mod keyed;
 pub(crate) mod land;
 mod legal;
 pub(crate) use legal::spare_moved;
+mod life_for_less;
 mod life_for_mana;
 mod mana_payment;
 pub(crate) use mana_payment::OpenPlans;
@@ -83,7 +84,7 @@ pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;
 pub use exiled::castable_from_exile;
-pub(crate) use exiled::{lands as exiled_lands, spells_in_exile};
+pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spells_in_exile};
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub(crate) use graveyard::types_to_come;
@@ -104,7 +105,7 @@ pub(crate) use spent::{
 };
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;
-pub(crate) use start::search_cast_options;
+pub(crate) use start::{increased_by_permission, search_cast_options};
 pub(crate) use steps::{
     begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,
 };

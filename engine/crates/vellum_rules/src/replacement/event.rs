@@ -61,6 +61,7 @@ use start_copy::start_copy;
 mod moved_triggers;
 mod returning;
 use moved_triggers::zone_change;
+pub(crate) use returning::{return_may_ask, return_waiting};
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
 /// replacement effects of §8.2 apply.
@@ -96,6 +97,8 @@ pub struct Entry<L: Layout = Small> {
     /// The day or night designation it gives the game as it enters, if the game has neither
     /// ([`vellum_card::Rewrite::BecomesDay`]).
     pub time_of_day: Option<vellum_card::TimeOfDay>,
+    /// Life as the permanent enters, before triggered abilities can change it.
+    pub noted_life: Option<L::Life>,
     /// Its controller paid, before the move, the cost a replacement that lets it enter only
     /// if paid asks: a land being played pays before it moves ([`replacement::cost_to_enter`]).
     pub cost_paid: bool,
@@ -189,6 +192,12 @@ pub(crate) fn arrive<L: Layout>(
     }
     if entry.additional[0].is_some() {
         entry_counters::additional(s, permanent, entry.additional)?;
+    }
+    if let Some(life) = entry.noted_life {
+        s.remember(
+            slot,
+            Memo::NotedLife(vellum_kernel::memos::PackedLife(life)),
+        )?;
     }
     if let Some(time) = entry.time_of_day {
         crate::turn::day_night::entered_making(s, t, time);
@@ -801,7 +810,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         crate::saga::match_arrivals(s, t, arrived.as_slice())?;
     }
     if !returning.is_empty() {
-        returning::return_exiled(s, t, sink, returning)?;
+        returning::exiler_left(s, t, sink, returning)?;
     }
     if !sink.exiled_by.is_empty() {
         super::exiled_by::finish(s, t, sink)?;

@@ -132,10 +132,10 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `rule-ownership-allowlist.json`: kernel and rules source files exempt from the
   `rule-ownership` check. It is empty: every module declares the rules it
   implements, and a new file starts with its `Implements:` header.
-- `oracle-divergences.json`: test scenarios where an oracle (XMage or Forge)
-  gets the rules wrong, each with its rules citation. Never edit it by hand:
-  `just card diverge` writes an entry, only when the other oracle agrees with
-  Vellum, and the `divergences` check holds each entry to the pinned rules.
+- `oracle-divergences.json`: rules bugs in an oracle (XMage or Forge), by the
+  test scenario that shows each, and `oracle-unconfirmed.json`: the other
+  scenarios where one oracle disagrees with Vellum and the other agrees. See
+  "Oracle divergences" below.
 - `oracle-candidates.json`: reviewed upstream test fixtures and their card and
   scenario requirements, reported by `vl oracle-candidates`. Each source names
   its pinned test and supporting files. An adaptation names its Vellum scenario
@@ -143,10 +143,11 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `oracle-token-names.json`: the tokens and designations an oracle names
   otherwise than Vellum does, which its exporter writes by the oracle's name.
 - `oracle-exporter-gaps.json`: scenarios that an oracle's exporter or harness
-  can't express or misplaces, each with the gap, which are reported as
-  unsupported (`oracles.py`). An optional `failure` matches the exact XMage
-  failure message and leaves other failures visible. The oracle run flags an
-  entry when its scenario passes.
+  can't express or misplaces, that an AI chooses or pays for wrongly, or where
+  the oracle asks a question whose answer changes nothing. Each names the gap
+  and is reported as unsupported (`oracles.py`). An optional `failure` matches
+  the exact XMage failure message and leaves other failures visible. The oracle
+  run flags an entry when its scenario passes.
 - `card-leaves-allowlist.json`: the crates that may depend on `vellum_cards` or
   a set crate outside `[dev-dependencies]` (`card_leaves.py`). It may only
   shrink; the check fails on an entry that no longer needs it.
@@ -256,3 +257,42 @@ The app downloads card images on demand and caches them through `vellum_art`.
 `audio/assets/`. `just audio` regenerates those files from the staged source
 packs. See [client data](client/AGENTS.md) for game fixtures, layout profiles
 and motion tuning. No images are committed.
+
+## Oracle divergences
+
+`oracle-divergences.json` holds only real, unambiguous rules bugs in XMage or
+Forge. The user reviews this file. Before you add an entry, all of these must be
+true:
+
+1. The Comprehensive Rules or an official ruling clearly side with Vellum. Read
+   the rule itself. The other oracle agreeing with Vellum proves nothing, since
+   both have been wrong together.
+2. You have opened the oracle's source under `$VELLUM_CACHE/oracles/` and found
+   the line at fault. `code` names its file and member, and `reason` says how
+   that line causes the wrong outcome.
+3. That line is in the oracle's own engine or card definition. A fault in our
+   exporter, script or harness, in Forge's AI (`forge-ai`) or in XMage's test
+   player (`Mage.Tests`) is not a rules bug.
+4. Two people playing that oracle by hand would reach a wrong game state, or be
+   refused a legal play.
+
+If any of them fails, the entry goes elsewhere:
+
+- `oracle-exporter-gaps.json`: our tooling, an AI or a test player is at fault,
+  or the oracle asks a question whose answer changes nothing.
+- `oracle-unconfirmed.json` as `harmless`: the game ends up the same, as when
+  the oracle only lists as playable something that can't be paid for.
+- `oracle-unconfirmed.json` as `unproven`: you have not found the line, or the
+  rule leaves room for the oracle's reading. When in doubt, use this one. Never
+  guess at a cause.
+- Nowhere: the rules side with the oracle. Fix Vellum.
+
+Never edit either divergence file by hand. `just card diverge` with `--code` or
+`--unconfirmed <kind>` writes the entry, and `--code` later moves an unconfirmed
+entry to the rules bugs. The `divergences` check holds each entry to the pinned
+rules and refuses `code` outside the oracle's own source, but no check can tell
+whether that code really causes the failure: that is yours to verify.
+
+Both files are laid out for 80 columns, with long text as a list of pieces that
+are joined with nothing between them. `just fmt` and every landing apply the
+layout (`tools/src/vellum_tools/oracle_lists.py`).

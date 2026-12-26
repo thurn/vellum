@@ -10,6 +10,7 @@ use crate::complete::{self, Group, Keywords, complete_from_store};
 use crate::files::{CardFile, card_files, set_crates};
 use crate::names::{camel, constant, constant_of_camel};
 use crate::printed::{Subtypes, faces, shape_source};
+use crate::relocate::{relative, watch_location};
 use crate::store::{Record, Store};
 use crate::tokens::{TokenOut, UsedToken};
 use vellum_card_store::TokenLink;
@@ -604,24 +605,6 @@ pub(crate) fn write_if_changed(path: &Path, source: &[u8]) -> io::Result<()> {
     fs::write(path, source)
 }
 
-/// `to` as a path from the directory `from`, with `/` between its parts; `to` itself where
-/// they share no root, as on two drives. Both are resolved first: the compiler follows the
-/// `..` of the result through the real directories, so a link on the way would mislead it.
-pub(crate) fn relative(from: &Path, to: &Path) -> String {
-    let resolved = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    let (from, to) = (resolved(from), resolved(to));
-    let (from, to): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
-    let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
-    if shared == 0 {
-        return to.iter().collect::<PathBuf>().display().to_string();
-    }
-    let up = std::iter::repeat_n("..".to_string(), from.len() - shared);
-    let down = to[shared..]
-        .iter()
-        .map(|part| part.as_os_str().to_string_lossy().into_owned());
-    up.chain(down).collect::<Vec<_>>().join("/")
-}
-
 /// The repository's root and its card store, from a crate two directories under `engine/`,
 /// telling Cargo to run the script again when the store changes. Cargo keeps a relative path
 /// by the crate's directory, so a target directory copied to another checkout watches that
@@ -658,7 +641,9 @@ pub fn set_crate() {
     }
     println!("cargo:rerun-if-changed=../../../data/set-groups.json");
     let (root, store) = repository(&crate_dir);
-    let from_out = relative(&env_path("OUT_DIR"), &crate_dir);
+    let out_dir = env_path("OUT_DIR");
+    watch_location(&out_dir, &crate_dir);
+    let from_out = relative(&out_dir, &crate_dir);
     let name = crate_dir
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -733,6 +718,7 @@ pub fn registry() {
     // first shortcut file makes the directory exist.
     println!("cargo:rerun-if-changed=src");
     let out_dir = env_path("OUT_DIR");
+    watch_location(&out_dir, &manifest_dir);
     let shortcuts =
         crate::shortcuts::shortcuts_source(&manifest_dir.join("src/shortcuts"), &out_dir);
     write_out("shortcuts.rs", shortcuts);

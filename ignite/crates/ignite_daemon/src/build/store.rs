@@ -13,11 +13,13 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 
+use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::ids::{InputHash, TreeId};
 use ignite_core::traits::Clock as _;
 use ignite_store::local::{build_growth, builds, rows};
 use rusqlite::Connection;
 
+use super::growth::FlightKey;
 use super::{BuildManager, Request, State, lock};
 
 /// How a finished build changed what the manager knows about its request.
@@ -234,6 +236,30 @@ impl BuildManager {
         declared.outputs.iter().all(|output| {
             fs::read_dir(root.join(output)).is_ok_and(|mut entries| entries.next().is_some())
         })
+    }
+
+    /// Whether the directory whose compiled crates `own`'s build reuses is in its tree and not
+    /// empty, so that the build is incremental (`None` for an express build), and the most bytes
+    /// the manifest says a cold build adds, `u64::MAX` when it does not say.
+    pub(super) fn build_basis(&self, own: Option<&FlightKey>) -> (Option<bool>, u64) {
+        let Some((request, _)) = own else {
+            return (None, u64::MAX);
+        };
+        let manifest = self.manifest(&request.tree).ok();
+        let declared = manifest
+            .as_ref()
+            .and_then(|manifest| manifest.products.get(&request.product));
+        let reused = declared
+            .and_then(|declared| declared.reused_output())
+            .zip(self.trees.path(&request.tree))
+            .map(|(output, root)| root.join(output));
+        let warm = reused
+            .and_then(|dir| fs::read_dir(dir).ok())
+            .is_some_and(|mut entries| entries.next().is_some());
+        let most = declared
+            .and_then(|declared| declared.cold_gb)
+            .map_or(u64::MAX, |gb| u64::from(gb) * BYTES_PER_GB);
+        (Some(warm), most)
     }
 
     /// The bytes `product`'s output directories in `tree` hold; `None` when they cannot be read.

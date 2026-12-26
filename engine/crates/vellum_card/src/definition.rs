@@ -437,6 +437,18 @@ impl Face {
         })
     }
 
+    /// The permanents this face's own text says its spell can't target as it is cast
+    /// ([`crate::Governed::CantTargetWhenCasting`]).
+    pub fn cant_target_when_casting(&self) -> impl Iterator<Item = crate::Filter> {
+        self.abilities.iter().filter_map(|ability| {
+            if let crate::Governed::CantTargetWhenCasting(refused) = ability.rule()?.what {
+                Some(refused)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Whether the controller of a permanent with this face is asked something as it enters
     /// because of what the face prints: by a replacement of its entering
     /// ([`crate::Replacement::asks_as_enters`]), or for the chapter it starts on, by read ahead

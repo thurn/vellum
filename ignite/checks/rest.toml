@@ -540,6 +540,9 @@ build = "cargo nextest run --no-run --locked --cargo-quiet --workspace --tests"
 dir = "ignite"
 inputs = ["crate-closure", ".cargo/config.toml", "ignite/.cargo/config.toml"]
 outputs = ["ignite/target"]
+# No build pack holds `ignite/target`, so this build is cold in every new cloud container. From
+# nothing it added 8.5 GB there on 2026-12-25; this is that plus a quarter.
+cold_gb = 11
 
 # Only the three test targets `ignite-platform` selects (`ignite_os`, `ignite_daemon`, and
 # `ignite_cli`'s `ignite` binary), so tip rounds do not compile and link the rest of the
@@ -560,3 +563,5 @@ inputs = [
   "ignite/.cargo/config.toml",
 ]
 outputs = ["ignite/target"]
+# From nothing it added 3.8 GB in a cloud container on 2026-12-25; this is that plus a quarter.
+cold_gb = 5

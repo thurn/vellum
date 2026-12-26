@@ -52,9 +52,9 @@ pub(crate) struct Damage<L: Layout> {
     /// here have an additional effect, which applies even to a permanent dealt damage that
     /// can't be prevented: a shield counter's, which removes a shield counter
     /// ([`Change::ShieldCounter`]), [`Change::PreventForCounters`], which puts counters, and
-    /// [`Change::PreventForRemoval`], which removes them. So
-    /// do [`Change::PreventForMill`], which mills cards, and [`Change::PreventForDraw`], which has
-    /// two players draw.
+    /// [`Change::PreventForRemoval`], which removes them. So do [`Change::PreventForCounter`],
+    /// which puts one, [`Change::PreventForMill`], which mills cards, and
+    /// [`Change::PreventForDraw`], which has two players draw.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,
@@ -234,6 +234,10 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and one counter of this kind goes on the permanent with the ability
+    /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
+    /// is put (see CR 615.12).
+    PreventForCounter { kind: CounterKind, prevents: bool },
     /// Prevents all of it, and up to that many counters of the first of `removes` come off the
     /// permanent it would be dealt to, whose reflexive ability at the second triggers for the
     /// number removed ([`prevented`]). With `prevents` unset the damage can't be prevented, and
@@ -248,7 +252,11 @@ enum Change {
     /// Prevents all of it, and these players, read for the controller of the permanent with the
     /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
     /// be prevented, and the cards are milled all the same (see CR 615.12).
-    PreventForMill { players: Players, prevents: bool },
+    PreventForMill {
+        /// Who mills, and how many cards for each damage.
+        mills: (Players, u8),
+        prevents: bool,
+    },
     /// Prevents all of it, and the controller of the permanent with the ability and the player it
     /// would be dealt to each draw half that many cards, rounded down ([`prevented`]). With
     /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
@@ -288,6 +296,10 @@ type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "each change to the damage is applied in one match"
+)]
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     mut p: Damage<L>,
@@ -335,6 +347,12 @@ fn replaced<L: Layout>(
                 }
                 left(prevents)
             }
+            Change::PreventForCounter { kind, prevents } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.one(game.state().object_ref(by), ability, kind)?;
+                }
+                left(prevents)
+            }
             Change::PreventForRemoval { removes, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
                     counters.remove(game, (by, ability), removes, (p.amount, p.combat))?;
@@ -347,11 +365,11 @@ fn replaced<L: Layout>(
                 }
                 L::Count::default()
             }
-            Change::PreventForMill { players, prevents } => {
+            Change::PreventForMill { mills, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
                     let s = game.state();
                     let by = (s.object_ref(by), s.controller(by));
-                    counters.mill(by, ability, players, p.amount)?;
+                    counters.mill(by, ability, mills, p.amount)?;
                 }
                 left(prevents)
             }
@@ -475,31 +493,31 @@ fn candidates<L: Layout>(
                 shown: None,
             })?;
         }
-        if let Recipient::Player(player) = p.to
-            && s.replacing()
-                .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-        {
-            modifiers::prevented_to_player(s, t, player, &mut add)?;
-        }
-        if s.has_prevention_shields() {
-            for shield in s.shields_for(subject(p.to), p.source, p.combat) {
-                if shields::applies(s, t, p, shield) {
-                    let change = match shield.shield.limit {
-                        ShieldLimit::All => Change::PreventAll,
-                        ShieldLimit::NextTime => Change::PreventNextTime,
-                        ShieldLimit::Next(_) => Change::PreventSome,
-                    };
-                    add(Candidate {
-                        key: Key::Shield(shield.timestamp),
-                        change,
-                        at: shield.at,
-                        shown: if change == Change::PreventSome {
-                            shown(s, t, shield.source)?
-                        } else {
-                            None
-                        },
-                    })?;
-                }
+    }
+    if let Recipient::Player(player) = p.to
+        && s.replacing()
+            .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+    {
+        modifiers::prevented_to_player(s, t, player, preventable, &mut add)?;
+    }
+    if preventable && s.has_prevention_shields() {
+        for shield in s.shields_for(subject(p.to), p.source, p.combat) {
+            if shields::applies(s, t, p, shield) {
+                let change = match shield.shield.limit {
+                    ShieldLimit::All => Change::PreventAll,
+                    ShieldLimit::NextTime => Change::PreventNextTime,
+                    ShieldLimit::Next(_) => Change::PreventSome,
+                };
+                add(Candidate {
+                    key: Key::Shield(shield.timestamp),
+                    change,
+                    at: shield.at,
+                    shown: if change == Change::PreventSome {
+                        shown(s, t, shield.source)?
+                    } else {
+                        None
+                    },
+                })?;
             }
         }
     }
@@ -535,7 +553,7 @@ fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
     clippy::disallowed_methods,
     reason = "reads an ability by the face and place a stored effect recorded"
 )]
-pub(super) fn ability_of<C: vellum_kernel::CardId>(
+pub(crate) fn ability_of<C: vellum_kernel::CardId>(
     t: &GameTable,
     card: C,
     face: vellum_card::FaceIx,
@@ -595,7 +613,10 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
-        | Effect::ForEachColor(effect) => find(effect),
+        | Effect::ForEachColor(effect)
+        | Effect::ReplaceNextDraw {
+            instead: effect, ..
+        } => find(effect),
         Effect::Repeat { body, stop, .. } => find(body).or_else(|| stop.action().and_then(find)),
         Effect::Discover { then, .. } => then.and_then(find),
         Effect::Choose { .. }
@@ -690,6 +711,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -721,12 +743,14 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }

@@ -144,6 +144,9 @@ fn parts_with(
         Condition::AttackingBattle(which) => {
             object_condition(which, Condition::AttackingBattle, rebuild, valid)
         }
+        Condition::AttackingAlone(which) => {
+            object_condition(which, Condition::AttackingAlone, rebuild, valid)
+        }
         Condition::AttackedBattleThisTurn(which) => {
             object_condition(which, Condition::AttackedBattleThisTurn, rebuild, valid)
         }
@@ -179,6 +182,18 @@ fn parts_with(
             let changed = Condition::ActivationSpentFrom(other);
             if valid(rebuild(changed)) {
                 vec![(format!("mana from {}", other.name()), changed)]
+            } else {
+                Vec::new()
+            }
+        }
+        Condition::SpentSnowMana | Condition::SpentSnowManaOfSpellsColor => {
+            let other = Condition::Not(if condition == Condition::SpentSnowMana {
+                &Condition::SpentSnowMana
+            } else {
+                &Condition::SpentSnowManaOfSpellsColor
+            });
+            if valid(rebuild(other)) {
+                vec![("snow mana not spent".to_owned(), other)]
             } else {
                 Vec::new()
             }
@@ -311,6 +326,21 @@ fn player_condition_parts(
                 Condition::AttackedWithThisCombat
             };
             history_parts(who, filter, build, Scope::Battlefield, rebuild, valid)
+        }
+        // Another player's attack, or one point of power more or less.
+        Condition::AttackedWithTotalPower(who, least) => {
+            let whose = |p| Condition::AttackedWithTotalPower(p, least);
+            let mut out = player_condition(who, whose, rebuild, valid);
+            for n in [least.checked_sub(1), least.checked_add(1)]
+                .into_iter()
+                .flatten()
+            {
+                let changed = Condition::AttackedWithTotalPower(who, n);
+                if valid(rebuild(changed)) {
+                    out.push((format!("total power {n}"), changed));
+                }
+            }
+            out
         }
         Condition::DealtCombatDamageBy { players, sources } => history_parts(
             players,

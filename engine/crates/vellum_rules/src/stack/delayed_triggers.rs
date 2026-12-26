@@ -27,6 +27,8 @@ use crate::state::{
 };
 use crate::table::GameTable;
 
+pub(crate) mod returned;
+
 /// The delayed ability and its source as the spell or ability that creates it resolves
 /// (see CR 603.7d and CR 603.7e).
 pub fn source<L: Layout>(
@@ -272,6 +274,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             duration @ (vellum_card::Duration::WhileControlled
             | vellum_card::Duration::WhileAttached
             | vellum_card::Duration::EndOfCombat
+            | vellum_card::Duration::ControllersNextCombat
             | vellum_card::Duration::UntilAnotherExiledWithThis
             | vellum_card::Duration::UntilThisCardCastFromExile
             | vellum_card::Duration::UntilNextEndStep
@@ -495,6 +498,13 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             )?;
         } else {
             s.retain_delayed(|d| !earthbent(d));
+        }
+        let idle: Vec<_> = (s.delayed().iter())
+            .filter(|d| returned::waits_for_nothing(s, t, d, object))
+            .copied()
+            .collect();
+        if !idle.is_empty() {
+            s.retain_delayed(|d| !idle.contains(d));
         }
         let controller = s.controller(left);
         s.fire_delayed(|d| {

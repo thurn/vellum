@@ -54,6 +54,14 @@ pub enum Governed {
     CastSpells(Filter),
     /// Each affected player may cast at most `limit` matching spells per turn.
     SpellCap { spells: Filter, limit: u8 },
+    /// Venturing into the dungeon ([CR 701.49]), more than this many times in a turn. With
+    /// [`When::Never`], "Each opponent can't venture into the dungeon more than once each turn.":
+    /// each further instruction to venture does nothing. The ventures of the turn count from its
+    /// beginning, also those made before the change began, and so does venturing into Undercity.
+    /// Keen-Eared Sentry says it.
+    ///
+    /// [CR 701.49]: https://yawgatog.com/resources/magic-rules/#R70149
+    VentureCap(u8),
     /// Casting the spells with the card name the permanent with the ability chose as it
     /// entered, as Meddling Mage's "Spells with the chosen name can't be cast." and
     /// Nevermore's say ([CR 601.3]): "A player can begin to cast a spell only if a rule or
@@ -80,6 +88,23 @@ pub enum Governed {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapDuringUntapStepOf { objects: Objects, players: Players },
+    /// "You draw a card during each opponent's draw step.": the player draws one card in the draw
+    /// step of each of these players, right after that player's own draw and before anyone receives
+    /// priority. It is no triggered ability, as the ruling on the emblem of Teferi, Who Slows the
+    /// Sunset says, so nothing goes on the stack ([CR 504.1]): "First, the active player draws a
+    /// card. This turn-based action doesn't use the stack." Each object that says it makes a draw of
+    /// its own. Made with [`When::AsUsual`] for "you", whom the players are read for.
+    ///
+    /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+    DrawDuringDrawStepOf(Players),
+    /// Choosing a card in a graveyard as a target, as "Cards in graveyards can't be the targets of
+    /// spells or abilities." says ([CR 115.1]): "The targets are object(s) and/or player(s) the
+    /// spell or ability will affect." Made with [`When::Never`], and the players are those whose
+    /// spells and abilities it stops. What affects a card in a graveyard without targeting it is not
+    /// stopped. Dennick, Pious Apprentice.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    TargetGraveyardCards,
     /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
     /// Attacking with these creatures, as "This creature can't attack." says.
@@ -290,6 +315,36 @@ pub enum Governed {
     ///
     /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
     LifeForMana(ManaColor),
+    /// "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost
+    /// {U} less to cast if you paid life this way. This effect reduces only the amount of blue mana
+    /// you pay.": for each spell a filter accepts, an additional cost ([CR 118.8]) that its caster
+    /// may pay once, and a reduction of its total cost by one symbol of the color if they do
+    /// ([CR 601.2f]). Two permanents that say it let a player pay twice. It is offered only while
+    /// the cost has a symbol of the color, a hybrid one with a half of it included, since it
+    /// reduces nothing else. The spell gets no Phyrexian symbol. The filter reads the face being
+    /// cast. Made with [`When::AsUsual`] for "you". The Defilers of Dominaria United say it.
+    ///
+    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LifeForLess { spells: Filter, color: ManaColor },
+    /// "Players can't pay life to cast spells or to activate abilities that aren't mana
+    /// abilities.": with [`When::Never`], a spell or such an ability whose cost has the players pay
+    /// life can't be cast or activated ([CR 118.3]): "A player can't pay a cost without having the
+    /// necessary resources to pay it fully." An optional payment of life, such as for a Phyrexian
+    /// symbol, isn't offered. A cost of 0 life can still be paid (see CR 119.4b), and so can life
+    /// for a mana ability, for a special action or as something resolves. Karn's Sylex says it.
+    ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    PayLifeToCastOrActivate,
+    /// "Mana abilities of this land cost an additional 1 life to activate.": each activated mana
+    /// ability of these permanents takes this much more life, those of their basic land types
+    /// ([CR 305.6]) and those an effect grants them among them. It is a cost increase ([CR 601.2f]),
+    /// paid with the ability's other costs. Made with [`When::AsUsual`] for "you", of the permanent
+    /// with the ability ([`Objects::This`]). Thran Portal says it.
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    ManaAbilitiesCostLife { of: Objects, life: u8 },
     /// The spells a filter accepts have emerge, with an emerge cost equal to their mana cost, as
     /// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost." says
     /// ([CR 702.119a]): "You may cast this spell by paying [cost] and sacrificing a creature
@@ -700,6 +755,18 @@ pub enum Governed {
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
     PlayFromExile { cards: Filter, any_mana: bool },
+    /// "You may cast spells from among cards in exile your opponents own with ice counters on
+    /// them": as [`Governed::PlayFromExile`], for spells alone, so no land card is played under it.
+    /// With `snow_as_any_color`, "you may spend mana from snow sources as though it were mana of any
+    /// color to cast those spells" ([CR 609.4b]): snow mana of any type pays each colored and
+    /// hybrid symbol, `{C}` still asks for colorless mana, and other mana pays what its own type
+    /// does. A spell cast under another permission gains nothing. Draugr Necromancer.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    CastFromExile {
+        cards: Filter,
+        snow_as_any_color: bool,
+    },
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
     /// exiled by an ability you controlled": as [`Governed::PlayFromExile`], for the cards the filter
     /// accepts that an ability exiled while the permanent's controller controlled it
@@ -756,6 +823,15 @@ pub enum Governed {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     SpellXAtMost(&'static Amount),
+    /// "You can't choose [a permanent the filter accepts] as this spell's target as you cast it."
+    /// It limits only what the spell may target as it is cast ([CR 601.2c]), so a target that comes
+    /// to match later stays legal, and so does one that an effect gives the spell. It is read off
+    /// the face being cast, never a rule in force: made with
+    /// [`RuleChange::cant_target_when_casting`] on a static ability that works on the stack.
+    /// Enthralling Hold.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    CantTargetWhenCasting(Filter),
     /// Phasing in, of these permanents. With [`When::Never`], for "you", "It can't phase in for as
     /// long as you control The Phasing of Zhalfir.": one that phased out stays phased out through
     /// its controller's untap step ([CR 502.1]): "all phased-out permanents that the active player

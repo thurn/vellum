@@ -150,7 +150,10 @@ impl Purpose {
     pub const fn is_search(self) -> bool {
         matches!(
             self,
-            Self::Search | Self::SearchPair | Self::SearchDifferentNames
+            Self::Search
+                | Self::SearchPair
+                | Self::SearchDifferentNames
+                | Self::SearchDifferentPowers
         )
     }
 
@@ -465,6 +468,12 @@ impl Prompt {
         Self::new(Purpose::PutCounters)
             .count(most as u16)
             .most(kind as u16)
+    }
+
+    /// The permanent one counter of `kind` goes on ([`Purpose::PutCounterOn`]). The count is the
+    /// kind's place in [`CounterKind::ALL`], since the most is the one pick.
+    pub const fn put_counter_on(kind: CounterKind) -> Prompt {
+        Self::new(Purpose::PutCounterOn).count(kind as u16).most(1)
     }
 
     /// The kind of counter paid, removed or put, for [`Purpose::PayCounters`],

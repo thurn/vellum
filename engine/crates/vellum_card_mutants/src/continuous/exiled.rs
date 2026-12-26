@@ -104,6 +104,22 @@ pub(super) fn played(cards: Filter, any_mana: bool) -> Neighbours<Governed> {
     out
 }
 
+/// The permission to cast exiled cards: for other cards, and for no other mana than the cost names.
+pub(super) fn cast(cards: Filter, snow_as_any_color: bool) -> Neighbours<Governed> {
+    let with = |cards, snow_as_any_color| Governed::CastFromExile {
+        cards,
+        snow_as_any_color,
+    };
+    let mut out: Neighbours<Governed> = filters(cards)
+        .into_iter()
+        .map(|(name, cards)| (name, with(cards, snow_as_any_color)))
+        .collect();
+    if snow_as_any_color {
+        out.push(("its own colors of mana".to_owned(), with(cards, false)));
+    }
+    out
+}
+
 /// The permission for one card each turn: for other cards, for no other mana than the cost names,
 /// and for any number of cards whoever's ability exiled them.
 pub(super) fn played_once_each_turn(cards: Filter, any_color: bool) -> Neighbours<Governed> {

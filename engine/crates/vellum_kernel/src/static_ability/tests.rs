@@ -473,6 +473,34 @@ fn a_condition_on_counters_of_every_kind_reads_each_kind() {
     assert!(!watched(&OF_ANOTHER));
 }
 
+/// "As long as there are five or more mana values among cards in your graveyard" is read again as a
+/// graveyard changes, and "two or more counters among creatures you control" as any counter does.
+#[test]
+fn a_condition_that_counts_mana_values_or_counters_among_permanents_is_watched() {
+    static YOUR_GRAVEYARD: Objects = Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: &Players::You,
+        filter: Filter::Any,
+    };
+    static CREATURES: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    };
+    for (amount, input) in [
+        (
+            Amount::Distinct(vellum_card::Quality::ManaValue, &YOUR_GRAVEYARD),
+            Inputs::GRAVEYARDS,
+        ),
+        (Amount::AllCounters(&CREATURES), Inputs::ANY_COUNTERS),
+    ] {
+        let condition = at_least(amount, 2);
+        assert!(super::condition::supported(&condition), "{condition:?}");
+        assert!(reads_results(&condition), "{condition:?}");
+        assert!(watched(&condition) && shared(&condition), "{condition:?}");
+        assert_eq!(super::condition::inputs_read(&condition), input);
+    }
+}
+
 #[test]
 fn a_granted_ability_cannot_define_power_and_toughness() {
     static SPEC: LayerSpec = LayerSpec {

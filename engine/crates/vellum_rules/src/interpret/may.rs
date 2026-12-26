@@ -392,6 +392,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
+        | Effect::NoteLifeTotal(_)
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
@@ -415,6 +416,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -440,9 +442,11 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ChangeText { .. }
         | Effect::ExchangeControl(..)
         | Effect::Attach { .. }
+        | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ReplaceUntil { .. }
+        | Effect::ReplaceNextDraw { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)

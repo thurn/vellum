@@ -27,7 +27,7 @@ use super::owed;
 fn pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, amount: u64) -> bool {
     (i64::try_from(amount).ok())
         .and_then(L::Life::try_from_i64)
-        .is_some_and(|amount| life::can_pay_total(s, t, player, amount))
+        .is_some_and(|amount| life::can_pay_total_to_cast(s, t, player, amount))
 }
 
 /// Whether the caster of `entry`, the spell on top of the stack, has the life that the targets of

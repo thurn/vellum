@@ -4,6 +4,20 @@ use super::{Effect, LibraryPosition, Objects};
 use crate::continuous::Modification;
 
 impl Effect {
+    /// Whether the controller of [`Objects::Each`] carries this out: "for each permanent exiled
+    /// this way, its controller reveals cards from the top of their library until ...". An
+    /// [`Effect::ForEachObject`] is then done once for each permanent, and each player chooses
+    /// the order of theirs.
+    pub const fn is_by_each_controller(&self) -> bool {
+        matches!(
+            self,
+            Effect::RevealUntil {
+                player: crate::Players::ControllerOf(Objects::Each),
+                ..
+            }
+        )
+    }
+
     /// Whether carrying this out may ask a player to choose
     /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a
     /// spell or ability offers any choices other than choices already made as part of
@@ -55,6 +69,7 @@ impl Effect {
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
@@ -131,8 +146,11 @@ impl Effect {
                     }
             }
             Effect::ForEachPlayer { effect, .. }
-            | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect) => effect.asks(),
+            // A player who controlled several of the objects chooses which is next.
+            Effect::ForEachObject { effect, .. } => {
+                effect.is_by_each_controller() || effect.asks()
+            }
             // "You may repeat this process" asks before each further pass.
             Effect::Repeat { body, stop, .. } => {
                 matches!(stop, super::Stop::PlayerChooses)
@@ -246,11 +264,13 @@ impl Effect {
             | Effect::AddManaKept { .. }
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddProduct { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
@@ -258,6 +278,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }
@@ -342,6 +363,7 @@ impl Effect {
             | Effect::EachMayPay { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }
@@ -465,15 +487,18 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

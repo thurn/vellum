@@ -57,15 +57,15 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if what.shape(t) == vellum_card::definition::Shape::Room {
         return false;
     }
-    let notes_types = t.can(Capability::NotesCreatureTypes);
+    let notes = t.can(Capability::NotesForSource);
     let blocks_stack = |a: &vellum_card::Ability| {
         a.layer()
             .is_some_and(|spec| !matches!(spec.affected, Objects::This))
             || a.replacement().is_some()
             || a.rule().is_some_and(|rule| !holds_of_each(rule))
             || a.kind() == AbilityKind::ManaChange
-            // Creature types are noted for each token by itself.
-            || (notes_types && a.notes_creature_type())
+            // Each token has its own notes.
+            || (notes && (a.notes_creature_type() || a.notes_life()))
     };
     if what.face(t).abilities.iter().any(blocks_stack) {
         return false;
@@ -157,7 +157,10 @@ pub(crate) fn is_non_uniform_body(effect: &Effect) -> bool {
 }
 
 fn has_per_object_mutation(effect: &Effect) -> bool {
-    if matches!(effect, Effect::Attach { .. } | Effect::ChooseAtRandom(_)) {
+    if matches!(
+        effect,
+        Effect::Attach { .. } | Effect::EquipPlaneswalker(_) | Effect::ChooseAtRandom(_)
+    ) {
         return true;
     }
     if let Effect::Sequence(steps) | Effect::OneOf(steps) = effect {

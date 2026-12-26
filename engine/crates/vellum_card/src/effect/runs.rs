@@ -45,6 +45,13 @@ impl Effect {
             .flatten()
     }
 
+    /// What takes off the increase in cost of the first permission in this effect that has one
+    /// ([`crate::CastTerms::costs_more_unless`]).
+    pub(crate) fn permit_costs_more_unless(&self) -> Option<&'static crate::RuleChange> {
+        self.permission(&|effect| Some(effect.permitted_terms()?.1.lowered_by()))
+            .flatten()
+    }
+
     /// The spells that the first permission in this effect that names some lets its player cast
     /// without paying their mana costs ([`Effect::PermitCastFreeFor`]).
     pub(crate) fn permit_free_for(&self) -> Option<&'static Filter> {
@@ -135,6 +142,11 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
     }
 
+    /// Whether this ability updates the last noted life total of its source.
+    pub fn notes_life(&self) -> bool {
+        self.runs_effect(&|effect| matches!(effect, Effect::NoteLifeTotal(_)))
+    }
+
     /// Whether its effect notes a creature type for its source
     /// ([`super::ChoiceEffect::NoteUnnotedCreatureType`]), so that it must know which were noted
     /// even once that source has left.
@@ -199,14 +211,16 @@ impl Ability {
         })
     }
 
-    /// Whether the ability's effect can let a player play a card ([`CastFace::Played`]), as
-    /// Shelldock Isle's and Mosswort Bridge's play of the card they hid.
+    /// Whether the ability's effect can let a player play one card ([`CastFace::Played`]), as
+    /// Shelldock Isle's and Mosswort Bridge's play of the card they hid. Playing any number of
+    /// the cards an ability exiled is not this.
     pub fn plays_a_card(&self) -> bool {
         self.runs_effect(&|effect| {
             matches!(
                 effect,
                 Effect::MayCast {
                     face: CastFace::Played,
+                    any_number: false,
                     ..
                 }
             )

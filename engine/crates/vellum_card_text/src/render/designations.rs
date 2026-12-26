@@ -31,6 +31,15 @@ impl Ctx {
             Designation::Revolt => self
                 .revolt_alternative(ability)
                 .unwrap_or_else(|| format!("Revolt — {text}")),
+            // Pack tactics is no designation: its condition alone tells such an ability.
+            Designation::None
+                if matches!(
+                    ability.condition(),
+                    Some(Condition::AttackedWithTotalPower(..))
+                ) =>
+            {
+                format!("Pack tactics — {text}")
+            }
             // Void is no designation: its condition alone tells a void ability
             // ([`Condition::VOID`]).
             Designation::None
@@ -167,6 +176,30 @@ impl Ctx {
             (false, true) => " hasn't",
         };
         format!("{}{have} completed {name}", self.player(players))
+    }
+
+    /// What is kept of players themselves: "your speed", "the number of differently named dungeons
+    /// you've completed".
+    pub(super) fn marked(&mut self, amount: Amount) -> String {
+        if let Amount::CompletedDungeonsDistinct(players) = amount {
+            let who = self.has_completed(players);
+            return format!("the number of differently named dungeons {who}");
+        }
+        let Amount::Speed(players) = amount else {
+            unreachable!("an amount kept of players themselves");
+        };
+        format!("{} speed", self.possessive(players))
+    }
+
+    /// Who completed the dungeons an amount counts: "you've completed", "that player has
+    /// completed" ([`crate::Amount::CompletedDungeonsDistinct`]).
+    pub(super) fn has_completed(&mut self, players: Players) -> String {
+        let have = if players == Players::You {
+            "'ve"
+        } else {
+            " has"
+        };
+        format!("{}{have} completed", self.player(players))
     }
 
     /// A room of a dungeon: its name, its effect, and the rooms it leads to, as its card
@@ -375,4 +408,15 @@ fn unless_void(ability: &Ability) -> bool {
         return *condition == Condition::Not(&Condition::VOID);
     }
     false
+}
+
+/// "Each opponent can't venture into the dungeon more than once each turn."
+/// ([`crate::Governed::VentureCap`]), of `who`.
+pub(super) fn venture_cap(who: &str, limit: u8) -> String {
+    let times = match limit {
+        1 => "once".to_owned(),
+        2 => "twice".to_owned(),
+        n => format!("{} times", super::words::number(n)),
+    };
+    format!("{who} can't venture into the dungeon more than {times} each turn")
 }

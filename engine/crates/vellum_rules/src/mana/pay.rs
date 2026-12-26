@@ -20,12 +20,13 @@ use vellum_kernel::reference::Permanent;
 
 use super::KINDS;
 use super::colors;
-use super::remembered::{self, Paying, spend_counted};
+use super::remembered::{self, Paying, spend_planned};
 use super::resolved;
 use super::solver::{Plan, PlanRef, lowest_kind, spent_by_class};
 use super::sources::{Class, Sources};
 use super::units::fixed_units;
 
+mod by_source;
 pub(super) mod printed;
 mod restricted;
 use printed::{granted_mana, lent_mana, makes_now, merged_mana};
@@ -72,7 +73,11 @@ pub(crate) fn pay_from_sources<L: Layout>(
     plan: PlanRef<'_, L>,
     paying: Paying<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
-    let cost = L::payment_cost(cost);
+    let mut cost = L::payment_cost(cost);
+    let mut paying = paying;
+    if paying.asks_snow() {
+        (cost, paying) = by_source::begin(sources, cost, paying);
+    }
     sink.together();
     let paid = pay_whole(s, t, sink, player, cost, sources, plan, paying);
     sink.apart();
@@ -125,18 +130,22 @@ fn pay_whole<L: Layout>(
         return super::rich::pay(s, t, sink, player, sources, plan.plan, sequence, paying);
     }
     let plan = plan.plan;
-    if sources.has_memory() {
-        return pay_with_memory(s, t, sink, player, cost, plan, paying, sources);
+    if sources.watched.is_some() {
+        return pay_with_memory::<L, true>(s, t, sink, player, cost, plan, paying, sources);
     }
-    pay_units::<L, false>(s, t, sink, player, cost, plan, paying, sources)
+    if sources.has_memory() {
+        return pay_with_memory::<L, false>(s, t, sink, player, cost, plan, paying, sources);
+    }
+    pay_units::<L, false, false>(s, t, sink, player, cost, plan, paying, sources)
 }
 
 /// [`pay_whole`] where the plan may spend mana that remembers or tap a source for restricted
 /// mana ([`Sources::has_memory`]). Out of line: only a game whose cards make such mana has one.
+/// Or, with `SOURCE`, where what makes the mana matters ([`Sources::watched`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn pay_with_memory<L: Layout>(
+fn pay_with_memory<L: Layout, const SOURCE: bool>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -146,22 +155,23 @@ fn pay_with_memory<L: Layout>(
     paying: Paying<L>,
     sources: &Sources<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
-    pay_units::<L, true>(s, t, sink, player, cost, plan, paying, sources)
+    pay_units::<L, true, SOURCE>(s, t, sink, player, cost, plan, paying, sources)
 }
 
 /// Taps and spends what `plan` pays `cost` with. With `MEMORY`, each unit says where it comes
 /// from, so that restricted mana is spent as such and gives the spell its rider; without it,
-/// the plan spends no such mana and none is looked for.
+/// the plan spends no such mana and none is looked for. With `SOURCE`, what made the mana may say what
+/// it pays, or a card may count it.
 #[inline]
 #[allow(clippy::too_many_arguments)]
-fn pay_units<L: Layout, const MEMORY: bool>(
+fn pay_units<L: Layout, const MEMORY: bool, const SOURCE: bool>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     plan: &Plan<L>,
-    paying: Paying<L>,
+    mut paying: Paying<L>,
     sources: &Sources<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
     let human = s.profile().taps_mana.contains(player);
@@ -170,7 +180,13 @@ fn pay_units<L: Layout, const MEMORY: bool>(
         payment_members(s, c, n, human)
     })?;
     let mut kinds = Default::default();
-    if plan.colors & colors::CHOSEN == 0 {
+    let mut owed = None;
+    if SOURCE && let Some(needs) = sources.needs() {
+        let units = units.as_slice();
+        owed = Some(by_source::assign(
+            s, t, player, &needs, units, &paying, &mut kinds,
+        )?);
+    } else if plan.colors & colors::CHOSEN == 0 {
         assign::<L, MEMORY>(cost, units.as_slice(), &mut kinds)?;
     } else {
         assign_colors::<L>(cost, units.as_slice(), plan.colors, &mut kinds)?;
@@ -185,8 +201,29 @@ fn pay_units<L: Layout, const MEMORY: bool>(
         }
     }
     let mut spent = [L::Mana::ZERO; KINDS];
-    for (unit, &kind) in units.iter().zip(kinds.iter()) {
-        let kind = kind.unwrap_or_else(|| lowest_kind(unit.kinds));
+    // Generic mana is paid with mana of a color that the spell counts where it can be. A source of
+    // several mana made its kind as the plan counted what is left of it.
+    let counted = if SOURCE && !sources.has_several() {
+        paying.colors_counted()
+    } else {
+        0
+    };
+    let spend_unit = |s: &mut State<L>, paying: &mut Paying<L>, color, n| {
+        if SOURCE {
+            return spend_planned(s, t, player, color, n, paying);
+        }
+        // No mark of any mana is read where no source is watched.
+        s.spend_mana(player, color, n);
+        Ok(())
+    };
+    for (i, (unit, &kind)) in units.iter().zip(kinds.iter()).enumerate() {
+        if SOURCE && let Some(owed) = &owed {
+            paying = paying.owing_snow(owed[i]);
+        }
+        let kind = kind.unwrap_or_else(|| match unit.kinds & counted {
+            counted if SOURCE && counted != 0 => lowest_kind(counted),
+            _ => lowest_kind(unit.kinds),
+        });
         let color = ManaColor::ALL[kind];
         spent[kind] = spent[kind].checked_add(unit.n).ok_or(Full::here())?;
         match unit.from {
@@ -197,7 +234,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             From::Tap(slot) | From::Consumed(slot) => {
                 let consume = matches!(unit.from, From::Consumed(_));
                 activate_consuming(s, t, sink, tapped_source(s, slot), color, consume)?;
-                spend_counted(s, t, player, color, unit.n, &paying)?;
+                spend_unit(s, &mut paying, color, unit.n)?;
             }
             From::Amount(slot, amount) => {
                 let permanent = tapped_source(s, slot);
@@ -211,10 +248,10 @@ fn pay_units<L: Layout, const MEMORY: bool>(
                     Some(amount),
                     Some(&paying),
                 )?;
-                spend_counted(s, t, player, color, unit.n, &paying)?;
+                spend_unit(s, &mut paying, color, unit.n)?;
             }
             From::Hand(slot) => super::hand::spend(s, t, sink, player, slot, color, unit.n)?,
-            From::Pool => spend_counted(s, t, player, color, unit.n, &paying)?,
+            From::Pool => spend_unit(s, &mut paying, color, unit.n)?,
         }
     }
     debug_assert!(sources.is_limited() || s.player(player).mana().amounts() == plan.left);
@@ -695,6 +732,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         };
         let watched = resolved::begin(s, t, controller, slot, true);
         event::set_tapped(s, t, sink, permanent, true)?;
+        super::production::pay_life_added(s, t, sink, permanent)?;
         remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
         if let Some(watched) = watched {
             watched.finish(s, t, permanent.into())?;
@@ -751,6 +789,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     }
+    super::production::pay_life_added(s, t, sink, permanent)?;
     if ability.cost().discards_hand() {
         discard_hand(s, t, sink, controller)?;
     }

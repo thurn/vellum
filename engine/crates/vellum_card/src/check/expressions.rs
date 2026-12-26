@@ -127,6 +127,7 @@ impl Scope<'_> {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::X
             | Amount::ChosenNumber
                 if self.casting() =>
@@ -197,11 +198,16 @@ impl Scope<'_> {
             | Amount::ManaSpentFromType {
                 objects: Objects::This,
                 ..
-            } if matches!(self.ability.kind(), crate::AbilityKind::Spell)
-                || self.ability.triggers_as_this_enters() =>
+            }
+            | Amount::SnowManaSpent
+                if matches!(self.ability.kind(), crate::AbilityKind::Spell)
+                    || self.ability.triggers_as_this_enters() =>
             {
                 Ok(())
             }
+            Amount::SnowManaSpent => Err(Malformed::NotYet(
+                "Amount::SnowManaSpent outside the object's own spell or enters ability",
+            )),
             Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
                 "Amount::ManaSpentFrom outside the object's own spell or enters ability",
             )),
@@ -370,6 +376,7 @@ impl Scope<'_> {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
@@ -431,6 +438,7 @@ impl Scope<'_> {
             }
             Amount::Power(objects)
             | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
             | Amount::ExcessDamage(objects)

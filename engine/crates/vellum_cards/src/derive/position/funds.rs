@@ -1,7 +1,10 @@
 //! The mana sources a generated scenario needs beyond the usual lands, so that its card's costs
 //! can be paid.
 
-use vellum_card::{Ability, CardDef, CastingOption, Face, FaceIx, ManaColor, ManaCost, Zone};
+use vellum_card::{
+    Ability, Amount, CardDef, CastingOption, Condition, Face, FaceIx, ManaColor, ManaCost, Node,
+    Zone,
+};
 
 use super::{LANDS, Place, without};
 use crate::names;
@@ -9,7 +12,8 @@ use crate::names;
 /// Supplement the base lands for the card's colored costs: a Mountain for each {R} and a Forest
 /// for each {G}, and the Plains, Islands or Swamps that a cost needs beyond those in [`LANDS`],
 /// as Doomsday's {B}{B}{B} needs a third Swamp. Battlefield openings also need to pay the
-/// visible face's activation costs.
+/// visible face's activation costs. Each {S} takes a snow-covered land, and so does a card that asks
+/// of the snow mana spent.
 pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
     let abilities = match place {
         Place::Battlefield(face) => def.face(face).abilities,
@@ -65,6 +69,18 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
     }
     lands.extend(vec![names::MOUNTAIN; usize::from(most(ManaColor::Red))]);
     lands.extend(vec![names::FOREST; usize::from(most(ManaColor::Green))]);
+    // An {S} takes the mana of a snow permanent, whatever the other lands make.
+    let snow = abilities
+        .iter()
+        .filter(|ability| ability.zones().contains(Zone::Battlefield))
+        .map(|ability| usize::from(ability.cost().mana.snow()))
+        .max()
+        .unwrap_or(0)
+        .max(snow_to_cast(def));
+    lands.extend(vec![names::SNOW_COVERED_ISLAND; snow]);
+    if asks_colored_snow(def) {
+        lands.extend(SNOW_LANDS);
+    }
     let total = def
         .faces
         .iter()
@@ -89,6 +105,44 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
         total.saturating_sub(LANDS.len() + lands.len()),
     ));
     without(&lands, def.name)
+}
+
+/// A snow-covered land of each color, for a card that asks whether snow mana of a spell's own color was
+/// spent on it.
+const SNOW_LANDS: [&str; 5] = [
+    names::SNOW_COVERED_PLAINS,
+    names::SNOW_COVERED_ISLAND,
+    names::SNOW_COVERED_SWAMP,
+    names::SNOW_COVERED_MOUNTAIN,
+    names::SNOW_COVERED_FOREST,
+];
+
+/// How many snow-covered lands casting the card uses: one for each {S} of its most expensive cost, or
+/// two for a card that counts the snow mana spent on it. Two is a number that no rule about one mana
+/// and none about all of the mana gives.
+fn snow_to_cast(def: &CardDef) -> usize {
+    let costs = (def.faces.iter())
+        .flat_map(|face| std::iter::once(face.cost).chain(face.casting.iter().map(|o| o.cost())));
+    let symbols = costs
+        .map(|cost| usize::from(cost.snow()))
+        .max()
+        .unwrap_or(0);
+    let mut counts = false;
+    def.walk(&mut |node| {
+        counts |= matches!(
+            node,
+            Node::Amount(Amount::SnowManaSpent) | Node::Condition(Condition::SpentSnowMana)
+        );
+    });
+    symbols.max(if counts { 2 } else { 0 })
+}
+
+fn asks_colored_snow(def: &CardDef) -> bool {
+    let mut asks = false;
+    def.walk(&mut |node| {
+        asks |= matches!(node, Node::Condition(Condition::SpentSnowManaOfSpellsColor));
+    });
+    asks
 }
 
 /// An opening funds the most expensive set of mode picks for each kind of mana, so

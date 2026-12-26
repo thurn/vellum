@@ -47,10 +47,10 @@ pub(super) use graveyard::{graveyard_casting_option_openings, with_trigger_grave
 use named_costs::named_cost_recipes;
 pub(super) use opening::{
     Opening, cast_partner, colorless_ability_spender, commander_mana, lands_for_mana_spent,
-    last_mana_openings, late_mana_openings, make_token_beside, mana_payment, one_colored_spell,
-    priced_mana_openings, product_openings, restricted_card, source_name, spent_kind_openings,
-    spent_mana_openings, tapped_sacrifice_openings, token_activation_openings,
-    unblocked_return_openings,
+    last_mana_openings, late_mana_openings, make_token_beside, mana_payment, needs_no_target,
+    one_colored_spell, priced_mana_openings, product_openings, restricted_card, source_name,
+    spent_kind_openings, spent_mana_openings, tapped_sacrifice_openings, token_activation_openings,
+    unaimed_partner, unblocked_return_openings,
 };
 pub(in crate::derive) use opening::{matches, open_recipe};
 pub(super) use permanents::{
@@ -66,7 +66,9 @@ pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
 };
 
-pub(super) use unreached::{openings as unreached_openings, position as unreached_position};
+pub(super) use unreached::{
+    openings as unreached_openings, position as unreached_position, spliced as spliced_opening,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::derive) enum Recipe {
@@ -322,20 +324,16 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             on(event, Recipe::CreateTokens)
         }
         TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) => {
-            let count = match event.cast_number {
-                None => 1,
-                Some(
-                    CastNumber::InTurn(count)
-                    | CastNumber::ByCaster(count)
-                    | CastNumber::ByCasterMatching(count),
-                ) => count,
-            };
+            let count = event.cast_number.map_or(1, CastNumber::number);
             on(event, |player| {
                 Recipe::Cast(player, filter, Zone::Stack, count)
             })
         }
         TriggerEvent::CastsOrCopies => {
-            let mut recipes = on(event, |player| Recipe::Cast(player, filter, Zone::Stack, 1));
+            let count = event.cast_number.map_or(1, CastNumber::number);
+            let mut recipes = on(event, |player| {
+                Recipe::Cast(player, filter, Zone::Stack, count)
+            });
             recipes.extend(on(event, Recipe::CopySpell));
             recipes
         }
@@ -353,6 +351,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
         // A draw outside the draw step reaches the second card of a turn, and an `n`th card
         // trigger it doesn't reach is a scenario in which nothing triggers.
+        TriggerEvent::Draws(Draws::FirstInDrawStep) => {
+            on(event, |player| Recipe::Step(player, TurnStep::Draw))
+        }
         TriggerEvent::Draws(Draws::Each | Draws::Nth(_) | Draws::FirstTo(_)) => {
             on(event, Recipe::Draw)
         }
@@ -427,6 +428,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CastsFrom(_)
         | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive
+        | TriggerEvent::ReturnedByThis
         | TriggerEvent::Exploits
         | TriggerEvent::Trains
         | TriggerEvent::Sacrifices
@@ -672,7 +674,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.push(Recipe::Attack(P0));
             }
             Governed::UntapInUntapStep(_) => recipes.push(Recipe::BeginTurnWithTappedSource),
-            Governed::UntapDuringUntapStepOf { .. } => {
+            Governed::UntapDuringUntapStepOf { .. } | Governed::DrawDuringDrawStepOf(_) => {
                 recipes.push(Recipe::BeginOpponentsTurnWithTappedSource);
             }
             Governed::AbilityCosts(AbilityCost { sources, .. })

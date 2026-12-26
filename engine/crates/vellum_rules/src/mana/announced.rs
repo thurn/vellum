@@ -89,7 +89,15 @@ fn ask_x<L: Layout>(
             return Ok(false);
         };
         let price = mana_price(s, t, player, slot, ability, a, x);
-        Ok(super::price::pays(s, t, &funds, player, price, kept, a))
+        Ok(super::price::pays(
+            s,
+            t,
+            &funds,
+            player,
+            price,
+            kept,
+            (slot, a),
+        ))
     })?;
     let d = Decision::options(player, DecisionKind::X, options, Prompt::new(Purpose::X))
         .about(Bitboard::single(slot));

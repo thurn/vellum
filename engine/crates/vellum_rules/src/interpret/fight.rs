@@ -104,7 +104,7 @@ pub(crate) fn instruction<L: Layout>(
 /// the other's damage is dealt as though it had not yet ([`Gathered`]).
 fn gathered<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<Box<Gathered<L>>> {
     let game = run.game();
-    if game.table().can(Capability::GrantsDamageReplacement) {
+    if game.table().can(Capability::GatherDamage) {
         return Gathered::while_redirecting(game, false);
     }
     None
@@ -292,7 +292,7 @@ fn deal_from_to_any<L: Layout>(
     let mut totals = Vec::new();
     let mut at_once = begin_at_once(run, sources.as_slice().len());
     // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
-    let notes = !run.game().table.can(Capability::GrantsDamageReplacement);
+    let notes = !run.game().table.can(Capability::GatherDamage);
     for &(source, n) in sources.as_slice() {
         let mut gain = OneGain::new(run.game());
         gain.after(prevented.take());

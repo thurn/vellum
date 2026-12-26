@@ -583,7 +583,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 .collect()
         }
         // Attached to anything else, or to nothing.
-        Filter::AttachedTo(_) => vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))],
+        Filter::AttachedTo(_) | Filter::AttachedToPlayer(_) => {
+            vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))]
+        }
         Filter::Enchanted { ours } => vec![(
             format!("enchanted ours {}", !ours),
             Filter::Enchanted { ours: !ours },

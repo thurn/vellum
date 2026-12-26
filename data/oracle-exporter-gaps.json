@@ -4597,6 +4597,84 @@
     "gap": "XMage asks the opponent yes or no whether to discard, and picks a card only after a yes. Vellum asks for the card and lets the opponent decline, and the exporter writes that as a skipped pick, which XMage leaves unused. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "Karn's Sylex lets Thran Portal's mana cost its life",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "Thran Portal's mana for a blue spell costs 1 life",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "a player with 1 life can't pay for two Thran Portals' mana",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "a player with 3 life pays 2 for two Thran Portals' mana",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "an ability that Chromatic Lantern gives Thran Portal costs 1 life",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "another Thran Portal adds no life to the first's mana",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thran Portal",
+    "scenario": "generated 1: play from hand",
+    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thran Portal",
+    "scenario": "an ability that Chromatic Lantern gives Thran Portal costs 1 life",
+    "gap": "The runner looks for the ability by the text \"{T}: Add one mana of any color\", and XMage writes the added life into it: \"{T}, Pay 1 life: Add one mana of any color.\""
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defiler of Dreams",
+    "scenario": "Defiler of Dreams takes a Phyrexian symbol left for mana",
+    "gap": "XMage does not offer Spined Thopter when the Defiler's payment is what makes its cost payable beside the Phyrexian symbol, so the runner has no cast to begin. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defiler of Faith",
+    "scenario": "Defilers of two colors each take a symbol of Watchwolf",
+    "gap": "XMage does not offer Watchwolf when it takes the payments of both Defilers to make its cost payable, so the runner has no cast to begin. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defiler of Faith",
+    "scenario": "one of two Defilers' payments is made for Watchwolf",
+    "gap": "XMage asks about the life payments with choices of its own, one of which the exporter has no answer for. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Defiler of Flesh",
+    "scenario": "K'rrik and Defiler of Flesh pay for Dread Shade's three symbols",
+    "gap": "XMage asks about the life payments with choices of its own, one of which the exporter has no answer for. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thran Portal",
+    "scenario": "a player with 1 life can't pay for two Thran Portals' mana",
+    "gap": "Neither oracle confirms this scenario. XMage counts the mana of both Thran Portals as available to a player with 1 life, who can pay the added life for only one of them (CR 119.4). That would be a divergence, but Forge does not play the card's choice of type, so it can't back the entry."
+  },
+  {
     "oracle": "xmage",
     "card": "Generated",
     "scenario": "Generated 769839164575694",
@@ -4778,84 +4856,6 @@
     "card": "Urza, Planeswalker",
     "scenario": "generated 38: activate ability 5 on the battlefield with regeneration shields",
     "gap": "The exporter starts Urza, Planeswalker on XMage's battlefield as one card, not as the two cards of its meld pair, so only one card reaches the graveyard when its -10 leaves it with no loyalty."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "a Soldier on the battlefield has it enter untapped, and pumps",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "a player who declines to reveal has it enter tapped",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "generated 20: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "generated 31: spend White mana on the battlefield",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "revealing a Soldier card has it enter untapped",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "with no Soldier to show or control it enters tapped",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Bladecoil Serpent",
-    "scenario": "a single mana of a color buys nothing",
-    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Bladecoil Serpent",
-    "scenario": "the draw and the discard happen after the Serpent has left",
-    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Halo Forager",
-    "scenario": "generated 11: cast from hand",
-    "gap": "XMage leaves the scripted actions unplayed: \"Player PlayerA must have 0 actions but found 89\". XMage's class pays X and casts a card with that mana value as the definition does; the cause in the exported script was not found. Forge passes the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Aggressive Sabotage",
-    "scenario": "generated 13: cast with options 1 from hand",
-    "gap": "The script targets the caster with the kicked spell, and Forge offers only the other player, so the script cannot answer the target choice. The Oracle text says \"target player\", which includes the caster."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Joint Exploration",
-    "scenario": "generated 11: cast with options 1 from hand",
-    "gap": "XMage asks for the land card of the kicked spell's optional put as a target, and the exporter gives no answer to this choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Satoru Umezawa",
-    "scenario": "generated 12: activate an ability given to a card in hand after blockers on the battlefield",
-    "gap": "XMage asks for a target when Satoru's trigger looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
-  },
-  {
-    "oracle": "forge",
-    "card": "Angelic Intervention",
-    "scenario": "a creature may gain protection from colorless",
-    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
   },
   {
     "oracle": "xmage",
@@ -5081,5 +5081,515 @@
     "card": "Kotose, the Silent Spider",
     "scenario": "Kotose's controller casts one of three exiled copies with black mana",
     "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, so the exporter has no answer for each zone. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "a Soldier on the battlefield has it enter untapped, and pumps",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "a player who declines to reveal has it enter tapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "generated 20: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "generated 31: spend White mana on the battlefield",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "revealing a Soldier card has it enter untapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fortified Beachhead",
+    "scenario": "with no Soldier to show or control it enters tapped",
+    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bladecoil Serpent",
+    "scenario": "a single mana of a color buys nothing",
+    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bladecoil Serpent",
+    "scenario": "the draw and the discard happen after the Serpent has left",
+    "gap": "Forge puts Bladecoil Serpent's three enters triggers on the stack without asking their controller to order them, so the script's trigger-order answer is never used and the game ends before it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Halo Forager",
+    "scenario": "generated 11: cast from hand",
+    "gap": "XMage leaves the scripted actions unplayed: \"Player PlayerA must have 0 actions but found 89\". XMage's class pays X and casts a card with that mana value as the definition does; the cause in the exported script was not found. Forge passes the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aggressive Sabotage",
+    "scenario": "generated 13: cast with options 1 from hand",
+    "gap": "The script targets the caster with the kicked spell, and Forge offers only the other player, so the script cannot answer the target choice. The Oracle text says \"target player\", which includes the caster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Joint Exploration",
+    "scenario": "generated 11: cast with options 1 from hand",
+    "gap": "XMage asks for the land card of the kicked spell's optional put as a target, and the exporter gives no answer to this choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Satoru Umezawa",
+    "scenario": "generated 12: activate an ability given to a card in hand after blockers on the battlefield",
+    "gap": "XMage asks for a target when Satoru's trigger looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Intervention",
+    "scenario": "a creature may gain protection from colorless",
+    "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Long Reach of Night",
+    "scenario": "generated 109: cast from hand with two extra creatures",
+    "gap": "Forge does not offer the opponent's discard in the order the exporter answers it: it asks which creature to sacrifice while the script is answering with the card to discard."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Long Reach of Night",
+    "scenario": "generated 14: reach chapter 1 on the battlefield",
+    "gap": "Forge does not offer the opponent's discard in the order the exporter answers it: it asks which creature to sacrifice while the script is answering with the card to discard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Purifying Blade",
+    "scenario": "generated 22: wait for a step on the battlefield",
+    "gap": "XMage asks for X with its own announcement, without a yes-or-no question first. The exporter queues the answers to Vellum's two questions and has none for the announcement. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx of Clear Skies",
+    "scenario": "generated 140: target the source with exactly the ward cost of ability 0 on the battlefield",
+    "gap": "The exporter queues a choice for the opponent paying ward that XMage never asks for. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Purifying Blade",
+    "scenario": "Shanna pays X up to the life gained and draws that many",
+    "gap": "XMage asks for X with its own announcement, without a yes-or-no question first. The exporter queues the answers to Vellum's two questions and has none for the announcement. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx of Clear Skies",
+    "scenario": "Sphinx of Clear Skies gives the pile its controller picks",
+    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Threats Undetected",
+    "scenario": "Threats Undetected finds different powers and keeps what is not chosen",
+    "gap": "XMage takes the cards of this search as targets of one library search, and the exporter queues them as choices. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gix, Yawgmoth Praetor",
+    "scenario": "generated 10: activate ability 1 on the battlefield",
+    "gap": "The player declines an offer of two cards. XMage first asks which of the two to cast, and the exporter answers only the yes or no that XMage asks about a single card, because the trace does not say how many cards were offered. XMage and Forge both play the scenarios that play the exiled cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza Assembles the Titans",
+    "scenario": "generated 17: reach chapter 1 on the battlefield",
+    "gap": "a scry's cards for the bottom chosen one at a time, which XMage asks as targets"
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "the controller chooses which of their permanents is replaced first",
+    "gap": "Forge asks for the whole order of the player's permanents at once. Vellum asks which is next, one pick at a time, and the harness does not match the two, so the script's pick is never taken."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaotic Transformation",
+    "scenario": "the controller chooses which of their permanents is replaced first",
+    "gap": "XMage takes the exiled permanents in the order of the targets and never asks their controller which is first, as the card's ruling says, so the script's pick has no question to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay may keep the tokens an effect would create",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay turns two Soldiers into two Cats",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "a doubled token event asks once and makes four Cats",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes. Beside another replacement it also asks which effect applies first, which Vellum doesn't where the order changes nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds afterwards stays as it is",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds first becomes a Cat too",
+    "gap": "XMage asks two yes or no questions, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay may keep the tokens an effect would create",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "Jinnie Fay turns two Soldiers into two Cats",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "a doubled token event asks once and makes four Cats",
+    "gap": "Forge offers the replacement to its AI player as an optional effect with a choice of its own, and the harness has no answer for that choice, so the scripted token is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds afterwards stays as it is",
+    "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinnie Fay, Jetmir's Second",
+    "scenario": "the token another effect adds first becomes a Cat too",
+    "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden is copied for each creature sacrificed",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden with no creature sacrificed is not copied",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Geothermal Kami",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage chooses the returned enchantment as a cost with its own dialog, and the script's answer for that choice is left unused when the test ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Historian's Wisdom",
+    "scenario": "generated 19: play a land after casting the Aura from hand",
+    "gap": "XMage stops before running the script's actions, leaving them all unexecuted, so the script does not drive this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dusk Mangler",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dusk Mangler",
+    "scenario": "generated 12: cast from hand with filter partners",
+    "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fire Magic",
+    "scenario": "Fork copies Firaga without choosing or paying for a tier",
+    "gap": "Forge's AI chooses new targets for the copy and chooses its mode again (CharmAi), which loses the copied Firaga. Forge's engine keeps the mode."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rest in Peace",
+    "scenario": "a card discarded under Rest in Peace is exiled and still discarded",
+    "gap": "XMage asks whether to exile a card that Rest in Peace has already exiled. Either answer changes nothing, and the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stifle",
+    "scenario": "Stifle counters a leaves trigger",
+    "gap": "The script's Stifle is aimed at any ability on the stack, so it counters Fiend Hunter's enters trigger instead of its leaves trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animate Dead",
+    "scenario": "Stifle on the sacrifice trigger leaves the creature",
+    "gap": "The script's Stifle is aimed at any ability on the stack, so it counters Animate Dead's enters trigger instead of the sacrifice trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindslaver",
+    "scenario": "the controller chooses the controlled player's cleanup discard",
+    "gap": "XMage's test player for the controlled player is asked for the cleanup discard, and the script gives its answers to the controller."
+  },
+  {
+    "oracle": "forge",
+    "card": "Svyelunite Temple",
+    "scenario": "Svyelunite Temple and Mana Crypt pay for Dissolve",
+    "gap": "Forge's AI, which pays for the script, never activates Svyelunite Temple's sacrifice ability, so it does not cast Dissolve."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shrapnel Blast",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a permanent that the spell targets (ComputerUtilCost.paymentChoicesWithoutTargets)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "a Forest taps for white mana under Chromatic Lantern",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "generated 3: cast Wetland Sambar paying beside Plains",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chromatic Lantern",
+    "scenario": "Blood Moon leaves the Lantern's granted mana ability on a Mountain",
+    "gap": "Forge's AI, which pays for the script, does not use the mana ability that Chromatic Lantern gives a land."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sylvan Library",
+    "scenario": "Sylvan Library can't draw extra cards under Narset",
+    "gap": "XMage asks whether to draw two cards that Narset, Parter of Veils stops the player from drawing. Either answer changes nothing, and the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Natural Order",
+    "scenario": "Phyrexian Altar pays for Natural Order with the creatures it spares",
+    "gap": "Forge's AI, which decides what the script can pay for, does not count mana made by sacrificing creatures to Phyrexian Altar."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Heliod, Sun-Crowned",
+    "scenario": "generated 10: attack on the battlefield with a lifelinker and two blockers",
+    "gap": "The script names Wetland Sambar as the blocker, but the opponent has two and one is tapped. XMage's test player declares the tapped one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 6: cast with options 1 from hand with a creature of one's own",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a creature that the spell targets, so it never casts the kicked spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vicious Offering",
+    "scenario": "generated 12: cast with options 1 from hand with filter partners",
+    "gap": "Forge's AI, which pays for the script, does not sacrifice a creature that the spell targets, so it never casts the kicked spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chemister's Insight",
+    "scenario": "in the graveyard on the opponent's turn, cast at instant speed",
+    "gap": "The harness asks whether the card can be played without its optional jump-start cost (`hasChoice`), so it sees no choice and passes priority for the player."
+  },
+  {
+    "oracle": "forge",
+    "card": "Repeal",
+    "scenario": "Repeal for X = 2 returns a two-mana creature and draws",
+    "gap": "The harness decides whether Repeal can be cast by looking for a target while X is still 0, so it finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aang's Iceberg",
+    "scenario": "Power Artifact reduces waterbend to one tap on an artifact Iceberg",
+    "gap": "XMage asks for another permanent to tap for waterbend after the cost is paid in full. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barter in Blood",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Black Cat, Cunning Thief",
+    "scenario": "Black Cat exiles the one card left in the library",
+    "gap": "XMage's test player refuses a choice of two cards when only one is there (TestPlayer.makeChoose). A person can choose the one card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Galadriel, Gift-Giver",
+    "scenario": "generated 19: cast from hand with filter partners",
+    "gap": "Forge's script lists the Treasure mode before the Food mode, and the harness finds a mode by its printed position, so it chooses the wrong one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "gap": "XMage's Strict Proctor does not trigger for an ability that is removed from the stack for want of a target. Paying or not paying for that ability changes nothing, and Forge does the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "gap": "Forge's Strict Proctor does not trigger for an ability that is removed from the stack for want of a target. Paying or not paying for that ability changes nothing, and XMage does the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Raffine's Guidance",
+    "scenario": "generated 10: cast with options 1 on the battlefield with filter partners",
+    "gap": "Forge offers no castable spell for the script's cast from the graveyard for {2}{W}, the card's own alternative cost, so the script cannot drive it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 11: attack on the battlefield with regeneration shields",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 34: attack on the battlefield with filter partners",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 132: wait for a step on the battlefield and attack with the token",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 38: opponent targets another permanent beside target trigger on the battlefield",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 93: target the source with exactly the ward cost of ability 0 on the battlefield",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Witness the Future",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The exporter queues the graveyard card as a target of XMage's card-in-target-player's-graveyard choice, and XMage does not take it, so the run ends with an unused target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invoke the Ancients",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The script cannot drive Forge through the separate counter choice for each of the two tokens: it reaches its Resolve step with Forge's stack already empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invoke the Ancients",
+    "scenario": "generated 3: cast from hand",
+    "gap": "The script cannot drive Forge through the separate counter choice for each of the two tokens: it reaches its Resolve step with Forge's stack already empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "generated 49: dig through 6 distinct cards and draw next turn on the battlefield",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "generated 56: take the last of 6 cards looked at on the battlefield",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "Ellywick gains life for a legendary creature card",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ellywick Tumblestrum",
+    "scenario": "Ellywick gains no life for a creature card that is not legendary",
+    "gap": "XMage's EllywickTumblestrumEffect asks once for up to one of the six cards, from its choices. The exporter answers a look with an optional pick with a yes and then a target, as XMage's shared look effect asks. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Varis, Silverymoon Ranger",
+    "scenario": "generated 35: cast matching spells on successive turns on the battlefield",
+    "gap": "Oubliette has the player sacrifice a creature, an artifact and a land. Vellum asks for the land first and Forge for the creature, so the exporter's answers come in the wrong order. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Surveillance",
+    "scenario": "a copy of Curse of Surveillance's ability can't target the enchanted player",
+    "gap": "XMage asks for the target of the ability and of its copy with choices of its own, and the script has no answer left for one of them in turn 3's upkeep. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 10: attack with your creatures on the battlefield",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "XMage asks a choice as attackers are declared that the exporter has no answer to ('Missing CHOICE def for turn 1, step DECLARE_ATTACKERS, PlayerA')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ballroom Brawlers",
+    "scenario": "generated 35: attack with a legal trigger target on the battlefield",
+    "gap": "With no second target chosen, Forge has nothing left on the stack after the choice of keyword, so the script's next resolve finds an empty stack ('Resolve with an empty stack at step 8')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rigo, Streetwise Mentor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
   }
 ]

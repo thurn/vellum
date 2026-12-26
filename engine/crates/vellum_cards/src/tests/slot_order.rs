@@ -141,3 +141,16 @@ fn linked_exile_reports_permanents_in_battlefield_order() {
         assert_eq!(exiled, LANDS, "{slots:?} slots");
     }
 }
+
+/// The dies trigger of Forebear's Blade needs a second creature to attach to, so the opening
+/// that destroys the equipped one must name it apart from that second creature.
+#[test]
+fn forebears_blade_scenarios_play_alike_in_every_slot_order() {
+    let def = CARDS
+        .get(names::FOREBEARS_BLADE)
+        .expect("the card has a file");
+    for scenario in crate::derive::of_card(def) {
+        let failure = crate::card_check::plays_alike_in_every_slot_order(def.name, &scenario);
+        assert_eq!(failure, None);
+    }
+}

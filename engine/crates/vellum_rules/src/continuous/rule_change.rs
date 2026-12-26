@@ -34,6 +34,7 @@ mod conditions;
 mod counter;
 mod crews;
 mod equip;
+mod graveyard_targets;
 pub(crate) mod groups;
 mod hexproof;
 mod legends;
@@ -62,11 +63,12 @@ pub(crate) use counter::protects_abilities;
 pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
+pub(crate) use graveyard_targets::targetable_in_graveyards;
 pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
-pub(crate) use makers::{makers, permissions, unused_library_maker, unused_this_turn};
+pub(crate) use makers::{each_maker, makers, permissions, unused_library_maker, unused_this_turn};
 pub(crate) use permanent_rules::{
     attackers_allowed, cant_get_counters, loyalty_again, too_new_to_tap,
 };
@@ -214,6 +216,10 @@ pub(crate) fn skips_step<L: Layout>(
 ///
 /// For one that governs something else, which no caller gives.
 #[inline]
+#[allow(
+    clippy::too_many_lines,
+    reason = "every governed action is matched explicitly"
+)]
 fn spells_of(rule: &RuleChange) -> Filter {
     match rule.what {
         Governed::CastSpells(filter) => filter,
@@ -231,6 +237,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
@@ -260,8 +267,13 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::CounterAny
+        | Governed::DrawDuringDrawStepOf(_)
+        | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)
         | Governed::Player(_)
@@ -271,6 +283,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
@@ -301,6 +314,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
@@ -408,6 +422,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

@@ -57,7 +57,9 @@ impl Ctx {
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
                 "that player".to_owned()
             }
-            Players::ControllerOf(Objects::TriggeredOn) if self.opponents_creature_dies() => {
+            Players::ControllerOf(Objects::TriggeredOn)
+                if self.opponents_creature_dies() || self.opponents_permanent_enters() =>
+            {
                 "that player".to_owned()
             }
             Players::ControllerOf(objects) => {
@@ -148,6 +150,17 @@ impl Ctx {
     fn opponents_creature_dies(&self) -> bool {
         self.trigger.is_some_and(|trigger| {
             matches!(trigger.event, TriggerEvent::Dies)
+                && matches!(trigger.subject, Subject::A(Filter::All(filters))
+                    if filters.contains(&Filter::Whose(&Players::EachOpponent)))
+        })
+    }
+
+    /// Whether the trigger is a permanent an opponent controls entering, whose controller is
+    /// then "that player": "Whenever a land an opponent controls enters, that player loses 1
+    /// life."
+    fn opponents_permanent_enters(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::Enters)
                 && matches!(trigger.subject, Subject::A(Filter::All(filters))
                     if filters.contains(&Filter::Whose(&Players::EachOpponent)))
         })

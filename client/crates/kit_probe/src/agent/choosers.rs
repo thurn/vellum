@@ -5,7 +5,7 @@
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
-use kit_frame::frame::{Frame, Resolved, Role, TRAY_CARD_BOX_IDS, TRAY_GRID_IDS};
+use kit_frame::frame::{Frame, Resolved, Role, StateBits, TRAY_CARD_BOX_IDS, TRAY_GRID_IDS};
 use kit_scene::hit::{bounds, visible_bounds};
 use kit_ui::input::Rect;
 
@@ -61,23 +61,49 @@ pub fn hidden_in_chooser(frame: &Frame, context: &Context) -> Vec<Fault> {
     faults
 }
 
-/// Empty box: each card box on the window of a prompt's tray grid has its card drawn. A box stands
-/// where the prompt holds a card up, so one with no card asks about something the player can't
-/// see, as an offer to cast a copy created outside the game did.
+/// Empty box: each card box on the window of a prompt's tray grid has its card drawn, unless
+/// another drawn card of that grid covers the box (a card buried in a scrolling fan's end stack is
+/// left undrawn at rest while the stack's top card covers its place), or the tray is moving and
+/// the box is partially clipped by its grid's viewport (while moving, `tray_clip` clips cards
+/// whose resting box does not fit wholly inside the viewport until they enter it). A box stands
+/// where the prompt holds a card up, so an uncovered one with no card asks about something the
+/// player can't see, as an offer to cast a copy created outside the game did.
 #[must_use]
 pub fn empty_boxes(frame: &Frame, context: &Context) -> Vec<Fault> {
-    (frame.resolved.iter().enumerate())
-        .filter(|(_, grid)| (TRAY_GRID_IDS..TRAY_CARD_BOX_IDS).contains(&grid.id.0))
-        .flat_map(|(index, _)| boxes(frame, index as u32))
-        .filter(|&(at, _)| {
-            visible_bounds(&frame.resolved[at as usize]).is_some() && card_in(frame, at).is_none()
-        })
-        .map(|(at, _)| {
+    let mut faults = Vec::new();
+    for (index, grid) in frame.resolved.iter().enumerate() {
+        if !(TRAY_GRID_IDS..TRAY_CARD_BOX_IDS).contains(&grid.id.0) {
+            continue;
+        }
+        let cards = || boxes(frame, index as u32);
+        let moving = cards().any(|(at, _)| {
+            card_in(frame, at)
+                .is_some_and(|card| frame.resolved[card as usize].state.has(StateBits::MOVING))
+        });
+        for (at, rect) in cards() {
+            let element = &frame.resolved[at as usize];
+            if visible_bounds(element).is_none() || card_in(frame, at).is_some() {
+                continue;
+            }
+            if moving
+                && element
+                    .clip
+                    .is_some_and(|clip| !clip.encloses(rect, Rect::ROUNDING))
+            {
+                continue;
+            }
+            let covered = cards().any(|(other, over)| {
+                other != at && card_in(frame, other).is_some() && over.encloses(rect, 1.0)
+            });
+            if covered {
+                continue;
+            }
             let empty = subject(frame, at);
             let message = format!("{} holds up a card that is not drawn", empty.describe());
-            fault(Rule::Drawn, context, message, vec![empty])
-        })
-        .collect()
+            faults.push(fault(Rule::Drawn, context, message, vec![empty]));
+        }
+    }
+    faults
 }
 
 fn grid_width(grid: &Resolved) -> f32 {

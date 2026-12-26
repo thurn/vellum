@@ -26,6 +26,16 @@ impl Replacement {
         }
     }
 
+    /// "If a source would deal damage to [players], prevent that damage and put a [kind] counter on
+    /// [this permanent]." ([`Rewrite::PreventAndPutCounter`]), "you" being the permanent's
+    /// controller. (Nine Lives)
+    pub const fn prevents_damage_for_a_counter(players: Players, kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::PreventAndPutCounter(kind),
+        }
+    }
+
     /// "If damage would be dealt to this creature while it has a counter on it, prevent
     /// that damage and remove that many counters from it." The ability at `then` triggers
     /// when one or more are removed this way ([`Rewrite::PreventAndRemoveCounters`]).
@@ -56,6 +66,24 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventAndMill(players),
+        }
+    }
+
+    /// "If damage would be dealt to [a recipient], prevent that damage and [players] mill [`times`
+    /// that many] cards" ([`Rewrite::PreventAndMillTimes`]), of the damage `matching` accepts, as
+    /// Angel of Suffering says of damage to you and twice that many cards. Damage that can't be
+    /// prevented is dealt, and the cards are milled all the same ([CR 615.12]): "any additional
+    /// effects they have will take place."
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    pub const fn prevents_damage_to_mill_times(
+        matching: &'static DamageMatch,
+        players: Players,
+        times: u8,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndMillTimes { players, times },
         }
     }
 

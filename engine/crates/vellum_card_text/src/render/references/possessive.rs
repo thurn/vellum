@@ -1,0 +1,125 @@
+//! Possessive references to objects named by an effect or a trigger.
+
+use super::super::{Ctx, acts};
+use super::mentions_owner;
+use crate::characteristics::Types;
+use crate::effect::Objects;
+use crate::filter::Filter;
+use crate::trigger::{Subject, TriggerEvent};
+
+impl Ctx {
+    /// Whose they are: "its", "this creature's", "target creature's".
+    pub(in crate::render) fn objects_possessive(&mut self, objects: Objects) -> String {
+        let said = self.possessive_named(objects);
+        self.naming(objects, said)
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
+    fn possessive_named(&mut self, objects: Objects) -> String {
+        if let Some(named) = self.possessive_by_kind(objects) {
+            return named;
+        }
+        match objects {
+            Objects::Those if self.revealed_card => "that card's".to_owned(),
+            Objects::Those if self.amassed => "the amassed Army's".to_owned(),
+            Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
+            Objects::TriggeredOn
+                if self.trigger.is_some_and(|trigger| {
+                    matches!(
+                        trigger.event,
+                        TriggerEvent::BecomesTargetOfSpell
+                            | TriggerEvent::Casts
+                            | TriggerEvent::CastsFrom(_)
+                            | TriggerEvent::PlaysFrom { lands: false, .. }
+                    )
+                }) =>
+            {
+                "that spell's".to_owned()
+            }
+            Objects::TriggeredOn
+                if self.trigger.is_some_and(|trigger| {
+                    matches!(trigger.event, TriggerEvent::BecomesTargetOfSpellOrAbility)
+                }) =>
+            {
+                "that spell or ability's".to_owned()
+            }
+            // "That creature's controller loses 2 life": the opposing creature of a block, or
+            // "another creature" that entered.
+            Objects::TriggeredOn
+                if self.trigger.is_some_and(|trigger| {
+                    matches!(
+                        trigger.event,
+                        TriggerEvent::BecomesBlocked { by: Some(_) }
+                            | TriggerEvent::BlocksOrBecomesBlocked { .. }
+                    ) || matches!(
+                        (trigger.event, trigger.subject),
+                        (TriggerEvent::Dies, Subject::A(filter)) if mentions_owner(filter)
+                    ) || matches!(
+                        (trigger.event, trigger.subject),
+                        (
+                            TriggerEvent::Enters | TriggerEvent::Dies,
+                            Subject::Another(_) | Subject::ThisOr(_)
+                        )
+                    ) || matches!(
+                        (trigger.event, trigger.subject),
+                        (TriggerEvent::Enters, Subject::Another(Filter::Types(types)))
+                            if types == Types::CREATURE
+                    )
+                }) =>
+            {
+                "that creature's".to_owned()
+            }
+            Objects::Paid(action) => format!("{}'s", self.paid_noun(action)),
+            // "That Vehicle's": the Vehicle or Mount a creature crewed or saddled.
+            Objects::TriggeredOn if let Some(its) = acts::act_possessive(self.trigger) => its,
+            Objects::TriggeredOn | Objects::TriggeredOnIn(_) | Objects::TriggeringSpellTarget => {
+                "its".to_owned()
+            }
+            Objects::This if self.this_possessive_is_its() => "its".to_owned(),
+            Objects::Target(n)
+                if let Some((target, name)) = &self.named_condition_target
+                    && n == *target =>
+            {
+                format!("{name}'s")
+            }
+            Objects::Target(n) => match self.target(n) {
+                Some(phrase) => format!("{phrase}'s"),
+                None if self.target_is_plural(n) => "their".to_owned(),
+                None => "its".to_owned(),
+            },
+            other @ (Objects::This
+            | Objects::AttachedTo
+            | Objects::Each
+            | Objects::LastOfThose
+            | Objects::ThisIn(_)
+            | Objects::Granter
+            | Objects::Sacrificed
+            | Objects::DestroyedBySpell
+            | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
+            | Objects::ExiledThisWay
+            | Objects::ExiledWithThis
+            | Objects::ChosenPermanent
+            | Objects::Pair
+            | Objects::And(..)
+            | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
+            | Objects::Matching(..)
+            | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
+            | Objects::PutOntoBattlefieldWithThis
+            | Objects::Convoked
+            | Objects::WasAttachedToThis(_)
+            | Objects::RevealedBy(_)
+            | Objects::DrawnThisTurn(_)
+            | Objects::Carried
+            | Objects::CarriedYouControl
+            | Objects::All { .. }
+            | Objects::InZoneOf { .. }
+            | Objects::CardsIn { .. }
+            | Objects::Everywhere(_)
+            | Objects::Other(_)) => format!("{}'s", self.objects(other)),
+        }
+    }
+}

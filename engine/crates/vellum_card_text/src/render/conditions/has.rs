@@ -9,6 +9,7 @@ use crate::ids::Zone;
 impl Ctx {
     /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
     /// you: the permanents you control, your life, the cards in your hand.
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn holding(&mut self, amount: Amount) -> Option<(&'static str, String)> {
         match amount {
             Amount::Count(Objects::All {
@@ -33,7 +34,9 @@ impl Ctx {
                 let noun = self
                     .noun(*filter, Kind::Card(None))
                     .plural(Kind::Card(None));
-                Some(("have", format!("{noun} in {}", zone_name(*zone))))
+                // "200 or more cards in your library".
+                let whose = if *zone == Zone::Library { "your " } else { "" };
+                Some(("have", format!("{noun} in {whose}{}", zone_name(*zone))))
             }
             Amount::Count(Objects::All {
                 zone: Zone::Hand,
@@ -87,7 +90,9 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
@@ -105,6 +110,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_) => None,

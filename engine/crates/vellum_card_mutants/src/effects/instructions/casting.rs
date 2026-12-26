@@ -94,6 +94,28 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             },
         );
     }
+    // The increase that a target takes off: always paid, and never.
+    if terms.costs_more_unless.is_some() {
+        for (name, costs_more) in [
+            ("costs more whatever it targets", terms.costs_more),
+            ("costs no more", 0),
+        ] {
+            add(
+                Kind::FreeCast,
+                name.to_owned(),
+                Effect::PermitCast {
+                    player,
+                    cards,
+                    duration,
+                    terms: CastTerms {
+                        costs_more,
+                        costs_more_unless: None,
+                        ..terms
+                    },
+                },
+            );
+        }
+    }
     // The alternative cost, one generic mana more.
     if let Some(cost) = terms.instead
         && let Some(generic) = cost.generic.checked_add(1)

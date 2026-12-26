@@ -274,7 +274,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::Behold(quality) => {
                 behold::payable(s, t, player, slot, quality, s.words_of(slot))
             }
-            CostPart::Life(n) => life::can_pay(s, t, player, *n),
+            CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
             // (or their team’s) life total is". The X offered later stops at the caster's life
             // ([`super::x_options`]).
@@ -440,13 +440,13 @@ pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: Casting<L>,
+    mut c: Casting<L>,
     from: u8,
 ) -> Result<(), Full> {
     // Paying changes the state, so each read of the entry borrows it anew.
     let mana_paid = c.kind != CastKind::Activation || mana_before_parts(s, t);
     if t.can(Capability::UsesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
-        super::reduced::pay(s, t, sink, &c)?;
+        super::reduced::pay(s, t, sink, &mut c)?;
     }
     if t.can(Capability::SecretChoices) && from == 0 && mana_paid && c.kind == CastKind::Activation
     {

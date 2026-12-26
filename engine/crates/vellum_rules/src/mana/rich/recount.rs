@@ -66,7 +66,7 @@ pub(in crate::mana) fn pays_with_sources<L: Layout>(
         (false, false),
         &mut |p, seq| {
             let sequence = Some(&seq);
-            pays = sources.keeps_limit(PlanRef { plan: &p, sequence }, total);
+            pays = sources.keeps_limit(PlanRef { plan: &p, sequence }, total, 0);
             !pays
         },
     )?;
@@ -214,7 +214,7 @@ pub(super) fn wasteful<L: Layout>(
     seq: &Sequence<L::Mana>,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
-    if plan.remembered != 0 || seq.restricted_spend != [0; KINDS] {
+    if plan.remembered != 0 || seq.restricted_spend != [0; KINDS] || sources.counts_for_snow() {
         return Ok(false);
     }
     let held: [u64; KINDS] =

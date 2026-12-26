@@ -103,6 +103,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     game.sink.copies.push(EnteringCopy {
         copier: source,
+        original_face: vellum_card::FaceIx::FRONT,
         values: Copiable::melded(melded),
         duration: Duration::Indefinite,
     })?;

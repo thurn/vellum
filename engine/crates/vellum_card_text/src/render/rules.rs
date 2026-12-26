@@ -8,6 +8,7 @@ mod equip;
 mod joined;
 mod requirements;
 mod spend;
+mod steps;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -16,7 +17,7 @@ use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, S
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
-use clauses::{abilities_of, combat_limit, zone_list};
+use clauses::{abilities_of, cast_named, combat_limit, zone_list};
 
 impl Ctx {
     /// A change to a rule of the game, such as "each opponent can cast spells only any time
@@ -31,6 +32,7 @@ impl Ctx {
             "they"
         };
         let what = match rule.what {
+            Governed::VentureCap(limit) => return super::designations::venture_cap(&who, limit),
             Governed::SpellCap { spells, limit } => {
                 let noun = self.noun(spells, Kind::Spell);
                 let name = if limit == 1 {
@@ -211,24 +213,17 @@ impl Ctx {
             }
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::SpellXAtMost(max) => return self.x_limit(max),
+            Governed::CantTargetWhenCasting(refused) => return self.cast_target_limit(refused),
             Governed::LegendRule(objects) => {
                 let objects = self.group(objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
             }
             Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
             Governed::CrewsWith { creatures, by } => return self.crewing(creatures, by),
-            // "Untap this artifact during each other player's untap step."
-            Governed::UntapDuringUntapStepOf { objects, players } => {
-                let whose = if players == Players::EachOpponent {
-                    "each other player's".to_owned()
-                } else {
-                    self.possessive(players)
-                };
-                return format!(
-                    "untap {} during {whose} untap step",
-                    self.counted_objects(objects)
-                );
+            Governed::UntapDuringUntapStepOf { .. } | Governed::DrawDuringDrawStepOf(_) => {
+                return self.in_others_steps(rule.what);
             }
+            Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
             // "If a triggered ability of an Ally you control triggers, that ability triggers an
             // additional time."
             Governed::TriggersAgain {
@@ -269,7 +264,7 @@ impl Ctx {
             Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(Named::Chosen),
+                sources: AbilitySources::Named(Named::Chosen | Named::SpellChosen),
                 mana_abilities,
             } => {
                 let sources = "activated abilities of sources with the chosen name";
@@ -308,17 +303,7 @@ impl Ctx {
                 let sources = self.activated_abilities_of(sources, &who);
                 return abilities_of(&sources, rule.when, mana_abilities);
             }
-            // "Spells with the chosen name can't be cast": of the spells, not of who would
-            // cast them.
-            Governed::CastNamed(Named::Chosen) => {
-                let spells = "spells with the chosen name";
-                return match rule.when {
-                    When::Never => format!("{spells} can't be cast"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
-                        format!("{spells} can be cast only at a changed time")
-                    }
-                };
-            }
+            Governed::CastNamed(named) => return cast_named(named, rule, &who),
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) => {
                 let spells = if let Objects::All {
@@ -504,13 +489,10 @@ impl Ctx {
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
-            // "For each {B} in a cost, you may pay 2 life rather than pay that mana."
-            Governed::LifeForMana(color) => {
-                let symbol = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"][color.index()];
-                return format!(
-                    "for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana"
-                );
-            }
+            Governed::LifeForMana(_)
+            | Governed::LifeForLess { .. }
+            | Governed::PayLifeToCastOrActivate
+            | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
@@ -519,16 +501,17 @@ impl Ctx {
             }
             // "You may spend mana as though it were mana of any color to cast Case spells."
             Governed::SpendAsAnyColorToCast(filter) => {
-                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
-                return format!(
-                    "{who} may spend mana as though it were mana of any color to cast {spells}"
-                );
+                return self.spends_as_any_color(&who, filter);
             }
             // "You may play cards you don't own with stash counters on them from exile, and mana
             // of any type can be spent to cast those spells."
             Governed::PlayFromExile { cards, any_mana } => {
                 return self.play_from_exile(&who, cards, any_mana);
             }
+            Governed::CastFromExile {
+                cards,
+                snow_as_any_color,
+            } => return self.cast_from_exile(&who, cards, snow_as_any_color),
             Governed::PlayFromExileOnceEachTurn { cards, any_color } => {
                 return self.play_from_exile_once_each_turn(&who, cards, any_color);
             }
@@ -628,12 +611,7 @@ impl Ctx {
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
-            // "Those tokens attack each opponent if able", of the players for the creature's
-            // owner.
-            Governed::AttacksPlayerIfAble(objects) if who == "each player" => {
-                self.attacks_if_able(objects, "a player each combat")
-            }
-            Governed::AttacksPlayerIfAble(objects) => self.attacks_if_able(objects, who),
+            Governed::AttacksPlayerIfAble(objects) => self.attacks_players(objects, who),
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
@@ -693,6 +671,8 @@ impl Ctx {
             | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
             | Governed::CounterAny
+            | Governed::DrawDuringDrawStepOf(_)
+            | Governed::TargetGraveyardCards
             | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
@@ -705,6 +685,9 @@ impl Ctx {
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)
+            | Governed::LifeForLess { .. }
+            | Governed::PayLifeToCastOrActivate
+            | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
@@ -718,6 +701,7 @@ impl Ctx {
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
+            | Governed::VentureCap(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
@@ -733,6 +717,7 @@ impl Ctx {
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::PlayFromExile { .. }
+            | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
@@ -741,6 +726,7 @@ impl Ctx {
             | Governed::BecomeSuspected(_)
             | Governed::Crew(_)
             | Governed::SpellXAtMost(_)
+            | Governed::CantTargetWhenCasting(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
             | Governed::TurnFaceUp(_)

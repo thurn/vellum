@@ -337,14 +337,14 @@ fn subjects(
                 let cards = match filter {
                     Filter::AnyOf(parts) => parts
                         .iter()
-                        .filter_map(|&part| recipe::cast_partner(def, player, part, Zone::Stack))
+                        .filter_map(|&part| recipe::unaimed_partner(def, player, part))
                         .collect(),
                     Filter::Multicolored | Filter::ColorCount(_) => vec![props::VANILLA.card],
                     // One spell for each part of "historic" that has no other, and one with none.
                     filter if partners::names_historic(filter) => {
                         partners::exclusive_subjects(filter)
                             .chain([Filter::Not(Box::leak(Box::new(filter)))])
-                            .filter_map(|each| recipe::cast_partner(def, player, each, Zone::Stack))
+                            .filter_map(|each| recipe::unaimed_partner(def, player, each))
                             .collect()
                     }
                     _ => return,

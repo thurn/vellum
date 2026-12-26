@@ -13,6 +13,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::TriggerEvent;
 
 mod dig;
 mod linked_exile;
@@ -20,6 +21,24 @@ mod put;
 mod taking;
 
 impl Ctx {
+    /// "Shuffle your library" and "Target player shuffles": what is shuffled alone names your
+    /// library, and another player needs none.
+    pub(super) fn shuffle_clause(&mut self, player: Players) -> String {
+        let alone = self.ability.is_some_and(|ability| {
+            matches!(
+                ability.body(),
+                crate::ability::Behavior::Data(Effect::Shuffle { .. })
+            )
+        });
+        self.clause(player, ("shuffle", "shuffles"), |c| {
+            match (player == Players::You, alone) {
+                (true, true) => "your library".to_owned(),
+                (true, false) | (false, true) => String::new(),
+                (false, false) => format!("{} library", c.possessive(player)),
+            }
+        })
+    }
+
     /// A default draw followed by the alternative the city's blessing enables.
     pub(super) fn draw_instead_if_blessed(
         &mut self,
@@ -110,6 +129,10 @@ impl Ctx {
         if mentions_owner(filter) || filter.reads_amount().is_some() {
             return None;
         }
+        // "Other Orc creatures get +1/+1": a creature type's creatures take no "all".
+        if names_creature_type(filter) {
+            return None;
+        }
         let noun = self.every_object(Zone::Battlefield, filter, true);
         Some(format!("all {other}{noun}"))
     }
@@ -196,10 +219,26 @@ impl Ctx {
             && self.trigger.is_some_and(|trigger| trigger.event.is_cast())
         {
             "that player exiles it".to_owned()
+        } else if objects
+            == Objects::Matching(&Objects::TriggeredOn, Filter::InZone(Zone::Graveyard))
+            && (self.trigger).is_some_and(|t| t.batched && t.event == TriggerEvent::Discards)
+        {
+            // "Whenever you discard one or more cards, exile them from your graveyard."
+            "exile them from your graveyard".to_owned()
         } else {
             self.acts(("exile", "exiles"), objects, "")
         };
         self.done_this_way = Some("exiled");
+        // "Exile all opponents' graveyards": the zones themselves, with every card in them.
+        let clause = if objects
+            == (Objects::All {
+                zone: Zone::Graveyard,
+                filter: Filter::Whose(&Players::EachOpponent),
+            }) {
+            "exile all opponents' graveyards".to_owned()
+        } else {
+            clause
+        };
         // Sunfall's "Incubate X, where X is the number of creatures exiled this way."
         if matches!(objects, Objects::All { .. }) {
             let counted = self.counted_objects(objects);
@@ -410,6 +449,8 @@ impl Ctx {
             || each_yours
         {
             "your library".to_owned()
+        } else if self.opponents_graveyard_target(objects) {
+            "their library".to_owned()
         } else {
             owners(plural, "library")
         };
@@ -583,6 +624,28 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
 }
 
 impl Ctx {
+    /// Whether `objects` is one target that must be a card in an opponent's graveyard.
+    pub(super) fn opponents_graveyard_target(&self, objects: Objects) -> bool {
+        let Objects::Target(n) = objects else {
+            return false;
+        };
+        let opponents = |filter: &crate::Filter| {
+            matches!(
+                *filter,
+                crate::Filter::Whose(&Players::EachOpponent)
+                    | crate::Filter::Owned(&Players::EachOpponent)
+            )
+        };
+        self.targets.get(n.index()).is_some_and(|spec| {
+            spec.kind == crate::TargetKind::GraveyardCard
+                && !spec.several()
+                && match spec.filter {
+                    crate::Filter::All(filters) => filters.iter().any(opponents),
+                    filter => opponents(&filter),
+                }
+        })
+    }
+
     /// Whether `objects` is a target that must be a card in its chooser's own graveyard.
     pub(super) fn own_graveyard_target(&self, objects: Objects) -> bool {
         if let Objects::And(first, then) = objects {
@@ -597,6 +660,19 @@ impl Ctx {
                 crate::TargetKind::GraveyardCard | crate::TargetKind::GraveyardOrExiledCard
             ) && only_yours(t.filter)
         })
+    }
+
+    /// Whether `objects` is several target cards in an opponent's graveyard, which Oracle text
+    /// returns "to their hand".
+    pub(super) fn opponents_graveyard_targets(&self, objects: Objects) -> bool {
+        let Objects::Target(spec) = objects else {
+            return false;
+        };
+        self.is_plural(objects)
+            && self.targets.get(spec.index()).is_some_and(|target| {
+                target.kind == crate::TargetKind::GraveyardCard
+                    && target.filter == Filter::Owned(&Players::EachOpponent)
+            })
     }
 
     /// Whether `objects` is permanents you control, which Oracle text returns to "their
@@ -679,7 +755,10 @@ fn says_not(filter: Filter) -> bool {
     if let Filter::All(parts) = filter {
         parts.iter().any(|&part| says_not(part))
     } else if let Filter::Not(inner) = filter {
-        matches!(*inner, Filter::Types(_) | Filter::SubtypeWord(_))
+        matches!(
+            *inner,
+            Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Supertypes(_)
+        )
     } else {
         false
     }

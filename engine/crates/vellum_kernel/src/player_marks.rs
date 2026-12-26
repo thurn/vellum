@@ -45,6 +45,12 @@ impl DungeonPlace {
         self.completed
     }
 
+    /// How many different dungeons the player has completed, each once however often: the
+    /// numbers of a game's dungeons stand for their names.
+    pub fn completed_distinct(self) -> u8 {
+        u8::try_from(self.completed_mask.count_ones()).expect("a byte has eight bits")
+    }
+
     /// Whether the player has ever completed this dungeon.
     pub fn has_completed(self, dungeon: u8) -> bool {
         (1..=7).contains(&dungeon) && self.completed_mask & (1 << (dungeon - 1)) != 0
@@ -397,7 +403,8 @@ impl<L: Layout> State<L> {
 
     /// `player`'s dungeon leaves the game, and they have completed one more dungeon. A count
     /// past what a byte holds is [`Full`], though no game completes 255 dungeons: each takes
-    /// at least four ventures.
+    /// at least four ventures. A static ability may count the dungeons they have completed
+    /// ([`vellum_card::Amount::CompletedDungeonsDistinct`]), so the layers read again.
     #[cold]
     #[inline(never)]
     pub fn complete_dungeon(&mut self, player: Seat) -> Result<(), Full> {
@@ -407,6 +414,7 @@ impl<L: Layout> State<L> {
         place.completed = place.completed.checked_add(1).ok_or(Full::here())?;
         place.completed_mask |= 1 << (dungeon - 1);
         place.place = 0;
+        self.flags.derived_dirty = true;
         Ok(())
     }
 

@@ -401,3 +401,67 @@ fn mana_in_a_cards_own_colors_names_the_card() {
          its mana cost, add three mana in any combination of its colors."
     );
 }
+
+/// A snow symbol is printed last in a cost, and "{S}" is also what a spell calls the snow mana spent
+/// to cast it: Frostpeak Yeti, Graven Lore and Berg Strider.
+#[test]
+fn snow_symbols_render_in_costs_and_as_the_mana_spent() {
+    use crate::prelude::{Condition, gain_life, mana};
+    static AMOUNT: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::SnowManaSpent,
+    };
+    static ONE: Effect = gain_life(you(), 1);
+    static IF: Effect = Effect::If {
+        condition: Condition::SpentSnowMana,
+        then: &ONE,
+        otherwise: None,
+    };
+    for cost in ["{S}", "{1}{S}", "{S}{S}{S}", "{X}{S}", "{2}{G}{S}{S}"] {
+        assert_eq!(crate::mana_text(mana(cost)), cost);
+    }
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&AMOUNT)),
+        "You gain life equal to the amount of {S} spent to cast this spell."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&IF)),
+        "If {S} was spent to cast this spell, you gain 1 life."
+    );
+}
+
+/// Draugr Necromancer's permission, and what Boreal Outrider asks of a spell.
+#[test]
+fn snow_mana_of_any_color_and_of_a_spells_own_colors() {
+    use crate::prelude::{
+        Condition, CounterKind, Filter, Governed, Players, RuleChange, Trigger, Types, When,
+        gain_life,
+    };
+    static RULE: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::CastFromExile {
+            cards: Filter::All(&[
+                Filter::Owned(&Players::EachOpponent),
+                Filter::WithCounter(Some(CounterKind::Ice)),
+            ]),
+            snow_as_any_color: true,
+        },
+        when: When::AsUsual,
+    };
+    static CREATURES: Trigger = Trigger::casts(Players::You, Filter::Types(Types::CREATURE));
+    static ONE: Effect = gain_life(you(), 1);
+    assert_eq!(
+        render_ability(&Ability::rule_change(&RULE)),
+        "You may cast spells from among cards in exile your opponents own with ice counters on \
+         them, and you may spend mana from snow sources as though it were mana of any color to \
+         cast those spells."
+    );
+    let outrider = Ability::triggered(&CREATURES)
+        .only_if(&Condition::SpentSnowManaOfSpellsColor)
+        .effect(&ONE);
+    assert_eq!(
+        render_ability(&outrider),
+        "Whenever you cast a creature spell, if {S} of any of that spell's colors was spent to \
+         cast it, you gain 1 life."
+    );
+}

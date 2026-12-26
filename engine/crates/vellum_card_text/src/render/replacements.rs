@@ -96,12 +96,22 @@ impl Ctx {
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest,
             )
-            | (Replaced::Tokens { .. }, Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..))
+            | (
+                Replaced::Tokens { .. },
+                Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..) | Rewrite::MayCreateInstead(_),
+            )
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
+            (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
+            (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n)) => vec![
+                format!(
+                    "if your life total would be reduced to 0 or less, instead transform {this} and your life total becomes {n}"
+                ),
+                format!("then if {this} didn't transform this way, you lose the game"),
+            ],
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
             (_, Rewrite::BecomesDay) => vec![format!(
                 "if it's neither day nor night, it becomes day as {this} enters"
@@ -303,13 +313,27 @@ impl Ctx {
             }
             (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
-                vec![self.prevented_to_mill(*matching, players)]
+                vec![self.prevented_to_mill(*matching, players, 1)]
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAndMillTimes { players, times }) => {
+                vec![self.prevented_to_mill(*matching, players, times)]
             }
             (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
                 vec![self.prevented_and_both_draw(*matching)]
             }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
+            }
+            (Replaced::DamageTo(players), Rewrite::PreventAndPutCounter(kind)) => {
+                let whom = self.player(players);
+                vec![super::prevention::prevented_for_a_counter(
+                    &whom, &this, kind,
+                )]
+            }
+            (Replaced::DamageToThis, Rewrite::PreventAndPutCounter(kind)) => {
+                vec![super::prevention::prevented_for_a_counter(
+                    &this, &this, kind,
+                )]
             }
             (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
                 let name = kind.name();
@@ -394,6 +418,7 @@ impl Ctx {
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
@@ -408,6 +433,7 @@ impl Ctx {
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
@@ -424,9 +450,12 @@ impl Ctx {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::RevealAndShuffleIntoLibrary
@@ -580,6 +609,7 @@ impl Ctx {
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
             | Replaced::GainLife(_)
+            | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
@@ -662,6 +692,8 @@ impl Count {
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::NoteLifeTotal
+            | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -681,9 +713,12 @@ impl Count {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
+            | Rewrite::MayCreateInstead(_)
+            | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::EntersUnless { .. }

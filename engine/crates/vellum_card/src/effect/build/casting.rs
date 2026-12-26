@@ -288,6 +288,25 @@ pub const fn may_cast_any_number_free(player: Players, cards: Objects, below: Am
     }
 }
 
+/// [`Effect::MayCast`] of several cards that plays: "[player] may play lands and cast spells from
+/// among [cards] without paying their mana costs". The player plays one of the cards after another
+/// as the ability resolves, a land as a land play and anything else as a spell
+/// ([`CastFace::Played`]), until they decline or no card left can be played. The cards not played
+/// stay where they are, and nothing lets them be played later. Gix, Yawgmoth Praetor.
+pub const fn may_play_any_number_free(player: Players, cards: Objects) -> Effect {
+    Effect::MayCast {
+        player,
+        card: cards,
+        terms: &CastTerms::FREE,
+        free_below: None,
+        copy: false,
+        face: CastFace::Played,
+        within_x: false,
+        any_number: true,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCastUpTo`]: "[player] may cast up to [max] spells from among [cards] without
 /// paying their mana costs". The casts are made one after another as the ability resolves, as
 /// [`may_cast_any_number_free`] makes them, and no more than `max` of them. Plargg and Nassari.

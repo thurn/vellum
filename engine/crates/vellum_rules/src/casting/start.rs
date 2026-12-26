@@ -40,10 +40,12 @@ use super::permit::{Beyond, allows_face, grant};
 use super::steps;
 
 mod any_number;
+mod increase;
 mod kind;
 mod particular;
 
 use any_number::offer_any_number;
+pub(crate) use increase::increased_by_permission;
 
 /// Offers `player` one cast from `cards` during the resolution, with the option to decline.
 /// Returns the slot of the spell cast, if any.
@@ -770,6 +772,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileAffectedTapped
         | vellum_card::Duration::UntilThisCardCastFromExile
         | vellum_card::Duration::WhileAttachedToIt(_)
+        | vellum_card::Duration::ControllersNextCombat
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
     permit_cards(run, player, cards, duration, terms, free_matching)?;

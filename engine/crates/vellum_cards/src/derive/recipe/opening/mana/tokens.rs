@@ -621,7 +621,7 @@ fn make_combat_token(
             .abilities
             .iter()
             .enumerate()
-            .find(|(_, a)| a.is_equip())?;
+            .find(|(_, a)| a.equips_a_creature())?;
         let funding = [lands(ability.cost().mana)?, extra.to_vec()].concat();
         out.fund(def, &funding);
         out.permanent(P0, props::VANILLA.card);

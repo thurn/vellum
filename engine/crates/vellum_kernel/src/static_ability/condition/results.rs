@@ -34,6 +34,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -58,6 +60,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::Renowned(_)
@@ -85,6 +88,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::BeenAttackedThisStep(_)
@@ -115,11 +119,15 @@ fn amount_reads_results(amount: &Amount) -> bool {
         amount,
         Amount::Count(_)
             | Amount::Counters(vellum_card::Objects::All { .. }, _)
+            | Amount::AllCounters(vellum_card::Objects::All { .. })
             | Amount::Distinct(
-                vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
+                vellum_card::Quality::CardType
+                    | vellum_card::Quality::CounterKind
+                    | vellum_card::Quality::ManaValue,
                 _,
             )
             | Amount::Life(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Fewest(..)
             | Amount::Most(..)
@@ -139,6 +147,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::MostOpposingGraveyard(_)
                 | Counted::OwnedInExile(_)
                 | Counted::GraveyardTypes(_)
+                | Counted::GraveyardManaValues(_)
                 | Counted::Life
                 | Counted::StartingLife
                 | Counted::LowestOpposingLife
@@ -146,6 +155,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Devotion(_)
                 | Counted::CounterKinds(_)
                 | Counted::CountersOn(..)
+                | Counted::CountersAmong(_)
                 | Counted::UnlockedDoors(_)
         )
     )

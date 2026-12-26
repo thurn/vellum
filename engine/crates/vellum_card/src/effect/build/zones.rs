@@ -16,7 +16,10 @@ use crate::ids::Zone;
 /// ([`Replacement::counters_you_put_on`]), or "until end of turn, if one or more tokens would be
 /// created under your control, twice that many of those tokens are created instead", or "the next
 /// time one or more enchantment creatures you control enter this turn, each enters with two
-/// additional +1/+1 counters on it" ([`Replacement::next_enter_with_counters`]): a replacement effect of the resolving spell or ability's controller
+/// additional +1/+1 counters on it" ([`Replacement::next_enter_with_counters`]), or "until your
+/// next turn, ... each creature you control enters with an additional +1/+1 counter on it"
+/// ([`Replacement::others_enter_with_counters`], which excludes nothing here, since no permanent
+/// says it): a replacement effect of the resolving spell or ability's controller
 /// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." It is a
 /// continuous effect that lasts for `duration` (see [CR 611.2]), whoever controls the permanent
 /// whose ability made it from then on. An ability that resolves twice starts two effects, and each
@@ -30,6 +33,19 @@ pub const fn replace_until(replacement: &'static Replacement, duration: Duration
         replacement,
         duration,
     }
+}
+
+/// [`Effect::ReplaceNextDraw`]: "the next time [player] would draw a card this turn, instead
+/// [effect]". Within `instead`, [`super::that_player`] is the player whose draw it replaces
+/// ([CR 614.6]): "If an event is replaced, it never happens." It ends with the turn, and the
+/// first draw it replaces uses it up, so in "draw two cards" the first is replaced and the second
+/// drawn ([CR 121.2]), and two such effects replace two draws. A draw from an empty library is
+/// replaced too (see CR 614.11), and then nobody loses for it. Urabrask, Heretic Praetor.
+///
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+/// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
+pub const fn replace_next_draw(player: Players, instead: &'static Effect) -> Effect {
+    Effect::ReplaceNextDraw { player, instead }
 }
 
 /// [`Effect::Counter`]: "counter [spell]".
@@ -627,6 +643,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

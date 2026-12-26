@@ -1,8 +1,27 @@
 //! What a filter of spells reads of how a spell is cast.
 
-use super::Filter;
+use super::{Filter, Stat, StatValue};
 
 impl Filter {
+    /// Whether this filter includes a comparison that can rule out values of the X of a spell
+    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`]).
+    pub fn has_cast_mana_value_limit(&self) -> bool {
+        self.is_mana_value_of_that_spell()
+            || matches!(
+                self,
+                Filter::Stat {
+                    stat: Stat::ManaValue,
+                    cmp: crate::effect::Comparison::MoreThan,
+                    value: StatValue::Amount(_),
+                }
+            )
+            || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+                filters.iter().any(Self::has_cast_mana_value_limit)
+            } else {
+                false
+            }
+    }
+
     /// Visits each zone a spell may be cast from to pass this, as "spells you cast from your
     /// graveyard" asks: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
     /// itself, in a conjunction, or as one of the alternatives of "from graveyards or from
@@ -146,6 +165,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)

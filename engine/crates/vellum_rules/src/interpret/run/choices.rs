@@ -52,6 +52,9 @@ pub(super) fn instruction<L: Layout>(
         } => in_each_graveyard(run, players, among, prompt),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
+        ChoiceEffect::PutEachKindAmong { among, onto } => {
+            counters::each_kind::instruction(run, among, onto)
+        }
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
         ChoiceEffect::SeparatePermanents {
             separator,

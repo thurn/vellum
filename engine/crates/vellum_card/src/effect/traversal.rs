@@ -16,6 +16,7 @@ pub(crate) enum Branches<'a> {
     },
     May(&'static Effect),
     Unless(&'static Effect, &'a Cost),
+    /// An effect in which [`super::Players::ThatPlayer`] is a player the instruction names.
     ForEachPlayer(&'static Effect),
     ForEachObject(&'static Effect),
     /// An [`Effect::Repeat`]'s body, with the condition that keeps it going or the
@@ -61,7 +62,11 @@ impl Effect {
                 cost,
                 ..
             } => Branches::Unless(effect, cost),
-            Effect::ForEachPlayer { effect, .. } => Branches::ForEachPlayer(effect),
+            // Its instructions name the player whose draw they replace as "that player".
+            Effect::ForEachPlayer { effect, .. }
+            | Effect::ReplaceNextDraw {
+                instead: effect, ..
+            } => Branches::ForEachPlayer(effect),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
@@ -173,6 +178,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -204,12 +210,14 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
@@ -408,6 +416,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -437,15 +446,18 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
@@ -635,10 +647,15 @@ impl Effect {
     }
 
     /// The rule changes this instruction starts beside those an ability names
-    /// ([`Effect::started_rule`]), as "detain" does. The game numbers them all the same.
+    /// ([`Effect::started_rule`]), as "detain" does, or that a spell cast under the permission it
+    /// gives reads ([`crate::CastTerms::costs_more_unless`]). The game numbers them all the same.
     pub const fn shared_rules(&self) -> &'static [RuleChange] {
         if let Effect::Keyword(effect) = self {
             effect.shared_rules()
+        } else if let Some((_, terms)) = self.permitted_terms()
+            && let Some(rule) = terms.lowered_by()
+        {
+            std::slice::from_ref(rule)
         } else {
             &[]
         }
@@ -756,6 +773,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -787,14 +805,17 @@ impl Effect {
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

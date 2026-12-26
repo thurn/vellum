@@ -41,6 +41,9 @@ impl Ctx {
                 format!("{} or {attached} attached to it", self.this)
             }
             TriggerSources::ThisOrYourEmblem => format!("{} or an emblem you own", self.this),
+            TriggerSources::DungeonRoomsYouOwn => {
+                return "room abilities of dungeons you own trigger an additional time".to_owned();
+            }
         };
         let cause = match cause {
             TriggerCause::Any => {
@@ -107,11 +110,17 @@ impl Ctx {
                     self.objects(permanents)
                 )
             }
-            PermanentRule::ActivateLoyaltyTwice => format!(
-                "{who} may activate the loyalty abilities of {} twice each turn rather than only \
-                 once",
-                self.objects(permanents)
-            ),
+            PermanentRule::ActivateLoyaltyTwice => {
+                let of = if what.group().is_some() {
+                    self.group(permanents)
+                } else {
+                    self.objects(permanents)
+                };
+                format!(
+                    "{who} may activate the loyalty abilities of {of} twice each turn rather than \
+                     only once"
+                )
+            }
         }
     }
 
@@ -126,9 +135,11 @@ impl Ctx {
             return self.rule_change(rule);
         };
         let who = self.player(rule.players);
-        format!(
-            "{who} may activate loyalty abilities of {} twice this turn rather than only once",
-            self.objects(permanents)
-        )
+        let abilities = if rule.what.group().is_some() {
+            format!("the loyalty abilities of {}", self.group(permanents))
+        } else {
+            format!("loyalty abilities of {}", self.objects(permanents))
+        };
+        format!("{who} may activate {abilities} twice this turn rather than only once")
     }
 }

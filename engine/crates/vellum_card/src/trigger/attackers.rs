@@ -10,8 +10,8 @@ use crate::filter::Filter;
 /// [`TriggerEvent::AttacksWith`] and [`TriggerEvent::PlayerAttacks`], packed in two bytes: the
 /// low five bits are the number (at most 31), the sixth counts only attackers of the
 /// ability's controller, the seventh counts each attacked player separately, the eighth says
-/// "exactly" rather than "at least", and the ninth counts only attackers of planeswalkers the
-/// ability's controller controls.
+/// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
+/// ability's controller controls, and the tenth counts each attacked planeswalker separately.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -38,6 +38,27 @@ impl Declared {
     /// Whether the declaration is counted separately for each attacked player.
     pub const fn per_player(self) -> bool {
         self.0 & Self::PLAYER != 0
+    }
+
+    /// Count separately for each attacked planeswalker.
+    const PLANESWALKER: u16 = 0x200;
+
+    /// "Attack a player or planeswalker with ...": counted separately for each player and each
+    /// planeswalker that is attacked, and never for a battle ([CR 508.3e]): such an ability
+    /// "triggers if one or more creatures the first player controls are declared as attackers
+    /// attacking the second player." So attacking a player and a planeswalker that player
+    /// controls triggers it twice. Rigo, Streetwise Mentor's "Whenever you attack a player or
+    /// planeswalker with one or more creatures with power 1 or less".
+    ///
+    /// [CR 508.3e]: https://yawgatog.com/resources/magic-rules/#R5083e
+    #[must_use]
+    pub const fn at_player_or_planeswalker(self) -> Self {
+        Self(self.0 | Self::PLAYER | Self::PLANESWALKER)
+    }
+
+    /// Whether the declaration is counted separately for each attacked planeswalker too.
+    pub const fn per_planeswalker(self) -> bool {
+        self.0 & Self::PLANESWALKER != 0
     }
 
     /// Count only the creatures that attack the ability's controller.

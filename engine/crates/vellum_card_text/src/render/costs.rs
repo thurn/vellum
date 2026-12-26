@@ -44,7 +44,9 @@ impl Ctx {
         } else if let Amount::Plus(n, &Amount::Count(objects)) = amount {
             let each = self.one_of_counted(*objects);
             format!("{{{n}}} plus an additional {{1}} for each {each}")
-        } else if let Amount::Greatest(..) = amount {
+        } else if let Amount::Greatest(..) = amount
+            && !self.where_x
+        {
             // Repulsive Mutation's "mana equal to the greatest power among creatures you
             // control": the spell has an X of its own.
             format!("mana equal to {}", self.amount(amount))
@@ -273,8 +275,22 @@ impl Ctx {
         if !cost.mana.is_zero() {
             actions.insert(0, format!("pay {}", mana_text(cost.mana)));
         }
+        // "If this spell is the first spell you've cast this game, you may cast it ...": the
+        // condition has said "this spell" already.
+        let said_spell = matches!(
+            condition,
+            Some(Condition::Compare(
+                Amount::Tally(
+                    Players::You,
+                    crate::Tally::SpellsCast,
+                    crate::Span::ThisGame
+                ),
+                ..
+            ))
+        );
         let payment = if actions.is_empty() {
-            "cast it without paying its mana cost".to_owned()
+            let it = if said_spell { "it" } else { "this spell" };
+            format!("cast {it} without paying its mana cost")
         } else {
             format!(
                 "{} rather than pay this spell's mana cost",
@@ -641,7 +657,9 @@ impl Ctx {
         };
         let nouns: Vec<String> = (kinds.iter())
             .map(|&filter| {
-                let noun = self.noun(filter, kind);
+                // "You control" is said once, after the nouns.
+                let noun = (self.noun_without_you(filter, kind))
+                    .unwrap_or_else(|| self.noun(filter, kind));
                 if n == 1 {
                     noun.singular(kind)
                 } else {

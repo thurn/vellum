@@ -12,8 +12,7 @@ use crate::{
 /// [`Objects::Target`] names nothing when the target becomes illegal (CR 608.2b).
 #[derive(Clone, Copy, Debug)]
 pub enum Effect {
-    /// Each instruction in order ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)):
-    /// "The controller of the spell or ability follows its instructions in the order written."
+    /// CR 608.2c: "The controller of the spell or ability follows its instructions in the order written."
     Sequence(&'static [Effect]),
     /// "If [condition], [then]. Otherwise, [otherwise]." Read the condition when applied (see CR 608.2h).
     If {
@@ -52,13 +51,13 @@ pub enum Effect {
         effect: &'static Effect,
     },
     /// "For each of those cards, [effect]": `effect` once for each of `objects`, read as it
-    /// begins, in the order the engine holds them. Within it, [`Objects::Each`] is that object.
+    /// begins, in the order the engine holds them, or their controllers choose
+    /// ([`Effect::is_by_each_controller`]). Within it, [`Objects::Each`] is that object.
     ForEachObject {
         objects: Objects,
         effect: &'static Effect,
     },
-    /// "For each color, put a +1/+1 counter on a Dragon you control of that color"
-    /// ([`super::build::for_each_color`]).
+    /// "For each color, ... of that color" ([`super::build::for_each_color`]).
     ForEachColor(&'static Effect),
     /// "[Do this] or [do that]", chosen as it resolves ([`super::build::one_of`]).
     OneOf(&'static [Effect]),
@@ -190,8 +189,7 @@ pub enum Effect {
     /// "Put [objects] into their owners' graveyards" (CR 400.3), from wherever they are, by no
     /// keyword action: one put there from exile was not destroyed, sacrificed, milled or discarded.
     PutIntoGraveyard(Objects),
-    /// "Return [cards] to the battlefield under their owners' control":
-    /// [`super::build::return_to_battlefield`].
+    /// "Return [cards] to the battlefield" ([`super::build::return_to_battlefield`]).
     ReturnToBattlefield(Objects),
     /// [`PutOnto`]: [`super::build::put_onto_battlefield`].
     PutOntoBattlefield(&'static PutOnto),
@@ -317,14 +315,10 @@ pub enum Effect {
     /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)).
     Draw { player: Players, count: Amount },
     /// "[Player] discards [count] cards", of that player's choice
-    /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card, move
-    /// it from its owner's hand to that player's graveyard."
-    /// [CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b): "By default, effects that
+    /// ([CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b)): "By default, effects that
     /// cause a player to discard a card allow the affected player to choose which card to discard."
     Discard { player: Players, count: Amount },
-    /// "[Player] mills [count] cards"
-    /// ([CR 701.17a](https://yawgatog.com/resources/magic-rules/#R70117a)): "that player puts
-    /// that many cards from the top of their library into their graveyard."
+    /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
     Mill { player: Players, count: Amount },
     /// "[Player] scries [count]"
     /// ([CR 701.22a](https://yawgatog.com/resources/magic-rules/#R70122a)): "To 'scry N'
@@ -379,19 +373,16 @@ pub enum Effect {
     /// controller instead" (see CR 120.4a): the permanent is dealt what is lethal and its
     /// controller the rest, at the same time. Gandalf's Sanction.
     DealDamageExcess { to: Recipients, amount: Amount },
-    /// Each permanent in `from` deals damage to `to` simultaneously: a permanent, or players
-    /// and permanents. When `amount` reads the power of `from`, it reads each source's own.
-    /// See [CR 120.2b]: "Damage may be dealt as an effect of a spell or ability."
-    ///
-    /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+    /// Each permanent in `from` deals damage simultaneously, using its own power for
+    /// [`Amount::Power`] of `from` (see [`super::build::damage_from`] and CR 120.2b).
     DealDamageFrom {
         from: Objects,
         to: &'static Recipients,
         amount: Amount,
     },
-    /// "[From] deals [amount] damage to [recipients] and [amount] to [recipients]" at once (see CR
-    /// 120.2b, CR 608.2h), and their sum to what two parts name. `from` is [`Objects::This`] or one
-    /// permanent. [`Players::ThatPlayer`] in an amount is each player it is dealt to.
+    /// The source is [`Objects::This`] or one permanent. Deal all parts simultaneously,
+    /// adding amounts for shared recipients (see CR 120.2b,
+    /// CR 608.2h). [`Players::ThatPlayer`] is the player receiving that part.
     DealDamageSplit {
         from: Objects,
         parts: &'static [(Recipients, Amount)],
@@ -413,6 +404,8 @@ pub enum Effect {
     },
     /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
     GainLife { player: Players, amount: Amount },
+    /// Note the player's life total for the source (see CR 607.2).
+    NoteLifeTotal(Players),
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
     /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]",
@@ -426,16 +419,14 @@ pub enum Effect {
     },
     /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
     SetLife { player: Players, to: Amount },
-    /// "[Player] creates [count] [token] tokens[ that are tapped and attacking]"
-    /// ([`super::build::create_tokens_arriving`]).
+    /// Create tokens as [`super::build::create_tokens_arriving`] specifies.
     CreateTokens {
         player: Players,
         token: &'static CardDef,
         count: Amount,
         arrival: super::Arrival,
     },
-    /// "[Player] creates [count] tokens that are copies of [object][, tapped and attacking]"
-    /// ([`super::build::create_copies_arriving`]).
+    /// Create token copies as [`super::build::create_copies_arriving`] specifies.
     CreateCopies {
         player: Players,
         of: Objects,
@@ -456,8 +447,7 @@ pub enum Effect {
     /// A mutating creature spell merges with [objects], its target (see CR 702.140c): the spell
     /// ability only a cast for [`crate::CastingOption::Mutate`] has.
     Mutate(Objects),
-    /// "Put a [kind], [kind], or [kind] counter on [objects]": its controller chooses one of
-    /// `kinds` as it resolves (CR 608.2d).
+    /// "Put a [kind] or [kind] counter on [objects]", chosen as it resolves (CR 608.2d).
     AddCounterOfChoice {
         objects: Objects,
         kinds: &'static [CounterKind],
@@ -554,10 +544,9 @@ pub enum Effect {
     /// "[Player] adds [mana]" (see CR 106.3). Where the set has several kinds, the player
     /// chooses one of them.
     AddMana { player: Players, mana: ManaSet },
-    /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana
-    /// ability, as "add an amount of {C} equal to that spell's mana value"
-    /// (see CR 106.4). No one chooses the kind. `spent_only` is what the mana may be spent on,
-    /// if it is restricted (see CR 106.6).
+    /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana ability,
+    /// as "add an amount of {C} equal to that spell's mana value" (see CR 106.4). No one chooses
+    /// the kind. `spent_only` is what the mana may be spent on, if it is restricted (see CR 106.6).
     AddManaOfKind {
         player: Players,
         kind: ManaColor,
@@ -587,9 +576,10 @@ pub enum Effect {
     ExchangeControl(Objects, Objects),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
-    /// "Attach [objects] to [host]": an Equipment the objects name moves onto the one creature `to`
-    /// names (see CR 701.3a). Equip's ability says it ([`crate::Ability::equip`]).
+    /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
+    /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
+    EquipPlaneswalker(Objects),
     /// "[Rule change] [duration]": a continuous effect from a resolving spell or ability that
     /// changes a rule of the game for the players it names
     /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
@@ -619,6 +609,12 @@ pub enum Effect {
     ReplaceUntil {
         replacement: &'static crate::Replacement,
         duration: Duration,
+    },
+    /// "The next time [player] would draw a card this turn, instead [effect]"
+    /// ([`super::build::replace_next_draw`]).
+    ReplaceNextDraw {
+        player: Players,
+        instead: &'static Effect,
     },
     /// "[Objects] gain [keyword] until end of turn. The [keyword] cost is equal to its mana
     /// cost." Its rules are on the docs of `build::gain_flashback` and `build::gain_harmonize`.
@@ -705,15 +701,13 @@ pub enum Effect {
         player: Players,
         designation: crate::PlayerDesignation,
     },
-    /// "[Player] ventures into Undercity", the initiative's: nothing until a game keeps dungeons.
+    /// "[Player] ventures into Undercity", the initiative's.
     VentureIntoUndercity { player: Players },
     /// The player ventures into the dungeon (CR 701.49a–c).
     Venture { player: Players },
-    /// "[Player] wins the game" ([CR 104.2b](https://yawgatog.com/resources/magic-rules/#R1042b)):
-    /// "An effect may state that a player wins the game."
+    /// "[Player] wins the game" (see CR 104.2b).
     WinGame(Players),
-    /// "[Player] loses the game" ([CR 104.3e](https://yawgatog.com/resources/magic-rules/#R1043e)):
-    /// "An effect may state that a player loses the game."
+    /// "[Player] loses the game" (see CR 104.3e).
     LoseGame(Players),
     /// "You control [player] during [span]" ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)):
     /// "Some cards allow a player to control another player during that player's next turn."
@@ -739,8 +733,7 @@ pub enum Effect {
     /// waiting for the next end step waits for the next one that begins. Triggers from ending the
     /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
     EndTurn,
-    /// Restarts the game and keeps the linked cards that pass the filter in exile, which the
-    /// controller puts onto the battlefield after mulligans (see CR 728.4 and CR 728.5).
+    /// Restarts the game with the linked cards that pass the filter kept (CR 728.4, CR 728.5).
     RestartGame { filter: Filter },
     /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).
     Wish { filter: Filter },
@@ -748,8 +741,7 @@ pub enum Effect {
     SetPrepared { objects: Objects, prepared: bool },
     /// The owners of the named cards discard them if still in their hands (see CR 701.9a).
     DiscardCards(Objects),
-    /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
-    /// `Amount::Fixed(u8::MAX)` is "any number".
+    /// "[Player] may discard up to [count] cards" (see CR 701.9b); `Fixed(u8::MAX)` is any number.
     DiscardUpTo { player: Players, count: Amount },
     /// "[Player] gets [count] [kind] counters", including "you get {E}".
     AddPlayerCounters {
@@ -770,6 +762,12 @@ pub enum Effect {
     },
     /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
     MayPay { player: Players, cost: Cost },
+    /// "You may pay {X}. ... X can't be greater than [max]" ([`super::build::may_pay_x_at_most`]).
+    MayPayBoundedX {
+        player: Players,
+        cost: crate::ManaCost,
+        max: &'static Amount,
+    },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).
@@ -852,7 +850,6 @@ pub enum Effect {
         until: crate::Duration,
         spent_only: &'static crate::ManaRestriction,
     },
-    /// "If [objects] would die this turn, exile [them] instead", or "would leave the battlefield":
-    /// its rules are on the docs of [`Departure`].
+    /// Exile the objects instead of dying or leaving, for the duration in [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
 }

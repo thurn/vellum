@@ -280,7 +280,7 @@ pub(super) fn scale_short_dock_clear(
         .into_iter()
         .flatten()
         .any(|view| view.stack_with_resolving().next().is_some());
-    let lift = match profile.layout().stack_reservation(&camera) {
+    let mut lift = match profile.layout().stack_reservation(&camera) {
         Some((low, high)) if stacked && bounds.right() > low.x => {
             lift.min((foot - height - (high.y + space::S)).max(0.0))
         }
@@ -291,14 +291,26 @@ pub(super) fn scale_short_dock_clear(
     {
         // Measured with the title's own line, which is shorter than a button.
         let line = type_style::TITLE.size * type_style::TITLE.line_height * input.font_scale;
-        let words = if titled { line } else { 0.0 };
+        let words = if titled {
+            line + size::QUESTION_TITLE_GAP
+        } else {
+            0.0
+        };
         let own = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap) + words;
         let room = (foot - lift - card.bottom() - space::S) / scale;
         fit = (room / own).clamp(size::LEAST_DOCK_FIT, 1.0);
-        // A dock at its least size that is still too tall closes up its rows.
+        // A dock at its least size that is still too tall closes up its rows, and if that is
+        // still not enough, lowers its foot toward the window's bottom margin.
         if room < own * size::LEAST_DOCK_FIT && buttons > 0 {
             let gap = (room / size::LEAST_DOCK_FIT - words) / buttons as f32 - size::BUTTON_HEIGHT;
             dock.style.gap = gap.clamp(space::S.min(dock.style.gap), dock.style.gap);
+            let tight = buttons as f32 * (size::BUTTON_HEIGHT + dock.style.gap) + words;
+            let shortfall = (tight * size::LEAST_DOCK_FIT - room) * scale;
+            if shortfall > 0.0 {
+                let floor = window.size.height - window.safe_area.bottom - space::M;
+                let drop = shortfall.min((floor - (foot - lift)).max(0.0));
+                lift -= drop;
+            }
         }
     }
     if window.size.height >= size::SHORT_WINDOW_HEIGHT && fit >= 1.0 {

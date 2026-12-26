@@ -29,7 +29,94 @@ impl std::hash::Hash for AddedToken {
     }
 }
 
+impl crate::Ability {
+    /// The tokens this ability lets its controller create instead of others
+    /// ([`Rewrite::MayCreateInstead`]).
+    pub fn tokens_instead(&self) -> &'static [AddedToken] {
+        match self.replacement() {
+            Some(&Replacement {
+                rewrite: Rewrite::MayCreateInstead(tokens),
+                ..
+            }) => tokens,
+            _ => &[],
+        }
+    }
+}
+
 impl Replacement {
+    /// "If one or more [kind] counters would be put on [a permanent the filter accepts], [rewrite]
+    /// instead", with `kind` `None` for counters of any kind. With `only_effects`, only counters
+    /// an effect puts: "If an effect would put one or more counters on a permanent you
+    /// control" (Doubling Season), and not those of a cost such as a loyalty ability's.
+    /// Hardened Scales has `only_effects` false. When two replacements of the same counters
+    /// rewrite the number differently, the controller of the permanent chooses which applies
+    /// first, whoever controls their sources (see CR 616.1).
+    pub const fn counters_put(
+        objects: &'static Filter,
+        kind: Option<CounterKind>,
+        only_effects: bool,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects,
+                kind,
+                only_effects,
+                by: None,
+                players: None,
+            },
+            rewrite,
+        }
+    }
+
+    /// "If [players] would get one or more [kind] counters, they get [rewrite] instead": Izzet
+    /// Generatorium's "If you would get one or more {E} (energy counters), you get that many plus
+    /// one {E} instead" ([CR 614.1a]): "Effects that use the word “instead” are replacement
+    /// effects." It replaces counters a player gets, whoever gives them, and never those put on a
+    /// permanent.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn counters_got(
+        players: Players,
+        kind: CounterKind,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects: &Filter::Not(&Filter::Any),
+                kind: Some(kind),
+                only_effects: false,
+                by: None,
+                players: Some(players),
+            },
+            rewrite,
+        }
+    }
+
+    /// "If you would put one or more counters on a permanent or player, [rewrite] instead":
+    /// counters of every kind, put by an effect, a cost or a rule, each kind rewritten on
+    /// its own. The player affected, or the controller of the permanent affected, orders
+    /// this with other replacements
+    /// ([CR 616.1](https://yawgatog.com/resources/magic-rules/#R6161)): "the affected
+    /// object's controller (or its owner if it has no controller) or the affected player
+    /// chooses one to apply".
+    pub const fn counters_you_put(
+        objects: &'static Filter,
+        players: Players,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects,
+                kind: None,
+                only_effects: false,
+                by: Some(Players::You),
+                players: Some(players),
+            },
+            rewrite,
+        }
+    }
+
     /// "If [players] would mill one or more cards, they mill that many cards plus N instead."
     /// (The Water Crystal). An instruction to mill no cards mills none
     /// ([CR 614.7]): "If a replacement effect would replace an event, but that event never
@@ -147,6 +234,16 @@ impl Replacement {
         token: &'static CardDef,
     ) -> Replacement {
         Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
+    }
+
+    /// "If you would create one or more tokens, you may instead create that many [tokens] or that
+    /// many [tokens]" ([`Rewrite::MayCreateInstead`]). The player chooses among `tokens` and the
+    /// tokens the effect would create, once for everything it creates at the same time, and
+    /// tokens of several kinds all become the one chosen. How many there are stays, and how they
+    /// arrive: tapped, attacking or with counters. The card lists the tokens among those it
+    /// creates ([`crate::CardDef::tokens`]). Jinnie Fay, Jetmir's Second.
+    pub const fn may_create_instead(tokens: &'static [AddedToken]) -> Replacement {
+        Replacement::tokens_created(Players::You, Rewrite::MayCreateInstead(tokens))
     }
 
     /// "If [a permanent the filter accepts] would explore, instead you scry [n], then that

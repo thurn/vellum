@@ -2390,10 +2390,12 @@ card when the exporters or harnesses changed (`oracle_selection.py`).
 - A card an oracle does not implement, or a scenario outside its harness's
   vocabulary, is reported as unsupported, not failed.
 - A disagreement is a bug to investigate, and the Comprehensive Rules decide it.
-  When the oracle is wrong, the scenario joins a short allowlist of known
-  divergences, each with its CR citation (`data/oracle-divergences.json`). Only
-  a different game outcome belongs there: a question an oracle asks that Vellum
-  does not is the exporter's to answer.
+  When the oracle's own rules or card code makes a game go wrong, the scenario
+  joins the list of its rules bugs, each with its CR citation and the code at
+  fault (`data/oracle-divergences.json`). Only a different game outcome belongs
+  there: a question an oracle asks that Vellum does not is the exporter's to
+  answer. A disagreement that leaves the game the same, whose code nobody has
+  found or whose rule is open to doubt is in `data/oracle-unconfirmed.json`.
 
 ### 17.3 The bar for a supported card
 

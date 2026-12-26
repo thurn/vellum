@@ -22,6 +22,9 @@ pub struct ExiledCasts {
     pub any_mana: bool,
     /// "You may spend mana as though it were mana of any color to cast it", which pays no `{C}`.
     pub any_color: bool,
+    /// "You may spend mana from snow sources as though it were mana of any color to cast those
+    /// spells", which pays no `{C}` either.
+    pub snow_as_any_color: bool,
     /// "You may play cards exiled with this creature": their land cards too, each as one of the
     /// player's land plays (see CR 305.9).
     pub lands: bool,
@@ -50,6 +53,7 @@ impl Governed {
                 flash,
                 any_mana,
                 any_color: false,
+                snow_as_any_color: false,
                 lands,
                 pay_life,
                 owned: None,
@@ -64,6 +68,7 @@ impl Governed {
                 flash: false,
                 any_mana: false,
                 any_color: false,
+                snow_as_any_color: false,
                 lands: false,
                 pay_life: false,
                 owned: Some(spells),

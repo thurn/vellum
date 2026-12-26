@@ -39,7 +39,7 @@ fn equip_index(face: &vellum_card::Face) -> Option<u8> {
     face.abilities
         .iter()
         .enumerate()
-        .find(|(_, a)| a.is_equip())
+        .find(|(_, a)| a.equips_a_creature())
         .and_then(|(i, _)| u8::try_from(i).ok())
 }
 

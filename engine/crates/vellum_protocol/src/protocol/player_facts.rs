@@ -20,6 +20,18 @@ pub struct ManaPool {
     /// unspent red mana"). The client marks the pool so the player sees it stays.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub kept: bool,
+    /// How much of this mana came from snow sources, which alone pays {S}: 0 in a game where no card
+    /// asks what made the mana. It is counted among the six types too.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub snow: u32,
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes the field by reference"
+)]
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A dungeon a player has in the command zone (CR 309.2b): its rooms and the one their

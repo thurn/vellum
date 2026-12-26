@@ -2901,14 +2901,6 @@
     ],
     "extra": []
   },
-  "Doors of Durin": {
-    "reason": "wording",
-    "note": "\"If it's a creature card, return it\" is \"if a creature card is revealed this way, put it\": the renderer says \"return\" for a card put onto the battlefield.",
-    "missing": [
-      "revealed"
-    ],
-    "extra": []
-  },
   "Ezio Auditore da Firenze": {
     "reason": "wording",
     "note": "\"Ezio\" is the card's short name for itself.",
@@ -3546,17 +3538,6 @@
     ],
     "extra": []
   },
-  "Sheoldred // The True Scriptures": {
-    "reason": "wording",
-    "note": "The greatest graveyard among your opponents has eight or more cards exactly when some opponent's graveyard does.",
-    "missing": [
-      "opponent"
-    ],
-    "extra": [
-      "among",
-      "greatest"
-    ]
-  },
   "Wicked Slumber": {
     "reason": "wording",
     "note": "Either of the two tapped creatures is one of them, chosen as each counter is put.",
@@ -3824,19 +3805,6 @@
       "end",
       "until"
     ]
-  },
-  "Jace, the Perfected Mind": {
-    "reason": "wording",
-    "note": "The condition compares the largest graveyard of any player with 20, which is the same as some graveyard having twenty or more cards, and -X mills three times X cards as printed; the +1 only states its duration after the effect.",
-    "missing": [
-      "twenty"
-    ],
-    "extra": [
-      "20",
-      "among",
-      "greatest"
-    ],
-    "order": "mill 3, draw 3, draw, mill 3 -> mill 3, draw 3, draw, mill"
   },
   "Invasion of New Phyrexia // Teferi Akosa of Zhalfir": {
     "reason": "wording",
@@ -4323,5 +4291,578 @@
       "additional"
     ],
     "extra": []
+  },
+  "Kumano Faces Kakkazan // Etching of Kumano": {
+    "reason": "wording",
+    "note": "The renderer names the two simultaneous recipients of the 1 damage in the other order, and says \"permanent\" for the source filter, which accepts any source you controlled, spells included.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "The Fall of Lord Konda // Fragment of Konda": {
+    "reason": "wording",
+    "note": "Giving each permanent's owner control of it is the same as each player gaining control of all permanents they own, and a creature dies when it is put into a graveyard from the battlefield.",
+    "missing": [
+      "die",
+      "own",
+      "player"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard",
+      "owner"
+    ]
+  },
+  "The Long Reach of Night // Animus of Night's Reach": {
+    "reason": "wording",
+    "note": "Each opponent may discard a card and each who didn't sacrifices a creature, which is the same as sacrificing a creature unless they discard a card.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, discard -> discard, discard, sacrifice"
+  },
+  "Gix, Yawgmoth Praetor": {
+    "reason": "wording",
+    "note": "The player dealt damage is one of your opponents either way. Whoever controls the creature decides whether to pay 1 life, and \"its controller\" who then draws is the player the card calls \"they\".",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Ajani, Sleeper Agent": {
+    "reason": "wording",
+    "note": "Three counters give each target at least one, so \"any number of target creatures\" (at most three, as the target range says) means \"up to three\". The revealed card came from your library, so the bottom of its owner's library is the bottom of yours.",
+    "missing": [
+      "3",
+      "up"
+    ],
+    "extra": [
+      "any",
+      "owner"
+    ]
+  },
+  "Braids, Arisen Nightmare": {
+    "reason": "wording",
+    "note": "The renderer says \"of their choice\" after the filter and \"then each opponent who didn't sacrifice a permanent this way\" for \"for each opponent who doesn't, that player\". Both ask each opponent once, and each who gave nothing loses 2 life as you draw a card.",
+    "missing": [
+      "player"
+    ],
+    "extra": [],
+    "order": "sacrifice, sacrifice, lose 2, draw -> sacrifice, sacrifice, sacrifice, lose 2, draw"
+  },
+  "Chaotic Transformation": {
+    "reason": "wording",
+    "note": "The renderer says \"those cards\" for the permanents exiled this way, and \"the rest back into their library\" for the shuffle after the card found enters the battlefield. The instruction shuffles that library either way.",
+    "missing": [
+      "exiled",
+      "permanent",
+      "shuffle"
+    ],
+    "extra": [
+      "back",
+      "rest"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Werewolf Pack Leader": {
+    "reason": "wording",
+    "note": "\"Becomes a Werewolf with base power and toughness 5/3\" and \"has base power and toughness 5/3 and is a Werewolf\" set the same creature type and the same base power and toughness.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Tiger-Tribe Hunter": {
+    "reason": "wording",
+    "note": "The renderer says \"that creature's power\" for the number the first ability carries, which is the power of the creature just sacrificed.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
+  },
+  "Even the Score": {
+    "reason": "wording",
+    "note": "\"An opponent has drawn four or more cards this turn\" and \"an opponent drew four or more cards this turn\" count the same cards.",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "drew"
+    ]
+  },
+  "Academic Probation": {
+    "reason": "wording",
+    "note": "\"Detain\" is defined as exactly what the card spells out: until its controller's next turn, the permanent can't attack or block and its activated abilities can't be activated (CR 701.35a).",
+    "missing": [
+      "ability",
+      "activated",
+      "attack",
+      "block"
+    ],
+    "extra": [
+      "detain"
+    ],
+    "order": " -> detain"
+  },
+  "Radiant Scrollwielder": {
+    "reason": "wording",
+    "note": "\"A spell cast this way\" and \"that spell\" both name the spell that the exiled card is cast as, since only one card is exiled and it may be cast once.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Historian's Wisdom": {
+    "reason": "wording",
+    "note": "A creature with power at least the greatest power among creatures is one with the greatest power on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Body Launderer": {
+    "reason": "wording",
+    "note": "\"Equal or lesser power\" is a power less than or equal to this creature's power, which the renderer spells out.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Elegant Entourage": {
+    "reason": "wording",
+    "note": "\"Another target creature\" on this ability excludes its source, which is what \"target creature other than this creature\" says.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Park Heights Pegasus": {
+    "reason": "wording",
+    "note": "\"If two or more creatures entered this turn under your control\" asks what \"if you had two or more creatures enter\" asks.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Rumor Gatherer": {
+    "reason": "wording",
+    "note": "Drawing on the second resolution and otherwise scrying 1 is the same as scrying 1 and drawing instead on the second resolution.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "scry 1, draw -> draw, scry 1"
+  },
+  "Sky Crier": {
+    "reason": "wording",
+    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
+  },
+  "Aim for the Head": {
+    "reason": "wording",
+    "note": "The target opponent chooses two cards in their hand and exiles them, which is exiling two cards from their hand.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "By Invitation Only": {
+    "reason": "wording",
+    "note": "Each player sacrifices creatures equal to the chosen number, of their own choice as a sacrifice always is, which is that many creatures of their choice.",
+    "missing": [
+      "choice",
+      "many"
+    ],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Inspired Idea": {
+    "reason": "wording",
+    "note": "The hand size change is a rule change with an indefinite duration, which is for the rest of the game; the renderer leaves that duration unsaid.",
+    "missing": [
+      "game",
+      "rest"
+    ],
+    "extra": []
+  },
+  "Lantern Flare": {
+    "reason": "wording",
+    "note": "Both texts define X as the number of creatures you control; the renderer says it with \"where\" instead of a bracketed sentence.",
+    "missing": [
+      "x",
+      "x",
+      "x"
+    ],
+    "extra": []
+  },
+  "Mulch": {
+    "reason": "wording",
+    "note": "Every revealed land card goes to its owner's hand and every revealed nonland card to its owner's graveyard, which is all the land cards to your hand and the rest to your graveyard.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "nonland",
+      "owner",
+      "you"
+    ]
+  },
+  "Shakedown Heavy": {
+    "reason": "wording",
+    "note": "The renderer says the defending player may draw a card; the draw is yours, as the definition's `draw(you(), 1)` says, and the \"if you do\" after it reads whether that player took the offer.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Acquisition Octopus": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, draw -> deal, deal, draw"
+  },
+  "Automated Artificer": {
+    "reason": "wording",
+    "note": "The renderer names the two uses in the other order: the mana pays to cast an artifact spell or to activate any ability of any source.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Dragonspark Reactor": {
+    "reason": "wording",
+    "note": "The card is one damage instruction with two recipients. The renderer names the creature before the player and gives the amount once.",
+    "missing": [
+      "much"
+    ],
+    "extra": []
+  },
+  "Kitsune Ace": {
+    "reason": "wording",
+    "note": "The \"It\" of the first mode is the attacking Vehicle that triggered the ability.",
+    "missing": [
+      "vehicle"
+    ],
+    "extra": []
+  },
+  "Ogre-Head Helm": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, sacrifice, discard, draw 3 -> deal, deal, sacrifice, discard, draw 3"
+  },
+  "The Reality Chip": {
+    "reason": "wording",
+    "note": "The renderer folds playing lands and casting spells into playing the top card, which covers both.",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Coiling Stalker": {
+    "reason": "wording",
+    "note": "\"With no +1/+1 counters on it\" and \"that doesn't have a +1/+1 counter on it\" accept the same creatures.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Dokuchi Silencer": {
+    "reason": "wording",
+    "note": "Choosing a creature card in your hand and discarding it is how you may discard a creature card; choosing none discards nothing and triggers nothing.",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
+  },
+  "Futurist Operative": {
+    "reason": "wording",
+    "note": "The definition sets the creature type to Human and then adds Citizen, so it is a Human Citizen and no longer a Ninja while tapped.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "Hidetsugu, Devouring Chaos": {
+    "reason": "wording",
+    "note": "The reflexive trigger fires when a nonland card is exiled by this ability, and \"that card\" is the exiled card.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, play, exile, deal -> exile, play, deal"
+  },
+  "Moon-Circuit Hacker": {
+    "reason": "wording",
+    "note": "\"If it didn't enter this turn, discard a card\" and \"discard a card unless it entered this turn\" are the same instruction.",
+    "missing": [
+      "entered",
+      "unless"
+    ],
+    "extra": [
+      "enter",
+      "not"
+    ]
+  },
+  "Thousand-Faced Shadow": {
+    "reason": "wording",
+    "note": "A creature can only enter from its controller's own hand through ninjutsu or a cast, and the token arrives tapped and attacking in the same instruction.",
+    "missing": [
+      "your"
+    ],
+    "extra": []
+  },
+  "Luxior, Giada's Gift": {
+    "reason": "wording",
+    "note": "The renderer names what an Equipment is attached to \"equipped creature\" where this sentence says \"equipped permanent\"; both are the one permanent it is attached to.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Crawling Infestation": {
+    "reason": "wording",
+    "note": "A creature card is a creature that isn't a token, and the definition says so to keep a token's death from counting.",
+    "missing": [],
+    "extra": [
+      "nontoken"
+    ]
+  },
+  "Dorothea, Vengeful Victim // Dorothea's Retribution": {
+    "reason": "wording",
+    "note": "\"Sacrifice that token\" is said to the player who controls the ability, and the definition has the token's controller sacrifice it at end of combat.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Gift of Fangs": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is written as a second static ability that applies while the enchanted creature isn't a Vampire.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "card",
+      "not"
+    ]
+  },
+  "Sorin the Mirthless": {
+    "reason": "wording",
+    "note": "Returning the looked-at card to its owner's hand is putting it into your hand, and the life is lost only when you choose to, which is \"if you do\".",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Teferi, Who Slows the Sunset": {
+    "reason": "wording",
+    "note": "The renderer names the three targets where the card says \"the chosen permanents\", and taps those \"among\" them that you don't control. The emblem's \"each other player's untap step\" is each opponent's, since every other player is an opponent.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "among",
+      "other",
+      "player",
+      "your",
+      "zone"
+    ]
+  },
+  "Spirit-Sister's Call": {
+    "reason": "wording",
+    "note": "The rendered text names the target in the sacrifice clause instead of opening with \"choose target permanent card in your graveyard\", and both say that the card targeted as the ability is put on the stack is compared and then returned.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Debt to the Kami": {
+    "reason": "wording",
+    "note": "The targeted opponent chooses the permanent they control and it is exiled, which is what \"target opponent exiles\" does.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Discover the Impossible": {
+    "reason": "wording",
+    "note": "The renderer says the card's owner, not \"your\", and \"that card\"; the mana value limit of 2 is the offer's \"mana value less than 3\" and the instant limit is its spell kind.",
+    "missing": [
+      "instant",
+      "spell"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ]
+  },
+  "Eiganjo Uprising": {
+    "reason": "wording",
+    "note": "The difference between X and 1, never below zero, is \"X minus one\".",
+    "missing": [
+      "1",
+      "minu",
+      "x"
+    ],
+    "extra": [
+      "difference"
+    ]
+  },
+  "Flame Discharge": {
+    "reason": "wording",
+    "note": "One damage instruction of X plus 2 with a modified creature and of X otherwise is what \"instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Invoke Despair": {
+    "reason": "wording",
+    "note": "The process is written out three times for the same targeted opponent; \"if you don't\" reads whether that player sacrificed, which is what \"if they can't\" asks of a mandatory sacrifice.",
+    "missing": [
+      "can't",
+      "process",
+      "repeat"
+    ],
+    "extra": [
+      "2",
+      "2",
+      "not"
+    ],
+    "order": "sacrifice, lose 2, draw -> sacrifice, lose 2, draw, sacrifice, lose 2, draw, sacrifice, lose 2, draw"
+  },
+  "Invoke the Ancients": {
+    "reason": "wording",
+    "note": "The controller chooses a counter for each of the two tokens in turn, which is \"your choice\" for each of them.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Reckoner Shakedown": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is \"if you don't\", and \"they discard it\" is the targeted opponent discarding the chosen card.",
+    "missing": [
+      "not",
+      "player"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Regent's Authority": {
+    "reason": "wording",
+    "note": "The two branches of \"if ... instead\" are written as the enchantment or legendary case and \"otherwise\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Ballroom Brawlers": {
+    "reason": "wording",
+    "note": "One choice given to both creatures gives both the chosen keyword, whether or not the text says both.",
+    "missing": [
+      "both"
+    ],
+    "extra": []
+  },
+  "Celestial Regulator": {
+    "reason": "wording",
+    "note": "Targeting the creature and tapping it is choosing it and tapping it, and it is the chosen creature.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Freelance Muscle": {
+    "reason": "wording",
+    "note": "X is the greatest power plus however much the greatest toughness exceeds it, which is the greatest power and/or toughness; no vocabulary amount takes the larger of two.",
+    "missing": [
+      "toughness"
+    ],
+    "extra": [
+      "difference",
+      "plu"
+    ]
+  },
+  "Sanctuary Warden": {
+    "reason": "wording",
+    "note": "The creature or planeswalker with a counter is chosen as the trigger resolves and a counter is removed from it, and nothing happens if none has a counter.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Incriminate": {
+    "reason": "wording",
+    "note": "Both targets are creatures that one player controls, and that player sacrifices one of the two of their choice; the renderer only names the pair and the player differently.",
+    "missing": [
+      "1",
+      "2",
+      "choice",
+      "controlled",
+      "same"
+    ],
+    "extra": [
+      "among",
+      "another",
+      "control",
+      "controller",
+      "permanent"
+    ]
+  },
+  "Unleash the Inferno": {
+    "reason": "wording",
+    "note": "\"It is dealt excess damage this way\" names the targeted permanent as the recipient of the same damage that \"it deals excess damage this way\" names by its source, and \"that amount\" is that excess damage.",
+    "missing": [],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal, deal, destroy -> deal, destroy"
   }
 }

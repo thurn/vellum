@@ -1,8 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{
-    Arrival, Attacking, CardGrant, Effect, Modification, Objects, Players, Regeneration,
-};
+use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -31,27 +29,6 @@ mod search;
 mod tokens;
 mod turn;
 
-/// Whether the first of `steps` chooses a value that the next one would ask the same player for
-/// without it: "Choose a basic land type. Each land you control becomes that type" does what "each
-/// land you control becomes the basic land type of your choice" does
-/// ([`Modification::Chosen`]), so dropping the choice changes nothing.
-fn asks_again(steps: &[Effect]) -> bool {
-    let [
-        Effect::ChooseValue {
-            player: Players::You,
-            kind: chosen,
-            among: None,
-        },
-        Effect::Modify { modifications, .. },
-        ..,
-    ] = steps
-    else {
-        return false;
-    };
-    (modifications.iter())
-        .any(|part| matches!(part, Modification::Chosen { kind, .. } if kind == chosen))
-}
-
 /// The neighbours of the node `effect` itself, its children unchanged.
 #[expect(
     clippy::too_many_lines,
@@ -66,7 +43,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Subgame => add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING),
         Effect::Sequence(effects) => {
             for i in 0..effects.len() {
-                if asks_again(&effects[i..]) {
+                if choices::asks_again(&effects[i..]) {
                     continue;
                 }
                 let mut steps = effects.to_vec();
@@ -101,62 +78,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::RollDie(roll) => flow::roll_die(roll, &mut add),
         each @ Effect::ForEachPlayer { .. } => flow::for_each_player(each, &mut add),
         Effect::ForEachObject { objects, effect } => flow::for_each_object(objects, effect, &mut add),
-        Effect::Choose {
-            player,
-            among,
-            prompt,
-            optional,
-            hidden,
-        } => {
-            // A hidden pick is optional (`Malformed::Chosen`), so it is not made required.
-            if !hidden {
-                let name = if optional { "required" } else { "optional" };
-                add(
-                    Kind::ChoiceOptional,
-                    name.to_owned(),
-                    Effect::Choose {
-                        player,
-                        among,
-                        prompt,
-                        optional: !optional,
-                        hidden,
-                    },
-                );
-            }
-            if optional {
-                let name = if hidden { "revealed" } else { "hidden" };
-                add(
-                    Kind::ChoiceVisibility,
-                    name.to_owned(),
-                    Effect::Choose {
-                        player,
-                        among,
-                        prompt,
-                        optional,
-                        hidden: !hidden,
-                    },
-                );
-            }
-            let choose = |among| Effect::Choose {
-                player,
-                among,
-                prompt,
-                optional,
-                hidden,
-            };
-            for (name, among) in objects_in(among, &choose) {
-                add(
-                    Kind::EffectObjects,
-                    name,
-                    Effect::Choose {
-                        player,
-                        among,
-                        prompt,
-                        optional,
-                        hidden,
-                    },
-                );
-            }
+        Effect::Choose { player, among, prompt, optional, hidden } => {
+            choices::choose(player, among, prompt, optional, hidden, &mut add);
         }
         Effect::ChooseCards { .. } => cards::chosen(*effect, &mut add),
         Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
@@ -164,6 +87,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),
         Effect::ChooseAtRandom(o) => objects_of(o, Effect::ChooseAtRandom, &mut add),
+        Effect::NoteLifeTotal(who) => {
+            for (name, player) in chooser(who) {
+                add(Kind::EffectPlayers, name, Effect::NoteLifeTotal(player));
+            }
+        }
         Effect::ExchangeLife { with } => modify::exchange_life(with, &mut add),
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {
@@ -209,7 +137,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Untap(o) => objects_of(o, Effect::Untap, &mut add),
         Effect::SkipNextUntap(o) => objects_of(o, Effect::SkipNextUntap, &mut add),
         Effect::Unattach(o) => objects_of(o, Effect::Unattach, &mut add),
+        Effect::EquipPlaneswalker(o) => objects_of(o, Effect::EquipPlaneswalker, &mut add),
         Effect::ExiledInstead { objects, of } => exiled_instead::exiled_instead(objects, of, &mut add),
+        Effect::ReplaceNextDraw { player: who, instead } => for (name, player) in players(who) { add(Kind::EffectPlayers, name, Effect::ReplaceNextDraw { player, instead }); },
         Effect::ReplaceUntil { replacement, duration } => exiled_instead::replaced_until(replacement, duration, &mut add),
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
         Effect::Goad(o) => objects_of(o, Effect::Goad, &mut add),
@@ -842,6 +772,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         // Who pays life is the one field, and it is the ability's controller.
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MarkAbilityUsed
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }

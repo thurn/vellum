@@ -26,6 +26,11 @@ impl GraveyardScope {
             Objects::All {
                 zone: Zone::Graveyard,
                 filter: Filter::Any,
+            }
+            | Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::EachPlayer,
+                filter: Filter::Any,
             } => Some(Self::All),
             Objects::InZoneOf {
                 zone: Zone::Graveyard,
@@ -56,6 +61,7 @@ impl GraveyardScope {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -91,6 +97,11 @@ impl GraveyardScope {
 pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     let (scope, filter) = if let Objects::All {
         zone: Zone::Graveyard,
+        filter,
+    }
+    | Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::EachPlayer,
         filter,
     } = objects
     {
@@ -305,6 +316,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

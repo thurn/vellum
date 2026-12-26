@@ -145,7 +145,7 @@ pub use filters::{
 pub use mobilize::mobilize_trigger_label;
 pub use paid::render_beheld;
 pub use turn_points::{render_cast_condition, render_flash_permission};
-pub use words::{mana_text, render_keyword, render_keywords};
+pub use words::{mana_text, render_keyword, render_keywords, with_article};
 
 use crate::ability::AbilityKind;
 use crate::characteristics::{Subtype, Supertypes, Types};
@@ -176,6 +176,9 @@ struct Ctx {
     face: Option<&'static Face>,
     /// How the object refers to itself: "this creature", "Adeline", "Time Spiral".
     this: String,
+    /// Whether the ability is granted to a permanent of an unspecified type. The granting
+    /// face's types do not say whether that permanent is a creature.
+    granted_to_any_permanent: bool,
     /// Whether the object is an Aura or an Equipment, for what it is attached to.
     attached: Attached,
     /// The ability's targets, each instance of the word "target"
@@ -240,7 +243,7 @@ struct Ctx {
     by_kind: bool,
     /// Whether that instruction is damage.
     dealing: bool,
-    /// Whether this instant or sorcery has just had a type chosen, which it calls "that
+    /// Whether this instant, sorcery or triggered ability has just had a type chosen, which it calls "that
     /// type".
     chose_type: bool,
     /// The kind of value this ability's text last had a player choose, which a later sentence
@@ -293,6 +296,10 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// Whether the cards last milled were your own.
+    milled_by_you: bool,
+    /// Whether the trigger's lead has said that this card is in your graveyard.
+    said_buried: bool,
     /// Whether the card revealed before is the top card of your own library, which is put into
     /// your hand or graveyard rather than returned to its owner's.
     revealed_yours: bool,
@@ -479,6 +486,7 @@ impl Ctx {
     fn bare(kind: AbilityKind) -> Ctx {
         Ctx {
             face: None,
+            granted_to_any_permanent: false,
             this: match kind {
                 AbilityKind::Spell => "this spell".to_owned(),
                 AbilityKind::Activated
@@ -533,6 +541,8 @@ impl Ctx {
             carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,
+            milled_by_you: false,
+            said_buried: false,
             revealed_yours: false,
             sacrificers: None,
             unpaid: None,
@@ -601,6 +611,7 @@ impl Ctx {
         self.exiled_one = false;
         self.linked_this_way = false;
         self.done_this_way = None;
+        (self.milled_by_you, self.said_buried) = (false, false);
         self.revealed_yours = false;
         self.sacrificers = None;
         self.unpaid = None;

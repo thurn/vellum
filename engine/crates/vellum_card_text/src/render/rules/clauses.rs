@@ -1,7 +1,7 @@
 //! Clauses that more than one rule change's template uses: whose activated abilities, how many
 //! creatures can attack or block, which can't attack, and a list of zones.
 
-use crate::continuous::{Duration, Governed, RuleChange, When};
+use crate::continuous::{Duration, Governed, Named, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
@@ -25,6 +25,28 @@ impl Ctx {
             .rule_change(rule)
             .replacen("each opponent", "your opponents", 1);
         Some(format!("{clause} until your next turn"))
+    }
+}
+
+/// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
+/// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
+/// while.
+pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
+    let spells = "spells with the chosen name";
+    match (named, rule.when) {
+        (Named::SpellChosen, _) => {
+            let who = if rule.players == Players::EachOpponent {
+                "opponents"
+            } else {
+                who
+            };
+            format!("{who} can't cast {spells}")
+        }
+        (Named::Chosen, When::Never) => format!("{spells} can't be cast"),
+        (
+            Named::Chosen,
+            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally,
+        ) => format!("{spells} can be cast only at a changed time"),
     }
 }
 

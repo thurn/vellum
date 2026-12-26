@@ -638,6 +638,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileControlled
         | Duration::WhileAttached
         | Duration::EndOfCombat
+        | Duration::ControllersNextCombat
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile
         | Duration::WhileAffectedHas(_)
@@ -792,7 +793,9 @@ fn trigger_neighbours(
         use vellum_card::CastNumber;
         let other = match number {
             // "Your first Human creature spell" reads as "your first spell".
-            CastNumber::InTurn(n) | CastNumber::ByCasterMatching(n) => CastNumber::ByCaster(n),
+            CastNumber::InTurn(n)
+            | CastNumber::ByCasterMatching(n)
+            | CastNumber::ByCasterAtLeast(n) => CastNumber::ByCaster(n),
             CastNumber::ByCaster(n) => CastNumber::InTurn(n),
         };
         out.push((

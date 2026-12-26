@@ -13,8 +13,8 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
-    Replaced, Replacement, Rewrite, Types, Zone,
+    Ability, Behavior, CardDef, ChosenKind, DamageMatch, Draws, Effect, Filter, Objects, Players,
+    Recipients, Replaced, Replacement, Rewrite, Types, Zone,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -32,14 +32,28 @@ pub enum Unreplaced {
     Players,
 }
 
+/// Whether the rules can read which damage `matching` is about. A source said to be one object is
+/// the permanent with the ability or the one it is attached to: a filter read without a
+/// resolution knows no other, and would accept no source.
+fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
+    if let Filter::OneOf(objects) = matching.source
+        && !matches!(objects, Objects::This | Objects::AttachedTo)
+    {
+        return Err(Unreplaced::Rewrite);
+    }
+    damage_recipients(matching.to)
+}
+
 /// Whether the rules can read who a damage replacement's damage would be dealt to
 /// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
-/// permanents on the battlefield a filter accepts, or the permanent with the ability. A division
-/// is made by a spell as it is cast, which a static ability never is.
+/// permanents on the battlefield a filter accepts, the permanent with the ability, or the one it
+/// is attached to ("dealt to enchanted creature"). A division is made by a spell as it is cast,
+/// which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
         // "Other permanents you control" leaves out the permanent with the ability.
         if let Objects::This
+        | Objects::AttachedTo
         | Objects::All {
             zone: Zone::Battlefield,
             ..
@@ -154,7 +168,20 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     let mut granted = (def.faces.iter().flat_map(|face| face.grants))
         .filter(|ability| crate::listener::replaces_own_damage(ability));
     kinds(def, &mut granted)?;
-    kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))
+    let mask = kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))?;
+    if starts_next_draw(def) {
+        return Ok(mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions);
+    }
+    Ok(mask)
+}
+
+/// Whether a spell or ability of the card replaces a player's next draw as it resolves
+/// ([`Effect::ReplaceNextDraw`]).
+fn starts_next_draw(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(Ability::data_effects)
+        .any(|effect| effect.any(&|e| matches!(e, Effect::ReplaceNextDraw { .. })))
 }
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
@@ -246,6 +273,7 @@ fn kinds(
             | (
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
+                | Rewrite::NoteLifeTotal
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -399,6 +427,9 @@ fn kinds(
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
+            (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
+                mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
+            }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::LifeLoss;
@@ -429,11 +460,11 @@ fn kinds(
                 mask = mask | ReplacementKind::BeginTurn;
             }
             (Replaced::Damage(matching), Rewrite::Multiply(n)) if n > 1 => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (Replaced::Damage(matching), Rewrite::Plus(n)) if n > 0 => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (
@@ -443,11 +474,18 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
-                damage_recipients(matching.to)?;
+            (
+                Replaced::Damage(matching),
+                Rewrite::PreventAndMill(players)
+                | Rewrite::PreventAndMillTimes {
+                    players,
+                    times: 2..,
+                },
+            ) => {
+                damage_match(matching)?;
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
@@ -457,13 +495,14 @@ fn kinds(
                 if matching.source == Filter::OneOf(&Objects::This)
                     && matches!(matching.to, Some(Recipients::Players(_))) =>
             {
-                damage_recipients(matching.to)?;
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             // A redirection (see CR 614.9) is to the permanent with the ability or its host.
             (
                 Replaced::DamageTo(players),
                 Rewrite::PreventAll
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(vellum_card::Objects::AttachedTo | vellum_card::Objects::This),
             ) => {
                 if !reads(&players) {
@@ -474,6 +513,7 @@ fn kinds(
             (
                 Replaced::DamageToThis,
                 Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_),
             )
@@ -491,6 +531,17 @@ fn kinds(
                 if !types.is_empty() =>
             {
                 reads_players(players)?;
+                mask = mask | ReplacementKind::Tokens;
+            }
+            // "You may instead": the player who would create the tokens is the one who chooses.
+            (
+                Replaced::Tokens {
+                    players: Players::You,
+                    of: None,
+                    first_each_turn: false,
+                },
+                Rewrite::MayCreateInstead([_, ..]),
+            ) => {
                 mask = mask | ReplacementKind::Tokens;
             }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusToken(_)) => {
@@ -565,6 +616,7 @@ fn kinds(
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::RollDie(_)
@@ -577,6 +629,8 @@ fn kinds(
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
+                | Rewrite::NoteLifeTotal
+                | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -611,9 +665,12 @@ fn kinds(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::MayCreateInstead(_)
+                | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::EntersUnless { .. }

@@ -45,7 +45,8 @@ pub(super) use commander::says_the_next;
 pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
-use said::{removes_its_source, saying_x};
+pub(super) use said::removes_its_source;
+use said::{returns_itself, returns_this_anywhere, saying_x};
 
 /// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
 const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";
@@ -75,7 +76,7 @@ impl Ctx {
             text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
-        let text = self.reworded(text);
+        let text = self.as_the_sentence_names(self.reworded(text));
         self.named_objects.replace(named);
         (self.wording, self.joins_written) = (wording, written);
         if let Some(this) = this {
@@ -275,8 +276,26 @@ impl Ctx {
             lead = both;
         } else {
             for other in trigger.events().skip(1) {
-                lead.push_str(" and ");
-                lead.push_str(&self.trigger_text(other));
+                let said = self.trigger_text(other);
+                // "Whenever a creature dies or a creature card is put into a graveyard from a
+                // library": two ways into a graveyard share one "whenever".
+                match said.strip_prefix("whenever ") {
+                    Some(rest)
+                        if trigger.event == crate::TriggerEvent::Dies
+                            && matches!(
+                                other.event,
+                                crate::TriggerEvent::PutIntoGraveyard { .. }
+                            )
+                            && lead.starts_with("whenever ") =>
+                    {
+                        lead.push_str(" or ");
+                        lead.push_str(rest);
+                    }
+                    _ => {
+                        lead.push_str(" and ");
+                        lead.push_str(&said);
+                    }
+                }
             }
         }
         // "At the beginning of each player's upkeep, this artifact deals 1 damage to that
@@ -316,6 +335,31 @@ impl Ctx {
         {
             lead = format!("when {rest}");
         }
+        // "At the beginning of your upkeep, if this card is in your graveyard, you may pay
+        // {2}{G}": an ability that works only there (CR 113.6b) and does more than return its
+        // card says where it must be.
+        let says_where = match trigger.event {
+            crate::TriggerEvent::Step(crate::TurnStep::Upkeep)
+            | crate::TriggerEvent::Takes(_)
+            | crate::TriggerEvent::Acts(_)
+            | crate::TriggerEvent::CountersPut(_)
+            | crate::TriggerEvent::CountersPutOnAny(_)
+            | crate::TriggerEvent::CombatDamageBatch => true,
+            // "Whenever another creature is put into your graveyard from the battlefield,
+            // you may pay {B}. If you do, return this card" says it in the return.
+            crate::TriggerEvent::PutIntoGraveyard { .. } => !returns_this_anywhere(ability.body()),
+            _ => false,
+        };
+        if says_where
+            && self.in_graveyard
+            && ability.zones() == ZoneSet::GRAVEYARD
+            && ability.condition().is_none()
+            && !matches!(trigger.subject, Subject::This)
+            && !returns_itself(ability.body())
+        {
+            self.said_buried = true;
+            lead.push_str(", if this card is in your graveyard");
+        }
         self.trigger_condition(lead, ability)
     }
 
@@ -348,6 +392,12 @@ impl Ctx {
             None => clauses.push(lead),
         }
         say_trigger_limits(ability, &mut clauses);
+        // The trigger has said where the card is, so what moves it need not.
+        if self.said_buried {
+            for clause in &mut clauses {
+                *clause = clause.replace(" from your graveyard on top of ", " on top of ");
+            }
+        }
         clauses
     }
 

@@ -258,6 +258,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         any_color,
         pay_life_mana_value,
         costs_more,
+        costs_more_unless,
         lands_tapped,
         played,
         later_turns,
@@ -273,6 +274,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     } = *terms;
     if (free && counters_for_mana_value.is_some())
         || costs_more > 0
+        || costs_more_unless.is_some()
         || colorless_any_color
         || any_color
         || pay_life_mana_value
@@ -509,10 +511,15 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                 Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
             )
     } else if let Some(rule) = rule
-        && let crate::Governed::LifeForMana(color) = rule.what
+        && let crate::Governed::LifeForMana(color) | crate::Governed::LifeForLess { color, .. } =
+            rule.what
     {
         // {C} is no colored symbol, so no rule makes life pay for one (see CR 107.4f).
         matches!(rule.when, crate::When::AsUsual) && !matches!(color, crate::ManaColor::Colorless)
+    } else if let Some(rule) = rule
+        && let crate::Governed::ManaAbilitiesCostLife { of, life } = rule.what
+    {
+        matches!(rule.when, crate::When::AsUsual) && matches!(of, crate::Objects::This) && life > 0
     } else if let Some(rule) = rule
         && let crate::Governed::Equip(equip) = rule.what
     {
@@ -539,6 +546,9 @@ impl Scope<'_> {
     /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
+        if let Err(malformed) = super::snow::as_it_resolves(cost) {
+            return Err(malformed);
+        }
         match cost.parts() {
             [] if cost.mana.x > 0 && !self.announces_x() => Err(Malformed::UnlessX),
             [] => Ok(()),
@@ -616,6 +626,9 @@ impl Scope<'_> {
     /// The cost an [`crate::Effect::MayPay`] offers ([`may_pay_cost`]), or a choice between a
     /// sacrifice and a discard.
     pub(super) const fn offered_cost(self, cost: &Cost) -> Checked {
+        if let Err(malformed) = super::snow::as_it_resolves(cost) {
+            return Err(malformed);
+        }
         match (may_pay_cost(cost), cost.parts()) {
             (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
                 self.either_cost(alternatives)

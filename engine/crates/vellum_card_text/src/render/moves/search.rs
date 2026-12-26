@@ -66,6 +66,7 @@ impl Ctx {
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
+            | Found::DifferentQualityOpponentShuffles { .. }
             | Found::OntoBattlefieldTappedWithoutShuffle
             | Found::ToHand
             | Found::ItToHand
@@ -147,7 +148,9 @@ impl Ctx {
             // The searcher needn't find what a hidden zone holds (see CR 701.23b).
             let cards = if let Some(cards) = one_of_each {
                 cards
-            } else if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX) {
+            } else if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX)
+                && filter != Filter::Any
+            {
                 format!("up to {cards}")
             } else {
                 cards
@@ -157,6 +160,7 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::DifferentQualityOpponentShuffles { .. }
                 | Found::DifferentNamesExileWithThis
                 | Found::Sorted { .. }
                 | Found::ByType(_)

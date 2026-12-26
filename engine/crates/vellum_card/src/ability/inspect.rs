@@ -106,7 +106,13 @@ impl Ability {
     /// ([`Objects::TriggeredOn`]).
     pub fn copies_triggered_on(&self) -> bool {
         matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
-            matches!(instruction, Effect::CreateCopies { of: Objects::TriggeredOn, .. })
+            matches!(
+                instruction,
+                Effect::CreateCopies {
+                    of: Objects::TriggeredOn | Objects::TriggeringSpellTarget,
+                    ..
+                }
+            )
         }))
     }
 
@@ -259,6 +265,12 @@ impl Ability {
     /// ([`Objects::Granter`], [`crate::CostPart::Granter`]).
     pub fn names_granter(&self) -> bool {
         self.names(|objects| matches!(objects, Objects::Granter))
+    }
+
+    /// Whether its effect names what the spell it triggered on targets
+    /// ([`Objects::TriggeringSpellTarget`]).
+    pub fn names_triggering_spell_target(&self) -> bool {
+        self.names(|objects| matches!(objects, Objects::TriggeringSpellTarget))
     }
 
     /// Whether its effect names what its source is attached to ([`Objects::AttachedTo`]).

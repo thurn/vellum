@@ -2,7 +2,10 @@
 //! card spells out as one branch.
 
 use super::super::Ctx;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::characteristics::Supertypes;
+use crate::effect::{
+    Amount, Choose, Comparison, Condition, Effect, Objects, Players, PutTo, Taken,
+};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -17,6 +20,39 @@ impl Ctx {
         let (first, second) = independent_conditions(condition, then, otherwise)?;
         let mut clauses = self.conditional(first.0, first.1, None, previous);
         clauses.extend(self.conditional(second.0, second.1, None, Some(first.1)));
+        Some(clauses)
+    }
+
+    /// "You may reveal a creature card from among them and put it into your hand. If it's
+    /// legendary, you gain 3 life. Put the rest on the bottom of your library in a random order.":
+    /// what follows of the one card taken is said before the rest is put away.
+    pub(super) fn taken_then_the_rest(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            look @ Effect::Dig {
+                take:
+                    Taken::Choose(Choose {
+                        count: 1,
+                        to: PutTo::Hand { reveal: true },
+                        ..
+                    }),
+                top: 0,
+                ..
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Those, Filter::Supertypes(Supertypes::LEGENDARY)),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(look);
+        let rest = clauses.pop()?;
+        let mut more = self.effect(then);
+        super::prefix(&mut more, "if it's legendary, ");
+        clauses.extend(more);
+        clauses.push(rest);
         Some(clauses)
     }
 }
@@ -34,6 +70,7 @@ pub(super) fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
         matches!(
             condition,
             Condition::CastSpellOfColor(..)
+                | Condition::Compare(_, _, Amount::NotedLifeTotal(_))
                 | Condition::Compare(Amount::Fewest(..), ..)
                 | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
         )

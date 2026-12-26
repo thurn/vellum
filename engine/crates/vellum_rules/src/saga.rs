@@ -365,59 +365,115 @@ pub(crate) fn entering<L: Layout>(
     entry: &mut Entry<L>,
     copied: Option<Copiable<L>>,
 ) -> Result<(), Full> {
-    let saga = t.subtypes().has(Subtype::Saga);
-    if saga.possible() && (saga.of(t.subtypes().given()) || prints_saga(s, t, slot, entry, copied))
-    {
-        let (permanent, last) = layers::entered(s, t, slot, *entry, copied, |copy| {
-            let permanent = *copy.derived(slot);
-            let reads_ahead =
-                t.can(Capability::ReadAhead) && permanent.keywords.contains(Keywords::READ_AHEAD);
-            // “If a Saga somehow has no chapter abilities, its final chapter number is 0.”
-            // (CR 715.2d)
-            let last = reads_ahead.then(|| final_chapter(copy, t, slot).unwrap_or(0));
-            (permanent, last)
-        })?;
-        if saga.of(permanent.subtypes) && { permanent.lost } != L::AbilityMask::ALL {
-            entry.saga_lore = match last {
-                Some(last) => {
-                    let values = replacement::entering_values(s, t, slot, *entry, copied);
-                    let shown = replacement::shown_with_face(s, t, slot, values.record(t));
-                    starting_chapter(s, sink, shown, controller, last)?
+    entry.saga_lore = match would_be_saga(s, t, slot, *entry, copied)? {
+        None => return Ok(()),
+        Some(EntryLore::One) => L::Count::from(1),
+        Some(EntryLore::ReadAhead(last)) => {
+            match chapter_question(s, t, (slot, controller), *entry, copied, last)? {
+                None => L::Count::from(last),
+                Some(d) => {
+                    let answer = replacement::answer(s, sink, &d)?;
+                    let Some(Opt::Number(number)) = d.candidates.option(answer) else {
+                        unreachable!("every option is a chapter number");
+                    };
+                    number
                 }
-                None => L::Count::from(1),
-            };
+            }
         }
-    }
+    };
     Ok(())
 }
 
-/// The number `player` chooses for read ahead as a Saga enters, from one to its final chapter
-/// number `last` ([`Purpose::ReadAhead`]). The question is about the object in `shown`, whose
-/// face says the chapters ([`replacement::shown_with_face`]). A Saga with one chapter leaves nothing
-/// to choose, and one with none has no number to choose, so it enters with no lore counters.
+/// The lore counters a Saga enters with.
+enum EntryLore {
+    /// One (see CR 715.3a).
+    One,
+    /// The number chosen for read ahead, from one to this final chapter number (see CR 715.3b).
+    ReadAhead(u8),
+}
+
+/// Whether the object in `slot` would be a Saga with its abilities on the battlefield, entering
+/// as `entry` says and as a copy of `copied` if it is to be one (see CR 614.12), and if it would
+/// have read ahead, its final chapter number.
+///
+/// None if it would be no such Saga.
+fn would_be_saga<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<EntryLore>, Full> {
+    let saga = t.subtypes().has(Subtype::Saga);
+    if !saga.possible()
+        || !(saga.of(t.subtypes().given()) || prints_saga(s, t, slot, &entry, copied))
+    {
+        return Ok(None);
+    }
+    let (permanent, last) = layers::entered(s, t, slot, entry, copied, |copy| {
+        let permanent = *copy.derived(slot);
+        let reads_ahead =
+            t.can(Capability::ReadAhead) && permanent.keywords.contains(Keywords::READ_AHEAD);
+        // “If a Saga somehow has no chapter abilities, its final chapter number is 0.”
+        // (CR 715.2d)
+        let last = reads_ahead.then(|| final_chapter(copy, t, slot).unwrap_or(0));
+        (permanent, last)
+    })?;
+    let enters_with_lore = saga.of(permanent.subtypes) && { permanent.lost } != L::AbilityMask::ALL;
+    Ok(enters_with_lore.then(|| last.map_or(EntryLore::One, EntryLore::ReadAhead)))
+}
+
+/// The question of which chapter the land `player` is playing from `slot` starts on, if it would
+/// be a Saga with read ahead ([CR 715.3b]). It is asked before the land moves, as what it chooses
+/// as it enters is ([`crate::state::Pending::EnterChoosing`]), and its entering ([`entering`])
+/// asks the same question of the recorded answer. Out of line: only a game with read ahead
+/// comes here.
+///
+/// [CR 715.3b]: https://yawgatog.com/resources/magic-rules/#R7153b
 #[cold]
 #[inline(never)]
-fn starting_chapter<L: Layout>(
+pub(crate) fn played_land_chapter<L: Layout>(
     s: &State<L>,
-    sink: &mut Sink<L>,
-    shown: L::Slot,
-    player: Seat,
-    last: u8,
-) -> Result<L::Count, Full> {
-    if last < 2 {
-        return Ok(L::Count::from(last));
+    t: &GameTable,
+    (slot, player): (L::Slot, Seat),
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<Decision<L>>, Full> {
+    match would_be_saga(s, t, slot, entry, copied)? {
+        Some(EntryLore::ReadAhead(last)) => {
+            chapter_question(s, t, (slot, player), entry, copied, last)
+        }
+        Some(EntryLore::One) | None => Ok(None),
     }
+}
+
+/// The question of the number `player` chooses for read ahead as the Saga in `slot` enters, from
+/// one to its final chapter number `last` ([`Purpose::ReadAhead`]). It is about the object whose
+/// face says the chapters ([`replacement::shown_with_face`]). None for a Saga with one chapter,
+/// which leaves nothing to choose, and for one with no chapters, which enters with no lore
+/// counters.
+#[cold]
+#[inline(never)]
+fn chapter_question<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (slot, player): (L::Slot, Seat),
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    last: u8,
+) -> Result<Option<Decision<L>>, Full> {
+    if last < 2 {
+        return Ok(None);
+    }
+    let values = replacement::entering_values(s, t, slot, entry, copied);
+    let shown = replacement::shown_with_face(s, t, slot, values.record(t));
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for number in 1..=last {
         options.push(Opt::Number(L::Count::from(number)))?;
     }
     let prompt = Prompt::new(Purpose::ReadAhead);
-    let d = Decision::options(player, DecisionKind::Mode, options, prompt)
-        .about(Bitboard::single(shown));
-    let Some(Opt::Number(number)) = d.candidates.option(replacement::answer(s, sink, &d)?) else {
-        unreachable!("every option is a chapter number");
-    };
-    Ok(number)
+    let d = Decision::options(player, DecisionKind::Mode, options, prompt);
+    Ok(Some(d.about(Bitboard::single(shown))))
 }
 
 /// Whether the face the object in `slot` enters with, or the one it copies, prints the Saga

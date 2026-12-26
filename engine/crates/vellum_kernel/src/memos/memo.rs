@@ -499,6 +499,10 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
     ConvokedBy(L::Count),
+    /// The last life total noted for this permanent. A copy starts with no note.
+    NotedLife(super::PackedLife<L::Life>),
+    /// The physical face of a double-faced permanent under a copy effect (see CR 701.27c).
+    FaceUnderCopy(vellum_card::FaceIx),
 }
 
 impl<L: Layout> Memo<L> {
@@ -513,8 +517,9 @@ impl<L: Layout> Memo<L> {
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
+            | Memo::NotedLife(_)
             | Memo::NotedType(_) => Kinds::CHOSEN,
-            Memo::Really(_) | Memo::Doors(_) => Kinds::REALLY,
+            Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
             }
@@ -593,6 +598,8 @@ impl<L: Layout> Memo<L> {
             | Memo::X(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
@@ -701,6 +708,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }
+            | Memo::FaceUnderCopy(_)
+            | Memo::NotedLife(_)
             | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)

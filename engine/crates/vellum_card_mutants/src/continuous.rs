@@ -1,8 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects,
-    Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
+    Ability, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects, Replaced,
+    Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -25,8 +25,7 @@ use combat::combat_neighbours;
 use counter_events::counter_replacement_events;
 use keyed::{
     evidence_instead_neighbours, free_once_neighbours, grant_warp_neighbours,
-    granted_emerge_neighbours, granted_payment_neighbours, keyed_cost_neighbours,
-    life_for_mana_neighbours,
+    granted_emerge_neighbours, granted_payment_neighbours, keyed_cost_neighbours, life_neighbours,
 };
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
@@ -220,7 +219,7 @@ pub(super) fn modify_neighbours(
         // its main phase.
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
-        Duration::EndOfCombat => &[Duration::EndOfTurn],
+        Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
         // A duration bound to the source lasting for good shows once the source leaves, and
         // one until another card is exiled as that card is. One that a counter or an
         // attachment keeps going shows once the counter is gone or the attachment moves.
@@ -270,7 +269,10 @@ fn replacement_events(
             player,
             match draws {
                 Draws::Each => Draws::ExceptFirstInDrawStep,
-                Draws::ExceptFirstInDrawStep | Draws::Nth(_) | Draws::FirstTo(_) => Draws::Each,
+                Draws::ExceptFirstInDrawStep
+                | Draws::FirstInDrawStep
+                | Draws::Nth(_)
+                | Draws::FirstTo(_) => Draws::Each,
             },
         )),
         Replaced::Enters { objects, not_cast } => Some(Replaced::Enters {
@@ -580,14 +582,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::CastSpells(f)))
             .collect(),
-        // The same names, stopped from activating rather than casting.
-        G::CastNamed(sources) => vec![(
-            "activate named".to_owned(),
-            G::ActivateAbilities {
-                sources: AbilitySources::Named(sources),
-                mana_abilities: false,
-            },
-        )],
+        G::CastNamed(named) => vec![spells::another_named_ban(named)],
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
         G::ActivateAbilitiesOf(o) => objects_of(o, G::ActivateAbilitiesOf),
         G::Block(o) => {
@@ -671,6 +666,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             mana_abilities,
         } => activate_abilities(sources, mana_abilities),
         G::SpellCap { spells, limit } => spell_cap_neighbours(spells, limit),
+        G::VentureCap(limit) => spells::venture_cap_neighbours(limit),
         G::SpellCosts {
             spells,
             change,
@@ -715,9 +711,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             evidence_instead_neighbours(spells, evidence)
         }
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
-        G::LifeForMana(color) => life_for_mana_neighbours(color),
+        G::LifeForMana(_)
+        | G::LifeForLess { .. }
+        | G::PayLifeFromLibrary
+        | G::PayLifeToCastOrActivate
+        | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
+        G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.
         // Another object than the one that says it is a rule no card has.
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
@@ -729,6 +730,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)
+        | G::DrawDuringDrawStepOf(_)
+        | G::TargetGraveyardCards
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),
@@ -749,11 +752,6 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         .into_iter()
         .map(|(name, o)| (name, G::AttacksPlayerIfAble(o)))
         .collect(),
-        // Paying no life at all, where the cards of the library pay for it.
-        G::PayLifeFromLibrary => vec![(
-            "can't pay life".to_owned(),
-            G::Player(vellum_card::PlayerRules::LIFE_CANT_CHANGE),
-        )],
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::PlayMatchingLandsFrom { zone, lands } => small::matching_lands(zone, lands),
         G::CastFromLibraryTop { spells, pay_life } => {
@@ -822,6 +820,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .map(|(name, f)| (name, G::SpendAsAnyColorToCast(f)))
             .collect(),
         G::PlayFromExile { cards, any_mana } => exiled::played(cards, any_mana),
+        G::CastFromExile {
+            cards,
+            snow_as_any_color,
+        } => exiled::cast(cards, snow_as_any_color),
         G::PlayFromExileOnceEachTurn { cards, any_color } => {
             exiled::played_once_each_turn(cards, any_color)
         }

@@ -15,14 +15,16 @@ mod conditions;
 mod earlier;
 mod outcome;
 pub(crate) use outcome::Outcome;
-pub(crate) mod party;
+pub(crate) mod distinct;
 mod players;
 mod registers;
 pub(crate) use registers::Registers;
 mod sacrificed;
 pub(crate) use sacrificed::Sacrificed;
 
-use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Words};
+use vellum_card::{
+    CastingKind, Colors, Objects, Players, SpecIx, Subject, TriggerEvent, Types, Words,
+};
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
@@ -63,6 +65,8 @@ pub(crate) struct Known<L: Layout> {
     pub(crate) power: L::Pt,
     pub(crate) toughness: L::Pt,
     pub(crate) colors: Colors,
+    /// Its card types, those an effect gave it included.
+    pub(crate) types: Types,
     pub(crate) mana_value: u32,
     /// The mana spent to cast it, as last known (see CR 608.2h).
     pub(crate) mana_spent: u32,
@@ -177,6 +181,23 @@ impl<L: Layout> Scene<'_, L> {
         self.s.current(object).map(Current::reference)
     }
 
+    /// "That card" of "when enchanted creature dies": the card the creature became in the
+    /// graveyard (see [CR 400.7e]): "Abilities that trigger when an object moves from one
+    /// zone to another ... can find the new object that it became in the zone it moved to when
+    /// the ability triggered, if that zone is a public zone."
+    ///
+    /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
+    #[cold]
+    #[inline(never)]
+    fn died_attached(&self) -> Bitboard<L::Slot> {
+        let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+        let attached_dies = ability.trigger().is_some_and(|trigger| {
+            trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::AttachedTo)
+        });
+        (self.subject.info.object.filter(|_| attached_dies))
+            .map_or(Bitboard::EMPTY, |host| self.found_in(host, Zone::Graveyard))
+    }
+
     /// What the ability's source was attached to as it left the battlefield, if that is still
     /// the object it was (see CR 608.2h, see CR 400.7).
     #[cold]
@@ -258,10 +279,12 @@ impl<L: Layout> Scene<'_, L> {
         if objects == Objects::AttachedTo {
             return self.departed_host().map(LastKnown::object);
         }
-        self.subject
-            .info
-            .object
-            .filter(|&object| objects == Objects::TriggeredOn && !self.s.is_current(object))
+        self.subject.info.object.filter(|&object| {
+            matches!(
+                objects,
+                Objects::TriggeredOn | Objects::TriggeringSpellTarget
+            ) && !self.s.is_current(object)
+        })
     }
 
     /// The permanent `objects` named, once it has left the battlefield, as an instruction to
@@ -310,6 +333,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried
@@ -474,13 +498,17 @@ impl<L: Layout> Scene<'_, L> {
             Objects::TriggeredOn => {
                 let buried = (self.subject.info.object)
                     .map_or(Bitboard::EMPTY, |object| s.linked(LinkKind::Buried, object));
-                self.triggered_on()
-                    .map_or(buried, |object| buried | Bitboard::single(object.slot))
+                self.triggered_on().map_or_else(
+                    || buried | self.died_attached(),
+                    |object| buried | Bitboard::single(object.slot),
+                )
             }
             Objects::Carried | Objects::CarriedYouControl => {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::TriggeringSpellTarget => (self.triggered_on())
+                .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot)),
             Objects::ThisIn(zone) => self.this_in(zone),
             // See CR 607.2a: cards exiled with or put onto the battlefield with this object,
             // whether or not this object is still current (see CR 400.7).
@@ -608,6 +636,30 @@ impl<L: Layout> Scene<'_, L> {
             .unwrap_or(now)
     }
 
+    /// The object in `slot`, one [`Objects::Each`] names, as it last was on the battlefield or
+    /// the stack, if it was a target that an instruction moved (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn target_moved(&self, slot: L::Slot) -> Option<&Known<L>> {
+        if matches!(self.s.object(slot).zone(), Zone::Battlefield | Zone::Stack) {
+            return None;
+        }
+        placed(self.targets)
+            .find(|&(place, target)| {
+                self.registers.noted.contains(place)
+                    && (target.as_object())
+                        .is_some_and(|object| object.slot == slot && !self.s.is_current(object))
+            })
+            .map(|(place, _)| &self.registers.known.as_slice()[place.index()])
+    }
+
+    /// Who controls the object in `slot`, one [`Objects::Each`] names, or who controlled it as
+    /// an instruction moved it, if it was a target ([`Scene::target_moved`]).
+    pub(crate) fn last_controller(&self, slot: L::Slot) -> Seat {
+        self.target_moved(slot)
+            .map_or_else(|| self.controller_now(slot), |known| known.controller)
+    }
+
     /// What is known of the object in `slot` as it is now, for an effect about to move it.
     pub(crate) fn known(&self, slot: L::Slot) -> Known<L> {
         Known {
@@ -621,6 +673,7 @@ impl<L: Layout> Scene<'_, L> {
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),
             colors: self.s.colors(self.t, slot),
+            types: self.s.types(self.t, slot),
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),

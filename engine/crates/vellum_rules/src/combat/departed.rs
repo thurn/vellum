@@ -14,6 +14,7 @@ use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_
 use super::{blocking_player, can_declare_attackers, defenders};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
 use crate::decision::{Opt, interchangeable};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -78,23 +79,28 @@ fn may_still_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Re
         .any(|option| matches!(option, Opt::Attack { slot: other, .. } if stands(other))))
 }
 
-/// Goes on with the block declaration, `blocker` being the creature whose attacker is still to
-/// choose and `done` the defending players who have declared. A defending player who left is
-/// passed over for the next (see CR 802.4), and a creature that can no longer block what it was
-/// chosen to is not a blocker.
+/// Goes on with the block declaration. `blocker` names the creature and the defending player
+/// who chose it. `done` names the defending players who have declared or were passed over.
+/// A defending player who left is passed over (see CR 802.4). A blocker that returns to another
+/// defender's control leaves combat (see CR 506.4): "A permanent is removed from combat ... if
+/// its controller or protector changes".
 pub(crate) fn settle_blocks<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    blocker: Option<L::Slot>,
+    blocker: Option<(L::Slot, Seat)>,
     done: PlayerSet,
 ) -> Result<(), Full> {
-    if let Some(slot) = blocker.filter(|&slot| s.object(slot).is_blocking()) {
-        if !block_decision(s, t, Some(slot))?.is_empty() {
+    if let Some((slot, defender)) = blocker
+        && s.object(slot).is_blocking()
+    {
+        let changed_controller = s.controller(slot) != defender;
+        if !changed_controller && !block_decision(s, t, Some(slot))?.is_empty() {
             return Ok(());
         }
-        if s.object(slot).blocked_attackers().iter().next().is_none() {
+        if changed_controller || s.object(slot).blocked_attackers().iter().next().is_none() {
             withdraw(s, Bitboard::single(slot));
+            layers::refresh(s, t, sink)?;
         }
     }
     s.ask(Pending::DeclareBlockers {

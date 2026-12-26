@@ -32,6 +32,10 @@ impl Ctx {
                 let card = self.noun(filter, kind).singular(kind);
                 Some(format!("at least one {card} was exiled this way"))
             }
+            (Amount::Life(Players::You), Amount::NotedLifeTotal(objects)) => Some(format!(
+                "your life total is greater than or equal to the last noted life total for {}",
+                self.objects(objects)
+            )),
             // "If you have at least 10 life more than your starting life total".
             (Amount::Life(Players::You), Amount::Plus(n, &Amount::StartingLife(Players::You))) => {
                 Some(format!(

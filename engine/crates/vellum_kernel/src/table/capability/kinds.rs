@@ -69,7 +69,8 @@ macro_rules! with_first_capabilities {
                 /// looks for it.
                 RemembersMana = 11,
                 /// A card asks what made the mana spent to cast it ([`Amount::ManaSpentFrom`]), or which
-                /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), so the
+                /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), or has
+                /// an ability with {S} in its cost, so the
                 /// mana of such a permanent is marked ([`crate::mana_memory::marks`]).
                 MarksMana = 195,
                 /// A card has a characteristic-defining ability that defines its power, its toughness or
@@ -275,7 +276,8 @@ macro_rules! with_first_capabilities {
                 /// discards pays its mana first.
                 HandMana = 65,
                 /// A card has Phyrexian mana in a cost, or lets a player pay life for the symbols of a
-                /// color ([`vellum_card::Governed::LifeForMana`]), so casting asks how much is paid so.
+                /// color ([`vellum_card::Governed::LifeForMana`]) or to pay fewer of them
+                /// ([`vellum_card::Governed::LifeForLess`]), so casting asks how much is paid so.
                 Phyrexian = 66,
                 /// A card reads the number of colors of mana spent to cast its spell, so a spell
                 /// remembers them.
@@ -324,7 +326,8 @@ macro_rules! with_first_capabilities {
                 /// value equal to the number of charge counters on this artifact", so matching a cast reads
                 /// that amount for the ability's source; or a spell's targets are compared with the source
                 /// ([`vellum_card::Filter::Targets`]), as heroic's "a spell that targets this creature", so
-                /// matching a cast, choosing a spell target and pricing a spell pass the source; or a target
+                /// matching a cast, choosing a spell target and pricing a spell pass the source; or a cast
+                /// trigger's spell has the name the source chose, as Curse of Silence's does; or a target
                 /// crewed or saddled the source ([`Capability::ReadsMountedBy`]).
                 ManaValueAmount = 78,
                 /// A triggered ability names the controller of the object it triggered on

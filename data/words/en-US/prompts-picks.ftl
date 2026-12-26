@@ -934,6 +934,12 @@ prompt-search-distinct =
         [1] Search for { $what } with different names.
        *[other] Search for up to { prompt-number-word } { $what } with different names.
     }
+# Composed: as `prompt-search-distinct`, for cards that share no power.
+prompt-search-distinct-powers =
+    { $most ->
+        [1] Search for { $what } with different powers.
+       *[other] Search for up to { prompt-number-word } { $what } with different powers.
+    }
 # Composed: the line under "Choose One" where the cards picked go to the graveyard and the rest to
 # the battlefield.
 prompt-choose-graveyard = Choose cards to put into their owner's graveyard.

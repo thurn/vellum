@@ -5,8 +5,8 @@
 /// effects.") that the instruction starts as it resolves, on each permanent it names then
 /// ([CR 611.2c]). Each later move of that permanent applies it ([CR 614.6]), whatever causes
 /// the move, even when the instruction before it dealt no damage. A permanent that changes
-/// zones becomes a new object without it. Lava Coil and Elspeth's Smite say the first, and
-/// unearth and Whip of Erebos the second.
+/// zones becomes a new object without it. Lava Coil and Elspeth's Smite use [`Departure::Dying`].
+/// Unearth and Whip of Erebos use [`Departure::Leaving`].
 ///
 /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
@@ -18,6 +18,8 @@ pub enum Departure {
     ///
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     Dying,
+    /// "If it would die", for as long as this permanent stays on the battlefield.
+    DyingIndefinitely,
     /// "If [it] would leave the battlefield": every move from the battlefield, for as long as
     /// the permanent stays there.
     Leaving,

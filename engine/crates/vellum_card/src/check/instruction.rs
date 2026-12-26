@@ -113,6 +113,14 @@ impl Scope<'_> {
                     Err(Malformed::GainControlOfSpell)
                 }
             }
+            // The copy is of the spell that made the ability trigger.
+            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
+                if matches!(of, Objects::TriggeredOn) && matches!(to, Objects::This) {
+                    Ok(())
+                } else {
+                    Err(Malformed::NotYet("a copy that targets something else"))
+                }
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 if matches!(spells, Objects::TriggeredOn) {
                     Ok(())
@@ -477,6 +485,14 @@ impl Scope<'_> {
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
+            Effect::MayPayBoundedX { cost, .. } => {
+                // Only {X} mana is chosen under a bound.
+                if cost.x == 0 || cost.hybrid.phyrexian() > 0 {
+                    Err(Malformed::MayPayCost)
+                } else {
+                    Ok(())
+                }
+            }
             Effect::MayPayUpTo { cost, most, .. } => {
                 let no_mana = cost.generic == 0
                     && cost.symbols[0] == 0
@@ -540,6 +556,7 @@ impl Scope<'_> {
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)
@@ -654,12 +671,14 @@ impl Scope<'_> {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::UntapUpTo { .. }

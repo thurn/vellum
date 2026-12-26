@@ -87,6 +87,14 @@ impl RuleKind {
                 | Governed::CastFreeOnceEachTurn { .. },
                 _,
             ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
+            // A resolving effect may say it of the player an event named: "spells they cast this
+            // turn cost {2} more to cast". A static ability of an Aura may say it of the player it
+            // enchants now: "Spells enchanted player casts cost {2} more to cast" (`number_for`).
+            (Governed::SpellCosts { spells, .. }, When::AsUsual)
+                if matches!(rule.players, Players::ThatPlayer | Players::Enchanted) =>
+            {
+                of_cost(rule.what, spells)
+            }
             (
                 Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. },
                 When::AsUsual,
@@ -116,6 +124,22 @@ impl RuleKind {
                 for_players(RuleKind::GrantPayment)
             }
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
+            // Each permanent that says it offers it once, so it is asked of the permanents.
+            (Governed::LifeForLess { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::LifeForLess)
+            }
+            (Governed::PayLifeToCastOrActivate, When::Never) => {
+                for_players(RuleKind::CantPayLifeToCast)
+            }
+            (
+                Governed::ManaAbilitiesCostLife {
+                    of: Objects::This, ..
+                },
+                When::AsUsual,
+            ) => for_controller(RuleKind::ManaAbilitiesCostLife),
             (Governed::GrantEmerge { spells }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
@@ -290,6 +314,14 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => for_controller(RuleKind::UntapsInOthersStep),
+            // "You draw a card during each opponent's draw step."
+            (Governed::DrawDuringDrawStepOf(Players::EachOpponent), When::AsUsual) => {
+                for_controller(RuleKind::DrawsInOthersStep)
+            }
+            // "Cards in graveyards can't be the targets of spells or abilities."
+            (Governed::TargetGraveyardCards, When::Never) => {
+                for_players(RuleKind::CantTargetGraveyardCards)
+            }
             // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
             // permanent, read for the controller of the one that says it.
             (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
@@ -328,6 +360,7 @@ impl RuleKind {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
             (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
+            (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
@@ -340,6 +373,7 @@ impl RuleKind {
             }
             (
                 Governed::PlayFromExile { cards, .. }
+                | Governed::CastFromExile { cards, .. }
                 | Governed::PlayFromExileOnceEachTurn { cards, .. },
                 When::AsUsual,
             ) => {
@@ -445,7 +479,7 @@ impl RuleKind {
             (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
                 for_players(RuleKind::UnlockCost)
             }
-            (Governed::CastNamed(Named::Chosen), When::Never) => {
+            (Governed::CastNamed(Named::Chosen | Named::SpellChosen), When::Never) => {
                 for_players(RuleKind::CantCastNamed)
             }
             // Whoever would counter it, the change is asked of the spell, and is for every
@@ -632,9 +666,14 @@ impl RuleKind {
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
                 | Governed::LifeForMana(_)
+                | Governed::LifeForLess { .. }
+                | Governed::PayLifeToCastOrActivate
+                | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::Player(_)
                 | Governed::CounterAny
+                | Governed::DrawDuringDrawStepOf(_)
+                | Governed::TargetGraveyardCards
                 | Governed::PreventDamage { .. }
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
@@ -649,6 +688,7 @@ impl RuleKind {
                 | Governed::EnteringCausesNoTriggersOf { .. }
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
+                | Governed::VentureCap(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
@@ -664,6 +704,7 @@ impl RuleKind {
                 | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
@@ -672,6 +713,7 @@ impl RuleKind {
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)
                 | Governed::SpellXAtMost(_)
+                | Governed::CantTargetWhenCasting(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)
@@ -711,6 +753,21 @@ fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, U
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
+        // "Planeswalkers you control": read of a planeswalker as its controller, who alone may
+        // activate its loyalty abilities (see CR 606.3), would activate one.
+        (
+            PermanentRule::ActivateLoyaltyTwice,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: filter @ Filter::All(parts),
+            },
+        ) if parts.contains(&Filter::Whose(&Players::You)) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::ActivatesLoyaltyTwice)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         (
             PermanentRule::ActivateAsThoughHasty
             | PermanentRule::AttackedByAtMost(_)

@@ -11,8 +11,8 @@
 //! Implements: none. Indexes supported triggers for the rules to match.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Act, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
-    Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Ability, AbilityIx, AbilityKind, Act, Acts, CardDef, ChosenKind, CopyChange, DamageTaker, Face,
+    FaceIx, Filter, Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use vellum_card::trigger::CastNumber;
@@ -116,14 +116,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         return Err(Unmatched::Delayed);
     }
     if let Some(number) = trigger.cast_number
-        && (!matches!(trigger.event, TriggerEvent::Casts)
-            || match number {
-                CastNumber::InTurn(n) | CastNumber::ByCaster(n) => n == 0,
-                // The count is of the spells the filter accepts, so there is one.
-                CastNumber::ByCasterMatching(n) => {
-                    n == 0 || !matches!(trigger.subject, Subject::A(_))
-                }
-            })
+        && (!matches!(
+            trigger.event,
+            TriggerEvent::Casts | TriggerEvent::CastsOrCopies
+        ) || number.number() == 0
+            // The count is of the spells the filter accepts, so there is one.
+            || matches!(number, CastNumber::ByCasterMatching(_))
+                && !matches!(trigger.subject, Subject::A(_)))
     {
         return Err(Unmatched::CastNumber);
     }
@@ -135,8 +134,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         Err(EventlessTrigger::Miracle) => return Err(Unmatched::Zone),
         // A reflexive ability waits for no event: the instruction that names it makes it
         // trigger (see CR 603.12), so no object listens for it.
-        Err(EventlessTrigger::Reflexive) if trigger.delayed => return Ok(None),
-        Err(EventlessTrigger::Reflexive) => return Err(Unmatched::Delayed),
+        // Nor does one that waits for what was exiled until a permanent leaves the battlefield:
+        // the return makes it trigger (see CR 610.3).
+        Err(EventlessTrigger::Reflexive | EventlessTrigger::ReturnedByThis) => {
+            return if trigger.delayed {
+                Ok(None)
+            } else {
+                Err(Unmatched::Delayed)
+            };
+        }
         // A room ability waits for no event: venturing moves the venture marker into its room
         // and makes it trigger (see CR 309.4c), so no object listens for it.
         Err(EventlessTrigger::Room) => return Ok(None),
@@ -210,6 +216,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::PutIntoExile { .. }
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
+        // The permanent whose loyalty ability is activated, and the player who activates it.
+        ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
+            (About::Filtered, true)
+        }
         // The player who acts.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
         // Nobody acts as day and night change.
@@ -380,11 +390,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let whose = match trigger.whose {
         Players::EachPlayer => Ok(()),
         // "At the beginning of enchanted player's upkeep", "whenever enchanted player is dealt
-        // damage": the player the Aura with the ability is attached to.
+        // damage", "whenever enchanted player casts a spell": the player the Aura with the ability
+        // is attached to.
         Players::Enchanted
             if matches!(
                 classified,
                 ClassifiedTrigger::Step(_)
+                    | ClassifiedTrigger::Cast(_)
+                    | ClassifiedTrigger::CastOrCopy
                     | ClassifiedTrigger::DealtDamage {
                         to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..
@@ -477,6 +490,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
+            // It compares a spell with the name its source chose too.
+            || filter == Filter::Chosen(ChosenKind::CardName)
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);
@@ -740,7 +755,7 @@ pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
 /// ability is matched on the battlefield and in the zones of [`AWAY`] ([`listens_to`]).
 /// Priority decisions find activated abilities on the battlefield and in hands, graveyards,
 /// and exile, and a card's own permissions in its graveyard. Casting reads a spell's own
-/// cost changes, limit on its X and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
+/// cost changes, limits on its X and its targets and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
 /// of cards in the library. The mana solver finds a mana ability that exiles its card from its
 /// owner's hand ([`crate::table::is_hand_mana`]) in the payer's hand. Other abilities are found
 /// in the usual zone for their kind.
@@ -776,7 +791,9 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                         || ability.rule().is_some_and(|rule| {
                             matches!(
                                 rule.what,
-                                Governed::SpellCosts { .. } | Governed::SpellXAtMost(_)
+                                Governed::SpellCosts { .. }
+                                    | Governed::SpellXAtMost(_)
+                                    | Governed::CantTargetWhenCasting(_)
                             )
                         })))
                 // A companion ability works outside the game, which is no zone: the rules read

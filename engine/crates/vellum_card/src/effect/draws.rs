@@ -86,9 +86,11 @@ impl Effect {
             | Effect::AdditionalStepPhases(..)
             | Effect::Amass { .. }
             | Effect::Attach { .. }
+            | Effect::EquipPlaneswalker(_)
             | Effect::BecomeCopy { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
+            | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }
             | Effect::ChangeRule { .. }
             | Effect::ChangeText { .. }
@@ -130,6 +132,7 @@ impl Effect {
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::EndTurn
+            | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
@@ -170,6 +173,7 @@ impl Effect {
             | Effect::MayCastUpTo { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Meld(_)

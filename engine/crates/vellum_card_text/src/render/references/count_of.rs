@@ -51,6 +51,13 @@ impl Ctx {
             // counters on this creature" after "whenever you gain life".
             // After a payment of {X}, the number is X.
             Amount::ThatMany if self.paid_x => format!("X {plural}"),
+            Amount::Times(n, Amount::X) => {
+                let times = match n {
+                    2 => "twice".to_owned(),
+                    _ => format!("{} times", super::super::words::number(n)),
+                };
+                format!("{times} X {plural}")
+            }
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
             Amount::CountersPaid if self.names_number_removed() => {
                 format!("that many {plural}")
@@ -157,6 +164,10 @@ impl Ctx {
                 super::super::words::plural_types(from),
                 self.cast_object(objects)
             ),
+            Amount::SnowManaSpent => format!(
+                "{} for each {{S}} spent to cast this spell",
+                super::super::words::with_article(singular)
+            ),
             // "Draw a card for each card you've discarded this turn."
             Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
                 "{} for each card you've discarded this turn",
@@ -180,6 +191,26 @@ impl Ctx {
                 "{} for each {}",
                 super::super::words::with_article(singular),
                 self.moved_one(players, moves, "this turn")
+            ),
+            // "Create a number of Food tokens equal to the number of opponents you have",
+            // "draw cards equal to ...".
+            Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
+                let lead = if singular == "card" {
+                    ""
+                } else {
+                    "a number of "
+                };
+                format!("{lead}{plural} equal to the number of opponents you have")
+            }
+            // "For each creature that died this turn", whoever controlled it.
+            Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) => format!(
+                "{} for each creature that died this turn",
+                super::super::words::with_article(singular)
+            ),
+            Amount::PlayerCounters(Players::You, kind) => format!(
+                "{} for each {} counter you have",
+                super::super::words::with_article(singular),
+                kind.name()
             ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
@@ -267,7 +298,9 @@ impl Ctx {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn

@@ -131,6 +131,20 @@ pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     // "If an opponent would lose life, they lose twice that much life instead", after the test of
     // whether the player can lose life at all.
     let amount = crate::replacement::life_lost(game, player, amount)?;
+    lose_replaced(game, player, amount)
+}
+
+/// Commit the final loss once the replacements have applied. A loss replaced by a
+/// gain or an unchanged total produces no loss event (see [CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146)): "If an event
+/// is replaced, it never happens."
+pub(crate) fn lose_replaced<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    if amount.is_zero() {
+        return Ok(());
+    }
     let e = game.state.lose_life(player, amount)?;
     note_life_lost(game.state, game.table, player, amount)?;
     game.settle(e)
@@ -310,6 +324,54 @@ pub(crate) fn can_pay_total<L: Layout>(
 ) -> bool {
     amount.is_zero()
         || (s.player(player).life() >= amount && rule_change::life_can_change(s, t, player))
+}
+
+/// Whether life can be paid for `player` to cast spells and to activate abilities that aren't mana
+/// abilities: no rule change in force says "Players can't pay life to cast spells or to activate
+/// abilities that aren't mana abilities." ([`vellum_card::Governed::PayLifeToCastOrActivate`], see
+/// CR 118.3). One test while no card of the game says it.
+#[inline]
+pub(crate) fn pays_to_cast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantPayLifeToCast);
+    of_kind.is_empty() || s.rules_for(player).common(of_kind).is_empty()
+}
+
+/// [`can_pay`] for the cost of a spell or of an activated ability that isn't a mana ability. 0 life
+/// can always be paid (see CR 119.4b).
+#[inline]
+pub(crate) fn can_pay_to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: u8,
+) -> bool {
+    can_pay(s, t, player, amount) && (amount == 0 || pays_to_cast(s, t, player))
+}
+
+/// [`can_pay_total`] for the cost of a spell or of an activated ability that isn't a mana ability.
+pub(crate) fn can_pay_total_to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Life,
+) -> bool {
+    can_pay_total(s, t, player, amount) && (amount.is_zero() || pays_to_cast(s, t, player))
+}
+
+/// Note the life total when this instruction resolves (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)):
+/// "The controller of the spell or ability follows its instructions in the order written."
+pub(crate) fn note_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Full> {
+    if let Some(source) = run.scene().subject.of.source
+        && let Some(player) = run.one(players)
+    {
+        let game = run.game();
+        let life = game.state.player(player).life();
+        game.state.note_life(game.table, source, life)?;
+    }
+    Ok(run.outcome())
 }
 
 /// [`Effect::GainLife`](vellum_card::Effect::GainLife): "[Player] gains [amount] life." The

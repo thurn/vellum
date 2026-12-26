@@ -47,6 +47,7 @@ pub mod combat_and_exile;
 pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_roles;
+mod completed_dungeons;
 mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
@@ -158,6 +159,7 @@ pub mod mounted;
 pub mod moved_and_equipped;
 pub mod moved_and_noted;
 pub mod multiplayer;
+mod named_groups;
 pub mod names_and_origins;
 mod no_abilities;
 pub mod odd_costs;
@@ -166,9 +168,12 @@ pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
 pub mod owners_emblems_and_relics;
+mod pack_tactics;
 pub mod paid;
 pub mod paid_instead;
+pub mod party;
 pub mod pawprints;
+mod paying_life;
 pub mod permanent_rules;
 mod permanent_statics;
 mod phasing_in;
@@ -189,6 +194,7 @@ pub mod replaced_events;
 pub mod replaced_moves;
 pub mod replacement;
 pub mod replicate_counters;
+pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod retarget;
 mod returned_as_creatures;
@@ -209,6 +215,7 @@ pub mod small_triggers;
 pub mod speed;
 pub mod spell_control;
 pub mod standing_conditions;
+mod standing_counts;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
@@ -221,6 +228,7 @@ pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
 pub mod temples;
+mod things_instead;
 pub mod this_way;
 pub mod tokens;
 mod tokens_of_choice;
@@ -313,6 +321,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     continuous::BY_CARD,
     become_treasures::BY_CARD,
     attach_and_instruct::BY_CARD,
+    resolution_effects::BY_CARD,
     top_card_guess::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
@@ -351,6 +360,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     devotion::BY_CARD,
     do_once::BY_CARD,
     dungeons::BY_CARD,
+    completed_dungeons::BY_CARD,
     checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,
@@ -388,6 +398,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
     given_embalm::BY_CARD,
+    pack_tactics::BY_CARD,
     given_unearth::BY_CARD,
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
@@ -410,6 +421,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     prevented_this_way::BY_CARD,
     life::BY_CARD,
     life_for_colors::BY_CARD,
+    paying_life::BY_CARD,
     linked::BY_CARD,
     locked_and_returned::BY_CARD,
     memory::BY_CARD,
@@ -428,6 +440,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     remembered_objects::BY_CARD,
     moved_and_equipped::BY_CARD,
     multiplayer::BY_CARD,
+    named_groups::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
     toxic::BY_CARD,
@@ -436,6 +449,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
+    party::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,
     piles_and_chosen_permanents::BY_CARD,
@@ -469,6 +483,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     excepted_copies::BY_CARD,
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
+    standing_counts::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
     small_triggers::BY_CARD,
@@ -503,6 +518,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked_search_and_attached::BY_CARD,
     different_names_exiled::BY_CARD,
     tokens::BY_CARD,
+    things_instead::BY_CARD,
     tokens_of_choice::BY_CARD,
     tokens_pay::BY_CARD,
     transforming::BY_CARD,

@@ -3,7 +3,7 @@
 use super::{HybridCounts as _, ManaColor, ManaCost, SymbolCount};
 
 /// Every field, but `hybrid` only where the cost has a hybrid symbol and `phyrexian` only
-/// where it has a Phyrexian one, `phyrexian_color` only where it has another color too, and `colorless_pays_colored` only where it is set: a cost of none prints as it did before costs held them,
+/// where it has a Phyrexian one, `phyrexian_color` only where it has another color too, `snow` only where it has an {S}, and `colorless_pays_colored` only where it is set: a cost of none prints as it did before costs held them,
 /// which names of mutants and test expectations quote.
 impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -19,6 +19,9 @@ impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
         }
         if let Some(color) = self.hybrid.named_phyrexian_color() {
             d.field("phyrexian_color", &ManaColor::ALL[usize::from(color)]);
+        }
+        if self.snow() > 0 {
+            d.field("snow", &self.snow());
         }
         if self.colorless_pays_colored() {
             d.field("colorless_pays_colored", &true);

@@ -194,6 +194,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -223,6 +224,10 @@ impl Ctx {
 
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
     /// before is "that [kind]", and a card is "it".
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each kind of object asked about"
+    )]
     pub(in crate::render) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if let Some(said) = self.said_of_damage(objects, filter) {
             return said;
@@ -293,6 +298,24 @@ impl Ctx {
             }
             // "As long as it's a Detective you control", of enchanted creature.
             None if objects == Objects::AttachedTo => (self.objects(objects), Kind::Permanent),
+            // "If it's an Angel", of the creature card just returned to the battlefield.
+            None if objects == Objects::Those
+                && self.done_this_way.is_none()
+                && matches!(filter, Filter::SubtypeWord(_))
+                && (self.targets.first())
+                    .is_some_and(|spec| spec.kind == TargetKind::GraveyardCard) =>
+            {
+                (self.objects(objects), Kind::Permanent)
+            }
+            // "If that land is a Mountain", of what entered and made this ability trigger.
+            None if objects == Objects::TriggeredOn
+                && matches!(filter, Filter::SubtypeWord(_))
+                && self
+                    .trigger
+                    .is_some_and(|t| t.event == TriggerEvent::Enters) =>
+            {
+                (self.objects(objects), Kind::Permanent)
+            }
             // "If the discarded card wasn't a land card".
             None if matches!(objects, Objects::Paid(crate::CostAction::Discard)) => {
                 (self.objects(objects), Kind::Card(None))
@@ -408,7 +431,10 @@ impl Ctx {
         }
         // "This enchantment isn't a creature": a permanent's own ability, not a card's in a
         // graveyard.
-        let kind = if objects == Objects::This && !self.in_graveyard {
+        // "If it isn't a creature or Vehicle", of a permanent the ability targets.
+        let kind = if objects == Objects::This && !self.in_graveyard
+            || self.target_permanent(objects).is_some()
+        {
             Kind::Permanent
         } else {
             Kind::Card(None)

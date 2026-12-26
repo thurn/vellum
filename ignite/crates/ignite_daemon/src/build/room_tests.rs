@@ -357,11 +357,18 @@ fn independent_compiled_builds_run_together_and_hold_off_cleanup() {
     assert!(matches!(built_second, BuildResult::Built { .. }));
 }
 
+/// Changes what the manifest says about `product`.
+fn edit_product(f: &Fixture, product: &str, edit: impl FnOnce(&mut Product)) {
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    edit(manifest.products.get_mut(product).unwrap());
+    f.manager.settings.manifest.set(manifest);
+}
+
 /// Gives `product` its own output directory, so that it can build beside `tests`.
 fn own_outputs(f: &Fixture, product: &str) {
-    let mut manifest = (*f.manager.settings.manifest.get()).clone();
-    manifest.products.get_mut(product).unwrap().outputs = names(&[&format!("{product}-target")]);
-    f.manager.settings.manifest.set(manifest);
+    edit_product(f, product, |p| {
+        p.outputs = names(&[&format!("{product}-target")]);
+    });
 }
 
 fn spawn_ensure(f: &Fixture, product: &'static str) -> thread::JoinHandle<BuildResult> {
@@ -397,8 +404,7 @@ fn a_product_without_measurements_waits_for_the_fallback() {
 
 /// A build over outputs already in its tree, as after a cloud checkout unpacks a build pack,
 /// rebuilds only what changed. Without measurements, and over outputs that hold little, it needs
-/// an eighth of the tree ceiling free, a quarter of [`START_BYTES`], not half the ceiling. A
-/// cold build on the same disk waits.
+/// an eighth of the tree ceiling free, a quarter of [`START_BYTES`], not half the ceiling.
 #[test]
 fn a_build_over_small_present_outputs_needs_an_eighth_of_the_ceiling() {
     let room = FakeRoom::new(&[Some(START_BYTES / 4)]);
@@ -409,13 +415,35 @@ fn a_build_over_small_present_outputs_needs_an_eighth_of_the_ceiling() {
     let result = f.manager.ensure(&tree(), "tests", &[]);
     assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
     assert_eq!(room.pauses(), 0);
+}
 
-    let cold = FakeRoom::new(&[Some(START_BYTES / 4), Some(START_BYTES)]);
-    let f = with_room("room-cold-fallback", false, &cold);
-    f.manager.hold_other_build();
-    let result = f.manager.ensure(&tree(), "tests", &[]);
-    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
-    assert_eq!(cold.pauses(), pauses_per_reading());
+/// A build pack can hold the compiled crates that the client's builds share without the client's
+/// own programs. A build over those crates is not cold: it reserves at most a quarter of the
+/// ceiling. In cloud landings on 2026-12-25 it reserved half, and the builds beside it waited.
+/// The programs alone do not make a build warm, because it compiles every crate again. It then
+/// needs half the ceiling, or what the product's manifest says a cold build adds.
+#[test]
+fn a_build_is_cold_only_without_the_crates_it_reuses() {
+    let waits = pauses_per_reading();
+    for (present, cold_gb, pauses) in [
+        ("target", None, 0),
+        ("app/programs", None, waits),
+        ("app/programs", Some(15), 0),
+        ("app/programs", Some(16), waits),
+    ] {
+        let room = FakeRoom::new(&[Some(START_BYTES / 2), Some(START_BYTES)]);
+        let f = with_room("room-shared-crates", false, &room);
+        edit_product(&f, "tests", |p| {
+            p.outputs = names(&["target", "app/programs"]);
+            p.cold_gb = cold_gb;
+        });
+        f.manager.hold_other_build();
+        fs::create_dir_all(f.dir.join(present)).unwrap();
+        fs::write(f.dir.join(present).join("unpacked"), "output").unwrap();
+        let result = f.manager.ensure(&tree(), "tests", &[]);
+        assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+        assert_eq!(room.pauses(), pauses, "{present} {cold_gb:?}");
+    }
 }
 
 /// A running build holds its estimate in reserve, so a second build that would fit only on the

@@ -45,6 +45,10 @@ pub(super) enum Counted {
     /// "as long as an opponent has eight or more cards in their graveyard".
     MostOpposingGraveyard(Filter),
     GraveyardTypes(GraveyardScope),
+    /// The number of different mana values among the cards in the named graveyards
+    /// ([`Amount::Distinct`] of mana values): "as long as there are five or more mana values among
+    /// cards in your graveyard".
+    GraveyardManaValues(GraveyardScope),
     /// The number of cards in exile, whoever owns them: "unless there are seven or more cards in
     /// exile".
     ExiledCards,
@@ -72,6 +76,10 @@ pub(super) enum Counted {
     /// The total number of counters of `kind` among the permanents the filter accepts, read
     /// for the controller of the permanent with the ability ([`Amount::Counters`]).
     CountersOn(Filter, CounterKind),
+    /// The total number of counters of every kind among the permanents the filter accepts, read
+    /// for the controller of the permanent with the ability ([`Amount::AllCounters`]): "as long as
+    /// there are two or more counters among creatures you control".
+    CountersAmong(Filter),
     /// The number of unlocked doors among the permanents the filter accepts, read for the
     /// controller of the permanent with the ability ([`Amount::UnlockedDoors`]).
     UnlockedDoors(Filter),
@@ -138,6 +146,9 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).map(Counted::GraveyardTypes)
         }
+        Amount::Distinct(vellum_card::Quality::ManaValue, objects) => {
+            GraveyardScope::of(objects).map(Counted::GraveyardManaValues)
+        }
         Amount::Distinct(
             vellum_card::Quality::CounterKind,
             Objects::All {
@@ -152,6 +163,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             },
             kind,
         ) if read_by_the_layers(*filter) => Some(Counted::CountersOn(*filter, *kind)),
+        Amount::AllCounters(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) if read_by_the_layers(*filter) => Some(Counted::CountersAmong(*filter)),
         Amount::UnlockedDoors(Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -201,7 +216,9 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
+        | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
@@ -219,6 +236,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)

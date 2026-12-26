@@ -112,6 +112,8 @@ impl<L: Layout> State<L> {
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)
                 | Memo::SecretChoice { .. }
+                | Memo::FaceUnderCopy(_)
+                | Memo::NotedLife(_)
                 | Memo::NotedType(_)
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)

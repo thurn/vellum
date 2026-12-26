@@ -160,6 +160,7 @@ impl ChosenKind {
             | Purpose::Search
             | Purpose::SearchPair
             | Purpose::SearchDifferentNames
+            | Purpose::SearchDifferentPowers
             | Purpose::KeepByPower
             | Purpose::Untap
             | Purpose::ManifestDread
@@ -197,6 +198,7 @@ impl ChosenKind {
             | Purpose::PutCounters
             | Purpose::RemoveCounterKind
             | Purpose::AddCounterKind
+            | Purpose::PutCounterOn
             | Purpose::CreateTokenKind
             | Purpose::CardToCopy
             | Purpose::MayPay

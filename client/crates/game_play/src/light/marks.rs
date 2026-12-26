@@ -55,7 +55,9 @@ fn stands(open: &Open, now: u64) -> bool {
 /// `dwell` step leaves it to be read (`Span::Focus`), the state bits of the marks it wears, and
 /// for `paying` a quarter turn toward tapped as the mark comes up (`ui/src/stage/tracks.ts`,
 /// `paying`), drawn a little above the cards it now reaches across and marked `OVERLAPPED` while
-/// turned in place.
+/// turned in place. A card in a row so full that its cards overlap keeps its layer in the row, as
+/// it does once tapped: raised, a land picked to pay covered the strip that the land right of
+/// it is pressed by.
 /// A permanent the script has already tapped under the mark lies turned as it rests, and does
 /// not turn again.
 pub fn look(light: &Light, lit: &Lit, on: Subject, now: u64, look: &mut Look) {
@@ -76,13 +78,15 @@ pub fn look(light: &Light, lit: &Lit, on: Subject, now: u64, look: &mut Look) {
             Mark::Suggested => {}
             Mark::Paying => {
                 let turned = shown(open, now);
+                if look.state & OVERLAPPED == 0 {
+                    look.pose.position.z += light.paying_lift * turned;
+                }
                 if look.state & TAPPED == 0 {
                     look.pose.rotation *= Quat::from_rotation_z(-FRAC_PI_2 * turned);
                     if turned > 0.0 {
                         look.state |= OVERLAPPED;
                     }
                 }
-                look.pose.position.z += light.paying_lift * turned;
             }
         }
     }

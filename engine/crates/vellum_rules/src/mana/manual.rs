@@ -138,6 +138,9 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     paying: Paying<L>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     let remaining = L::payment_cost(remaining);
+    if paying.asks_source(&remaining) {
+        return super::snow::manual_options(s, t, player, remaining, exclude, paying);
+    }
     let options = list(
         s,
         t,
@@ -177,7 +180,9 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
     paying: Paying<L>,
     prefer: Bitboard<L::Slot>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
-    let remaining = L::payment_cost(remaining);
+    // Snow mana of a type that no symbol names may pay a colored one.
+    let any_color = paying.snow_any_color();
+    let remaining = super::snow::relaxed(L::payment_cost(remaining), any_color);
     list(
         s,
         t,
@@ -193,7 +198,7 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
 /// [`manual_options`], with the test that the rest stays payable if `filtered`, naming the
 /// members of `prefer` too ([`manual_candidates`]).
 #[allow(clippy::too_many_arguments)]
-fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+pub(super) fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -412,6 +417,9 @@ fn floats<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     paying: Paying<L>,
     counted: bool,
 ) -> Result<bool, Full> {
+    if paying.asks_source(&remaining) {
+        return super::snow::floats(s, t, player, remaining, color, exclude, paying);
+    }
     if !super::rich::manual_can_spend_after(s, t, player, remaining, color, exclude, paying)? {
         return Ok(true);
     }
@@ -619,7 +627,12 @@ fn picked_kinds<L: Layout>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, const SPEND: bool>(
+pub(super) fn manual_step<
+    L: Layout,
+    N: vellum_kernel::UnsignedNumber,
+    S: SymbolCount,
+    const SPEND: bool,
+>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -679,6 +692,10 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             color
         }
     };
+    if paying.asks_source(&remaining) {
+        return super::snow::spend(s, t, sink, player, remaining, color, made, exclude, paying);
+    }
+    let paying = paying.past_snow();
     // `activated_kind` falls back to a kind that pays nothing when none does, and
     // `manual_candidates` lists sources whose mana pays nothing, which `casting::outlets` tries
     // on a copy of the game. Such mana stays in the pool, as it does when an option only adds
@@ -728,7 +745,8 @@ fn activated_kind<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<usize, Full> {
-    let helping = (0..KINDS).filter(|&k| kinds & (1 << k) != 0 && helps(remaining, k));
+    let as_searched = super::snow::relaxed(remaining, paying.snow_any_color());
+    let helping = (0..KINDS).filter(|&k| kinds & (1 << k) != 0 && helps(as_searched, k));
     let Some(first) = helping.clone().next() else {
         return Ok(lowest_kind(kinds));
     };
@@ -742,6 +760,10 @@ fn activated_kind<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
             let mut sink = Sink::off();
             let source = tapped_source(&after, slot);
             activate_consuming(&mut after, t, &mut sink, source, color, true)?;
+            if paying.asks_source(&remaining) {
+                let (s, floats) = (&after, super::snow::floats);
+                return Ok(!floats(s, t, player, remaining, color, exclude, paying)?);
+            }
             super::rich::manual_can_spend_after(
                 &after, t, player, remaining, color, exclude, paying,
             )

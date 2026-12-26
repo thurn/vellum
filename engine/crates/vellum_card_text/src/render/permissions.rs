@@ -123,6 +123,9 @@ impl Ctx {
             }
             Duration::WhileAttached => "until it becomes unattached, ".to_owned(),
             Duration::EndOfCombat => "until end of combat, ".to_owned(),
+            Duration::ControllersNextCombat => {
+                "during its controller's next combat phase, ".to_owned()
+            }
             Duration::UntilAnotherExiledWithThis => {
                 format!("until you exile another card with {}, ", self.this)
             }
@@ -281,6 +284,13 @@ impl Ctx {
     /// "Target creature can't attack or block this turn" and "target creature attacks this
     /// turn if able".
     fn combat_this_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
+        if let (Governed::MustAttack(objects), Duration::ControllersNextCombat) =
+            (rule.what, duration)
+        {
+            return Some(
+                self.attacks_if_able(objects, "during its controller's next combat phase"),
+            );
+        }
         if duration != Duration::EndOfTurn {
             return None;
         }
@@ -602,6 +612,7 @@ impl Ctx {
             }
             Duration::EndOfCombat
             | Duration::UntilThisCardCastFromExile
+            | Duration::ControllersNextCombat
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped
@@ -684,12 +695,7 @@ impl Ctx {
             format!("{it}{after}{timing}{free}{only_if}")
         });
         let mut clauses = vec![format!("{before}{cast}")];
-        if terms.costs_more > 0 {
-            clauses.push(format!(
-                "a spell cast this way costs {{{}}} more to cast",
-                terms.costs_more
-            ));
-        }
+        clauses.extend(self.costs_more(terms));
         if terms.lands_tapped {
             clauses.push("each land played this way enters tapped".to_owned());
         }
@@ -728,6 +734,9 @@ impl Ctx {
         if any_number {
             if copy {
                 return self.cast_copies(player, card, terms);
+            }
+            if face == CastFace::Played {
+                return vec![self.play_any_number(player, card, terms)];
             }
             return vec![self.cast_any_number(player, card, terms, free_below)];
         }

@@ -52,6 +52,28 @@ impl Ctx {
         if let Some(text) = crate::render::combined::leading_duration(&text, duration) {
             return vec![text];
         }
+        // A spell that gives all of them a keyword first and then a size it works out says how
+        // long first: "Until end of turn, creatures you control gain trample and get +X/+X,
+        // where X is ...".
+        if duration == Duration::EndOfTurn
+            && matches!(objects, Objects::All { .. })
+            && matches!(modifications, [Modification::AddKeywords(_), ..])
+            && crate::render::modify::sizes_vary(modifications)
+            && self
+                .ability
+                .is_some_and(|ability| ability.kind() == crate::AbilityKind::Spell)
+        {
+            return vec![format!("until end of turn, {text}")];
+        }
+        // "Until end of turn, Angels you control gain "{T}: ...": after a quoted ability the
+        // duration would read as part of the quotation.
+        if duration == Duration::EndOfTurn
+            && matches!(objects, Objects::All { .. })
+            && matches!(modifications, [Modification::Grant(_)])
+            && text.ends_with('"')
+        {
+            return vec![format!("until end of turn, {text}")];
+        }
         let after = self.duration_after(duration);
         vec![crate::render::modify::with_duration(
             &text,
