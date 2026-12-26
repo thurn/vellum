@@ -5674,5 +5674,13 @@
       "choice",
       "your"
     ]
+  },
+  "Vengeful Strangler // Strangling Grasp": {
+    "reason": "wording",
+    "note": "\"That player\" after \"enchanted permanent's controller\" is named by the renderer as that controller, who is the same player.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }
