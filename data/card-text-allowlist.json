@@ -4960,5 +4960,12 @@
       "2",
       "2"
     ]
+  },
+  "Library of Alexandria": {
+    "reason": "wording",
+    "note": "Oracle says \"seven cards in hand\"; the renderer says \"seven cards in your hand\". Both count the cards in the activating player's hand.",
+    "diff": [
+      "Library of Alexandria: {T} : draw a card . activate only if you have exactly seven cards in {+your+} hand ."
+    ]
   }
 }

@@ -8519,3 +8519,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/deadline.rs`, and the `layers::refresh`
   guard in `Resolution::ask` and `resolve::answer_inline` stops the class for
   every inline question asked after a mid-resolution layer-input mutation.
+
+- The Masamune's scenario "a creature dying triggers the ability of your emblem
+  twice" put only one trigger on the stack instead of two after Sephiroth
+  transformed into Sephiroth, One-Winged Angel and created his emblem. Emblems
+  were given an object in `Zone::Command`, so `of.source` was `Some(emblem)` in
+  `Zone::Command`, and `said_to_trigger_again` in
+  `engine/crates/vellum_rules/src/stack/trigger/times.rs` returned `0` for every
+  source in `Zone::Command` before reaching `TriggerSources::ThisOrYourEmblem`.
+  `said_to_trigger_again` now treats an emblem in `Zone::Command` as an emblem
+  source `(None, false)`. Guard: the scenario in
+  `engine/crates/vellum_cards/src/library/again.rs` (`card-scenarios:cards_2025_h1/fin/the_masamune`).

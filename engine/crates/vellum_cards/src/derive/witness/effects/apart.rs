@@ -628,23 +628,38 @@ fn sacrifice_from_several(def: &'static CardDef, i: usize, ability: &Ability) ->
         _ => None,
     })?;
     let label = format!("sacrifice {count} of several");
-    let (_, permanent) = partners::candidate(def, filter, &|_| false)?;
-    if permanent.token {
-        return (count == 1)
-            .then(|| sacrifice_created_token(def, ability, permanent.card, label))
-            .flatten();
-    }
-    let mut opening = bare(def, place_of(ability), label);
-    for seat in [P0, P1] {
-        for _ in 0..=count {
-            add_permanent(&mut opening, def, seat, permanent);
+    let is_legendary = |name: &str| {
+        CARDS.get(name).is_some_and(|c| {
+            c.front()
+                .supertypes
+                .contains(vellum_card::Supertypes::LEGENDARY)
+        })
+    };
+    let token = match partners::candidate(def, filter, &is_legendary) {
+        Some((_, permanent)) if permanent.token => permanent.card,
+        Some((_, permanent)) => {
+            let mut opening = bare(def, place_of(ability), label);
+            for seat in [P0, P1] {
+                for _ in 0..=count {
+                    add_permanent(&mut opening, def, seat, permanent);
+                }
+            }
+            if !play(def, i, ability, &mut opening) {
+                return None;
+            }
+            opening.stimuli.push(Stimulus::Keep);
+            return Some(opening);
         }
-    }
-    if !play(def, i, ability, &mut opening) {
-        return None;
-    }
-    opening.stimuli.push(Stimulus::Keep);
-    Some(opening)
+        None => def
+            .tokens
+            .iter()
+            .copied()
+            .find(|t| matches(filter, t, P0, Zone::Battlefield))?
+            .name,
+    };
+    (count == 1)
+        .then(|| sacrifice_created_token(def, ability, token, label))
+        .flatten()
 }
 
 /// As [`sacrifice_from_several`] for one token that `def` creates as it enters. Neither oracle
@@ -672,24 +687,36 @@ fn sacrifice_created_token(
     if !destroyed || !creates(def) {
         return None;
     }
-    let maker = CARDS.cards().iter().copied().find(|card| {
-        card.name != def.name
-            && card.faces.len() == 1
-            && card.front().abilities.len() == 1
-            && card.front().cost.mana_value() <= 3
-            && creates(card)
-    })?;
+    let maker = CARDS
+        .cards()
+        .iter()
+        .copied()
+        .find(|card| {
+            card.name != def.name
+                && card.faces.len() == 1
+                && card.front().abilities.len() == 1
+                && card.front().cost.mana_value() <= 3
+                && creates(card)
+        })
+        .or_else(|| {
+            (!def
+                .front()
+                .supertypes
+                .contains(vellum_card::Supertypes::LEGENDARY)
+                && def.front().cost.mana_value() <= 3)
+                .then_some(def)
+        })?;
     let mut opening = bare(def, Place::Hand, label);
-    opening.start = opening.start.at(TURN - 1, P1, TurnStep::PrecombatMain);
-    for player in [P1, P0] {
-        add_mana_lands(&mut opening, player, maker.front().cost);
-        opening.cast(def, player, maker.name);
-        if player == P1 {
-            opening
-                .stimuli
-                .push(Stimulus::PassUntil(TURN, TurnStep::PrecombatMain));
-        }
+    if maker.name != def.name {
+        opening.start = opening.start.at(TURN - 1, P1, TurnStep::PrecombatMain);
+        add_mana_lands(&mut opening, P1, maker.front().cost);
+        opening.cast(def, P1, maker.name);
+        opening
+            .stimuli
+            .push(Stimulus::PassUntil(TURN, TurnStep::PrecombatMain));
     }
+    add_mana_lands(&mut opening, P0, maker.front().cost);
+    opening.cast(def, P0, maker.name);
     add_mana_lands(&mut opening, P0, def.front().cost);
     opening.cast(def, P0, def.name);
     opening.permanent(P0, names::PLAINS);

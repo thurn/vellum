@@ -80,7 +80,9 @@ impl Activation {
         let mut makes = vec![(Vec::new(), Vec::new())];
         let mut push_terms = |terms: &[(u8, u8, bool)], to_restricted: bool| {
             for &(kinds, amount, uniform) in terms {
-                let choices: Vec<u8> = if uniform {
+                // One unit of any of `kinds` is a single unit with that bitmask; only two or more
+                // units of one chosen color need a branch per color.
+                let choices: Vec<u8> = if uniform && amount > 1 {
                     (0..6)
                         .map(|k| 1u8 << k)
                         .filter(|k| kinds & k != 0)

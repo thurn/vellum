@@ -449,6 +449,11 @@ fn said_to_trigger_again<L: Layout>(
         Some(source) => match s.object(source.slot).zone() {
             Zone::Battlefield => (Some(source.slot), false),
             Zone::Stack => (Some(source.slot), true),
+            // An emblem lives in the command zone (see CR 114.1), where a rule change may still
+            // name it ([`TriggerSources::ThisOrYourEmblem`]).
+            Zone::Command if s.player(of.controller.seat()).emblems().contains(&of.card) => {
+                (None, false)
+            }
             Zone::Library
             | Zone::Hand
             | Zone::Graveyard

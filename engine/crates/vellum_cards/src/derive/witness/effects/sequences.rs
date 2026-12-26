@@ -268,16 +268,47 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
             continue;
         };
         let mut picks = Vec::new();
+        if let Filter::AnyOf(parts) = filter {
+            // Pick one card per branch (preferring one that matches only that branch), so a
+            // hand choice over "an artifact or creature card" exercises every branch.
+            for (ix, &part) in parts.iter().enumerate() {
+                let pick = CARDS
+                    .cards()
+                    .iter()
+                    .copied()
+                    .find(|card| {
+                        card.name != def.name
+                            && card.faces.len() == 1
+                            && matches(part, card, P1, Zone::Hand)
+                            && !picks.contains(&card.name)
+                            && parts
+                                .iter()
+                                .enumerate()
+                                .all(|(j, &other)| j == ix || !matches(other, card, P1, Zone::Hand))
+                    })
+                    .or_else(|| {
+                        CARDS.cards().iter().copied().find(|card| {
+                            card.name != def.name
+                                && card.faces.len() == 1
+                                && matches(part, card, P1, Zone::Hand)
+                                && !picks.contains(&card.name)
+                        })
+                    });
+                if let Some(card) = pick {
+                    picks.push(card.name);
+                }
+            }
+        }
         for card in CARDS.cards().iter().copied() {
+            if picks.len() >= 2 {
+                break;
+            }
             if card.name != def.name
                 && card.faces.len() == 1
                 && matches(filter, card, P1, Zone::Hand)
                 && !picks.contains(&card.name)
             {
                 picks.push(card.name);
-                if picks.len() == 2 {
-                    break;
-                }
             }
         }
         if picks.len() < 2 {
@@ -288,10 +319,12 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
             place,
             "choose among two matching cards in opponent's hand",
         );
-        opening.start.setup.players[P1.index()].hand =
-            Vec::leak(vec![picks[0], picks[1], names::ISLAND]);
-        opening.admit(def, picks[0]);
-        opening.admit(def, picks[1]);
+        let mut hand = picks.clone();
+        hand.push(names::ISLAND);
+        opening.start.setup.players[P1.index()].hand = Vec::leak(hand);
+        for &pick in &picks {
+            opening.admit(def, pick);
+        }
         opening.stimuli.push(Stimulus::Try(action));
         if ability
             .targets()

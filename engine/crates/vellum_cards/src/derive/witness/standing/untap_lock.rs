@@ -2,7 +2,7 @@
 //! an Aura or an Equipment: the lock shows only when the controller of a tapped creature that
 //! carries it reaches an untap step. `thresholds` opens the lock of a condition on a number.
 
-use vellum_card::{CardDef, Governed, Objects, Subtype};
+use vellum_card::{AbilityKind, CardDef, Governed, Objects, Subtype, Zone};
 use vellum_engine::TurnStep;
 use vellum_engine::card::FaceIx;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -11,8 +11,8 @@ use super::super::effects::equip_ability;
 use super::board;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place};
-use crate::derive::recipe::{Opening, source_name};
-use crate::props;
+use crate::derive::recipe::{Opening, matches, source_name};
+use crate::{CARDS, names, props};
 
 pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
     let front = def.face(FaceIx::FRONT);
@@ -28,17 +28,37 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
     if !locks && counter.is_none() {
         return;
     }
-    let host = props::VANILLA.card;
+    let aura = board::has_subtype(front, Subtype::Aura);
+    let host = if aura {
+        front
+            .abilities
+            .iter()
+            .find(|a| a.kind() == AbilityKind::Spell)
+            .and_then(|a| a.targets().first())
+            .and_then(|target| {
+                [props::VANILLA.card, props::ARTIFACT.card, names::PLAINS]
+                    .into_iter()
+                    .find(|&name| {
+                        CARDS
+                            .get(name)
+                            .is_some_and(|c| matches(target.filter, c, P1, Zone::Battlefield))
+                    })
+            })
+            .unwrap_or(props::VANILLA.card)
+    } else {
+        props::VANILLA.card
+    };
     let next_untap = |opening: &mut Opening, turn| {
         opening
             .stimuli
             .extend([Stimulus::PassUntil(turn, TurnStep::Upkeep), Stimulus::Keep]);
     };
-    let aura = board::has_subtype(front, Subtype::Aura);
     match place {
         // The opponent's creature starts tapped, and would untap as their turn begins.
         Place::Hand if aura => {
             let mut opening = Opening::new(def, place, "enchant a tapped creature");
+            board::retain(&mut opening, P0, |p| p.card != host);
+            board::retain(&mut opening, P1, |p| p.card != host);
             board::add(&mut opening, def, P1, Permanent::new(host).tapped());
             opening
                 .stimuli
@@ -49,12 +69,14 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             if let Some(kind) = counter {
                 let mut opening =
                     Opening::new(def, place, "enchant a tapped creature with counters");
+                board::retain(&mut opening, P0, |p| p.card != host);
+                board::retain(&mut opening, P1, |p| p.card != host);
                 let host = Permanent::new(host).tapped().counters(kind, 2);
                 board::add(&mut opening, def, P1, host);
                 opening
                     .stimuli
                     .push(Stimulus::Try(Action::cast(P0, def.name)));
-                opening.aim(P0, props::VANILLA.card);
+                opening.aim(P0, host.card);
                 next_untap(&mut opening, LAST_TURN);
                 out.push(opening);
             }
