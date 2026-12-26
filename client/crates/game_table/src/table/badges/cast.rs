@@ -38,6 +38,9 @@ impl Badges {
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::WebSlinging) => Some(&self.web),
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Mayhem) => Some(&self.mayhem),
             (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Gift) => Some(&self.gift),
+            // The broken chain of a card with escape. The view gives it in a hand, in a graveyard and on
+            // the stack, however the spell was cast (`G-0349Izc0U` 4:58, `wF9V0THz2Ms` 14:33).
+            _ if object.escape => Some(&self.escape),
             _ => None,
         }
     }

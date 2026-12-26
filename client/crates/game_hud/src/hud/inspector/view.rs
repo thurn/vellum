@@ -669,7 +669,6 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         }
         let costs = paid
             .iter()
-            .filter(|cost| **cost != PaidCost::Escape)
             .filter_map(paid_word)
             .map(|word| words.format(&word))
             .collect::<Vec<_>>()

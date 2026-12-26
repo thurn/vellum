@@ -108,10 +108,7 @@ pub(super) fn finish_objects<L: Layout>(
         }
         if let Some(slot) = L::Slot::from_num(object.slot.0) {
             if object.zone == ZoneName::Graveyard {
-                let castable = graveyard.contains(slot);
-                if object.castable_from_graveyard != castable {
-                    object.castable_from_graveyard = castable;
-                }
+                mark_in_graveyard(t, obs, slot, graveyard.contains(slot), object);
             }
             if object.zone == ZoneName::Exile {
                 object.castable_from_exile = exile.contains(slot);
@@ -136,6 +133,24 @@ pub(super) fn finish_objects<L: Layout>(
                 }
             }
         }
+    }
+}
+
+/// Marks the graveyard card in `slot` as one that may be cast from there or not, and as one with
+/// escape or not: Underworld Breach gives the cards escape while none of them changes.
+fn mark_in_graveyard<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    castable: bool,
+    object: &mut ObjectView,
+) {
+    if object.castable_from_graveyard != castable {
+        object.castable_from_graveyard = castable;
+    }
+    let escape = super::super::escape::of(t, obs, slot);
+    if object.escape != escape {
+        object.escape = escape;
     }
 }
 

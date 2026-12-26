@@ -494,6 +494,11 @@ pub struct ObjectRecord {
     /// (CR 207.2c) in the viewer's hand, or a spell with one on the stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub undergrowth: Option<u32>,
+    /// The card has escape (CR 702.138), its own or one that an effect grants it, for the broken chain
+    /// the table draws on it: in the viewer's hand, in any graveyard and on the stack. A spell
+    /// has it whichever way it was cast ([`PaidCost::Escape`] says which).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub escape: bool,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,
