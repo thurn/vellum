@@ -9,13 +9,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RecklessAmplimancer
-    .abilities(&[Ability::activated(Cost::mana(mana("{4}{G}"))).effect(&modify(
-        this(),
-        &[Modification::MultiplyPt {
-            factor: 2,
-            power: true,
-            toughness: true,
-        }],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{4}{G}"))).effect(&modify(
+            this(),
+            &[Modification::MultiplyPt {
+                factor: 2,
+                power: true,
+                toughness: true,
+            }],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
