@@ -118,11 +118,15 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // The heading of a chooser of one ability face out of two.
+            Purpose::Riot => Said {
+                title: Msg::prompt_riot_title(),
+                ..Said::default()
+            },
             Purpose::PutOrRemoveCounter => Said {
                 title: Msg::prompt_modes_title(1),
                 ..Said::default()
             },
-            // Riot's and unleash's counter, and graft's move, name the counter kind `most`
+            // Unleash's counter, and graft's move, name the counter kind `most`
             // indexes; both are composed.
             Purpose::EntryCounter => Said::may(Msg::prompt_entry_counter_title(counter_name(most))),
             Purpose::Graft => Said::may(Msg::prompt_graft_title(counter_name(most))),

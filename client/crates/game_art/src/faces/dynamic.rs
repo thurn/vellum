@@ -238,6 +238,8 @@ fn answer_plate(
         return None;
     }
     let triggered = match &view.status {
+        // Riot is a static ability, and its creature's spell is what resolves.
+        _ if prompt.is(Purpose::Riot) => false,
         Status::Deciding { decision } => !matches!(
             decision.resolving,
             Some(StackItem::Ability {
@@ -294,6 +296,7 @@ impl FaceList {
                                 true,
                                 rules,
                                 (None, STACK_RULES_SIZE, None),
+                                false,
                             );
                         }
                     }
@@ -308,7 +311,7 @@ impl FaceList {
                                 self.ability_source(name.unwrap_or(&label), printing)
                         {
                             let look = (None, STACK_RULES_SIZE, None);
-                            added |= self.add_custom_plate(source, true, false, rules, look);
+                            added |= self.add_custom_plate(source, true, false, rules, look, false);
                         }
                     }
                     _ => {}
@@ -348,6 +351,7 @@ impl FaceList {
                 false,
                 rules,
                 (title.as_deref(), STACK_RULES_SIZE, *speed),
+                false,
             );
         }
         added
@@ -379,6 +383,7 @@ impl FaceList {
                         false,
                         &rules,
                         (None, ANSWER_RULES_SIZE, None),
+                        decision.prompt.is(Purpose::Riot),
                     );
                     continue;
                 }

@@ -65,24 +65,23 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
         ..slots
     });
     // Venture choices use the modes chooser, with labels supplied by the session.
-    if matches!(
-        prompt.purpose,
-        Purpose::Modes
-            | Purpose::Room
-            | Purpose::Dungeon
-            | Purpose::RemoveCounterKind
-            | Purpose::AddCounterKind
-            | Purpose::CreateTokenKind
-            | Purpose::CardToCopy
-            | Purpose::Fabricate
-            | Purpose::Endure
-            | Purpose::PutOrRemoveCounter
-            | Purpose::Form
-            | Purpose::Door
-            | Purpose::OneOf
-            | Purpose::Anchor
-            | Purpose::ReadAhead
-    ) && (slots.is_some() || crate::prompts::modal_selection(prompt).is_some())
+    if (prompt.purpose.answers_are_modes()
+        || matches!(
+            prompt.purpose,
+            Purpose::Modes
+                | Purpose::Room
+                | Purpose::Dungeon
+                | Purpose::RemoveCounterKind
+                | Purpose::AddCounterKind
+                | Purpose::CreateTokenKind
+                | Purpose::CardToCopy
+                | Purpose::Form
+                | Purpose::Door
+                | Purpose::OneOf
+                | Purpose::Anchor
+                | Purpose::ReadAhead
+        ))
+        && (slots.is_some() || crate::prompts::modal_selection(prompt).is_some())
     {
         return modes::view(prompt, &asks, slots.as_ref(), input);
     }

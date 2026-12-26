@@ -120,9 +120,12 @@ pub const SUSPECTED: IconId = IconId(86);
 /// Two links of a chain that has snapped, the corner badge of a card with escape
 /// (`table::badges`).
 pub const ESCAPE: IconId = IconId(87);
+/// A horned mask split down the middle, the corner badge of a spell cast for its spectacle cost
+/// (`table::badges`).
+pub const SPECTACLE: IconId = IconId(88);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = ESCAPE.0 + 1;
+const PAD_FIRST: u16 = SPECTACLE.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -217,9 +220,9 @@ impl AbilityIcon {
 
 /// The corner badges' icons, the counter marks, the exhaust tile's battery, a Case's lamp
 /// and the suspected tile's face, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 19] = [
+pub const CORNER_MARKS: [IconId; 20] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT, OMEN, EXHAUST, PLOT, LAMP, SUSPECTED, ESCAPE,
+    GIFT, OMEN, EXHAUST, PLOT, LAMP, SUSPECTED, ESCAPE, SPECTACLE,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

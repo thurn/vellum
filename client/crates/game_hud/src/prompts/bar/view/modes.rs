@@ -203,20 +203,18 @@ fn with_actions(panel: Panel, lines: Element, actions: Vec<Element>) -> Element 
 /// Whether a choice for `purpose` outlines the options that can be taken: Arena lights only legal
 /// modes (krskVfn2v5Q 16:53.0).
 fn lights_legal(purpose: Purpose) -> bool {
-    matches!(
-        purpose,
-        Purpose::Modes
-            | Purpose::Fabricate
-            | Purpose::Endure
-            | Purpose::PutOrRemoveCounter
-            | Purpose::Anchor
-            | Purpose::ReadAhead
-            | Purpose::Form
-            | Purpose::CreateTokenKind
-            | Purpose::CardToCopy
-            | Purpose::Door
-            | Purpose::OneOf
-    )
+    purpose.answers_are_modes()
+        || matches!(
+            purpose,
+            Purpose::Modes
+                | Purpose::Anchor
+                | Purpose::ReadAhead
+                | Purpose::Form
+                | Purpose::CreateTokenKind
+                | Purpose::CardToCopy
+                | Purpose::Door
+                | Purpose::OneOf
+        )
 }
 
 /// Counter kinds use the scrollable chooser. Show the count still on the permanent or player
