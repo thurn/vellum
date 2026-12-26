@@ -9579,5 +9579,13 @@
       "still"
     ],
     "extra": []
+  },
+  "Vile Manifestation": {
+    "reason": "wording",
+    "note": "\"Card with cycling\" and \"card with cycling ability\" are the same cards: a ruling says that the count takes every card with a cycling ability, the variants such as landcycling included.",
+    "missing": [],
+    "extra": [
+      "ability"
+    ]
   }
 }

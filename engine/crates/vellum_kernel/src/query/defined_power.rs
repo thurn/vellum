@@ -631,8 +631,8 @@ impl<L: Layout> State<L> {
         self.card_types_in_graveyard_scope(t, GraveyardScope::All, None)
     }
 
-    /// The cards in the named graveyards that pass `filter`, one built only from card types,
-    /// supertypes and subtypes ([`crate::static_ability::reads_printed`]), its subtype words
+    /// The cards in the named graveyards that pass `filter`, one built only from what is printed
+    /// on a card ([`crate::static_ability::reads_printed`]), its subtype words
     /// read through `words`. See [CR 111.6]: "A token isn't a card". Like the distinct-type
     /// count, this uses the cards' own type lines and abilities while the layers are being
     /// recomputed.
@@ -696,7 +696,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether the card in `slot`, in a graveyard, passes `filter`, one that asks only for
-    /// card types, supertypes and subtypes, by its own type line.
+    /// what is printed on a card ([`crate::static_ability::reads_printed`]).
     pub(super) fn passes_printed(
         &self,
         t: &GameTable,
@@ -712,6 +712,8 @@ impl<L: Layout> State<L> {
             self.has_subtype_without_reach(t, slot, word.read(words))
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
+        } else if matches!(filter, Filter::HasCycling) {
+            crate::filter::has_own_cycling(self, t, slot)
         } else if matches!(filter, Filter::HasFlashback) {
             crate::filter::printed_flashback(self, t, slot)
         } else if matches!(filter, Filter::DoubleFaced) {

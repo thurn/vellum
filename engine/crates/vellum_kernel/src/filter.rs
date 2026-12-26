@@ -39,6 +39,7 @@ pub use self::combined::{
 };
 use self::combined::{combined, on_either};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
+pub(crate) use self::cycling::has_own_cycling;
 pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
 pub use self::kicked::prints_kicker;

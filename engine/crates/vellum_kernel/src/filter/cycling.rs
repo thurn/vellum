@@ -16,8 +16,15 @@ use crate::table::GameTable;
 pub(super) fn has_cycling<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let object = s.object(slot);
     (object.on_battlefield() || !object.face().is_face_down())
-        && (s.abilities(t, slot).any(|(_, a)| a.is_cycling())
+        && (has_own_cycling(s, t, slot)
             || (s.card_grants(t, slot)).any(|given| given.ability(t).is_cycling()))
+}
+
+/// Whether the object in `slot` has a cycling ability without those that effects give a card that is
+/// no permanent: for a card in a graveyard or in exile, one it prints. The layers ask this while
+/// they are being computed, when what static abilities give such cards can't be read yet.
+pub(crate) fn has_own_cycling<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.abilities(t, slot).any(|(_, a)| a.is_cycling())
 }
 
 /// Whether `face` prints a cycling ability.

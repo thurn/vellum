@@ -5,8 +5,8 @@
 //! Implements: none. Indexes each game's triggered abilities by event kind and zone.
 
 use vellum_card::{
-    AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, Filter, GrantIx,
-    LayerSpec, Modification, Objects, Subtype, Types, Words, ZoneSet,
+    Ability, AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, Filter,
+    GrantIx, LayerSpec, Modification, Objects, Subtype, Types, Words, Zone, ZoneSet,
 };
 
 use super::{GameTable, TableError};
@@ -300,7 +300,11 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
         })
     };
     if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128
-        || !faces.all(|f| read(f) && (0..f.grants.len()).all(|i| given_and_read(f, i)))
+        || !faces.all(|f| {
+            read(f)
+                && (0..f.grants.len())
+                    .all(|i| given_and_read(f, i) && !gives_a_hand_ability_elsewhere(f, i))
+        })
     {
         return Err(TableError::Granted { card });
     }
@@ -328,6 +332,28 @@ fn given_to_cards(face: &Face, grant: usize) -> bool {
                 matches!(effect, Effect::GrantCardAbility(given) if given.grant.index() == grant)
             })
         })
+}
+
+/// Whether a static ability of `face` gives the granted ability `grant`, which works only in a hand,
+/// to cards that need not be in one ([`Modification::GrantToCards`]). The ability would do nothing
+/// elsewhere, and the layers count the cards with cycling in a graveyard by what the cards print
+/// ([`crate::static_ability::reads_printed`]), so they would miss a card given cycling there.
+fn gives_a_hand_ability_elsewhere(face: &Face, grant: usize) -> bool {
+    face.grants[grant].zones() == ZoneSet::HAND
+        && (face.abilities.iter().filter_map(Ability::layer)).any(|layer| {
+            (layer.modifications.iter())
+                .any(|m| matches!(m, Modification::GrantToCards(given) if given.index() == grant))
+                && !matches!(layer.affected, Objects::Everywhere(filter) if in_a_hand(filter))
+        })
+}
+
+/// Whether `filter` is, or is a list that has, [`Filter::InZone`] of a hand.
+fn in_a_hand(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().any(|&filter| in_a_hand(filter))
+    } else {
+        matches!(filter, Filter::InZone(Zone::Hand))
+    }
 }
 
 /// Whether every continuous effect of `face` that grants its ability at `grant` grants it to the
