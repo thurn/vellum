@@ -248,8 +248,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // that supplied the timing still has to satisfy the face's condition (CR 601.3).
     let no_mana = if t.can_any(CAST_LIMITS) {
         if !cast_condition_holds(s, t, player, slot, face)
-            || !cast_condition::flashback_condition_holds(s, t, player, slot, face, costs)
-            || !cast_condition::pays_for_flash_if_needed(s, t, player, slot, face, costs, from)
+            || !cast_condition::way_allowed(s, t, player, slot, face, costs, from)
         {
             return Some(Refusal::Timing { by: None });
         }

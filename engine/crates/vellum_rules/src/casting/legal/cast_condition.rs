@@ -43,7 +43,7 @@ pub(super) fn cast_condition_holds<L: Layout>(
 /// card puts on its flashback alone ([`Face::flashback_only_if`], see
 /// [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin to cast a
 /// spell only if a rule or effect allows that player to cast it".
-pub(super) fn flashback_condition_holds<L: Layout>(
+fn flashback_condition_holds<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -105,10 +105,26 @@ pub(super) fn in_time<L: Layout, const TARGETS: bool>(
     }
 }
 
+/// Whether the face's limits on the way of casting it that `costs` pay allow it: a limit on its
+/// flashback alone, and the cost it asks for flash.
+#[inline]
+pub(super) fn way_allowed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    from: From,
+) -> bool {
+    flashback_condition_holds(s, t, player, slot, face, costs)
+        && pays_for_flash_if_needed(s, t, player, slot, face, costs, from)
+}
+
 /// Whether a cast of `face` with `costs` pays the cost the face asks for flash
 /// ([`crate::card::CastingOption::AdditionalForFlash`]) if it needs it now, and only then.
 #[inline]
-pub(super) fn pays_for_flash_if_needed<L: Layout>(
+fn pays_for_flash_if_needed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
