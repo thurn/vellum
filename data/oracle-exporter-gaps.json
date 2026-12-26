@@ -5303,5 +5303,17 @@
     "card": "Plumb the Forbidden",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Geothermal Kami",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage chooses the returned enchantment as a cost with its own dialog, and the script's answer for that choice is left unused when the test ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Historian's Wisdom",
+    "scenario": "generated 19: play a land after casting the Aura from hand",
+    "gap": "XMage stops before running the script's actions, leaving them all unexecuted, so the script does not drive this scenario."
   }
 ]

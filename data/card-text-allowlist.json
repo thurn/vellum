@@ -4419,5 +4419,15 @@
       "spell"
     ],
     "extra": []
+  },
+  "Historian's Wisdom": {
+    "reason": "wording",
+    "note": "A creature with power at least the greatest power among creatures is one with the greatest power on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
   }
 }
