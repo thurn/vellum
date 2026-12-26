@@ -160,14 +160,6 @@
     ],
     "extra": []
   },
-  "Kyoshi Island Plaza": {
-    "reason": "wording",
-    "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
-    "missing": [
-      "up"
-    ],
-    "extra": []
-  },
   "Let's Play a Game": {
     "reason": "wording",
     "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
