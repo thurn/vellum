@@ -6513,5 +6513,35 @@
     "card": "Urza's Sylex",
     "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
     "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Academic Dispute",
+    "scenario": "generated 17: cast from hand with filter partners",
+    "gap": "The exporter queues its two declines of learn before it answers Vellum's \"you may\" for reach, so XMage's question about reach meets a learn answer and the command does not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Academic Dispute",
+    "scenario": "generated 24: cast and on to the next upkeep from hand with filter partners",
+    "gap": "The exporter queues its two declines of learn before it answers Vellum's \"you may\" for reach, so XMage's question about reach meets a learn answer and the command does not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dream Strix",
+    "scenario": "generated 13: target the source with removal on the battlefield",
+    "gap": "The exporter cannot tell which of Dream Strix's two triggered abilities is resolving, so it queues declines of learn for the sacrifice trigger too, and XMage never asks for those."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Field Trip",
+    "scenario": "generated 14: search with 2 distinct matching cards in library from hand",
+    "gap": "The exporter queues its two declines of learn both before and after the answer to the search, so XMage is left with two answers it never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quandrix Command",
+    "scenario": "generated 115: respond to Ajani's Welcome spell from hand",
+    "gap": "The script cannot drive Forge through this response: after the answer that targets Ajani's Welcome, Forge's game ends before step 6."
   }
 ]
