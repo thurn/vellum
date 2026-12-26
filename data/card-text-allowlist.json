@@ -9048,5 +9048,17 @@
       "discarded"
     ],
     "extra": []
+  },
+  "Face of Divinity": {
+    "reason": "wording",
+    "note": "\"As long as another Aura is attached\" and \"as long as there are one or more other Auras attached\" are the same condition.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "other"
+    ]
   }
 }
