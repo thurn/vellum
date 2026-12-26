@@ -156,6 +156,46 @@ fn a_loyalty_activation_names_its_source_cost_and_target_player() {
 }
 
 #[test]
+fn both_seats_see_the_damage_text_of_each_reflexive_trigger() {
+    use vellum_scenario::prelude::{CounterKind, Permanent, THEM};
+
+    const DOUBLED: Scenario = Scenario::new("Both of Ajani’s damage triggers are on the stack")
+        .battlefield(P0, &[names::SNEAK_ATTACK, names::DOUBLING_SEASON])
+        .permanents(
+            P0,
+            &[Permanent::new(names::AJANI_NACATL_PARIAH)
+                .transformed()
+                .counters(CounterKind::Loyalty, 3)],
+        )
+        .actions(&[
+            ME.activates("Ajani, Nacatl Avenger", 1),
+            Resolve,
+            ME.targets_player(THEM),
+            ME.targets_player(THEM),
+        ]);
+    for viewer in [P0, P1] {
+        let (events, _) = events(&DOUBLED, DOUBLED.actions.len(), viewer);
+        let mut triggers = 0;
+        for (item, _) in abilities(&events) {
+            if let StackItem::Ability {
+                triggered: true,
+                text,
+                ..
+            } = item
+            {
+                let rules = text.as_deref().expect("the trigger needs its own text");
+                assert!(
+                    rules.contains("damage") && rules.contains("any target"),
+                    "{rules}"
+                );
+                triggers += 1;
+            }
+        }
+        assert_eq!(triggers, 2);
+    }
+}
+
+#[test]
 fn a_targeted_ability_names_its_source_cost_and_target_object() {
     // Teferi's −3 targeting P1's Staff, as P0 sees it.
     let (events, slot) = events(TEFERI_RETURNS_ARTIFACT, 2, Seat::new(0));

@@ -200,6 +200,16 @@ fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>)
     if reads_total { 0 } else { e.x.to_u64() }
 }
 
+/// A reflexive trigger shares the paragraph of the effect that creates it. The phone
+/// would show only the source's battlefield face without the trigger's own words.
+/// [CR 603.12](https://yawgatog.com/resources/magic-rules/#R60312): "These reflexive
+/// triggered abilities follow the rules for delayed triggered abilities".
+fn is_reflexive(ability: &vellum_engine::card::Ability) -> bool {
+    ability
+        .trigger()
+        .is_some_and(|t| t.event == TriggerEvent::Reflexive)
+}
+
 /// [`stack_item`] for a spell known to have been cast for a flashback cost or not, as its
 /// cast said.
 pub(super) fn stack_item_cast<L: Layout>(
@@ -246,7 +256,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         Some(label)
     } else if let Some(label) = vellum_card_text::outlast_label(ability) {
         Some(label)
-    } else if chapter.is_some() || ability.room_of().is_some() {
+    } else if chapter.is_some() || ability.room_of().is_some() || is_reflexive(ability) {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
         let mut text = vellum_card_text::render_ability_of_read(def, up, ability, &words);
         let symbols = chapter
