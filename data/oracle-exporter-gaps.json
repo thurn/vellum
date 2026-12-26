@@ -6003,5 +6003,11 @@
     "card": "Nahiri's Sacrifice",
     "scenario": "Nahiri's Sacrifice deals damage equal to the mana value sacrificed",
     "gap": "Forge did not cast the spell: the harness cannot script an X that the sacrificed permanent's mana value sets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angelic Quartermaster",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "The exporter gives the up-to-two targets as one chosen creature and a skip, which XMage's test player reports as unused for this enters trigger."
   }
 ]

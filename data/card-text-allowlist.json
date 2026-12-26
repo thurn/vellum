@@ -5142,5 +5142,46 @@
     "extra": [
       "only"
     ]
+  },
+  "Cemetery Desecrator": {
+    "reason": "wording",
+    "note": "The renderer names the untargeted choice of another graveyard card as its own step before exiling it; the same card is exiled.",
+    "missing": [
+      "another",
+      "exiled"
+    ],
+    "extra": [
+      "other",
+      "player"
+    ]
+  },
+  "Dreadlight Monstrosity": {
+    "reason": "wording",
+    "note": "\"There are one or more cards you own in exile\" is the same condition as \"you own a card in exile\".",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Overcharged Amalgam": {
+    "reason": "wording",
+    "note": "The renderer says \"spell or ability\" for the target; activated and triggered abilities are the only abilities that can be on the stack as targets.",
+    "missing": [
+      "activated",
+      "triggered"
+    ],
+    "extra": []
+  },
+  "Screaming Swarm": {
+    "reason": "wording",
+    "note": "The ability works only from the graveyard, where the renderer leaves that zone unsaid, and a card only goes into its owner's library.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
