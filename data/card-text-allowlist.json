@@ -8831,5 +8831,38 @@
       "control",
       "owner"
     ]
+  },
+  "Command the Dreadhorde": {
+    "reason": "wording",
+    "note": "The damage amount sums the mana values of all legal targets, and the spell puts that same set of cards onto the battlefield under your control.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
+  },
+  "Nissa's Triumph": {
+    "reason": "wording",
+    "note": "Each branch reveals the results of its one search, puts them into your hand, and shuffles, so only the chosen branch performs those instructions.",
+    "missing": [],
+    "extra": [],
+    "order": "reveal, shuffle -> reveal, shuffle, reveal, shuffle"
+  },
+  "Teferi's Time Twist": {
+    "reason": "wording",
+    "note": "The additional counter is applied on entry only when the returned card enters as a creature.",
+    "missing": [
+      "enter"
+    ],
+    "extra": []
+  },
+  "Widespread Brutality": {
+    "reason": "wording",
+    "note": "The pronoun names the Army chosen by amass, and damaging all non-Army creatures deals that Army's power to each of them.",
+    "missing": [
+      "amassed",
+      "army",
+      "you"
+    ],
+    "extra": []
   }
 }
