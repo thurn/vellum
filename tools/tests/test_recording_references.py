@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -203,8 +203,8 @@ def test_a_command_reads_and_parses_each_file_it_needs_once(
 
     reads: list[str] = []
     parses: list[str] = []
-    read_text = Path.read_text
-    references = script.references
+    read_text: Callable[..., str] = Path.read_text
+    references: Callable[[str], set[str]] = script.references
 
     def read(path: Path, encoding: str | None = None) -> str:
         if path.suffix == ".rs":
