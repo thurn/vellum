@@ -11,8 +11,8 @@ was not found and fixed in the same session. Newest first.
   replaces counters applied to each: Vizier of Remedies took away two counters
   where its ruling takes one. `apply` in the damage module put each source's
   counters as it dealt that source's damage. The counters now wait until all the
-  damage of that time is dealt (`as_counters::keep`), and a scenario holds it. No
-  type can say that several placements are one event.
+  damage of that time is dealt (`as_counters::keep`), and a scenario holds it.
+  No type can say that several placements are one event.
 
 - Two gaps in new replacement effects, found by review before they landed.
 
