@@ -139,6 +139,33 @@ const DRAWS: &[Scenario] = &[
         ]),
 ];
 
+const KINZU: &str = names::KINZU_OF_THE_BLEAK_COVEN;
+
+/// The token that Kinzu makes, "except it's 1/1 and has toxic 1", is a creature with toxic.
+const COPIES: &[Scenario] = &[Scenario::new(
+    "Kinzu of the Bleak Coven's token of a creature without toxic is a creature with toxic",
+)
+.interaction(&[DEVOTION, BOLT])
+.battlefield(
+    P0,
+    &[KINZU, BEARS, names::MOUNTAIN, names::PLAINS, names::PLAINS],
+)
+.hand(P0, &[BOLT, DEVOTION])
+.library(P0, &[names::ISLAND; 2])
+.actions(&[
+    ME.casts(BOLT),
+    ME.targets(BEARS),
+    Resolve,
+    Resolve,
+    ME.yes(),
+    ME.token_pt(BEARS, 1, 1),
+    ME.casts(DEVOTION),
+    ME.targets(BEARS),
+    Resolve,
+    ME.token_pt(BEARS, 3, 3),
+    ME.has_cards(Zone::Hand, 1),
+])];
+
 const HIVE: &str = names::SKRELVS_HIVE;
 const COMMUNION: &str = names::NECROGEN_COMMUNION;
 const TRANSMUTATION: &str = names::KASMINAS_TRANSMUTATION;
@@ -337,6 +364,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (HATCHERY, TOTALS),
     (NURSE, GAINS),
     (DEVOTION, DRAWS),
+    (KINZU, COPIES),
     (HIVE, HIVES),
     (APOSTLE, APOSTLES),
 ];

@@ -16,7 +16,7 @@
 //!
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 
-use vellum_card::{AbilityIx, AbilityKind, Colors, Face, FaceIx, Supertypes};
+use vellum_card::{AbilityIx, Colors, Face, FaceIx, Supertypes};
 
 use crate::copiable::defines_pt;
 use crate::event::{Listens, Replaces};
@@ -248,16 +248,17 @@ impl<L: Layout> State<L> {
     }
 
     /// The abilities layer 1 gives the object in `slot`, a copy ([`Flag::Copy`]), that its
-    /// exceptions give and that are activated, such as Thespian's Stage's "except it has
-    /// this ability", or whose continuous effect the layers apply, such as Dollhouse of Horrors'
-    /// "it has 'This token gets +1/+1 for each Construct you control.'", or that are toxic, which
-    /// combat damage reads among a creature's abilities (see [CR 707.9a]): "This ability becomes part of the copiable values for the
-    /// copy, along with any other abilities that were copied." The layers keep them with the
-    /// abilities granted to it, as rows of the table of grants ([`State::grant_rows`]) written
-    /// in layer 1, which every reader of its abilities asks ([`State::abilities`]), as they
-    /// would be had it been granted them first of all; an ability-removing effect removes
-    /// them as it does the face's. A given triggered ability is matched apart
-    /// ([`Copiable::given_abilities`]).
+    /// exceptions give and that the layers keep with the abilities granted to it
+    /// ([`crate::listener::kept_with_grants`]): an activated ability, such as Thespian's
+    /// Stage's "except it has this ability", one whose continuous effect the layers apply, such
+    /// as Dollhouse of Horrors' "it has 'This token gets +1/+1 for each Construct you
+    /// control.'", toxic, which combat damage reads among a creature's abilities, or one that
+    /// changes what activating abilities costs (see [CR 707.9a]): "This ability becomes part of
+    /// the copiable values for the copy, along with any other abilities that were copied." They
+    /// are rows of the table of grants ([`State::grant_rows`]) written in layer 1, which every
+    /// reader of its abilities asks ([`State::abilities`]), as they would be had it been granted
+    /// them first of all; an ability-removing effect removes them as it does the face's. A given
+    /// triggered ability is matched apart ([`Copiable::given_abilities`]).
     ///
     /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
     #[cold]
@@ -270,11 +271,7 @@ impl<L: Layout> State<L> {
         let given = self.copiable(slot).given_abilities(t);
         given
             .filter(|&(card, face, grant)| {
-                let ability = &t.def(card).face(face).grants[grant.index()];
-                matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
-                    || ability.layer().is_some()
-                    || ability.toxic_value().is_some()
-                    || crate::listener::changes_ability_costs(ability)
+                crate::listener::kept_with_grants(&t.def(card).face(face).grants[grant.index()])
             })
             .map(|(card, face, grant)| GrantRef::<L>::on_face(t, card, face, grant))
     }

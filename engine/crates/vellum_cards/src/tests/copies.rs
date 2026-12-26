@@ -10,12 +10,13 @@
 //!
 //! [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
 
-use vellum_card::FaceIx;
+use vellum_card::{AbilityKind, CopyChange, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{
     Choice, DecisionKind, GameTable, Opt, Replay, Scratch, Seat, Slot, State, Step, TurnStep, Zone,
     ZoneKey, apply, next,
 };
+use vellum_kernel::listener::kept_with_grants;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::advance_to;
 
@@ -263,4 +264,35 @@ fn a_stage_that_copies_itself_ten_times_keeps_one_copy_exception() {
         1,
         "the exception gives the ability that makes the copy"
     );
+}
+
+/// Each ability that a copy exception gives ([CR 707.9a]) is a triggered one, which is matched
+/// from the copy's copiable values, or one of a kind that the layers keep with the abilities
+/// granted to the copy. The copy would have any other in name only, as the 1/1 token of Kinzu of
+/// the Bleak Coven once had toxic and gave no poison counters. A game table refuses such a card
+/// too, but only once a game has it.
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+#[test]
+fn every_ability_a_copy_exception_gives_is_read_on_the_copy() {
+    let mut given = 0;
+    let defs = (CARDS.cards().iter()).flat_map(|def| std::iter::once(def).chain(def.tokens));
+    for def in defs {
+        for face in def.faces {
+            for change in face.excepts.iter().flat_map(|exception| exception.0) {
+                let CopyChange::Has(grant) = *change else {
+                    continue;
+                };
+                let ability = &face.grants[grant.index()];
+                given += 1;
+                assert!(
+                    ability.kind() == AbilityKind::Triggered || kept_with_grants(ability),
+                    "a copy exception of {} gives an ability that nothing reads: add its kind to \
+                     `kept_with_grants`, and check that its readers ask `State::abilities`",
+                    def.name
+                );
+            }
+        }
+    }
+    assert!(given > 0, "some card has such an exception");
 }
