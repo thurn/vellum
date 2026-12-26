@@ -4479,5 +4479,56 @@
     ],
     "extra": [],
     "order": "draw -> draw, draw"
+  },
+  "Aim for the Head": {
+    "reason": "wording",
+    "note": "The target opponent chooses two cards in their hand and exiles them, which is exiling two cards from their hand.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "By Invitation Only": {
+    "reason": "wording",
+    "note": "Each player sacrifices creatures equal to the chosen number, of their own choice as a sacrifice always is, which is that many creatures of their choice.",
+    "missing": [
+      "choice",
+      "many"
+    ],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Inspired Idea": {
+    "reason": "wording",
+    "note": "The hand size change is a rule change with an indefinite duration, which is for the rest of the game; the renderer leaves that duration unsaid.",
+    "missing": [
+      "game",
+      "rest"
+    ],
+    "extra": []
+  },
+  "Lantern Flare": {
+    "reason": "wording",
+    "note": "Both texts define X as the number of creatures you control; the renderer says it with \"where\" instead of a bracketed sentence.",
+    "missing": [
+      "x",
+      "x",
+      "x"
+    ],
+    "extra": []
+  },
+  "Mulch": {
+    "reason": "wording",
+    "note": "Every revealed land card goes to its owner's hand and every revealed nonland card to its owner's graveyard, which is all the land cards to your hand and the rest to your graveyard.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "nonland",
+      "owner",
+      "you"
+    ]
   }
 }
