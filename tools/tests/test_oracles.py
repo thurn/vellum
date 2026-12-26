@@ -487,6 +487,30 @@ def test_playback_runs_in_bounded_batches_keeping_each_cards_scenarios_together(
     assert [s["card"] for s in full["forge"]["scenarios"]] == [*two, "Ponder"]
 
 
+@pytest.mark.parametrize("scenario_built", [False, True])
+def test_dump_uses_the_built_scenario_without_rebuilding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, scenario_built: bool
+) -> None:
+    commands: list[list[str]] = []
+    destination: Path = tmp_path / "scenarios.json"
+
+    def run(args: list[str], _log: Path, *_: object, **_env: str) -> str:
+        commands.append(args)
+        if "dump" in args:
+            destination.write_text(json.dumps(SCENARIOS[0]) + "\n")
+        return ""
+
+    monkeypatch.setattr(oracles, "run", run)
+    assert oracles.dump_scenarios(
+        destination, tmp_path / "dump.log", ["Ponder"], scenario_built=scenario_built
+    ) == [SCENARIOS[0]]
+    assert len(commands) == (1 if scenario_built else 2)
+    assert commands[-1][1:3] == ["dump", str(destination)]
+    selection = destination.with_suffix(".cards")
+    assert commands[-1][-4:] == ["--cards", str(selection), "--card", "Ponder"]
+    assert selection.read_text() == "Ponder\n"
+
+
 def test_a_dump_error_that_is_not_a_panic_fails_the_run_before_any_playback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

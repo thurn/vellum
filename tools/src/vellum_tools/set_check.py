@@ -204,19 +204,30 @@ def named(names: Iterable[str], sources: card.Sources) -> list[HandCard]:
     return [found[path] for path in sorted(found)]
 
 
-def checked(cards: list[driver.Card]) -> dict[str, Json] | str:
-    """What `vellum_scenario check` prints for each card, or how the process died."""
+def checked(cards: list[driver.Card]) -> tuple[dict[str, Json], str]:
+    """The complete verdict lines, including those written before a crash."""
     names = [arg for c in cards for arg in ("--card", c.name)]
     done = card_check.command([*build.COMMAND_RUN, "check", *names])
-    found = generated.lines(done.stdout)
-    if any(c.name not in found for c in cards):
-        return generated.crash(done.stdout + done.stderr)
-    return found
+    complete = done.stdout.rpartition("\n")[0]
+    return generated.lines(complete), done.stdout + done.stderr
 
 
 def play(cards: list[driver.Card], found: Verdicts) -> None:
     """The third step."""
-    ran = split(cards, checked)
+    completed: dict[str, Json] = {}
+
+    def attempt(group: list[driver.Card]) -> dict[str, Json] | str:
+        remaining = [c for c in group if c.name not in completed]
+        if remaining:
+            lines, output = checked(remaining)
+            completed.update(
+                (c.name, lines[c.name]) for c in remaining if c.name in lines
+            )
+            if any(c.name not in completed for c in group):
+                return generated.crash(output)
+        return completed
+
+    ran = split(cards, attempt)
     for one, error in ran.crashed:
         found.report.reject(one, "play", error, "play:crashed")
     for group, lines in ran.finished:
@@ -238,6 +249,8 @@ def play(cards: list[driver.Card], found: Verdicts) -> None:
 
 class Oracles(oracles.Oracles):
     """The oracle step, except that a scenario neither oracle can play is a debt."""
+
+    scenario_built = True
 
     def __init__(self, found: Verdicts) -> None:
         self.found = found

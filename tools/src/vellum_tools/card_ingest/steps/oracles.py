@@ -84,10 +84,13 @@ def old_rule(by_engine: dict[str, list[Json]]) -> bool:
     ) and (not any(s["status"] == "fail" for s in every))
 
 
-def played(cards: list[Card]) -> Json | str:
+def played(cards: list[Card], *, scenario_built: bool = False) -> Json | str:
     """The full report of one oracle run of the cards, or what the run said when it wrote
     none."""
-    result = card_check.command(command([c.name for c in cards]), paths.REPO)
+    args = command([c.name for c in cards])
+    if scenario_built:
+        args.append("--scenario-built")
+    result = card_check.command(args, paths.REPO)
     summary = card_check.oracle_summary(result.stdout)
     if summary is not None and "report" in summary:
         try:
@@ -99,9 +102,14 @@ def played(cards: list[Card]) -> Json | str:
 
 class Oracles:
     name = "oracles"
+    scenario_built = False
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
-        found = split(cards, played, lambda error: "panicked at" in error)
+        found = split(
+            cards,
+            lambda group: played(group, scenario_built=self.scenario_built),
+            lambda error: "panicked at" in error,
+        )
         for card, error in found.crashed:
             report.reject(card, "oracle", error, "oracle:crashed")
         if found.failed:
