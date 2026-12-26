@@ -72,7 +72,7 @@ pub(crate) fn decision<L: Layout>(
         ),
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
         CastStep::ColorForLife => super::super::color_for_life::decision(s, t, c)?,
-        CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
+        CastStep::Replicate { most } => replicate::decision(s, t, c, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::Reduced if c.kind == CastKind::Activation => {

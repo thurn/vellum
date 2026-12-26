@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player with two Islands and three Volshe Tideturners ("Spend this mana only
+  to cast an instant or sorcery spell or a kicked spell") was not offered
+  Enclave Elite, a creature with multikicker, even where kicking it made the
+  whole cost payable. The offer checked the cost with no kick, and the number of
+  kicks is asked only as the spell is cast. `legal/kicked.rs` in
+  `vellum_rules/src/casting/` now checks a refused cast again with one kick, and
+  `replicate::decision` offers 0 kicks only where that can be paid. Guard:
+  `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
+  the numbers of kicks with the mana of several boards.
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first
@@ -13,6 +23,7 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+
 - A two-player Doomsday game allocated on the heap once, where the search's
   games must allocate nothing. A batch of more than 20 cards is put in order
   with the rules crates' shared sort, `vellum_kernel::sorting`, which built a

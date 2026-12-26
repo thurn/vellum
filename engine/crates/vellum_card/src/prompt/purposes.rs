@@ -341,8 +341,9 @@ purposes! {
     /// How many times to pay a spell's multikicker cost as it is cast
     /// ([CR 702.33c](https://yawgatog.com/resources/magic-rules/#R70233c)): "You may pay an
     /// additional [cost] any number of times as you cast this spell." The prompt's cost is the
-    /// multikicker cost, and `most` is the greatest number of times it can be paid. Zero is
-    /// option 0.
+    /// multikicker cost, and `most` is the greatest number of times it can be paid. The
+    /// options are the numbers offered, from 0, or from 1 where the spell can be paid for only
+    /// once it is kicked.
     Multikicker = "multikicker" => Number,
     /// Which of learn's actions to take ([CR 701.48a]): "You may discard a card. If you do,
     /// draw a card. If you didn't discard a card, you may reveal a Lesson card you own from

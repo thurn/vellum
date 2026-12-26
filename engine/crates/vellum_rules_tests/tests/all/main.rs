@@ -211,6 +211,7 @@ mod kept_objects;
 mod kept_restricted_mana;
 mod keyed_costs_table;
 mod keyword_loss;
+mod kicked_mana;
 mod land_plays;
 mod land_types;
 mod large_numbers;
