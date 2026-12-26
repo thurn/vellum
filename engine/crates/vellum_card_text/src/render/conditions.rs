@@ -59,6 +59,7 @@ impl Ctx {
             }
             Condition::Did | Condition::DidEach => "you do".to_owned(),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
+            Condition::PowerBecameThisWay(n) => format!("its power becomes {n} this way"),
             Condition::EchoDue => ECHO_DUE.to_owned(),
             Condition::HasAnotherActivatedAbility => {
                 format!("{} has another activated ability", self.this)
@@ -387,6 +388,7 @@ impl Ctx {
             }
             Condition::Did | Condition::DidEach => "you don't".to_owned(),
             Condition::DealtDamageToPlayer => "no player is dealt damage this way".to_owned(),
+            Condition::PowerBecameThisWay(n) => format!("its power doesn't become {n} this way"),
             // "If you don't control a Ring-bearer": the negation of "you control a ...".
             Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1))
                 if self.controls_one(*objects).is_some() =>

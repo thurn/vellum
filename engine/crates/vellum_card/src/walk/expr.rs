@@ -353,6 +353,7 @@ impl Condition {
         match self {
             Condition::Did
             | Condition::DidEach
+            | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

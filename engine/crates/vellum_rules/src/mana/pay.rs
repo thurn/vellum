@@ -130,7 +130,9 @@ fn pay_whole<L: Layout>(
         return super::rich::pay(s, t, sink, player, sources, plan.plan, sequence, paying);
     }
     let plan = plan.plan;
-    if sources.watched.is_some() {
+    // A spell that only remembers what made its mana watches no source, but its mana is spent as
+    // a watched payment's is, which reads the marks.
+    if sources.watched.is_some() || remembered::notes(t, &paying) {
         return pay_with_memory::<L, true>(s, t, sink, player, cost, plan, paying, sources);
     }
     if sources.has_memory() {
@@ -212,7 +214,7 @@ fn pay_units<L: Layout, const MEMORY: bool, const SOURCE: bool>(
         if SOURCE {
             return spend_planned(s, t, player, color, n, paying);
         }
-        // No mark of any mana is read where no source is watched.
+        // No mark of any mana is read here ([`pay_whole`]).
         s.spend_mana(player, color, n);
         Ok(())
     };

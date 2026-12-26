@@ -13,6 +13,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
         if !matches!(
             modifications[i],
             Modification::AddTypes(_)
+                | Modification::RemoveSubtype(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
                 | Modification::AddSubtypeWord(_)

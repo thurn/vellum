@@ -264,6 +264,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDepartedTriggeringSpell.bit()
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
+        Node::Condition(Condition::PowerBecameThisWay(_)) => Capability::AsksPowerBefore.bit(),
         Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {

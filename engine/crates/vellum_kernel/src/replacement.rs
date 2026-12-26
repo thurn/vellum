@@ -301,6 +301,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::Choose(..)
@@ -416,6 +417,10 @@ fn kinds(
                     &vellum_card::Amount::Fixed(1..)
                     | &vellum_card::Amount::Tally(..)
                     | &vellum_card::Amount::PlayersWho(..)
+                    | &vellum_card::Amount::ManaSpentFrom {
+                        objects: Objects::Those,
+                        ..
+                    }
                     | &vellum_card::Amount::Count(&Objects::All {
                         zone: Zone::Battlefield,
                         ..
@@ -678,6 +683,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap

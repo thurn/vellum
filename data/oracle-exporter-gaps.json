@@ -5119,6 +5119,18 @@
     "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Dragon's Disciple",
+    "scenario": "a player who declines to reveal gets no counter",
+    "gap": "XMage asks \"Reveal a Dragon card from your hand?\" as a yes or no question and then which card, where Vellum asks one question that a player may decline, and the script answers only the pick of a card. XMage's test player leaves that answer unused and reveals nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dragon's Disciple",
+    "scenario": "revealing a Dragon card has it enter with a counter",
+    "gap": "XMage asks \"Reveal a Dragon card from your hand?\" as a yes or no question and then which card, where Vellum asks one question that a player may decline, and the script answers only the pick of a card. XMage's test player leaves that answer unused and reveals nothing. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Bladecoil Serpent",
     "scenario": "a single mana of a color buys nothing",
@@ -5849,18 +5861,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Urza's Sylex",
-    "scenario": "generated 28: activate ability 0 on the battlefield with regeneration shields with names apart",
-    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Urza's Sylex",
-    "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
-    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
-  },
-  {
-    "oracle": "xmage",
     "card": "Soulcipher Board",
     "scenario": "generated 23: activate ability 1 on the battlefield with filter partners",
     "gap": "XMage asks for the card to put into the graveyard as a target, and the exporter does not answer that choice."
@@ -6501,5 +6501,17 @@
     "card": "Blex, Vexing Pest",
     "scenario": "Search for Blex loses 3 life only for each card put into hand",
     "gap": "The exporter answers Search for Blex's pick of cards as single choices, and XMage's test player asks for them as targets, so it takes no card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "generated 28: activate ability 0 on the battlefield with regeneration shields with names apart",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Sylex",
+    "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
+    "gap": "The harness does not script each player choosing six lands to keep as one forced multi-object choice, so the recorded answers fall out of step with the oracle's."
   }
 ]

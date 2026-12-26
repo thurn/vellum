@@ -192,6 +192,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// permanent has then (printed or granted) in timestamp order. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     LoseWard,
+    /// Layer 4: "isn't an Equipment" ([`Modification::RemoveSubtype`]). Last, for the same
+    /// reason as [`LayerChange::SetSubtype`].
+    RemoveSubtype(Subtype),
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -233,6 +236,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::AddSupertypes(set) => LayerChange::AddSupertypes(set),
             Modification::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
             Modification::RemoveTypes(types) => LayerChange::RemoveTypes(types),
+            Modification::RemoveSubtype(subtype) => LayerChange::RemoveSubtype(subtype),
             Modification::SetTypes(types) => LayerChange::SetTypes(types),
             Modification::AddSubtypeWord(word) => LayerChange::AddSubtype(word.read(words)),
             Modification::SetSubtypeWord(word) => LayerChange::SetSubtype(word.read(words)),
@@ -391,6 +395,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
             | LayerChange::RemoveSupertypes(_)
+            | LayerChange::RemoveSubtype(_)
             | LayerChange::RemoveTypes(_)
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
@@ -454,6 +459,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
             | LayerChange::RemoveSupertypes(_)
+            | LayerChange::RemoveSubtype(_)
             | LayerChange::RemoveTypes(_)
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
@@ -497,6 +503,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::AddSupertypes(set) => LayerChange::AddSupertypes(set),
             LayerChange::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
             LayerChange::RemoveTypes(t) => LayerChange::RemoveTypes(t),
+            LayerChange::RemoveSubtype(s) => LayerChange::RemoveSubtype(s),
             LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
             LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
             LayerChange::SetSubtype(s) => LayerChange::SetSubtype(s),
@@ -644,6 +651,7 @@ impl<L: Layout> LayerChange<L> {
                 Characteristics::SUBTYPES.union(Characteristics::ADDS_ABILITIES)
             }
             LayerChange::SetSubtype(_)
+            | LayerChange::RemoveSubtype(_)
             | LayerChange::SetUnnamedCreatureType
             | LayerChange::AddEveryCreatureType => Characteristics::SUBTYPES,
             LayerChange::SetLandTypes(_) => Characteristics::SUBTYPES
@@ -702,6 +710,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
         | Modification::RemoveSupertypes(_)
+        | Modification::RemoveSubtype(_)
         | Modification::RemoveTypes(_)
         | Modification::SetTypes(_)
         | Modification::AddSubtypeWord(_)

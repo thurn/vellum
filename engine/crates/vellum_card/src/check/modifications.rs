@@ -27,6 +27,16 @@ const fn spell_cap_counted(spells: &Filter, limit: u8) -> bool {
     )
 }
 
+/// Whether an effect may take `subtype` from an object: not a creature type, which an object with
+/// every creature type has without its being listed, nor a land type, which carries abilities.
+const fn removed_subtype(subtype: crate::Subtype) -> Checked {
+    let kept = crate::Types::CREATURE.union(crate::Types::KINDRED);
+    if subtype.card_type().0 & kept.union(crate::Types::LAND).0 != 0 {
+        return Err(Malformed::NotYet("the loss of one creature or land type"));
+    }
+    Ok(())
+}
+
 impl Scope<'_> {
     /// Filters for rules that read a spell on the stack or as a player proposes casting it.
     pub(super) const fn rule_filter(self) -> Checked {
@@ -348,6 +358,7 @@ impl Scope<'_> {
                 Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_) => Err(
                     Malformed::NotYet("borrowing keywords in a resolving effect"),
                 ),
+                Modification::RemoveSubtype(subtype) => removed_subtype(subtype),
                 Modification::GrantJumpStart => Err(Malformed::NotYet(
                     "granting jump-start in a resolving effect",
                 )),
@@ -491,6 +502,7 @@ impl Scope<'_> {
                 self.borrowed_from(from)
             }
             Modification::BorrowProtection(from) => self.borrowed_from(from),
+            Modification::RemoveSubtype(subtype) => removed_subtype(*subtype),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)

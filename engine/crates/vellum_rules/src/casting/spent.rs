@@ -289,7 +289,7 @@ pub(crate) fn mana_sources<L: Layout>(
     card: L::Card,
     face: FaceIx,
 ) -> [L::Count; MANA_MARKS] {
-    let read = crate::mana::marks_read(t, card, face);
+    let read = crate::mana::marks_read(t, card, face) | t.mana_marks_of_entrants();
     std::array::from_fn(|mark| {
         if read & (1 << mark) == 0 {
             return L::Count::ZERO;

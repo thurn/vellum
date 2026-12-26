@@ -610,6 +610,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::LoseWard
             | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
             Modification::AddTypes(_)
+            | Modification::RemoveSubtype(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)

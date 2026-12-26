@@ -318,7 +318,10 @@ impl Ctx {
         };
         // "That creature" is the last creature named, where the text has named one.
         noun.and_then(|noun| named.last_called(text, words, noun))
-            .or_else(|| named.last_before(words))
+            .or_else(|| match noun {
+                Some(ReferenceNoun::Card) => named.last_that_may_be_a_card(text, words),
+                _ => named.last_before(words),
+            })
             // Where nothing is named before, the trigger event's object is all it can be.
             .map_or(object.object == Objects::TriggeredOn, |last| {
                 object.is_same(self.earlier(text, named, last))
@@ -566,6 +569,18 @@ impl Named {
 
     fn last_before(&self, words: Words) -> Option<Words> {
         self.before(words).next_back()
+    }
+
+    /// The last of them that "that card" may mean: not a token, which is never a card, nor the
+    /// object with the ability, which the text calls by its name. "Whenever a creature dealt damage
+    /// by this creature this turn dies, create a Zombie creature token and exile that card."
+    fn last_that_may_be_a_card(&self, text: &str, words: Words) -> Option<Words> {
+        (self.before(words).rev())
+            .find(|earlier| {
+                let said = &text[earlier.start..earlier.end];
+                earlier.kind != Kind::Name && !said.ends_with("token") && !said.ends_with("tokens")
+            })
+            .or_else(|| self.last_before(words))
     }
 
     /// The last of them that call the object `noun`: "target creature" for a creature.

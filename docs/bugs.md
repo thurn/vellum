@@ -131,6 +131,30 @@ was not found and fixed in the same session. Newest first.
   definition check refuses a card whose faces disagree about disturb
   (`Malformed::Disturb`), so such a card file no longer compiles.
 
+- In a four-player Commander game, the kernel invariant reported "a stacked
+  token is named by another object or target" after a player conceded. A
+  creature still remembered blocking a token that had left
+  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
+  that token's pool slot. The invariant compared memos with stacks by slot
+  alone, though every reader of those memos checks the incarnation. The
+  invariant now ignores a link whose object has left (`State::named_by_memos`).
+  Targets, delayed triggers and carried objects had the same fault before.
+  Guard: `Memo::link` lists every memo that links to an object, in one
+  exhaustive match that the invariant and `State::forget_links_to` share, so a
+  new kind of link can't skip the check. The test
+  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs` covers it.
+
+- A creature cast with mana from Treasures entered without its extra +1/+1
+  counters when Kalain, Reclusive Painter arrived after the creature was cast.
+  The spell remembers what made its mana, but the automatic payment reads what
+  made each mana only when a permanent already on the battlefield asks about it.
+  It now reads it for every spell that has to remember
+  (`engine/crates/vellum_rules/src/mana/pay.rs`). Guard: the rules library's
+  scenario "Treasures spent before Kalain arrives count as the creature enters",
+  which pays automatically. No type stops the class: a new kind of spending must
+  go through `spend_counted`.
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps

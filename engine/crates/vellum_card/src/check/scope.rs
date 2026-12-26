@@ -603,6 +603,7 @@ impl Scope<'_> {
             }
             Condition::Did
             | Condition::DidEach
+            | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

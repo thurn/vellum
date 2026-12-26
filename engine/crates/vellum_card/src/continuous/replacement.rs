@@ -289,7 +289,9 @@ impl Replacement {
     /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn"),
     /// the lands that entered under your control this turn, or an [`Amount::Count`] of permanents
     /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
-    /// with the ability and not the one entering. The card table refuses any other.
+    /// with the ability and not the one entering, or an [`Amount::ManaSpentFrom`] of
+    /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
+    /// them" (Kalain, Reclusive Painter). The card table refuses any other.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
     pub const fn others_enter_with_counters(
@@ -540,6 +542,12 @@ pub enum Rewrite {
     EntersTappedUnlessPayLife(u8),
     /// [`Replacement::enters_tapped_unless_reveal_or_control`].
     EntersTappedUnlessRevealOrControl(&'static Filter),
+    /// [`Replacement::counter_if_reveal_or_control`].
+    RevealOrControlCounter {
+        filter: &'static Filter,
+        kind: CounterKind,
+        count: u8,
+    },
     /// It enters with an amount of counters of a kind on it
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),

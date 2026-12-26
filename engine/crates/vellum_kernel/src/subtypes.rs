@@ -307,6 +307,16 @@ impl GameSubtypes {
         self.with_bit(n)
     }
 
+    /// The set without `subtype`, which is no creature type: every creature type is one member
+    /// and can't lose one of them.
+    #[must_use]
+    pub fn without(self, numbers: &SubtypeNumbers, subtype: Subtype) -> GameSubtypes {
+        let of = numbers
+            .number(subtype)
+            .map_or(GameSubtypes::NONE, |n| GameSubtypes::NONE.with_bit(n));
+        GameSubtypes([self.0[0] & !of.0[0], self.0[1] & !of.0[1]])
+    }
+
     /// The set with every creature type added (see
     /// [CR 702.73a](https://yawgatog.com/resources/magic-rules/#R70273a)): “Changeling”
     /// means “This object is every creature type.”

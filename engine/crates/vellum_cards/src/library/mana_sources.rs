@@ -6,7 +6,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::Zone;
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM};
 
 use crate::{names, props};
 
@@ -64,4 +64,30 @@ const FROM_A_CAVE: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(COLONY, FROM_A_CAVE)];
+const KALAIN: &str = names::KALAIN_RECLUSIVE_PAINTER;
+const ORRERY: &str = names::VEDALKEN_ORRERY;
+/// A 3/3 for {G}{W}, which only the Treasures can pay for here.
+const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const TREASURE: Permanent = Permanent::token("Treasure Token");
+
+/// Whether a creature enters with more counters is asked as it enters, so the mana spent to cast
+/// it counts although nothing asked about it then (see CR 614.12).
+const FROM_A_TREASURE: &[Scenario] =
+    &[
+        Scenario::new("Treasures spent before Kalain arrives count as the creature enters")
+            .interaction(&[ORRERY])
+            .battlefield(P0, &[ORRERY, names::SWAMP, names::MOUNTAIN])
+            .permanents(P0, &[TREASURE, TREASURE])
+            .hand(P0, &[KALAIN, WOLF])
+            .actions(&[
+                ME.casts(WOLF),
+                ME.casts(KALAIN),
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.pt(WOLF, 5, 5),
+            ]),
+    ];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(COLONY, FROM_A_CAVE), (KALAIN, FROM_A_TREASURE)];

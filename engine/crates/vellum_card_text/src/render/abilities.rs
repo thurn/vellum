@@ -511,6 +511,7 @@ impl Ctx {
                 format!("{is} {types} in addition to {its} other types")
             }
             Modification::RemoveTypes(set) => format!("{is}n't {}", a_types(set)),
+            Modification::RemoveSubtype(set) => format!("{is}n't {}", with_article(set.name())),
             Modification::AddSupertypes(set) => {
                 format!("{is} {}", super::words::supertypes(set).join(" "))
             }

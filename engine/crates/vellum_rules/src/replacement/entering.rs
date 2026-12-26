@@ -209,6 +209,17 @@ pub(super) fn entering<L: Layout>(
                     entry.tapped = true;
                 }
             }
+            Rewrite::RevealOrControlCounter {
+                filter,
+                kind,
+                count,
+            } => {
+                if controls_at_least(s, t, controller, 1, filter)
+                    || super::entry_choice::revealed_to_enter(s, t, sink, slot, controller, filter)?
+                {
+                    entry.enters_with(kind, count.into())?;
+                }
+            }
             Rewrite::EntersTappedUnlessPayLife(_) => {
                 pays_life = entry.pay_life;
                 if !entry.pay_life {
@@ -702,6 +713,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
+            | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::EntersTappedUnlessRevealOrControl(_)
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)

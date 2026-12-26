@@ -43,6 +43,10 @@ pub enum Condition {
     ///
     /// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
     DealtDamageToPlayer,
+    /// "When its power becomes 20 this way": the last instruction of this resolution to modify
+    /// [`Objects::This`] left its power at exactly this number, and it was another before.
+    /// Inferno of the Star Mounts.
+    PowerBecameThisWay(u8),
     /// "If it was kicked", "if its evoke cost was paid": the spell was cast with this kind of
     /// alternative or additional cost, or the permanent's spell was ([CR 702.33d]): "If a spell's
     /// controller declares the intention to pay any of that spell's kicker costs, that spell has
@@ -606,6 +610,7 @@ impl Condition {
         match self {
             Condition::Did
             | Condition::DidEach
+            | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
@@ -742,6 +747,7 @@ impl Condition {
                 Condition::Did
                 | Condition::DidEach
                 | Condition::WasCastWith(..)
+                | Condition::PowerBecameThisWay(_)
                 | Condition::DealtDamageToPlayer
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)

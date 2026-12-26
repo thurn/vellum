@@ -271,7 +271,8 @@ pub(crate) fn for_each<L: Layout>(
 
 /// Asks `player` to reveal a card `filter` accepts from their hand as the permanent in `slot`
 /// enters, if they hold one, and reveals the one picked
-/// ([`Rewrite::EntersTappedUnlessRevealOrControl`]). Whether one was revealed. The choice is made
+/// ([`Rewrite::EntersTappedUnlessRevealOrControl`], [`Rewrite::RevealOrControlCounter`]). Whether
+/// one was revealed. The choice is made
 /// before the permanent enters (see [CR 614.12a]): "If a replacement effect that modifies how a
 /// permanent enters the battlefield requires a choice, that choice is made before the permanent
 /// enters the battlefield."

@@ -103,6 +103,9 @@ pub enum Modification {
     AddTypes(Types),
     /// Layer 4: "isn't a [type]".
     RemoveTypes(Types),
+    /// Layer 4: "isn't an Equipment": it loses one subtype and keeps its card types. Never a
+    /// creature type or a land type, whose loss may touch every creature type or a mana ability.
+    RemoveSubtype(Subtype),
     /// Layer 4: "is a [types] and loses all other card types". Subtypes go with the card
     /// types they belong to; subtypes it gains are added separately.
     SetTypes(Types),
@@ -547,6 +550,7 @@ impl Modification {
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
             | Modification::RemoveSupertypes(_)
+            | Modification::RemoveSubtype(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::Grant(_)
@@ -605,6 +609,7 @@ impl Modification {
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
             | Modification::RemoveSupertypes(_)
+            | Modification::RemoveSubtype(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)
@@ -660,6 +665,7 @@ impl Modification {
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
             | Modification::RemoveSupertypes(_)
+            | Modification::RemoveSubtype(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)

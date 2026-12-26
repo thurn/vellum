@@ -28,6 +28,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) outcome: Outcome<L>,
     /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
     pub(crate) player_damaged: bool,
+    /// The power the source had before the last instruction to modify it, in a game with a card
+    /// that asks ([`vellum_card::Condition::PowerBecameThisWay`]).
+    pub(crate) power_before: Option<L::Pt>,
     /// The excess damage the last damage instruction dealt to each permanent, in a game with a
     /// card that reads it ([`vellum_card::Amount::ExcessDamage`]).
     pub(crate) excess: Vec<(L::Slot, L::Count)>,
@@ -103,6 +106,7 @@ impl<L: Layout> Default for Registers<L> {
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
             player_damaged: false,
+            power_before: None,
             excess: Vec::new(),
             that_player: None,
             looked: Vec::new(),

@@ -527,4 +527,7 @@ with_first_capabilities! {
     /// An ability triggers on loyalty counters being removed, which damage does without an event
     /// of its own, so the loyalty of each planeswalker is compared before and after damage.
     WatchesLoyaltyLost = 252,
+    /// An instruction asks whether its source's power just became some number
+    /// ([`Condition::PowerBecameThisWay`]), so the instruction before keeps what it was.
+    AsksPowerBefore = 255,
 }

@@ -33,6 +33,7 @@ mod discarded;
 mod each_object;
 mod exiled;
 mod instructions;
+mod power_before;
 mod rolls;
 mod stayed;
 pub(crate) use choices::no_primitive;

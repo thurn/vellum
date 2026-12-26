@@ -11,6 +11,7 @@ impl Condition {
             Condition::Did
             | Condition::DidEach
             | Condition::CrewedThisTurnBy(_)
+            | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

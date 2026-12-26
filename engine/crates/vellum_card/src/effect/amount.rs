@@ -271,7 +271,8 @@ pub enum Amount {
     /// copy of a spell and a permanent that was not cast read 0 ([CR 707.10]): "a copy of a spell isn't cast".
     ///
     /// Only an ability of the object itself may read it, on the stack or as the permanent
-    /// enters. Mana from such a source is marked, and a payment for a spell that reads it takes
+    /// enters, or, of [`Objects::Those`], the amount of a
+    /// [`crate::Replacement::others_enter_with_counters`], about the permanent entering. Mana from such a source is marked, and a payment for a spell that reads it takes
     /// that mana first, only in a game with a card that reads it (`vellum_kernel`'s
     /// `Capability::MarksMana`). Bat Colony reads it of a Cave.
     ///

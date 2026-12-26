@@ -82,6 +82,15 @@ impl<L: Layout> Scene<'_, L> {
         (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
     }
 
+    /// Whether the last instruction to modify the source changed its power to `n`.
+    #[cold]
+    #[inline(never)]
+    fn power_became(&self, n: i64) -> bool {
+        (self.source().zip(self.registers.power_before)).is_some_and(|(of, was)| {
+            was.to_i64() != n && self.s.power(self.t, of.slot).to_i64() == n
+        })
+    }
+
     /// Whether `condition` holds.
     pub(crate) fn holds(&self, condition: &Condition) -> bool {
         self.try_holds(condition).unwrap_or(false)
@@ -121,6 +130,7 @@ impl<L: Layout> Scene<'_, L> {
             // The exploit ability noted it on the trigger (`State::note_exploited`).
             Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
+            Condition::PowerBecameThisWay(n) => self.power_became(n.into()),
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),

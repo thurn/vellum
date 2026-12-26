@@ -87,6 +87,25 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersTappedUnlessRevealOrControl(filter))
     }
 
+    /// "As this enters, you may reveal a [card `filter` accepts] from your hand. If you do or if
+    /// you control a [permanent `filter` accepts], this enters with [`count`] [`kind`] counters
+    /// on it" (Dragon's Disciple). One who controls such a permanent is not asked, since
+    /// revealing a card too adds nothing.
+    ///
+    /// [`count`]: Rewrite::RevealOrControlCounter::count
+    /// [`kind`]: Rewrite::RevealOrControlCounter::kind
+    pub const fn counter_if_reveal_or_control(
+        filter: &'static Filter,
+        kind: CounterKind,
+        count: u8,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::RevealOrControlCounter {
+            filter,
+            kind,
+            count,
+        })
+    }
+
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
     /// one sacrificed this way." A card with devour [quality] keeps it in a static and hands it
@@ -175,6 +194,7 @@ impl Rewrite {
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
