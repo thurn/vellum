@@ -3,14 +3,16 @@
 //! reduction in the total cost of each activation
 //! ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The total cost is the
 //! mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and
-//! cost increases, and minus all cost reductions."
+//! cost increases, and minus all cost reductions." Also a ban on activating the abilities of the
+//! sources with a chosen name, mana abilities among them.
 
 use vellum_engine::card::ManaColor;
 use vellum_engine::state::CounterKind;
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
 
 const POWER: &str = names::POWER_ARTIFACT;
@@ -25,6 +27,10 @@ const MERFOLK: &str = names::MINDSPRING_MERFOLK;
 const FOREST: &str = names::FOREST;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const REVOKER: &str = names::PHYREXIAN_REVOKER;
+const STONE: &str = names::MIND_STONE;
+const GUIDE: &str = names::ELVISH_SPIRIT_GUIDE;
+const ELVES: &str = names::LLANOWAR_ELVES;
 
 /// Power Artifact's reduction of what the enchanted artifact's activated abilities cost, its
 /// floor of one mana, and its reduction of a mana ability's cost.
@@ -272,6 +278,213 @@ pub const MILL: &[Scenario] = &[
         ]),
 ];
 
+/// Phyrexian Revoker's "Activated abilities of sources with the chosen name can't be activated."
+/// ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from being
+/// activated." Mana abilities are among them, whether at priority or as a cost is paid, in every
+/// zone and for every player. In these scenarios an Island in hand keeps a player's priority a
+/// decision once nothing else can be done: a player who could only pass isn't asked.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+pub const NAMED: &[Scenario] = &[
+    // P0's third Island and Mind Stone would pay for Millstone, and the Island for Mind Stone's
+    // own ability. P0 is offered passing and playing the Island, as is P1 with a second Mind Stone.
+    Scenario::new("Revoker naming Mind Stone stops both its abilities for each player")
+        .interaction(&[STONE, MILLSTONE])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, STONE])
+        .hand(P0, &[REVOKER, MILLSTONE, ISLAND])
+        .battlefield(P1, &[ISLAND, STONE])
+        .hand(P1, &[MILLSTONE])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            ME.tapped(ISLAND, 2),
+            Resolve,
+            ME.names(STONE),
+            ME.can_activate(STONE, false),
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.passes(),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.can_activate(STONE, false),
+            THEM.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("Revoker naming another card leaves Mind Stone's abilities")
+        .interaction(&[STONE, MILLSTONE])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, STONE])
+        .hand(P0, &[REVOKER, MILLSTONE, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            ME.tapped(ISLAND, 2),
+            Resolve,
+            ME.names_another_card(),
+            ME.can_activate(STONE, true),
+            ME.deciding(DecisionKind::Priority, 4),
+            ME.casts(MILLSTONE),
+            ME.tapped(STONE, 1),
+            ME.tapped(ISLAND, 3),
+            Resolve,
+            ME.controls(MILLSTONE, 1),
+        ]),
+    // Jayemdae Tome costs {4}, which P0 pays with three Islands and Mind Stone.
+    Scenario::new("Revoker leaving the battlefield gives Mind Stone both its abilities back")
+        .interaction(&[STONE, TOME])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, STONE])
+        .hand(P0, &[REVOKER, TOME])
+        .battlefield(P1, &[names::PLAINS])
+        .hand(P1, &[names::PORTABLE_HOLE])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names(STONE),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(names::PORTABLE_HOLE),
+            Resolve,
+            THEM.targets(REVOKER),
+            Resolve,
+            ME.controls(REVOKER, 0),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.can_activate(STONE, true),
+            ME.casts(TOME),
+            ME.tapped(STONE, 1),
+            ME.tapped(ISLAND, 3),
+        ]),
+    // The ban is on activating: an ability activated before Revoker entered still resolves.
+    Scenario::new("Revoker doesn't stop an ability that is already on the stack")
+        .interaction(&[names::PRODIGAL_SORCERER, names::VEDALKEN_ORRERY])
+        .battlefield(
+            P0,
+            &[
+                ISLAND,
+                ISLAND,
+                names::PRODIGAL_SORCERER,
+                names::VEDALKEN_ORRERY,
+            ],
+        )
+        .hand(P0, &[REVOKER, ISLAND])
+        .actions(&[
+            ME.activates(names::PRODIGAL_SORCERER, 0),
+            ME.targets_player(THEM),
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names(names::PRODIGAL_SORCERER),
+            stack(1),
+            THEM.life(20),
+            Resolve,
+            THEM.life(19),
+        ]),
+    // The third Island and the Guide's {G} would pay for a creature that costs {1}{G}.
+    Scenario::new("Revoker stops the mana ability of a card in hand")
+        .interaction(&[GUIDE])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[REVOKER, GUIDE, BEARS, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names(GUIDE),
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.has(Zone::Hand, GUIDE, 1),
+        ]),
+    Scenario::new("Revoker naming another card leaves the mana ability of a card in hand")
+        .interaction(&[GUIDE])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[REVOKER, GUIDE, BEARS, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names_another_card(),
+            ME.deciding(DecisionKind::Priority, 3),
+            ME.casts(BEARS),
+            ME.has(Zone::Exile, GUIDE, 1),
+            ME.tapped(ISLAND, 3),
+        ]),
+    Scenario::new("Revoker stops a card in hand from being cycled")
+        .interaction(&[names::CENSOR])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[REVOKER, names::CENSOR, ISLAND])
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names(names::CENSOR),
+            ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    // Cursecloth Wrappings gives the creature card in P0's graveyard embalm {1}{G}, an activated
+    // ability of a source with the chosen name.
+    EMBALMING
+        .titled("Revoker stops an ability that an effect gave a card in a graveyard")
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names(BEARS),
+            // The one legal target is chosen by itself, and nobody can respond.
+            ME.activates(names::CURSECLOTH_WRAPPINGS, 1),
+            ME.can_activate(BEARS, false),
+        ]),
+    EMBALMING
+        .titled("Revoker naming another card leaves an ability that an effect gave a card")
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.names_another_card(),
+            // The one legal target is chosen by itself, and nobody can respond.
+            ME.activates(names::CURSECLOTH_WRAPPINGS, 1),
+            ME.can_activate(BEARS, true),
+        ]),
+    // The names are Revoker, Mind Stone and "another card", and not Island.
+    Scenario::new("Revoker offers only the names of nonland cards")
+        .interaction(&[STONE])
+        .battlefield(P0, &[ISLAND, ISLAND, STONE])
+        .hand(P0, &[REVOKER])
+        .actions(&[
+            ME.casts(REVOKER),
+            Resolve,
+            ME.deciding(DecisionKind::ChooseObject, 3),
+            ME.names_another_card(),
+            ME.controls(REVOKER, 1),
+        ]),
+    // P1 takes P0's Llanowar Elves and has its own, and P2 has a third. None of them makes the {G}
+    // of a creature that costs {1}{G}, so each player may only pass or play the Island they drew.
+    POD.titled("Revoker stops every opponent's sources and a borrowed one")
+        .interaction(&[ELVES, names::ACT_OF_TREASON, ADELINE, URZA, REKI])
+        .battlefield(P0, &[ISLAND, ISLAND, ELVES])
+        .hand(P0, &[REVOKER])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, ELVES])
+        .hand(P1, &[names::ACT_OF_TREASON, BEARS])
+        .battlefield(P2, &[MOUNTAIN, ELVES])
+        .hand(P2, &[BEARS])
+        .library(P1, &[ISLAND, ISLAND])
+        .library(P2, &[ISLAND, ISLAND])
+        .actions(&[
+            Player(P0).casts(REVOKER),
+            Player(P0).tapped(ISLAND, 2),
+            Resolve,
+            Player(P0).names(ELVES),
+            Player(P0).done_attacking(),
+            advance_to(2, TurnStep::PrecombatMain),
+            Player(P1).casts(names::ACT_OF_TREASON),
+            Player(P1).targets(ELVES),
+            Resolve,
+            Player(P1).controls(ELVES, 2),
+            Player(P1).deciding(DecisionKind::Priority, 2),
+            Player(P1).passes(),
+            Player(P1).done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            Player(P2).deciding(DecisionKind::Priority, 2),
+        ]),
+];
+
+/// P0 has the mana for Revoker and then for the embalm that Cursecloth Wrappings can give the
+/// creature card in their graveyard.
+const EMBALMING: Scenario = Scenario::setup()
+    .interaction(&[names::CURSECLOTH_WRAPPINGS])
+    .battlefield(
+        P0,
+        &[FOREST, FOREST, FOREST, FOREST, names::CURSECLOTH_WRAPPINGS],
+    )
+    .hand(P0, &[REVOKER, ISLAND])
+    .graveyard(P0, &[BEARS]);
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -280,4 +493,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SPARAS_HEADQUARTERS, CYCLING),
     (names::SILKBIND_FAERIE, UNTAP),
     (names::MILLIKIN, MILL),
+    (REVOKER, NAMED),
 ];

@@ -265,6 +265,7 @@ impl RuleChanges {
             RuleKind::CantActivateNamed
                 | RuleKind::CantActivateFiltered
                 | RuleKind::CantActivateMana
+                | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateOn
         ) {

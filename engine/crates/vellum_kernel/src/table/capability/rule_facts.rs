@@ -104,6 +104,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(
             crate::rule_changes::RuleKind::of(rule),
             Ok(crate::rule_changes::RuleKind::CantActivateMana
+                | crate::rule_changes::RuleKind::CantActivateNamedMana
                 | crate::rule_changes::RuleKind::CantActivateOn)
         ),
         Capability::ManaLocks,

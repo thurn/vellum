@@ -457,10 +457,14 @@ impl RuleKind {
             (
                 Governed::ActivateAbilities {
                     sources: AbilitySources::Named(Named::Chosen),
-                    mana_abilities: false,
+                    mana_abilities,
                 },
                 When::Never,
-            ) => for_players(RuleKind::CantActivateNamed),
+            ) => for_players(if mana_abilities {
+                RuleKind::CantActivateNamedMana
+            } else {
+                RuleKind::CantActivateNamed
+            }),
             // The permanents a filter accepts: with their mana abilities, which finding mana
             // sources asks of its own kind, or without.
             (

@@ -412,6 +412,7 @@ pub(super) fn pool_units<L: Layout>(
             }
             if let Some((_, ability)) = (s.abilities(t, slot))
                 .find(|&(_, a)| is_hand_mana(a) && !is_raised(s, t, player, slot, a))
+                .filter(|_| !super::payment::mana_locked(s, t, player, slot))
             {
                 let mana = ability.produces();
                 let n = usize::from(mana.amount);

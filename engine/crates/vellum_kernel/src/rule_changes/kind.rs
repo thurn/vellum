@@ -63,6 +63,15 @@ pub enum RuleKind {
     ///
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateMana,
+    /// Some players can't activate any activated ability, mana abilities among them, of the
+    /// sources with the card name the permanent that makes the change chose as it entered, as
+    /// "Activated abilities of sources with the chosen name can't be activated." says (see
+    /// [CR 602.5]). Kept apart from [`RuleKind::CantActivateNamed`], which leaves mana abilities,
+    /// and from [`RuleKind::CantActivateMana`], which reaches permanents alone: this one stops a
+    /// source in any zone, so finding the mana a hand or a graveyard makes asks it too.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    CantActivateNamedMana,
     /// Some players can't activate any activated ability but mana abilities and loyalty abilities,
     /// of any source in any zone (see [CR 602.5]). Asked of each ability, where the other bans are
     /// asked of each source.

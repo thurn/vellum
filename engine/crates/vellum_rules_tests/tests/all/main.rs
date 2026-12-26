@@ -295,6 +295,7 @@ mod monstrosity;
 mod mulligan;
 mod multiplayer;
 mod named;
+mod named_activation_locks;
 mod named_entering;
 mod namesakes;
 mod next_enter;

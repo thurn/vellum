@@ -189,6 +189,7 @@ fn reference_units<L: Layout>(
             let Some((_, a)) = s
                 .abilities(t, slot)
                 .find(|&(_, a)| is_hand_mana(a) && !is_raised(s, t, player, slot, a))
+                .filter(|_| !mana_locked(s, t, player, slot))
             else {
                 continue;
             };
@@ -201,8 +202,9 @@ fn reference_units<L: Layout>(
 }
 
 /// Whether a static ability of a permanent on the battlefield keeps `player` from activating
-/// the mana abilities of the permanent in `slot`, as "Activated abilities of artifacts can't
-/// be activated." does those of an artifact (see CR 602.5). Read from each permanent's
+/// the mana abilities of the object in `slot`, as "Activated abilities of artifacts can't
+/// be activated." does those of an artifact (see CR 602.5), and "Activated abilities of sources
+/// with the chosen name can't be activated." those of a card in a hand or a graveyard too. Read from each permanent's
 /// abilities and filter, sharing no code with the rules' `rule_change::mana_locked`, which reads
 /// the rule changes in force from the layers. Or a resolved effect does, on that permanent alone, as
 /// "Its activated abilities can't be activated for as long as it remains tapped." says: read from
@@ -215,7 +217,7 @@ pub(super) fn mana_locked<L: Layout>(
 ) -> bool {
     use crate::filter::{self, Evaluate};
     use crate::state::Payload;
-    use vellum_card::{AbilitySources, Governed, RuleChange, When};
+    use vellum_card::{AbilitySources, Governed, Named, RuleChange, When};
     let here = s.object_ref(slot);
     if s.effects().iter().any(|e| {
         e.affected.as_object() == Some(here)
@@ -248,13 +250,18 @@ pub(super) fn mana_locked<L: Layout>(
                     }) if filter::is_for(&players, player, controller)
                         && match sources {
                             AbilitySources::Matching(sources) => {
-                                sources.matches(s, t, slot, controller, &s.words_of(maker))
+                                s.object(slot).on_battlefield()
+                                    && sources.matches(s, t, slot, controller, &s.words_of(maker))
                             }
                             AbilitySources::ChosenPermanent => s.chosen_as_entered(maker).contains(slot),
                             AbilitySources::AttachedTo => {
                                 s.object(maker).attached_to() == Some(slot)
                             }
                             AbilitySources::InZone(zone) => s.object(slot).zone() == zone,
+                            AbilitySources::Named(Named::Chosen) => s
+                                .chosen(maker)
+                                .and_then(|chosen| chosen.card_name(t))
+                                .is_some_and(|name| s.has_name(t, slot, name)),
                             AbilitySources::Named(_)
                             | AbilitySources::Others(_)
                             | AbilitySources::GraveyardMatching(_)

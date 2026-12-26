@@ -421,8 +421,9 @@ macro_rules! with_first_capabilities {
                 LifeGained = 97,
                 /// A card stops the mana abilities of the permanents a filter accepts, as "Activated
                 /// abilities of artifacts can't be activated." does
-                /// ([`crate::rule_changes::RuleKind::CantActivateMana`]), so each search for mana sources
-                /// asks which permanents it stops. Its test is folded into the one a search makes already,
+                /// ([`crate::rule_changes::RuleKind::CantActivateMana`]), or of the sources with a
+                /// chosen name ([`crate::rule_changes::RuleKind::CantActivateNamedMana`]), so each
+                /// search for mana sources asks which it stops. Its test is folded into the one a search makes already,
                 /// so a game without such a card asks nothing more.
                 ManaLocks = 98,
                 /// An ability changes or reads a permanent's Class level or solved designation.

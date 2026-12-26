@@ -17,6 +17,7 @@ impl RuleKind {
                 | RuleKind::CantActivateNamed
                 | RuleKind::CantActivateFiltered
                 | RuleKind::CantActivateMana
+                | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantCastNamed
                 | RuleKind::SpellCap
@@ -197,6 +198,7 @@ impl RuleKind {
             RuleKind::CantActivateNamed
                 | RuleKind::CantActivateFiltered
                 | RuleKind::CantActivateMana
+                | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost

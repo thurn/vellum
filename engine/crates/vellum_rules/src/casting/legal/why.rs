@@ -177,9 +177,12 @@ fn mana_failure<L: Layout>(
     printed: Option<(ObjectAbility, &Ability)>,
 ) -> Result<Option<Failure>, Full> {
     let player = now.player;
-    if s.object(slot).on_battlefield()
-        && rule_change::mana_locked(s, t, player).stops(slot, s.derived(slot))
-    {
+    let locked = if s.object(slot).on_battlefield() {
+        rule_change::mana_locked(s, t, player).stops(slot, s.derived(slot))
+    } else {
+        rule_change::card_mana_locked(s, t, player, slot)
+    };
+    if locked {
         return Ok(Some(Failure::RuleChange));
     }
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();

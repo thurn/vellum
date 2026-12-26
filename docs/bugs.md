@@ -11,6 +11,12 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+- A creature card in a graveyard that Pithing Needle named could still be
+  embalmed after Cursecloth Wrappings gave it embalm. The abilities that effects
+  give to cards are listed apart from the printed ones, and that list never
+  asked whether the source's name was banned. It now asks for each ability.
+  Guard: the scenario "Revoker stops an ability that an effect gave a card in a
+  graveyard".
 
 - Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"

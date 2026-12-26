@@ -6,7 +6,7 @@
 //! Implements: none. Lists what `State::card_grants` finds on cards as activation options.
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, ObjectAbility};
+use crate::card::{Ability, AbilityKind, ObjectAbility};
 use crate::decision::{OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -16,7 +16,7 @@ use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 use super::Situation;
-use super::activation::{activation_failure, has_no_effect};
+use super::activation::{activation_failure, has_no_effect, prohibited};
 
 /// Appends the abilities that effects gave the cards in the player's graveyard and hand and that
 /// they can activate now. Two effects that give one card the same ability give it two instances, and
@@ -49,7 +49,8 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
                 continue;
             };
             let ability = ObjectAbility::CardGrant(k);
-            if activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
+            if !banned(s, t, now.player, slot, a)
+                && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
                 && !(prunes && has_no_effect(s, t, slot, ability, a))
             {
                 out.push(Opt::Activate { slot, ability })?;
@@ -57,6 +58,21 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
+}
+
+/// Whether a ban on activating the abilities of some sources stops `player` from activating `a`,
+/// an ability an effect gave the card in `slot` (see [CR 602.5]): "A player can't begin to activate
+/// an ability that's prohibited from being activated." A special action is no activated ability.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+fn banned<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    !a.is_special_action() && prohibited(s, t, player, slot)
 }
 
 /// The cards of `player` in the zones where effects give cards abilities.
@@ -80,6 +96,7 @@ pub(super) fn activates<L: Layout, const TARGETS: bool>(
             let a = grant.ability(t);
             let ability = ObjectAbility::CardGrant(k);
             a.kind() == AbilityKind::Activated
+                && !banned(s, t, now.player, slot, a)
                 && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
         })
 }

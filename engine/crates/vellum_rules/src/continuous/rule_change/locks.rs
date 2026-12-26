@@ -1,6 +1,6 @@
 //! Rule changes that stop activating abilities: "Activated abilities of sources with the chosen
-//! name can't be activated unless they're mana abilities.", "Activated abilities of artifacts
-//! can't be activated.", "Enchanted player can't activate abilities that aren't mana abilities or
+//! name can't be activated unless they're mana abilities.", the same without that exception,
+//! "Activated abilities of artifacts can't be activated.", "Enchanted player can't activate abilities that aren't mana abilities or
 //! loyalty abilities." and, of one permanent an effect named, "Its activated abilities can't be
 //! activated for as long as it remains tapped."
 //!
@@ -102,7 +102,10 @@ pub(crate) fn unprohibited<L: Layout>(
             (s.abilities(t, slot)).any(|(_, a)| a.is_loyalty() || a.is_special_action())
         });
     }
-    let named = rules.common(t.rules_of(RuleKind::CantActivateNamed));
+    let named = rules.common(
+        t.rules_of(RuleKind::CantActivateNamed)
+            .union(t.rules_of(RuleKind::CantActivateNamedMana)),
+    );
     if !named.is_empty() {
         allowed = named::unnamed(s, t, named, player, allowed);
     }
@@ -220,18 +223,54 @@ fn mana_locked_now<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Lock
     let in_force = s
         .rules_for(player)
         .common(t.rules_of(RuleKind::CantActivateMana));
-    let named = locked_by_effects(s, t);
+    let singled_out =
+        locked_by_effects(s, t) | locked_by_name(s, t, player, s.in_zone(Zone::Battlefield));
     if in_force.is_empty() {
-        return Lock::NONE.excluding(named);
+        return Lock::NONE.excluding(singled_out);
     }
     if let Some(types) = simple_lock_types(t, in_force) {
         Lock {
             types,
-            slots: named,
+            slots: singled_out,
         }
     } else {
-        lock(s, t, in_force, player).excluding(named)
+        lock(s, t, in_force, player).excluding(singled_out)
     }
+}
+
+/// Of `objects`, those with a name whose mana abilities `player` can't activate, as "Activated
+/// abilities of sources with the chosen name can't be activated." says.
+fn locked_by_name<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    objects: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let in_force = s
+        .rules_for(player)
+        .common(t.rules_of(RuleKind::CantActivateNamedMana));
+    if in_force.is_empty() {
+        return Bitboard::EMPTY;
+    }
+    objects & !named::unnamed(s, t, in_force, player, objects)
+}
+
+/// Whether `player` can't activate the mana ability of the card in `slot`, in a hand or a
+/// graveyard. A ban on "sources with the chosen name" reaches it there, and one on permanents
+/// ([`mana_locked`]) does not (see [CR 109.2]): "If a spell or ability uses a description of an
+/// object that includes a card type or subtype, but doesn't refer to a specific zone or include
+/// the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that card type or
+/// subtype on the battlefield." One test in a game whose cards stop no mana ability.
+///
+/// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+#[inline]
+pub(crate) fn card_mana_locked<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    t.can(Capability::ManaLocks) && !locked_by_name(s, t, player, Bitboard::single(slot)).is_empty()
 }
 
 /// The locked card types when every rule in force stops some card types for each player.

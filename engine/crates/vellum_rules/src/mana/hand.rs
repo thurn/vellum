@@ -16,6 +16,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaColor, ManaSet, ObjectAbility};
+use crate::continuous::rule_change::card_mana_locked;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -27,8 +28,10 @@ use crate::table::{Capability, GameTable, is_hand_mana};
 use super::KINDS;
 use super::sources::{CLASS_CONSUMED, CLASS_HAND, CONSUMED_RANK, Class, NO_TWIN, Sources};
 
-/// The mana ability of the card in `slot` that works in its owner's hand, if it has one. One that
-/// a static ability gives a mana price is no source here: it would make no more than it takes.
+/// The mana ability of the card in `slot` that works in its owner's hand, if it has one they may
+/// activate. One that a static ability gives a mana price is no source here: it would make no more
+/// than it takes. Neither is one of a card with a name whose abilities are prohibited
+/// ([`card_mana_locked`]).
 pub(super) fn ability_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -36,7 +39,9 @@ pub(super) fn ability_of<L: Layout>(
 ) -> Option<(ObjectAbility, &'static Ability)> {
     let player = s.object(slot).owner()?;
     s.abilities(t, slot).find(|&(_, a)| {
-        is_hand_mana(a) && !crate::continuous::ability_cost::is_raised(s, t, player, slot, a)
+        is_hand_mana(a)
+            && !crate::continuous::ability_cost::is_raised(s, t, player, slot, a)
+            && !card_mana_locked(s, t, player, slot)
     })
 }
 

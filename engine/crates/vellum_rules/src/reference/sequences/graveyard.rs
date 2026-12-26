@@ -31,7 +31,7 @@ pub(super) fn activations<L: Layout>(
     }
     let mut cards = Vec::new();
     for &slot in s.graveyard(player) {
-        if exclude.contains(slot) {
+        if exclude.contains(slot) || crate::reference::payment::mana_locked(s, t, player, slot) {
             continue;
         }
         for (_, a) in s.abilities(t, slot).filter(|(_, a)| is_graveyard_mana(a)) {

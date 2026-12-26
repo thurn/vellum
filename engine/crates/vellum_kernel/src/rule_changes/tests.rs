@@ -146,8 +146,9 @@ fn a_prohibition_on_filtered_permanents_applies_to_players() {
 }
 
 /// "Activated abilities of sources with the chosen name can't be activated unless they're
-/// mana abilities" applies to players; mana abilities, or a change to when the abilities
-/// may be activated, are refused.
+/// mana abilities" applies to players, and is a kind of its own where it stops mana abilities
+/// too, which finding mana sources asks. A change to when the abilities may be activated is
+/// refused.
 #[test]
 fn a_prohibition_on_named_sources_applies_to_players() {
     let activate = |players, mana_abilities, when| {
@@ -163,14 +164,15 @@ fn a_prohibition_on_named_sources_applies_to_players() {
     let kind = activate(Players::EachPlayer, false, When::Never);
     assert_eq!(kind, Ok(RuleKind::CantActivateNamed));
     assert!(kind.unwrap().of_players());
-    assert_eq!(
-        activate(Players::EachPlayer, true, When::Never),
-        Err(Unchecked::Rule)
-    );
-    assert_eq!(
-        activate(Players::EachPlayer, false, When::AsInstant),
-        Err(Unchecked::Rule)
-    );
+    let with_mana = activate(Players::EachPlayer, true, When::Never);
+    assert_eq!(with_mana, Ok(RuleKind::CantActivateNamedMana));
+    assert!(with_mana.unwrap().of_players());
+    for mana_abilities in [false, true] {
+        assert_eq!(
+            activate(Players::EachPlayer, mana_abilities, When::AsInstant),
+            Err(Unchecked::Rule)
+        );
+    }
 }
 
 /// A change to what a spell costs is asked of the permanent that makes it, so its

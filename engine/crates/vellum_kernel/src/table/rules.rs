@@ -128,7 +128,7 @@ impl GameTable {
 
     /// The rule changes that stop activating some abilities, of any kind
     /// ([`RuleKind::CantActivateNamed`], [`RuleKind::CantActivateFiltered`],
-    /// [`RuleKind::CantActivateMana`]).
+    /// [`RuleKind::CantActivateMana`], [`RuleKind::CantActivateNamedMana`]).
     #[inline]
     pub fn rules_prohibiting_activation(&self) -> Rules {
         self.rule_changes.prohibiting_activation()

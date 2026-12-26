@@ -21,6 +21,7 @@ use vellum_kernel::UnsignedNumber as _;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaColor, ObjectAbility};
 use crate::continuous::ability_cost::{Begins, reduced_mana_at};
+use crate::continuous::rule_change::card_mana_locked;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -32,15 +33,21 @@ use crate::table::{Capability, GameTable, is_graveyard_mana};
 use super::pool::Funds;
 use super::{KINDS, production, resolved};
 
-/// The mana ability of the card in `slot` that works in a graveyard, if it has one and is in one.
+/// The mana ability of the card in `slot` that works in a graveyard, if it is in one and has one
+/// its owner may activate: none of a card with a name whose abilities are prohibited
+/// ([`card_mana_locked`]).
 pub(super) fn ability_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, &'static Ability)> {
-    (s.object(slot).zone() == Zone::Graveyard)
-        .then(|| s.abilities(t, slot).find(|&(_, a)| is_graveyard_mana(a)))
-        .flatten()
+    let o = s.object(slot);
+    if o.zone() != Zone::Graveyard {
+        return None;
+    }
+    let player = o.owner()?;
+    s.abilities(t, slot)
+        .find(|&(_, a)| is_graveyard_mana(a) && !card_mana_locked(s, t, player, slot))
 }
 
 /// Whether `ability` of the object in `slot` is a mana ability of a card in a graveyard, which
