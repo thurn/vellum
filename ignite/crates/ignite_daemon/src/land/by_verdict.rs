@@ -56,7 +56,6 @@ use ignite_core::protocol::hub::{VerdictKey, verdict_settings};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::traits::{Error, Push, Rebase};
 
-use super::staging_tip::Stage;
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::both_sides::Sides;
@@ -67,6 +66,7 @@ use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
+use super::staging_tip::Stage;
 use super::timeline::{Mode, Timeline};
 use super::turn;
 use super::{Landing, Rebased, Stop, line, short, stop};
