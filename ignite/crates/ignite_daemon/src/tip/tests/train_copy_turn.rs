@@ -279,3 +279,42 @@ fn a_copy_that_waits_for_the_lease_gives_way_when_the_train_needs_the_machine() 
     fleet.world.clock.advance(31.);
     fleet.assert_lease_is_free();
 }
+
+#[test]
+fn a_copy_whose_pre_lease_gate_runs_past_20_minutes_counts_as_an_overrun() {
+    let mut fleet = ready();
+    let memory = memory("copy-ahead-overruns.db");
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = asked.clone();
+    fleet.at_each_lease_call(move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+    });
+    let overrun_ahead = |fleet: &Fleet| {
+        let (clock, db) = (fleet.world.clock.clone(), fleet.db.clone());
+        *fleet.world.work.during_gate.lock().unwrap() = Some(Box::new(move || {
+            fifteen_minutes(&db, &clock);
+            clock.advance(6. * 60.);
+            let gate = crate::steps::current().unwrap();
+            assert!(gate.wait_stop_requested(std::time::Duration::from_secs(60)));
+        }));
+    };
+
+    overrun_ahead(&fleet);
+    assert_eq!(fleet.copy_in_a_round(&memory), TipOutcome::Recovered);
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "no lease was asked for");
+    assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
+
+    // After the train lease expires, a second pre-lease overrun hands the copy to a ticket.
+    fleet.world.clock.advance(15. * 60.);
+    overrun_ahead(&fleet);
+    assert_eq!(fleet.copy_in_a_round(&memory), TipOutcome::Recovered);
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "no lease was asked for");
+    let Branch::Adaptation(owner) = fleet.decisions().remove(0).staging else {
+        panic!("expected an adaptation ticket after two pre-lease overruns");
+    };
+    let ticket = tickets::load(&fleet.db.lock().unwrap(), owner.as_str())
+        .unwrap()
+        .unwrap();
+    assert_eq!((ticket.priority, ticket.status), (0, Status::Open));
+    assert!(ticket.body.contains("2 consecutive rounds"));
+}

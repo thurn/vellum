@@ -51,9 +51,9 @@ pub(super) fn staging_write_waits(response: &Response) -> bool {
     ) && response.effect.is_none()
 }
 
-/// How many rounds in a row the copy of one repair ran out of time: it waited for the `staging`
-/// lease for [`WAIT_S`], or its gate outlasted its own turn. Kept in
-/// `tip_state`, because each round is a separate process.
+/// How many rounds in a row the copy of one repair ran out of time: its pre-lease gate ran past
+/// its budget, it waited for the `staging` lease for [`WAIT_S`], or its gate under the lease
+/// outlasted its turn. Kept in `tip_state`, because each round is a separate process.
 #[derive(Clone, Serialize, Deserialize)]
 pub(in crate::tip) struct CopyOverruns {
     source: Commit,
@@ -164,7 +164,7 @@ impl TipVerifier {
             let ahead = match turn.ahead_until_short(&mut gate, std::result::Result::is_ok)? {
                 Ok(ahead) => ahead,
                 Err(NoTurn::Unwanted(by)) => return Ok(TipOutcome::Superseded { by }),
-                Err(NoTurn::OutOfTime) => return Ok(TipOutcome::Recovered),
+                Err(NoTurn::OutOfTime) => return self.record_overrun(ctx, &claim, source),
             };
             require_running()?;
             self.require_machine_on()?;
@@ -222,8 +222,8 @@ impl TipVerifier {
         }
         let base = ctx.git.tip(&ctx.config.repository.staging)?;
         let reason = format!(
-            "The copy ran out of time in {rounds} consecutive rounds, while it waited for the \
-             staging lease or gated this repair again while it held the lease."
+            "The copy ran out of time in {rounds} consecutive rounds, while it gated this repair \
+             or waited for the staging lease."
         );
         let result = claim.with_lease(ctx, |lease| {
             send(

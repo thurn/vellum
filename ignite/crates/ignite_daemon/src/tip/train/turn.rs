@@ -25,6 +25,11 @@ use crate::server::Context;
 /// round, so a writer that ran out of time has less to do then.
 const HOLD_S: f64 = 15.0 * 60.0;
 
+/// How long a copy may spend gating before it asks for the `staging` lease. Without this bound,
+/// a slow pre-lease gate on an overloaded host or under a full-coverage fallback keeps renewing
+/// the train lease indefinitely and never hands off to another host or an adaptation ticket.
+const AHEAD_S: f64 = 20.0 * 60.0;
+
 /// A copy takes the lease after a gate that passed in at most this many seconds, because the gate that follows
 /// has about as much to do. A landing's turn lasts no longer.
 const SHORT_GATE_S: f64 = 4.0 * 60.0;
@@ -121,10 +126,19 @@ where
         let staging = &self.ctx.config.repository.staging;
         let mut base = self.ctx.git.tip(staging)?;
         let mut ran = 0;
+        let started = self.ctx.clock.now();
         loop {
             let began = self.ctx.clock.now();
-            let gated = match unless_ended(self.what, |asked| self.unwanted(asked), || gate(&base))
-            {
+            let gated = match unless_ended(
+                self.what,
+                |asked| {
+                    if self.ctx.clock.now().seconds_since(started) >= AHEAD_S {
+                        return Some((Ended::OutOfTime, "its pre-lease gate ran out of time"));
+                    }
+                    self.unwanted(asked)
+                },
+                || gate(&base),
+            ) {
                 Ok(gated) => gated,
                 Err(ended) => return Ok(Err(ended.into())),
             };
@@ -135,10 +149,14 @@ where
                 let gated = Some(gated?);
                 return Ok(Ok(Ahead { base, gated }));
             }
-            let seconds = self.ctx.clock.now().seconds_since(began);
+            let now = self.ctx.clock.now();
+            let seconds = now.seconds_since(began);
             let short = seconds <= SHORT_GATE_S && gated.as_ref().is_ok_and(&passed);
             if short || ran >= MAX_GATES_AHEAD {
                 return Ok(Ok(Ahead { base, gated: None }));
+            }
+            if now.seconds_since(started) >= AHEAD_S {
+                return Ok(Err(NoTurn::OutOfTime));
             }
             base = tip;
         }
