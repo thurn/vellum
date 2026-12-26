@@ -246,7 +246,9 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
     let version: HostVersion =
         serde_json::from_slice(&fs::read(dir.join(HOST_VERSION)).unwrap()).unwrap();
     assert_eq!(version.serial, 7);
-    assert_eq!(version.commit, "a".repeat(40));
+    // The host and the game of a release can be builds of different commits.
+    assert_eq!(version.commit, "b".repeat(40));
+    let game = "a".repeat(40);
     let data = folder.0.join("Player Data");
     let layout = vellum_update::Layout::for_linux_host(&data, &executable);
     assert_eq!(layout.root(), dir.join("update"));
@@ -254,7 +256,7 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
     assert!(!folder.0.join("update").exists());
     assert!(!data.exists());
     assert_eq!(
-        fs::read(layout.version(&version.commit).join("libvellum_game.so")).unwrap(),
+        fs::read(layout.version(&game).join("libvellum_game.so")).unwrap(),
         GAME
     );
     assert_eq!(
@@ -262,7 +264,7 @@ fn installs_signed_release_then_starts_offline_with_arguments() {
             .unwrap()
             .unwrap()
             .current,
-        version.commit
+        game
     );
     let config_dir = folder.0.join("config");
     assert!(config_dir.join("launcher.json").is_file());
