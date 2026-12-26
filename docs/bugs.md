@@ -224,8 +224,8 @@ was not found and fixed in the same session. Newest first.
   fuzzers compare the two. The chain and loop tests are in
   `engine/crates/vellum_rules_tests/tests/all/lent_by_permanents.rs`.
 - In a shared-deck game, activating Spurnmage Advocate, whose two graveyard
-  targets must come from one graveyard, panicked. Target completion asked for the
-  controller of each card, and a card in the shared graveyard has neither a
+  targets must come from one graveyard, panicked. Target completion asked for
+  the controller of each card, and a card in the shared graveyard has neither a
   controller nor an owner. It now reads `controller_or_owner`. Guard:
   `an_ability_targets_two_cards_of_the_shared_graveyard_together` in
   `engine/crates/vellum_cards/tests/shared_zones.rs`; the fuzzers' assertion in
