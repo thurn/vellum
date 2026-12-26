@@ -6848,5 +6848,46 @@
     "diff": [
       "Verazol, the Split Current: ~ enters with a {+number of+} +1/+1 [-counter-] {+counters+} on it [-for each-] {+equal to the amount of+} mana spent to cast it ."
     ]
+  },
+  "Halvar, God of Battle // Sword of the Realms": {
+    "reason": "wording",
+    "note": "The renderer says enchanted or equipped creatures as the permanents that are enchanted or equipped, which the creature type filter still limits to creatures, and names the dead card as that card rather than it.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Mists of Littjara": {
+    "reason": "wording",
+    "note": "The renderer calls what the Aura is attached to a permanent because it may enchant a Vehicle; power and toughness changes matter only while it is a creature.",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Raiders' Karve": {
+    "reason": "wording",
+    "note": "The renderer words the look at one card as a dig: you may put a land card from among them onto the battlefield tapped, else it stays on top. That is the same look and the same optional put.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Withercrown": {
+    "reason": "wording",
+    "note": "The renderer words \"you lose 1 life unless you sacrifice this creature\" as an optional sacrifice followed by the loss if it was not made, which gives the controller the same choice with the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "lose 1, sacrifice -> sacrifice, lose 1"
   }
 }

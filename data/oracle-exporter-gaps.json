@@ -6749,5 +6749,23 @@
     "card": "Glimpse the Cosmos",
     "scenario": "cast from the graveyard and countered it is exiled",
     "gap": "Forge offers the graveyard cast as a permission with an alternative mana cost, which the harness reads as an unnamed alternative cost, and it takes such a spell only for a step that names \"Alternative\" or \"Cleave\", not \"FromGraveyard\". XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glittering Frost",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The script leaves two color choices for the Aura's extra mana that XMage never asks for, so XMage reports them as unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Halvar, God of Battle",
+    "scenario": "generated 27: cast from hand with an equipped creature",
+    "gap": "XMage asks for the targets of Halvar's beginning of combat trigger, and the exporter emits none where Vellum had only one legal choice and asked nothing (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Raiders' Karve",
+    "scenario": "generated 33: crew and attack the player with less life on the battlefield",
+    "gap": "XMage asks only whether to put the land onto the battlefield, while Vellum has the player choose the land among the one card looked at, so the script names a card that XMage never asks for."
   }
 ]

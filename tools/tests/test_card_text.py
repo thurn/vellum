@@ -808,3 +808,21 @@ def test_you_may_before_up_to_is_phrasing() -> None:
     )
     rendered = "put up to two permanent cards from among them onto the battlefield ."
     assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_the_holder_of_an_ability_an_aura_gives_an_equipment_is_phrasing() -> None:
+    oracle = (
+        "as long as enchanted permanent is an equipment, it has "
+        '"equipped creature has flying."'
+    )
+    rendered = (
+        "as long as enchanted permanent is an equipment , it has "
+        '" enchanted permanent has flying . "'
+    )
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_an_equipped_creature_is_not_an_enchanted_permanent_elsewhere() -> None:
+    oracle = "equipped creature has flying ."
+    rendered = "enchanted permanent has flying ."
+    assert not card_words.difference(compared(oracle, rendered)).same

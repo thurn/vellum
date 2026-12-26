@@ -51,6 +51,12 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # An Aura that gives an enchanted Equipment an ability, as the Runes do: the renderer names
+    # what that ability is attached to from the Aura's side.
+    (
+        r'(\bis an equipment ?, it has " ?)equipped creature\b',
+        r"\1enchanted permanent",
+    ),
     # One opponent alone controls that many exactly when the largest count among them
     # does. This comes before "each opponent" is read as every opponent.
     (
