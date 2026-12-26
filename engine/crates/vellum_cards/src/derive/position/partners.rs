@@ -617,6 +617,7 @@ pub(in crate::derive) fn printed(
         Filter::HasEternalize => face.has_eternalize(),
         Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
         Filter::HasMutate => face.has_mutate(),
+        Filter::HasAwaken => face.has_awaken(),
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }

@@ -663,12 +663,12 @@ pub enum Filter {
     ///
     /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
     HasCycling,
-    /// Has mutate ([CR 702.140a]): "Mutate appears on some creature cards." It is read as
-    /// [`Filter::HasDisguise`] is, and of a spell whether or not it was cast for its mutate cost.
-    /// Pollywog Symbiote's "creature spell ... if it has mutate".
-    ///
-    /// [CR 702.140a]: https://yawgatog.com/resources/magic-rules/#R702140a
+    /// Has mutate (see CR 702.140a), read as [`Filter::HasDisguise`] is, and of a spell whether or
+    /// not it was cast for its mutate cost. Pollywog Symbiote's "creature spell ... if it has
+    /// mutate".
     HasMutate,
+    /// Has awaken (see CR 702.113a), read as [`Filter::HasMutate`] is. Halimar Tidecaller.
+    HasAwaken,
     /// "With toxic" ([CR 702.164a]): "Toxic is a static ability. It is written “toxic N,” where N
     /// is a number." It takes an object with a toxic ability of any N, its own or one an effect
     /// gave it, that it has not lost. A static ability may have it in an effect with no part in a

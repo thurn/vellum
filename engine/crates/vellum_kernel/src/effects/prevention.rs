@@ -44,6 +44,9 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// the controller of any objects modifies the rules of the game, so it can affect objects
     /// that weren't affected when that continuous effect began."
     ///
+    /// For "creatures target opponent controls" ([`vellum_card::Objects::InZoneOf`]) the shield is
+    /// on that player instead, and covers only what that player controls as damage would be dealt.
+    ///
     /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
     Permanents(FilterAt),
     /// Damage to the player it is on from the sources a filter accepts as each would deal its

@@ -63,6 +63,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::HasForetell
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::HasDisturb

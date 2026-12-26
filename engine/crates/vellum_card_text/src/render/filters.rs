@@ -524,7 +524,7 @@ impl Ctx {
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Warped | Filter::Foretold | Filter::WasKicked => keyword::done(noun, filter),
-            Filter::HasCycling => keyword::has(noun, filter, kind),
+            Filter::HasCycling | Filter::HasAwaken => keyword::has(noun, filter, kind),
             Filter::HasWarp | Filter::HasForetell | Filter::HasFreerunning | Filter::HasMutate => {
                 keyword::has(noun, filter, kind);
             }

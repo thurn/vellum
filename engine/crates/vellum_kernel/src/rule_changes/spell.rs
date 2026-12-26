@@ -312,6 +312,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasEmbalm
@@ -421,6 +422,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasAdventure
         | Filter::HasFreerunning
         | Filter::HasForetell
+        | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::ManaCostIs(_)

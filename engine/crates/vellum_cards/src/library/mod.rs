@@ -22,6 +22,7 @@ mod attack_history;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
+mod awaken;
 mod bans_and_partial_prevention;
 pub mod barred_attacks;
 mod barred_counters;
@@ -497,6 +498,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
+    awaken::BY_CARD,
     barred_counters::BY_CARD,
     random_and_saved_counts::BY_CARD,
     given_embalm::BY_CARD,

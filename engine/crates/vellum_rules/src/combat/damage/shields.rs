@@ -7,7 +7,7 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    AbilityIx, Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone,
+    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -33,7 +33,9 @@ use super::parts;
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
-/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. "By creatures"
+/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. All damage to or by
+/// "creatures target opponent controls" is prevented by one shield on each player named, whose
+/// permanents it covers. "By creatures"
 /// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
 /// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
@@ -122,27 +124,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
     let Some(objects) = permanents else {
         return Ok(Outcome::NOTHING);
     };
-    // "Prevent all damage that would be dealt to creatures you control this turn": one shield,
-    // whose filter is read as damage would be dealt (see CR 611.2c). A shield that is used up,
-    // or that has a source chosen for it, is one for each permanent.
-    if limit == ShieldLimit::All
-        && chosen.is_none()
-        && let Objects::All {
-            zone: Zone::Battlefield,
-            ..
-        } = objects
-    {
+    if limit == ShieldLimit::All && chosen.is_none() {
         let shield = Shield {
             filter: ShieldFilter::Permanents(written),
             ..shield
         };
-        let (game, resolution) = run.resolving();
-        let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
-        continuous::start(game, resolution, effect, players_duration)?;
-        return Ok(Outcome::acted_on(
-            run.state(),
-            run.permanents(objects).slots(),
-        ));
+        if let Some(outcome) = cover_permanents(run, objects, shield)? {
+            return Ok(outcome);
+        }
     }
     let shielded = run.permanents(objects);
     let mut left = shielded;
@@ -170,6 +159,46 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::NextTime
         | Prevention::Next(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
     }
+}
+
+/// Starts one shield for all damage to or by the permanents `objects` names by a filter, which is
+/// read as damage would be dealt (see CR 611.2c). None if `objects` names no such group: a shield
+/// that is used up, or that has a source chosen for it, is one for each permanent.
+///
+/// "Creatures you control" is on the controller. "Creatures target opponent controls" is on the
+/// player named, because the target can't be read once the spell has left, and it covers what that
+/// player controls.
+fn cover_permanents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    shield: Shield<L>,
+) -> Result<Option<Outcome<L>>, Stop> {
+    let players = if let Objects::All {
+        zone: Zone::Battlefield,
+        ..
+    } = objects
+    {
+        Players::You
+    } else if let Objects::InZoneOf {
+        zone: Zone::Battlefield,
+        players,
+        ..
+    } = objects
+    {
+        *players
+    } else {
+        return Ok(None);
+    };
+    let on = run.scene().players(players);
+    for player in run.state().players_in_turn_order(on) {
+        let (game, resolution) = run.resolving();
+        let effect = Continuous::Prevent(Subject::Player(player), shield);
+        continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    }
+    Ok(Some(Outcome::acted_on(
+        run.state(),
+        run.permanents(objects).slots(),
+    )))
 }
 
 /// How much damage a shield of `prevention` stops before it is used up.

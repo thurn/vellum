@@ -367,12 +367,12 @@ impl Ctx {
                 )
             );
         // "Prevent all combat damage that would be dealt this turn by target attacking
-        // creature": how long comes before the target that deals it.
+        // creature" and "by creatures target opponent controls": how long comes before what deals it.
         if side == PreventSide::By
             && source.is_none()
             && prevention == Prevention::All
-            && subject.starts_with("target ")
-            && subject.contains(" with ")
+            && (subject.starts_with("target ") && subject.contains(" with ")
+                || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. })))
         {
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
         }

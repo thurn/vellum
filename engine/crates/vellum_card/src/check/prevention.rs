@@ -109,6 +109,14 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             }
         }
         Effect::PreventDamage {
+            to:
+                Recipients::Permanents(Objects::InZoneOf { filter, .. })
+                | Recipients::Both(_, Objects::InZoneOf { filter, .. }),
+            prevention: Prevention::All,
+            then: None,
+            ..
+        } => named_players_permanents(filter),
+        Effect::PreventDamage {
             to,
             prevention,
             side,
@@ -155,6 +163,18 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         )) if matches!(prompt.purpose, Purpose::ChooseOfColor) => Ok(()),
         Effect::ForEachColor(_) => Err(Malformed::ForEachColor),
         _ => Ok(()),
+    }
+}
+
+/// "By creatures target opponent controls": the shield is on the player named, so its `filter`
+/// can't also read "you" as the controller of the spell.
+const fn named_players_permanents(filter: &crate::Filter) -> Checked {
+    if matches!(filter, crate::Filter::Types(_)) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "preventing all damage to or by a named player's permanents of more than a card type",
+        ))
     }
 }
 

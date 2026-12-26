@@ -301,6 +301,11 @@ impl Face {
         (self.casting.iter()).any(|option| matches!(option, CastingOption::Mutate { .. }))
     }
 
+    /// Whether this face has awaken ([`crate::Filter::HasAwaken`]).
+    pub fn has_awaken(&self) -> bool {
+        (self.casting.iter()).any(|option| matches!(option, CastingOption::Awaken { .. }))
+    }
+
     /// Whether an ability of this face lets its card be cast from `zone` using its casting
     /// option of kind `option` ([`crate::Ability::cast_self_using`]), as Tenacious Underdog's
     /// "You may cast this card from your graveyard using its blitz ability."

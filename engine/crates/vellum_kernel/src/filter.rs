@@ -312,6 +312,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasDisturb
             | Filter::HasEmbalm
@@ -532,6 +533,7 @@ fn matches_printed(
         Filter::HasUnearth => combined::prints_unearth(front),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
+        Filter::HasAwaken => front.has_awaken(),
         Filter::HasForetell => on_either(front, back, prints_foretell),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
