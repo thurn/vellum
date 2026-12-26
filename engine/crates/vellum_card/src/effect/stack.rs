@@ -2,6 +2,7 @@
 //! an [`crate::Objects`] can say, reached through [`crate::Effect::OnStack`].
 
 use crate::effect::Objects;
+use crate::filter::Filter;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
 /// or ability, gaining control of a spell, giving a spell rebound, having one become plotted as it
@@ -86,4 +87,12 @@ pub enum TargetChange {
     /// Meddler say of themselves: one target that can legally become the object does; if
     /// none can, nothing changes.
     ChangeOneTo(Objects),
+    /// "Reselect the targets [of spell] at random. The new targets can't be [what `excluding`
+    /// accepts]": each target in turn gets one drawn uniformly from the legal targets for it that
+    /// `excluding` doesn't accept, which may be the one it has ([CR 115.7]). A target with no such
+    /// candidate stays as it is. [`Filter::Whose`] excludes those players too, and otherwise the
+    /// filter is read of permanents alone. Chef's Kiss.
+    ///
+    /// [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
+    ReselectAtRandomExcluding(&'static Filter),
 }

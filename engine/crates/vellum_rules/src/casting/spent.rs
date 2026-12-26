@@ -126,7 +126,10 @@ fn record_read<L: Layout>(
     if let StackItem::Spell { card, face, .. } = entry.item
         && let Some(spell) = entry.spell()
     {
-        if t.can(Capability::ColorsSpent) && t.facts(card, face).reads_colors_spent() {
+        if t.can(Capability::ColorsSpent)
+            && (t.can(Capability::ColorsSpentOnAnySpell)
+                || t.facts(card, face).reads_colors_spent())
+        {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
         let record_total = t.can(Capability::ManaSpentOnAnySpell)

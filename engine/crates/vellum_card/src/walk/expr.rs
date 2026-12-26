@@ -333,6 +333,7 @@ impl Amount {
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::ColorsSpentOf(objects)
             | Amount::ColorSpent(objects, _)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::ManaSpentFromType { objects, .. } => objects.walk(visit),

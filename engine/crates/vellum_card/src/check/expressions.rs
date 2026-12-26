@@ -53,6 +53,7 @@ impl Scope<'_> {
                     | TargetKind::SpellPermanentOrGraveyardCard
                     | TargetKind::Ability
                     | TargetKind::ActivatedAbility
+                    | TargetKind::LoyaltyAbility
                     | TargetKind::TriggeredAbility
                     | TargetKind::SpellOrTriggeredAbility
                     | TargetKind::SpellOrAbility,
@@ -134,6 +135,7 @@ impl Scope<'_> {
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::ColorsSpent
+            | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
@@ -473,7 +475,8 @@ impl Scope<'_> {
             | Amount::ColorsOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
+            | Amount::ManaSpent(objects)
+            | Amount::ColorsSpentOf(objects) => both(self.kept(objects), self.objects(objects)),
             // Only of permanents that are still on the battlefield: last known information does
             // not keep the toxic abilities that effects gave.
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {

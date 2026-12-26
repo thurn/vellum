@@ -114,6 +114,11 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.this
             ),
+            Amount::ColorsSpentOf(objects) => format!(
+                "{} for each color of mana spent to cast {}",
+                super::super::words::with_article(singular),
+                self.objects(objects)
+            ),
             Amount::ActivationColorsSpent => format!(
                 "{} for each color of mana spent to activate this ability",
                 super::super::words::with_article(singular)

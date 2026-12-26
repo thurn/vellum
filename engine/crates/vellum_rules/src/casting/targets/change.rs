@@ -109,10 +109,24 @@ pub(crate) fn changed_targets<L: Layout>(
     at: TargetPlace,
     decided: usize,
 ) -> Option<TargetSet<L>> {
+    let mut set = selectable_targets(s, t, place, at, decided)?;
+    set.remove(s.stack()[place].targets.as_slice()[at.index()]);
+    Some(set)
+}
+
+/// [`changed_targets`] with the target's own, where that is still legal: what it may be
+/// reselected among (see CR 115.7).
+pub(crate) fn selectable_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    place: usize,
+    at: TargetPlace,
+    decided: usize,
+) -> Option<TargetSet<L>> {
     let entry = &s.stack()[place];
     let target = entry.targets.as_slice()[at.index()];
     let spec = target_spec(s, t, entry, target.spec())?;
-    let mut set = new_targets(
+    Some(new_targets(
         s,
         t,
         entry,
@@ -120,9 +134,7 @@ pub(crate) fn changed_targets<L: Layout>(
         at,
         Itself::changing(entry, place),
         decided,
-    );
-    set.remove(target);
-    Some(set)
+    ))
 }
 
 /// Whether the target at `at` of the entry at `place` on the stack may be kept as that

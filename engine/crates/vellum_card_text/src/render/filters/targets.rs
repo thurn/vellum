@@ -72,6 +72,13 @@ impl Ctx {
                 } else {
                     "player"
                 };
+                if only {
+                    // "Only a single permanent or player".
+                    let bare = creature
+                        .split_once(' ')
+                        .map_or(&*creature, |(_, rest)| rest);
+                    return format!("only a single {bare} or {player}");
+                }
                 format!("{creature} or {player}")
             }
             // The definition check refuses any other.

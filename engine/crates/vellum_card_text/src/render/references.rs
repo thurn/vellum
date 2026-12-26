@@ -540,6 +540,10 @@ impl Ctx {
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()
             }
+            Amount::ColorsSpentOf(objects) => format!(
+                "the number of colors of mana spent to cast {}",
+                self.objects(objects)
+            ),
             Amount::ManaSpentOnEntrants => "the amount of mana spent to cast them".into(),
             Amount::ManaSpent(objects) => {
                 format!("the amount of mana spent to cast {}", self.objects(objects))

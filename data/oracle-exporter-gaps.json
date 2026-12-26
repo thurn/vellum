@@ -6279,5 +6279,41 @@
     "card": "Skirge Familiar",
     "scenario": "Skirge Familiar discards a land for black mana",
     "gap": "The exporter cannot select a mana ability in Forge whose cost is discarding a card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chef's Kiss",
+    "scenario": "generated 1: cast in response to Oust from hand",
+    "gap": "Chef's Kiss reselects targets at random among two creatures. Vellum and XMage use independent random number generators, so Oust took Wetland Sambar in XMage and the other creature in Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chef's Kiss",
+    "scenario": "generated 1: cast in response to Oust from hand",
+    "gap": "Chef's Kiss reselects targets at random among two creatures. Vellum and Forge use independent random number generators, so Oust took Wetland Sambar in Forge and the other creature in Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abundant Harvest",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The exporter answers the \"choose land or nonland\" question as Gollum, Scheming Guide asks it, with a second answer naming the guessing opponent. Abundant Harvest has no guess, so XMage finds that answer unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abundant Harvest",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge does not ask for Abundant Harvest's land or nonland choice through the harness method that answers Gollum, Scheming Guide's, so the recorded answer is never taken."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abundant Harvest",
+    "scenario": "Abundant Harvest for a nonland card passes over the lands",
+    "gap": "The exporter answers the \"choose land or nonland\" question as Gollum, Scheming Guide asks it, with a second answer naming the guessing opponent. Abundant Harvest has no guess, so XMage finds that answer unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abundant Harvest",
+    "scenario": "Abundant Harvest for a nonland card passes over the lands",
+    "gap": "Forge does not ask for Abundant Harvest's land or nonland choice through the harness method that answers Gollum, Scheming Guide's, so the recorded answer is never taken."
   }
 ]

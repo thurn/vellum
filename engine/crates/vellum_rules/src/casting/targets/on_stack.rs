@@ -45,6 +45,13 @@ pub(super) fn ability_domain<L: Layout>(
                 true
             }
         });
+        // "Loyalty ability of a planeswalker" (see CR 606.2).
+        let admitted = admitted
+            && (kinds != Abilities::Loyalty
+                || entry
+                    .ability_in(t)
+                    .is_some_and(vellum_card::Ability::is_loyalty)
+                    && source_types(s, t, entry).intersects(Types::PLANESWALKER));
         if !admitted {
             abilities &= !(1 << place);
         }

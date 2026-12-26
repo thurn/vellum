@@ -133,6 +133,7 @@ pub(crate) fn player_matches(
         | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
+        | TargetKind::LoyaltyAbility
         | TargetKind::TriggeredAbility
         | TargetKind::SpellOrTriggeredAbility
         | TargetKind::SpellOrAbility => false,
