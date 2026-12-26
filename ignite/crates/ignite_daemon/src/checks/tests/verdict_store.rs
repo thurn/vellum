@@ -310,3 +310,38 @@ fn check_formats_before_the_gate_unless_planning_or_opted_out() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "after\n");
     assert!(reply.text.contains("rewrote src/a.py"), "{}", reply.text);
 }
+
+/// A landing by verdict runs its replay's checks under the verb `replay`. Their span was dropped,
+/// so a pass that only rechecked its replay left no time at the hub.
+#[test]
+fn a_replays_checks_record_their_span_under_the_landing() {
+    let world = always_world();
+    let options = RunOptions {
+        verb: "replay".to_owned(),
+        class: ignite_core::protocol::Class::Land,
+        stage: ignite_core::protocol::hub::RunStage::Gate,
+        rerun: false,
+        ticket: Some(TicketId::new("t.1").unwrap()),
+        session: None,
+        reserve: None,
+    };
+    let started =
+        crate::checks::time_lines::Stopwatch::at(world.ctx.clock.now().plus_seconds(-1700.0));
+
+    world.checks.record_apart(
+        &world.ctx,
+        &"tree-01".parse().unwrap(),
+        &options,
+        "replay",
+        started,
+    );
+
+    outbox::flush(&world.checks.cache.conn(), world.hub.as_ref()).unwrap();
+    let imports = world.hub.metrics_imports();
+    let row = &imports[0].rows[0];
+    assert_eq!(
+        (&row["verb"], &row["phase"]),
+        (&"land".into(), &"replay".into())
+    );
+    assert!(row["wall_s"].as_f64().unwrap() >= 1700.0);
+}

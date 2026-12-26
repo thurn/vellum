@@ -145,8 +145,7 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
         [
             ("land:step".to_owned(), 5.0, 35.0),
             ("land:step".to_owned(), 55.0, 75.0),
-            ("land:tree-copy".to_owned(), 35.0, 50.0),
-            ("land:tree-copy".to_owned(), 50.0, 55.0),
+            ("land:tree-copy".to_owned(), 35.0, 55.0),
         ]
     );
     finish_row(

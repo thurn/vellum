@@ -231,7 +231,6 @@ impl Landing {
     ) -> Result<Option<GateTree>, Error> {
         let products = self.gate.family_products(families);
         let started = ctx.clock.now();
-        let mut waiting = None;
         let mut polls = 0;
         let mut guard = WaitGuard {
             trees: self.trees.as_ref(),
@@ -242,9 +241,9 @@ impl Landing {
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }
-            if let Some(tree) = self
-                .trees
-                .lease_landing_for_replay(holder, &commit(polls), &products)?
+            if let Some(tree) =
+                self.trees
+                    .lease_landing_for_replay(holder, &commit(polls), &products)?
             {
                 guard.active = false;
                 return Ok(Some(tree));
@@ -256,8 +255,10 @@ impl Landing {
             if elapsed >= limit_s {
                 return Ok(None);
             }
-            waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
+            // A try that succeeds also resets the tree, which is work and not a wait.
+            let waiting = steps::waiting("a free landing tree");
             (self.pause)(TREE_POLL_S);
+            drop(waiting);
             polls += 1;
         }
     }

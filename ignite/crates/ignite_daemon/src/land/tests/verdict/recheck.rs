@@ -735,9 +735,9 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
     let pushed = world.git.pushes()[0].1.clone();
     let new_tip = world.git.parent_of(&pushed).unwrap();
     assert_eq!(*checkouts.lock().unwrap(), [new_tip, pushed]);
-    assert!(
-        reply.text.contains("steps    outside checks and waits: 80 s checking replay")
-            || reply.text.contains("40 s checking replay"),
+    assert_eq!(
+        reply.text.matches("40 s checking replay").count(),
+        2,
         "{}",
         reply.text
     );
@@ -754,13 +754,28 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
     let records = hub.stored_records();
     let mut spans: Vec<_> = records
         .iter()
-        .map(|r| (r.family.as_deref().unwrap(), since(r.at) - r.wall_s, since(r.at)))
+        .map(|r| {
+            (
+                r.family.as_deref().unwrap(),
+                since(r.at) - r.wall_s,
+                since(r.at),
+            )
+        })
         .collect();
     spans.sort_by(|a, b| a.1.total_cmp(&b.1));
     assert_eq!(
         spans,
         [
-            ("land:other", 0.0, 0.0),
+            // The lost pass: the reset, and the copy inside it.
+            ("land:step", 15.0, 40.0),
+            ("land:tree-copy", 40.0, 60.0),
+            ("land:step", 60.0, 75.0),
+            // The pass that lands, whose checks then run for 100 seconds.
+            ("land:step", 75.0, 100.0),
+            ("land:tree-copy", 100.0, 120.0),
+            ("land:step", 120.0, 135.0),
+            // The 15 seconds of waiting for a tree. This cause has only a total, dated at the end.
+            ("land:other", 220.0, 235.0),
         ]
     );
 }
