@@ -103,3 +103,12 @@ def test_nextest_manifest_paths_resolve_where_the_commands_run() -> None:
         for key in ("list", "run"):
             words = str(family.get(key) or "").split()
             assert manifest_exists(REPO / dir_name, words, REPO), f"{name}.{key}"
+
+
+def test_client_completion_stays_out_of_landing_gate() -> None:
+    family = families()["client-completion"]
+    assert family["stage"] == "candidate"
+    assert family["legacy_stage"] == "tip"
+    assert not any(
+        str(pattern).startswith("engine/cards/") for pattern in family["inputs"]
+    )

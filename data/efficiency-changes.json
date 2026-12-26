@@ -4195,5 +4195,10 @@
     "label": "Fleet landing commands can now borrow unused tip-build and express reserve cores to start and grow (returning them in one step when a tip build or express run arrives), and swap-history growth no longer freezes admission while at least 4,096 MB of free memory remain (OS active memory pressure and low-memory checks still apply). Baseline before this change was 1.63 core-wait hours per hour in `land:cores`, 29.5 lands/hour, and 21.7 min median / 119.0 min p90 landing latency over 2 hours.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The `client-completion` check family now sets `legacy_stage = \"tip\"` instead of `legacy_stage = \"gate\"` and drops the redundant `engine/cards/*/Cargo.toml`, `engine/cards/*/build.rs`, and `engine/cards/*/lib.rs` entries from its direct `inputs` (the `client` product already carries `crate-lib:vellum_client`). Previously, any fallback out of `family_shares` pulled `client-completion` into every landing gate, including non-client card and set landings (28.29 wall h/day and 22.43 CPU h/day vs 4.19 wall h/day 7-day average). With `legacy_stage = \"tip\"`, `client-completion` stays at candidate/tip even during a legacy rollback. Judge it by `client-completion` wall and CPU hours on landings.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
