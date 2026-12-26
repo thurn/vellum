@@ -103,6 +103,9 @@ pub enum Timing {
     AsInstant,
     /// "Activate only during your turn": while its controller is the active player.
     YourTurn,
+    /// "Activate only during your upkeep", as forecast has it: in the upkeep step while its
+    /// controller is the active player.
+    YourUpkeep,
     /// A special action from the hand that may be taken only when its card could be cast,
     /// as suspend's ([CR 116.2f]): "A player can take this action any time they have
     /// priority, but only if they could begin to cast that card by putting it onto the
@@ -642,6 +645,19 @@ impl Ability {
         );
         Ability {
             timing: Timing::YourTurn,
+            ..self
+        }
+    }
+
+    /// "Activate only during your upkeep" ([`Timing::YourUpkeep`]).
+    #[must_use]
+    pub const fn during_your_upkeep(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability has an activation step restriction"
+        );
+        Ability {
+            timing: Timing::YourUpkeep,
             ..self
         }
     }

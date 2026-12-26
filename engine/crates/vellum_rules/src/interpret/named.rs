@@ -323,6 +323,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Targets { .. }

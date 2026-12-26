@@ -414,6 +414,9 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     let activatable = |a: &Ability| match a.timing() {
         Timing::Instant => true,
         Timing::YourTurn => s.turn().active() == player,
+        Timing::YourUpkeep => {
+            s.turn().active() == player && s.turn().step() == vellum_kernel::state::TurnStep::Upkeep
+        }
         Timing::Sorcery => sorcery || rule_change::equips_as_instant(s, t, player, a),
         Timing::AsInstant => sorcery,
         // A special action, which makes no mana (see CR 116.2f).

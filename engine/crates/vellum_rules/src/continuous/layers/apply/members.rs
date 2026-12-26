@@ -337,6 +337,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Targets { .. }

@@ -159,6 +159,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Historic
@@ -533,6 +534,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis

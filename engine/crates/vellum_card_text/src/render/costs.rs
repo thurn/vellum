@@ -10,6 +10,7 @@ pub(super) use blight::blight_reminder;
 pub(super) use counters::paid;
 pub use counters::{counter_payment, own_counters_paid};
 use counters::{removed_words, x_counter_payment};
+use exiles::evidence_words;
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
@@ -20,18 +21,6 @@ use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
 use crate::{AbilityKind, CounterKind, Objects, Words};
-
-/// "collect evidence 3" (CR 701.59a), where `part` collects evidence.
-fn evidence_words(part: CostPart) -> Option<String> {
-    if part.is_evidence_of_targets() {
-        return Some(
-            "collect evidence X, where X is the total mana value of the permanents this spell \
-             targets"
-                .to_owned(),
-        );
-    }
-    part.evidence().map(|n| format!("collect evidence {n}"))
-}
 
 impl Ctx {
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
@@ -118,6 +107,7 @@ impl Ctx {
             }
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
             Timing::YourTurn => text.push_str(" Activate only during your turn."),
+            Timing::YourUpkeep => text.push_str(" Activate only during your upkeep."),
             // Suspend's special action says its timing in the keyword's own words.
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
@@ -423,7 +413,7 @@ impl Ctx {
                 "exile this card from your graveyard".to_owned()
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
-            CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
+            CostPart::This(CostAction::Reveal) => self.this_revealed(),
             CostPart::This(CostAction::RevealChoice) => {
                 "reveal the creature type you chose".to_owned()
             }

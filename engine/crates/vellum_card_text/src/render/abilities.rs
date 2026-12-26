@@ -47,7 +47,7 @@ pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
 pub(super) use said::removes_its_source;
-use said::{returns_itself, returns_this_anywhere, saying_x};
+use said::{keyword_prefix, limit_keyword, returns_itself, returns_this_anywhere, saying_x};
 
 /// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
 const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";
@@ -147,13 +147,12 @@ impl Ctx {
                 self.this_named.set(false);
                 let body = self.body(ability.body());
                 self.this_is_it = false;
-                let prefix = if ability.is_channel() {
-                    "Channel — "
-                } else {
-                    limit_keyword(ability.limit())
-                };
+                let prefix = keyword_prefix(ability);
                 let mut text = format!("{prefix}{cost}: {}", sentences(&body));
-                self.activation_instructions(ability, &mut text);
+                // Forecast's timing is the keyword's, said in its reminder text.
+                if !ability.is_forecast() {
+                    self.activation_instructions(ability, &mut text);
+                }
                 return text;
             }
             AbilityKind::Mana => {
@@ -670,21 +669,6 @@ impl Ctx {
 }
 
 /// Clauses as sentences: each capitalized and closed, joined by spaces.
-/// The keyword an activation limit is written with before the cost, as "Boast — {1}: ...".
-fn limit_keyword(limit: crate::Limit) -> &'static str {
-    match limit {
-        crate::Limit::Boast => "Boast — ",
-        crate::Limit::Exhaust => "Exhaust — ",
-        crate::Limit::PowerUp => "Power-up — ",
-        crate::Limit::None
-        | crate::Limit::Once
-        | crate::Limit::OnceEachTurn
-        | crate::Limit::FirstTimeEachTurn
-        | crate::Limit::TwiceEachTurn
-        | crate::Limit::DoOnceEachTurn => "",
-    }
-}
-
 pub(super) fn sentences(clauses: &[String]) -> String {
     clauses
         .iter()

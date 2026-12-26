@@ -108,6 +108,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }

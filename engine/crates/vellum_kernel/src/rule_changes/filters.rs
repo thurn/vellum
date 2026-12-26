@@ -36,6 +36,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Types(_)
@@ -228,6 +229,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::SameNameAs(_)

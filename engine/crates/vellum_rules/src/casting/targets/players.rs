@@ -108,6 +108,7 @@ pub(crate) fn player_matches(
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Targets { .. }

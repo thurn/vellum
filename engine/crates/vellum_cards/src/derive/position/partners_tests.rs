@@ -72,6 +72,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Keywords(_) => (true, true),

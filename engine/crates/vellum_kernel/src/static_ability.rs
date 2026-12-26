@@ -751,6 +751,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped

@@ -702,8 +702,9 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # line's cost is the foretold card's, so only the keyword names it.
         return cast(str, ability["special_action"])
     if ability.get("graveyard_keyword"):
-        # CR 702.84a, 702.128a, 702.129a: "Unearth [cost]", "Embalm [cost]" and "Eternalize
-        # [cost]" are activated abilities of a graveyard card, named by the keyword.
+        # CR 702.84a, 702.97a, 702.128a, 702.129a: "Unearth [cost]", "Scavenge [cost]",
+        # "Embalm [cost]" and "Eternalize [cost]" are activated abilities of a graveyard
+        # card, named by the keyword.
         return f"{ability['graveyard_keyword']} {cost.get('mana', '')}"
     if ability.get("reconfigure"):
         # CR 702.151a: "Reconfigure [cost]" represents two activated abilities, "[Cost]:

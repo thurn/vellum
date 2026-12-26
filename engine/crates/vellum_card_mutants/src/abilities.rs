@@ -484,6 +484,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     }
     changed = match ability.timing() {
         Timing::YourTurn => changed.during_your_turn(),
+        Timing::YourUpkeep => changed.during_your_upkeep(),
         Timing::Sorcery => changed.as_a_sorcery(),
         Timing::AsInstant => changed.as_an_instant(),
         // Suspend's special action, the only one with this timing, has no builder of its

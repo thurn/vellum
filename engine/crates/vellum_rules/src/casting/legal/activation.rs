@@ -238,6 +238,12 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             Timing::YourTurn => {
                 s.turn().active() == player || rule_change::on_any_turn(s, t, player, a)
             }
+            // Forecast's (see CR 702.57b): "A forecast ability may be activated only during
+            // the upkeep step of the card's owner".
+            Timing::YourUpkeep => {
+                s.turn().active() == player
+                    && s.turn().step() == vellum_kernel::state::TurnStep::Upkeep
+            }
             Timing::Instant | Timing::AsInstant => true,
             // A special action that may be taken only when its card could be cast (see
             // CR 116.2f): suspend's.

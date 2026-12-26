@@ -208,6 +208,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
@@ -397,7 +398,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::NoAbilities
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
-        | Filter::HasManaAbility => Characteristics::ADDS_ABILITIES
+        | Filter::HasManaAbility
+        | Filter::CouldProduceColorless => Characteristics::ADDS_ABILITIES
             .union(Characteristics::REMOVES_ABILITIES)
             .union(Characteristics::SUBTYPES),
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,

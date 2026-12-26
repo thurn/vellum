@@ -1,4 +1,5 @@
-//! An exile of the permanent a cost is on, said together with others it takes.
+//! An exile of the permanent a cost is on, said together with others it takes, and the reveal
+//! of the card a cost is on.
 
 use super::{CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
 
@@ -37,4 +38,25 @@ impl Ctx {
             number(n)
         ))
     }
+
+    /// "Reveal this card", with "from your hand" as forecast says it.
+    pub(super) fn this_revealed(&self) -> String {
+        if self.ability.is_some_and(|a| a.is_forecast()) {
+            "reveal this card from your hand".to_owned()
+        } else {
+            "reveal this card".to_owned()
+        }
+    }
+}
+
+/// "collect evidence 3" (CR 701.59a), where `part` collects evidence.
+pub(super) fn evidence_words(part: CostPart) -> Option<String> {
+    if part.is_evidence_of_targets() {
+        return Some(
+            "collect evidence X, where X is the total mana value of the permanents this spell \
+             targets"
+                .to_owned(),
+        );
+    }
+    part.evidence().map(|n| format!("collect evidence {n}"))
 }

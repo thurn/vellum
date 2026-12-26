@@ -1,7 +1,7 @@
 //! `Filter`: the predicates targets and affected sets are written in.
 
 use crate::ChosenKind;
-use crate::characteristics::{Colors, Keywords, Subtype, Supertypes, Types};
+use crate::characteristics::{Keywords, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::effect::{Players, Recipients};
 use crate::ids::Zone;
@@ -694,6 +694,14 @@ pub enum Filter {
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     /// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
     HasManaAbility,
+    /// A permanent that could produce {C}: Break the Ice's "land that is snow or could produce
+    /// {C}" and Obsidian Charmaw's "each land your opponents control that could produce {C}"
+    /// (see [CR 106.7]). Its mana abilities' costs and its tapped state don't matter. A card
+    /// off the battlefield never passes. The layers don't read it, so a static ability of a
+    /// permanent can't have it.
+    ///
+    /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
+    CouldProduceColorless,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
     /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
     /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an
@@ -812,49 +820,3 @@ pub use stat::{Stat, StatValue};
 // A `Filter` is held by value in slices of every card's targets and effects, so a variant that
 // grows it grows them all.
 const _: () = assert!(size_of::<Filter>() == 24);
-
-impl Filter {
-    /// "Outlaw" ([CR 700.12]): "The term outlaw refers to an object that has the Assassin,
-    /// Mercenary, Pirate, Rogue, and/or Warlock creature types." On the battlefield it takes
-    /// permanents, creature or not ([CR 700.12a]): "Only outlaw permanents are considered for
-    /// these effects unless otherwise specified."
-    ///
-    /// [CR 700.12]: https://yawgatog.com/resources/magic-rules/#R70012
-    /// [CR 700.12a]: https://yawgatog.com/resources/magic-rules/#R70012a
-    pub const OUTLAW: Filter = Filter::AnyOf(&[
-        Filter::Subtype(Subtype::Assassin),
-        Filter::Subtype(Subtype::Mercenary),
-        Filter::Subtype(Subtype::Pirate),
-        Filter::Subtype(Subtype::Rogue),
-        Filter::Subtype(Subtype::Warlock),
-    ]);
-
-    /// The three qualities that each make an object historic ([`Filter::Historic`]).
-    pub const HISTORIC_PARTS: [Filter; 3] = [
-        Filter::Types(Types::ARTIFACT),
-        Filter::Supertypes(Supertypes::LEGENDARY),
-        Filter::Subtype(Subtype::Saga),
-    ];
-
-    /// Whether an object with these card types and supertypes is historic
-    /// ([`Filter::Historic`]). `saga` says whether it has the Saga subtype, and is asked only of
-    /// an object that is neither an artifact nor legendary.
-    #[inline]
-    pub fn is_historic(types: Types, supertypes: Supertypes, saga: impl FnOnce() -> bool) -> bool {
-        types.intersects(Types::ARTIFACT) || supertypes.intersects(Supertypes::LEGENDARY) || saga()
-    }
-
-    /// Has `subtype`, as the card's text prints it.
-    #[allow(non_snake_case)]
-    #[inline]
-    pub const fn Subtype(subtype: Subtype) -> Filter {
-        Filter::SubtypeWord(SubtypeWord::new(subtype))
-    }
-
-    /// Is at least one of `colors`, as the card's text prints them.
-    #[allow(non_snake_case)]
-    #[inline]
-    pub const fn Colors(colors: Colors) -> Filter {
-        Filter::ColorWords(ColorWords::new(colors))
-    }
-}
