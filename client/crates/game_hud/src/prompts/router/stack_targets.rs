@@ -98,28 +98,40 @@ impl Router {
     /// what is put on the stack next is seen. Returns whether the stack scrolled. The show must
     /// have settled on an open prompt's view.
     pub(super) fn reveal_stack_targets(&mut self, show: &mut Show) -> bool {
-        let wanted = self.marked_on_stack(show);
-        if !wanted.is_empty() {
-            let scrolled = show.reveal_on_stack(&wanted);
-            if scrolled {
-                self.stack_scroll = StackScroll::AtTargets;
+        let in_view = show.stack_in_view();
+        // The highest marked item, and whether any marked item is drawn. This runs in a drawn
+        // frame, so it collects nothing.
+        let wanted = self.marked_on_stack(show).fold(None, |found, place| {
+            let (highest, seen) = found.unwrap_or((place, false));
+            Some((highest.max(place), seen || in_view.contains(&place)))
+        });
+        match wanted {
+            Some((_, true)) => false,
+            Some((highest, false)) => {
+                let scrolled = show.reveal_on_stack(highest);
+                if scrolled {
+                    self.stack_scroll = StackScroll::AtTargets;
+                }
+                scrolled
             }
-            return scrolled;
+            None => {
+                std::mem::take(&mut self.stack_scroll) == StackScroll::AtTargets
+                    && show.show_stack_top()
+            }
         }
-        std::mem::take(&mut self.stack_scroll) == StackScroll::AtTargets && show.show_stack_top()
     }
 
     /// Where on the stack, counted from the bottom, the items are that the open prompt marks as
     /// ones it may choose.
-    fn marked_on_stack(&self, show: &Show) -> Vec<usize> {
-        let Some(((_, prompt), view)) = (self.prompt.as_ref()).zip(show.latest()) else {
-            return Vec::new();
-        };
+    fn marked_on_stack<'a>(&'a self, show: &'a Show) -> impl Iterator<Item = usize> + 'a {
         let numbers = show.table().abilities();
-        (prompt.marks.iter())
-            .filter(|marked| marked.mark == Mark::Eligible)
-            .filter_map(|marked| place_of(&view.view, marked.on, numbers))
-            .collect()
+        (self.prompt.as_ref().zip(show.latest()).into_iter()).flat_map(
+            move |((_, prompt), view)| {
+                (prompt.marks.iter())
+                    .filter(|marked| marked.mark == Mark::Eligible)
+                    .filter_map(move |marked| place_of(&view.view, marked.on, numbers))
+            },
+        )
     }
 
     /// The candidate that a press on `on` chooses, where the session holds no state for the

@@ -28,20 +28,19 @@ impl Show {
         true
     }
 
-    /// Scrolls the stack, when a prompt asks for `wanted`, its items counted from the bottom,
-    /// and none of them is in view, so that the highest of them is the front card with the items
-    /// beneath it in view too. The phone's stack shows a few cards, and a target scrolled out of
-    /// it is not drawn, so it cannot be seen or pressed. Returns whether the stack scrolled.
-    pub fn reveal_on_stack(&mut self, wanted: &[usize]) -> bool {
+    /// The stack's items in view at rest, counted from the bottom.
+    #[must_use]
+    pub fn stack_in_view(&self) -> std::ops::Range<usize> {
         let window = self.table.row_window(Scroller::Stack);
-        let in_view = window.first()..window.first() + window.shown();
-        let Some(&highest) = wanted.iter().max() else {
-            return false;
-        };
-        if wanted.iter().any(|index| in_view.contains(index)) {
-            return false;
-        }
-        let first = (highest + 1).saturating_sub(window.shown());
+        window.first()..window.first() + window.shown()
+    }
+
+    /// Scrolls the stack so that the item at `index`, counted from the bottom, is the front card,
+    /// with the items beneath it in view too. The phone's stack shows a few cards, and a target
+    /// scrolled out of it is not drawn, so it cannot be seen or pressed. Returns whether the
+    /// stack scrolled.
+    pub fn reveal_on_stack(&mut self, index: usize) -> bool {
+        let first = (index + 1).saturating_sub(self.stack_in_view().len());
         self.scroll_row(
             Scroller::Stack,
             isize::try_from(first).unwrap_or(isize::MAX),
