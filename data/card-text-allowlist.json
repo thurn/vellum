@@ -5164,5 +5164,28 @@
       "other"
     ],
     "extra": []
+  },
+  "Loathsome Troll": {
+    "reason": "wording",
+    "note": "The ability works only from the graveyard, which the renderer says by naming that zone in each row instead of as an activation restriction.",
+    "missing": [
+      "activate",
+      "only"
+    ],
+    "extra": [],
+    "order": "activate -> "
+  },
+  "Swarming Goblins": {
+    "reason": "wording",
+    "note": "\"Those tokens\" are the 1/1 red Goblin creature tokens of the first row, which the renderer names in full.",
+    "missing": [],
+    "extra": [
+      "1/1",
+      "1/1",
+      "creature",
+      "goblin",
+      "red",
+      "token"
+    ]
   }
 }
