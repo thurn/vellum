@@ -111,6 +111,18 @@ def turns_setup(
     return lines
 
 
+# Cards whose XMage effect asks for a card to reveal as they enter even when the hand holds
+# none that may be revealed. Vellum asks nothing then, so the test player is told to skip.
+ASKS_TO_REVEAL_REGARDLESS = frozenset({"Fortified Beachhead"})
+
+
+def reveal_skip(name: str, who: str) -> list[str]:
+    """The line that declines XMage's question of which card to reveal as `name` enters."""
+    if name not in ASKS_TO_REVEAL_REGARDLESS:
+        return []
+    return [f"addTarget({who}, TestPlayer.TARGET_SKIP);"]
+
+
 # The trigger events of a step, as the card facts name them.
 STEP_TRIGGERS = ("Step", "FirstStep", "MainPhase")
 
