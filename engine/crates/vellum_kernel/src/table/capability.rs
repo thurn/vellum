@@ -549,4 +549,11 @@ with_first_capabilities! {
     /// An ability triggers on excess combat damage ([`vellum_card::TriggerEvent::DealtExcessDamage`]),
     /// so a step reads what each permanent lasts before its damage.
     ExcessInCombat = 260,
+    /// The game has both a card that enters as a copy and one that reads the mana spent to
+    /// cast it. The copier's own face need not read it, as Clone's doesn't, so a spell that
+    /// enters as a copy records what was spent on it and carries that to its permanent.
+    CopiesReadManaSpent = 261,
+    /// As [`Capability::CopiesReadManaSpent`], where a card asks which colors were spent
+    /// ([`Condition::SpentMana`]), so such a spell records the mana of each color too.
+    CopiesReadColorSpent = 262,
 }

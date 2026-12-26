@@ -105,7 +105,8 @@ pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, entering_kicks, times_kicked};
 pub use spent::converge_x;
 pub(crate) use spent::{
-    carry_mana_spent, mana_sources, pays as spent_pays, remember_mana_sources, remember_mana_spent,
+    carry_mana_spent, copies_as_it_enters, mana_sources, pays as spent_pays, remember_mana_sources,
+    remember_mana_spent,
 };
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;

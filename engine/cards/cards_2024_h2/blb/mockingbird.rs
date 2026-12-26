@@ -195,5 +195,41 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Graveyard, Card::Forest, 3),
             ]),
+        Scenario::new("Mockingbird cast with red mana copies Vibrance and deals its damage")
+            .interaction(&[Card::Vibrance])
+            .hand(P0, &[MOCKINGBIRD])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .battlefield(P1, &[Card::Vibrance])
+            .actions(&[
+                ME.casts(MOCKINGBIRD),
+                ME.x(4),
+                Resolve,
+                ME.picks_up_to(Card::Vibrance),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+            ]),
+        Scenario::new("A Clone of Mockingbird counts the mana spent on the Clone")
+            .interaction(&[Card::Clone, Card::FreestriderCommando])
+            .hand(P0, &[Card::Clone])
+            .battlefield(P0, &[Card::Island; 4])
+            .battlefield(P1, &[MOCKINGBIRD, Card::FreestriderCommando])
+            .actions(&[
+                ME.casts(Card::Clone),
+                Resolve,
+                ME.picks_up_to(MOCKINGBIRD),
+                ME.picks_up_to(Card::FreestriderCommando),
+                ME.controls(Card::FreestriderCommando, 1),
+                ME.has_subtype(Card::FreestriderCommando, Subtype::Bird, true),
+            ]),
     ];
 }

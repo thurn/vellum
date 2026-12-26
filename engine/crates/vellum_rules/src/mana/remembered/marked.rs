@@ -567,6 +567,8 @@ impl<L: Layout> Paying<L> {
                 facts.reads_colors_spent()
                     || facts.reads_color_spent()
                     || t.can(Capability::ColorsSpentOnAnySpell)
+                    || (t.can(Capability::CopiesReadColorSpent)
+                        && crate::casting::copies_as_it_enters(t, card, face))
             }
             StackItem::Activated { .. } => {
                 (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)

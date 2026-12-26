@@ -21,6 +21,15 @@ was not found and fixed in the same session. Newest first.
   `those()` was after a sacrifice or a choice but not after another move. Guard:
   `status_of_those` in `vellum_card`'s `check/those.rs` refuses a condition on a
   permanent's status once `those()` has left the battlefield.
+- A Mockingbird cast with {R}{R} that copied Vibrance triggered nothing, and a
+  Clone that copied a Mockingbird was never offered Mockingbird's own "enter as
+  a copy" choice, though it applies to the Clone (CR 616.1f). A spell recorded
+  the mana spent on it only if its own face read it, and only the first ability
+  to have a permanent enter as a copy was applied. Guard: a game with a card
+  that enters as a copy and one that reads the mana spent now has
+  `Capability::CopiesReadManaSpent`, derived from the card definitions rather
+  than from the spell's face, and card scenarios in `mockingbird.rs` cover both
+  cases.
 
 - A creature that entered with two riot counters under Hardened Scales got 4
   +1/+1 counters instead of 3, as did one with a counter of its own and riot's.

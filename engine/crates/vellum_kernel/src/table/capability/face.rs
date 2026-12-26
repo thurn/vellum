@@ -10,7 +10,9 @@ use vellum_card::{
     LentFrom, Modification, Replacement, Subtype, Words, Zone,
 };
 
+mod copies;
 mod replacements;
+use copies::copy_capabilities;
 use replacements::replacement_capabilities;
 
 use super::body::{body_capabilities, restriction_capabilities};
@@ -92,7 +94,7 @@ impl Capability {
         ) {
             capabilities |= Self::TracksSpellCasts.bit();
         }
-        capabilities
+        capabilities | copy_capabilities(defs, capabilities)
     }
 
     /// The capabilities a face gives a game that can contain it.

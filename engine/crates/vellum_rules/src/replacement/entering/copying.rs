@@ -70,9 +70,11 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
             break;
         }
         asked = true;
-        let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry, copied)? else {
+        let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry, copied, None)?
+        else {
             break;
         };
+        let chosen = copy_again(s, t, sink, proposal, chosen, None)?;
         listing = chosen.copied;
         // A starting loyalty is the copied permanent's even when it is 0.
         if !vellum_kernel::Number::is_zero(chosen.x) || chosen.values.0.starts_with_loyalty_x(t) {
@@ -104,6 +106,59 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
     let values = form.map(|(values, _)| values);
     super::control::under_chosen_opponent(s, t, sink, proposal, values)?;
     Ok(form)
+}
+
+/// The last copy the object of `proposal` enters as, having chosen `chosen`, after those in
+/// `before`. A copy may have an ability of its own that has it enter as a copy, as a Clone of
+/// a Mockingbird has, which now applies to it (see [CR 616.1f]): "Once the chosen effect has
+/// been applied, this process is repeated (taking into account only replacement or prevention
+/// effects that would now be applicable) until there are no more left to apply." An ability
+/// that has applied does not apply again (see [CR 614.5]), so a Clone of a Clone asks once.
+/// What the earlier copy set for the object is replaced by the later one.
+///
+/// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[cold]
+#[inline(never)]
+fn copy_again<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    proposal: &Move<L>,
+    chosen: ChosenCopy<L>,
+    before: Option<&Copiers<'_>>,
+) -> Result<ChosenCopy<L>, Full> {
+    let applied = Copiers {
+        ability: chosen.ability,
+        before,
+    };
+    let mut entry = proposal.entry;
+    if !vellum_kernel::Number::is_zero(chosen.x) {
+        entry.x = chosen.x;
+    }
+    // A face-down object is no copy (see CR 708.10).
+    if entry.face.is_face_down() {
+        return Ok(chosen);
+    }
+    let copied = Some(chosen.values.0);
+    let Some(mut next) = copy_to_enter(s, t, sink, proposal.slot, entry, copied, Some(&applied))?
+    else {
+        return Ok(chosen);
+    };
+    next.tapped |= chosen.tapped;
+    copy_again(s, t, sink, proposal, next, Some(&applied))
+}
+
+/// The abilities that have had an entering object enter as a copy, the latest first.
+struct Copiers<'a> {
+    ability: &'static Ability,
+    before: Option<&'a Copiers<'a>>,
+}
+
+impl Copiers<'_> {
+    fn has(&self, ability: &'static Ability) -> bool {
+        std::ptr::eq(self.ability, ability) || self.before.is_some_and(|b| b.has(ability))
+    }
 }
 
 /// The copiable values an entering permanent takes, and how long it has them.
@@ -245,10 +300,14 @@ fn copy_to_enter<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
     copied: Option<Copiable<L>>,
+    applied: Option<&Copiers<'_>>,
 ) -> Result<Option<ChosenCopy<L>>, Full> {
     let Some(offer) = Offer::of(s, t, slot, entry, copied)? else {
         return Ok(None);
     };
+    if applied.is_some_and(|applied| applied.has(offer.ability)) {
+        return Ok(None);
+    }
     let d = offer.decision(s, t, slot, entry)?;
     let choice = answer(s, sink, &d).inspect_err(|_| {
         if s.profile().stops == Stops::Forced {
@@ -261,7 +320,9 @@ fn copy_to_enter<L: Layout>(
     crate::coverage::hit(offer.ability);
     let (values, x) = offer.values_of(s, t, copied)?;
     // A choice made again, as when the move paused to ask, takes the earlier one's place.
-    sink.linked.retain(|linked| linked.copier != slot);
+    if applied.is_none() {
+        sink.linked.retain(|linked| linked.copier != slot);
+    }
     if let Some(ability) = offer.when_you_do {
         let (card, face) = offer.own.record(t);
         sink.linked.push(LinkedCopy {
@@ -277,6 +338,7 @@ fn copy_to_enter<L: Layout>(
         values: (values, crate::continuous::lasting(offer.duration, d.player)),
         x,
         copied,
+        ability: offer.ability,
         tapped: offer.tapped,
         counter: offer.counter_with(s, t, copied, d.player),
     }))
@@ -508,6 +570,8 @@ struct ChosenCopy<L: Layout> {
     x: L::Count,
     /// The object it copies.
     copied: L::Slot,
+    /// The ability that had it enter as a copy.
+    ability: &'static Ability,
     /// Whether the copy enters tapped, as "enter tapped as a copy" says.
     tapped: bool,
     /// The counter it enters with, as an exception to the copy ([`Offer::counter_with`]).

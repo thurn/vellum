@@ -18,7 +18,7 @@
 //! a spell whose face reads them, as a memo of the spell (`vellum_kernel`'s `Memo::ColorsSpent`).
 
 use vellum_kernel::mana_memory::marks::MANA_MARKS;
-use vellum_kernel::{Number, UnsignedNumber};
+use vellum_kernel::{CardId, Number, UnsignedNumber};
 
 use crate::card::{Behavior, Effect, FaceIx, ManaColor, ManaCost};
 use crate::fixed::Full;
@@ -72,6 +72,18 @@ pub fn converge_x<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Optio
         .filter(|&k| symbols[k] > 0)
         .fold(0_u8, |colors, k| colors | 1 << k);
     u8::try_from((available & !required).count_ones()).ok()
+}
+
+/// Whether `face` of `card` enters as a copy of another object, and so may become a
+/// permanent that reads what was spent on its spell.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the spell being cast"
+)]
+pub(crate) fn copies_as_it_enters(t: &GameTable, card: impl CardId, face: FaceIx) -> bool {
+    (t.def(card).face(face).abilities.iter()).any(vellum_card::Ability::copies_as_it_enters)
 }
 
 /// The colors among `spent`, mana spent by kind, a bit per color: colorless mana is none.
@@ -132,7 +144,9 @@ fn record_read<L: Layout>(
         {
             s.add_colors_spent(spell.slot, colors_of(&spent))?;
         }
-        let record_total = t.can(Capability::ManaSpentOnAnySpell)
+        let copies = t.can(Capability::CopiesReadManaSpent) && copies_as_it_enters(t, card, face);
+        let record_total = copies
+            || t.can(Capability::ManaSpentOnAnySpell)
             || (t.can(Capability::ManaSpent) && t.facts(card, face).reads_mana_spent());
         if record_total {
             let mut total: u32 = 0;
@@ -145,7 +159,8 @@ fn record_read<L: Layout>(
         }
         if t.can(Capability::ManaSpent)
             && (t.can(Capability::EntersReadingManaSpent)
-                || t.facts(card, face).reads_color_spent())
+                || t.facts(card, face).reads_color_spent()
+                || (copies && t.can(Capability::CopiesReadColorSpent)))
         {
             for (&color, &amount) in ManaColor::ALL.iter().zip(spent.iter()) {
                 if amount != L::Mana::default() {
@@ -243,7 +258,11 @@ pub(crate) fn carry_mana_spent<L: Layout>(
     // in a game with such a card every spell carries it. A card that reads the mana spent on
     // spells, as Lavinia, Azorius Renegade does, asks nothing of permanents, and carrying it
     // there would tell apart permanents that are the same.
-    if !t.can(Capability::EntersReadingManaSpent) && !t.facts(card, face).reads_mana_spent() {
+    let copies = t.can(Capability::CopiesReadManaSpent) && copies_as_it_enters(t, card, face);
+    if !copies
+        && !t.can(Capability::EntersReadingManaSpent)
+        && !t.facts(card, face).reads_mana_spent()
+    {
         return;
     }
     let total = s.mana_spent(spell_slot);
@@ -252,7 +271,10 @@ pub(crate) fn carry_mana_spent<L: Layout>(
     }
     how.mana_spent = total;
     // A spell that enters as a copy carries the colors for the card it copies to count.
-    if t.can(Capability::EntersReadingManaSpent) || t.facts(card, face).reads_color_spent() {
+    if t.can(Capability::EntersReadingManaSpent)
+        || t.facts(card, face).reads_color_spent()
+        || (copies && t.can(Capability::CopiesReadColorSpent))
+    {
         how.color_spent = ManaColor::ALL.map(|color| {
             let count = s.color_spent(spell_slot, color);
             L::Count::try_from_u64(u64::from(count)).expect("a memo count fits its layout")
