@@ -8025,5 +8025,34 @@
       "otherwise",
       "owner"
     ]
+  },
+  "Charge of the Forever-Beast": {
+    "reason": "wording",
+    "note": "The card revealed to pay is the chosen card, so \"the power of the chosen creature or card\" is the revealed card's power.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Fire Prophecy": {
+    "reason": "wording",
+    "note": "A card in your hand is owned by you, so its owner's library is your library, and choosing it and putting it on the bottom is putting it there.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Mythos of Illuna": {
+    "reason": "wording",
+    "note": "The renderer creates the plain copy under \"otherwise\", where Oracle replaces it by \"instead\". Exactly one of the two tokens is created either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "create, create, fight -> create, fight, create"
   }
 }

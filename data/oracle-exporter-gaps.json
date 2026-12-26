@@ -7271,5 +7271,17 @@
     "card": "Generated",
     "scenario": "Generated 4218670185185821",
     "gap": "XMage asks a creature type for Metallic Mimic as the setup puts it onto the battlefield, and the exporter answers Brushwagg. Vellum's setup chooses no type, so only XMage's Mimic is a Brushwagg."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fire Prophecy",
+    "scenario": "generated 14: cast from hand with a creature of toughness 10",
+    "gap": "The exporter answers the card to put on the bottom as a choice, and XMage's class asks for it as a target, so the queued choice is never used (\"Count are not equal\")."
+  },
+  {
+    "oracle": "forge",
+    "card": "Charge of the Forever-Beast",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "The Forge script has no cost that chooses a card, which is how Vellum says \"reveal a creature card from your hand\" here, so it cannot pay the additional cost."
   }
 ]
