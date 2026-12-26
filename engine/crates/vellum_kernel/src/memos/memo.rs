@@ -720,6 +720,7 @@ impl<L: Layout> Memo<L> {
     pub(super) fn layer_input(self) -> bool {
         match self {
             Memo::Paid(_)
+            | Memo::Cast
             | Memo::ClassLevel(_)
             | Memo::Solved
             | Memo::Monstrous
@@ -749,7 +750,6 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
-            | Memo::Cast
             | Memo::CombatBand(_)
             | Memo::Prepared(_)
             | Memo::CastFromGraveyard(_)

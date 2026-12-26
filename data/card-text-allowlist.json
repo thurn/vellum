@@ -6312,5 +6312,24 @@
       "later",
       "until"
     ]
+  },
+  "Long Rest": {
+    "reason": "wording",
+    "note": "After a spell returns its target cards to your hand, \"them\" are the cards that were returned to your hand this way.",
+    "missing": [
+      "returned",
+      "were"
+    ],
+    "extra": []
+  },
+  "The Tarrasque": {
+    "reason": "wording",
+    "note": "The permanent was cast if its controller cast the spell that became it.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "you"
+    ]
   }
 }

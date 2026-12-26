@@ -35,18 +35,33 @@ static MIRROR: CardDef = card(
         })])],
 );
 
+/// "The number of other creatures you control", said of each creature that gets the bonus.
+static OTHERS: Amount = Amount::Count(&Objects::ExceptThose(&YOUR_CREATURES));
+
+static BANNER: CardDef = card(
+    "Test Banner",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: YOUR_CREATURES,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(&OTHERS, &OTHERS)],
+        })])],
+);
+
 static OX: CardDef = card(
     "Test Ox",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR, &BANNER]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (8, "Test Bear"),
     (4, "Test Ox"),
     (2, "Test Mirror"),
+    (1, "Test Banner"),
 ];
 
 /// What the mirrors add to the power of the creature in `slot`, printed with power `printed`.
@@ -98,4 +113,19 @@ fn a_creature_that_leaves_is_counted_no_more() {
     )
     .unwrap();
     assert_eq!(bonus(&mut g, first, 2), 1);
+}
+
+/// The creature that gets the bonus is left out, and not the permanent with the ability.
+#[test]
+fn each_creature_counts_the_other_creatures() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(me, "Test Bear", Zone::Battlefield);
+    let theirs = g.give(them, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Banner", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, bear, 2), 0);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, bear, 2), 1);
+    assert_eq!(bonus(&mut g, ox, 3), 1);
+    assert_eq!(bonus(&mut g, theirs, 2), 0);
 }

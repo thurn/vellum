@@ -47,7 +47,8 @@ pub use graveyards::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
-pub use namesakes::{SHARES_ITS_NAME, namesakes};
+use namesakes::counted_for_each;
+pub use namesakes::{SHARES_ITS_NAME, namesakes, others_than_it};
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.
@@ -309,7 +310,8 @@ fn read_beside_this(filter: Filter, settled: Settled) -> bool {
 /// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
 /// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
 /// affects, and so does "for each other creature you control with the same name as that creature"
-/// ([`namesakes`]) and "for each Equipment attached to it" ([`attached_to_it`]).
+/// ([`namesakes`]), "for each Equipment attached to it" ([`attached_to_it`]) and "the number of
+/// other Skeletons you control" ([`others_than_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
@@ -432,8 +434,7 @@ fn reads_member(amount: &Amount) -> bool {
                 | Amount::CreatureTypesOf(Objects::Those)
                 | Amount::AttacksThisTurn(Objects::Those)
                 | Amount::Counters(Objects::Those, _)
-        ) || matches!(amount, Amount::Count(objects)
-            if namesakes(objects).is_some() || attached_to_it(objects).is_some())
+        ) || matches!(amount, Amount::Count(objects) if counted_for_each(objects, &|_| true).is_some())
     }
 }
 
@@ -551,21 +552,10 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // to: no layer changes its counters, and a change of them or of the attachment marks the
         // results stale ([`Inputs::ANY_COUNTERS`]).
         | Amount::AllCounters(Objects::AttachedTo) => Ok(()),
-        // "Each other creature you control with the same name as that creature": no layer after the
-        // third changes a name, and each other part is read as any count's is.
+        // "Each other creature you control with the same name as that creature", "each Equipment
+        // attached to it", "the number of other Skeletons you control".
         Amount::Count(objects)
-            if namesakes(objects).is_some_and(|parts| {
-                (parts.iter()).all(|&part| part == SHARES_ITS_NAME || read_when(part, settled))
-            }) =>
-        {
-            Ok(())
-        }
-        // "Each Equipment attached to it": no layer changes what a permanent is attached to, and
-        // attaching it marks the results stale (`State::attach_to` and `State::unattach`).
-        Amount::Count(objects)
-            if attached_to_it(objects).is_some_and(|parts| {
-                (parts.iter()).all(|&part| part == ATTACHED_TO_IT || read_when(part, settled))
-            }) =>
+            if counted_for_each(objects, &|part| read_when(part, settled)) == Some(true) =>
         {
             Ok(())
         }

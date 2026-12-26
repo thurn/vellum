@@ -160,17 +160,23 @@ pub(super) fn match_delayed<L: Layout>(
             && (!trigger.chosen_type || of_type(s, t, d.info.amount, info.object))
         {
             let mut info = if carried { d.info } else { info };
-            // Each token of a stack that deals damage triggers it, with its own share.
-            let members = if let MatchedEvent::Damage { source, .. } = *e
-                && !once
-                && L::Multiplicity::SUPPORTED
-                && s.is_current(source)
+            // Each token of a stack that deals damage triggers it, with its own share, and so does
+            // each token of a stack that is dealt damage.
+            let stack = if let MatchedEvent::Damage { source, .. } = *e {
+                Some(source)
+            } else if let MatchedEvent::DealtDamage {
+                to: Recipient::Permanent(object),
+                ..
+            } = *e
             {
-                s.multiplicity(source.slot)
+                Some(object)
             } else {
-                1
+                None
             };
-            if members > 1 && !carried {
+            let members = stack
+                .filter(|&stack| !once && L::Multiplicity::SUPPORTED && s.is_current(stack))
+                .map_or(1, |stack| s.multiplicity(stack.slot));
+            if members > 1 && !carried && matches!(e, MatchedEvent::Damage { .. }) {
                 info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
                     .ok_or_else(Full::here)?;
             }

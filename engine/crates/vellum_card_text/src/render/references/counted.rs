@@ -116,7 +116,12 @@ impl Ctx {
             }
             // "For each other creature you control": `objects` would say "each other
             // creature", and "for each each other creature" repeats the word.
-            Objects::Other(&Objects::All { zone, filter }) => {
+            // Said of each permanent a static ability affects, "other" leaves that one out.
+            Objects::Other(&Objects::All { zone, filter })
+            | Objects::ExceptThose(&Objects::All {
+                zone: zone @ Zone::Battlefield,
+                filter,
+            }) => {
                 let kind = Kind::of_zone(zone);
                 let noun = self.counted_noun(zone, filter);
                 let one = format!("other {}", noun.singular_counted(kind));

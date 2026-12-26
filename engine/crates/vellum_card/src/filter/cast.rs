@@ -67,26 +67,44 @@ impl Filter {
         matches!(self, Filter::Owned(crate::Players::EachPlayer))
     }
 
-    /// Whether this compares a spell's name with those of the cards exiled with the filter's source
-    /// ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), itself or through a filter
-    /// it is made of. Only the matcher of a cast reads it outside a resolution, as "whenever an
-    /// opponent casts a Vampire spell with the same name as a card exiled with this enchantment".
-    pub const fn reads_exiled_names(&self) -> bool {
+    /// Whether this compares a spell with cards that only the matcher of a cast finds outside a
+    /// resolution, itself or through a filter it is made of: its name with those of the cards exiled
+    /// with the filter's source ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), as
+    /// "whenever an opponent casts a Vampire spell with the same name as a card exiled with this
+    /// enchantment", or its creature types with those of cards in a graveyard of yours
+    /// ([`Filter::shares_type_with_graveyard`]).
+    pub const fn compares_with_cards(&self) -> bool {
         if let Filter::SameNameAs(objects) = self {
             matches!(objects, crate::Objects::ExiledWithThis)
         } else if let Filter::Not(filter) = self {
-            filter.reads_exiled_names()
+            filter.compares_with_cards()
         } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             let mut i = 0;
             while i < filters.len() {
-                if filters[i].reads_exiled_names() {
+                if filters[i].compares_with_cards() {
                     return true;
                 }
                 i += 1;
             }
             false
         } else {
-            false
+            self.shares_type_with_graveyard().is_some()
+        }
+    }
+
+    /// Which cards in your graveyard this asks an object to share a creature type with
+    /// ([`Filter::SharesCreatureTypeWithObjects`]): "a creature spell that doesn't share a creature
+    /// type with [...] a creature card in your graveyard", under [`Filter::Not`].
+    pub const fn shares_type_with_graveyard(&self) -> Option<Filter> {
+        if let Filter::SharesCreatureTypeWithObjects(crate::Objects::InZoneOf {
+            zone: crate::Zone::Graveyard,
+            players: crate::Players::You,
+            filter,
+        }) = self
+        {
+            Some(*filter)
+        } else {
+            None
         }
     }
 

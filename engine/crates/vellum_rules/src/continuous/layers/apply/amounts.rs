@@ -10,7 +10,8 @@ use vellum_card::{Amount, Stat, Zone};
 
 use super::Reader;
 use super::filtering::{
-    count_attached, count_namesakes, count_permanents, devotion, greatest_mana_value, party, passes,
+    count_attached, count_namesakes, count_others, count_permanents, devotion, greatest_mana_value,
+    party, passes,
 };
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
@@ -104,6 +105,10 @@ pub(super) fn defined<L: Layout>(
         // "For each Equipment attached to it".
         Amount::Count(objects) if let Some(parts) = static_ability::attached_to_it(objects) => {
             count_attached(s, t, parts, read_member(member), by)
+        }
+        // "The number of other Skeletons you control", of each permanent the ability affects.
+        Amount::Count(objects) if let Some(filter) = static_ability::others_than_it(objects) => {
+            count_others(s, t, filter, read_member(member), by)
         }
         // "For each other Rat you control" leaves out the permanent with the ability.
         Amount::Count(

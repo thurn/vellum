@@ -522,6 +522,21 @@ pub(super) fn count_namesakes<L: Layout>(
         .fold(0, usize::saturating_add)
 }
 
+/// "Other [permanents]" than `that`, one a static ability affects: those that pass `filter`, without
+/// `that` itself if it does, each token of a stack counted.
+#[cold]
+#[inline(never)]
+pub(super) fn count_others<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    filter: Filter,
+    that: L::Slot,
+    by: Reader,
+) -> usize {
+    let itself = (s.battlefield_position(that)).is_some_and(|at| passes(s, t, filter, at, by));
+    count_permanents(s, t, filter, false, by) - usize::from(itself)
+}
+
 /// "[Permanents] attached to it": the permanents attached to `host` that every other of `parts`
 /// accepts, each token of a stack counted.
 #[cold]
