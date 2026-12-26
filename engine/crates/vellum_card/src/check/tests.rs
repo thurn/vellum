@@ -424,6 +424,42 @@ fn a_fateseal_of_more_than_one_card_is_refused() {
     assert_eq!(checked(ONE), Ok(()));
 }
 
+/// Only a resolving effect can count spells from when it begins, and only for its controller.
+#[test]
+fn a_number_of_further_spells_is_for_a_resolving_effect_of_yours() {
+    const fn more(players: Players) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::MoreSpellsThisTurn(1),
+            when: When::Never,
+        }
+    }
+    const fn this_turn(rule: &'static RuleChange) -> Effect {
+        Effect::ChangeRule {
+            rule,
+            duration: crate::Duration::EndOfTurn,
+        }
+    }
+    const YOURS: &[Ability] = &[Ability::spell().effect(&this_turn(&more(Players::You)))];
+    const THEIRS: &[Ability] = &[Ability::spell().effect(&this_turn(&more(Players::EachOpponent)))];
+    const STATIC: &[Ability] = &[Ability::rule_change(&more(Players::You))];
+    assert_eq!(checked(YOURS), Ok(()));
+    assert_eq!(checked(THEIRS), Err(Malformed::Rules));
+    assert_eq!(checked(STATIC), Err(Malformed::Rules));
+}
+
+/// No placement of counters reaches zero of them, so a trigger on that number is refused.
+#[test]
+fn a_number_of_counters_to_reach_is_at_least_one() {
+    const fn reaches(threshold: u8) -> Trigger {
+        Trigger::counter_threshold(crate::CounterKind::Hour, threshold, crate::Subject::This)
+    }
+    const TWELFTH: &[Ability] = &[Ability::triggered(&reaches(12)).effect(&draw(you(), 1))];
+    const NONE: &[Ability] = &[Ability::triggered(&reaches(0)).effect(&draw(you(), 1))];
+    assert_eq!(checked(TWELFTH), Ok(()));
+    assert_eq!(checked(NONE), Err(Malformed::CounterThreshold));
+}
+
 /// A spell cap the engine cannot count is refused: it would otherwise cap the wrong spells.
 #[test]
 fn a_spell_cap_the_engine_cannot_count_is_refused() {

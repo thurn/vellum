@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::with_article;
+use super::words::{ordinal, with_article};
 use crate::counter::CounterKind;
 use crate::effect::Players;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -37,6 +37,25 @@ impl Ctx {
         } else {
             format!("whenever one or more {kind} counters are removed from {object}")
         }
+    }
+
+    /// "When the twelfth hour counter is put on this artifact"
+    /// ([`TriggerEvent::CounterThreshold`]).
+    pub(super) fn counter_threshold_text(
+        &mut self,
+        trigger: &Trigger,
+        kind: CounterKind,
+        threshold: u8,
+    ) -> String {
+        let one = Trigger {
+            batched: false,
+            ..*trigger
+        };
+        let counter = with_article(&format!("{} counter", kind.name()));
+        let nth = format!("the {} {} counter", ordinal(threshold), kind.name());
+        self.counters_put_text(&one, Some(kind))
+            .replacen("whenever", "when", 1)
+            .replacen(&counter, &nth, 1)
     }
 
     /// [`crate::TriggerEvent::CountersPut`]: the batched form says "one or more", the other

@@ -720,6 +720,7 @@ impl crate::RuleChange {
             | Governed::GetCounters(_)
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::BlockCost(_)

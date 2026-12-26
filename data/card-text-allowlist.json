@@ -7193,5 +7193,20 @@
     "extra": [
       "much"
     ]
+  },
+  "Irencrag Feat": {
+    "reason": "wording",
+    "note": "Seven {R} written as seven mana symbols.",
+    "missing": [
+      "7"
+    ],
+    "extra": [
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}"
+    ]
   }
 }

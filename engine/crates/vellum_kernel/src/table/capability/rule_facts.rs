@@ -76,6 +76,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             Capability::TracksSpellCasts.bit()
         };
     }
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::MoreSpellsThisTurn(_)),
+        Capability::SpellsCast,
+    );
     // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it
     // is on the stack when its cost is determined. "Noncreature spells you cast from exile have
     // convoke" asks the same.

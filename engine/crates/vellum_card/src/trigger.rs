@@ -715,6 +715,10 @@ pub enum TriggerEvent {
     /// "Whenever one or more [kind] counters are put on one or more [subject]"
     /// ([`Trigger::counters_put_on_any`]): once for all the permanents given counters at once.
     CountersPutOnAny(Option<CounterKind>),
+    /// "When the twelfth hour counter is put on [subject]" ([`Trigger::counter_threshold`]):
+    /// counters of the kind are put on the permanent, which had fewer than this many and now has
+    /// at least as many.
+    CounterThreshold { kind: CounterKind, threshold: u8 },
     /// "Whenever [whose] put one or more counters on a permanent or player"
     /// ([`Trigger::counters_put_anywhere`]): counters of any kind, put on a permanent
     /// ([`TriggerEvent::CountersPut`]) or got by a player. It triggers once for each permanent

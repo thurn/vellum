@@ -143,6 +143,9 @@ impl Malformed {
             Malformed::UntilAnotherExiled => {
                 "`Duration::UntilAnotherExiledWithThis` (\"until you exile another card with this creature\") works only with `Effect::PermitCast`"
             }
+            Malformed::CounterThreshold => {
+                "`TriggerEvent::CounterThreshold` is made by `Trigger::counter_threshold`, of one counter or more, and is never delayed"
+            }
             Malformed::SpellCap => {
                 "`Governed::SpellCap` caps `Filter::Any` at any limit, noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one, or a subtype / negated-subtype filter at any limit: escalate any other cap in `data/card-escalations.json`"
             }

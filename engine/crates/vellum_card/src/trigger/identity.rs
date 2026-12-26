@@ -108,6 +108,13 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::CountersPutOnAny(a) => {
                 matches!(other, TriggerEvent::CountersPutOnAny(b) if a == b)
             }
+            TriggerEvent::CounterThreshold {
+                kind: a,
+                threshold: n,
+            } => {
+                matches!(other, TriggerEvent::CounterThreshold { kind: b, threshold: m }
+                    if a == b && n == m)
+            }
             TriggerEvent::GetsCounters(a) => {
                 matches!(other, TriggerEvent::GetsCounters(b) if a == b)
             }
@@ -243,6 +250,10 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CountersRemoved(kind)
             | TriggerEvent::GetsCounters(kind) => {
                 kind.hash(h);
+            }
+            TriggerEvent::CounterThreshold { kind, threshold } => {
+                kind.hash(h);
+                threshold.hash(h);
             }
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => kind.hash(h),
             TriggerEvent::Acts(acts) => acts.hash(h),

@@ -120,12 +120,14 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 }
 
 /// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
-/// ([`vellum_card::Named::SpellChosen`]), or a lower cost for the next spell a player casts
+/// ([`vellum_card::Named::SpellChosen`]), a number of further spells this turn
+/// ([`Governed::MoreSpellsThisTurn`]), or a lower cost for the next spell a player casts
 /// ([`SpellCost::NextLessBy`]).
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::CastNamed(vellum_card::Named::SpellChosen)
+            | Governed::MoreSpellsThisTurn(_)
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_),
                 ..

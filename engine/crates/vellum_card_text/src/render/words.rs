@@ -60,9 +60,9 @@ pub(super) fn number(n: u8) -> String {
 /// ([CR 401.7](https://yawgatog.com/resources/magic-rules/#R4017)): "If an effect causes a
 /// player to put a card into a library 'Nth from the top,' ...".
 pub(super) fn ordinal(n: u8) -> String {
-    const WORDS: [&str; 11] = [
+    const WORDS: [&str; 13] = [
         "zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth",
-        "ninth", "tenth",
+        "ninth", "tenth", "eleventh", "twelfth",
     ];
     WORDS
         .get(usize::from(n))
@@ -77,6 +77,8 @@ pub(super) fn article(word: &str) -> &'static str {
     match word.chars().next() {
         // "A unity counter": it starts with the sound of "you".
         _ if word.starts_with("unity") => "a",
+        // "An hour counter": its first letter is silent.
+        _ if word.starts_with("hour") => "an",
         Some(c) if "aeiouAEIOU".contains(c) => "an",
         // "eight", "eighty", "eight hundred", "eleven" and "eighteen".
         Some('8') => "an",

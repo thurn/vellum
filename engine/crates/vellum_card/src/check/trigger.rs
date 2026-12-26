@@ -80,12 +80,8 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = named_by_the_event(trigger) {
         return Err(malformed);
     }
-    if let TriggerEvent::CountersPut(_) = trigger.event {
-        return if trigger.batched && trigger.delayed {
-            Err(Malformed::BatchedTrigger)
-        } else {
-            Ok(())
-        };
+    if let Some(checked) = one_permanents_counters(trigger) {
+        return checked;
     }
     // It is about several of the permanents a filter describes, and never one of them, or about
     // any permanent or player.
@@ -289,6 +285,27 @@ pub(super) const fn entered_or_cast(ability: &Ability) -> Checked {
     } else {
         Err(Malformed::EnteredOrCast)
     }
+}
+
+/// Whether a trigger about the counters put on one permanent has a shape the engine matches: "one or
+/// more" is about the counters, so any subject may have it, and a number that is reached is at least
+/// one. `None` for any other trigger.
+const fn one_permanents_counters(trigger: &crate::Trigger) -> Option<Checked> {
+    if let TriggerEvent::CountersPut(_) = trigger.event {
+        return Some(if trigger.batched && trigger.delayed {
+            Err(Malformed::BatchedTrigger)
+        } else {
+            Ok(())
+        });
+    }
+    if let TriggerEvent::CounterThreshold { threshold, .. } = trigger.event {
+        return Some(if threshold > 0 && trigger.batched && !trigger.delayed {
+            Ok(())
+        } else {
+            Err(Malformed::CounterThreshold)
+        });
+    }
+    None
 }
 
 /// "If it's the first time counters have been put on that creature this turn" is about the

@@ -33,6 +33,13 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
     out
 }
 
+/// The neighbours of a limit on the spells cast from now on: one more or one fewer.
+pub(super) fn more_spells_neighbours(more: u8) -> Neighbours<Governed> {
+    costs::unsigned(more)
+        .map(|more| (more.to_string(), Governed::MoreSpellsThisTurn(more)))
+        .collect()
+}
+
 /// The neighbours of a limit on venturing: one more or one fewer venture each turn.
 pub(super) fn venture_cap_neighbours(limit: u8) -> Neighbours<Governed> {
     costs::unsigned(limit)

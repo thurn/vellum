@@ -7,7 +7,7 @@ use vellum_card::{Amount, Face, Governed, Named, Objects, RuleChange, SpellCost}
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
-use super::super::rule_change::{Spelled, accepts_spelled};
+use super::super::rule_change::{Spelled, accepts_spelled, total_after};
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, would_be_the_nth};
 use crate::fixed::Full;
@@ -53,7 +53,8 @@ pub(super) fn add<L: Layout>(
 /// what it takes off what spells cost ("cost {X} less to cast, where X is the amount of life you
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
 /// as that spell"), or the number of the card name just chosen, whose spells it stops
-/// ([`Named::SpellChosen`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
+/// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
+/// ([`Governed::MoreSpellsThisTurn`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
 /// effect requires information from the game (such as the number of creatures on the battlefield),
 /// the answer is determined only once, when the effect is applied."
@@ -72,6 +73,10 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::CastNamed(Named::SpellChosen) = rule.what {
         // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it.
         return Ok(Some(u32::from(run.chosen_name_number()) + 1));
+    } else if let Governed::MoreSpellsThisTurn(more) = rule.what {
+        let you = run.resolution().entry.controller();
+        let table = run.game().table;
+        return Ok(Some(total_after(run.state(), table, you, more)));
     } else if let Governed::PlayOpponentLibraryTop { opponent, .. } = rule.what {
         // The seat of the player whose library it is, which `casting::legal::their_library` reads.
         return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));

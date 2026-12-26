@@ -28,6 +28,15 @@ impl Ctx {
     }
 }
 
+/// "You can cast only one more spell this turn" ([`Governed::MoreSpellsThisTurn`]), of `who`.
+pub(super) fn only_more_spells(who: &str, more: u8) -> String {
+    let spells = if more == 1 { "spell" } else { "spells" };
+    format!(
+        "{who} can cast only {} more {spells} this turn",
+        number(more)
+    )
+}
+
 /// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
 /// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
 /// while.
