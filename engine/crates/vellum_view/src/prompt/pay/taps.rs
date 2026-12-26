@@ -561,7 +561,7 @@ fn unpaid<L: Layout>(
 }
 
 /// Whether the permanent `id` of `s` is snow, so that its mana pays {S} (see CR 107.4h).
-fn makes_snow<L: Layout>(s: &State<L>, id: ObjectId) -> bool {
+pub(super) fn makes_snow<L: Layout>(s: &State<L>, id: ObjectId) -> bool {
     (s.battlefield().iter())
         .filter(|slot| slot.num() == id.0)
         .any(|&slot| s.derived(slot).supertypes.intersects(Supertypes::SNOW))

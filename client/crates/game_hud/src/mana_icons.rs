@@ -90,7 +90,7 @@ fn code(symbol: &str) -> Option<char> {
     char::from_u32(point)
 }
 
-/// The disc's color and the glyph's ink for `symbol`: one of the five colors or colorless, or
+/// The disc's color and the glyph's ink for `symbol`: one of the five colors, colorless or snow, or
 /// the generic color for a number or any other symbol, as `ManaSymbol` picks its class.
 #[must_use]
 fn colors(symbol: &str) -> ([u8; 4], [u8; 4]) {
@@ -102,6 +102,7 @@ fn colors(symbol: &str) -> ([u8; 4], [u8; 4]) {
         "R" => (symbol::R, symbol::INK),
         "G" => (symbol::G, symbol::INK),
         "C" => (symbol::C, symbol::INK),
+        "S" => (symbol::S, symbol::S_INK),
         _ => (symbol::GENERIC, symbol::INK),
     }
 }
@@ -127,6 +128,16 @@ mod tests {
         assert_eq!(second.glyph, icon("G/P").glyph);
         assert_eq!(both.background, icon("R").background);
         assert_eq!(second.background, icon("G").background);
+    }
+
+    /// {S} was the same gray disc as {1}.
+    #[test]
+    fn a_snow_symbol_has_colors_of_its_own() {
+        let snow = icon("S");
+        for other in ["W", "U", "B", "R", "G", "C", "1"] {
+            assert_ne!(snow.background, icon(other).background, "{other}");
+            assert_ne!(snow.ink, icon(other).ink, "{other}");
+        }
     }
 
     #[test]

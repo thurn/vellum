@@ -1019,6 +1019,10 @@
         "value": 6,
         "note": "Between the kinds of mana in a pool: `.mana-pool`'s `gap`."
       },
+      "POOL_LINE_GAP": {
+        "value": 1,
+        "note": "Between the lines of a phone's pool of three or more kinds of mana, which has one kind on each line."
+      },
       "STEPS_WIDTH": {
         "value": 308,
         "note": "The width of each player's grid of step stops about their orb: `.turn-controls .step-stops`."
@@ -1575,6 +1579,14 @@
       "GENERIC": {
         "value": "#d3cbc1",
         "note": "The disc of a number or any other symbol: `.mana-generic`."
+      },
+      "S": {
+        "value": "#9dbad0",
+        "note": "A snow mana symbol's disc: an icy slate, grayer than blue mana's and dark enough to stand out from a card's pale text box."
+      },
+      "S_INK": {
+        "value": "#12304a",
+        "note": "A snow mana symbol's glyph: a deep blue, so that the snowflake is told apart from the black glyphs of the six types of mana."
       },
       "INK": {
         "value": "#161412",

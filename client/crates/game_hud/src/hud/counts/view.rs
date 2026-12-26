@@ -54,6 +54,10 @@ pub(super) fn life_total(
 /// count, including one (Arena, `2VW6ZzmS8U4 1:39.75`, `tovCPHl-gOM 44:02.8` and
 /// `IACoyoys7w8 37:32.6`). Its name in the tree starts with whose it is, as "You {U}2", so that
 /// two seats holding the same mana have names of their own.
+///
+/// How much of the mana snow sources made, which alone pays {S}, follows as a small {S} and its
+/// count. That mana is in the counts of its colors too, so its symbol is no larger than a count: it
+/// reads as a note on the pool, not as more mana.
 pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
     // The name is a tree label for tests and tools, not text a player reads.
     let kept = pool.kept;
@@ -70,15 +74,23 @@ pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
     } else {
         color::LIFE
     };
+    // A pool this narrow has one kind on each line. Three lines with the usual gap reach the
+    // prompt's heading under the opponent's pool on the smallest phone at 150% text.
+    let lines = entries(pool).chain(snow(pool)).count();
+    let crowded = max_width < size::FLOATING_MANA_WIDTH && lines > 2;
     holder()
         .name(&name)
-        .gap(size::POOL_GAP)
+        .gap(if crowded {
+            size::POOL_LINE_GAP
+        } else {
+            size::POOL_GAP
+        })
         .max_width(max_width)
         .wrap(true)
         .justify_content(Justify::End)
         .align_items(Align::Center)
         .passes(true)
-        .children(entries(pool).map(|(count, symbol)| {
+        .children(entries(pool).chain(snow(pool)).map(|(count, symbol)| {
             let words = format!("{{{symbol}}}{}", compact_unsigned(count));
             // The count is the text's own style and the symbol a span over it: a symbol is
             // centered on the capital letters of the text's own style, so this centers it on
@@ -89,11 +101,23 @@ pub(super) fn pool_text(side: Side, pool: ManaPool, max_width: f32) -> Element {
                 .shrink(0.0);
             entry.spans.push(Span {
                 range: 0..3,
-                style: type_style::FLOATING_MANA,
+                style: if symbol == SNOW {
+                    type_style::POOL_COUNT
+                } else {
+                    type_style::FLOATING_MANA
+                },
                 color: None,
             });
             entry
         }))
+}
+
+/// The letter of the snow symbol {S}.
+const SNOW: char = 'S';
+
+/// How much of the mana in `pool` snow sources made, if any.
+fn snow(pool: ManaPool) -> Option<(u64, char)> {
+    (pool.snow > 0).then_some((u64::from(pool.snow), SNOW))
 }
 
 /// Each kind of mana in `pool`, with how much of it there is, in the order W, U, B, R, G and
@@ -168,10 +192,11 @@ fn whose(side: Side) -> &'static str {
     }
 }
 
-/// Unspent mana as text, the part of a pool's name in the tree after whose it is, as "{U}2 {G}1".
+/// Unspent mana as text, the part of a pool's name in the tree after whose it is, as "{U}2 {G}1",
+/// or "{U}2 {S}1" where a snow source made one of the two.
 fn mana(pool: ManaPool) -> String {
     let mut out = String::new();
-    for (count, symbol) in entries(pool) {
+    for (count, symbol) in entries(pool).chain(snow(pool)) {
         if !out.is_empty() {
             out.push(' ');
         }

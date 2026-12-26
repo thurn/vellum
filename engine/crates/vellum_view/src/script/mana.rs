@@ -35,6 +35,32 @@ fn amount_of(pool: &mut ManaPool, color: Mana) -> &mut u64 {
     }
 }
 
+fn total(pool: ManaPool) -> u64 {
+    let ManaPool {
+        white,
+        blue,
+        black,
+        red,
+        green,
+        colorless,
+        ..
+    } = pool;
+    [white, blue, black, red, green, colorless]
+        .into_iter()
+        .fold(0, u64::saturating_add)
+}
+
+/// How much of `now`, a pool that ends its script as `end`, is known to be snow mana. The event of
+/// mana being made doesn't say whether a snow permanent made it, so this is the snow mana that the
+/// mana still to come can't account for: all of it at the last mana made, in the same step, and no
+/// unit before it is there.
+fn snow_by_now(now: ManaPool, end: ManaPool) -> u32 {
+    let to_come = total(end).saturating_sub(total(now));
+    let known = u64::from(end.snow).saturating_sub(to_come);
+    let known = u32::try_from(known).unwrap_or(u32::MAX);
+    known.max(now.snow).min(end.snow)
+}
+
 impl Builder<'_> {
     /// Mana is made: it streaks from `source` into what it pays for, or counts in its
     /// player's pool. It pays for the spell or ability its mana ability was activated in the
@@ -101,6 +127,7 @@ impl Builder<'_> {
         if pooled > 0 {
             self.streak(from, Subject::Player { player }, stream, pooled, cause);
             *now += pooled;
+            mana.snow = snow_by_now(mana, self.after.player(player).mana);
             let tally = Tally::Pool { player, mana };
             self.emit(Act::Count { tally }, cause);
         }
@@ -181,6 +208,7 @@ impl Builder<'_> {
             }
         }
         if spent {
+            mana.snow = mana.snow.min(end.snow);
             let tally = Tally::Pool { player, mana };
             self.emit(Act::Count { tally }, cause);
         }
@@ -235,5 +263,26 @@ impl Builder<'_> {
             self.drain(player, Subject::Object { slot }, said.subject());
         }
         self.unlocking = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::snow_by_now;
+    use crate::protocol::ManaPool;
+
+    /// An Island and a Snow-Covered Island are tapped for mana: the snow mana is counted with the
+    /// last {U}, not in a step of its own after it.
+    #[test]
+    fn snow_mana_is_counted_with_the_mana_that_makes_it_certain() {
+        let pool = |blue, snow| ManaPool {
+            blue,
+            snow,
+            ..ManaPool::default()
+        };
+        assert_eq!(snow_by_now(pool(1, 0), pool(2, 1)), 0);
+        assert_eq!(snow_by_now(pool(2, 0), pool(2, 1)), 1);
+        assert_eq!(snow_by_now(pool(1, 0), pool(2, 2)), 1);
+        assert_eq!(snow_by_now(pool(1, 0), pool(1, 0)), 0);
     }
 }

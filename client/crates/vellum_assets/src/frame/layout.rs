@@ -14,6 +14,7 @@ use std::ops::Range;
 use std::sync::{Arc, RwLock};
 
 use kit_base::atlas::FaceSize;
+use kit_base::tokens::symbol;
 use kit_text::text::fonts::{ALL, Font};
 use kit_text::text::{Faces, FontError, HYBRID_SIZE};
 use parley::{
@@ -337,12 +338,30 @@ fn disc_color(symbol: &str) -> [u8; 3] {
         "B" => [0xb3, 0xa8, 0xa3],
         "R" => [0xef, 0x9c, 0x7c],
         "G" => [0x9f, 0xcc, 0xa5],
+        "S" => SNOW_DISC,
         _ => [0xd3, 0xcb, 0xc1],
     }
 }
 
 /// The mana symbol's glyph color.
 const SYMBOL_INK: [u8; 3] = [0x16, 0x14, 0x12];
+
+/// The disc and the glyph color of {S}, the same as in a prompt.
+const SNOW_DISC: [u8; 3] = rgb(symbol::S);
+const SNOW_INK: [u8; 3] = rgb(symbol::S_INK);
+
+const fn rgb([red, green, blue, _]: [u8; 4]) -> [u8; 3] {
+    [red, green, blue]
+}
+
+/// The color of the glyph on `disc`. No other symbol has the snow symbol's disc.
+fn glyph_ink(disc: [u8; 3]) -> [u8; 3] {
+    if disc == SNOW_DISC {
+        SNOW_INK
+    } else {
+        SYMBOL_INK
+    }
+}
 
 /// Each mana symbol of a text, or each half of a hybrid one: its byte range, its disc's color
 /// and the part of the symbol's box it fills. A pawprint has no disc.
@@ -578,7 +597,7 @@ impl Typesetter {
             );
             builder.push(
                 StyleProperty::Brush(Ink {
-                    color: disc.map_or(style.color, |_| SYMBOL_INK),
+                    color: disc.map_or(style.color, glyph_ink),
                     weight: 400.0,
                     disc: *disc,
                     ringed,
@@ -698,4 +717,22 @@ fn set_text(layout: &Layout<Ink>, faces: &Faces) -> SetText {
         }
     }
     set
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{disc_color, glyph_ink, rgb};
+    use kit_base::tokens::symbol;
+
+    /// A card drew {S} as the gray disc of {1}, while prompts drew it in its own colors.
+    #[test]
+    fn a_card_draws_snow_symbols_in_the_colors_of_a_prompt() {
+        let snow = disc_color("S");
+        assert_eq!(snow, rgb(symbol::S));
+        assert_eq!(glyph_ink(snow), rgb(symbol::S_INK));
+        for other in ["W", "U", "B", "R", "G", "C", "1"] {
+            assert_ne!(disc_color(other), snow, "{other}");
+            assert_eq!(glyph_ink(disc_color(other)), rgb(symbol::INK), "{other}");
+        }
+    }
 }
