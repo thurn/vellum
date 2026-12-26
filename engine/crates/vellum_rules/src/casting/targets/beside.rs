@@ -40,9 +40,13 @@ fn owner<L: Layout>(s: &State<L>, target: Target<L>) -> Option<Seat> {
     (target.as_player()).or_else(|| s.object(target.as_object()?.slot).owner())
 }
 
-/// The player `target` is, or who controls it.
+/// The player `target` is, or who controls it. A card in a shared graveyard has no controller
+/// and no owner.
+///
+/// CR 108.4: "A card doesn't have a controller unless that card represents a permanent or
+/// spell; in those cases, its controller is determined by the rules for permanents or spells."
 fn controller<L: Layout>(s: &State<L>, target: Target<L>) -> Option<Seat> {
-    (target.as_player()).or_else(|| Some(s.controller(target.as_object()?.slot)))
+    (target.as_player()).or_else(|| s.controller_or_owner(target.as_object()?.slot))
 }
 
 /// Whether [`stands`] can refuse a target of `spec`.
