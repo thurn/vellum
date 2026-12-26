@@ -235,6 +235,7 @@ fn walk<L: Layout>(
                 position.source_ref = answer(&runner.t, &runner.s, d, &action)
                     .and_then(|choice| runner.source_ref(d, choice));
             }
+            position.cast_owner = answer::cast_owner(&runner.t, &runner.s, d, &action);
         }
         positions.push(position);
         runner.act(action).map_err(|m| fail(Some(i), m))?;

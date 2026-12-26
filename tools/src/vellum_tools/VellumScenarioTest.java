@@ -165,6 +165,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String OPTIONAL = "vellum:optional:";
     /** A discard of the named card, or of another where a random discard already took it. */
     private static final String OR_ANOTHER = "vellum:or-another:";
+    private static final String OWNED = "owned\t";
     private static final String MANA_COLOR = "vellum:manaColor:";
     private static final String DUNGEON_ROOM = "vellum:dungeonRoom:";
     private static final String DOOR = "vellum:door:";
@@ -359,6 +360,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 MageObject chosen = snapshotObject(controller, Zone.BATTLEFIELD, name, Integer.parseInt(parts[2]));
                 return object.getId().equals(chosen.getId());
             }
+            if (nameOrAlias != null && nameOrAlias.startsWith(OWNED)) {
+                // A card named "owned, tab, owner, tab, name": two players' cards of one
+                // name, which XMage offers in no fixed order.
+                String[] parts = nameOrAlias.split("\t", 3);
+                return object instanceof Card
+                        && currentGame.getPlayer(((Card) object).getOwnerId()).getName().equalsIgnoreCase(parts[1])
+                        && super.hasObjectTargetNameOrAlias(object, parts[2]);
+            }
             int separator = nameOrAlias == null ? -1 : nameOrAlias.indexOf('\t');
             if (separator < 0 || !(object instanceof StackAbility)) {
                 return super.hasObjectTargetNameOrAlias(object, nameOrAlias);
@@ -444,7 +453,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     outcome, target, target.getAffectedAbilityControllerId(getId()), source, game);
             selector.findNewTargets(cards);
             for (MageItem item : selector.getAny()) {
-                if (item instanceof MageObject && ((MageObject) item).getName().equals(name)) {
+                if (item instanceof MageObject && (name.startsWith(OWNED)
+                        ? hasObjectTargetNameOrAlias((MageObject) item, name)
+                        : ((MageObject) item).getName().equals(name))) {
                     return true;
                 }
                 if (item instanceof Player && ((Player) item).getName().equals(name)) {

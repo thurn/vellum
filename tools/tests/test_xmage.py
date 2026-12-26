@@ -5563,3 +5563,24 @@ def test_forced_discard_precedes_the_madness_decline(
         'setChoice(playerA, "Island");',
         "setChoice(playerA, false);",
     ]
+
+
+def test_a_cast_offer_says_whose_card_it_takes_among_two_of_one_name() -> None:
+    # Etali can offer each player's Portable Hole, and XMage offers them in no fixed order.
+    def answer(owner: int | None) -> str:
+        exporter = SimpleNamespace(
+            at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+            player=lambda seat: ("playerA", "playerB")[seat],
+        )
+        position = SimpleNamespace(cast_owner=owner)
+        return xmage_optional.offered_card(
+            cast(Any, exporter),
+            "playerA",
+            cast(Any, position),
+            None,
+            "Portable Hole",
+        )
+
+    asked = "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "
+    assert answer(None) == asked + '"Portable Hole");'
+    assert answer(1) == asked + '"owned\\tplayerB\\tPortable Hole");'

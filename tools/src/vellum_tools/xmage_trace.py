@@ -86,6 +86,8 @@ class Position:
     graveyard_cards: list[int] | None = None
     # The zone of the next spell or land play.
     cast_from: str | None = None
+    # The owner of the card a cast offer takes, where another player's has its name too.
+    cast_owner: int | None = None
     # The open decision chooses what an entering permanent copies, or a kind of counter to remove.
     enter_as_copy: bool = False
     counter_kinds: list[list[object]] = field(default_factory=list)
@@ -290,6 +292,7 @@ class Position:
             kept=cast("Json | None", t.get("kept")),
             graveyard_cards=cast("list[int] | None", t.get("graveyard_cards")),
             cast_from=cast("str | None", t.get("cast_from")),
+            cast_owner=cast("int | None", t.get("cast_owner")),
             enter_as_copy=cast(bool, t.get("enter_as_copy", False)),
             morphed=cast(list[str], t.get("morphed", [])),
             counter_kinds=cast(list[list[object]], t.get("counter_kinds", [])),

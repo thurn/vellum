@@ -7,7 +7,7 @@ import re
 from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_classes
+from . import oracle_names, xmage_classes
 from .card_facts import Cards, Json
 from .xmage_java import java_string
 from .xmage_trace import Position
@@ -218,7 +218,11 @@ def offered_card(
     """The card that an offer to cast one of several is answered with. XMage asks which card
     to cast first when two or more of the cards offered can be cast. With one, it asks nothing,
     so the pick is optional. A class of the card's own that takes the exiled card with
-    `chooseTarget` always asks, and reads the target queue."""
+    `chooseTarget` always asks, and reads the target queue. Where two players own offered
+    cards of one name, the answer says whose."""
+    if p.cast_owner is not None:
+        owner = exporter.player(p.cast_owner)
+        card = f"owned\t{owner}\t{oracle_names.renamed('xmage').get(card, card)}"
     if (
         source is not None
         and xmage_classes.uses(source, "TargetCardInExile(")
