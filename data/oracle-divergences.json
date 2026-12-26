@@ -2322,5 +2322,12 @@
     "scenario": "Karn's Sylex stops K'rrik's life from paying for a spell",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "XMage lists Dark Ritual as castable with no black mana, although Karn's Sylex says that players can't pay life to cast spells and only K'rrik's life could pay for it. Forge does not offer the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Park Heights Pegasus",
+    "scenario": "generated 3: face an opponent attack on the battlefield",
+    "cr": "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A triggered ability may read 'When/Whenever/At [trigger event], if [condition], [effect].' When the trigger event occurs, the ability checks whether the stated condition is true. The ability triggers only if it is; otherwise it does nothing. If the ability triggers, it checks the stated condition again as it resolves. If the condition isn't true at that time, the ability is removed from the stack and does nothing. Note that this mirrors the check for legal targets. This rule is referred to as the 'intervening 'if' clause' rule. (The word 'if' has only its normal English meaning anywhere else in the text of a card; this rule only applies to an 'if' that immediately follows a trigger condition.)\"",
+    "reason": "The if clause follows the effect, so it is not an intervening if and the ability triggers on combat damage even with fewer than two creatures entered. Forge does not put it on the stack."
   }
 ]
