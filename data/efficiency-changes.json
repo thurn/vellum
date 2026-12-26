@@ -4290,5 +4290,10 @@
     "label": "`just card ingest` renders, compares and generates scenarios with the `vellum_scenario` binary its build step compiled. Its three `cargo run` calls had compiled every card crate and the engine a second time, in the `dev` profile, which took 373 s on 2 cores in one measurement on December 26, 2026.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing gate no longer lists a candidate or nightly family, such as `doctests` or `allocations`, when the change could force none of its checks to run, so it skips the family's `list` command and the builds that command needs.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
