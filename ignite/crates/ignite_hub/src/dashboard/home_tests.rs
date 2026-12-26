@@ -130,12 +130,6 @@ fn group_of(labels: &[&str]) -> Option<&'static str> {
 
 #[test]
 fn tickets_the_hub_files_are_grouped_by_the_labels_it_puts_on_them() {
-    // The labels `upkeep` files with: a justiciar ticket also carries `hub` and a tier, and the
-    // incident group comes first.
-    assert_eq!(
-        group_of(&["justiciar", "tier:opus", "hub"]),
-        Some("Incidents")
-    );
     assert_eq!(
         group_of(&["regression", "check:rust", "hub"]),
         Some("Regressions")
@@ -161,40 +155,61 @@ fn labels_nothing_files_any_more_form_no_group() {
 #[test]
 fn imported_tickets_keep_their_groups() {
     assert_eq!(group_of(&["flaky-check"]), Some("Flaky checks"));
-    assert_eq!(group_of(&["ci-incident"]), Some("Incidents"));
     assert_eq!(group_of(&["b3d-sweep"]), Some("Sweep and nightly failures"));
 }
 
-#[test]
-fn the_home_page_shows_justiciar_tickets_under_incidents() {
-    let cards = [
-        ticket("Tj1", &["justiciar", "hub"]),
-        ticket("Tr1", &["regression", "hub"]),
-        ticket("Tt1", &[]),
-    ];
-    let body = page(
+fn home(cards: &[HomeCard], attention: Vec<String>) -> String {
+    page(
         "/",
-        &cards,
+        cards,
         &Forecasts::default(),
-        Vec::new(),
+        attention,
         "0",
         &FleetSettings::default(),
         None,
         None,
         "",
     )
-    .body;
-    assert!(body.contains("Filed automatically"), "{body}");
-    assert!(body.contains(">Incidents"), "{body}");
+    .body
+}
+
+/// Justiciar and incident tickets come before everything else, whatever their status, and show
+/// nowhere else on the page.
+#[test]
+fn justiciar_and_incident_tickets_are_the_first_section() {
+    let mut cards = [
+        ticket("Tt1", &[]),
+        ticket("Tr1", &["regression", "hub"]),
+        ticket("Jj1", &["justiciar", "tier:opus", "hub"]),
+        ticket("Ii1", &["incident", "tier:high"]),
+        ticket("Tc1", &["ci-incident"]),
+    ];
+    cards[2].card.status = Status::InProgress;
+    cards[3].card.status = Status::Deferred;
+    let body = home(&cards, vec!["<p>asks a person</p>".to_owned()]);
+    let (_, rest) = body.split_once("id=\"incidents\"").unwrap();
+    let (incidents, rest) = rest.split_once("id=\"attention\"").unwrap();
+    for title in ["ticket Jj1", "ticket Ii1", "ticket Tc1"] {
+        assert!(incidents.contains(title), "{title} in {incidents}");
+        assert!(!rest.contains(title), "{title} in {rest}");
+    }
+    for title in ["ticket Tt1", "ticket Tr1"] {
+        assert!(!incidents.contains(title), "{title} in {incidents}");
+        assert!(rest.contains(title), "{title} in {rest}");
+    }
+    assert!(rest.contains(">Regressions"), "{rest}");
+    assert!(body.find("href=\"#incidents\"").unwrap() < body.find("href=\"#attention\"").unwrap());
     // Each card's ID follows the emoji for its kind of work.
-    for (emoji, id) in [("⚖️", "Tj1"), ("⏪", "Tr1"), ("⚒️", "Tt1")] {
+    for (emoji, id) in [("⚖️", "Jj1"), ("🚨", "Ii1"), ("⏪", "Tr1"), ("⚒️", "Tt1")] {
         let marked = format!("{emoji}</span><span class=\"c-mono\">{id}<");
         assert!(body.contains(&marked), "{marked} in {body}");
     }
-    assert!(body.contains(">Regressions"), "{body}");
-    assert!(!body.contains("Slow CI failures"), "{body}");
-    // The plain ticket is under Tickets, and the two filed ones are not.
-    assert!(body.contains("id=\"tickets\""), "{body}");
+}
+
+#[test]
+fn a_home_page_with_no_incident_has_no_incidents_section() {
+    let body = home(&[ticket("Tt1", &[])], Vec::new());
+    assert!(!body.contains("incidents"), "{body}");
 }
 
 #[test]

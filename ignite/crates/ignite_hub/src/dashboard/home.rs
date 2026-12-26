@@ -1,4 +1,4 @@
-//! The home page shows what needs a person, what is in progress, every open ticket grouped by
+//! The home page shows justiciar and incident tickets, what needs a person, what is in progress, every open ticket grouped by
 //! kind, and the project status, which the page loads as a fragment.
 // Pages are built from many small fragments; building them with `format!` reads better than
 // the allocation-free forms these lints suggest.
@@ -11,7 +11,7 @@ use rusqlite::Connection;
 use ignite_core::config::PoolConfig;
 use ignite_core::dispatch::label;
 use ignite_core::fleet::FleetSettings;
-use ignite_core::protocol::tickets::Status;
+use ignite_core::protocol::tickets::{INCIDENT_LABEL, JUSTICIAR_LABEL, Status};
 use ignite_core::shares::{DEFAULT_GENERAL_ALLOCATION, Source};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::fleet_settings;
@@ -28,14 +28,16 @@ use super::quota;
 use super::references::{display_id, ticket_url};
 use super::work_kind::marked_id;
 use crate::upkeep::filing::HUB_LABEL;
-use crate::upkeep::justiciar;
+
+/// The labels of the tickets in the page's first section, "Incidents". `ci-incident` is on tickets
+/// imported from earlier trackers.
+const INCIDENT_LABELS: [&str; 3] = [JUSTICIAR_LABEL, INCIDENT_LABEL, "ci-incident"];
 
 /// Tickets that tools file themselves, grouped by the labels they carry. A ticket goes in the
 /// first group one of whose labels it carries. The first groups hold the labels the hub puts on
 /// the tickets it files (see `upkeep`); the rest hold labels that the repository's own tools and
 /// tickets imported from earlier trackers carry.
-const AUTOMATIC: [(&str, &[&str]); 10] = [
-    ("Incidents", &[justiciar::LABEL, "ci-incident"]),
+const AUTOMATIC: [(&str, &[&str]); 9] = [
     ("Regressions", &["regression"]),
     ("Flaky checks", &["flaky", "flaky-check"]),
     ("Machine faults", &["machine"]),
@@ -50,8 +52,15 @@ const AUTOMATIC: [(&str, &[&str]); 10] = [
     ("Filed by the hub", &[HUB_LABEL]),
 ];
 
-// Incidents and regressions are shown first, before the pools for ordinary work.
-const URGENT_GROUPS: usize = 2;
+// Regressions are shown first, before the pools for ordinary work.
+const URGENT_GROUPS: usize = 1;
+
+/// Whether a ticket with `labels` is a justiciar or incident ticket.
+fn is_incident(labels: &[String]) -> bool {
+    labels
+        .iter()
+        .any(|label| INCIDENT_LABELS.contains(&label.as_str()))
+}
 
 /// The index in [`AUTOMATIC`] of the group a ticket with `labels` goes in, if any.
 fn automatic_group(labels: &[String]) -> Option<usize> {
@@ -193,6 +202,7 @@ fn page(
     pool: Option<&PoolConfig>,
     quota: &str,
 ) -> PageOptions {
+    let mut incidents: Vec<&HomeCard> = Vec::new();
     let mut active: Vec<&HomeCard> = Vec::new();
     let mut epics: Vec<&HomeCard> = Vec::new();
     let mut parked_epics: Vec<&HomeCard> = Vec::new();
@@ -205,6 +215,11 @@ fn page(
     let mut sources: BTreeMap<Source, Vec<&HomeCard>> = BTreeMap::new();
 
     for ticket in cards {
+        // An incident shows only in its own section, whatever its status.
+        if is_incident(&ticket.labels) {
+            incidents.push(ticket);
+            continue;
+        }
         let group = automatic_group(&ticket.labels);
         if ticket.card.status == Status::InProgress {
             active.push(ticket);
@@ -411,6 +426,13 @@ fn page(
         .collect();
     let total: usize = shown.iter().map(|(_, _, count, _, _)| count).sum();
     let mut entries: Vec<c::TocEntry> = Vec::new();
+    let incidents_part = if incidents.is_empty() {
+        String::new()
+    } else {
+        let count = Some(incidents.len());
+        entries.push(("Incidents".into(), "incidents".into(), count, 0));
+        c::part("Incidents", &grid(&incidents, true), "incidents", count)
+    };
     let attention_part = if attention_cards.is_empty() {
         String::new()
     } else {
@@ -445,7 +467,7 @@ fn page(
             c::section_with_control(heading, body, Some(*count), Some(anchor), 3, control)
         })
         .collect();
-    if total == 0 {
+    if total == 0 && incidents.is_empty() {
         all_body.push_str(&c::empty("No open tickets."));
     }
     let all_body = match editable {
@@ -469,7 +491,10 @@ fn page(
         body: attention::nav(root)
             + quota
             + &c::title("Tickets", "", "What is in progress, and everything open.")
-            + &c::with_toc(&nav, &(attention_part + &active_part + &all_part + &status)),
+            + &c::with_toc(
+                &nav,
+                &(incidents_part + &attention_part + &active_part + &all_part + &status),
+            ),
         feed: Some(Feed {
             seq: seq.to_owned(),
             tickets: None,
