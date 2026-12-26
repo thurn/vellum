@@ -36,6 +36,7 @@ const KAYA: &str = names::KAYA_BANE_OF_THE_DEAD;
 const TAMIYO: &str = names::TAMIYO_COLLECTOR_OF_TALES;
 const TOMIK: &str = names::TOMIK_DISTINGUISHED_ADVOKIST;
 
+const DOOMSDAY: &str = names::DOOMSDAY;
 const TUTOR: &str = names::DEMONIC_TUTOR;
 const MIND_ROT: &str = names::MIND_ROT;
 const EDICT: &str = names::DIABOLIC_EDICT;
@@ -74,6 +75,25 @@ pub const ASHIOK_SCENARIOS: &[Scenario] = &[
             ME.picks(names::PLAINS),
             ME.has(Zone::Hand, names::PLAINS, 1),
             ME.has_cards(Zone::Library, 1),
+        ]),
+    // Doomsday picks its five cards itself ("search your library and graveyard"). Under
+    // Ashiok only the graveyard is searched: its one card goes on top of the library, and the
+    // whole library is among the rest, which is exiled.
+    Scenario::new("Ashiok stops Doomsday from finding cards in its controller's library")
+        .interaction(&[DOOMSDAY])
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P1, &[ASHIOK])
+        .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
+        .hand(P0, &[DOOMSDAY])
+        .graveyard(P0, &[names::PLAINS])
+        .library(P0, &[names::ISLAND; 6])
+        .actions(&[
+            ME.casts(DOOMSDAY),
+            Resolve,
+            ME.library_top(&[names::PLAINS]),
+            ME.has_cards(Zone::Library, 1),
+            ME.has(Zone::Exile, names::ISLAND, 6),
+            ME.life(10),
         ]),
 ];
 

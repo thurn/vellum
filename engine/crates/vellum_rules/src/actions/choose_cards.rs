@@ -10,6 +10,7 @@ use crate::actions::search::{each_fills_a_place, searched};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Stop};
 use crate::casting::targets::different::differ;
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
@@ -53,13 +54,27 @@ pub(crate) fn cards_instruction<L: Layout>(
         && zones.contains(&Zone::Library)
         && let Some(owner) = run.one(*players)
     {
-        let (game, _) = run.resolving();
-        // One told to search only the top cards finds and sees none below them (see CR 701.23f).
-        if let Some(portion) = library_searched(game, player, owner)? {
-            let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
-            candidates &= !(library & !portion);
+        // See [CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "When a rule or
+        // effect allows or directs something to happen, and another effect states that it
+        // can't happen, the \"can't\" effect takes precedence." A player whose own spell or
+        // ability can't cause them to search their library finds nothing there, and hasn't
+        // searched it.
+        if player == owner
+            && player == run.you()
+            && rule_change::cant_search_own_library(run.state(), run.scene().t, player)
+        {
+            candidates &= !run.state().zone(ZoneKey::Of(owner, Zone::Library));
+        } else {
+            let (game, _) = run.resolving();
+            // One told to search only the top cards finds and sees none below them (see CR
+            // 701.23f).
+            if let Some(portion) = library_searched(game, player, owner)? {
+                let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
+                candidates &= !(library & !portion);
+            }
+            searched(game, player, owner)?;
         }
-        searched(game, player, owner)?;
+        let (game, _) = run.resolving();
         let s = &*game.state;
         let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
         zones::look_at(game, player, hidden);

@@ -16,6 +16,15 @@ was not found and fixed in the same session. Newest first.
   scenario "Shiva returns as Jill to the player who controlled chapter III". No
   check catches the class, because the card text renders the same whether or not
   Oracle text names the owner.
+- Under Ashiok, Dream Render, an opponent's Doomsday still looked through its
+  controller's library and found cards there. `cards_instruction` in
+  `engine/crates/vellum_rules/src/actions/choose_cards.rs` searches a library
+  itself and never asked `rule_change::cant_search_own_library`, as the two
+  other searches do. It now does. Guard: the scenario "Ashiok stops Doomsday
+  from finding cards in its controller's library" in
+  `engine/crates/vellum_cards/src/library/opponent_rules.rs`. No lint can find
+  the class, because a choice among a library's cards is written as any other
+  choice of objects.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
