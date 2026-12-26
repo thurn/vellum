@@ -255,7 +255,8 @@ ABILITY_NOT_FOR_MANA: re.Pattern[str] = re.compile(
 
 def unify_cycle_or_discard(text: str, context: Context) -> str:
     """Writes "you cycle or discard" as "you discard": to cycle a card is to discard it as a
-    cost (CR 702.29a), so the two words name one event, and the renderer says "discard"."""
+    cost (CR 702.29a), so the two words name one event, and the renderer says "discard".
+    """
     return CYCLE_OR_DISCARD.sub(r"\1 discard", text)
 
 
