@@ -638,7 +638,11 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
         }
     }
     for pending in g.s.triggers() {
-        triggers.push((pending.of.source, pending.batch.count(), pending.info.amount));
+        triggers.push((
+            pending.of.source,
+            pending.batch.count(),
+            pending.info.amount,
+        ));
     }
     triggers.sort_by_key(|&(_, count, _)| count);
     assert_eq!(
