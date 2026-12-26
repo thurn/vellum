@@ -5645,5 +5645,23 @@
     "card": "Bruenor Battlehammer",
     "scenario": "Bruenor makes the first equip of an opponent's turn free too",
     "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ascendant Packleader",
+    "scenario": "generated 2: cast a matching spell on the battlefield",
+    "gap": "The scenario starts Ascendant Packleader with one +1/+1 counter. The exporter assumes that XMage's `addCard` already gives it that counter, but XMage applies the enters replacement only with a permanent of mana value 4 or greater, so XMage starts without it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cultivator Colossus",
+    "scenario": "generated 10: cast from hand with contrasting creatures of your own",
+    "gap": "XMage asks for the optional land only while the hand holds one, and takes it as a card target. The exporter's scripted answer doesn't match the choices XMage asks for, so XMage reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Howlpack Piper",
+    "scenario": "generated 30: put a permanent from hand with only P0 holding a match on the battlefield",
+    "gap": "XMage asks for the creature card as an optional card target and only while the hand holds one. The exporter's scripted answer doesn't match that choice, so XMage reports a wrong choice command."
   }
 ]

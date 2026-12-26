@@ -4929,5 +4929,36 @@
     "extra": [
       "other"
     ]
+  },
+  "Ballista Watcher // Ballista Wielder": {
+    "reason": "wording",
+    "note": "The renderer says \"it\" for the permanent the damage was dealt to, which is the creature dealt damage this way; only a creature can block.",
+    "missing": [
+      "creature",
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Grolnok, the Omnivore": {
+    "reason": "wording",
+    "note": "Exiling the card and putting a croak counter on it is exiling it with that counter, and playing a card covers playing it as a land or casting it from exile.",
+    "missing": [
+      "among",
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Volatile Arsonist // Dire-Strain Anarchist": {
+    "reason": "wording",
+    "note": "The renderer names the creature instead of saying \"it\" and repeats the same amount of damage for each of the three optional targets, all dealt at once by one instruction.",
+    "missing": [],
+    "extra": [
+      "1",
+      "1",
+      "2",
+      "2"
+    ]
   }
 }
