@@ -23,7 +23,7 @@ mod pill;
 mod sizes;
 mod slots;
 mod waiting;
-use slots::{PromptSlots, table_rows};
+use slots::{LOWERED_STRIP, LOWEST_STRIP, PromptSlots, STACKED_MIDDLES, table_rows};
 pub use waiting::OPPONENTS_TURN;
 pub(super) use waiting::waiting;
 
@@ -268,7 +268,10 @@ pub fn turn_action(
 ///   back row, which they would leave without a square to press, they stand in the middle band
 ///   instead, if they fit there clear of every card and the phase icon: the dock at the band's
 ///   right end, and the stacked buttons there, beside the dock, or at the band's left end.
-///   The pill is narrowed to the room between them. On a table whose players share their
+///   The pill is narrowed to the room between them. Where the middle band has no such room and no
+///   button stands in the dock, the stacked buttons move down instead, as far as the top of the
+///   viewer's hand if they must. Where no place is clear, they stand in the one of these that
+///   covers the least of the cards. On a table whose players share their
 ///   piles, the band starts right of the shared piles' column.
 /// - What it asks, `asks`, is a pill on the middle band's line, as Arena writes it across the
 ///   middle of its table, or at the nearest height clear of every card where one lies on that
@@ -433,16 +436,19 @@ fn place_floating_more(
     let (slot, mut placed) = below_stack.map_or_else(
         || {
             let strip = |foot| rect(right - width, foot - tall, width, tall);
-            // Last, when no button stands in the dock, the strip lowered into the dock's row.
-            // The strip starts above that row, where a shared deck's stack can reach into it.
-            let mut candidates = [None; 11];
-            candidates[..10].copy_from_slice(&slots.stacked_middles(
+            // Last, when no button stands in the dock, the strip lowered into the dock's row, and
+            // then as far as the hand. The strip starts above that row, where a shared deck's
+            // stack or a card in the viewer's back row can reach into it.
+            let mut candidates = [None; LOWEST_STRIP];
+            candidates[..STACKED_MIDDLES].copy_from_slice(&slots.stacked_middles(
                 right - beside - width,
                 width,
                 tall,
                 least,
             ));
-            candidates[10] = empty_dock.filter(|foot| *foot > over).map(strip);
+            let lowered = empty_dock.filter(|foot| *foot > over);
+            candidates[LOWERED_STRIP - 1] = lowered.map(strip);
+            candidates[LOWEST_STRIP - 1] = lowered.map(|foot| strip(slots.lowest_foot(foot)));
             let over_dock = if buttons_only {
                 narrow::strip_beside_rows(slots, strip(over))
             } else {
@@ -455,7 +461,7 @@ fn place_floating_more(
                 candidates,
             );
             // The lowered strip is fitted as the strip is, not as a place on the middle band.
-            (if index == candidates.len() { 0 } else { index }, bounds)
+            (if index >= LOWERED_STRIP { 0 } else { index }, bounds)
         },
         |bounds| (0, bounds),
     );

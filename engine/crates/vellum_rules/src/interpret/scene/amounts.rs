@@ -96,6 +96,10 @@ impl<L: Layout> Scene<'_, L> {
         of: impl Fn(&Self, L::Slot) -> i64,
         known: impl Fn(&Known<L>) -> i64,
     ) -> i64 {
+        debug_assert!(
+            !matches!(objects, Objects::Paid(_)) || !self.paid_gone(),
+            "an amount of what a cost took reads its last known row once it is gone (CR 608.2h)"
+        );
         let slots = self.objects(objects);
         // Of the one object an amount is read for in turn, a stack of tokens counts as one token,
         // because each token is given its own.
@@ -433,6 +437,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Amount::ManaValue(Objects::Paid(_)) if self.paid_gone() => {
                 self.departed_paid(|row| known_mana_value(self.t, row))
+            }
+            Amount::ColorsOf(Objects::Paid(_)) if self.paid_gone() => {
+                self.departed_paid(|row| color_count(row.derived.colors))
             }
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
             // object’s last known information." When an ability's source has left its zone

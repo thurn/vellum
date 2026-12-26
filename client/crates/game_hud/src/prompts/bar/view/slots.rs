@@ -6,6 +6,7 @@ use kit_base::data::profiles::{FloatingPrompt, Piece, SlotName};
 use kit_base::geometry::Rect;
 use kit_base::tokens::type_style;
 use kit_scene::NodeQuery;
+use kit_scene::hit::intersection;
 use kit_ui::element::Element;
 
 use crate::hud::HudIn;
@@ -16,6 +17,16 @@ use game_table::words::Words;
 /// How far, in logical points, a stacked control's place may reach into a table card (the
 /// interface check's `SLACK` in `kit_probe`).
 const PICK_SLACK: f32 = 1.0;
+
+/// How many places `PromptSlots::stacked_middles` lists.
+pub(super) const STACKED_MIDDLES: usize = 10;
+
+/// The place, counted from the strip over the dock (0), where that strip is lowered into the
+/// row of a dock that holds no button. It follows those of `PromptSlots::stacked_middles`.
+pub(super) const LOWERED_STRIP: usize = STACKED_MIDDLES + 1;
+
+/// The place where the strip is lowered further, until it stands just above the viewer's hand.
+pub(super) const LOWEST_STRIP: usize = LOWERED_STRIP + 1;
 
 /// Resolves the slots used by a prompt whose controls can move around the cards.
 pub(super) struct PromptSlots<'a> {
@@ -184,15 +195,15 @@ impl<'a> PromptSlots<'a> {
             .fold(bottom, f32::min)
     }
 
-    /// How low the controls over a dock whose foot is at `dock_bottom` may be moved: to the
-    /// window's foot while the viewer's hand holds no card there, and otherwise no lower.
+    /// How low the controls over a dock whose foot is at `dock_bottom` may be moved: to just
+    /// above the viewer's hand, or to the window's foot while the hand holds no card.
     pub(super) fn lowest_foot(&self, dock_bottom: f32) -> f32 {
-        let hand = self.scene.map(|scene| scene.group(Group::Hand));
-        if hand.is_some_and(|hand| !hand.is_empty()) {
-            dock_bottom
-        } else {
-            self.window_foot.max(dock_bottom)
-        }
+        self.scene
+            .into_iter()
+            .flat_map(|scene| scene.group(Group::Hand))
+            .map(|card| card.y - self.metrics.gap)
+            .fold(self.window_foot, f32::min)
+            .max(dock_bottom)
     }
 
     pub(super) fn dock(
@@ -272,7 +283,7 @@ impl<'a> PromptSlots<'a> {
         width: f32,
         height: f32,
         least: Option<f32>,
-    ) -> [Option<Rect>; 10] {
+    ) -> [Option<Rect>; STACKED_MIDDLES] {
         let start = self.middle_start();
         let narrowed = |up| {
             least.and_then(|least| super::narrow::right_middle(self, (least, width, height), up))
@@ -342,13 +353,14 @@ impl<'a> PromptSlots<'a> {
             .enumerate()
             .filter_map(|(index, bounds)| Some((index, bounds?)))
             .collect();
-        // The first candidate is also the fallback on a crowded board, where the buttons
-        // must stay available even when no place can clear the table.
+        // On a crowded board where no place can clear the table, the buttons must still stand
+        // somewhere: in the strip, or lowered where that covers less of the cards.
         let boxes = candidates.iter().map(|&(index, bounds)| {
             let slot = if index == 0 {
                 strip_slot
-            } else if index > 10 {
-                // The place after those of `stacked_middles`.
+            } else if index == LOWEST_STRIP {
+                "prompt.stacked (lowered onto the hand's edge)"
+            } else if index >= LOWERED_STRIP {
                 "prompt.stacked (lowered into the empty dock)"
             } else {
                 "prompt.stacked (middle band)"
@@ -358,10 +370,36 @@ impl<'a> PromptSlots<'a> {
             // `overlap` allows for other cards, would be chosen and then fail that check.
             (slot, inset(bounds, self.metrics.overlap.min(PICK_SLACK)))
         });
-        scene
-            .place_named(name, of, boxes)
-            .map_or((0, strip), |(index, _)| candidates[index])
+        scene.place_named(name, of, boxes).map_or_else(
+            || least_covering(scene, &candidates),
+            |(index, _)| candidates[index],
+        )
     }
+}
+
+/// Of the strip over the dock and the places it is lowered to, the one that covers the least of
+/// the table's cards, and the highest of several alike. `candidates` starts with the strip.
+fn least_covering(scene: &PlacementScene, candidates: &[(usize, Rect)]) -> (usize, Rect) {
+    let covered = |place: Rect| -> f32 {
+        [Group::YourRows, Group::TheirRows, Group::Stack]
+            .into_iter()
+            .flat_map(|group| scene.group(group))
+            .filter_map(|card| intersection(place, card))
+            .map(|part| part.width * part.height)
+            .sum()
+    };
+    let mut best = candidates[0];
+    let mut least = covered(best.1);
+    for &(index, place) in candidates
+        .iter()
+        .filter(|(index, _)| *index >= LOWERED_STRIP)
+    {
+        let area = covered(place);
+        if area < least {
+            (best, least) = ((index, place), area);
+        }
+    }
+    best
 }
 
 pub(super) fn table_rows() -> Vec<NodeQuery> {

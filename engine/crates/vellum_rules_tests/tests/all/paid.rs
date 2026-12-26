@@ -10,8 +10,8 @@ use crate::facade::state::CounterKind;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 use vellum_card::ObjectAbility;
 
-/// "Sacrifice a creature: You gain life equal to the sacrificed creature's toughness." and
-/// "Sacrifice a creature: You gain life equal to the sacrificed creature's mana value."
+/// "Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.", the same
+/// of its mana value, and the same of its number of colors.
 static ALTAR: CardDef = card(
     "Test Altar",
     &[Face {
@@ -24,6 +24,10 @@ static ALTAR: CardDef = card(
             Ability::activated(Cost::part(&SACRIFICE_A_CREATURE)).effect(&Effect::GainLife {
                 player: Players::You,
                 amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+            }),
+            Ability::activated(Cost::part(&SACRIFICE_A_CREATURE)).effect(&Effect::GainLife {
+                player: Players::You,
+                amount: Amount::ColorsOf(Objects::Paid(CostAction::Sacrifice)),
             }),
         ],
         has_mana_cost: true,
@@ -46,8 +50,46 @@ static BODY: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ALTAR, &BODY]);
-const DECK: &Decklist = &[(30, "Test Land"), (2, "Test Altar"), (4, "Test Body")];
+/// A green and white 1/1.
+static GOLD: CardDef = card(
+    "Test Gold Body",
+    &[Face {
+        types: Types::CREATURE,
+        cost: ManaCost::new(0, [1, 0, 0, 0, 1, 0]),
+        colors: Colors::WHITE.union(Colors::GREEN),
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "All creatures are black."
+static NIGHT: CardDef = card(
+    "Test Night",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::CREATURE),
+            },
+            condition: None,
+            modifications: &[Modification::SetColors(Colors::BLACK)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &ALTAR, &BODY, &GOLD, &NIGHT]);
+const DECK: &Decklist = &[
+    (30, "Test Land"),
+    (2, "Test Altar"),
+    (4, "Test Body"),
+    (4, "Test Gold Body"),
+    (1, "Test Night"),
+];
 
 fn sacrifices(g: &mut Game, altar: Slot, ability: u8, body: Slot) {
     g.pick(Opt::Activate {
@@ -83,6 +125,22 @@ fn a_sacrificed_creatures_mana_value_is_gained() {
     let body = g.give(me, BODY.name, Zone::Battlefield);
     sacrifices(&mut g, altar, 1, body);
     assert_eq!(g.s.player(me).life(), 22);
+}
+
+#[test]
+fn a_sacrificed_creatures_colors_are_counted_as_it_last_was() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let altar = g.give(me, ALTAR.name, Zone::Battlefield);
+    let gold = g.give(me, GOLD.name, Zone::Battlefield);
+    sacrifices(&mut g, altar, 2, gold);
+    assert_eq!(g.s.player(me).life(), 22);
+    // A green and white creature that something has made black has one color. The card it
+    // became in the graveyard has two again.
+    g.give(me, NIGHT.name, Zone::Battlefield);
+    let gold = g.give(me, GOLD.name, Zone::Battlefield);
+    sacrifices(&mut g, altar, 2, gold);
+    assert_eq!(g.s.player(me).life(), 23);
 }
 
 #[test]

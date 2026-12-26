@@ -8585,3 +8585,14 @@ was not found and fixed in the same session. Newest first.
   now routed to the emblem branch alongside sourceless abilities. Guard:
   `a creature dying triggers the ability of your emblem twice` in
   `engine/crates/vellum_cards/src/library/again.rs`.
+- Evolving Door ("Count the colors of the sacrificed creature, then search your
+  library for a creature card that's exactly that many colors plus one") found a
+  creature card of one color whatever was sacrificed. `Amount::ColorsOf` of what
+  a cost took (`Objects::Paid`) read only an object that was still where it had
+  been, so a sacrificed creature had no colors. Its power, toughness and mana
+  value were already read as they last were on the battlefield (CR 608.2h), and
+  `engine/crates/vellum_rules/src/interpret/scene/amounts.rs` now reads its
+  colors the same way. Guard: a debug assertion in `Scene::total` stops any
+  other amount that counts an object a cost took after it has left, and
+  `a_sacrificed_creatures_colors_are_counted_as_it_last_was` in
+  `engine/crates/vellum_rules_tests/tests/all/paid.rs` covers colors.

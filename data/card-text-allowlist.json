@@ -4994,5 +4994,28 @@
       "control",
       "owner"
     ]
+  },
+  "Evolving Door": {
+    "reason": "wording",
+    "note": "The renderer writes out the search once for each number of colors the sacrificed creature may have. Exactly one of the branches runs, and it finds a creature card with one color more. No card has six colors, so the last branch, for a creature of five, finds nothing.",
+    "missing": [
+      "count",
+      "many",
+      "plu"
+    ],
+    "extra": [
+      "0",
+      "1",
+      "2",
+      "2",
+      "3",
+      "3",
+      "4",
+      "4",
+      "5",
+      "6",
+      "otherwise"
+    ],
+    "order": "sacrifice, exile, shuffle, activate -> sacrifice, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, activate"
   }
 }

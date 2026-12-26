@@ -6022,6 +6022,42 @@
       "covered": "Effect::CopySpell"
     }
   ],
+  "Evolving Door": [
+    {
+      "published_at": "2022-04-29",
+      "hash": "5592d426f7c6",
+      "scenario": [
+        "Evolving Door counts the colors a creature had on the battlefield"
+      ]
+    },
+    {
+      "published_at": "2022-04-29",
+      "hash": "b9386caf3f62",
+      "covered": "Effect::MayCast"
+    },
+    {
+      "published_at": "2022-04-29",
+      "hash": "3889aaf886bf",
+      "scenario": [
+        "Evolving Door casts a found creature that shares no color"
+      ]
+    },
+    {
+      "published_at": "2022-04-29",
+      "hash": "1fcf15778ae4",
+      "scenario": [
+        "Evolving Door casts a found creature that shares no color"
+      ]
+    },
+    {
+      "published_at": "2022-04-29",
+      "hash": "a1f49fae2bb5",
+      "scenario": [
+        "Evolving Door finds a one-color creature for a colorless one",
+        "Evolving Door finds nothing for a creature of five colors"
+      ]
+    }
+  ],
   "Exalted Angel": [
     {
       "published_at": "2004-10-04",
