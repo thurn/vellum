@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A Mockingbird cast with {R}{R} that copied Vibrance triggered nothing, and a
+  Clone that copied a Mockingbird was never offered Mockingbird's own "enter as
+  a copy" choice, though it applies to the Clone (CR 616.1f). A spell recorded
+  the mana spent on it only if its own face read it, and only the first ability
+  to have a permanent enter as a copy was applied. Guard: a game with a card
+  that enters as a copy and one that reads the mana spent now has
+  `Capability::CopiesReadManaSpent`, derived from the card definitions rather
+  than from the spell's face, and card scenarios in `mockingbird.rs` cover both
+  cases.
+
 - A creature that entered with two riot counters under Hardened Scales got 4
   +1/+1 counters instead of 3, as did one with a counter of its own and riot's.
   Each counter chosen as it entered (riot, unleash, devour, tribute) was put
@@ -14,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   and `settle_entering_counters` runs once per move, after every entry choice,
   so a choice can only add to the sum. Rules tests in `entry_choices_counters`
   enter creatures with two sources of counters under an addition and a doubler.
+
 - A cost that depends on what a spell targets was added to or taken from the
   total after a minimum such as Trinisphere's, instead of before it (CR 601.2f).
   Lightning Bolt aimed at Boreal Elemental under Trinisphere was priced at

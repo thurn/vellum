@@ -343,8 +343,8 @@ pub(super) fn entering<L: Layout>(
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
             }
             // `EntersUnderChosenOpponent` and `EntersAsForm` are applied before these ([`entering_copy`]), after `EnterAsCopy`.
-            // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
-            // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
+            // `EnterAsCopy` is applied first ([`copy_to_enter`]), a copied one of another
+            // ability among them (see CR 616.1f). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
             // its cost or sacrifice what it devours ([`super::paying_to_enter`]). The card table holds no other rewrite of entering.
             Rewrite::EnterAsCopy { .. }
