@@ -156,12 +156,12 @@ pub(super) fn passes<L: Layout>(
         }
         Filter::EnchantedByYou => attached(s, t, i, Subtype::Aura, Some(by.you)),
         // The card table admits it only in an effect that begins in layer 7, once layer 6 has
-        // given and taken every keyword (see CR 613.1f).
+        // given and taken every keyword (see CR 613.1f), or in one that begins in layer 6, which
+        // waits for those of that layer that change the answer (see CR 613.8b).
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
-        // Admitted there and in an effect that begins in layer 6, which waits for those of that
-        // layer that change the answer (see CR 613.8b).
+        // Admitted where a keyword is, for the same reasons.
         Filter::WithToxic => s.row_has_toxic(t, s.battlefield()[i], d),
-        // Admitted only where a keyword is, for the same reason.
+        // Admitted only in an effect that begins in layer 7.
         Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
         Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
         // The permanent with the ability (or what it is attached to) and the one asked about

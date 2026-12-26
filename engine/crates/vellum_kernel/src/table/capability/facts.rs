@@ -136,12 +136,11 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
 
 /// What the layers read as they apply `spec` that few games have a card for.
 fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
-    use crate::static_ability::{reads_player_counters, reads_toxic_in_layer_6};
-    Capabilities::when(reads_toxic_in_layer_6(spec), Capability::ReadsToxicInLayer6)
-        | Capabilities::when(
-            reads_player_counters(spec),
-            Capability::LayersReadPlayerCounters,
-        )
+    use crate::static_ability::{reads_keywords_in_layer_6, reads_player_counters};
+    let keywords = reads_keywords_in_layer_6(spec);
+    let counters = reads_player_counters(spec);
+    Capabilities::when(keywords, Capability::ReadsKeywordsInLayer6)
+        | Capabilities::when(counters, Capability::LayersReadPlayerCounters)
 }
 
 /// Whether a trigger says "one or more" of the objects that change zones together, or of the

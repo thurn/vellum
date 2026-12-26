@@ -135,6 +135,7 @@ pub(crate) mod interactions;
 mod kept_and_restricted;
 mod kept_objects;
 pub mod keywords;
+mod keywords_that_give_keywords;
 pub mod kicked_spells;
 pub mod land_copies;
 pub mod lasting_counters;
@@ -471,6 +472,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
     toxic::BY_CARD,
+    keywords_that_give_keywords::BY_CARD,
     one_object::BY_CARD,
     own_costs::BY_CARD,
     owners_emblems_and_relics::BY_CARD,

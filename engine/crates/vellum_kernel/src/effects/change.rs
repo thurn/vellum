@@ -685,8 +685,8 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseProtection
             | LayerChange::LoseWard => Characteristics::REMOVES_ABILITIES,
             // A keyword has no effect in the layers, so losing one ends no static ability:
-            // like a grant, it changes only which keywords the permanent has, which no filter
-            // of an effect in the same layer reads.
+            // like a grant, it changes only which keywords the permanent has, which an effect of
+            // the same layer reads only in a game with `Capability::ReadsKeywordsInLayer6`.
             LayerChange::LoseKeywords(_) | LayerChange::ForbidKeywords(_) => {
                 Characteristics::ADDS_ABILITIES
             }
@@ -765,8 +765,7 @@ pub fn read_layer(modification: Modification) -> Layer {
 /// its amount reads, which the layers compare to find the effects that may depend on
 /// others (see [CR 613.8a]). Gaining and losing abilities are apart: what a face's static
 /// ability rests on is that its permanent has not lost it, which only a removal changes.
-/// Only the filter of an effect that begins in layer 7 reads keywords, and only that of one that
-/// begins in layer 6 or 7 reads toxic.
+/// Only the filter of an effect that begins in layer 6 or 7 reads keywords or toxic.
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -801,7 +800,8 @@ impl Characteristics {
     /// What any effect may read: what a filter reads, whether a static ability's permanent has
     /// lost it, and what other effects lend. An effect that writes nothing of this, as one that
     /// changes power and toughness or grants an ability, changes nothing another reads, but for
-    /// a filter that asks for toxic in layer 6 ([`crate::Capability::ReadsToxicInLayer6`]).
+    /// a filter that asks for a keyword or toxic in layer 6
+    /// ([`crate::Capability::ReadsKeywordsInLayer6`]).
     pub const READABLE: Characteristics = Characteristics(
         Characteristics::FILTERED.0
             | Characteristics::REMOVES_ABILITIES.0

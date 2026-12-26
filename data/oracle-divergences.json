@@ -7326,5 +7326,34 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kwende, Pride of Femeref",
+    "scenario": [
+      "Kwende gives nothing to a creature that can't have first strike"
+    ],
+    "reason": [
+      "XMage gives Youthful Knight double strike although Archetype of ",
+      "Courage takes its first strike away, so the Knight deals 4 damage and ",
+      "not 2. Kwende's effect declares that it depends only on effects that ",
+      "add an ability, never on one that removes first strike. Archetype's ",
+      "removal waits for every effect that adds an ability, Kwende's among ",
+      "them, so XMage applies it last. Forge agrees with Vellum."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/k/KwendePrideOfFemeref.java",
+      "#KwendePrideOfFemeref"
+    ],
+    "cr": [
+      "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An ",
+      "effect is said to 'depend on' another if (a) it's applied in the same ",
+      "layer (and, if applicable, sublayer) as the other effect; (b) applying ",
+      "the other would change the text or the existence of the first effect, ",
+      "what it applies to, or what it does to any of the things it applies ",
+      "to; and (c) neither effect is from a characteristic-defining ability ",
+      "or both effects are from characteristic-defining abilities. Otherwise, ",
+      "the effect is considered to be independent of the other effect.\""
+    ]
   }
 ]
