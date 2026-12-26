@@ -10,7 +10,7 @@
 //!
 //! Implements: none. Reads combat rule changes for the declarations that obey them.
 
-use vellum_card::{Governed, Keywords, ManaCost, Objects, RuleChange, Words};
+use vellum_card::{AbilityKind, Governed, Keywords, ManaCost, Objects, RuleChange, Words};
 use vellum_kernel::reference::Permanent;
 
 use super::rule_change::{
@@ -65,6 +65,60 @@ pub fn combat_rules_on<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
         return Rules::NONE;
     }
     combat_rules_in_force(s, t, slot)
+}
+
+/// The number of live effects and static abilities that make the given requirements about one
+/// creature. Each counts even when it has the same rule ID as another (see [CR 509.1c]):
+/// "If the number of requirements that are being obeyed is fewer than the maximum possible
+/// number of requirements that could be obeyed without disobeying any restrictions, the
+/// declaration of blockers is illegal."
+///
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+#[inline]
+pub(crate) fn combat_requirement_count<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    rules: Rules,
+) -> usize {
+    if rules.is_empty() {
+        return 0;
+    }
+    count_requirements_in_force(s, t, slot, rules)
+}
+
+#[cold]
+#[inline(never)]
+fn count_requirements_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    rules: Rules,
+) -> usize {
+    let made_by = |maker, about| {
+        s.abilities(t, maker)
+            .filter(|&(index, ability)| {
+                ability.kind() == AbilityKind::Static
+                    && ability.rule().is_some_and(|rule| {
+                        rule.what.about() == Some(about)
+                            && t.rule_id(rule).is_some_and(|id| rules.contains(id))
+                    })
+                    && crate::interpret::static_condition_holds(s, t, maker, index, ability)
+            })
+            .count()
+    };
+    let attached: usize = s
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&maker| s.object(maker).attached_to() == Some(slot))
+        .map(|maker| made_by(maker, Objects::AttachedTo))
+        .sum();
+    made_by(slot, Objects::This)
+        + attached
+        + s.effect_rule_ids_on(s.object_ref(slot))
+            .filter(|&id| rules.contains(id))
+            .count()
 }
 
 /// [`combat_rules_on`] in a game whose cards have a combat rule. A rule is about the creature

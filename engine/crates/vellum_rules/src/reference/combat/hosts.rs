@@ -4,12 +4,12 @@
 //!
 //! Implements: none. Checks the declaration of attackers (CR 508.1).
 
-use super::goad_requirements;
+use super::{creature_requirements, goad_requirements};
 use crate::PlayerSet;
 use crate::card::{ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{attack_cost, attack_cost_of, combat_rules_on};
-use crate::continuous::rule_change::{groups, makers};
+use crate::continuous::rule_change::makers;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleKind, State};
@@ -100,8 +100,7 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     };
     let on = combat_rules_on(s, t, slot);
     Some(
-        on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
-            + groups::count(s, t, slot, RuleKind::MustAttack) as usize
+        creature_requirements(s, t, slot, RuleKind::MustAttack)
             + goad_requirements(s, t, slot, on, attacking),
     )
 }

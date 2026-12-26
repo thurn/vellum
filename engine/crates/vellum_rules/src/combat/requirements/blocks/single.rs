@@ -105,7 +105,7 @@ impl<S: SlotId> SingleAttacker<S> {
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     #[cold]
     #[inline(never)]
-    pub(super) fn best(&self, extra: Option<(S, S)>) -> Option<u8> {
+    pub(super) fn best(&self, extra: Option<(S, S)>) -> Option<u32> {
         let mut declared = self.declared_count;
         let mut available = self.available_count;
         let mut free = self.free_count;
@@ -136,7 +136,6 @@ impl<S: SlotId> SingleAttacker<S> {
         if possible < u32::from(self.rule.minimum) {
             return (forced == 0).then_some(0);
         }
-        let score = u32::from(self.rule.mb) * possible + u32::from(self.rule.mbb);
-        Some(u8::try_from(score).unwrap_or(u8::MAX))
+        Some(self.rule.mb * possible + self.rule.mbb)
     }
 }

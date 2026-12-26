@@ -19,7 +19,7 @@
 //!
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 
-use vellum_card::{Group, Words};
+use vellum_card::{AbilityKind, Group, Words};
 
 use super::makers;
 use crate::filter::Evaluate as _;
@@ -88,10 +88,20 @@ fn made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind, u
         }
         let chosen = s.chosen_x(t, maker, &filter);
         if filter.matches_x(s, t, slot, you, &s.words_of(maker), chosen) {
-            count += 1;
             if up == Up::ToOne {
-                break;
+                return 1;
             }
+            let copies = s
+                .abilities(t, maker)
+                .filter(|&(index, ability)| {
+                    ability.kind() == AbilityKind::Static
+                        && ability
+                            .rule()
+                            .is_some_and(|rule| std::ptr::eq(rule, t.rule(id)))
+                        && crate::interpret::static_condition_holds(s, t, maker, index, ability)
+                })
+                .count();
+            count += u32::try_from(copies).expect("fewer requirements than fit in u32");
         }
     }
     count

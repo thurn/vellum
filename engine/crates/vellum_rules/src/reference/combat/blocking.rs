@@ -66,8 +66,6 @@ impl<L: Layout> BlockEnv<L> {
         // Only the declaring player's blockers and the creatures attacking them count
         // (see CR 802.4b).
         let defending = crate::PlayerSet::only(defender);
-        let must_block = t.rules_of(RuleKind::MustBlock);
-        let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
         let mut attackers = Vec::new();
         for &slot in s.battlefield() {
             if matches!(
@@ -93,8 +91,8 @@ impl<L: Layout> BlockEnv<L> {
                 .count();
             attackers.push(RefAttacker {
                 slot,
-                mb: rules.common(must_block).iter().count(),
-                mbb: rules.common(must_be_blocked).iter().count(),
+                mb: super::creature_requirements(s, t, slot, RuleKind::MustBlock),
+                mbb: super::creature_requirements(s, t, slot, RuleKind::MustBeBlocked),
                 groups: crate::continuous::combat_rules::required_blockers(
                     s, t, slot, defender, rules,
                 )
@@ -198,11 +196,7 @@ impl<L: Layout> BlockEnv<L> {
                     }
                 }
             }
-            let any = combat_rules_on(s, t, slot)
-                .common(t.rules_of(RuleKind::BlocksAnyIfAble))
-                .iter()
-                .count()
-                + rule_change::groups::count(s, t, slot, RuleKind::BlocksAnyIfAble) as usize;
+            let any = super::creature_requirements(s, t, slot, RuleKind::BlocksAnyIfAble);
             let mut options = vec![0u8];
             for mask in 1u8..(1u8 << attackers.len()) {
                 if (mask & !legal_mask) == 0 && mask.count_ones() as usize <= left {

@@ -1,0 +1,126 @@
+//! Independent counts of combat requirements in force (see CR 508.1d and see CR 509.1c).
+//!
+//! Implements: none. Supplies inputs to the enumerating reference.
+
+use crate::filter::Evaluate as _;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{Duration, RuleKind, State};
+use crate::table::GameTable;
+use vellum_card::{AbilityKind, Governed, Objects, Players, Words};
+use vellum_kernel::effects::Payload;
+
+/// Counts each effect and static ability on a creature as a requirement, independently of the
+/// search's rule set. Requirements to attack a particular player are scored by the destination
+/// in [`super::goad_requirements`].
+pub(super) fn creature_requirements<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: RuleKind,
+) -> usize {
+    let ids = t.rules_of(kind);
+    if ids.is_empty() {
+        return 0;
+    }
+    let object = s.object_ref(slot);
+    let effects = s
+        .effects()
+        .iter()
+        .filter(|effect| {
+            effect.affected.as_object() == Some(object)
+                && effect.duration != Duration::ControllersNextCombat
+                && matches!(
+                    effect.payload,
+                    Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _)
+                        if ids.contains(id)
+                            && !matches!(t.rule(id).what, Governed::AttacksPlayerIfAble(_))
+                )
+        })
+        .count();
+    let mut count = effects;
+    let groups = t.group_rules_of(kind);
+    for &maker in s.battlefield() {
+        for (index, ability) in s.abilities(t, maker) {
+            if ability.kind() != AbilityKind::Static {
+                continue;
+            }
+            let Some(rule) = ability.rule() else {
+                continue;
+            };
+            if !t.rule_id(rule).is_some_and(|id| ids.contains(id)) {
+                continue;
+            }
+            let applies = if let Some(group) = rule.what.group() {
+                (!group.other || maker != slot || s.multiplicity(slot) > 1)
+                    && group.filter.matches_x(
+                        s,
+                        t,
+                        slot,
+                        s.controller(maker),
+                        &s.words_of(maker),
+                        s.chosen_x(t, maker, &group.filter),
+                    )
+            } else {
+                match rule.what.about() {
+                    Some(Objects::This) => maker == slot,
+                    Some(Objects::AttachedTo) => s.object(maker).attached_to() == Some(slot),
+                    _ => false,
+                }
+            };
+            if applies && crate::interpret::static_condition_holds(s, t, maker, index, ability) {
+                count += 1;
+            }
+        }
+    }
+    for you in s.seated().in_seat_order() {
+        count += s
+            .started_rules_each(you, groups)
+            .filter(|&(id, by)| {
+                t.rule(id)
+                    .what
+                    .started_group()
+                    .is_some_and(|filter| filter.matches_x(s, t, slot, you, &Words::NONE, by))
+            })
+            .count();
+    }
+    count
+}
+
+/// Resolved requirements the attack obeys by going to this player (see CR 508.1d).
+pub(super) fn aimed_requirements<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> usize {
+    let object = s.object_ref(slot);
+    let owner = s.object(slot).owner();
+    let ids = t.rules_of(RuleKind::MustAttack);
+    s.effects()
+        .iter()
+        .filter(|effect| {
+            if effect.affected.as_object() != Some(object)
+                || effect.duration == Duration::ControllersNextCombat
+            {
+                return false;
+            }
+            let (Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _)) =
+                effect.payload
+            else {
+                return false;
+            };
+            if !ids.contains(id) || !matches!(t.rule(id).what, Governed::AttacksPlayerIfAble(_)) {
+                return false;
+            }
+            let players = t.rule(id).players;
+            if players == Players::ThatPlayer {
+                matches!(effect.payload, Payload::RuleBy(_, seat) if seat as usize == player.index())
+            } else if players == Players::EachOpponent {
+                owner.is_some_and(|you| s.opponents_of(you).contains(player))
+            } else {
+                players == Players::EachPlayer && owner.is_some() && s.players().contains(player)
+            }
+        })
+        .count()
+}

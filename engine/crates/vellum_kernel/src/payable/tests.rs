@@ -578,6 +578,7 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
 /// Spells and abilities share some cost parts and each supports some of its own.
 #[test]
 fn a_spell_and_an_ability_each_pay_their_own_parts() {
+    const REVEAL: CostPart = CostPart::reveal(Filter::Any);
     let spell = |part: &CostPart| supports(part, CostContext::Spell);
     let activation = |part: &CostPart| supports(part, CostContext::Activation);
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
@@ -618,7 +619,6 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     assert!(!activation(&CostPart::This(CostAction::Exile)));
     assert!(activation(&CostPart::This(CostAction::Reveal)));
     // Only a morph cost shows a chosen card alone ([`turns_up_by_reveal`]).
-    const REVEAL: CostPart = CostPart::reveal(Filter::Any);
     assert!(!activation(&REVEAL) && !spell(&REVEAL));
     let morph = CastingOption::Morph(Cost::part(&REVEAL));
     assert!(turns_up_by_reveal(&morph, &REVEAL));

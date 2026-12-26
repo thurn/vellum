@@ -27,18 +27,15 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
-/// Of the requirements to attack in `rules`, a creature's, how many are to attack some players
-/// ([`Governed::AttacksPlayerIfAble`]), which only attacking one of those players obeys.
+/// The rule IDs for requirements that only attacking one of the named players obeys.
 #[cold]
 #[inline(never)]
-pub(crate) fn count(t: &GameTable, rules: Rules) -> u32 {
-    let mut count = 0;
-    for id in rules.common(t.rules_of(RuleKind::MustAttack)).iter() {
-        if matches!(t.rule(id).what, Governed::AttacksPlayerIfAble(_)) {
-            count += 1;
-        }
-    }
-    count
+pub(crate) fn aimed_rules(t: &GameTable, rules: Rules) -> Rules {
+    rules
+        .common(t.rules_of(RuleKind::MustAttack))
+        .iter()
+        .filter(|&id| matches!(t.rule(id).what, Governed::AttacksPlayerIfAble(_)))
+        .fold(Rules::NONE, Rules::with)
 }
 
 /// How many of the requirements `rules` holds for the creature in `slot` attacking `player`
@@ -57,20 +54,23 @@ pub(crate) fn obeyed_by<L: Layout>(
         return 0;
     };
     let mut obeyed = 0;
-    for id in rules.common(t.rules_of(RuleKind::MustAttack)).iter() {
+    let object = s.object_ref(slot);
+    for id in rules.iter() {
         let rule = t.rule(id);
-        if !matches!(rule.what, Governed::AttacksPlayerIfAble(_)) {
-            continue;
-        }
-        let obeys = if rule.players == Players::ThatPlayer {
-            let object = s.object_ref(slot);
+        let one = Rules::NONE.with(id);
+        let count = if rule.players == Players::ThatPlayer {
             let defending = u32::try_from(player.index()).expect("a seat index fits in u32");
-            s.object_rule_numbers(object, Rules::NONE.with(id))
-                .any(|seat| seat == defending)
+            s.object_rule_numbers(object, one)
+                .filter(|&seat| seat == defending)
+                .count()
+        } else if named(s, rule.players, owner).contains(player) {
+            s.effect_rule_ids_on(object)
+                .filter(|&rule| rule == id)
+                .count()
         } else {
-            named(s, rule.players, owner).contains(player)
+            0
         };
-        obeyed += u32::from(obeys);
+        obeyed += u32::try_from(count).expect("fewer effects than fit in u32");
     }
     obeyed
 }

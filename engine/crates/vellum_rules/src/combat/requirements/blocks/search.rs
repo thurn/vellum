@@ -23,11 +23,11 @@ struct NormalClass {
     /// blocking that attacker alone ([`RuleKind::BlocksIfAble`](crate::state::RuleKind)), with
     /// those it obeys by blocking anything
     /// ([`RuleKind::BlocksAnyIfAble`](crate::state::RuleKind)).
-    pairs: Vec<u16>,
+    pairs: Vec<u32>,
     can_block_plain: bool,
     alone: bool,
     count: u16,
-    max_mb: u16,
+    max_mb: u32,
 }
 
 /// A class of interchangeable undeclared blockers that can block every tracked attacker they
@@ -37,17 +37,17 @@ struct AnyClass {
     restricted: Vec<usize>,
     /// How many requirements to block one attacker each blocker of the class obeys by
     /// blocking every attacker of `unrestricted`.
-    unrestricted_pairs: u16,
+    unrestricted_pairs: u32,
     /// Each requirement to block one attacker of `restricted`, obeyed when that attacker ends
     /// with its minimum.
     restricted_pairs: Vec<usize>,
     /// How many requirements to block each blocker of the class obeys by blocking anything.
-    required: u16,
+    required: u32,
     can_block_plain: bool,
     alone: bool,
     count: u16,
-    unrestricted_mb: u16,
-    restricted_mb: u16,
+    unrestricted_mb: u32,
+    restricted_mb: u32,
 }
 
 /// Branch-and-bound state for the blocker requirements search.
@@ -57,16 +57,16 @@ pub(super) struct BlockSearch {
     any: Vec<AnyClass>,
     pub(super) limit: u16,
     pub(super) has_any_alone: bool,
-    pub(super) goal: Option<u16>,
-    pub(super) best: Option<u16>,
+    pub(super) goal: Option<u32>,
+    pub(super) best: Option<u32>,
     /// Upper bound on total `MustBlock` gain from normal classes `idx..`.
-    normal_suffix_max: Vec<u16>,
+    normal_suffix_max: Vec<u32>,
     /// Upper bound on total `MustBlock` gain from any-number classes `idx..`.
-    any_suffix_max: Vec<u16>,
+    any_suffix_max: Vec<u32>,
     /// The requirements to block one attacker obeyed whatever else is declared, and those
     /// the blockers chosen so far obey.
-    pairs_fixed: u16,
-    pub(super) pairs_chosen: u16,
+    pairs_fixed: u32,
+    pub(super) pairs_chosen: u32,
     /// For each requirement to block an attacker with a minimum number of blockers that a
     /// blocker blocking any number of attackers has, that attacker: obeyed only when it ends
     /// with its minimum.
@@ -83,9 +83,9 @@ pub(super) fn best_block<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     extra_block: Option<BlockPair<L::Slot>>,
-    goal: Option<u8>,
+    goal: Option<u32>,
     required_pairs: &[BlockPair<L::Slot>],
-) -> Option<u8> {
+) -> Option<u32> {
     let limit = board.limit;
     let defending = s.defending_players();
     let mut tracked_attackers: Vec<_> = board
@@ -116,8 +116,8 @@ pub(super) fn best_block<L: Layout>(
 
     let multiple = rule_change::multiple_blocks_possible(t);
     // The requirements of `slot` to block each tracked attacker.
-    let pairs_of = |slot: L::Slot| -> Vec<u16> {
-        let mut counts = vec![0u16; board.tracked.len()];
+    let pairs_of = |slot: L::Slot| -> Vec<u32> {
+        let mut counts = vec![0u32; board.tracked.len()];
         for &(blocker, attacker) in required_pairs {
             if blocker == slot
                 && let Some(i) = board.tracked.iter().position(|&(atk, _)| atk == attacker)
@@ -127,7 +127,7 @@ pub(super) fn best_block<L: Layout>(
         }
         counts
     };
-    let mut pairs_fixed = 0u16;
+    let mut pairs_fixed = 0u32;
     let mut pairs_at_minimum: Vec<usize> = Vec::new();
     for (slot, derived) in s.permanents_with_derived() {
         let o = s.object(slot);
@@ -202,7 +202,7 @@ pub(super) fn best_block<L: Layout>(
                 } else if adds && can_block_restricted(s, t, slot, atk) {
                     if tracked_attackers[i].counted() {
                         base_any_restricted[i] += 1;
-                        pairs_at_minimum.extend(std::iter::repeat_n(i, usize::from(pair)));
+                        pairs_at_minimum.extend(std::iter::repeat_n(i, pair as usize));
                     } else {
                         // Blocking a tracked attacker without a minimum or a maximum is
                         // always free and optimal.
@@ -256,12 +256,12 @@ pub(super) fn best_block<L: Layout>(
         } else if left > 0 {
             let mut unrestricted = Vec::new();
             let mut restricted = Vec::new();
-            let mut unrestricted_pairs = 0u16;
+            let mut unrestricted_pairs = 0u32;
             let mut restricted_pairs = Vec::new();
             for i in tracked {
                 if tracked_attackers[i].counted() {
                     restricted.push(i);
-                    restricted_pairs.extend(std::iter::repeat_n(i, usize::from(pairs[i])));
+                    restricted_pairs.extend(std::iter::repeat_n(i, pairs[i] as usize));
                 } else {
                     unrestricted.push(i);
                     unrestricted_pairs += pairs[i];
@@ -303,7 +303,7 @@ pub(super) fn best_block<L: Layout>(
                     .then_with(|| tracked_attackers[b].mbb.cmp(&tracked_attackers[a].mbb))
                     .then_with(|| a.cmp(&b))
             });
-            let class_pairs: Vec<u16> = tracked.iter().map(|&i| pairs[i] + required).collect();
+            let class_pairs: Vec<u32> = tracked.iter().map(|&i| pairs[i] + required).collect();
             if let Some(existing) = normal.iter_mut().find(|c| {
                 c.tracked == tracked
                     && c.pairs == class_pairs
@@ -332,15 +332,17 @@ pub(super) fn best_block<L: Layout>(
     // Sort normal classes with highest `max_mb` first so good solutions are found early.
     normal.sort_unstable_by_key(|a| std::cmp::Reverse(a.max_mb));
 
-    let mut normal_suffix_max = vec![0u16; normal.len() + 1];
+    let mut normal_suffix_max = vec![0u32; normal.len() + 1];
     for i in (0..normal.len()).rev() {
-        normal_suffix_max[i] = normal_suffix_max[i + 1] + normal[i].count * normal[i].max_mb;
+        normal_suffix_max[i] =
+            normal_suffix_max[i + 1] + u32::from(normal[i].count) * normal[i].max_mb;
     }
-    let mut any_suffix_max = vec![0u16; any.len() + 1];
+    let mut any_suffix_max = vec![0u32; any.len() + 1];
     for i in (0..any.len()).rev() {
-        let restricted_pairs = u16::try_from(any[i].restricted_pairs.len()).unwrap_or(u16::MAX);
+        let restricted_pairs = u32::try_from(any[i].restricted_pairs.len())
+            .expect("fewer requirements than fit in u32");
         any_suffix_max[i] = any_suffix_max[i + 1]
-            + any[i].count
+            + u32::from(any[i].count)
                 * (any[i].unrestricted_mb
                     + any[i].restricted_mb
                     + any[i].unrestricted_pairs
@@ -358,7 +360,7 @@ pub(super) fn best_block<L: Layout>(
         any,
         limit,
         has_any_alone,
-        goal: goal.map(u16::from),
+        goal,
         best: None,
         normal_suffix_max,
         any_suffix_max,
@@ -379,7 +381,7 @@ pub(super) fn best_block<L: Layout>(
         },
     );
 
-    search.best.map(|v| u8::try_from(v).unwrap_or(u8::MAX))
+    search.best
 }
 
 impl BlockSearch {
@@ -392,13 +394,14 @@ impl BlockSearch {
         any_idx: usize,
         counts: &[u16],
         any_restricted: &[u16],
-    ) -> u16 {
-        let at_minimum = u16::try_from(self.pairs_at_minimum.len()).unwrap_or(u16::MAX);
+    ) -> u32 {
+        let at_minimum =
+            u32::try_from(self.pairs_at_minimum.len()).expect("fewer requirements than fit in u32");
         let mut ub = self.pairs_fixed + self.pairs_chosen + at_minimum;
         for (i, a) in self.attackers.iter().enumerate() {
-            ub += a.mb * counts[i];
+            ub += a.mb * u32::from(counts[i]);
             if a.counted() {
-                ub += a.mb * any_restricted[i];
+                ub += a.mb * u32::from(any_restricted[i]);
             }
             ub += a.mbb;
         }
@@ -491,7 +494,7 @@ impl BlockSearch {
             };
             for k in (0..=max_k).rev() {
                 counts[atk] += k;
-                self.pairs_chosen += k * pair;
+                self.pairs_chosen += u32::from(k) * pair;
                 let new_total = total_blockers + k;
                 let new_sole_alone = if new_total == 1 {
                     if total_blockers == 0 {
@@ -513,7 +516,7 @@ impl BlockSearch {
                     any_chosen_restricted_only,
                 );
                 counts[atk] -= k;
-                self.pairs_chosen -= k * pair;
+                self.pairs_chosen -= u32::from(k) * pair;
                 if self.hit_goal() {
                     return;
                 }
@@ -600,8 +603,8 @@ impl BlockSearch {
                 if restricted_only {
                     any_chosen_restricted_only.extend(std::iter::repeat_n(any_idx, usize::from(k)));
                 }
-                self.pairs_chosen +=
-                    k * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
+                self.pairs_chosen += u32::from(k)
+                    * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
                 for _ in 0..k {
                     let pairs = &self.any[any_idx].restricted_pairs;
                     self.pairs_at_minimum.extend_from_slice(pairs);
@@ -636,8 +639,8 @@ impl BlockSearch {
                 for &atk in &self.any[any_idx].restricted {
                     any_restricted[atk] -= k;
                 }
-                self.pairs_chosen -=
-                    k * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
+                self.pairs_chosen -= u32::from(k)
+                    * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
                 let added = usize::from(k) * self.any[any_idx].restricted_pairs.len();
                 let len = self.pairs_at_minimum.len();
                 self.pairs_at_minimum.truncate(len - added);
@@ -732,7 +735,7 @@ impl BlockSearch {
                 // A declared block can't be taken back to leave the attacker unblocked.
                 None => return,
             };
-            obeyed += a.mb * final_count;
+            obeyed += a.mb * u32::from(final_count);
             if final_count >= 1 {
                 obeyed += a.mbb;
             }

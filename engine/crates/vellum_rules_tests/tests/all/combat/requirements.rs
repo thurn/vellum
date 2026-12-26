@@ -362,6 +362,7 @@ static ARBITER_BLK2: CardDef = CardDef {
 };
 
 mod filtered;
+mod repeated;
 
 const POOL: &[&CardDef] = &[
     &filtered::NEEDS_FLIER,

@@ -170,14 +170,14 @@ pub(crate) fn keep_targets<L: Layout>(
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let goaders = goaders_of(s, t, attacker);
-    let rules = combat_rules_on(s, t, attacker);
+    let rules = attacks_player::aimed_rules(t, combat_rules_on(s, t, attacker));
     let toward = |player| {
         attacks_player::obeyed_by(s, t, attacker, rules, player)
             + attacks_player::of_hosts(s, t, attacker, Some(player))
             + attacks_others::obeyed_by(s, t, attacker, player)
     };
     if goaders.is_empty()
-        && attacks_player::count(t, rules) == 0
+        && rules.is_empty()
         && attacks_others::count(s, t, attacker) == 0
         && attacks_player::of_hosts(s, t, attacker, None) == 0
     {

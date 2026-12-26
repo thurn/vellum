@@ -16,9 +16,9 @@ pub(super) struct FewBlocks {
     /// The tracked attackers it can still block.
     pub(super) tracked: Vec<usize>,
     /// For each of `tracked`, how many requirements it obeys by blocking that attacker.
-    pub(super) pairs: Vec<u16>,
+    pub(super) pairs: Vec<u32>,
     /// How many requirements it obeys by blocking anything.
-    pub(super) required: u16,
+    pub(super) required: u32,
     pub(super) can_block_plain: bool,
     pub(super) alone: bool,
     /// Whether it is a declared blocker already, which adds nothing to how many creatures block.
@@ -32,7 +32,7 @@ pub(super) struct FewBlocks {
 pub(super) struct Few {
     blockers: Vec<FewBlocks>,
     /// Upper bound on the requirements that blockers `idx..` obey.
-    suffix_max: Vec<u16>,
+    suffix_max: Vec<u32>,
 }
 
 /// The attackers' blockers so far, as the other steps of [`BlockSearch`] take them.
@@ -47,7 +47,7 @@ impl Few {
     /// of a tracked attacker obeys, whoever makes it.
     #[cold]
     #[inline(never)]
-    pub(super) fn of(mut blockers: Vec<FewBlocks>, mb: impl Fn(usize) -> u16) -> Few {
+    pub(super) fn of(mut blockers: Vec<FewBlocks>, mb: impl Fn(usize) -> u32) -> Few {
         if blockers.is_empty() {
             return Few {
                 blockers,
@@ -67,14 +67,14 @@ impl Few {
             }
             i = next;
         }
-        let mut suffix_max = vec![0u16; blockers.len() + 1];
+        let mut suffix_max = vec![0u32; blockers.len() + 1];
         for (i, blocker) in blockers.iter().enumerate().rev() {
-            let mut gains: Vec<u16> = (blocker.tracked.iter().zip(&blocker.pairs))
+            let mut gains: Vec<u32> = (blocker.tracked.iter().zip(&blocker.pairs))
                 .map(|(&attacker, pair)| mb(attacker) + pair)
                 .collect();
             vellum_kernel::sorting::by(&mut gains, |a, b| b.cmp(a));
             suffix_max[i] =
-                suffix_max[i + 1] + blocker.required + gains.iter().take(blocker.left).sum::<u16>();
+                suffix_max[i + 1] + blocker.required + gains.iter().take(blocker.left).sum::<u32>();
         }
         Few {
             blockers,

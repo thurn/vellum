@@ -10,6 +10,8 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+const DOMINANCE: &str = "Declare Dominance";
+const LURE: &str = names::LURE;
 const ARBORMAGE: &str = names::TAUNTING_ARBORMAGE;
 const FOREST: &str = names::FOREST;
 const SWAMP: &str = names::SWAMP;
@@ -88,6 +90,86 @@ const KICKED_LURE: &[Scenario] = &[
         .actions(&[ME.casts(ARBORMAGE), Resolve, stack(0)]),
 ];
 
+const DOMINANCE_SCENARIOS: &[Scenario] = &[
+    Scenario::new("two Declare Dominance effects on one attacker outweigh one on another")
+        .hand(P0, &[DOMINANCE, DOMINANCE, DOMINANCE])
+        .battlefield(
+            P0,
+            &[
+                GROUND, BEARS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .battlefield(P1, &[FLASH])
+        .actions(&[
+            ME.casts(DOMINANCE),
+            ME.targets(GROUND),
+            Resolve,
+            ME.casts(DOMINANCE),
+            ME.targets(GROUND),
+            Resolve,
+            ME.casts(DOMINANCE),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(15),
+        ]),
+    Scenario::new("Declare Dominance requires every able creature to block its target")
+        .hand(P0, &[DOMINANCE])
+        .battlefield(P0, &[GROUND, FOREST, FOREST, FOREST, FOREST, FOREST])
+        .battlefield(P1, &[BEARS, FLASH])
+        .actions(&[
+            ME.casts(DOMINANCE),
+            ME.targets(GROUND),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::DeclareBlockers),
+        ]),
+];
+
+const REPEATED_LURE: &[Scenario] =
+    &[
+        Scenario::new("two Lures on one attacker outweigh one on another")
+            .hand(P0, &[LURE, LURE, LURE])
+            .battlefield(
+                P0,
+                &[
+                    GROUND, BEARS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                    FOREST,
+                ],
+            )
+            .battlefield(P1, &[FLASH])
+            .actions(&[
+                ME.casts(LURE),
+                ME.targets(GROUND),
+                Resolve,
+                ME.casts(LURE),
+                ME.targets(GROUND),
+                Resolve,
+                ME.casts(LURE),
+                ME.targets(BEARS),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(GROUND),
+                ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.has(Zone::Graveyard, GROUND, 1),
+                THEM.life(18),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(ARBORMAGE, KICKED_LURE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ARBORMAGE, KICKED_LURE),
+    (DOMINANCE, DOMINANCE_SCENARIOS),
+    (LURE, REPEATED_LURE),
+];
