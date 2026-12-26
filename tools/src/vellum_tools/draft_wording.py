@@ -138,7 +138,12 @@ def same_but_for_wordings(one: str, other: str) -> bool:
 def body(line: str) -> str:
     """What `line` has carried out: without its reminder text and its cost."""
     line = re.sub(r" ?\([^)]*\)", "", line)
-    return line.split(": ", 1)[-1]
+    # A colon inside a quoted ability ends that ability's cost, not this line's.
+    colon = line.find(": ")
+    quote = line.find('"')
+    if colon < 0 or 0 <= quote < colon:
+        return line
+    return line[colon + 2 :]
 
 
 def join_marks(lines: Sequence[str]) -> str:
@@ -294,11 +299,18 @@ def worded_apart(
     ]
 
 
-def wordings(abilities: Sequence[Ability]) -> str:
-    """The `Face::wordings` call that lists the marks of a face's abilities."""
+QUOTED: re.Pattern[str] = re.compile(r'"([^"]+)"')
+
+
+def wordings(abilities: Sequence[Ability], grants: int = 0, text: str = "") -> str:
+    """The `Face::wordings` call that lists the marks of a face's abilities, and of the one
+    ability it grants, which `text`, its Oracle text, quotes, when that names "you"."""
     listed = [
         f"Wording::of({index}){ability.wording}"
         for index, ability in enumerate(abilities)
         if ability.wording
     ]
+    quoted = QUOTED.findall(text)
+    if grants == 1 and len(quoted) == 1 and ".says_you()" in join_marks(quoted):
+        listed.append("Wording::of_grant(0).says_you()")
     return f".wordings(&[{', '.join(listed)}])" if listed else ""

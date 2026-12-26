@@ -44,7 +44,9 @@ impl Ctx {
         } else if let Amount::Plus(n, &Amount::Count(objects)) = amount {
             let each = self.one_of_counted(*objects);
             format!("{{{n}}} plus an additional {{1}} for each {each}")
-        } else if let Amount::Greatest(..) = amount {
+        } else if let Amount::Greatest(..) = amount
+            && !self.where_x
+        {
             // Repulsive Mutation's "mana equal to the greatest power among creatures you
             // control": the spell has an X of its own.
             format!("mana equal to {}", self.amount(amount))
@@ -641,7 +643,9 @@ impl Ctx {
         };
         let nouns: Vec<String> = (kinds.iter())
             .map(|&filter| {
-                let noun = self.noun(filter, kind);
+                // "You control" is said once, after the nouns.
+                let noun = (self.noun_without_you(filter, kind))
+                    .unwrap_or_else(|| self.noun(filter, kind));
                 if n == 1 {
                     noun.singular(kind)
                 } else {

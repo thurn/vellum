@@ -817,6 +817,9 @@ impl Ctx {
             Amount::Most(players, inner) | Amount::Fewest(players, inner) => {
                 self.among_players(amount, players, *inner)
             }
+            Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
+                "the number of opponents you have".to_owned()
+            }
             Amount::PlayersWho(players, condition) => {
                 let (_, plural) = self.players_who(players, *condition);
                 format!("the number of {plural}")

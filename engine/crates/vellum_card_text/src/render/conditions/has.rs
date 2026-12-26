@@ -33,7 +33,9 @@ impl Ctx {
                 let noun = self
                     .noun(*filter, Kind::Card(None))
                     .plural(Kind::Card(None));
-                Some(("have", format!("{noun} in {}", zone_name(*zone))))
+                // "200 or more cards in your library".
+                let whose = if *zone == Zone::Library { "your " } else { "" };
+                Some(("have", format!("{noun} in {whose}{}", zone_name(*zone))))
             }
             Amount::Count(Objects::All {
                 zone: Zone::Hand,

@@ -128,6 +128,10 @@ impl Ctx {
         if mentions_owner(filter) || filter.reads_amount().is_some() {
             return None;
         }
+        // "Other Orc creatures get +1/+1": a creature type's creatures take no "all".
+        if names_creature_type(filter) {
+            return None;
+        }
         let noun = self.every_object(Zone::Battlefield, filter, true);
         Some(format!("all {other}{noun}"))
     }
@@ -720,7 +724,10 @@ fn says_not(filter: Filter) -> bool {
     if let Filter::All(parts) = filter {
         parts.iter().any(|&part| says_not(part))
     } else if let Filter::Not(inner) = filter {
-        matches!(*inner, Filter::Types(_) | Filter::SubtypeWord(_))
+        matches!(
+            *inner,
+            Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Supertypes(_)
+        )
     } else {
         false
     }

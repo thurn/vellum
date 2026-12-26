@@ -282,10 +282,13 @@ impl Ctx {
 /// The number a prompt says after "up to" for a pick of at most `total` targets, or `None` for
 /// "any number of" and for a pick that must take a target. A limit printed on the card is in
 /// words ("up to two creatures"); X, or a number the ability carries, is in figures ("up to 2
-/// creatures"). A division (`divided`) says "any number of", because only its total limits it.
+/// creatures"). A division (`divided`) with no limit of its own says "any number of", because
+/// only its total limits it, and one that prints a limit says it in words.
 fn target_limit(spec: TargetSpec, total: u8, divided: bool) -> Option<String> {
-    if divided || spec.required() > 0 || spec.count == u8::MAX {
+    if spec.required() > 0 || spec.count == u8::MAX {
         None
+    } else if divided {
+        Some(number(spec.count))
     } else if spec.up_to_carried || spec.up_to_x {
         Some(total.to_string())
     } else {

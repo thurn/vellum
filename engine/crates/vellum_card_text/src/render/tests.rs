@@ -43,6 +43,7 @@ mod others_enter;
 mod paid_entry;
 mod paid_kinds;
 mod payments;
+mod phrasing;
 mod protection;
 mod quantifiers;
 mod references;

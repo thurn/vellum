@@ -65,7 +65,10 @@ impl Ctx {
             let chosen = if other && count == Amount::Fixed(1) {
                 // "Another creature or an artifact": the article of the first alternative
                 // gives way to "another".
-                let with_article = if let Filter::AnyOf(parts) = filter {
+                // "Another creature or artifact": card types share the one "another".
+                let with_article = if let Filter::AnyOf(parts) = filter
+                    && !parts.iter().all(|part| matches!(part, Filter::Types(_)))
+                {
                     let each: Vec<String> = parts
                         .iter()
                         .map(|&part| c.noun(part, kind).indefinite(kind))

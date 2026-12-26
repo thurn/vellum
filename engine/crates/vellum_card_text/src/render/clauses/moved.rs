@@ -10,12 +10,19 @@ impl Ctx {
     /// Objects an instruction moves: a whole zone is "all cards from target player's
     /// library".
     pub(in crate::render) fn moved(&mut self, objects: Objects) -> String {
+        // "Destroy each creature with mana value 3 or less".
+        if let Some((other, filter)) = capped(objects) {
+            self.this_named.set(false);
+            let each = self.every_object(crate::Zone::Battlefield, filter, false);
+            let other = if other { "other " } else { "" };
+            return format!("each {other}{each}");
+        }
         match objects {
             // "Destroy all other creatures": an instruction on every other one says "all".
             Objects::Other(&Objects::All {
                 zone: crate::Zone::Battlefield,
                 filter,
-            }) if !super::super::references::mentions_owner(filter) => {
+            }) if !super::super::references::mentions_owner(filter) || yours(filter) => {
                 self.this_named.set(false);
                 let zone = crate::Zone::Battlefield;
                 format!("all other {}", self.every_object(zone, filter, true))
@@ -191,4 +198,40 @@ fn from_your_graveyard(said: &str) -> String {
         return said.to_owned();
     };
     format!("{} from your graveyard{after}", before.replace(IN, ""))
+}
+
+/// Whether `filter` asks for what you control: "destroy all other creatures you control".
+fn yours(filter: crate::Filter) -> bool {
+    if let crate::Filter::All(parts) = filter {
+        parts.contains(&crate::Filter::Whose(&crate::effect::Players::You))
+    } else {
+        false
+    }
+}
+
+/// The battlefield objects whose mana value an effect caps or picks by a chosen quality, and
+/// whether this object is left out of them.
+fn capped(objects: Objects) -> Option<(bool, crate::Filter)> {
+    let (other, inner) = match objects {
+        Objects::Other(&inner) => (true, inner),
+        inner => (false, inner),
+    };
+    let Objects::All {
+        zone: crate::Zone::Battlefield,
+        filter: filter @ crate::Filter::All(parts),
+    } = inner
+    else {
+        return None;
+    };
+    let caps = |part: &crate::Filter| {
+        matches!(
+            part,
+            crate::Filter::Stat {
+                stat: crate::Stat::ManaValue,
+                cmp: crate::effect::Comparison::AtMost,
+                ..
+            } | crate::Filter::Chosen(crate::ChosenKind::Parity)
+        )
+    };
+    parts.iter().any(caps).then_some((other, filter))
 }

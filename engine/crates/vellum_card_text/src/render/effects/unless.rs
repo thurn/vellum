@@ -36,10 +36,10 @@ impl Ctx {
                 .collect::<Vec<_>>()
         };
         let choice = match cost.parts() {
-            [CostPart::Chosen(CostAction::Sacrifice, _)] if player == Players::You => {
-                " of your choice"
+            // "Unless you sacrifice a Forest": your own choice goes unsaid.
+            [CostPart::Chosen(CostAction::Sacrifice, _)] if player != Players::You => {
+                " of their choice"
             }
-            [CostPart::Chosen(CostAction::Sacrifice, _)] => " of their choice",
             _ => "",
         };
         format!("{who} {}{choice}", words::list(&actions, "and"))

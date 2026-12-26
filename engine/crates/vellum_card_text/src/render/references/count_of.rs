@@ -192,6 +192,22 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.moved_one(players, moves, "this turn")
             ),
+            // "Create a number of Food tokens equal to the number of opponents you have",
+            // "draw cards equal to ...".
+            Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
+                let lead = if singular == "card" { "" } else { "a number of " };
+                format!("{lead}{plural} equal to the number of opponents you have")
+            }
+            // "For each creature that died this turn", whoever controlled it.
+            Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) => format!(
+                "{} for each creature that died this turn",
+                super::super::words::with_article(singular)
+            ),
+            Amount::PlayerCounters(Players::You, kind) => format!(
+                "{} for each {} counter you have",
+                super::super::words::with_article(singular),
+                kind.name()
+            ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),

@@ -116,7 +116,8 @@ impl Ctx {
         }
         if let Some(zone) = from {
             let name = zone_name(zone);
-            if zone == Zone::Hand {
+            // "From your graveyard" for your own spells, but "from exile".
+            if zone == Zone::Hand || zone == Zone::Graveyard && trigger.whose == Players::You {
                 let whose = if trigger.whose == Players::You {
                     "your"
                 } else {

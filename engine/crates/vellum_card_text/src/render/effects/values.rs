@@ -67,3 +67,15 @@ impl Ctx {
         format!("{lead}tap {}", self.moved(objects))
     }
 }
+
+/// "Put X +1/+1 counters on each of them", of several just named.
+pub(super) fn on_each_of(objects: Objects, mut said: Vec<String>) -> Vec<String> {
+    if objects == Objects::Those {
+        for clause in &mut said {
+            if let Some(before) = clause.strip_suffix(" on them") {
+                *clause = format!("{before} on each of them");
+            }
+        }
+    }
+    said
+}
