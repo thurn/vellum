@@ -2378,5 +2378,12 @@
     "scenario": "generated 10: cast from hand with every permanent an enchantment",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "XMage removes the permanent's other card types, such as enchantment, when it becomes an artifact creature, which should keep every card type it had."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Volshe Tideturner",
+    "scenario": "a creature spell that only Volshe Tideturner's mana can pay for is kicked",
+    "cr": "CR 702.33d (https://yawgatog.com/resources/magic-rules/#R70233d): \"If a spell's controller declares the intention to pay any of that spell's kicker costs, that spell has been 'kicked.' If a spell has two kicker costs or has multikicker, it may be kicked multiple times. See rule 601.2b.\"",
+    "reason": "XMage never offers Enclave Elite: it counts the restricted mana only for a spell that is already kicked, and asks about kicker only once the spell is being cast."
   }
 ]

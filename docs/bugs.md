@@ -129,6 +129,16 @@ was not found and fixed in the same session. Newest first.
   only for as many {S} symbols as are still unpaid. Guard:
   `floating_snow_mana_is_kept_for_the_next_snow_symbol`.
 
+- A player with two Islands and three Volshe Tideturners ("Spend this mana only
+  to cast an instant or sorcery spell or a kicked spell") was not offered
+  Enclave Elite, a creature with multikicker, even where kicking it made the
+  whole cost payable. The offer checked the cost with no kick, and the number of
+  kicks is asked only as the spell is cast. `legal/kicked.rs` in
+  `vellum_rules/src/casting/` now checks a refused cast again with one kick, and
+  `replicate::decision` offers 0 kicks only where that can be paid. Guard:
+  `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
+  the numbers of kicks with the mana of several boards.
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first
@@ -8286,6 +8296,7 @@ was not found and fixed in the same session. Newest first.
   lets through. A creature that became a copy of a face-down one also took its
   hidden card, where CR 707.2 copies only the blank values; the copy instruction
   now takes `Copiable::recorded`, as token copies and entering copies do.
+
 - A debug build stopped with "derived read while dirty" when one effect put
   +1/+1 counters on two permanents while a permanent whose static ability reads
   something counted this turn was in the game (Sigardian Paladin beside
@@ -8308,6 +8319,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `layout_contract` in
   `engine/crates/vellum_kernel/src/table/tests/layout_contract.rs`, which now
   lists it.
+
 - After Storyweave ("the next time one or more enchantment creatures you control
   enter this turn, each enters with two additional +1/+1 counters on it"), an
   enchantment creature that devoured another creature as it entered got its

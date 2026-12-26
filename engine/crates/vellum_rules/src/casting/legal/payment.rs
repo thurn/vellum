@@ -9,6 +9,7 @@ use super::super::targets::{Itself, costs as target_costs};
 use super::super::{
     color_for_life, graveyard, life_for_less, owed, payment_keywords, start, target_life,
 };
+use super::ways::Ways;
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -18,7 +19,7 @@ use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
 use crate::continuous::rule_change::Spelled;
 use crate::continuous::spell_cost::Raise;
-use crate::decision::Refusal;
+use crate::decision::{Opt, Refusal};
 use crate::state::{RuleKind, SpendAs};
 use vellum_card::ManaRestriction;
 use vellum_kernel::layout::PaymentCost;
@@ -543,7 +544,7 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
     clippy::disallowed_methods,
     reason = "reads the face being cast, as `refused` does (see CR 709.3b)"
 )]
-pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
+fn least_cast_symbols<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
@@ -580,6 +581,69 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         })
     };
     least_symbols(s, t, now, slot, face, costs, x, base, &pays)
+}
+
+/// The least life `player` must pay for Phyrexian mana symbols, or the symbols of a color that a rule
+/// lets them pay with life, to take `option` with the mana they have now (see CR 107.4f). Reads only `player`'s own mana,
+/// life and the card's cost, which `player` may see.
+#[cold]
+#[inline(never)]
+pub fn phyrexian_least_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    option: Opt<L>,
+) -> u8 {
+    if !t.can(Capability::Phyrexian) {
+        return 0;
+    }
+    match option {
+        Opt::Cast { slot, face, costs } => {
+            let ways = Ways::of(s, t, player, slot, From::Priority);
+            let ways = ways.on_face(s, t, player, slot, face);
+            let free = costs.is_free() || ways.free;
+            let now = Situation::<L, false>::of(player);
+            least_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free)
+                .map_or(0, |symbols| symbols.saturating_mul(2))
+        }
+        Opt::Activate { slot, ability } => {
+            super::activation::phyrexian_activation_life(s, t, player, slot, ability)
+        }
+        Opt::TurnFaceUp(slot) => {
+            crate::objects::face_down::least_life(s, t, player, slot).unwrap_or(0)
+        }
+        Opt::Unlock { slot, door } => {
+            crate::objects::room::least_life(s, t, player, slot, door).unwrap_or(0)
+        }
+        Opt::PlotTop(slot) => crate::game::plot_top::least_life(s, t, player, slot).unwrap_or(0),
+        Opt::Pass
+        | Opt::PlayLand(_)
+        | Opt::Play
+        | Opt::Draw
+        | Opt::Keep
+        | Opt::Mulligan
+        | Opt::Trigger(_)
+        | Opt::Yes
+        | Opt::No
+        | Opt::Done
+        | Opt::Attack { .. }
+        | Opt::AttackAll(_)
+        | Opt::Defender(_)
+        | Opt::AttackPlayer(_)
+        | Opt::Block(_)
+        | Opt::Lethal(_)
+        | Opt::Mana { .. }
+        | Opt::Pool(_)
+        | Opt::Number(_)
+        | Opt::Plan(_)
+        | Opt::Player(_)
+        | Opt::Ability(_)
+        | Opt::Object(_)
+        | Opt::Lock { .. }
+        | Opt::Companion
+        | Opt::ConvokeHybrid { .. }
+        | Opt::FreeMulligan => 0,
+    }
 }
 
 /// At the minimum X, a mana-value discount may still be unavailable (see CR 202.3e).

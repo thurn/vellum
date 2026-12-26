@@ -3425,6 +3425,10 @@ emrakul-the-aeons-torn/emrakul-sacrificed-from-the-battlefield-shuffles-its-owne
 emrakul-the-aeons-torn/force-of-will-targeting-emrakul-resolves-and-does-not-counter-it
 emrakul-the-aeons-torn/show-and-tell-with-emrakul-gives-no-extra-turn
 enchanted-evening/generated-1-cast-from-hand
+enclave-elite/cast-without-kicking-is-a-22
+enclave-elite/kicked-once-enters-with-one-11-counter
+enclave-elite/kicked-twice-enters-with-two-11-counters
+enclave-elite/kicked-twice-enters-with-two-11-counters-0
 endless-one/cast-for-x2-it-enters-as-a-22
 endless-one/cast-for-x2-it-enters-as-a-22-0
 endurance/another-creature-entering-does-not-trigger-endurances-evoke-sacrifice

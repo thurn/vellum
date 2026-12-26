@@ -60,6 +60,8 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// card in hand to behold, as beholding it reveals it (see CR 701.4a); a lone permanent is not.
 /// So is the only permanent a human can sacrifice for bargain, so that they see what they give
 /// up before it is gone. Any other sacrifice cost with one candidate is paid unasked.
+/// So is the only number of multikicker payments of a spell that must be kicked to be paid for,
+/// so that a human sees the cost they add before it is paid.
 /// A human also sees the first choice of a range when only one mode is legal.
 /// The chooser shows why the other modes are unavailable (see [CR 700.2a]):
 /// "If one of the modes would be illegal (due to an inability to choose legal
@@ -103,6 +105,7 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                         // Its caster may be able to pay for one mode alone.
                         && (d.prompt.count > 1 || modal.escalates())
                 })
+        || d.prompt.purpose == Purpose::Multikicker && profile.asks_targets.contains(d.player)
         || d.prompt.purpose == Purpose::Behold
             && profile.asks_targets.contains(d.player)
             && matches!(d.candidates, Candidates::Objects(able)
