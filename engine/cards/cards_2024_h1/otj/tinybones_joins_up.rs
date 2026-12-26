@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::TinybonesJoinsUp
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::player().range(0, u8::MAX))
-            .effect(&for_each_player(
-                Players::Target(SpecIx::new(0)),
-                &discard(that_player(), 1),
-            )),
+            .effect(&discard(target_player(), 1)),
         Ability::triggered(&Trigger::of(
             TriggerEvent::Enters,
             Subject::A(Filter::All(&[

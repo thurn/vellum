@@ -312,9 +312,9 @@ pub enum Effect {
     /// card by putting the top card of their library into their hand", one at a time
     /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)).
     Draw { player: Players, count: Amount },
-    /// "[Player] discards [count] cards", of that player's choice
-    /// ([CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b)): "By default, effects that
-    /// cause a player to discard a card allow the affected player to choose which card to discard."
+    /// "[Player] discards [count] cards" of their choice (see CR 701.9b). Several players all
+    /// choose before any card moves (see CR 101.4). In the count of a group
+    /// ([`Players::is_each`]), each of them is "that player".
     Discard { player: Players, count: Amount },
     /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
     Mill { player: Players, count: Amount },

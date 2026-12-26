@@ -4,6 +4,8 @@
 
 use vellum_card::Effect;
 
+use crate::actions::discard;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
@@ -14,13 +16,14 @@ use crate::layout::Layout;
     reason = "the exhaustive match classifies each effect instruction"
 )]
 pub(super) fn discards_of<L: Layout>(
-    run: &Run<'_, '_, L>,
+    run: &mut Run<'_, '_, L>,
     effect: &'static Effect,
     player: Seat,
-) -> Result<Option<u8>, crate::fixed::Full> {
+) -> Result<Option<u8>, Full> {
     Ok(match *effect {
         Effect::Discard { player: who, count } if run.one(who) == Some(player) => {
-            Some(run.scene().byte_amount(count)?)
+            let count = discard::count_of(run, who, player, count)?;
+            Some(u8::try_from(count).map_err(|_| Full::here())?)
         }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })

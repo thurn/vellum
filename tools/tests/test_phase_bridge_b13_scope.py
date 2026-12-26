@@ -123,16 +123,16 @@ def test_each_player_sacrifices_all_or_half_matching_permanents() -> None:
         "&sacrifice(permanents_controlled_by(&Players::ThatPlayer, Filter::Colored))))"
     )
     assert (
-        "for_each_player(each_player(), &sacrifice_half(that_player(), "
+        "sacrifice_half(each_player(), "
         "Filter::Types(Types::CREATURE), "
         "&Amount::Count(&permanents_controlled_by(&Players::ThatPlayer, "
-        "Filter::Types(Types::CREATURE))), true))"
+        "Filter::Types(Types::CREATURE))), true)"
     ) in draft("fraying omnipotence")
     assert (
-        "for_each_player(each_player(), &sacrifice_half(that_player(), "
+        "sacrifice_half(each_player(), "
         "Filter::Any, "
         "&Amount::Count(&permanents_controlled_by(&Players::ThatPlayer, Filter::Any)), "
-        "false))"
+        "false)"
     ) in draft("pox plague")
 
 
@@ -142,9 +142,9 @@ def test_each_player_loses_life_and_discards_half_by_player() -> None:
         "amount: Amount::Half { of: &Amount::Life(Players::ThatPlayer), round_up: true } })"
     ) in draft("fraying omnipotence")
     assert (
-        "for_each_player(each_player(), &Effect::Discard { player: that_player(), "
+        "Effect::Discard { player: each_player(), "
         "count: Amount::Half { of: &Amount::Count(&hand_of(&Players::ThatPlayer)), "
-        "round_up: false } })"
+        "round_up: false } }"
     ) in draft("pox plague")
     assert draft("stern judge") == (
         "Ability::activated(Cost::TAP).effect(&for_each_player(each_player(), "

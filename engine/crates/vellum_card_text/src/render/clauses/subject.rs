@@ -11,6 +11,11 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::DiscardCards(cards) => crate::render::Ctx::whole_hands(cards),
         Effect::May { effect, .. } | Effect::Unless { effect, .. } => subject_of(effect),
         Effect::If { then, .. } => subject_of(then),
+        // "Each player loses half their life, then discards two cards": one subject, whether the
+        // instruction names the players itself or is done for each of them.
+        Effect::ForEachPlayer {
+            players, effect, ..
+        } if subject_of(effect) == Some(Players::ThatPlayer) => Some(players),
         Effect::Repeat { body, .. } => subject_of(body),
         Effect::SearchZones { searcher, .. } => Some(searcher),
         Effect::RollDie(crate::Roll { player, .. })

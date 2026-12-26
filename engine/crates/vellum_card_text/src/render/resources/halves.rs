@@ -42,7 +42,9 @@ pub(super) fn half_of_their_hand(discarder: Players, count: Amount) -> Option<&'
     else {
         return None;
     };
-    (**players == discarder).then_some(if round_up { "up" } else { "down" })
+    let theirs =
+        **players == discarder || (**players == Players::ThatPlayer && discarder.is_each());
+    theirs.then_some(if round_up { "up" } else { "down" })
 }
 
 /// "Half", "a third of": how Oracle text names one part of `divisor`.

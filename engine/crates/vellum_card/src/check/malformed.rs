@@ -56,6 +56,9 @@ pub enum Malformed {
     /// condition) of a replacement of draws or an event that names a player: no player the
     /// instruction can refer to. In a mana-value casting prohibition it refers to the caster.
     ThatPlayer,
+    /// An [`Effect::ForEachPlayer`] that only has each player discard or sacrifice of their
+    /// choice: a later player would choose after an earlier one's cards had moved.
+    OneAtATime,
     /// [`Objects::Each`] outside an [`Effect::ForEachObject`]: no object it can refer to.
     Each,
     /// [`Players::DefendingPlayer`] outside a triggered ability on one creature's attack or

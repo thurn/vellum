@@ -297,15 +297,16 @@ fn move_cards<L: Layout>(
         outcome.did = true;
         return Ok(outcome);
     }
-    let count = run.scene().count_amount(count)?;
+    // Every count is read before anyone discards.
+    let mut counts = [0; Seat::MAX];
+    for player in run.in_turn_order(players) {
+        counts[player as usize] = count_of(run, players, player, count)?;
+    }
     // Whoever has no card to discard, for "each opponent who can't".
-    if matches!(
-        players,
-        Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
-    ) {
+    if players.is_each() {
         let mut unable = PlayerSet::NOBODY;
         for player in run.in_turn_order(players) {
-            if count > 0
+            if counts[player as usize] > 0
                 && (run.state().cards_in(player, Hand).slots().is_empty()
                     || crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
                         run.state(),
@@ -332,19 +333,35 @@ fn move_cards<L: Layout>(
             | Players::DidntDiscard(_)
     ) && run.in_turn_order(players).nth(1).is_some()
     {
-        return together(run, players, count);
+        return together(run, players, &counts);
     }
     let mut discarded = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        discarded |= discard_cards(game, resolution, player, count)?;
+        discarded |= discard_cards(game, resolution, player, counts[player as usize])?;
     }
     Ok(Outcome::acted_on(run.state(), discarded))
 }
 
-/// Several players each discard `n` cards of their choice, or their whole hand if it has fewer: they
-/// choose in turn order, and then all the cards are discarded at once (see [CR 101.4]): "If
-/// multiple players would make choices and/or take actions at the same time, the active player (the
+/// How many cards `player`, one of `players`, is told to discard. Each of a group
+/// ([`Players::is_each`]) is "that player" in the count: "each player discards half the cards in
+/// their hand". Of any other players, "that player" is still the one the ability is about.
+pub(crate) fn count_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    player: Seat,
+    count: Amount,
+) -> Result<u32, Full> {
+    if players.is_each() {
+        run.count_for(player, count)
+    } else {
+        run.scene().count_amount(count)
+    }
+}
+
+/// Several players each discard their number of `counts`, cards of their choice, or their whole
+/// hand if it has fewer: they choose in turn order, and then all the cards are discarded at once
+/// (see [CR 101.4]): "If multiple players would make choices and/or take actions at the same time, the active player (the
 /// player whose turn it is) makes any choices required, then the next player in turn order (usually
 /// the player seated to the active player's left) makes any choices required, followed by the
 /// remaining nonactive players in turn order. Then the actions happen simultaneously."
@@ -355,7 +372,7 @@ fn move_cards<L: Layout>(
 fn together<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
-    n: u32,
+    counts: &[u32; Seat::MAX],
 ) -> Result<Outcome<L>, Stop> {
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -368,7 +385,7 @@ fn together<L: Layout>(
             continue;
         }
         let (game, resolution) = run.resolving();
-        chosen |= choose_cards(game, resolution, player, n, chosen)?;
+        chosen |= choose_cards(game, resolution, player, counts[player as usize], chosen)?;
     }
     discard_batch(run, chosen)
 }

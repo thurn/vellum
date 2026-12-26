@@ -7,8 +7,8 @@ use crate::effect::Recipients;
 use crate::prelude::creature_you_control;
 use crate::prelude::{
     Ability, Amount, Effect, TargetSpec, add_counters, counter, deal_damage_to_any_target,
-    discard_at_random, draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence,
-    target, this, you,
+    discard_at_random, draw, each_player, for_each_player, gain_life, hand_of, lose_life, may,
+    mill, return_to_hand, scry, sequence, target, that_player, this, you,
 };
 use crate::render::{render_ability, render_worded};
 use crate::trigger::{Subject, Trigger};
@@ -172,4 +172,27 @@ fn a_shared_verb_is_said_once() {
         Wording::of(0).joined(&[Join::AndShared]),
     );
     assert!(text.contains(" and a charge counter on "), "{text}");
+}
+
+/// Fraying Omnipotence: a life loss done for each player and a discard told to them all have one
+/// subject, and each player's own hand is "their hand".
+#[test]
+fn an_instruction_for_each_player_shares_its_subject_with_the_next() {
+    static SEQ: Effect = sequence(&[
+        for_each_player(each_player(), &lose_life(that_player(), 2)),
+        Effect::Discard {
+            player: each_player(),
+            count: Amount::Half {
+                of: &Amount::Count(&hand_of(&Players::ThatPlayer)),
+                round_up: true,
+            },
+        },
+    ]);
+    assert_eq!(
+        render_worded(
+            &Ability::spell().effect(&SEQ),
+            Wording::of(0).joined(&[Join::Then]),
+        ),
+        "Each player loses 2 life, then discards half the cards in their hand, rounded up."
+    );
 }

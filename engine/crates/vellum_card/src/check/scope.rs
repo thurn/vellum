@@ -330,6 +330,9 @@ impl Scope<'_> {
         if let Err(malformed) = self.instruction(effect) {
             return Err(malformed);
         }
+        if let Err(malformed) = super::one_at_a_time::players(effect) {
+            return Err(malformed);
+        }
         match effect.branches() {
             Branches::Sequence(effects) => self.effects(effects),
             Branches::OneOf(effects) => self.one_of(effects),

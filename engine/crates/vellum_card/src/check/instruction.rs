@@ -732,6 +732,13 @@ impl Scope<'_> {
                 both(self.players(player), self.filter(filter)),
                 each.amount(count),
             )
+        } else if let Effect::Discard { player, count } = effect {
+            // As for a sacrifice, where a group discards.
+            let each = Scope {
+                for_a_player: self.for_a_player || player.is_each(),
+                ..self
+            };
+            both(self.players(player), each.amount(count))
         } else if matches!(effect, Effect::Search { .. } | Effect::SearchZones { .. }) {
             self.searches(effect.operands())
         } else {

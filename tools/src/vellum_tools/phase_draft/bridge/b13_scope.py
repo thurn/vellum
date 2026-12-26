@@ -292,9 +292,9 @@ class Scoped:
                 code.take("count")
                 up = "true" if rounding == "Up" else "false"
                 return (
-                    f"for_each_player({players}, &sacrifice_half(that_player(), "
+                    f"sacrifice_half({players}, "
                     f"{filtered}, &Amount::Count(&permanents_controlled_by("
-                    f"&Players::ThatPlayer, {filtered})), {up}))"
+                    f"&Players::ThatPlayer, {filtered})), {up})"
                 )
         raise refused("effect:Sacrifice@theirs", "it differs by player")
 
@@ -321,9 +321,9 @@ class Scoped:
         code.take("count")
         up = "true" if rounding == "Up" else "false"
         return (
-            f"for_each_player({players}, &Effect::Discard {{ player: that_player(), "
+            f"Effect::Discard {{ player: {players}, "
             f"count: Amount::Half {{ of: &Amount::Count(&hand_of(&Players::ThatPlayer)), "
-            f"round_up: {up} }} }})"
+            f"round_up: {up} }} }}"
         )
 
     def hand(self, code: Node, build: Build, players: str) -> str:

@@ -268,6 +268,9 @@ impl Malformed {
             Malformed::Permitted => {
                 "the terms of an `Effect::PermitCast` have both `only_if` and a `status`, and a permission keeps one of them: remove one, or escalate the card in `data/card-escalations.json`"
             }
+            Malformed::OneAtATime => {
+                "`for_each_player(...)` around only `Effect::Discard` or `Effect::SacrificeChosen` has the players choose one at a time: give that instruction the players themselves (`each_player()`), who all choose before anything moves, and read each one's own count with `Players::ThatPlayer`"
+            }
             Malformed::CastPlayer => {
                 "`Effect::MayCast` names one player: wrap it in `for_each_player(...)` with `Players::ThatPlayer` to give each player an offer in turn order"
             }
