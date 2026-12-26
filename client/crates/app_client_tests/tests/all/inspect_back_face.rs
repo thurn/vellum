@@ -1,6 +1,6 @@
 //! The back face that the inspector shows beside a front face that can transform.
 
-use kit_probe::agent::{Context, reachable::reachable};
+use kit_probe::agent::{Context, reachable::reachable, text_overlap::text_overlap};
 use kit_ui::input::{Insets, Size};
 use vellum_protocol::protocol::{CardType, Side, ZoneName};
 
@@ -36,12 +36,19 @@ fn a_front_face_that_can_transform_shows_the_back_face_beside_it() {
     assert!(page.try_find("text \"Transforms Into\"").is_err());
 }
 
-/// The hand fan stands under the phase stops, where a back face on the card's bottom edge
-/// would hide some of them.
+/// The hand fan stands under the phase stops and the viewer's life, where a back face on the
+/// card's bottom edge would hide some of the stops and print over the life. A short hand stands
+/// near the middle of the window and a long one reaches further out.
 #[test]
-fn the_back_face_of_a_hand_card_hides_no_phase_stop() {
+fn the_back_face_of_a_hand_card_hides_no_phase_stop_or_life() {
+    for held in 1..=8 {
+        hover_each_of_a_hand(held);
+    }
+}
+
+fn hover_each_of_a_hand(count: usize) {
     let mut view = table();
-    let held: Vec<_> = (0..5)
+    let held: Vec<_> = (0..count)
         .map(|_| {
             let card = view.card(ZoneName::Hand, Side::YOU, "Tithing Blade");
             card.other_face = Some("Consuming Sepulcher".to_owned());
@@ -69,7 +76,8 @@ fn the_back_face_of_a_hand_card_hides_no_phase_stop() {
             safe_area: Insets::default(),
             at: 0,
         };
-        let faults = reachable(page.frame(), &context);
-        assert!(faults.is_empty(), "card #{}: {faults:?}", slot.0);
+        let mut faults = reachable(page.frame(), &context);
+        faults.extend(text_overlap(page.frame(), &context));
+        assert!(faults.is_empty(), "{count} held, card #{}: {faults:?}", slot.0);
     }
 }
