@@ -25,9 +25,14 @@ A cloud session (Claude Code on the web, started by Ignite's cloud launcher) set
 there the session is the one saved in the container's cloud session file,
 `$IGNITE_CLOUD_DIR/session.json` (by default `/run/ignite-cloud/session.json`), which
 `ignite start --cloud-code` writes. Its `turn-ended` goes to the daemon inside the `ignite`
-command and follows the same rules. The hook input's `session_id` is Claude Code's own ID, which
-Ignite never sees. A session with none of these, a missing `ignite` or a failed call lets the
-turn end.
+command and follows the same rules. A session with none of these, a missing `ignite` or a failed
+call lets the turn end.
+
+The hook input's `session_id` is the transcript ID of the Claude Code process that stopped, and
+the hook sends it as `--transcript`. A Claude process that a worker starts, such as a reviewer run
+with `claude -p`, runs this hook in the worker's name; its ID differs from the worker's own, so
+Ignite answers `pass` and leaves the ticket alone. An `ignite` executable that does not know the
+argument exits with 1 (usage), and the hook then makes the call again without it.
 
 It uses only the standard library and imports nothing from `vellum_tools`, so it runs as a
 plain script with the system `python3`, without starting `uv`.
@@ -39,6 +44,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Mapping
 
 SESSION_VARIABLES: tuple[str, ...] = (
@@ -56,6 +62,9 @@ SESSION_FILE: str = "session.json"
 # Seconds to wait for Ignite, below the hook's own timeout in `.claude/settings.json`. A
 # release saves the tree and asks the hub, which can take a few seconds.
 IGNITE_TIMEOUT_S: float = 50.0
+
+# `ignite`'s exit code for arguments it cannot parse.
+USAGE_EXIT: int = 1
 
 # Characters of the worker's last message sent as the release note.
 NOTE_CHARS: int = 4000
@@ -139,6 +148,9 @@ def command(
     if name is None:
         return None
     args = ["ignite", "turn-ended", "--session", name]
+    transcript = event.get("session_id")
+    if isinstance(transcript, str) and transcript:
+        args += ["--transcript", transcript]
     if parent is not None:
         args += ["--parent", str(parent)]
     if event.get("stop_hook_active") is True:
@@ -149,6 +161,27 @@ def command(
     if note:
         args += ["--note", note]
     return args
+
+
+def ask(args: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run the `turn-ended` call, and again without `--transcript` when `ignite` refuses the
+    arguments. Both runs share `IGNITE_TIMEOUT_S`."""
+    deadline = time.monotonic() + IGNITE_TIMEOUT_S
+
+    def run(call: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            call,
+            capture_output=True,
+            text=True,
+            timeout=max(deadline - time.monotonic(), 0),
+            check=False,
+        )
+
+    done = run(args)
+    if done.returncode == USAGE_EXIT and "--transcript" in args:
+        at = args.index("--transcript")
+        done = run(args[:at] + args[at + 2 :])
+    return done
 
 
 def decision(output: str) -> dict[str, str] | None:
@@ -171,13 +204,7 @@ def main() -> int:
     if args is None:
         return 0
     try:
-        done = subprocess.run(
-            args,
-            capture_output=True,
-            text=True,
-            timeout=IGNITE_TIMEOUT_S,
-            check=False,
-        )
+        done = ask(args)
     except (OSError, subprocess.TimeoutExpired):
         return 0
     if done.returncode != 0:

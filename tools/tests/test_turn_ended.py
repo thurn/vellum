@@ -1,7 +1,12 @@
 """The `Stop` hook names the session Ignite knows, and relays only Ignite's `block`."""
 
+import io
 import json
+import os
+import sys
 from pathlib import Path
+
+import pytest
 
 from vellum_tools import turn_ended
 
@@ -56,9 +61,53 @@ def test_a_first_stop_sends_the_last_message_without_again() -> None:
         "turn-ended",
         "--session",
         "local_w1",
+        "--transcript",
+        "cli-uuid",
         "--note",
         "Left the tree as it is.",
     ]
+
+
+@pytest.mark.parametrize("event", [{}, {"session_id": ""}, {"session_id": 7}])
+def test_a_stop_without_a_transcript_id_names_none(event: dict[str, object]) -> None:
+    assert turn_ended.command(event, DESKTOP) == [
+        "ignite",
+        "turn-ended",
+        "--session",
+        "local_w1",
+    ]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in `ignite` is a script")
+def test_an_ignite_that_refuses_the_transcript_is_asked_without_it(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls = tmp_path / "calls"
+    ignite = tmp_path / "ignite"
+    ignite.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        f"open({str(calls)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "if '--transcript' in sys.argv:\n"
+        "    sys.exit(1)\n"
+        "print('block    Land T.1.')\n"
+    )
+    ignite.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("IGNITE_SESSION", "local_w1")
+    monkeypatch.setattr("sys.stdin", io.StringIO('{"session_id": "cli-uuid"}'))
+
+    assert turn_ended.main() == 0
+
+    first, second = calls.read_text().splitlines()
+    assert "--transcript cli-uuid" in first
+    assert second == first.replace(" --transcript cli-uuid", "")
+    assert json.loads(capsys.readouterr().out) == {
+        "decision": "block",
+        "reason": "Land T.1.",
+    }
 
 
 def test_the_hook_passes_its_parent_process() -> None:
