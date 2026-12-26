@@ -72,6 +72,8 @@ pub struct Router {
     times: Vec<u64>,
     /// The choices in the Propose Shortcut modal while it is open over a priority.
     proposing: Option<Proposing>,
+    /// Whether the client scrolled the stack to a prompt's targets and has not scrolled it back.
+    revealed_stack: bool,
     /// The iteration the responder modal's stepper holds, while another player's shortcut asks
     /// the viewer to answer it.
     responding: Option<Responding>,
@@ -100,9 +102,12 @@ impl Router {
     /// marks of a prompt that closed go at once, even while the script of the view that
     /// answered it plays; the marks of the open prompt come up once its view's script has
     /// played out, as its bar does.
-    pub fn own(&mut self, now: u64, views: usize, show: &mut Show, timings: &OwnTimings) {
+    ///
+    /// Returns whether it scrolled the stack to the prompt's targets (`reveal_stack_targets`),
+    /// which places the table again.
+    pub fn own(&mut self, now: u64, views: usize, show: &mut Show, timings: &OwnTimings) -> bool {
         if !self.own_due {
-            return;
+            return false;
         }
         let decision = self.prompt.as_ref().map(|(decision, _)| *decision);
         if let Some((_, closed)) = self.was.take_if(|(was, _)| Some(*was) != decision) {
@@ -119,7 +124,7 @@ impl Router {
             self.presented_hidden = false;
         }
         if self.prompt.is_some() && !show.settled() {
-            return;
+            return false;
         }
         self.own_due = false;
         self.mark_stack_targets(show);
@@ -144,6 +149,7 @@ impl Router {
         if !self.browser_hidden {
             self.parked_tray = None;
         }
+        self.reveal_stack_targets(show)
     }
 
     /// Plays one beat of `prompts::own` from `was` to `shown` at `now`, written under the view

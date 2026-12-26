@@ -33,6 +33,23 @@ fn ability_at(view: &PlayerView, place: u16, numbers: &[u32]) -> Option<Subject>
     numbers.get(below).map(|&id| Subject::Ability { id })
 }
 
+/// Where `on` stands on the stack of `view`, counted from the bottom, where `numbers` are those
+/// of the stack's abilities, bottom first.
+fn place_of(view: &PlayerView, on: Subject, numbers: &[u32]) -> Option<usize> {
+    match on {
+        Subject::Ability { id } => {
+            let nth = numbers.iter().position(|&number| number == id)?;
+            (view.stack.iter().enumerate())
+                .filter(|(_, item)| matches!(item, StackItem::Ability { .. }))
+                .nth(nth)
+                .map(|(place, _)| place)
+        }
+        Subject::Object { slot } => (view.stack.iter())
+            .position(|item| matches!(item, StackItem::Spell { slot: s, .. } if *s == slot)),
+        _ => None,
+    }
+}
+
 impl Router {
     /// Marks each target on the stack that the open decision offers and the session has not
     /// marked. The show must have settled on the decision's view, because the script that leads
@@ -74,6 +91,33 @@ impl Router {
                 });
             }
         }
+    }
+
+    /// Brings a target on the stack into view when the open prompt offers some and none is
+    /// drawn, and, once a prompt offers none, returns a stack it scrolled to its top, so that
+    /// what is put on the stack next is seen. Returns whether the stack scrolled. The show must
+    /// have settled on an open prompt's view.
+    pub(super) fn reveal_stack_targets(&mut self, show: &mut Show) -> bool {
+        let wanted = self.marked_on_stack(show);
+        if !wanted.is_empty() {
+            let scrolled = show.reveal_on_stack(&wanted);
+            self.revealed_stack |= scrolled;
+            return scrolled;
+        }
+        std::mem::take(&mut self.revealed_stack) && show.show_stack_top()
+    }
+
+    /// Where on the stack, counted from the bottom, the items are that the open prompt marks as
+    /// ones it may choose.
+    fn marked_on_stack(&self, show: &Show) -> Vec<usize> {
+        let Some(((_, prompt), view)) = (self.prompt.as_ref()).zip(show.latest()) else {
+            return Vec::new();
+        };
+        let numbers = show.table().abilities();
+        (prompt.marks.iter())
+            .filter(|marked| marked.mark == Mark::Eligible)
+            .filter_map(|marked| place_of(&view.view, marked.on, numbers))
+            .collect()
     }
 
     /// The candidate that a press on `on` chooses, where the session holds no state for the
