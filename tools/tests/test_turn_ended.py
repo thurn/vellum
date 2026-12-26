@@ -11,6 +11,7 @@ from vellum_tools import turn_ended
 
 DESKTOP = {"CLAUDE_CODE_HOST_SESSION_ID": "local_w1"}
 CLOUD_SESSION = "cse_0123456789abcdefghijKLMN"
+ON_WINDOWS: bool = sys.platform == "win32"
 
 
 def no_cloud(tmp_path: Path) -> dict[str, str]:
@@ -77,7 +78,7 @@ def test_a_stop_without_a_transcript_id_names_none(event: dict[str, object]) -> 
     ]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in `ignite` is a script")
+@pytest.mark.skipif(ON_WINDOWS, reason="the stand-in `ignite` is a script")
 def test_an_ignite_that_refuses_the_transcript_is_asked_without_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
