@@ -8455,5 +8455,18 @@
     "card": "Axis of Mortality",
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "gap": "XMage asks whether to exchange life totals even when they are equal, where Vellum does not ask. The exporter's later yes answers that earlier question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gaea's Blessing",
+    "scenario": "generated 3: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the answer XMage wants for the optional cards in the target player's graveyard. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "The First Eruption",
+    "scenario": "generated 5: reach chapter 2 on the battlefield",
+    "gap": "Forge's harness finds nothing on the stack when the script resolves chapter II, whose only effect is adding mana. Why was not found. XMage plays the scenario."
   }
 ]
