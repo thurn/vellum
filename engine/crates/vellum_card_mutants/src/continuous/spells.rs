@@ -348,10 +348,6 @@ pub(super) fn alternative_cost_neighbours(
 /// less or one more, a floor one lower or higher, whether mana abilities cost less too, and
 /// the sources of a filter's neighbours.
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
-    // Free cycling has no number, source or other kind of ability to vary.
-    if cost.only == CostedAbilities::FreeCycling {
-        return Vec::new();
-    }
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
     // Ninjutsu, foretelling and a boast ability are no mana abilities, so whether mana abilities
