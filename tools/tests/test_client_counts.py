@@ -362,6 +362,30 @@ valgrind() {
         assert capsys.readouterr().err.splitlines()[-1] == result.message
 
 
+def test_a_frame_count_covers_both_stress_boards_or_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The scaling check compares the two stress boards, so a run plays every gated board."""
+    names = list(gate.read_budgets()["boards"])
+    assert {"stress-255", "stress-1024"} <= set(names)
+    played = [gate.Board(name, [], 0, None) for name in names]
+    tiers = [gate.Tiered(name, []) for name in names]
+    monkeypatch.setattr(client_frame_counts, "gate_boards", lambda: names)
+    monkeypatch.setattr(
+        client_frame_counts,
+        "run_out",
+        lambda command: subprocess.CompletedProcess[str](command, 0, "", ""),
+    )
+    monkeypatch.setattr(gate, "parse", lambda _output: played)
+    monkeypatch.setattr(gate, "parse_enhanced", lambda _output: tiers)
+    assert client_frame_counts.play() == (played, tiers)
+    for stress in ("stress-255", "stress-1024"):
+        rest = [board for board in played if board.name != stress]
+        monkeypatch.setattr(gate, "parse", lambda _output, rest=rest: rest)
+        with pytest.raises(ValueError, match="every board"):
+            client_frame_counts.play()
+
+
 def test_count_measurement_requires_matching_tools_and_every_native_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

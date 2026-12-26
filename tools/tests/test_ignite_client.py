@@ -1133,3 +1133,38 @@ def test_replay_output_forwards_progress_while_running(
     assert "replayed 1/2" in seen
     assert still_running
     assert found == [{"tests": 2}]
+
+
+def test_frame_counts_are_keyed_by_what_a_count_reads() -> None:
+    """A retry after an unrelated landing keeps the frame counts' key, so no board is counted
+    again. A change to anything a count reads gives a new key, so the next run measures."""
+    config = manifest()
+    family = cast(list[str], config["family"]["client-frame-counts"]["inputs"])
+    product = cast(list[str], config["product"]["client-headless"]["inputs"])
+
+    def keyed(path: str) -> bool:
+        return any(Path(path).full_match(pattern) for pattern in [*family, *product])
+
+    for unrelated in (
+        "tools/src/vellum_tools/client/app.py",
+        "tools/src/vellum_tools/client/cli.py",
+        "tools/src/vellum_tools/client/phone.py",
+        "tools/src/vellum_tools/client/swap_run.py",
+        "tools/src/vellum_tools/client/startup.py",
+        "tools/tests/test_client_counts.py",
+        "docs/ignite.md",
+    ):
+        assert (paths.REPO / unrelated).is_file()
+        assert not keyed(unrelated), unrelated
+    for read in (
+        "tools/src/vellum_tools/client/counts.py",
+        "tools/src/vellum_tools/client/gate.py",
+        "tools/src/vellum_tools/client/source.py",
+        "tools/src/vellum_tools/client/vm.py",
+        "tools/src/vellum_tools/deps.py",
+        "data/client/fixtures.json",
+        "data/client/frame-calibration.json",
+        "data/design-tokens.json",
+    ):
+        assert (paths.REPO / read).is_file()
+        assert keyed(read), read

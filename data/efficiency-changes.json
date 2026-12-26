@@ -4390,5 +4390,10 @@
     "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Edits to the client tools that a frame count never loads, such as the phone, packaging and swap tools, no longer make the next frame count run again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
