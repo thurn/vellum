@@ -74,6 +74,7 @@ was not found and fixed in the same session. Newest first.
   library scenarios of the same name. No lint finds the class: code that calls
   `State::add_counters` directly may be right, as it is for a permanent that is
   only entering.
+
 - Two creatures with infect that dealt combat damage to one creature at the same
   time put their -1/-1 counters on it one after the other, so an effect that
   replaces counters applied to each: Vizier of Remedies took away two counters

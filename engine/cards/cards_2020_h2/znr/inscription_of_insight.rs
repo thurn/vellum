@@ -89,13 +89,12 @@ pub mod scenarios {
                 THEM.has(Zone::Hand, BEARS, 1),
                 THEM.token_pt("Illusion Token", 4, 4),
             ]),
-        BASE.titled("kicked, no mode may be chosen")
-            .actions(&[
-                KICKED,
-                DONE,
-                Resolve,
-                ME.has(Zone::Graveyard, SPELL, 1),
-                THEM.controls(BEARS, 1),
-            ]),
+        BASE.titled("kicked, no mode may be chosen").actions(&[
+            KICKED,
+            DONE,
+            Resolve,
+            ME.has(Zone::Graveyard, SPELL, 1),
+            THEM.controls(BEARS, 1),
+        ]),
     ];
 }

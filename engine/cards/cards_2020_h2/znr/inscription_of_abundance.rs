@@ -92,16 +92,15 @@ pub mod scenarios {
                 ME.pt(BEARS, 4, 4),
                 THEM.has(Zone::Graveyard, GIANT, 1),
             ]),
-        BASE.titled("kicked, no mode may be chosen")
-            .actions(&[
-                KICKED,
-                DONE,
-                Resolve,
-                ME.has(Zone::Graveyard, SPELL, 1),
-                ME.life(20),
-                ME.pt(BEARS, 2, 2),
-                THEM.controls(GIANT, 1),
-            ]),
+        BASE.titled("kicked, no mode may be chosen").actions(&[
+            KICKED,
+            DONE,
+            Resolve,
+            ME.has(Zone::Graveyard, SPELL, 1),
+            ME.life(20),
+            ME.pt(BEARS, 2, 2),
+            THEM.controls(GIANT, 1),
+        ]),
         BASE.titled("unkicked, exactly one mode is chosen")
             .actions(&[
                 ME.casts(SPELL),
