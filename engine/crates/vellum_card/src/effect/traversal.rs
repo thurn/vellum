@@ -29,8 +29,7 @@ pub(crate) enum Branches<'a> {
         action: Option<&'static Effect>,
         times: Option<&'static super::Amount>,
     },
-    /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`], or what follows an
-    /// [`Effect::Discover`].
+    /// The body of [`Effect::ExileUntil`] or [`Effect::ForEachColor`], or after a discover.
     Within(&'static Effect),
     /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
     Table(&'static [Effect], &'static [super::DieResult]),
@@ -531,8 +530,7 @@ impl Effect {
         }
     }
 
-    /// Whether `test` holds of this instruction or of one inside it, whichever of them a
-    /// resolution comes to.
+    /// Whether `test` holds of this instruction or of one inside it that a resolution comes to.
     pub fn any(&self, test: &impl Fn(&Effect) -> bool) -> bool {
         self.any_instruction(&mut |instruction| test(instruction))
     }
@@ -592,8 +590,7 @@ impl Effect {
         }
     }
 
-    /// The first rule change this starts as it resolves ([`Effect::ChangeRule`]).
-    /// The ability caches it in [`crate::Ability::rule`].
+    /// The first rule change it starts ([`Effect::ChangeRule`]); see [`crate::Ability::rule`].
     pub const fn starts(&self) -> Option<&'static RuleChange> {
         match self.branches() {
             Branches::Sequence(effects) | Branches::OneOf(effects) => {
