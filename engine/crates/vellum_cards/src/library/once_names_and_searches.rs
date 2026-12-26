@@ -18,7 +18,7 @@ const JOHANN: &str = names::JOHANN_APPRENTICE_SORCERER;
 const END: &str = names::THE_END;
 const WITNESS: &str = names::WITNESS_PROTECTION;
 const CRAG: &str = names::THE_IRENCRAG;
-const GLYPH: &str = names::ZOETIC_GLYPH;
+const TEZZERET: &str = names::TEZZERET_BETRAYER_OF_FLESH;
 const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
 const HUNTER: &str = names::GINGERBREAD_HUNTER;
 const LEGEND: &str = names::ISAMARU_HOUND_OF_KONDA;
@@ -233,11 +233,11 @@ const RENAMED_AND_EQUIPPING: &[Scenario] = &[
             ME.controls(CRAG, 2),
         ]),
     Scenario::new("Everflame stops being a creature after an earlier animation")
-        .interaction(&[GLYPH, LEGEND])
-        .battlefield(P0, &[CRAG, ISLAND, ISLAND, PLAINS])
-        .hand(P0, &[GLYPH, LEGEND])
+        .interaction(&[TEZZERET, LEGEND])
+        .battlefield(P0, &[CRAG, TEZZERET, PLAINS])
+        .hand(P0, &[LEGEND])
         .actions(&[
-            ME.casts(GLYPH),
+            ME.activates(TEZZERET, 2),
             Resolve,
             ME.creature(CRAG, true),
             ME.casts(LEGEND),

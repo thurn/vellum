@@ -2392,5 +2392,12 @@
     "scenario": "generated 3: face an opponent attack on the battlefield",
     "cr": "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A triggered ability may read 'When/Whenever/At [trigger event], if [condition], [effect].' When the trigger event occurs, the ability checks whether the stated condition is true. The ability triggers only if it is; otherwise it does nothing. If the ability triggers, it checks the stated condition again as it resolves. If the condition isn't true at that time, the ability is removed from the stack and does nothing. Note that this mirrors the check for legal targets. This rule is referred to as the 'intervening 'if' clause' rule. (The word 'if' has only its normal English meaning anywhere else in the text of a card; this rule only applies to an 'if' that immediately follows a trigger condition.)\"",
     "reason": "The if clause follows the effect, so it is not an intervening if and the ability triggers on combat damage even with fewer than two creatures entered. Forge does not put it on the stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Irencrag",
+    "scenario": "Everflame stops being a creature after an earlier animation",
+    "cr": "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some effects set an object's card type. In most such cases, the new card type(s) replaces any existing card types. However, an object with either the instant or sorcery card type retains that type. Counters, stickers, effects, and damage marked on the object remain with it, even if they are meaningless to the new card type. Similarly, when an effect sets one or more of an object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set (creature types, land types, artifact types, enchantment types, planeswalker types, or spell types). If an object's card type is removed, the subtypes correlated with that card type will remain if they are also the subtypes of a card type the object currently has; otherwise, they are also removed for the entire time the object's card type is removed. Removing an object's subtype doesn't affect its card types at all.\"",
+    "reason": "Forge keeps the creature card type from Tezzeret when The Irencrag becomes a legendary Equipment artifact. The later effect sets its card type to artifact, replacing the creature type from the earlier effect in timestamp order (CR 613.7)."
   }
 ]
