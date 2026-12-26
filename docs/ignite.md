@@ -1632,16 +1632,16 @@ Rules for trees:
   space. A build pack without `client/target` still held the crates that the
   client's builds reuse, but those builds counted as cold because their own
   programs were missing. Ignite's own test builds, which no pack holds, are cold
-  in every new container. Each of these reserved 20 GB of about 34 GB free. Until
-  2026-12-23 it always used the quarter, so a landing's two Clippy builds needed
-  20 GB free to run together, though they added 5.4 GB in all in a container
-  where they compiled 214 crates. A cloud container starts with no measurements,
-  and its gates build several products at once, so none of its builds is ever
-  measured. On 2026-12-10 and 2026-12-11 its gates waited for disk space with 30
-  to 40 GB free, because two warm builds each reserved half the 40 GB ceiling,
-  while the lowest free space any cloud gate reached was 8 GB. The local
-  database's `build_growth` table keeps eight measurements per product, with the
-  commit measured.
+  in every new container. Each of these reserved 20 GB of about 34 GB free.
+  Until 2026-12-23 it always used the quarter, so a landing's two Clippy builds
+  needed 20 GB free to run together, though they added 5.4 GB in all in a
+  container where they compiled 214 crates. A cloud container starts with no
+  measurements, and its gates build several products at once, so none of its
+  builds is ever measured. On 2026-12-10 and 2026-12-11 its gates waited for
+  disk space with 30 to 40 GB free, because two warm builds each reserved half
+  the 40 GB ceiling, while the lowest free space any cloud gate reached was 8
+  GB. The local database's `build_growth` table keeps eight measurements per
+  product, with the commit measured.
 - An admitted build reserves its estimate until it ends, succeeds or fails or is
   stopped, and a build needs its own estimate free beyond what the other
   admitted builds may still write. A build that lacks room waits, checking again
