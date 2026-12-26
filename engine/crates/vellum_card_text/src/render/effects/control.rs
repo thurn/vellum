@@ -2,8 +2,8 @@
 //! it", and the "choose target spell, then flip a coin" that comes before it where the flip
 //! decides what happens to the spell.
 
-use super::super::words::mana_text;
 use super::super::Ctx;
+use super::super::words::mana_text;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;

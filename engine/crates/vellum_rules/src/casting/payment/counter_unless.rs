@@ -55,7 +55,11 @@ pub(crate) fn counter_unless_paid<L: Layout>(run: &mut Run<'_, '_, L>, mana: Man
                 1
             };
             let about = spell
-                .or_else(|| source.and_then(|source| run.state().current(source)).map(vellum_kernel::reference::Current::reference))
+                .or_else(|| {
+                    source
+                        .and_then(|source| run.state().current(source))
+                        .map(vellum_kernel::reference::Current::reference)
+                })
                 // An ability's source is named only where everyone can see it.
                 .filter(|object| {
                     let zone = run.state().object(object.slot).zone();

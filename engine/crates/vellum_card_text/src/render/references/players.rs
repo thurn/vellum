@@ -1,8 +1,8 @@
 //! Rendering [`Players`] expressions: subjects, objects and possessives.
 
 use super::super::Ctx;
-use crate::effect::{Objects, Players};
 use crate::Types;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};

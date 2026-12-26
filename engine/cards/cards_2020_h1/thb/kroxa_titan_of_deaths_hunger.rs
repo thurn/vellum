@@ -14,7 +14,10 @@ use crate::prelude::*;
 
 const EFFECT: Effect = sequence(&[
     discard(each_opponent(), 1),
-    lose_life(Players::DidntDiscard(&Filter::Not(&Filter::Types(Types::LAND))), 3),
+    lose_life(
+        Players::DidntDiscard(&Filter::Not(&Filter::Types(Types::LAND))),
+        3,
+    ),
 ]);
 
 pub static CARD: CardDef = Printed::KroxaTitanOfDeathsHunger
