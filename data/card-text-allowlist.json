@@ -8684,5 +8684,37 @@
       "not",
       "spell"
     ]
+  },
+  "Lovestruck Beast // Heart's Desire": {
+    "reason": "wording",
+    "note": "A 1/1 creature is a creature with power 1 and toughness 1, which the definition tests together on one creature.",
+    "missing": [
+      "1/1"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "power",
+      "toughness"
+    ]
+  },
+  "Syr Carah, the Bold": {
+    "reason": "wording",
+    "note": "Syr Carah is a creature, so every instant or sorcery spell you control is another object than it.",
+    "missing": [],
+    "extra": [
+      "another"
+    ]
+  },
+  "The Cauldron of Eternity": {
+    "reason": "wording",
+    "note": "{2} less for each creature card is {X} less where X is twice the number of those cards, and both reduce only generic mana.",
+    "missing": [
+      "{2}"
+    ],
+    "extra": [
+      "twice",
+      "{x}"
+    ]
   }
 }
