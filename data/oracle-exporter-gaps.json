@@ -7355,5 +7355,29 @@
     "card": "Illuna, Apex of Wishes",
     "scenario": "mutating exiles past a land and an instant and takes the creature into hand",
     "gap": "Forge does not ask the one-of choice between the hand and the battlefield in a form the harness answers, so the script cannot give Vellum's answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master of Winds",
+    "scenario": "generated 116: test the spell filter with a single cast on the battlefield",
+    "gap": "XMage asks a yes or no question for whether to use the trigger and a second yes or no question for 4/1 against 1/4. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master of Winds",
+    "scenario": "generated 12: cast a sorcery on the battlefield",
+    "gap": "XMage asks a yes or no question for whether to use the trigger and a second yes or no question for 4/1 against 1/4. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master of Winds",
+    "scenario": "generated 144: test the spell filter with a single cast on the battlefield and on to the next upkeep",
+    "gap": "XMage asks a yes or no question for whether to use the trigger and a second yes or no question for 4/1 against 1/4. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skyclave Plunder",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks which cards to put into your hand even when the library holds no more than three. Vellum takes them without asking, so the exporter has no answer to this extra choice."
   }
 ]

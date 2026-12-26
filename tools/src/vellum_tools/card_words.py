@@ -134,6 +134,11 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\byou may cast the exiled card this turn\b",
         "you may cast that card until end of turn",
     ),
+    # "You and target opponent each draw a card" is each of the two drawing, you first.
+    (
+        r"\byou and target opponent each draw (a card|\w+ cards)\b",
+        r"draw \1 . target opponent draws \1",
+    ),
     # The next combat phase is the next combat.
     (r"\bnext combat phase this turn\b", "next combat this turn"),
     # One permanent of a kind is enough: "if you control one or more Eggs" is "if you control

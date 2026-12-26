@@ -3131,15 +3131,6 @@
     ],
     "extra": []
   },
-  "Loran of the Third Path": {
-    "reason": "wording",
-    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
-    "missing": [
-      "you"
-    ],
-    "extra": [],
-    "order": "draw -> draw, draw"
-  },
   "Mishra, Excavation Prodigy": {
     "reason": "wording",
     "note": "With \"only once each turn\", triggering on the first artifact card discarded is the same as triggering on one or more artifact cards.",
@@ -4368,15 +4359,6 @@
       "otherwise"
     ],
     "order": "scry 1, draw -> draw, scry 1"
-  },
-  "Sky Crier": {
-    "reason": "wording",
-    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
-    "missing": [
-      "you"
-    ],
-    "extra": [],
-    "order": "draw -> draw, draw"
   },
   "Aim for the Head": {
     "reason": "wording",
@@ -5948,15 +5930,6 @@
     "missing": [],
     "extra": [],
     "order": "tap, untap, untap -> tap, tap, untap, untap, untap, untap"
-  },
-  "Flumph": {
-    "reason": "wording",
-    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
-    "missing": [
-      "you"
-    ],
-    "extra": [],
-    "order": "draw -> draw, draw"
   },
   "Grim Wanderer": {
     "reason": "wording",
@@ -8148,5 +8121,32 @@
       "only"
     ],
     "extra": []
+  },
+  "Magmatic Channeler": {
+    "reason": "wording",
+    "note": "The renderer splits the two instructions into sentences and writes \"this turn\" as \"until end of turn\", which is the same permission.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Master of Winds": {
+    "reason": "wording",
+    "note": "The renderer says each of the two sizes as its own choice. You may still have it become 4/1, 1/4, or neither.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Shadows' Verdict": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"from the battlefield\", which the permanents are, and says all graveyards as each player's graveyard. One instruction exiles both.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }

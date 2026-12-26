@@ -75,6 +75,10 @@ def compared(oracle: str, rendered: str) -> Diff:
     ("oracle", "rendered"),
     [
         (
+            "When Bear enters, you and target opponent each draw a card.",
+            "When Bear enters, draw a card. Target opponent draws a card.",
+        ),
+        (
             "Tap target creature. That creature doesn't untap.",
             "Tap target creature. It doesn't untap.",
         ),
