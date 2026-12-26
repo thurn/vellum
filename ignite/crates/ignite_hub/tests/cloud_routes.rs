@@ -596,7 +596,9 @@ fn a_landing_saves_its_sample_before_the_last_records_flush_is_refused() {
     let report = Some(tokens.report.as_str());
     let mut body: Value = serde_json::from_slice(&cloud_landing(&id, SESSION)).unwrap();
     let at = now();
-    let pack = json!({"commit": "8c1f2ab9", "behind": 3, "bytes": 500});
+    let pack = json!({
+        "commit": "8c1f2ab9", "behind": 3, "bytes": 500, "refresh": false, "omitted": [],
+    });
     body["cloud_gate"] = json!({
         "started": at.plus_seconds(-514.0), "at": at,
         "peak_memory_bytes": 1_048_577, "min_free_bytes": 25, "total_bytes": 100,
