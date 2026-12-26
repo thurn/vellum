@@ -1644,6 +1644,7 @@ cast-exile-choice
 cast-kicker
 cast-oculus
 casting-aftermath
+casting-aftermath-hand
 casting-buyback
 casting-foretell
 casting-plot

@@ -131,13 +131,12 @@ impl FaceList {
         Some(if zone == ZoneName::Stack {
             self.stack_face(face)
         } else {
-            self.whole_room(face)
+            self.whole_card(face)
         })
     }
 
-    /// The face that shows the whole of the Room that `face` is a half of, and any other face
-    /// itself.
-    fn whole_room(&self, face: FaceId) -> FaceId {
+    /// The whole split card outside the stack, or the face itself for other cards.
+    fn whole_card(&self, face: FaceId) -> FaceId {
         (self.wholes.iter())
             .find(|(half, _)| *half == face)
             .map_or(face, |(_, whole)| *whole)

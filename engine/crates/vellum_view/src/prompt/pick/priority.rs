@@ -492,7 +492,7 @@ fn with_declined_gift(candidates: &[CandidateView], mut ways: Vec<Way>) -> Vec<W
 /// or only face down, with the other of the two beside it, dimmed. Arena's chooser opens with both
 /// even where one can't be paid for (`VBLoMG5n7uQ 23:23.5`), so a player who can only pay {3}
 /// sees that the card goes face down, and one who can't sees the cast they are giving up. Any
-/// other card's ways are as they were.
+/// other card's ways are as they were, except for the dimmed aftermath half in hand.
 fn with_other_side<L: Layout>(
     table: &Table<'_, L>,
     decision: &DecisionView,
@@ -541,6 +541,19 @@ fn with_other_side<L: Layout>(
             face,
             label,
             cost: Some(cost),
+        });
+    } else if obs.object(object).zone() == Zone::Hand
+        && let Some(def) = obs.card(object).map(|card| table.t.def(card))
+        && def.shape.is_split()
+        && def.face(FaceIx::BACK).is_aftermath_half()
+    {
+        // Arena shows both halves before targeting (E5Hzcz9AWLk 11:46.5 and 31:38.5).
+        // [CR 702.127a](https://yawgatog.com/resources/magic-rules/#R702127a): "This half of
+        // this split card can't be cast from any zone other than a graveyard."
+        ways.push(Way::UnusableFace {
+            face: FaceIx::BACK.get(),
+            label: Msg::prompt_candidate_cast(def.face_name(FaceIx::BACK)),
+            cost: None,
         });
     }
     ways
