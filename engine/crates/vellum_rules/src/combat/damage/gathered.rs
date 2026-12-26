@@ -17,11 +17,13 @@
 //! effects there were before any of it was dealt.
 //!
 //! Only a game in which such a permanent is on the battlefield, or with a card that grants such an
-//! ability or a replacement of lethal life loss, does this.
+//! ability, a replacement of lethal life loss or one of damage that would reduce a life total below
+//! a number, does this.
 
 use vellum_kernel::Number as _;
 
 use super::excess::Excess;
+use super::life_floor::{self, LifeLoss};
 use super::{Recipient, apply, replaced_stacked};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -115,14 +117,14 @@ impl<L: Layout> Gathered<L> {
     /// See [CR 510.2](https://yawgatog.com/resources/magic-rules/#R5102): "all combat damage that's been assigned is dealt simultaneously."
     /// Keep the damage from each source for its own triggers, but apply the whole life
     /// loss on the first row for each player. Damage from sources with infect gives
-    /// poison counters instead (CR 120.3b).
-    fn losses(&self, game: &Game<'_, L>) -> Result<Vec<(Seat, L::Count)>, Full> {
-        let mut totals: Vec<(Seat, L::Count)> = Vec::new();
-        if !game
-            .table
-            .replaces_any()
-            .replaces(crate::replacement::event::ReplacementKind::LethalLifeLoss)
-        {
+    /// poison counters instead (CR 120.3b). What the loss may leave of a life total
+    /// ([`life_floor`]) is read here, before any of the damage is dealt.
+    fn losses(&self, game: &mut Game<'_, L>) -> Result<Vec<(Seat, LifeLoss<L>)>, Full> {
+        let mut totals: Vec<(Seat, LifeLoss<L>)> = Vec::new();
+        let floors = game.table.can(Capability::DamageLifeFloor);
+        let lethal = (game.table.replaces_any())
+            .replaces(crate::replacement::event::ReplacementKind::LethalLifeLoss);
+        if !floors && !lethal {
             return Ok(totals);
         }
         for row in &self.rows {
@@ -130,14 +132,62 @@ impl<L: Layout> Gathered<L> {
                 let keywords = super::source_abilities(game.state, game.table, row.source).0;
                 if !keywords.contains(vellum_card::Keywords::INFECT) {
                     if let Some((_, total)) = totals.iter_mut().find(|(p, _)| *p == player) {
-                        *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                        total.amount =
+                            (total.amount.checked_add(row.amount)).ok_or_else(Full::here)?;
                     } else {
-                        totals.push((player, row.amount));
+                        totals.push((player, LifeLoss::of(row.amount)));
                     }
                 }
             }
         }
+        if floors {
+            for (player, total) in &mut totals {
+                let gained = self.life_to_gain(game, *player)?;
+                total.most = life_floor::most_lost(game, *player, gained)?;
+            }
+        }
         Ok(totals)
+    }
+
+    /// The life `player` gains as all of this damage is dealt: by the lifelink of each source, one
+    /// gain for all it deals (see CR 702.15e), and by what was prevented of it
+    /// ([`Prevented::life_to_gain`]).
+    fn life_to_gain(&self, game: &Game<'_, L>, player: Seat) -> Result<i64, Full> {
+        let (s, t) = (game.state(), game.table());
+        let mut gains: Vec<(ObjectRef<L>, i64)> = Vec::new();
+        for row in &self.rows {
+            // A permanent that has left the battlefield is dealt none.
+            if matches!(row.to, Recipient::Permanent(r) if s.permanent(r).is_none())
+                || super::source_abilities(s, t, row.source).1 != Some(player)
+            {
+                continue;
+            }
+            let amount = row.amount.to_i64();
+            if let Some((_, total)) = gains.iter_mut().find(|(from, _)| *from == row.source) {
+                *total = total.checked_add(amount).ok_or_else(Full::here)?;
+            } else {
+                gains.push((row.source, amount));
+            }
+        }
+        let mut life = 0_i64;
+        let mut gain = |amount, events| {
+            let more = replacement::life_to_gain(s, t, player, amount, events)?;
+            life = life.checked_add(more).ok_or_else(Full::here)?;
+            Ok(())
+        };
+        for (source, amount) in gains {
+            // Each token of an attacking stack is a source of its own.
+            let events = if self.combat {
+                super::tokens_of(s, source)
+            } else {
+                1
+            };
+            gain(amount, i64::try_from(events).map_err(|_| Full::here())?)?;
+        }
+        for amount in self.prevented.life_to_gain(t, player) {
+            gain(amount.to_i64(), 1)?;
+        }
+        Ok(life)
     }
 
     /// Deals the damage kept, calling `before` ahead of each source's damage to each recipient
@@ -157,7 +207,7 @@ impl<L: Layout> Gathered<L> {
                 Recipient::Player(p) => losses
                     .iter_mut()
                     .find(|(seat, _)| *seat == p)
-                    .map(|(_, total)| std::mem::take(total)),
+                    .map(|(_, total)| std::mem::replace(total, LifeLoss::NONE)),
                 Recipient::Permanent(_) => None,
             };
             let noted = before(game, row);

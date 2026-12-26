@@ -313,6 +313,7 @@ impl Ability {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::DamageLifeFloor(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndShuffleIntoLibrary => {}

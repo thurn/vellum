@@ -138,7 +138,7 @@ pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     }
     // "If an opponent would lose life, they lose twice that much life instead", after the test of
     // whether the player can lose life at all.
-    let amount = crate::replacement::life_lost(game, player, amount)?;
+    let amount = crate::replacement::life_lost(game, player, amount, false)?;
     lose_replaced(game, player, amount)
 }
 

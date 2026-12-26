@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
-use vellum_card::{AbilityKind, Amount, CardDef, Face, Modification, Objects, Players, Zone};
+use vellum_card::{
+    AbilityKind, Amount, CardDef, Face, Modification, Objects, Players, Rewrite, Zone,
+};
 
 use super::Unapplied;
 
@@ -24,16 +26,17 @@ use super::Unapplied;
 pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
     let mut abilities = emblem.faces.iter().flat_map(|face| face.abilities);
     // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its activated
-    // abilities (its `casting::legal::activation`), its layer effects and its rules for players
-    // are read from the command zone: anything else, such as a replacement effect, would do
+    // abilities (its `casting::legal::activation`), its layer effects, its rules for players and
+    // what keeps damage from reducing a life total below a number (its `combat::damage::life_floor`)
+    // are read from the command zone: anything else, such as another replacement effect, would do
     // nothing, so it is refused.
     if abilities.any(|ability| match ability.kind() {
         AbilityKind::Triggered | AbilityKind::Activated => false,
         AbilityKind::Static => ability.layer().is_none() && ability.rule().is_none(),
-        AbilityKind::Spell
-        | AbilityKind::Mana
-        | AbilityKind::Replacement
-        | AbilityKind::ManaChange => true,
+        AbilityKind::Replacement => !ability
+            .replacement()
+            .is_some_and(|r| matches!(r.rewrite, Rewrite::DamageLifeFloor(_))),
+        AbilityKind::Spell | AbilityKind::Mana | AbilityKind::ManaChange => true,
     }) {
         return Err(Unapplied::EmblemAbility);
     }

@@ -502,4 +502,7 @@ with_first_capabilities! {
     /// cascade as long as ..." does ([`crate::elsewhere::on_the_stack`]), so an event is matched
     /// against what the spells on the stack give themselves.
     GivesItsSpellTriggers = 246,
+    /// Damage may reduce a player's life total only to a number
+    /// ([`vellum_card::Rewrite::DamageLifeFloor`]).
+    DamageLifeFloor = 247,
 }

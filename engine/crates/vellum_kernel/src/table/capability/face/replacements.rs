@@ -16,6 +16,10 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::TransformAndSetLifeOrLose(_)) {
         found |= Capability::GatherDamage.bit();
     }
+    // It reads the life that all the damage dealt at one time has a player lose and gain.
+    if matches!(replacement.rewrite, Rewrite::DamageLifeFloor(_)) {
+        found |= Capability::DamageLifeFloor.bit() | Capability::GatherDamage.bit();
+    }
     if matches!(replacement.rewrite, Rewrite::Dredge(_)) {
         found |= Capability::Dredge.bit();
     }

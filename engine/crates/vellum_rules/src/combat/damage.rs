@@ -32,6 +32,7 @@ pub(crate) mod excess_this_turn;
 mod gathered;
 pub(crate) mod held_poison;
 mod in_combat;
+mod life_floor;
 mod one_gain;
 mod one_loyalty;
 mod records;
@@ -41,6 +42,7 @@ pub(crate) mod split;
 pub(crate) use as_counters::source_controller;
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
+use life_floor::LifeLoss;
 pub(super) use one_gain::counts_life_gains;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
 use records::{note_dealt_damage, note_permanent};
@@ -244,7 +246,7 @@ fn apply<L: Layout, const GAIN: bool>(
     to: Recipient<L>,
     amount: L::Count,
     combat: bool,
-    combined_loss: Option<L::Count>,
+    combined_loss: Option<LifeLoss<L>>,
 ) -> Result<Dealt<L>, Full> {
     // Read before the damage: a player's lower life total may make a static ability's layer
     // results stale (`Inputs::LIFE`), and lifelink uses the source as it was when it dealt the
@@ -267,7 +269,8 @@ fn apply<L: Layout, const GAIN: bool>(
     let e = match to {
         Recipient::Player(p) => {
             let infect = keywords.contains(Keywords::INFECT);
-            let base = combined_loss.unwrap_or(if infect { L::Count::ZERO } else { amount });
+            let hurts = if infect { L::Count::ZERO } else { amount };
+            let base = LifeLoss::of_damage(combined_loss, game, p, hurts)?;
             let (e, lost) = deal_to_player(game, source, p, amount, combat, base)?;
             lost_life = lost;
             e
@@ -379,7 +382,7 @@ fn deal_to_player<L: Layout>(
     player: Seat,
     amount: L::Count,
     combat: bool,
-    base: L::Count,
+    base: LifeLoss<L>,
 ) -> Result<(vellum_kernel::event::Event<L>, LifeLost<L>), Full> {
     // Refresh before reading player rules, in case an earlier instruction in the same resolution
     // dirtied layers, and read before noting damage, which may make the layer results stale.
@@ -392,7 +395,7 @@ fn deal_to_player<L: Layout>(
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     }
     let loses_life =
-        !base.is_zero() && rule_change::life_can_change(game.state, game.table, player);
+        !base.amount.is_zero() && rule_change::life_can_change(game.state, game.table, player);
     if game.table.can_either(
         // [`Capability::DamageToPlayersBySource`] comes with it.
         Capability::DealtDamageThisTurn,
@@ -401,7 +404,12 @@ fn deal_to_player<L: Layout>(
         note_dealt_damage(game, source, player, amount, combat)?;
     }
     let life = if loses_life {
-        replacement::life_lost(game, player, base)?
+        base.at_most(replacement::life_lost(
+            game,
+            player,
+            base.amount,
+            base.most.is_some(),
+        )?)?
     } else {
         L::Count::ZERO
     };

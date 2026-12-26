@@ -7,7 +7,7 @@
 use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::departed::explorer_matches;
 use crate::filter::is_for;
 use crate::fixed::Full;
@@ -118,6 +118,44 @@ fn gained<L: Layout>(
     }
 }
 
+/// The life `player` will gain where `events` life gain events that have not happened yet would
+/// have them gain `amount` in all: [`life_gained`] without asking them which effect applies first.
+/// Where one multiplies and another adds, it is the order that gains the least, which adds last, so
+/// that what reads it never counts on life the player's own choice would not gain. None for a player who can't gain life (see CR 119.7).
+#[cold]
+#[inline(never)]
+pub(crate) fn life_to_gain<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: i64,
+    events: i64,
+) -> Result<i64, Full> {
+    if amount <= 0 || !rule_change::life_can_rise(s, t, player) {
+        return Ok(0);
+    }
+    if !(t.replaces_any()).replaces(ReplacementKind::LifeGain) {
+        return Ok(amount);
+    }
+    let (mut more, mut times) = (0_i64, 1_i64);
+    for found in gain_changes(s, t, player, &[])?.iter().flatten() {
+        match found.change {
+            Change::Multiply(n) | Change::MultiplyOf(n, _) => {
+                times = times.checked_mul(n.into()).ok_or_else(Full::here)?;
+            }
+            Change::Plus(n) => more += i64::from(n),
+            Change::Minus(_)
+            | Change::One
+            | Change::PlusToken(_)
+            | Change::Instead(_)
+            | Change::TransformAndSetLife(_) => {}
+        }
+    }
+    (amount.checked_mul(times))
+        .and_then(|life| life.checked_add(more.checked_mul(events)?))
+        .ok_or_else(Full::here)
+}
+
 /// Whether the order of the effects on the battlefield that change life gains never matters: all
 /// of them multiply, or all of them add. Then no player is asked for one, and several gains may be
 /// applied together ([`life_gained`] with more than one event).
@@ -172,17 +210,21 @@ fn gain_changes<L: Layout>(
 /// life at all (see CR 119.8). One AND in a game
 /// with no such card.
 ///
+/// With `floored`, an ability keeps this damage from reducing the life total below a number that is
+/// at least 1 ([`Rewrite::DamageLifeFloor`]), so the total is not "reduced to 0 or less".
+///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 #[inline]
 pub(crate) fn life_lost<L: Layout, N: Number>(
     game: &mut Game<'_, L>,
     player: Seat,
     amount: N,
+    floored: bool,
 ) -> Result<N, Full> {
     if !(game.table.replaces_any()).replaces(ReplacementKind::LifeLoss) || amount.is_zero() {
         return Ok(amount);
     }
-    let lost = replaced_loss(game, player, amount.to_i64())?;
+    let lost = replaced_loss(game, player, amount.to_i64(), floored)?;
     N::try_from_i64(lost).ok_or_else(Full::here)
 }
 
@@ -197,6 +239,7 @@ fn replaced_loss<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     mut loss: i64,
+    floored: bool,
 ) -> Result<i64, Full> {
     use crate::game::{ending, life};
     use crate::replacement::event::LossCause;
@@ -214,7 +257,7 @@ fn replaced_loss<L: Layout>(
                 Some(Change::Multiply(n))
             }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n))
-                if loss >= now && s.controller(slot) == player =>
+                if !floored && loss >= now && s.controller(slot) == player =>
             {
                 Some(Change::TransformAndSetLife(n))
             }

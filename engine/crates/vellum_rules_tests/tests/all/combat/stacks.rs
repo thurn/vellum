@@ -27,6 +27,7 @@ mod one_counter;
 mod sources;
 
 mod dealt;
+mod gains;
 
 static LAND: CardDef = CardDef {
     name: "Plains",
@@ -294,6 +295,7 @@ static TABLE: CardTable = CardTable::new(&[
     &sources::SOURCE_COUNTER,
     &MILLER,
     &one_counter::HALO,
+    &gains::BONUS,
 ]);
 
 const DECK: &Decklist = &[
@@ -308,6 +310,7 @@ const DECK: &Decklist = &[
     (4, "Mill Field"),
     (4, "Single Halo"),
     (4, "Source Counter"),
+    (4, "Gain Bonus"),
 ];
 
 struct LargeGame {

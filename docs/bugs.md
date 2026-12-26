@@ -25,6 +25,13 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+- A stack of tokens with lifelink that blocked gained life as fewer events than
+  it had tokens when some of them died to the same combat damage. With "you gain
+  that much life plus 1 instead", its controller missed 1 life for each token
+  that died. The events were counted from the stack after the damage, and the
+  tokens dealt lethal damage had been split from it by then. They are now
+  counted from the damage as it was assigned. Guard: the rules test
+  `blocking_tokens_that_die_gain_life_too`. No type stops the class.
 
 - Three faults in trample over planeswalkers, found in review before it landed.
   A stack of ten 1/1 tokens attacking beside the trampler counted as 1 damage

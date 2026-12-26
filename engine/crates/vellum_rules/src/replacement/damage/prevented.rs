@@ -18,7 +18,7 @@
 //! The prevention takes place at the time the original event would have happened; the rest of
 //! the effect takes place immediately afterward."
 
-use vellum_card::{AbilityIx, FaceIx, Players};
+use vellum_card::{AbilityIx, Amount, Behavior, Effect, FaceIx, Players};
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -326,6 +326,37 @@ impl<L: Layout> Prevented<L> {
             then,
             amount,
         }))
+    }
+
+    /// What each shield has `player` gain once the damage has been dealt: "You gain life equal to
+    /// the damage prevented this way." That life is gained in the same damage event, as in the
+    /// second example under another rule (see [CR 120.4d]): "5 damage is dealt to the defending
+    /// player, the defending player gains 5 life".
+    ///
+    /// [CR 120.4d]: https://yawgatog.com/resources/magic-rules/#R1204d
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the ability is one printed on the face whose ability made the shield"
+    )]
+    pub(crate) fn life_to_gain(
+        &self,
+        t: &GameTable,
+        player: Seat,
+    ) -> impl Iterator<Item = L::Count> {
+        (self.cards.iter().flatten()).filter_map(move |row| {
+            let Then::CarryOut(on) = row.then else {
+                return None;
+            };
+            let ability = &t.def(on.card).face(on.face).abilities[on.ability.index()];
+            let gains = matches!(
+                ability.body(),
+                Behavior::Data(Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Carried,
+                })
+            );
+            (gains && row.you == player).then_some(row.amount)
+        })
     }
 
     /// Puts each ability's counters on its permanent or removes them from it, if it is still on

@@ -511,6 +511,11 @@ fn kinds(
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
+            // It changes the life lost to damage, so nothing that rewrites the damage itself reads it.
+            (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(1..)) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::DamageLifeFloor;
+            }
             // A redirection (see CR 614.9) is to the permanent with the ability or its host.
             (
                 Replaced::DamageTo(players),
@@ -693,6 +698,7 @@ fn kinds(
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::DamageLifeFloor(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
