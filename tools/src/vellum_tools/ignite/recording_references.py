@@ -29,6 +29,7 @@ from . import Listed, Result, listed, report
 from .script import (
     CARDS,
     card_files,
+    known_cards,
     paths_by_letters,
     references,
     used_files,
@@ -69,26 +70,48 @@ def library_files(root: Path, files: dict[str, str]) -> dict[str, set[str]]:
     return named
 
 
-def listing(root: Path) -> list[Listed]:
+def listing(root: Path, edited: Sequence[str] | None = None) -> list[Listed]:
     """One check for each card slug in the corpus, with the files of the card and the cards it
     uses and the library files that name the card as inputs (none for a card with no file), then
     the fixture lines' check. A library file that names only a card it uses, such as a basic
-    land, plays no scenario as this card's, so it is left out."""
+    land, plays no scenario as this card's, so it is left out.
+
+    With the paths a gate `edited`, lists only the checks `affected` keeps, and reads no more
+    than it takes to find them."""
+    if edited is not None:
+        edited = [
+            path
+            for path in edited
+            if path.startswith((CARDS + "/", LIBRARY + "/")) and path.endswith(".rs")
+        ]
+        if not edited:
+            return []
     text = (root / "data/client/corpus.txt").read_text(encoding="utf-8")
-    files = card_files(root)
+    texts: dict[str, str] = {}
+    files = card_files(root, texts)
     library = library_files(root, files)
     by_letters = paths_by_letters(files)
+    found: dict[tuple[str, bool], set[str]] = {}
+    # Only an edited card file can be one that a card's scenarios use. An edit to the library
+    # alone affects just the cards that the edited files name.
+    cards_edited = edited is None or any(p.startswith(CARDS + "/") for p in edited)
     checks: dict[str, set[str]] = {}
     for line in text.splitlines():
         check = group(line)
         if check not in checks:
             card = check.removeprefix(PREFIX)
-            if check == FIXTURE_LINES or card not in files:
+            if (
+                check == FIXTURE_LINES
+                or card not in files
+                or not (
+                    cards_edited or library.get(files[card], set()) & set(edited or ())
+                )
+            ):
                 checks[check] = set()
             else:
                 named = library.get(files[card], set())
                 checks[check] = {
-                    *used_files(root, card, files, by_letters),
+                    *used_files(root, card, files, by_letters, texts, found),
                     *named,
                 }
         # A new candidate can replace a spell chosen by the generator without
@@ -96,7 +119,8 @@ def listing(root: Path) -> list[Listed]:
         # card can be the first generated one in the corpus.
         if line.partition("/")[2].startswith("generated-"):
             checks[check].add(CARD_POOL)
-    return [Listed(check, sorted(inputs)) for check, inputs in sorted(checks.items())]
+    listed = [Listed(check, sorted(inputs)) for check, inputs in sorted(checks.items())]
+    return listed if edited is None else affected(listed, edited)
 
 
 def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
@@ -119,7 +143,8 @@ def static_problems(root: Path) -> list[str]:
         lines = (data / "corpus.txt").read_text(encoding="utf-8").splitlines()
         definitions = json.loads((data / "fixtures.json").read_text(encoding="utf-8"))
         fixtures = {row["name"] for row in definitions["fixtures"]}
-        cards = card_files(root)
+        named = {line.partition("/")[0] for line in lines if "/" in line}
+        cards = known_cards(root, named)
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"Cannot read corpus references: {error}"]
     errors: list[str] = []
@@ -170,10 +195,12 @@ def problems(root: Path, checks: Sequence[str]) -> dict[str, list[str]]:
     mine = [(n, line) for n, line in numbered if group(line) in wanted]
     names = generated_names(root, [line for _, line in mine])
     found: dict[str, list[str]] = {check: [] for check in checks}
-    cards = card_files(root)
-    for n, line in mine:
-        stale = pack.generated_name(line) and line.partition("/")[0] in cards
-        if line not in names and not stale:
+    missing = [(n, line) for n, line in mine if line not in names]
+    # A generated name that no card file backs is as unknown as any other.
+    stale = {line.partition("/")[0] for _, line in missing if pack.generated_name(line)}
+    cards = known_cards(root, stale)
+    for n, line in missing:
+        if not (pack.generated_name(line) and line.partition("/")[0] in cards):
             found[group(line)].append(pack.stale_corpus_error(n, line))
     return found
 
@@ -192,10 +219,8 @@ def run(root: Path, checks: Sequence[str]) -> list[Result]:
 def main(argv: list[str]) -> int:
     match argv:
         case ["list"]:
-            checks = listing(Path.cwd())
-            if (edited := os.environ.get("IGNITE_GATE_PATHS")) is not None:
-                checks = affected(checks, json.loads(edited))
-            listed(checks)
+            edited = os.environ.get("IGNITE_GATE_PATHS")
+            listed(listing(Path.cwd(), None if edited is None else json.loads(edited)))
             return 0
         case ["run", *checks] if checks and all(c.startswith(PREFIX) for c in checks):
             results = run(Path.cwd(), checks)

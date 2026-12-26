@@ -101,19 +101,49 @@ def card_name(text: str) -> str | None:
     return None
 
 
-def card_files(root: Path) -> dict[str, str]:
-    """Each card's slug, mapped to the path of its file from `root`."""
+def card_files(root: Path, texts: dict[str, str] | None = None) -> dict[str, str]:
+    """Each card's slug, mapped to the path of its file from `root`. The text of each card file
+    read is kept in `texts`, by that path, for a caller that goes on to `used_files`."""
     files: dict[str, str] = {}
     modules: dict[str, str] = {}
     for file in sorted((root / CARDS).glob("*/*/*.rs")):
-        name = card_name(file.read_text())
+        text = file.read_text()
+        name = card_name(text)
         if name:
             path = file.relative_to(root).as_posix()
+            if texts is not None:
+                texts[path] = text
             files[slug(name)] = path
             # A split card's header starts with its first half. Its module is
             # spelled from the whole card name that the checker uses.
             modules[slug(file.stem.replace("_", " "))] = path
     return modules | files
+
+
+def known_cards(root: Path, wanted: set[str]) -> set[str]:
+    """The slugs of `wanted` that `card_files` holds. Only the files spelled like a wanted card
+    are read, and every card file only when a card is not found that way. A module is nearly
+    always spelled from its card's slug. The exception is an accented letter, which the slug
+    drops and the module keeps unaccented (Dandân is `dandn` in `dandan.rs`)."""
+    missing = set(wanted)
+    stems: list[tuple[str, Path]] = []
+    for file in (root / CARDS).glob("*/*/*.rs"):
+        name = slug(file.stem.replace("_", " "))
+        if name in missing and card_name(file.read_text()):
+            missing.remove(name)
+        else:
+            stems.append((name, file))
+    for want in sorted(missing):
+        # `want` with up to two more letters, in the same order.
+        spelled = re.compile(".{0,2}?".join(map(re.escape, want)))
+        for stem, file in stems:
+            if len(want) < len(stem) <= len(want) + 2 and spelled.fullmatch(stem):
+                if slug(card_name(file.read_text()) or "") == want:
+                    missing.remove(want)
+                    break
+    if missing:
+        missing -= card_files(root).keys()
+    return wanted - missing
 
 
 # How a card's file names another card: a constant of a generated type, `Card`, `Printed` or
@@ -180,23 +210,38 @@ def used_files(
     own: str,
     files: dict[str, str],
     by_letters: dict[str, str] | None = None,
+    texts: dict[str, str] | None = None,
+    found: dict[tuple[str, bool], set[str]] | None = None,
 ) -> list[str]:
     """The card files a card's scenarios read: its own, the file of every other card its file
     names (a card it steals, a spell that targets it, a permanent on the battlefield), and, so
     that a card those cards' definitions name is read too, every card their definitions name in
     turn. The scenarios of the cards it uses are not followed, because they are not played.
-    A caller that asks for many cards passes `paths_by_letters(files)`, made once.
+    A caller that asks for many cards passes `paths_by_letters(files)`, made once, the `texts`
+    that `card_files` kept, and one `found` for all of them, which keeps what each file names so
+    that no file is read or parsed twice.
     """
     if by_letters is None:
         by_letters = paths_by_letters(files)
+    texts = {} if texts is None else texts
+    found = {} if found is None else found
+
+    def names(path: str, whole: bool) -> set[str]:
+        if (path, whole) not in found:
+            if path not in texts:
+                texts[path] = (root / path).read_text()
+            text = texts[path]
+            found[path, whole] = references(text if whole else definition(text))
+        return found[path, whole]
+
     used = {files[own]}
-    texts = [(root / files[own]).read_text()]
-    while texts:
-        for reference in references(texts.pop()):
+    pending = [(files[own], True)]
+    while pending:
+        for reference in names(*pending.pop()):
             path = by_letters.get(reference)
             if path and path not in used:
                 used.add(path)
-                texts.append(definition((root / path).read_text()))
+                pending.append((path, False))
     return sorted(used)
 
 

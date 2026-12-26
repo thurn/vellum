@@ -8,6 +8,7 @@ import pytest
 
 from vellum_tools.ignite import client
 from vellum_tools.ignite import recording_references as refs
+from vellum_tools.ignite import script
 from .test_client_pack import encode
 
 CORPUS = "alpha/cast\nalpha/gone\nbeta/cast\nopening-hand\n"
@@ -182,3 +183,79 @@ def test_generated_names_depend_on_candidates_outside_the_card_files(
     assert refs.affected(checks, ["engine/cards/one/set/beta.rs"]) == [beta]
     assert refs.affected(checks, ["engine/cards/one/lib.rs"]) == []
     assert refs.affected(checks, [f"{refs.LIBRARY}/paid.rs"]) == []
+
+
+def test_a_command_reads_and_parses_each_file_it_needs_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tree(tmp_path)
+    cards = root / "engine/cards/one/set"
+    (cards / "alpha.rs").write_text("//! Alpha {1}\nconst A: &str = names::LAND;\n")
+    (cards / "beta.rs").write_text("//! Beta {1}\nconst B: &str = names::LAND;\n")
+    (cards / "land.rs").write_text("//! Land {1}\n")
+    (cards / "other.rs").write_text("//! Other {1}\n")
+    library = root / refs.LIBRARY
+    library.mkdir(parents=True)
+    (library / "paid.rs").write_text("const BETA: &str = names::BETA;\n")
+    data = root / "data/client"
+    (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
+    monkeypatch.setattr(refs.paths, "DATA", data)
+
+    reads: list[str] = []
+    parses: list[str] = []
+    read_text = Path.read_text
+    references = script.references
+
+    def read(path: Path, encoding: str | None = None) -> str:
+        if path.suffix == ".rs":
+            reads.append(path.stem)
+        return read_text(path, encoding=encoding)
+
+    def parse(text: str) -> set[str]:
+        parses.append(text)
+        return references(text)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    monkeypatch.setattr(script, "references", parse)
+    monkeypatch.setattr(refs, "references", parse)
+
+    def work(edited: list[str]) -> tuple[list[str], list[str], int]:
+        reads.clear()
+        parses.clear()
+        checks = [entry.check for entry in refs.listing(root, edited)]
+        return checks, sorted(reads), len(parses)
+
+    every_file = ["alpha", "beta", "land", "other", "paid"]
+    # The library file, the two corpus cards and the land they share are each parsed once.
+    assert work(["engine/cards/one/set/other.rs"]) == ([], every_file, 4)
+    assert work(["engine/cards/one/set/land.rs"]) == (
+        ["recording-references:alpha", "recording-references:beta"],
+        every_file,
+        4,
+    )
+    # A library edit needs only the dependencies of the cards it names.
+    assert work([f"{refs.LIBRARY}/paid.rs"]) == (
+        ["recording-references:beta"],
+        every_file,
+        3,
+    )
+    assert work(["tools/README.md"]) == ([], [], 0)
+
+    def cards_read() -> list[str]:
+        return sorted(set(reads) - {"paid"})
+
+    reads.clear()
+    (data / "corpus.txt").write_text("alpha/cast\nunknown-fixture\n")
+    assert refs.static_problems(root) == [refs.pack.corpus_error(2, "unknown-fixture")]
+    assert cards_read() == ["alpha"]
+    # An accented name is missing from the module's spelling, and is still found by it.
+    (cards / "dandan.rs").write_text("//! Dandân {U}{U}\n")
+    (data / "corpus.txt").write_text("dandn/cast\n")
+    reads.clear()
+    assert refs.static_problems(root) == []
+    assert cards_read() == ["dandan"]
+    reads.clear()
+    monkeypatch.setattr(refs, "generated_names", lambda *_: {"alpha/cast"})
+    (data / "corpus.txt").write_text("alpha/cast\n")
+    assert refs.run(root, ["recording-references:alpha"])[0].outcome == "pass"
+    assert cards_read() == []

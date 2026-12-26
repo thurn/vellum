@@ -4170,5 +4170,10 @@
     "label": "The `ignite` check family sets `scope_dependents = [\"ignite_cli\"]` so edits to `ignite_core`, `ignite_os`, `ignite_git`, `ignite_store`, `ignite_hub` or `ignite_daemon` include `ignite_cli` in package selection. Without `ignite_cli`, `clap`'s derive features on `proc-macro2`, `quote` and `syn` caused `BuildManager::selected_packages` to see feature differences against the workspace and fall back to `--workspace --tests` (61 test targets). Including `ignite_cli` yields 0 feature differences for all six crates and narrows an `ignite_daemon` edit from 61 targets to 3 (`-p ignite_cli -p ignite_daemon --tests`). Judge it by `ignite-tests` CPU-seconds and target counts on downstream landings; tip verification still runs the full `ignite` family on a Mac before `master` moves.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `recording-references` commands read and parse each file at most once, and read card files only when they need them. On a cloud container on December 26, 2026, the listing for a one-card edit went from 24,560 reads and 4,642 parses to 20,286 and 1,757 (1.08 to 0.99 CPU-seconds); for a library-only edit to 370 parses; for any other edit to none. The `corpus-references` check of the corpus file went from 19,918 card file reads to 968 (0.60 to 0.13 CPU-seconds), and a passing run of one card's check from 19,918 to none.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
