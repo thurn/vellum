@@ -300,6 +300,7 @@ impl Ctx {
                 sources:
                     sources @ (AbilitySources::Others(_)
                     | AbilitySources::AttachedTo
+                    | AbilitySources::GraveyardMatching(_)
                     | AbilitySources::ChosenPermanent
                     | AbilitySources::Any),
                 mana_abilities,

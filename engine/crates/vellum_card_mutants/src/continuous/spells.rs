@@ -386,8 +386,24 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 Governed::AbilityCosts(AbilityCost { sources, ..cost }),
             )
         }));
+    } else if let AbilitySources::GraveyardMatching(sources) = cost.sources {
+        out.extend(graveyard_sources(*sources).map(|(name, sources)| {
+            (
+                name,
+                Governed::AbilityCosts(AbilityCost { sources, ..cost }),
+            )
+        }));
     }
     out
+}
+
+/// The neighbours of the cards of a graveyard whose abilities cost less: the permanents that the
+/// same filter accepts, and other cards in the graveyard.
+fn graveyard_sources(cards: Filter) -> impl Iterator<Item = (String, AbilitySources)> {
+    let of_permanents = ("of permanents".to_owned(), AbilitySources::Matching(cards));
+    let of_cards = (filters(cards).into_iter())
+        .map(|(name, other)| (name, AbilitySources::GraveyardMatching(leak(other))));
+    std::iter::once(of_permanents).chain(of_cards)
 }
 
 /// The neighbours of a spell's limit on its own X: those of the amount it names.

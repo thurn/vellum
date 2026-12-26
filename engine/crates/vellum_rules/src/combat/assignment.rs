@@ -635,6 +635,7 @@ fn deal_keeping<L: Layout>(
     let mut parts = damage::excess_this_turn::asks(t).then(Vec::new);
     let mut poison = HeldPoison::before(s, t, assigned.iter().map(|a| a.source));
     sink.together();
+    damage::keep_counters(s, sink);
     let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
         tally.add(source, to, amount)?;
         if let Some(parts) = &mut parts {
@@ -688,6 +689,7 @@ fn deal_keeping<L: Layout>(
         Some(poison) => poison.give(&mut Game::new(s, t, sink)),
         None => Ok(()),
     });
+    let dealt = damage::put_kept_counters(&mut Game::new(s, t, sink), dealt);
     sink.apart();
     dealt?;
     if let Some(parts) = parts {

@@ -205,6 +205,7 @@ pub mod remembered_turn;
 pub mod removed_counters;
 pub mod replaced_events;
 pub mod replaced_moves;
+mod replaced_searches_and_counters;
 pub mod replacement;
 pub mod replicate_counters;
 pub mod resolution_effects;
@@ -395,6 +396,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     emblems::BY_CARD,
     ring_triggers::BY_CARD,
     proliferating::BY_CARD,
+    replaced_searches_and_counters::BY_CARD,
     entering_copies::BY_CARD,
     entry_choices::BY_CARD,
     exhaust::BY_CARD,

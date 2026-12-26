@@ -7,7 +7,7 @@ use super::super::words::{number, with_article};
 use super::Count;
 use crate::continuous::DamageMatch;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -169,6 +169,7 @@ impl Ctx {
             Count::Multiply(2) => "twice that many".to_owned(),
             Count::Multiply(n) => format!("{} times that many", number(n)),
             Count::Plus(n) => format!("that many plus {}", number(n)),
+            Count::Minus(n) => format!("that many minus {}", number(n)),
         };
         if let (None, Some(who), Some(kind), Filter::Not(Filter::Any)) =
             (by, players, kind, objects)
@@ -177,6 +178,14 @@ impl Ctx {
         }
         if let Some(by) = by {
             return self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
+        }
+        // The number comes after the counters: "that many -1/-1 counters minus one are put".
+        if let (Count::Minus(n), Some(_), false) = (count, kind, only_effects) {
+            return format!(
+                "if one or more {counters} would be put on {on}, that many {counters} minus {} are \
+                 put on it instead",
+                number(n)
+            );
         }
         if only_effects {
             let that = noun.that_permanent();
@@ -207,6 +216,32 @@ impl Ctx {
         };
         format!(
             "if {player} would get one or more {counters}, {they} get {many} {counters} instead"
+        )
+    }
+
+    /// "If a source you control would deal noncombat damage to a creature an opponent controls, put
+    /// that many -1/-1 counters on that creature instead" ([`crate::Rewrite::AsCounters`]).
+    pub(super) fn damage_as_counters(
+        &mut self,
+        matching: DamageMatch,
+        kind: CounterKind,
+    ) -> String {
+        let source = self
+            .noun(matching.source, Kind::Source)
+            .indefinite(Kind::Source)
+            .replace(" creature source", " creature");
+        let damage = super::super::prevention::damage_kind(matching.combat);
+        let that = if let Some(Recipients::Permanents(Objects::All { filter, .. })) = matching.to {
+            self.noun(filter, Kind::Permanent).that_permanent()
+        } else {
+            "that permanent".to_owned()
+        };
+        let to = matching
+            .to
+            .map_or_else(|| "a permanent".to_owned(), |to| self.one_recipient(to));
+        format!(
+            "if {source} would deal {damage} to {to}, put that many {} counters on {that} instead",
+            kind.name()
         )
     }
 

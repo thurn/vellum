@@ -6683,5 +6683,17 @@
     "card": "Abundant Harvest",
     "scenario": "Abundant Harvest for a nonland card passes over the lands",
     "gap": "Forge does not ask for Abundant Harvest's land or nonland choice through the harness method that answers Gollum, Scheming Guide's, so the recorded answer is never taken."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Mindcensor",
+    "scenario": "A search of a library and a graveyard finds no card below the top four",
+    "gap": "Doomsday finds exactly five cards here, so Vellum chooses all of them unasked. XMage still asks which cards to find, and the exporter has no answer for a question Vellum never asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Mindcensor",
+    "scenario": "Of several zones searched only the library is cut to four cards",
+    "gap": "XMage asks about the graveyard, the hand and the library in turn, where Vellum asks once for the cards of all three, so the exporter has no answer to XMage's later questions. Its Surgical Extraction also offers the whole library, whatever Aven Mindcensor says."
   }
 ]

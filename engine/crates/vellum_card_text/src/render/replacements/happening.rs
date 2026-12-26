@@ -51,6 +51,19 @@ impl Ctx {
                 let times = times(n);
                 format!("if {who} would proliferate, {they}proliferate {times} instead")
             }
+            (Replaced::SearchLibrary(players), Rewrite::SearchTop(n)) => {
+                let (who, they) = self.who_would(players);
+                let searches = if they == "you" {
+                    "you search"
+                } else {
+                    "that player searches"
+                };
+                format!(
+                    "if {who} would search a library, {searches} the top {} cards of that library \
+                     instead",
+                    number(n)
+                )
+            }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 let (who, _) = self.who_would(players);
                 format!(

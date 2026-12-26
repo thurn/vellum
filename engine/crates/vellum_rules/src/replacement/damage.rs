@@ -237,6 +237,10 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Puts that many counters of this kind on the permanent it would be dealt to instead, by the
+    /// controller of the permanent with the ability. No prevention, so it replaces damage that
+    /// can't be prevented too.
+    AsCounters { kind: CounterKind },
     /// Prevents all of it, and one counter of this kind goes on the permanent with the ability
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
     /// is put (see CR 615.12).
@@ -348,6 +352,13 @@ fn replaced<L: Layout>(
                     counters.add(on, ability, kind, p.amount)?;
                 }
                 left(prevents)
+            }
+            Change::AsCounters { kind } => {
+                if let (Recipient::Permanent(on), Key::Ability(by, ability)) = (p.to, c.key) {
+                    let by = game.state().controller(by);
+                    counters.instead(on, (by, ability), kind, p.amount)?;
+                }
+                L::Count::default()
             }
             Change::PreventForCounter { kind, prevents } => {
                 if let Key::Ability(by, ability) = c.key {

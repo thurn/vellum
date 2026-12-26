@@ -52,7 +52,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
-/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), or prevent it
+/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), put counters
+/// instead of it ([`Rewrite::AsCounters`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
 /// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and put one counter on its
 /// permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
@@ -77,6 +78,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
+                | Rewrite::AsCounters(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
@@ -111,6 +113,8 @@ pub(super) fn changed<L: Layout>(
                     continue;
                 }
                 Change::AtLeast(n)
+            } else if let Rewrite::AsCounters(kind) = rewrite {
+                Change::AsCounters { kind }
             } else if rewrite == Rewrite::PreventAll {
                 Change::PreventAll
             } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
@@ -472,6 +476,14 @@ fn shown_by_its_card<L: Layout>(
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
 /// many counters it puts, or how much the trigger carries, so the player chooses, offered the ability last.
 ///
+/// An ability that puts counters instead of the damage ([`Change::AsCounters`]) leaves no damage
+/// for another to change. An effect that prevents all of the damage and is not used up by it is
+/// applied before it, as it spares the counters. Beside every other kind the order changes how
+/// many counters are put or what is left of a shield, so the player chooses: one who takes the
+/// counters keeps a shield or a shield counter. Where the damage can't be prevented, the shield
+/// counter would be removed for nothing, so the counters come first. Two such abilities are both of the source's
+/// controller, and put the same counters whichever is first.
+///
 /// An ability that prevents the damage and has players mill that many cards
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
 /// affected player the cards. Against a shield of an amount, a multiplier or an addition the
@@ -524,14 +536,27 @@ pub(super) fn choose<L: Layout>(
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
     let for_draw = found().find(|c| matches!(c.change, Change::PreventForDraw { .. }));
-    if prevention.is_some() && redirect.is_none() && for_draw.or(for_removal).is_none() {
+    let as_counters = found().find(|c| matches!(c.change, Change::AsCounters { .. }));
+    // Taking the counters keeps a shield that the damage would use up.
+    let used_up = prevention.is_some_and(|c| {
+        c.change == Change::PreventNextTime || (c.change == counter && !p.shielded)
+    });
+    let rival = (for_draw.or(for_removal)).or(as_counters.filter(|_| used_up));
+    if prevention.is_some() && redirect.is_none() && rival.is_none() {
         return Ok(prevention);
     }
-    let prevention = match prevention {
-        Some(c) if for_draw.or(for_removal).is_some() => {
+    let prevention = match (prevention, p.to) {
+        // A shield counter is shown by its permanent, which is not the one that puts counters.
+        (Some(c), Recipient::Permanent(on)) if c.change == counter && as_counters.is_some() => {
+            Some(Candidate {
+                shown: Some(on.slot),
+                ..c
+            })
+        }
+        (Some(c), _) if rival.is_some() => {
             Some(shown_by_its_card(game.state(), game.table(), p, c)?)
         }
-        prevention => prevention,
+        (prevention, _) => prevention,
     };
     let shield = found()
         .find(|c| c.change == Change::PreventSome)
@@ -549,6 +574,7 @@ pub(super) fn choose<L: Layout>(
         let spent = matches!(c.change, Change::PreventForCounter { prevents: true, .. });
         let rival = shield.or(for_mill).or(for_draw).or(other_counter);
         let rival = rival.or(for_counters).or(for_removal).or(prevention);
+        let rival = rival.or(as_counters);
         if redirect.is_none() && !(spent && rival.is_some()) {
             return Ok(for_counter);
         }
@@ -559,6 +585,7 @@ pub(super) fn choose<L: Layout>(
     let kinds = [
         prevention,
         shield,
+        as_counters,
         for_mill,
         other_mill,
         for_draw,
@@ -574,13 +601,25 @@ pub(super) fn choose<L: Layout>(
     ];
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
-        return Ok(for_counters.or_else(|| found().next()));
+        // Damage that can't be prevented uses up a shield counter only if it is still there.
+        return Ok(for_counters.or(as_counters).or_else(|| found().next()));
     };
     if let Some(shield) = prevention.or(shield)
         && shield.shown.is_none()
     {
         return Ok(Some(shield));
     }
+    ask(game, p, &kinds, first)
+}
+
+/// The effect of `kinds` that the player affected by `p` chooses to apply next, by the object shown
+/// for it, and `first` without asking where fewer than two objects can be shown.
+fn ask<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &Damage<L>,
+    kinds: &[Option<Candidate<L::Slot>>],
+    first: Candidate<L::Slot>,
+) -> Result<Option<Candidate<L::Slot>>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     for c in kinds.iter().flatten() {
         if let Some(slot) = c.shown

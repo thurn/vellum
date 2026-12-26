@@ -49,7 +49,10 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::PreventAndPutCounter(_)
                     | Rewrite::PreventAndRemoveOneCounter(_)
-                    | Rewrite::PreventAndRemoveCounters(..),
+                    | Rewrite::PreventAndRemoveCounters(..)
+                    // Or it puts a counter for each damage a shield left, which a multiplier or
+                    // an addition before it would make more.
+                    | Rewrite::AsCounters(_),
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
@@ -81,6 +84,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::Plus(_)
                     | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
+                    | Rewrite::AsCounters(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::PreventAndBothDrawHalf

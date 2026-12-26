@@ -172,6 +172,7 @@ impl Ability {
                 | Replaced::GainLife(players)
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
+                | Replaced::SearchLibrary(players)
                 | Replaced::CoinFlips { players, .. }
                 | Replaced::RollDie(players),
             ) => {
@@ -288,7 +289,8 @@ impl Ability {
                 Rewrite::Tribute(_) => visit(Node::PlacedCounter(CounterKind::PlusOne)),
                 Rewrite::MayAddCounter { kind, .. }
                 | Rewrite::PreventAndAddCounters(kind)
-                | Rewrite::PreventAndPutCounter(kind) => {
+                | Rewrite::PreventAndPutCounter(kind)
+                | Rewrite::AsCounters(kind) => {
                     visit(Node::PlacedCounter(*kind));
                 }
                 Rewrite::Sunburst => {
@@ -343,6 +345,8 @@ impl Ability {
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::DamageLifeFloor(_)
+                | Rewrite::Minus(_)
+                | Rewrite::SearchTop(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
@@ -671,6 +675,10 @@ impl crate::RuleChange {
                 sources: AbilitySources::Matching(filter) | AbilitySources::Others(filter),
                 ..
             } => filter.walk(visit),
+            Governed::ActivateAbilities {
+                sources: AbilitySources::GraveyardMatching(filter),
+                ..
+            } => filter.walk(visit),
             Governed::AbilityCosts(crate::AbilityCost {
                 sources, targeting, ..
             })
@@ -685,6 +693,8 @@ impl crate::RuleChange {
                     less.walk(visit);
                 }
                 if let AbilitySources::Matching(filter) | AbilitySources::Others(filter) = sources {
+                    filter.walk(visit);
+                } else if let AbilitySources::GraveyardMatching(filter) = sources {
                     filter.walk(visit);
                 }
                 if let Some(filter) = targeting {

@@ -18,8 +18,10 @@ use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+mod count;
 mod counters;
 mod happening;
+pub(super) use count::Count;
 pub(super) use happening::replacement_destination;
 use happening::{card_type_among, shuffled_instead};
 
@@ -107,7 +109,8 @@ impl Ctx {
             | (Replaced::ModularCounters(_), Rewrite::Plus(_))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
-            | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
+            | (Replaced::Explore(_), Rewrite::ScryFirst(_))
+            | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_)) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
@@ -392,6 +395,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndPutCounter(kind)) => {
                 vec![self.prevented_matching_for_a_counter(*matching, kind)]
             }
+            (Replaced::Damage(matching), Rewrite::AsCounters(kind)) => {
+                vec![self.damage_as_counters(*matching, kind)]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -478,7 +484,7 @@ impl Ctx {
             }
             (
                 Replaced::Tokens { .. } | Replaced::Counters { .. },
-                Rewrite::Multiply(_) | Rewrite::Plus(_),
+                Rewrite::Multiply(_) | Rewrite::Plus(_) | Rewrite::Minus(_),
             ) => vec![self.replaced_number(replaces, Count::of(rewrite))],
             (
                 Replaced::None
@@ -512,6 +518,7 @@ impl Ctx {
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
+                | Replaced::SearchLibrary(_)
                 | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -553,6 +560,9 @@ impl Ctx {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::DamageLifeFloor(_)
+                | Rewrite::Minus(_)
+                | Rewrite::AsCounters(_)
+                | Rewrite::SearchTop(_)
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
@@ -719,6 +729,7 @@ impl Ctx {
             | Replaced::Explore(_)
             | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::Proliferate(_)
+            | Replaced::SearchLibrary(_)
             | Replaced::RollDie(_)
             | Replaced::DamageToThis => String::new(),
         }
@@ -753,6 +764,7 @@ impl Ctx {
             Count::Multiply(n) => format!("{} times that many of those tokens", number(n)),
             Count::Plus(1) => "those tokens plus an additional token".to_owned(),
             Count::Plus(n) => format!("that many tokens plus {}", number(n)),
+            Count::Minus(n) => format!("that many tokens minus {}", number(n)),
         };
         format!(
             "if an effect would create one or more tokens under {under} control, it creates {many} \
@@ -766,88 +778,5 @@ impl Ctx {
             "land that entered the battlefield under {} control this turn",
             self.possessive(players)
         )
-    }
-}
-
-/// How a replacement of a number of tokens or counters rewrites it.
-#[derive(Clone, Copy)]
-pub(super) enum Count {
-    Multiply(u8),
-    Plus(u8),
-}
-
-impl Count {
-    /// The count `rewrite` makes: a `Plus` for every rewrite but `Multiply`, which the callers
-    /// pass only with `Multiply` or `Plus`.
-    pub(super) fn of(rewrite: Rewrite) -> Count {
-        match rewrite {
-            Rewrite::Multiply(n) => Count::Multiply(n),
-            Rewrite::Plus(n) => Count::Plus(n),
-            Rewrite::OneThenChangeRule
-            | Rewrite::PlusAmount(_)
-            | Rewrite::AtLeast(_)
-            | Rewrite::None
-            | Rewrite::ToZone(_)
-            | Rewrite::ToZoneWithCounter(..)
-            | Rewrite::ExileLinked
-            | Rewrite::EntersTapped
-            | Rewrite::EntersUntapped
-            | Rewrite::PlusToken(_)
-            | Rewrite::PlusTokenTo(..)
-            | Rewrite::PlusTokenEach(_)
-            | Rewrite::ReplaceWithTokens(_)
-            | Rewrite::EntersWithChoiceOfCounters(_)
-            | Rewrite::WinFlips
-            | Rewrite::ExtraDieIgnoreLowest
-            | Rewrite::AttachToChosenPlayer
-            | Rewrite::BecomeCopyOf { .. }
-            | Rewrite::ScryFirst(_)
-            | Rewrite::NoteLifeTotal
-            | Rewrite::TransformAndSetLifeOrLose(_)
-            | Rewrite::EntersPrepared
-            | Rewrite::BecomesDay
-            | Rewrite::Sunburst
-            | Rewrite::Compleated
-            | Rewrite::EntersTappedUnlessFewLands(_)
-            | Rewrite::EntersTappedUnlessYouControl(..)
-            | Rewrite::EntersTappedUnlessPayLife(_)
-            | Rewrite::RevealOrControlCounter { .. }
-            | Rewrite::EntersTappedUnlessRevealOrControl(_)
-            | Rewrite::EntersWithCounters(..)
-            | Rewrite::MaySkipTurnToUntap
-            | Rewrite::RemoveCounterToUntap(_)
-            | Rewrite::Instead
-            | Rewrite::Also
-            | Rewrite::Dredge(_)
-            | Rewrite::Choose(..)
-            | Rewrite::ChooseRandomNumber { .. }
-            | Rewrite::Madness
-            | Rewrite::DealtTo(_)
-            | Rewrite::PreventAll
-            | Rewrite::PreventAndAddCounters(_)
-            | Rewrite::PreventAndPutCounter(_)
-            | Rewrite::PreventAndRemoveOneCounter(_)
-            | Rewrite::PreventAndRemoveCounters(..)
-            | Rewrite::PreventAndTrigger(_)
-            | Rewrite::PreventAndMill(_)
-            | Rewrite::MayCreateInstead(_)
-            | Rewrite::PreventAndMillTimes { .. }
-            | Rewrite::PreventAndBothDrawHalf
-            | Rewrite::LeaveOneLoyalty
-            | Rewrite::DamageLifeFloor(_)
-            | Rewrite::EntersUnless { .. }
-            | Rewrite::ForEach { .. }
-            | Rewrite::Tribute(_)
-            | Rewrite::EntersUnderChosenOpponent
-            | Rewrite::ChoosePermanent { .. }
-            | Rewrite::PutCounterOnControlled { .. }
-            | Rewrite::LookAtHand(_)
-            | Rewrite::MayAddCounter { .. }
-            | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. }
-            | Rewrite::EnterAsCopyWithCounter { .. }
-            | Rewrite::RevealAndShuffleIntoLibrary
-            | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
-        }
     }
 }

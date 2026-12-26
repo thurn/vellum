@@ -269,7 +269,10 @@ fn locked_by_makers<L: Layout>(
                             out.insert(host);
                         }
                     }
-                    AbilitySources::Named(_) | AbilitySources::Others(_) | AbilitySources::Any => {}
+                    AbilitySources::Named(_)
+                    | AbilitySources::Others(_)
+                    | AbilitySources::GraveyardMatching(_)
+                    | AbilitySources::Any => {}
                 }
             }
         }

@@ -419,6 +419,8 @@ pub(super) fn replacements(
         Rewrite::ScryFirst(n) => numbers(n, Rewrite::ScryFirst),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
+        Rewrite::Minus(n) => numbers(n, Rewrite::Minus),
+        Rewrite::SearchTop(n) => numbers(n, Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, Rewrite::DamageLifeFloor),
         Rewrite::OneThenChangeRule => numbers(1, Rewrite::Plus),
         Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {

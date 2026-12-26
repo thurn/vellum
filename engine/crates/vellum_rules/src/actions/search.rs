@@ -88,6 +88,9 @@ fn library_picks<L: Layout>(
     {
         return Ok(Bitboard::EMPTY);
     }
+    // CR 701.23f: "If searching a zone is replaced with searching a portion of that zone, any
+    // other instructions that refer to searching the zone still apply."
+    let portion = crate::replacement::library_searched(game, player, owner)?;
     let min = if filter == Filter::Any { n } else { 0 };
     let prompt = Prompt::new(purpose).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.
@@ -96,10 +99,10 @@ fn library_picks<L: Layout>(
             || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
         {
             return search_one_at_a_time(
-                game, resolution, player, filter, min, n, prompt, described,
+                game, resolution, player, filter, min, n, prompt, described, portion,
             );
         }
-        let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
+        let library = within(game.state.zone(ZoneKey::Of(owner, Zone::Library)), portion);
         zones::look_at(game, player, library);
         let words = resolution.words(game);
         let found = described.among(game, filter, library, player, &words);
@@ -116,6 +119,13 @@ fn library_picks<L: Layout>(
     })?;
     searched(game, player, owner)?;
     Ok(found)
+}
+
+/// The cards of `library` that a search looks at: those of `portion`, if it searches only that
+/// ([`crate::replacement::library_searched`]).
+#[inline]
+fn within<S: SlotId>(library: Bitboard<S>, portion: Option<Bitboard<S>>) -> Bitboard<S> {
+    portion.map_or(library, |portion| library & portion)
 }
 
 /// `player` searched `owner`'s library: if it is their own, the abilities that trigger on a
@@ -144,7 +154,8 @@ pub(super) fn searched<L: Layout>(
 /// any card has been found.
 /// See [CR 608.2g]: "That spell becomes the topmost object on the stack, and the currently
 /// resolving spell or ability continues to resolve". The cast or its payment can change
-/// the library, so each question uses the cards that are still there.
+/// the library, so each question uses the cards that are still there, of the `portion` searched
+/// if it is not the whole library.
 ///
 /// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
 #[cold]
@@ -163,9 +174,10 @@ fn search_one_at_a_time<L: Layout>(
     n: u32,
     prompt: Prompt,
     described: &Described<L>,
+    portion: Option<Bitboard<L::Slot>>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     loop {
-        let library = game.state.zone(ZoneKey::Of(player, Zone::Library));
+        let library = within(game.state.zone(ZoneKey::Of(player, Zone::Library)), portion);
         zones::look_at(game, player, library);
         let words = resolution.words(game);
         let found = described.among(game, filter, library, player, &words);

@@ -147,6 +147,11 @@ impl Ctx {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 format!("activated abilities of other {permanents}")
             }
+            AbilitySources::GraveyardMatching(filter) => {
+                let kind = Kind::Card(None);
+                let cards = self.noun(*filter, kind).plural(kind);
+                format!("activated abilities of {cards} in your graveyard")
+            }
             AbilitySources::Any => format!("abilities {who} activate"),
             AbilitySources::Named(_) => {
                 "activated abilities of sources with the chosen name".to_owned()

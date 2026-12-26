@@ -226,8 +226,8 @@ pub(super) enum Change {
     MultiplyOf(u8, Types),
     /// Adds N to the count.
     Plus(u8),
-    /// Takes N from the count, which stops at zero: compleated's loyalty counters
-    /// ([`Rewrite::Compleated`]).
+    /// Takes N from the count, which stops at zero ([`Rewrite::Minus`]), as compleated does from
+    /// loyalty counters ([`Rewrite::Compleated`]).
     Minus(u8),
     /// Makes the count one ([`Rewrite::OneThenChangeRule`]).
     One,
@@ -268,6 +268,7 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::Minus(n) => Some(Change::Minus(n)),
             Rewrite::OneThenChangeRule => Some(Change::One),
             Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
                 Some(Change::PlusToken(token))
@@ -330,6 +331,8 @@ impl Change {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::DamageLifeFloor(_)
+            | Rewrite::AsCounters(_)
+            | Rewrite::SearchTop(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
@@ -665,6 +668,19 @@ pub(super) fn choose<L: Layout>(
     chooser: Seat,
     found: &[Option<CandidateIn<L>>],
 ) -> Result<Option<CandidateIn<L>>, Full> {
+    choose_ordered(s, t, sink, chooser, found, false)
+}
+
+/// [`choose`], where the caller may know from the number that the order of an addition and a
+/// subtraction matters (`ordered`).
+pub(super) fn choose_ordered<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    chooser: Seat,
+    found: &[Option<CandidateIn<L>>],
+    ordered: bool,
+) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
     let other_tokens = found().find(|c| matches!(c.change, Change::Instead(_)));
     // Tokens added or replaced "that many" times give another count beside any change but
@@ -678,7 +694,7 @@ pub(super) fn choose<L: Layout>(
     let by_kind = |c: CandidateIn<L>| {
         by_count(c) || matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..))
     };
-    let ordered = other_tokens.is_some() && found().any(by_kind);
+    let ordered = ordered || (other_tokens.is_some() && found().any(by_kind));
     if other_tokens.is_some() && !ordered {
         return Ok(other_tokens);
     }

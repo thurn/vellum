@@ -491,6 +491,10 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
+            (Replaced::SearchLibrary(players), Rewrite::SearchTop(1..)) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::SearchLibrary;
+            }
             (Replaced::Proliferate(players), Rewrite::Multiply(n)) if n > 1 => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Proliferate;
@@ -537,6 +541,13 @@ fn kinds(
             ) => {
                 damage_match(matching)?;
                 reads_players(players)?;
+                mask = mask | ReplacementKind::Damage;
+            }
+            // Counters go on a permanent the damage would be dealt to, and never on a player.
+            (Replaced::Damage(matching), Rewrite::AsCounters(_))
+                if matches!(matching.to, Some(Recipients::Permanents(_))) =>
+            {
+                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             // "This creature's controller and that player": the damage is the permanent's own,
@@ -634,7 +645,7 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Counters;
             }
-            (Replaced::Counters { by, players, .. }, Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Counters { by, players, .. }, Rewrite::Plus(1..) | Rewrite::Minus(1..)) => {
                 for named in [by, players].into_iter().flatten() {
                     reads_players(named)?;
                 }
@@ -690,6 +701,7 @@ fn kinds(
                 | Replaced::RollDie(_)
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
+                | Replaced::SearchLibrary(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -750,6 +762,9 @@ fn kinds(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::DamageLifeFloor(_)
+                | Rewrite::Minus(_)
+                | Rewrite::AsCounters(_)
+                | Rewrite::SearchTop(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }

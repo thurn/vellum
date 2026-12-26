@@ -243,6 +243,7 @@ pub(super) fn mana_locked<L: Layout>(
                             }
                             AbilitySources::Named(_)
                             | AbilitySources::Others(_)
+                            | AbilitySources::GraveyardMatching(_)
                             | AbilitySources::Any => false,
                         }
                 )

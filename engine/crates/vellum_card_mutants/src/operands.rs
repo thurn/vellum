@@ -175,6 +175,7 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::GainLife(who) => changed(who, Replaced::GainLife),
         Replaced::LoseLife(who) => changed(who, Replaced::LoseLife),
         Replaced::Proliferate(who) => changed(who, Replaced::Proliferate),
+        Replaced::SearchLibrary(who) => changed(who, Replaced::SearchLibrary),
         Replaced::RollDie(who) => changed(who, Replaced::RollDie),
         Replaced::CoinFlips {
             players: who,

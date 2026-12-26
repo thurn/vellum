@@ -482,7 +482,8 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
 /// costs, which changes the cost as the rules already have the abilities activated: of the
 /// permanents a filter accepts, read for the controller of the permanent with the ability, of
 /// the permanent an Aura or Equipment is attached to, of the sources with the name chosen for
-/// the permanent with the ability, or of every source.
+/// the permanent with the ability, of the cards in that player's graveyard that a filter accepts
+/// by what they are, or of every source.
 pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind, Unchecked> {
     match (cost.sources, when) {
         (_, When::Never | When::OnlyAsSorcery | When::AsInstant) => Err(Unchecked::Rule),
@@ -491,8 +492,12 @@ pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind,
         {
             Err(Unchecked::Filter)
         }
+        (AbilitySources::GraveyardMatching(filter), _) if !of_a_spells_characteristics(*filter) => {
+            Err(Unchecked::Filter)
+        }
         (
             AbilitySources::Matching(_)
+            | AbilitySources::GraveyardMatching(_)
             | AbilitySources::Others(_)
             | AbilitySources::Named(_)
             | AbilitySources::AttachedTo

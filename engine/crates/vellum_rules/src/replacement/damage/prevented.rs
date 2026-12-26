@@ -7,7 +7,8 @@
 //! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), or remove up to
 //! that many counters from itself and trigger for the number removed
 //! ([`Rewrite::PreventAndRemoveCounters`]), and a shield may carry out an effect that reads the
-//! amount ([`ShieldFilter::Then`]).
+//! amount ([`ShieldFilter::Then`]). The counters that an ability puts instead of damage, which it
+//! does not prevent ([`Rewrite::AsCounters`]), are kept and put with these.
 //!
 //! [`ShieldFilter::Then`]: crate::state::ShieldFilter::Then
 //!
@@ -49,6 +50,9 @@ const MOST: usize = 8;
 pub(crate) struct Row<L: Layout> {
     on: ObjectRef<L>,
     ability: ObjectAbility,
+    /// The player who puts counters instead of the damage ([`Rewrite::AsCounters`]), whose
+    /// permanent has the ability. None where the ability is one of the permanent `on`.
+    instead: Option<Seat>,
     kind: CounterKind,
     change: CounterChange<L>,
     amount: L::Count,
@@ -173,9 +177,30 @@ impl<L: Layout> Prevented<L> {
         self.row(Row {
             on,
             ability,
+            instead: None,
             kind,
             change: CounterChange::Add,
             amount,
+        })
+    }
+
+    /// Adds `amount` counters of `kind` to put on the permanent `on` instead of as much damage
+    /// from each token of the stack that would deal it, by the `ability` of a permanent that `by`
+    /// controls. They are put with the counters of the other damage dealt at the same time.
+    pub(super) fn instead(
+        &mut self,
+        on: ObjectRef<L>,
+        (by, ability): (Seat, ObjectAbility),
+        kind: CounterKind,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        self.row(Row {
+            on,
+            ability,
+            instead: Some(by),
+            kind,
+            change: CounterChange::Add,
+            amount: crate::combat::stacks::scale_damage::<L>(amount, self.tokens),
         })
     }
 
@@ -213,6 +238,7 @@ impl<L: Layout> Prevented<L> {
         self.row(Row {
             on: game.state().object_ref(by),
             ability,
+            instead: None,
             kind,
             change,
             amount,
@@ -222,7 +248,8 @@ impl<L: Layout> Prevented<L> {
     /// Adds `new` to the row of its permanent and ability.
     fn row(&mut self, new: Row<L>) -> Result<(), Full> {
         let mut rows = self.rows.as_mut_slice().iter_mut().flatten();
-        if let Some(row) = rows.find(|row| (row.on, row.ability) == (new.on, new.ability)) {
+        let key = |row: &Row<L>| (row.on, row.ability, row.instead, row.kind);
+        if let Some(row) = rows.find(|row| key(row) == key(&new)) {
             if !matches!(row.change, CounterChange::RemoveOne) {
                 row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
             }
@@ -371,7 +398,8 @@ impl<L: Layout> Prevented<L> {
                 continue;
             };
             // The permanent's own ability puts them, so its controller does (see CR 109.5).
-            let you = game.state.controller(permanent.slot());
+            // Counters put instead of damage are put by the controller of the ability that says so.
+            let you = (row.instead).unwrap_or_else(|| game.state.controller(permanent.slot()));
             let (on, times) = match row.change {
                 CounterChange::Add => {
                     let by = counters::Putter::effect(you);

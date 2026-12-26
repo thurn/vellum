@@ -7,7 +7,7 @@ use vellum_card::{Amount, Found, Players, prompt};
 
 use super::found::{exile_face_down_with_source, exile_with_source};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
-use super::{each_fills_a_place, searched};
+use super::{each_fills_a_place, searched, within};
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -70,12 +70,22 @@ pub(crate) fn zones_instruction<L: Layout>(
     } else {
         zones
     };
+    let portion = if !cant_search_library && zones.contains(&Zone::Library) {
+        crate::replacement::library_searched(run.game(), searcher, owner)?
+    } else {
+        None
+    };
     let mut looked_through = Bitboard::EMPTY;
     for &zone in zones {
         if cant_search_library && zone == Zone::Library {
             continue;
         }
-        looked_through |= run.state().zone(ZoneKey::Of(owner, zone));
+        let cards = run.state().zone(ZoneKey::Of(owner, zone));
+        looked_through |= if zone == Zone::Library {
+            within(cards, portion)
+        } else {
+            cards
+        };
     }
     let candidates = run
         .scene()
