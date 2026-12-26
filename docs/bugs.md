@@ -30,6 +30,7 @@ was not found and fixed in the same session. Newest first.
   Surveillance's ability can't target the enchanted player" in
   `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
   whose copy must be offered another player.
+
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter
