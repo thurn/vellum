@@ -10,17 +10,20 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ComponentCollector
-    .abilities(&[Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::Not(&Filter::Types(Types::LAND)),
-        ))
-        .effect(&may(
-            you(),
-            &if_else(
-                Condition::Is(target(), Filter::Tapped),
-                &Effect::Untap(target()),
-                &Effect::Tap(target()),
-            ),
-        ))])
+    .abilities(&[
+        Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
+        Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::Not(&Filter::Types(Types::LAND)),
+            ))
+            .effect(&may(
+                you(),
+                &if_else(
+                    Condition::Is(target(), Filter::Tapped),
+                    &Effect::Untap(target()),
+                    &Effect::Tap(target()),
+                ),
+            )),
+    ])
     .card();

@@ -13,7 +13,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TurnTheEarth
     .abilities(&[Ability::spell()
-        .target(&TargetSpec::up_to(3, TargetKind::GraveyardCard, Filter::Any))
+        .target(&TargetSpec::up_to(
+            3,
+            TargetKind::GraveyardCard,
+            Filter::Any,
+        ))
         .effect(&sequence(&[
             shuffle_into(Players::OwnerOf(target()), target()),
             gain_life(you(), 2),

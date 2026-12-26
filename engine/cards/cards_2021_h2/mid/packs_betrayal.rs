@@ -23,9 +23,12 @@ pub static CARD: CardDef = Printed::PacksBetrayal
             ),
             if_then(
                 exists(&permanents(Filter::All(&[
- Filter::AnyOf(&[Filter::Subtype(Subtype::Wolf), Filter::Subtype(Subtype::Werewolf)]),
- Filter::Whose(&Players::You),
- ]))),
+                    Filter::AnyOf(&[
+                        Filter::Subtype(Subtype::Wolf),
+                        Filter::Subtype(Subtype::Werewolf),
+                    ]),
+                    Filter::Whose(&Players::You),
+                ]))),
                 &scry(you(), 2),
             ),
         ]))])

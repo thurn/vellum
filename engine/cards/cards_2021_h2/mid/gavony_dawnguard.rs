@@ -15,7 +15,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GavonyDawnguard
     .abilities(&[
         Ability::ward(Cost::mana(mana("{1}"))),
-Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
+        Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
         Ability::triggered(&Trigger::DAY_NIGHT_CHANGES).effect(&dig(
             you(),
             4,

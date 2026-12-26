@@ -13,10 +13,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SunriseCavalier
     .keywords(Keywords::HASTE.union(Keywords::TRAMPLE))
-    .abilities(&[Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-        ))
-        .effect(&add_counters(target(), CounterKind::PlusOne, 1))])
+    .abilities(&[
+        Ability::replacing(&Replacement::BECOMES_DAY_AS_ENTERS),
+        Ability::triggered(&Trigger::DAY_NIGHT_CHANGES)
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            ))
+            .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
+    ])
     .card();
