@@ -277,35 +277,21 @@ pub(crate) fn waiting_with_progress(
 ) -> Waiting {
     Waiting {
         held: current().map(|activity| {
-            let id = activity.push_wait(what, false, progress, build_wait);
+            let id = activity.push_wait(what, false, progress, build_wait, None);
             (activity, id)
         }),
     }
 }
 
-/// Starts a core wait with its initial scheduler reason set atomically, before any clock advance.
-pub(crate) fn waiting_for_cores_with_reason(what: &str, core_blocker: Option<String>) -> Waiting {
+/// Set the recorded reason at the same instant as the live wait.
+pub(crate) fn waiting_for_cores_with_reason(what: &str, reason: Option<String>) -> Waiting {
+    waiting_with_detail(what, true, reason)
+}
+
+pub(crate) fn waiting_with_detail(what: &str, cores: bool, detail: Option<String>) -> Waiting {
     Waiting {
         held: current().map(|activity| {
-            let mut state = lock(&activity.state);
-            let at = activity.clock.now();
-            state.charge_waits(at);
-            let id = state.next_wait;
-            state.next_wait += 1;
-            state.waits.push(Wait {
-                id,
-                thread: Some(std::thread::current().id()),
-                what: what.to_owned(),
-                at,
-                cores: true,
-                core_blocker,
-                mirrored: false,
-                cause: cause(what, true),
-                blocker: None,
-            });
-            let line = format!("waiting for {what}");
-            state.observers.retain(|o| o.send(line.clone()).is_ok());
-            drop(state);
+            let id = activity.push_wait(what, cores, None, None, detail);
             (activity, id)
         }),
     }
@@ -456,7 +442,7 @@ impl Activity {
         what: &str,
         progress: Option<&Arc<BuildProgress>>,
         build_wait: Option<BuildWait>,
-        core_blocker: Option<String>,
+        detail: Option<String>,
     ) {
         let mut state = lock(&self.state);
         let now = self.clock.now();
@@ -481,13 +467,11 @@ impl Activity {
         let cores = state.waits[index].cores;
         let cause = build_wait.map_or_else(|| cause(what, cores), BuildWait::cause);
         let changed_text = state.waits[index].what != what;
-        if changed_text
-            || state.waits[index].cause != cause
-            || state.waits[index].core_blocker != core_blocker
+        if changed_text || state.waits[index].cause != cause || state.waits[index].detail != detail
         {
             state.charge_waits(now);
             state.waits[index].cause = cause;
-            state.waits[index].core_blocker = core_blocker;
+            state.waits[index].detail = detail;
         }
         if changed_text {
             what.clone_into(&mut state.waits[index].what);
@@ -553,12 +537,12 @@ impl Waiting {
         what: &str,
         progress: Option<&Arc<BuildProgress>>,
         build_wait: Option<BuildWait>,
-        core_blocker: Option<String>,
+        detail: Option<String>,
     ) {
         let Some((activity, id)) = &self.held else {
             return;
         };
-        activity.update_wait_with_reason(*id, what, progress, build_wait, core_blocker);
+        activity.update_wait_with_reason(*id, what, progress, build_wait, detail);
     }
 }
 
@@ -755,7 +739,7 @@ mod tests {
         }
         drop(cores);
 
-        // A mirrored core wait with no core_blocker still reconciles to its wait text.
+        // A mirrored core wait with no detail still reconciles to its wait text.
         test.report(
             None,
             &[

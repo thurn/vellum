@@ -4245,5 +4245,10 @@
     "label": "Landing gates reuse a current nextest build when the checks run in smaller groups that the listing already compiled with the workspace's features.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ignite lets writers proceed while checks run from copied programs, wait for other directories or save their final results.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

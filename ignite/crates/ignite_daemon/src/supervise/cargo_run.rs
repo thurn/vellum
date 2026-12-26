@@ -57,7 +57,7 @@ pub(super) fn writer(
                 {
                     return Err(io::Error::other("stopped waiting for Cargo products"));
                 }
-                waiting.still_waiting();
+                waiting.still_waiting("Cargo");
                 std::thread::sleep(Duration::from_millis(250));
             }
         }

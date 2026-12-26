@@ -7,15 +7,26 @@ use super::{OTHER, Wait};
 #[derive(Default)]
 pub(super) struct Details(BTreeMap<&'static str, BTreeMap<String, f64>>);
 
+fn detailed(cause: &str) -> Option<&'static str> {
+    const CAUSES: &[&str] = &[
+        OTHER,
+        "disk-space",
+        "hub",
+        "cores",
+        "outputs-in-use",
+        "build-outputs",
+        "lease-build",
+        "shared-build",
+    ];
+    CAUSES.iter().copied().find(|name| *name == cause)
+}
+
 impl Details {
     pub(super) fn charge(&mut self, wait: &Wait, seconds: f64) {
-        let (cause, text) = match wait.cause.as_ref() {
-            OTHER => (OTHER, wait.what.as_str()),
-            "disk-space" => ("disk-space", wait.what.as_str()),
-            "hub" => ("hub", wait.what.as_str()),
-            "cores" => ("cores", wait.core_blocker.as_deref().unwrap_or(&wait.what)),
-            _ => return,
+        let Some(cause) = detailed(&wait.cause) else {
+            return;
         };
+        let text = wait.detail.as_deref().unwrap_or(&wait.what);
         if seconds > 0.0 {
             *self
                 .0
@@ -27,13 +38,7 @@ impl Details {
     }
 
     pub(super) fn charge_resumed(&mut self, cause: &str, seconds: f64) {
-        let key = match cause {
-            OTHER => OTHER,
-            "disk-space" => "disk-space",
-            "hub" => "hub",
-            "cores" => "cores",
-            _ => return,
-        };
+        let Some(key) = detailed(cause) else { return };
         if seconds > 0.0 {
             *self
                 .0

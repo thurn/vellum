@@ -530,6 +530,7 @@ impl Checks {
             needs,
             &access,
             &|| ctx.git.tree_id(&tree.path).ok(),
+            &|| tree.listing_expired(ctx) || crate::steps::stop_requested(),
             || {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);
@@ -539,7 +540,13 @@ impl Checks {
                 preparing_s += preparing.seconds(ctx);
                 built.map_err(|(product, _)| ListError::Build(product))
             },
-            |error| ListError::Build(format!("cannot prepare build outputs: {error}")),
+            |error| {
+                if tree.listing_expired(ctx) {
+                    ListError::Deadline
+                } else {
+                    ListError::Build(format!("cannot prepare build outputs: {error}"))
+                }
+            },
         )?;
         if let Some(products) = &mut products {
             products.record(&tree.path, name, || tree.files(ctx));

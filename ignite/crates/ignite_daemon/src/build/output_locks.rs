@@ -23,7 +23,6 @@ use super::execute::record_output_wait;
 use super::flight::{FlightGuard, STOP_RECHECK, Turn};
 use super::room::PreparedBuild;
 use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock};
-use crate::steps;
 
 /// How a command uses the output directories it names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,41 +81,76 @@ pub(crate) fn hold_outputs(
     directories: &[String],
     how: Use,
 ) -> io::Result<OutputLocks> {
-    hold_outputs_saying(tree, directories, how, &|| None)
+    hold_outputs_saying(tree, Some(directories), how, "test", &|| None, &|| false)
 }
 
-/// [`hold_outputs`], showing the wait that `saying` words while a directory to be replaced is
-/// held by another command.
-pub(crate) fn hold_outputs_saying(
+/// A check that needs several directories must not pin the first while it waits for
+/// the last. Drop the partial set on contention so a stopped check leaves no locks.
+fn try_outputs(
     tree: &Path,
-    directories: &[String],
+    directories: Option<&[String]>,
     how: Use,
-    saying: &dyn Fn() -> Option<String>,
-) -> io::Result<OutputLocks> {
+) -> io::Result<Option<OutputLocks>> {
     let whole = product_lock(tree)?;
-    whole.lock_shared()?;
+    let locked = if directories.is_some() {
+        whole.try_lock_shared()
+    } else {
+        whole.try_lock()
+    };
+    if !taken(locked)? {
+        return Ok(None);
+    }
     let mut held = Vec::new();
-    for suffix in suffixes(directories) {
+    for suffix in suffixes(directories.unwrap_or_default()) {
         let file = open(tree, &suffix)?;
-        match how {
-            Use::Read => file.lock_shared()?,
-            Use::Replace => lock_saying(&file, saying)?,
+        let locked = match how {
+            Use::Read => file.try_lock_shared(),
+            Use::Replace => file.try_lock(),
+        };
+        if !taken(locked)? {
+            return Ok(None);
         }
         held.push(Arc::new(file));
     }
-    Ok(OutputLocks {
+    Ok(Some(OutputLocks {
         _tree: whole,
         _directories: held,
-    })
+    }))
 }
 
-/// Takes `file` alone, showing the wait that `saying` words if it has to wait.
-pub(crate) fn lock_saying(file: &File, saying: &dyn Fn() -> Option<String>) -> io::Result<()> {
-    if taken(file.try_lock())? {
-        return Ok(());
+/// An unnamed writer replaces outputs anywhere in the tree.
+pub(crate) fn hold_outputs_saying(
+    tree: &Path,
+    directories: Option<&[String]>,
+    how: Use,
+    product: &str,
+    files: &dyn Fn() -> Option<String>,
+    stopped: &dyn Fn() -> bool,
+) -> io::Result<OutputLocks> {
+    let mut wait = None;
+    loop {
+        if stopped() {
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "stopped waiting for build outputs",
+            ));
+        }
+        if let Some(locks) = try_outputs(tree, directories, how)? {
+            return Ok(locks);
+        }
+        if how == Use::Replace {
+            wait.get_or_insert_with(|| {
+                holders::OutputsWait::new(
+                    tree,
+                    directories,
+                    format!("published products in use before {product}"),
+                    files,
+                )
+            })
+            .still_waiting(product);
+        }
+        std::thread::sleep(STOP_RECHECK);
     }
-    let _waiting = saying().map(steps::waiting);
-    file.lock()
 }
 
 fn taken(result: Result<(), TryLockError>) -> io::Result<bool> {
@@ -228,7 +262,7 @@ impl BuildManager {
                                 &files,
                             )
                         })
-                        .still_waiting();
+                        .still_waiting(&plan.request.product);
                     false
                 }
             };
@@ -271,6 +305,32 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stopped_check_leaves_no_partial_set_while_waiting_for_a_writer() {
+        let tree = ignite_core::test_files::temp_dir()
+            .join(format!("stopped-reader-{}", std::process::id()));
+        std::fs::create_dir_all(&tree).unwrap();
+        let both = ["first".to_owned(), "second".to_owned()];
+        let writer = hold_outputs(&tree, &both[1..], Use::Replace).unwrap();
+        let tried = std::cell::Cell::new(false);
+        let stopped = || {
+            if !tried.replace(true) {
+                return false;
+            }
+            assert!(
+                try_outputs(&tree, Some(&both[..1]), Use::Replace)
+                    .unwrap()
+                    .is_some()
+            );
+            true
+        };
+        let result =
+            hold_outputs_saying(&tree, Some(&both), Use::Read, "checks", &|| None, &stopped);
+        assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::Interrupted));
+        drop(writer);
+        assert!(product_lock(&tree).unwrap().try_lock().is_ok());
+    }
 
     /// The listing of a family that reads one product's programs no longer holds up the build
     /// of another product, or a reader of it. It still holds up a build of what it reads and a

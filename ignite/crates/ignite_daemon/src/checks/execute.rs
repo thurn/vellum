@@ -28,16 +28,6 @@ use crate::supervise;
 
 pub(super) use super::products::build_for;
 
-pub(super) fn packages_for(pending: &[Keyed]) -> Vec<String> {
-    let mut packages: Vec<String> = pending
-        .iter()
-        .filter_map(|k| k.listed.package.clone())
-        .collect();
-    packages.sort();
-    packages.dedup();
-    packages
-}
-
 impl Checks {
     /// The areas of the change in `tree`: what its branch changed since it left `staging`.
     /// Empty at the tip, and when the change cannot be read, so nothing is counted wrongly.
@@ -125,7 +115,7 @@ impl Checks {
             return;
         }
         let ready = self.hold_for_commands(ctx, tree, name, runner, &pending, options, run, stop);
-        let _held = match ready {
+        let mut guard = match ready {
             Ok(guard) => guard,
             Err(error) => {
                 if stopped(stop)
@@ -148,23 +138,29 @@ impl Checks {
             }
         };
         run.ran += u32::try_from(pending.len()).unwrap_or(u32::MAX);
-        // Keep the build and product locks for the sweep, but commit each
-        // batch to the exact result cache before the next command can yield.
-        let mut run_batch = |batch| {
+        // Native sweeps save each batch before starting the next. Only the remaining
+        // commands need the products, even if a stop cut the sweep short.
+        let mut run_batch = |batch, last: bool| {
             let attempts = self.attempts(ctx, tree, name, runner, batch, options, run, stop);
+            let done = last || run.skipped > 0 || stopped(stop);
+            if done {
+                drop(guard.products.take());
+            }
             self.settle(ctx, tree, family, attempts, options, run);
             self.close_journals(name, run.skipped == 0);
-            run.skipped == 0
+            !done && run.skipped == 0 && !stopped(stop)
         };
         if options.verb == "native" {
-            for batch in super::split::native_batches(family, pending) {
-                if !run_batch(batch) || stopped(stop) {
+            let mut batches = super::split::native_batches(family, pending).peekable();
+            while let Some(batch) = batches.next() {
+                if !run_batch(batch, batches.peek().is_none()) {
                     break;
                 }
             }
         } else {
-            run_batch(pending);
+            run_batch(pending, true);
         }
+        drop(guard);
         self.report_full_disk(tree, run);
     }
 
@@ -806,4 +802,4 @@ pub(crate) use execute_support::Stop;
 use execute_support::{
     CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, timeout_env, told_class,
 };
-pub(super) use execute_support::{LIST, interrupted, stopped};
+pub(super) use execute_support::{LIST, interrupted, packages_for, stopped};

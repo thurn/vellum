@@ -9,6 +9,16 @@ use crate::checks::{CheckSettings, Listed};
 
 use super::{Adapter, Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
 
+pub(in crate::checks) fn packages_for(pending: &[Keyed]) -> Vec<String> {
+    let mut packages: Vec<String> = pending
+        .iter()
+        .filter_map(|k| k.listed.package.clone())
+        .collect();
+    packages.sort();
+    packages.dedup();
+    packages
+}
+
 /// A verb process can read the result before the daemon tells it the verb was stopped.
 /// The supervisor marks the run before sending SIGTERM, which nextest can report as failure.
 pub(in crate::checks) fn interrupted(output: &RunResult) -> bool {

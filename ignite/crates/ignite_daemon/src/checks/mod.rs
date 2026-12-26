@@ -71,6 +71,8 @@ pub(crate) mod plan;
 mod prepare;
 mod prepass;
 mod products;
+#[cfg(test)]
+pub(crate) use products::program_reader;
 pub(crate) mod reach;
 mod regression;
 mod results;

@@ -126,6 +126,9 @@ fn a_queued_build_reports_the_holder_and_keeps_the_wait_age_when_it_changes() {
     assert!(gate.build_wait().is_none());
     assert_eq!(gate.waited_for("build-outputs"), Some(180.0));
     assert_eq!(gate.waited_for("lease-build"), Some(12.0));
+    let details = gate.test_snapshot().details;
+    assert!(details["build-outputs"].contains("ignite check C-1"));
+    assert!(details["lease-build"].contains("before building lint"));
 }
 
 #[test]
@@ -464,79 +467,60 @@ fn a_build_that_stands_aside_reserves_nothing() {
     assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
 }
 
-/// What a build of session `s-1` says it waits for, while a test of `session` that listed its
-/// checks when the tree was at `old` has held the outputs for 49 minutes and the tree is now at
-/// `files`.
-fn wait_behind_a_test(name: &str, session: &str, files: &str) -> String {
-    let f = fixture(name, false);
-    f.git.set_tree_id(&f.dir, files);
+#[path = "holder_tests.rs"]
+mod holder_tests;
+
+/// Two families of one landing read the same program. The first fell back to the
+/// live file. Once it finishes, even a whole-tree writer can run beside the copy.
+#[test]
+fn a_writer_waits_only_for_the_live_reader_and_records_its_family() {
+    let f = fixture("live-and-copy", false);
     let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
     let steps = Steps::new(clock.clone());
-    let command = |verb: &str, session: &str, handle: &str| {
-        let work = Work {
-            session: Some(SessionId::new(session).unwrap()),
-            ..Work::default()
-        };
-        let activity = steps.begin(Kind::Verb(verb.to_owned()), work);
-        activity.attach_handle(&Handle::new(handle).unwrap());
-        activity
+    let work = Work {
+        session: Some(SessionId::new("s-1").unwrap()),
+        ..Work::default()
     };
-    let outputs = names(&["target"]);
-    let test = command("test", session, "T-1");
-    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
-    let record = {
-        let _entered = test.enter();
-        holders::record(&f.dir, "rust", &outputs, false, || Some("old".to_owned()))
-    };
-    assert!(record.is_some());
-    clock.advance(49.0 * 60.0);
-    let run = command("check", "s-1", "C-2");
-    let waiter = {
-        let (manager, run) = (Arc::clone(&f.manager), Arc::clone(&run));
+    let land = steps.begin(Kind::Verb("land".into()), work);
+    land.attach_handle(&Handle::new("L-1").unwrap());
+    let _entered = land.enter();
+    let tool = format!("target/tool{}", std::env::consts::EXE_SUFFIX);
+    fs::create_dir_all(f.dir.join("target")).unwrap();
+    fs::write(f.dir.join(&tool), "first").unwrap();
+    let hash = "ab".repeat(32).parse().unwrap();
+    programs::publish(&f.dir, "copy", &hash, &names(&["target/tool"])).unwrap();
+    let _copy = crate::checks::program_reader(&f.dir, "copy");
+    let live = crate::checks::program_reader(&f.dir, "live");
+    let raw = product_lock(&f.dir).unwrap();
+    assert!(matches!(
+        raw.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
+
+    let writer = {
+        let (manager, land) = (f.manager.clone(), land.clone());
         thread::spawn(move || {
-            let _entered = run.enter();
+            let _entered = land.enter();
             manager.ensure(&tree(), "tests", &[])
         })
     };
-    while run.waits().is_empty() {
-        assert!(!waiter.is_finished(), "{:?}", waiter.join());
+    while land.waits().is_empty() {
+        assert!(!writer.is_finished());
         thread::yield_now();
     }
-    let said = run.waits().remove(0);
     assert!(f.launcher.builds().is_empty());
-    drop((record, reader));
-    let result = waiter.join().unwrap();
-    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
-    said
-}
-
-/// A worker's build waited nine minutes for its own earlier test, and was told only that
-/// published products were in use.
-#[test]
-fn a_build_names_the_test_of_its_own_session_that_it_waits_for() {
-    let said = wait_behind_a_test("own-test", "s-1", "old");
+    clock.advance(30.0);
+    drop(live);
+    assert!(matches!(writer.join().unwrap(), BuildResult::Built { .. }));
+    raw.try_lock().unwrap();
+    fs::remove_file(f.dir.join(&tool)).unwrap();
+    let (_, paths) = programs::variable().unwrap();
+    let copy = std::env::split_paths(&paths).next().unwrap();
+    assert_eq!(fs::read_to_string(copy.join(tool)).unwrap(), "first");
     assert_eq!(
-        said,
-        "your own test T-1 (rust, 49 min), which reads the outputs this build replaces"
+        land.test_snapshot().details["outputs-in-use"],
+        "30 s: tests waited for land L-1 (live)"
     );
-    assert_eq!(crate::steps::waited::cause(&said, false), "outputs-in-use");
-}
-
-#[test]
-fn a_build_says_when_its_own_tests_results_are_for_old_files() {
-    let said = wait_behind_a_test("own-old-test", "s-1", "new");
-    assert_eq!(
-        said,
-        "your own test T-1 (rust, 49 min), which reads the outputs this build replaces; its \
-         results are for the old files: `ignite stop T-1`"
-    );
-    assert_eq!(crate::steps::waited::cause(&said, false), "outputs-in-use");
-}
-
-#[test]
-fn a_build_waiting_for_another_sessions_test_does_not_name_it() {
-    let said = wait_behind_a_test("other-test", "s-2", "new");
-    assert_eq!(said, "published products in use in tree-01");
 }
 
 /// A gate that is refused has no more use for the builds its listing waits for. Such a build

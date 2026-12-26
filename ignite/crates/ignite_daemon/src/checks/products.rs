@@ -11,9 +11,7 @@ use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
-use crate::build::{
-    OutputLocks, Use, hold_outputs_saying, holders, lock_saying, product_lock, programs,
-};
+use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -461,11 +459,11 @@ pub(super) fn runs_without_build(
     (family.needs.iter()).all(|product| ctx.builds.current(&tree.id, product, &packages))
 }
 
-/// What a family's commands hold from before they start until their results are stored.
+/// Release the products after the last command, before storing results.
 pub(super) struct Held {
     _outside: Option<File>,
     _room: Option<super::command_room::Admitted>,
-    _products: Option<Products>,
+    pub(super) products: Option<Products>,
 }
 
 impl Checks {
@@ -492,6 +490,7 @@ impl Checks {
             &family.needs,
             &self.product_access(&ctx.config.checks, family, &family.needs),
             &|| ctx.git.tree_id(&tree.path).ok(),
+            &stopped,
             || {
                 let who = build_for(options, Some(name));
                 self.build(ctx, tree, family, &packages, &who, run)
@@ -505,7 +504,7 @@ impl Checks {
         Ok(Held {
             _outside: outside,
             _room: room,
-            _products: products,
+            products,
         })
     }
 }
@@ -517,7 +516,7 @@ pub(super) struct Products {
     /// command holds nothing a build could wait for.
     held: Option<(Vec<String>, bool)>,
     _cleanup: File,
-    _outputs: Option<Outputs>,
+    _outputs: Option<OutputLocks>,
     _programs: programs::Entered,
 }
 
@@ -538,34 +537,37 @@ impl Products {
 
 /// What [`hold_access`] took.
 struct Taken {
-    outputs: Option<Outputs>,
+    outputs: Option<OutputLocks>,
     snapshots: Vec<programs::Snapshot>,
     held: Option<(Vec<String>, bool)>,
 }
 
-/// The locks on what a command reads or replaces.
-enum Outputs {
-    Named { _locks: OutputLocks },
-    Tree { _lock: File },
-}
-
-/// Holds what a command with `access` uses. The snapshots come first: a command that waits for a
-/// directory then already holds the programs that were current when it asked.
+/// A published snapshot lives outside the build directories. Only live inputs
+/// need the tree's product lock, including any program without a snapshot.
 fn hold_access(
     tree: &Path,
+    needs: &[String],
     access: &Access,
     files: &dyn Fn() -> Option<String>,
+    stopped: &dyn Fn() -> bool,
 ) -> io::Result<Taken> {
     let mut snapshots = Vec::new();
     let mut held = None;
-    let mut named = |directories: &[String], how| {
-        let saying = || holders::own_wait(tree, Some(directories), files);
-        let locks = hold_outputs_saying(tree, directories, how, &saying)?;
-        held = Some((directories.to_vec(), false));
-        Ok(Some(Outputs::Named { _locks: locks }))
+    let mut acquire = |directories: Option<&[String]>, how| {
+        let product = if needs.is_empty() {
+            "check".to_owned()
+        } else {
+            needs.join(", ")
+        };
+        let locks = hold_outputs_saying(tree, directories, how, &product, files, stopped)?;
+        held = Some((
+            directories.unwrap_or_default().to_vec(),
+            directories.is_none(),
+        ));
+        Ok::<_, io::Error>(Some(locks))
     };
-    let outputs: io::Result<_> = match access {
-        Access::Other => Ok(None),
+    let outputs = match access {
+        Access::Other => None,
         Access::Read {
             directories,
             programs: copied,
@@ -577,20 +579,17 @@ fn hold_access(
                     None => read.extend(live.iter().cloned()),
                 }
             }
-            // With no directory left this still shares the tree's lock, which a raw Cargo
-            // command takes alone.
-            named(&read, Use::Read)
+            if read.is_empty() && !snapshots.is_empty() && snapshots.len() == copied.len() {
+                None
+            } else {
+                acquire(Some(&read), Use::Read)?
+            }
         }
-        Access::Write(directories) => named(directories, Use::Replace),
-        Access::WriteTree => {
-            let lock = product_lock(tree)?;
-            lock_saying(&lock, &|| holders::own_wait(tree, None, files))?;
-            held = Some((Vec::new(), true));
-            Ok(Some(Outputs::Tree { _lock: lock }))
-        }
+        Access::Write(directories) => acquire(Some(directories), Use::Replace)?,
+        Access::WriteTree => acquire(None, Use::Replace)?,
     };
     Ok(Taken {
-        outputs: outputs?,
+        outputs,
         snapshots,
         held,
     })
@@ -603,6 +602,7 @@ pub(super) fn hold_build_products<E>(
     needs: &[String],
     access: &Access,
     files: &dyn Fn() -> Option<String>,
+    stopped: &dyn Fn() -> bool,
     mut prepare: impl FnMut() -> std::result::Result<(), E>,
     failure: impl Fn(io::Error) -> E,
 ) -> std::result::Result<Option<Products>, E> {
@@ -614,7 +614,7 @@ pub(super) fn hold_build_products<E>(
     let mut generation = lock.metadata().map_err(&failure)?.len();
     for _ in 0..3 {
         prepare()?;
-        let taken = hold_access(tree, access, files).map_err(&failure)?;
+        let taken = hold_access(tree, needs, access, files, stopped).map_err(&failure)?;
         lock.lock_shared().map_err(&failure)?;
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
@@ -641,11 +641,11 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     std::fs::create_dir_all(&root).unwrap();
     let hold = |access: &Access| {
         let needs = ["product".to_owned()];
-        hold_build_products(&root, &needs, access, &|| None, || Ok(()), |e| e)
+        hold_build_products(&root, &needs, access, &|| None, &|| false, || Ok(()), |e| e)
             .unwrap()
             .unwrap()
     };
-    let probe = product_lock(&root).unwrap();
+    let probe = crate::build::product_lock(&root).unwrap();
     let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
     let read = || Access::Read {
         directories: vec!["out".to_owned()],
@@ -662,47 +662,24 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     probe.try_lock().unwrap();
 }
 
-/// A command that runs a product's programs holds their snapshot and no output directory. It
-/// still keeps out a raw Cargo command, which could write anywhere and takes the whole tree.
-#[test]
-fn a_reader_of_a_snapshot_keeps_out_only_raw_cargo_commands() {
-    use crate::build::hold_outputs;
-    let root = ignite_core::test_files::temp_dir()
-        .join(format!("check-programs-lock-{}", std::process::id()));
-    std::fs::create_dir_all(root.join("out")).unwrap();
-    let tool = format!("out/tool{}", std::env::consts::EXE_SUFFIX);
-    std::fs::write(root.join(tool), "first").unwrap();
+/// Use the same access path as a check, including fallback when a copy is absent.
+#[cfg(test)]
+pub(crate) fn program_reader(root: &Path, name: &str) -> impl Sized + use<> {
     let access = Access::Read {
         directories: Vec::new(),
-        programs: vec![("product".to_owned(), vec!["out".to_owned()])],
+        programs: vec![(name.to_owned(), vec!["target".to_owned()])],
     };
-    let hold = || {
-        hold_build_products(
-            &root,
-            &["product".to_owned()],
-            &access,
-            &|| None,
-            || Ok(()),
-            |e: io::Error| e,
-        )
-        .unwrap()
-        .unwrap()
-    };
-    let raw = product_lock(&root).unwrap();
-    let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
-
-    // Without a snapshot the command reads the live directory and is told of no copy.
-    let live = hold();
-    assert!(programs::variable().is_none());
-    drop(live);
-
-    let hash = "ab".repeat(32).parse().unwrap();
-    programs::publish(&root, "product", &hash, &["out/tool".to_owned()]).unwrap();
-    let reader = hold();
-    assert!(programs::variable().is_some());
-    // This would wait for ever if the reader held the directory.
-    drop(hold_outputs(&root, &["out".to_owned()], Use::Replace).unwrap());
-    assert!(blocked(raw.try_lock()));
-    drop(reader);
-    raw.try_lock().unwrap();
+    let mut products = hold_build_products(
+        root,
+        &[name.to_owned()],
+        &access,
+        &|| None,
+        &|| false,
+        || Ok(()),
+        |e| e,
+    )
+    .unwrap()
+    .unwrap();
+    products.record(root, name, || None);
+    products
 }

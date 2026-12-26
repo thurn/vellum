@@ -150,9 +150,22 @@ struct Blocker {
     alone: bool,
 }
 
-/// The commands of the calling thread's session that hold what it wants: `directories` of
-/// `tree`, or the whole tree alone when `None`. Keyed by handle.
-fn own_blockers(tree: &Path, directories: Option<&[String]>) -> BTreeMap<String, Blocker> {
+/// A landing can wait on another family in its own verb. Include it in the timing
+/// record, but never suggest stopping the waiting verb or another session's command.
+fn blockers(tree: &Path, directories: Option<&[String]>) -> Vec<Record> {
+    let wanted = directories.map(suffixes);
+    records(tree)
+        .into_iter()
+        .filter(|record| {
+            record.alone
+                || wanted
+                    .as_ref()
+                    .is_none_or(|w| record.directories.iter().any(|d| w.contains(d)))
+        })
+        .collect()
+}
+
+fn own_blockers(records: Vec<Record>) -> BTreeMap<String, Blocker> {
     let mut blockers = BTreeMap::new();
     let Some(activity) = steps::current() else {
         return blockers;
@@ -161,14 +174,8 @@ fn own_blockers(tree: &Path, directories: Option<&[String]>) -> BTreeMap<String,
         return blockers;
     };
     let me = activity.handle().map(|handle| handle.to_string());
-    let wanted = directories.map(suffixes);
-    for record in records(tree) {
-        let in_the_way = record.alone
-            || wanted
-                .as_ref()
-                .is_none_or(|w| record.directories.iter().any(|d| w.contains(d)));
-        if record.session != session.as_str() || Some(&record.handle) == me.as_ref() || !in_the_way
-        {
+    for record in records {
+        if record.session != session.as_str() || Some(&record.handle) == me.as_ref() {
             continue;
         }
         let blocker = blockers.entry(record.handle).or_insert_with(|| Blocker {
@@ -226,18 +233,6 @@ fn text(blockers: &BTreeMap<String, Blocker>, files: Option<&str>, now: Timestam
     text
 }
 
-/// The text of a wait behind the session's own commands, or `None` when none of them is in the
-/// way. `files` gives the tree's files as they are now.
-pub(crate) fn own_wait(
-    tree: &Path,
-    directories: Option<&[String]>,
-    files: impl FnOnce() -> Option<String>,
-) -> Option<String> {
-    let blockers = own_blockers(tree, directories);
-    let now = steps::current()?.now();
-    (!blockers.is_empty()).then(|| text(&blockers, files().as_deref(), now))
-}
-
 /// The wait of a command that polls for outputs, worded again when who is in the way changes.
 pub(crate) struct OutputsWait<'a> {
     tree: &'a Path,
@@ -267,21 +262,38 @@ impl<'a> OutputsWait<'a> {
     }
 
     /// Call on each try that finds the outputs still held.
-    pub(crate) fn still_waiting(&mut self) {
+    pub(crate) fn still_waiting(&mut self, product: &str) {
         if self.looked.is_some_and(|at| at.elapsed() < LOOK_AGAIN) {
             return;
         }
         self.looked = Some(Instant::now());
-        let handles: Vec<String> = own_blockers(self.tree, self.directories)
-            .into_keys()
+        let records = blockers(self.tree, self.directories);
+        let mut names: Vec<_> = records
+            .iter()
+            .map(|r| format!("{} {} ({})", r.verb, r.handle, r.what))
             .collect();
-        if self.shown.as_ref().is_some_and(|(old, _)| *old == handles) {
+        names.sort();
+        names.dedup();
+        if self.shown.as_ref().is_some_and(|(old, _)| *old == names) {
             return;
         }
-        let what = own_wait(self.tree, self.directories, self.files);
+        let own = own_blockers(records);
+        let what = if !own.is_empty()
+            && let Some(activity) = steps::current()
+        {
+            text(&own, (self.files)().as_deref(), activity.now())
+        } else {
+            self.plain.clone()
+        };
+        let held = if names.is_empty() {
+            self.plain.clone()
+        } else {
+            names.join(" and ")
+        };
+        let detail = format!("{product} waited for {held}");
         // The old wait ends first, so that the new one is the innermost.
         self.shown = None;
-        let waiting = steps::waiting(what.as_deref().unwrap_or(&self.plain));
-        self.shown = Some((handles, waiting));
+        let waiting = steps::waited::waiting_with_detail(&what, false, Some(detail));
+        self.shown = Some((names, waiting));
     }
 }

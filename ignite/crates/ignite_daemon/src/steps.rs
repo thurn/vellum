@@ -130,7 +130,8 @@ struct Wait {
     what: String,
     at: Timestamp,
     cores: bool,
-    core_blocker: Option<String>,
+    /// The explanation saved with the wait when it differs from the live message.
+    detail: Option<String>,
     /// Reported by the verb process rather than held by a guard on a daemon thread.
     mirrored: bool,
     cause: std::borrow::Cow<'static, str>,
@@ -436,6 +437,7 @@ impl Activity {
         cores: bool,
         build: Option<Arc<crate::build::BuildProgress>>,
         build_wait: Option<waited::BuildWait>,
+        detail: Option<String>,
     ) -> u64 {
         let mut state = lock(&self.state);
         let at = self.clock.now();
@@ -448,7 +450,7 @@ impl Activity {
             what: what.to_owned(),
             at,
             cores,
-            core_blocker: None,
+            detail,
             mirrored: false,
             cause: build_wait.map_or_else(|| waited::cause(what, cores), waited::BuildWait::cause),
             blocker: build.map(|progress| waited::BuildBlocker {
@@ -517,7 +519,7 @@ impl Activity {
                     what: what.clone(),
                     at: now,
                     cores: false,
-                    core_blocker: None,
+                    detail: None,
                     mirrored: true,
                     cause: waited::cause(what, false),
                     blocker: None,
@@ -711,12 +713,7 @@ pub fn waiting(what: impl AsRef<str>) -> Waiting {
 /// [`View::waiting_for_cores`] keeps a queued loop from being reported as stuck.
 #[must_use = "the wait ends when the guard is dropped"]
 pub fn waiting_for_cores(what: impl AsRef<str>) -> Waiting {
-    Waiting {
-        held: current().map(|activity| {
-            let id = activity.push_wait(what.as_ref(), true, None, None);
-            (activity, id)
-        }),
-    }
+    waited::waiting_for_cores_with_reason(what.as_ref(), None)
 }
 
 /// Marks the calling thread's work as in a part that may not be cut short, such as a push, until

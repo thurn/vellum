@@ -71,7 +71,7 @@ mod pending;
 pub(crate) mod programs;
 #[cfg(test)]
 pub(crate) use output_locks::hold_outputs;
-pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, lock_saying, product_lock};
+pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, product_lock};
 mod rejoin;
 pub mod repair;
 mod room;
