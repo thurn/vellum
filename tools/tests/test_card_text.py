@@ -732,3 +732,58 @@ def test_counts_and_groups_said_two_ways_have_the_same_words(
 )
 def test_neon_dynasty_phrasings_have_the_same_words(oracle: str, rendered: str) -> None:
     assert card_words.difference(compared(oracle, rendered)).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "draw cards equal to the number of different mana values in your graveyard .",
+            "draw cards equal to the number of mana values in your graveyard .",
+        ),
+        (
+            "it connives . when it connives this way , draw a card .",
+            "it connives . when you do , draw a card .",
+        ),
+        (
+            "exile up to one other target creature . if a creature is put into exile "
+            "this way , draw a card .",
+            "exile up to one other target creature . if you do , draw a card .",
+        ),
+        (
+            "exile target card . if a card is put into exile this way , draw a card .",
+            "exile target card . if at least one card was exiled this way , draw a card .",
+        ),
+        (
+            "put one of those cards into your hand .",
+            "put a card from among them into your hand .",
+        ),
+        (
+            "you may tap another untapped citizen you control .",
+            "you may choose an untapped citizen you control other than ~ . tap it .",
+        ),
+        (
+            "each player who controls a multicolored creature draws a card .",
+            "if there are one or more multicolored creatures each player controls , "
+            "each player draws a card .",
+        ),
+        (
+            "~ can't be blocked as long as it is attacking alone .",
+            "~ can't be blocked as long as it is attacking and there are exactly one "
+            "attacking creatures .",
+        ),
+    ],
+)
+def test_a_choice_an_exile_or_a_lone_attack_said_two_ways_is_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_attacking_as_the_only_creature_of_yours_is_not_attacking_alone() -> None:
+    oracle = "~ can't be blocked as long as it is attacking alone ."
+    rendered = (
+        "~ can't be blocked as long as it is attacking and there are exactly one "
+        "attacking creatures you control ."
+    )
+    assert not card_words.difference(compared(oracle, rendered)).same

@@ -4802,5 +4802,40 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Ballroom Brawlers": {
+    "reason": "wording",
+    "note": "One choice given to both creatures gives both the chosen keyword, whether or not the text says both.",
+    "missing": [
+      "both"
+    ],
+    "extra": []
+  },
+  "Celestial Regulator": {
+    "reason": "wording",
+    "note": "Targeting the creature and tapping it is choosing it and tapping it, and it is the chosen creature.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Freelance Muscle": {
+    "reason": "wording",
+    "note": "X is the greatest power plus however much the greatest toughness exceeds it, which is the greatest power and/or toughness; no vocabulary amount takes the larger of two.",
+    "missing": [
+      "toughness"
+    ],
+    "extra": [
+      "difference",
+      "plu"
+    ]
+  },
+  "Sanctuary Warden": {
+    "reason": "wording",
+    "note": "The creature or planeswalker with a counter is chosen as the trigger resolves and a counter is removed from it, and nothing happens if none has a counter.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }
