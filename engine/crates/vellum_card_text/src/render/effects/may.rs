@@ -225,7 +225,7 @@ impl Ctx {
             };
             prefix(&mut clauses, &format!("{who} may {have}"));
             // "You may have it become a 0/0 Elemental creature".
-            // Only the main verb: a quoted ability keeps its own.
+            // A quoted ability or a copy exception keeps its own verbs.
             if !have.is_empty()
                 && let Some(first) = clauses.first_mut()
             {
@@ -269,9 +269,14 @@ impl Ctx {
 }
 
 /// The verbs of "may have it ..." in their bare form: "you may have target creature get +2/+0
-/// and gain deathtouch". A quoted ability keeps its own.
+/// and gain deathtouch". Quoted text and copy exceptions keep their own verbs.
 fn bare_verbs(clause: &str) -> String {
-    let (said, quoted) = clause.split_at(clause.find('"').unwrap_or(clause.len()));
+    let end = [clause.find('"'), clause.find(", except ")]
+        .into_iter()
+        .flatten()
+        .min()
+        .unwrap_or(clause.len());
+    let (said, unchanged) = clause.split_at(end);
     let mut said = said.to_owned();
     for (verb, bare) in [
         (" is named ", " be named "),
@@ -285,5 +290,5 @@ fn bare_verbs(clause: &str) -> String {
     ] {
         said = said.replacen(verb, bare, 1);
     }
-    said + quoted
+    said + unchanged
 }

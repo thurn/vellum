@@ -2,7 +2,7 @@
 //! "with mana value less than or equal to this creature's power".
 
 use super::{Ctx, Noun};
-use crate::effect::Comparison;
+use crate::effect::{Amount, Comparison, Objects};
 use crate::filter::{Filter, Stat, StatValue};
 
 impl Ctx {
@@ -81,6 +81,13 @@ impl Ctx {
             {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)
+            }
+            // A search for an exact mana value can state the sacrificed permanent's value
+            // directly, as a search paid for by sacrificing a permanent already does.
+            StatValue::Amount(Amount::Plus(n, value @ Amount::ManaValue(Objects::Sacrificed)))
+                if stat == Stat::ManaValue && cmp == Comparison::Equal && !self.where_x =>
+            {
+                amount_phrase(cmp, &format!("{n} plus {}", self.amount(**value)))
             }
             // "Mana value X or less ..., where X is the sacrificed creature's mana value".
             StatValue::Amount(amount) if self.says_x(*amount) => number_phrase(cmp, "X"),

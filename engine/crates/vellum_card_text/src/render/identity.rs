@@ -68,17 +68,26 @@ impl Ctx {
 
     /// "Enchanted creature loses all abilities and is a green and white Citizen creature with
     /// base power and toughness 1/1 named Legitimate Businessperson": one static ability that
-    /// takes the abilities and sets the color, card type, creature type and base stats. The
-    /// creature's other card types and creature types go (CR 205.1a).
+    /// takes the abilities and sets the color, creature type and base stats. If it also sets
+    /// card types, name them after the subtype (CR 205.1a).
     pub(super) fn attached_becomes(&mut self, layer: &LayerSpec) -> Option<String> {
         let [
             Modification::LoseAllAbilities,
             Modification::SetColorWords(colors),
-            Modification::SetTypes(set),
+            identity @ ..,
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        let (set, identity) = match identity {
+            [Modification::SetTypes(set), rest @ ..] => (Some(*set), rest),
+            _ => (None, identity),
+        };
+        let [
             Modification::SetSubtypeWord(word),
             Modification::SetBasePt(power, toughness),
             rest @ ..,
-        ] = layer.modifications
+        ] = identity
         else {
             return None;
         };
@@ -94,13 +103,20 @@ impl Ctx {
             Colors::NONE => "colorless".to_owned(),
             set => list(&colors_in_pair_order(set), "and"),
         };
-        let subtype = word.read(&self.words).name();
-        let types = types(*set).join(" ");
+        let subtype = word.read(&self.words);
+        let name = subtype.name();
+        let form = match set {
+            Some(set) => format!("{colors} {name} {}", types(set).join(" ")),
+            None if subtype.card_type().contains(crate::Types::CREATURE) => {
+                format!("{colors} {name}")
+            }
+            None => return None,
+        };
         let who = self.modified_objects(layer.affected);
         let base = self.base_pt(**power, **toughness);
         Some(format!(
             "{who} loses all abilities and is {} with {base}{named}",
-            with_article(&format!("{colors} {subtype} {types}"))
+            with_article(&form)
         ))
     }
 

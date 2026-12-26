@@ -22,7 +22,7 @@ impl Ctx {
         if let Some(clause) = self.you_and_target_draw(effects) {
             return Some((clause, 2));
         }
-        let (first, rest) = match effects {
+        let (first, rest, join) = match effects {
             [
                 sacrifice @ Effect::SacrificeChosen {
                     player: Players::Target(_),
@@ -34,8 +34,23 @@ impl Ctx {
             ] if subject_of(sacrifice) == subject_of(discard)
                 && subject_of(sacrifice) == subject_of(lose) =>
             {
-                (sacrifice, &effects[1..3])
+                (sacrifice, &effects[1..3], "and")
             }
+            // "You draw two cards, lose 2 life, then mill two cards."
+            [
+                draw @ Effect::Draw {
+                    player: Players::You,
+                    ..
+                },
+                Effect::LoseLife {
+                    player: Players::You,
+                    ..
+                },
+                Effect::Mill {
+                    player: Players::You,
+                    ..
+                },
+            ] if previous.is_none() => (draw, &effects[1..], "then"),
             [
                 draw @ Effect::Draw {
                     player: Players::You,
@@ -46,7 +61,7 @@ impl Ctx {
                     ..
                 },
                 ..,
-            ] => (draw, &effects[1..2]),
+            ] => (draw, &effects[1..2], "and"),
             // In "Scry 2, then draw two cards. You lose 2 life.", the draw already
             // belongs to the preceding instruction's sentence.
             [
@@ -63,7 +78,7 @@ impl Ctx {
                     ..
                 },
             ] if previous.is_none_or(|before| !joined_by_then(before, draw)) => {
-                (draw, &effects[1..])
+                (draw, &effects[1..], "and")
             }
             _ => return None,
         };
@@ -74,7 +89,7 @@ impl Ctx {
                 && !(self.names_you() && subject_of(effect) == Some(Players::You));
             parts.extend(self.effect(effect));
         }
-        Some((list(&parts, "and"), 1 + rest.len()))
+        Some((list(&parts, join), 1 + rest.len()))
     }
 
     /// "Add {W}{U}{B}{R}{G}": one addition of mana of each of several kinds is said as one.
