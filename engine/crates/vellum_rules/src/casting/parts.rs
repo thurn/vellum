@@ -380,7 +380,7 @@ fn spell_parts_payable<L: Layout>(
             }),
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             // Some alternative's parts can be paid: its mana is the total cost's
-            // ([`super::cost_choice::least_spell_cost`]).
+            // ([`super::cost_choice::spell_refusal`]).
             CostPart::OneOf(alternatives) => (alternatives.iter())
                 .any(|cost| alternative_payable(s, t, player, slot, face, costs, cost)),
             CostPart::This(_)
