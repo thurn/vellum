@@ -173,6 +173,7 @@ impl RuleKind {
                 | RuleKind::CantBlock
                 | RuleKind::StaysTapped
                 | RuleKind::BlockAnyNumber
+                | RuleKind::BlockAdditional
                 | RuleKind::CantPhaseIn
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn

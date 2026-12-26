@@ -13,7 +13,7 @@ use crate::layout::Layout;
 use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, counted_removal, counted_term, is_bare_mana_price, is_consumed,
-    is_consumed_with_mana_price, is_energy_price, is_life_price, is_tap_for_mana,
+    is_consumed_with_mana_price, is_energy_price, is_exert_price, is_life_price, is_tap_for_mana,
     is_tap_with_mana_price, is_untap_with_mana_price, removed_counter, reveal_mana,
 };
 
@@ -540,6 +540,7 @@ fn has_planned_cost(a: &Ability) -> bool {
         || counted_removal(a).is_some()
         || is_life_price(a)
         || is_energy_price(a)
+        || is_exert_price(a)
 }
 
 /// The numbers a payment chooses as it plans an activation: how many cards the cost reveals or

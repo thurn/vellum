@@ -18,6 +18,7 @@ use super::extra::Priced;
 use super::pays_from_state;
 use super::plans::plan_taps;
 use super::walk::{Free, add_symbols, is_free};
+use super::waste::Judged;
 
 /// Whether no rich plan could be offered beside the plans in `out` of a payment `total` mana
 /// strong from `init_pool` and `sources`, so [`super::plans::plans`] need not search. Where
@@ -276,20 +277,22 @@ pub(super) fn counters_removed<L: Layout>(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn is_wasteful_plan<L: Layout>(
     init_pool: [L::Mana; KINDS],
-    sources: &Sources<L>,
+    judged: &Judged<'_, L>,
     taps: &Taps<L>,
     extra_used: &Taps<L>,
     rem_used: RememberedSet,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     steps: &[super::Step<L::Mana>],
 ) -> Result<bool, Full> {
+    let all = judged.all();
     let act = |step: &super::Step<L::Mana>| {
-        &sources.extras[usize::from(step.extra)].activations[step.activation]
+        &all.extras[usize::from(step.extra)].activations[step.activation]
     };
+    let sources = judged.beside(steps.iter().any(|step| act(step).exerts));
     let removes =
         |step: &&super::Step<L::Mana>| act(step).removes.is_some() && act(step).number > 0;
     if !steps.iter().any(|step| removes(&step)) {
-        let exerted = Exerted::of(sources, steps);
+        let exerted = Exerted::of(all, steps);
         return is_wasteful_beside(
             init_pool, sources, taps, extra_used, rem_used, cost, exerted,
         );

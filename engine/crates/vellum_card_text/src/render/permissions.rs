@@ -339,7 +339,7 @@ impl Ctx {
             return vec![format!("{} this turn", self.rule_change(rule))];
         }
         if duration == Duration::EndOfTurn
-            && let Some(clause) = self.group_attacks_this_turn(rule.what)
+            && let Some(clause) = self.combat_change_this_turn(rule)
         {
             return vec![clause];
         }

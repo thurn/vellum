@@ -23,7 +23,9 @@
 //! for it to block", and two abilities that say it add up. Use with [`When::AsUsual`]. Each
 //! blocked attacker is blocked on its own: the creature divides its combat damage among them.
 //! For `Objects::AttachedTo`, count each attachment on the blocker at declaration, even
-//! when several copies of the same Aura grant the permission.
+//! when several copies of the same Aura grant the permission. A resolving effect may start it on
+//! a target, as "Target creature can block an additional creature this turn." does, and two such
+//! effects add up too.
 //!
 //! # `Attack`
 //!
@@ -97,6 +99,9 @@
 //! ([CR 508.1d]): "The active player checks each creature they control to see whether
 //! it's affected by any requirements (effects that say a creature attacks if able, or
 //! that it attacks if some condition is met)." Made with [`When::AsUsual`]. Or of a [`Group`].
+//! "Creatures target opponent controls attack this turn if able" is of the group "creatures you
+//! control" with that target as the rule's players: the filter's "you" is the player whom the
+//! effect began for, so the group has the creatures that come under their control later.
 //!
 //! # `BlocksAnyIfAble`
 //!

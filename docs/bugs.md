@@ -24,18 +24,22 @@ was not found and fixed in the same session. Newest first.
   `forget_unnamed_rows` looked for the paid object only among the entries still
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
+
 - Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
   damage instead of 15 while any prevention shield waited in the game. A shield
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
-- Harvest Season skipped its search and shuffle when no creatures were tapped.
-  A search for up to X now resolves both instructions at zero (CR 608.2c).
-  The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
+- Harvest Season skipped its search and shuffle when no creatures were tapped. A
+  search for up to X now resolves both instructions at zero (CR 608.2c). The
+  card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
 - Harvest Season skipped its search and shuffle when no creatures were tapped. A
   search for up to X now resolves both instructions at zero (CR 608.2c). The
   card's scenarios check that Archivist of Oghma sees the search, Cosi's
   Trickster sees the shuffle, and both lands stay in the library.
+
 - Equipment survived the end of combat when its wearer died, and a creature
   killed in response to its trigger counted no Auras or Equipment. The delayed
   ability looked for a living wearer, and a count of surviving attachments would
@@ -55,6 +59,25 @@ was not found and fixed in the same session. Newest first.
   equal requirements and the declaration counted IDs. The engine now counts each
   effect and ability once, and the reference counts them independently. The
   Declare Dominance and Lure scenarios cover resolved spells and attached Auras.
+
+- A payment of {1}{G} exerted Oasis Ritualist although an untapped Forest could
+  have paid with it. The payer drops a plan as wasteful when the cost can be
+  paid with one source fewer, and it counted the two mana that the Ritualist
+  makes only by exerting itself. A plan that exerts nothing is now judged beside
+  what the sources make without exerting (`Judged` in
+  `engine/crates/vellum_rules/src/mana/rich/waste.rs`). Guard: the scenario "a
+  payment that another land completes exerts nothing" in Oasis Ritualist's card
+  file.
+
+- A player who was told "unless they sacrifice another nonland permanent" could
+  sacrifice the very creature that the spell targeted. `Effect::Unless` read its
+  sacrifice cost's filter without the resolution, where a filter that names the
+  target accepts nothing, so "not the target" accepted everything. Both readers
+  of such a cost now share `accepted` in
+  `engine/crates/vellum_rules/src/casting/payment/either.rs`, which reads a
+  filter that names an object in the resolution. Guard: the scenario "the target
+  can't be the permanent that its controller sacrifices" in Torment of Venom's
+  card file.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -10027,11 +10050,11 @@ was not found and fixed in the same session. Newest first.
   draw. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
   checks the draw. checks the draw. draw. color is chosen. checks the draw.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen. draw.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen.
+  color is chosen. checks the draw. color is chosen. draw. chosen. checks the
+  draw. color is chosen. draw. color is chosen. checks the draw. checks the
+  draw. draw. color is chosen. checks the draw. color is chosen. draw. color is
+  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
+  color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

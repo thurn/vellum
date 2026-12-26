@@ -21,8 +21,8 @@ pub(crate) mod outlets;
 mod paid_power;
 
 use crate::table::{
-    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_hand_mana,
-    is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
+    is_hand_mana, is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
     removed_counter,
 };
 use modes::check_modes;
@@ -37,7 +37,7 @@ pub enum Unpayable {
     /// A mana ability whose cost is outside the supported forms: mana other than {X}, life and
     /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing the objects
     /// of an outlet ([`outlets::outlet_part`]), removing counters of one kind from its
-    /// source with optional {T}, {T} and energy, or exiling its card from its owner's hand.
+    /// source with optional {T}, {T} and energy, {T} and exerting its source, or exiling its card from its owner's hand.
     ManaAbility,
     /// An effect or an intervening "if" names what a cost took
     /// ([`vellum_card::Objects::Paid`]) where the engine does not keep it: the engine keeps
@@ -368,7 +368,7 @@ fn is_paid_apart(a: &Ability) -> bool {
 /// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
 /// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}
-/// ([`is_energy_price`]), reveals cards from its controller's hand
+/// ([`is_energy_price`]), exerts its source with {T} ([`is_exert_price`]), reveals cards from its controller's hand
 /// ([`crate::table::reveal_mana`]), or exiles its card from its owner's hand
 /// ([`is_hand_mana`]), or from its owner's graveyard for a mana price
 /// ([`crate::table::is_graveyard_mana`]). It may also be activated at priority as an instant-only mana
@@ -389,6 +389,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         && !is_consumed_with_mana_price(a)
         && !is_life_price(a)
         && !is_energy_price(a)
+        && !is_exert_price(a)
         && removed_counter(a).is_none()
     {
         return Err(Unpayable::ManaAbility);

@@ -699,6 +699,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         {
             harmful
         }
+        // "Creatures target opponent controls attack this turn if able."
+        Governed::MustAttack(_) if matches_player(rule.players) => harmful,
         Governed::Block(_)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
