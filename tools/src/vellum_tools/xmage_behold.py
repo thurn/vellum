@@ -32,7 +32,7 @@ def sacrifices_to_kick(option: Json) -> bool:
     return (
         option["keyword"] == "Kicker"
         and isinstance(cost, dict)
-        and bool(cast(Json, cost).get("parts"))
+        and bool(cast("Json", cost).get("parts"))
     )
 
 

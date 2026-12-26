@@ -216,42 +216,45 @@ impl Ctx {
 
     /// "Counter target spell unless its controller pays {2}. If [condition], counter that
     /// spell unless its controller pays {4} instead.": one counter whose price depends on the
-    /// condition.
+    /// condition. A counter with no price at all is said the same way: "If [condition], counter
+    /// that spell instead."
     fn unless_instead(
         &mut self,
         condition: Condition,
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let (
-            &Effect::Unless {
-                effect: &Effect::Counter(Objects::Target(dearer)),
+        let Some(
+            instruction @ &Effect::Unless {
+                effect: &Effect::Counter(Objects::Target(cheaper)),
                 player,
                 ..
             },
-            Some(
-                instruction @ &Effect::Unless {
-                    effect: &Effect::Counter(Objects::Target(cheaper)),
-                    player: same,
-                    ..
-                },
-            ),
-        ) = (then, otherwise)
+        ) = otherwise
         else {
             return None;
         };
-        if dearer != cheaper || player != same {
+        let dearer = match then {
+            Effect::Unless {
+                effect: Effect::Counter(Objects::Target(dearer)),
+                player: same,
+                ..
+            } if *same == player => *dearer,
+            Effect::Counter(Objects::Target(dearer)) => *dearer,
+            _ => return None,
+        };
+        if dearer != cheaper {
             return None;
         }
         let mut clauses = self.effect(instruction);
         let condition = self.condition(condition);
         let mut alternative = self.effect(then);
+        alternative.last_mut()?.push_str(" instead");
         let first = alternative.first_mut()?;
         *first = format!(
             "if {condition}, {}",
             first.replacen("counter it ", "counter that spell ", 1)
         );
-        alternative.last_mut()?.push_str(" instead");
         clauses.extend(alternative);
         Some(clauses)
     }

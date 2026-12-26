@@ -395,6 +395,34 @@ fn a_counter_whose_cost_a_condition_raises_names_the_spell_again() {
     );
 }
 
+/// Silumgar's Scorn: where the condition removes the price, the target is still introduced by the
+/// instruction that names the price, and the counter without one refers back to it.
+#[test]
+fn a_counter_whose_cost_a_condition_removes_names_the_spell_again() {
+    use crate::TargetSpec;
+    use crate::effect::build::{counter, if_else, target};
+    use crate::effect::{Comparison, Condition};
+    use crate::mana::mana;
+    use crate::phrases::unless_its_controller_pays;
+
+    const SPELL: TargetSpec = TargetSpec::spell();
+    static SCORN: Effect = if_else(
+        Condition::Compare(
+            Amount::Life(Players::You),
+            Comparison::AtLeast,
+            Amount::Fixed(5),
+        ),
+        &counter(target()),
+        &unless_its_controller_pays(&counter(target()), mana("{1}")),
+    );
+    let text = render_ability(&Ability::spell().target(&SPELL).effect(&SCORN));
+    assert_eq!(
+        text,
+        "Counter target spell unless its controller pays {1}. If you have five or more life, \
+         counter that spell instead."
+    );
+}
+
 /// Viewpoint Synchronization's search.
 #[test]
 fn a_search_split_two_and_one_renders_as_the_card_says() {

@@ -12,6 +12,7 @@ from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_pending_target
+from vellum_tools.xmage_behold import sacrifices_to_kick
 from vellum_tools.xmage_guards import refuse_payment_taken_unasked
 from vellum_tools.xmage_java import Json
 from vellum_tools.xmage_mana_choice import combination_amounts
@@ -28,6 +29,16 @@ def test_a_payment_says_how_a_combination_of_mana_is_divided() -> None:
         "setChoiceAmount(playerA, 0, 1, 1);"
     ]
     assert combination_amounts("playerA", "Island", "{T}: Add {U}", mana) == []
+
+
+def test_only_a_kicker_with_a_cost_other_than_mana_is_asked_when_payable() -> None:
+    mana: Json = {"keyword": "Kicker", "cost": {"mana": "{8}{R}", "parts": []}}
+    sacrifice: Json = {
+        "keyword": "Kicker",
+        "cost": {"parts": [{"action": "Sacrifice"}]},
+    }
+    assert not sacrifices_to_kick(mana)
+    assert sacrifices_to_kick(sacrifice)
 
 
 def test_a_dragon_card_to_reveal_is_a_pick_with_no_yes_or_no(
