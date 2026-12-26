@@ -3957,10 +3957,10 @@ it. Once it has run longer than 4 minutes without the lease, the landing reads
 the tip every 10 seconds. Listing checks can take that long on its own, so the
 landing also compares their inputs with the last fetched tip before starting
 them. If a commit since the replay's base touches a file one of those checks
-reads, the landing skips the pending checks and stops the running commands.
-The next pass replays the change onto the new tip in the same tree. The reply
-reports the stop even if that pass fails a check. What had passed is kept,
-and so are the crates Cargo had compiled. A recheck whose files no new commit
+reads, the landing skips the pending checks and stops the running commands. The
+next pass replays the change onto the new tip in the same tree. The reply
+reports the stop even if that pass fails a check. What had passed is kept, and
+so are the crates Cargo had compiled. A recheck whose files no new commit
 touches goes on, because the next pass uses all its results. One of at most 4
 minutes also goes on, because its time is what gives the landing its turn. The
 pass after one that ended early runs to its end, so that a `staging` that moves
