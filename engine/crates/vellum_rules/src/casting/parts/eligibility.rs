@@ -3,7 +3,7 @@
 //! Implements: none. Reads cost filters for the rules declared by the parent module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Chosen, CostAction, CostPart, Measure, Purpose, Words};
+use crate::card::{Chosen, CostAction, CostPart, Face, Measure, Purpose, Words};
 use crate::continuous::rule_change::{cant_be_sacrificed, crew_power};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -256,6 +256,30 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             unreachable!("only craft's materials are one of each kind")
         }
     }
+}
+
+/// Whether `player` has the `x` cards in hand or permanents that a part of the additional cost of
+/// casting `face`, the card in `slot`, takes as the announced X ([`CostPart::moves_x_objects`]).
+/// See [CR 601.2h]: "Partial payments are not allowed. Unpayable costs can't be paid."
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn x_objects_fit<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    x: u64,
+) -> bool {
+    let mut taking_x = (face.additional_cost.iter()).filter(|part| part.moves_x_objects());
+    taking_x.all(|part| {
+        let CostPart::Chosen(action, chosen) = part else {
+            unreachable!("a part that takes X objects chooses them");
+        };
+        s.count_objects(candidates(s, t, player, slot, *action, chosen)) >= x
+    })
 }
 
 /// Whether `player` can pay the part `chosen` that untaps permanents ([`CostPart::untap_n`]) with

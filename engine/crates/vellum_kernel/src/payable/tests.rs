@@ -606,6 +606,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
         CostPart::discard_x(),
+        CostPart::sacrifice_x(CREATURE),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),
         CostPart::exile(1, Zone::Battlefield, Filter::Any),
         CostPart::return_to_hand(Filter::Unblocked),
@@ -699,4 +700,40 @@ fn an_ability_has_one_part_of_exactly_x_objects() {
     assert_eq!(of(ALONE), Ok(()));
     assert_eq!(of(TOTAL), Ok(()));
     assert_eq!(of(TOTAL_AND_X), Err(Unpayable::Part(TOTAL_AND_X[1])));
+}
+
+/// "Sacrifice X creatures" is the whole additional cost of a spell. X is bounded by the creatures
+/// that could pay it, so no other part of the cost may take one of them.
+#[test]
+fn a_spell_sacrifices_x_permanents_beside_nothing_else() {
+    use vellum_card::CastingOption;
+    const SACRIFICE_X: CostPart = CostPart::sacrifice_x(CREATURE);
+    const fn spell(
+        additional_cost: &'static [CostPart],
+        casting: &'static [CastingOption],
+    ) -> Face {
+        Face {
+            additional_cost,
+            casting,
+            ..Face::EMPTY
+        }
+    }
+    const fn flashback(parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::Flashback {
+            cost: ManaCost::generic(1),
+            parts,
+        }
+    }
+    static ALONE: [Face; 1] = [spell(&[SACRIFICE_X], &[])];
+    static FOR_MANA: [Face; 1] = [spell(&[SACRIFICE_X], &[flashback(&[])])];
+    static BESIDE_ANOTHER: [Face; 1] = [spell(&[SACRIFICE_X, SACRIFICE_A_CREATURE], &[])];
+    static BESIDE_AN_OPTION: [Face; 1] =
+        [spell(&[SACRIFICE_X], &[flashback(&[SACRIFICE_A_CREATURE])])];
+    static IN_AN_OPTION: [Face; 1] = [spell(&[], &[flashback(&[SACRIFICE_X])])];
+    let of = |faces| check(&CardDef { faces, ..FILLER });
+    assert_eq!(of(&ALONE), Ok(()));
+    assert_eq!(of(&FOR_MANA), Ok(()));
+    for refused in [&BESIDE_ANOTHER, &BESIDE_AN_OPTION, &IN_AN_OPTION] {
+        assert_eq!(of(refused), Err(Unpayable::Part(SACRIFICE_X)));
+    }
 }

@@ -587,8 +587,8 @@ impl CostPart {
         )
     }
 
-    /// "Sacrifice X [filter]s", X announced as the ability is activated
-    /// ([`Measure::ExactlyX`]). X may be 0.
+    /// "Sacrifice X [filter]s", exactly the X announced as the spell is cast or the ability is
+    /// activated ([`Measure::ExactlyX`]). X may be 0.
     pub const fn sacrifice_x(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Sacrifice,

@@ -248,6 +248,7 @@ pub mod roles;
 pub mod rooms;
 pub mod rulings;
 pub mod sacrificed_modified;
+pub mod sacrificed_x;
 pub mod scoped_exceptions;
 pub mod scry_and_triggers;
 pub mod seasons;
@@ -578,6 +579,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     second_halves::BY_CARD,
     rulings::BY_CARD,
     sacrificed_modified::BY_CARD,
+    sacrificed_x::BY_CARD,
     shared::BY_CARD,
     shared_qualities::BY_CARD,
     speed::BY_CARD,

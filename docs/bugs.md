@@ -128,6 +128,14 @@ was not found and fixed in the same session. Newest first.
   mana. The mana planner now checks the cards left in hand for each cost
   alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
+- Eliminate the Competition, cast from the library with Falco Spara, offered an X
+  that counted Falco itself, the only creature with the counter that the cast
+  also removes. With that X announced, no creature could be sacrificed. The
+  bound on X counted the creatures for the sacrifice alone. It now asks whether
+  every part of the cost can be paid together with that X. Guard: the scenario
+  "X leaves the creature whose counter the cast from the library takes", and
+  `payable::check`, which refuses a card that prints such a part beside another.
+  No check covers a part that a permission adds.
 
 - "You may transform it" asked its question even when the permanent could not
   transform, such as one whose card has a single face. A player can't choose an

@@ -142,10 +142,9 @@ pub(crate) fn within_x_max<L: Layout>(
     face: &Face,
     x: u64,
 ) -> Result<bool, Full> {
-    if face
-        .additional_cost
-        .contains(&crate::card::CostPart::discard_x())
-        && x > u64::from(s.hand_size(player))
+    if !face.additional_cost.is_empty()
+        && let Some(slot) = slot
+        && !crate::casting::parts::x_objects_fit(s, t, player, slot, face, x)
     {
         return Ok(false);
     }
@@ -156,13 +155,14 @@ pub(crate) fn within_x_max<L: Layout>(
 }
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}
-/// ([`crate::card::CostPart::spell_waterbend`]), "pay X life" or "discard X cards".
+/// ([`crate::card::CostPart::spell_waterbend`]), "pay X life", "discard X cards" or "sacrifice X
+/// creatures".
 #[cold]
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {
     face.additional_cost.iter().any(|part| {
         matches!(part, crate::card::CostPart::LifeX)
-            || *part == crate::card::CostPart::discard_x()
+            || part.moves_x_objects()
             || part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0)
     })
 }

@@ -3,11 +3,13 @@
 //!
 //! Implements: none. The rules for these parts are implemented in their own modules.
 
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::{Graveyard, Hand};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Behavior, CastingKind, Castings, Cost, CostAction, CostPart, Face, Measure};
 use crate::casting::cost_choice::parts_payable;
+use crate::engine::interchangeable;
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
@@ -46,6 +48,12 @@ fn returns_to_hand(part: &CostPart) -> bool {
 
 fn only_chooses(part: &CostPart) -> bool {
     matches!(part, CostPart::Choose(_) | CostPart::Behold(_))
+}
+
+/// Whether `part` could be paid with cards that an earlier part of the same payment moved: cards
+/// in a graveyard or a hand, or whatever is left for another part that moves objects.
+fn takes_moved_cards(part: &CostPart) -> bool {
+    supplies_cost_objects(part) || part.takes_from(Zone::Graveyard) || part.takes_from(Zone::Hand)
 }
 
 fn supplies_cost_objects(part: &CostPart) -> bool {
@@ -104,6 +112,8 @@ fn collect_parts<L: Layout>(
     Ok(ordered)
 }
 
+/// Whether the parts can be paid together, with `x` announced for one that takes X cards or
+/// permanents ([`CostPart::moves_x_objects`]). Before X is announced it is 0, the least it can be.
 pub(super) fn payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -111,9 +121,39 @@ pub(super) fn payable<L: Layout>(
     spell: L::Slot,
     face: &Face,
     costs: Castings,
+    x: u8,
 ) -> Result<bool, Full> {
     let parts = collect_parts(s, spell, ordered_parts(t, face, costs))?;
-    Payment { t, player, spell }.can_finish(s, parts.as_slice())
+    let payment = Payment {
+        t,
+        player,
+        spell,
+        x,
+    };
+    payment.can_finish(s, parts.as_slice())
+}
+
+/// Whether the parts of casting `face` can be paid together with `x` as the X that one of them
+/// takes cards or permanents for ([`CostPart::moves_x_objects`]), if one does. A permission to
+/// cast the spell may ask for a counter from a creature, say, which is then not there to be
+/// sacrificed too.
+pub(in crate::casting) fn x_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    x: u64,
+) -> Result<bool, Full> {
+    if !face.additional_cost.iter().any(CostPart::moves_x_objects) {
+        return Ok(true);
+    }
+    // The steps count the objects a part takes in a byte ([`super::step_count`]).
+    let Ok(x) = u8::try_from(x) else {
+        return Ok(false);
+    };
+    payable(s, t, player, slot, face, costs, x)
 }
 
 /// Check each offered pick against the rest of the payment before collapsing
@@ -162,6 +202,7 @@ pub(super) fn completable_choices<L: Layout>(
         t,
         player,
         spell: itself(entry),
+        x: entry.x.to_u8_saturating(),
     };
     let mut completable = Bitboard::EMPTY;
     for &slot in s.in_game_order(t, able)?.as_slice() {
@@ -246,6 +287,9 @@ struct Payment<'a, L: Layout> {
     t: &'a GameTable,
     player: Seat,
     spell: L::Slot,
+    /// The X announced, which a part may take cards or permanents for
+    /// ([`CostPart::moves_x_objects`]).
+    x: u8,
 }
 
 impl<L: Layout> Payment<'_, L> {
@@ -268,13 +312,13 @@ impl<L: Layout> Payment<'_, L> {
             parts.split_first()
             && supplies_cost_objects(part)
         {
-            // Before announcement a discard cost can always take zero cards.
-            if *part == CostPart::discard_x() {
-                return self.can_finish(s, tail);
-            }
             // "Any number" is paid with the fewest it takes, none.
-            let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
-                unreachable!("a spell's moving cost is counted");
+            let n = if part.moves_x_objects() {
+                self.x
+            } else if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
+                n
+            } else {
+                unreachable!("a spell's moving cost is counted or takes X objects");
             };
             let able = candidates(s, self.t, self.player, self.spell, *action, chosen);
             return self.choose_moving(s, part, able, &PayingObjects::start(0, n), tail);
@@ -299,6 +343,15 @@ impl<L: Layout> Payment<'_, L> {
         if tail.is_empty() {
             return Ok(true);
         }
+        // X may be most of a wide board, which has too many sets to try each. Where no later part
+        // can take what this one moves, counting says whether each part has its own objects.
+        if let CostPart::Chosen(_, chosen) = part
+            && part.moves_x_objects()
+            && !tail.iter().any(|part| takes_moved_cards(part.0))
+        {
+            let left = (chosen.zone, u32::from(picks.left), able);
+            return self.remaining_fit(s, tail, Some(left), picks.chosen);
+        }
         if picks.left == 0 {
             if picks.chosen.is_empty() {
                 return self.can_finish(s, tail);
@@ -321,6 +374,10 @@ impl<L: Layout> Payment<'_, L> {
             return self.can_finish(&paid, tail);
         }
         for &slot in s.in_game_order(self.t, able)?.as_slice() {
+            // One like it was tried with every set of the others.
+            if !able.contains(slot) {
+                continue;
+            }
             able.remove(slot);
             let mut next = *picks;
             next.chosen.insert(slot);
@@ -328,6 +385,7 @@ impl<L: Layout> Payment<'_, L> {
             if self.choose_moving(s, part, able, &next, tail)? {
                 return Ok(true);
             }
+            able = able.filter(|other| !interchangeable(s, slot, other));
         }
         Ok(false)
     }

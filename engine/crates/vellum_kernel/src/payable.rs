@@ -96,11 +96,14 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             // "Exile a creature you control": permanents, which go to exile together.
             | Chosen { zone: Zone::Battlefield, measure: Measure::Count(_), .. },
         )
+        // "Sacrifice a creature", or "Sacrifice X Squirrels", with the X announced for the ability
+        // or for the spell whose additional cost it is (see CR 107.3a). [`check`] refuses a spell's
+        // beside another part of its cost.
         | CostPart::Chosen(
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::Count(_),
+                measure: Measure::Count(_) | Measure::ExactlyX,
                 ..
             },
         )
@@ -191,9 +194,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                // Or "three artifact tokens with different names", or "Sacrifice X
-                // Squirrels", with the X announced for the ability (see CR 107.3a).
-                measure: Measure::ExactlyX | Measure::AtLeast(1..) | Measure::DifferentNames(2..),
+                // Or "three artifact tokens with different names".
+                measure: Measure::AtLeast(1..) | Measure::DifferentNames(2..),
                 ..
             },
         ) => context == CostContext::Activation,
@@ -715,15 +717,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         {
             return Err(Unpayable::Part(*part));
         }
-        // Keep the hand available for the announced discard cost.
-        let discard = CostPart::discard_x();
-        if face.casting.iter().any(|o| o.parts().contains(&discard))
-            || (face.additional_cost.contains(&discard)
-                && (face.additional_cost.len() != 1
-                    || face.casting.iter().any(|o| !o.parts().is_empty())))
-        {
-            return Err(Unpayable::Part(discard));
-        }
+        x_objects(face)?;
         let additional = face.additional_cost.iter();
         let with_options = (face.casting.iter())
             .map(|option| option.parts())
@@ -760,6 +754,24 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         }
     }
     Ok(())
+}
+
+/// Whether a part of `face` that takes the announced X of its caster's cards in hand or
+/// permanents ([`CostPart::moves_x_objects`]) is the whole additional cost, and no casting option
+/// has such a part or takes anything beside it. X is bounded by the objects that could pay that
+/// part alone, so no other part may take some of them.
+fn x_objects(face: &vellum_card::Face) -> Result<(), Unpayable> {
+    let moves_x = |part: &&CostPart| part.moves_x_objects();
+    let mut options = face.casting.iter().flat_map(|option| option.parts());
+    if let Some(part) = options.clone().find(moves_x) {
+        return Err(Unpayable::Part(*part));
+    }
+    match face.additional_cost.iter().find(moves_x) {
+        Some(part) if face.additional_cost.len() > 1 || options.next().is_some() => {
+            Err(Unpayable::Part(*part))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Whether nothing else of `face` announces an X beside evidence of its targets' mana value

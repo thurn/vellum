@@ -8400,5 +8400,12 @@
     "card": "Grand Warlord Radha",
     "scenario": "Grand Warlord Radha counts an attacker that dies before her ability resolves",
     "gap": "The exporter's script queues three resolve commands (`resolveSpell`, then `resolveTop` twice) for the two objects on the stack, Lightning Bolt and Radha's ability, so one never runs and XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". Forge plays the scenario and adds two mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eliminate the Competition",
+    "scenario": "X leaves the creature whose counter the cast from the library takes",
+    "failure": "Can't find ability to activate command: Cast Eliminate the Competition",
+    "gap": "XMage pays Falco Spara's counter before the spell's sacrifice and asks which creature gives it. Vellum settles that without asking, so XMage takes the exporter's answer for the sacrifice, a creature with no counter, and gives up the cast."
   }
 ]
