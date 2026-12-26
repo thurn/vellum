@@ -17,7 +17,7 @@ use crate::bitboard::Bitboard;
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Rules, State};
+use crate::state::{RuleId, Rules, State};
 use crate::table::GameTable;
 
 /// Of `objects`, those whose activated abilities `player` may activate as far as `rules`, rule
@@ -67,17 +67,27 @@ fn prohibited_names<'a, L: Layout>(
     rules: Rules,
     player: Seat,
 ) -> impl Iterator<Item = &'static str> + 'a {
-    let lost = s.any_abilities_lost();
     s.chosen_names(t).filter_map(move |(maker, name)| {
-        let made = player_rules_of(s, t, maker).common(rules);
-        made.iter()
-            .any(|id| {
-                let p = &t.rule(id).players;
-                (matches!(p, vellum_card::Players::EachPlayer)
-                    || filter::is_for(p, player, s.derived(maker).controller))
-                    && (!lost || maker_of(s, t, maker, id).is_some())
-            })
-            .then_some(name)
+        (made_for(s, t, rules, player, maker).next().is_some()).then_some(name)
+    })
+}
+
+/// Of `rules`, those that the permanent in `maker` makes for `player` by an ability it has not
+/// lost: "each opponent" and "you" are read for its controller.
+pub(super) fn made_for<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    rules: Rules,
+    player: Seat,
+    maker: L::Slot,
+) -> impl Iterator<Item = RuleId> + 'a {
+    let lost = s.any_abilities_lost();
+    let made = player_rules_of(s, t, maker).common(rules);
+    made.iter().filter(move |&id| {
+        let p = &t.rule(id).players;
+        (matches!(p, vellum_card::Players::EachPlayer)
+            || filter::is_for(p, player, s.derived(maker).controller))
+            && (!lost || maker_of(s, t, maker, id).is_some())
     })
 }
 

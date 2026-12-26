@@ -265,6 +265,7 @@ pub(super) fn entering<L: Layout>(
                 // comparing players' counts. A product can also count pairs of mana spent.
                 | Amount::Most(..)
                 | Amount::Times(..)
+                | Amount::ColorsSpent
                 | Amount::DividedBy { .. }
                 | Amount::Count(
                     Objects::All {

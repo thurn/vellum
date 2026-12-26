@@ -219,6 +219,13 @@ impl Capability {
         }
         for a in face.abilities.iter().chain(face.grants) {
             found |= super::targets::amounts(a);
+            // The permanent remembers the colors spent on its spell, and so does one that enters
+            // as a copy, whose own card does not count them.
+            if a.counts_colors_as_it_enters() {
+                found |= Capability::ManaSpent.bit()
+                    | Capability::ManaSpentOnAnySpell.bit()
+                    | Capability::EntersReadingManaSpent.bit();
+            }
             if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {
                 found |= Capability::ActivationSacrifice.bit();
             }

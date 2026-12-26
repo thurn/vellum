@@ -5,7 +5,8 @@ use crate::{ChosenKind, Players, Zone};
 
 impl Filter {
     /// Whether this can be the quality of a protection ability ([`crate::Protection::From`]):
-    /// what an object is, who controls it, or that it is a spell. The rules read the quality of a
+    /// what an object is, who controls it, that it is a spell, or that it is a permanent with a
+    /// kind of counter on it, which no spell or card elsewhere is. The rules read the quality of a
     /// spell that is being cast, of a permanent, and of a source that has left the battlefield
     /// alike, and any other filter would mean nothing of one of them.
     pub const fn is_source_quality(&self) -> bool {
@@ -30,6 +31,7 @@ impl Filter {
                 | Filter::SubtypeWord(_)
                 | Filter::ColorWords(_)
                 | Filter::Colorless
+                | Filter::WithCounter(Some(_))
                 | Filter::Colored
                 | Filter::Multicolored
                 | Filter::InZone(Zone::Stack)
@@ -42,5 +44,16 @@ impl Filter {
                     ..
                 }
         )
+    }
+
+    /// Whether this asks for a counter on an object, itself or through a filter it is made of.
+    pub fn asks_for_counters(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.asks_for_counters()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::asks_for_counters)
+        } else {
+            matches!(self, Filter::WithCounter(_))
+        }
     }
 }

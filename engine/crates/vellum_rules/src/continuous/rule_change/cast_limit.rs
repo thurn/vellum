@@ -11,7 +11,7 @@ use crate::card::Face;
 use crate::filter::Filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
-use crate::state::{Count, RuleId, RuleKind, State, TurnFlag};
+use crate::state::{Count, RuleId, RuleKind, Rules, State, TurnFlag};
 use crate::table::{Capability, GameTable};
 
 use super::{accepts, spells_of};
@@ -118,10 +118,39 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
             let value = valued.cost.mana_value_with_x(x);
             s.started_rules_each(player, rules)
                 .any(|(of, by)| of == id && u64::from(by) == value)
+        } else if spells_of(rule).is_of_chosen_mana_value() {
+            let value = valued.cost.mana_value_with_x(x);
+            accepts_but_for_the_number(spells_of(rule), face)
+                && numbers_chosen(s, t, player, Rules::NONE.with(id))
+                    .any(|(_, number)| u64::from(number) == value)
         } else {
             prohibits_face(spells_of(rule), face, x, &lands)
         }
     })
+}
+
+/// The number that each permanent making one of `rules` for `player` chose as it entered. A
+/// rule change is numbered once for the game, so two permanents that make the same one can stop
+/// two mana values.
+fn numbers_chosen<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    rules: Rules,
+) -> impl Iterator<Item = (RuleId, u32)> + 'a {
+    s.chosen_numbers().flat_map(move |(maker, number)| {
+        super::named::made_for(s, t, rules, player, maker).map(move |id| (id, number.into()))
+    })
+}
+
+/// Whether the spell `face` would be passes what `filter` asks beside its mana value
+/// ([`Filter::is_of_chosen_mana_value`]): "noncreature".
+fn accepts_but_for_the_number(filter: Filter, face: &Face) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter()).all(|&filter| accepts_but_for_the_number(filter, face))
+    } else {
+        filter.is_of_chosen_mana_value() || accepts(filter, face, 0)
+    }
 }
 
 /// Whether `rule` stops spells of the one mana value each effect that started it kept.
@@ -141,12 +170,20 @@ fn barred_xs<'a, L: Layout>(
     let rules = s.rules_for(player).common(t.rules_of(RuleKind::CantCast));
     let base = face.cost.mana_value_with_x(0);
     let per = u64::from(face.cost.x);
-    let barred = move |(id, by): (RuleId, u32)| {
+    let barred = move |(_, by): (RuleId, u32)| {
         let over = u64::from(by).checked_sub(base)?;
-        let whole = keeps_a_number(t.rule(id)) && over.checked_rem(per) == Some(0);
-        whole.then(|| over / per)
+        (over.checked_rem(per) == Some(0)).then(|| over / per)
     };
-    s.started_rules_each(player, rules).filter_map(barred)
+    let of_the_number = (rules.iter())
+        .filter(|&id| {
+            matches!(t.rule(id).what, Governed::CastSpells(filter)
+                if filter.is_of_chosen_mana_value() && accepts_but_for_the_number(filter, face))
+        })
+        .fold(Rules::NONE, Rules::with);
+    (s.started_rules_each(player, rules))
+        .filter(|&(id, _)| keeps_a_number(t.rule(id)))
+        .chain(numbers_chosen(s, t, player, of_the_number))
+        .filter_map(barred)
 }
 
 /// The least X from `least` whose mana value no effect's number stops.

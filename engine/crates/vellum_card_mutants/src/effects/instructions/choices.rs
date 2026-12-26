@@ -177,7 +177,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 if_all_won: Some((n - 1, effect)),
                 ..flips
             });
+            // Of a fixed number of coins, one more and one fewer.
+            let coins = |n| {
+                (flips.fixed().is_some()).then_some(CoinFlips {
+                    min: n,
+                    max: n,
+                    ..flips
+                })
+            };
             let neighbours = [
+                ("one coin more", coins(flips.max + 1)),
+                ("one coin fewer", coins(flips.min - 1)),
                 ("one more at least", Some(at_least)),
                 ("one fewer at most", Some(at_most)),
                 ("one flip fewer won", won),

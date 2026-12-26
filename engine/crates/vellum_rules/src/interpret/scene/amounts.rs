@@ -277,8 +277,14 @@ impl<L: Layout> Scene<'_, L> {
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
+            // A permanent's enters trigger kept the number as it triggered (`trigger::entered`).
             Amount::ColorsSpent => match self.source() {
-                Some(spell) => self.s.colors_spent(spell.slot).count_ones().into(),
+                Some(this) => self.s.colors_spent_on(this.slot).count_ones().into(),
+                None if crate::stack::trigger::ability(self.t, &self.subject.of)
+                    .counts_colors_as_it_enters() =>
+                {
+                    self.subject.info.amount.to_i64()
+                }
                 None => 0,
             },
             Amount::ColorsSpentOf(objects) => self.total(

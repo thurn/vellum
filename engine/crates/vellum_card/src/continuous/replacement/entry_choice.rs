@@ -62,6 +62,12 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
     }
 
+    /// "As this enters, choose a number" ([`ChosenKind::A_NUMBER`]). The permanent remembers the
+    /// number for as long as it stays, and [`Filter::ChosenNumberIs`] reads it.
+    pub const fn choose_number_as_enters() -> Replacement {
+        Replacement::this_enters(Rewrite::Choose(ChosenKind::A_NUMBER, None))
+    }
+
     /// "As this enters, choose [min], ..., or [max] at random" ([`Rewrite::ChooseRandomNumber`]).
     pub const fn choose_random_number_as_enters(min: u32, max: u32) -> Replacement {
         Replacement::this_enters(Rewrite::ChooseRandomNumber { min, max })

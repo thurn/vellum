@@ -35,6 +35,11 @@ pub(super) fn entered_amount<L: Layout>(
         && let Some(color) = color_read(t, of)
     {
         L::Count::try_from_u64(s.color_spent(object.slot, color).into()).expect("kept as a count")
+    } else if t.can(Capability::EntersReadingManaSpent)
+        && super::ability(t, of).counts_colors_as_it_enters()
+    {
+        L::Count::try_from_u64(s.colors_spent_on(object.slot).count_ones().into())
+            .expect("at most five colors")
     } else if t.can(Capability::ReadsConvokers)
         && of.source == Some(object)
         && counts_convokers(t, of)

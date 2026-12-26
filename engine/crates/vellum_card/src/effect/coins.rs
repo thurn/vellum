@@ -15,7 +15,7 @@ use super::{ChoiceEffect, Effect};
 pub struct CoinFlips {
     /// The fewest coins the player may choose to flip, at least one.
     pub min: u8,
-    /// The most coins the player may choose to flip.
+    /// The most coins the player may choose to flip. Where it is `min`, nobody is asked.
     pub max: u8,
     /// "For each flip you win", where `ThatMany` is how many flips were won.
     pub per_win: &'static Effect,
@@ -26,6 +26,27 @@ pub struct CoinFlips {
 }
 
 impl CoinFlips {
+    /// "Flip [n] coins. For each flip you win, [do this]": as many coins as the card says, so
+    /// nobody is asked for a number, and nothing is done about the flips lost. Goblin Traprunner.
+    pub const fn exactly(n: u8, per_win: &'static Effect) -> CoinFlips {
+        CoinFlips {
+            min: n,
+            max: n,
+            per_win,
+            per_lose: &Effect::NOTHING,
+            if_all_won: None,
+        }
+    }
+
+    /// How many coins are flipped, where the player does not choose ([`CoinFlips::exactly`]).
+    pub const fn fixed(&self) -> Option<u8> {
+        if self.min == self.max {
+            Some(self.min)
+        } else {
+            None
+        }
+    }
+
     /// What the flips can lead to, in the order it is done.
     pub const fn outcomes(&self) -> [&'static Effect; 3] {
         let all_won = match self.if_all_won {

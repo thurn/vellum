@@ -16,6 +16,7 @@ mod behavior;
 mod block_keywords;
 mod cast_keywords;
 mod chapter;
+mod colors_spent;
 mod combat_triggers;
 mod commander;
 mod companion;

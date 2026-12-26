@@ -72,6 +72,17 @@ impl<L: Layout> State<L> {
             })
     }
 
+    /// The permanents on the battlefield that chose a number as they entered, with their
+    /// numbers. A phased-out one is left out, as in [`State::chosen_names`].
+    pub fn chosen_numbers(&self) -> impl Iterator<Item = (L::Slot, u8)> {
+        (self.memos.of(Kinds::CHOSEN).iter()).filter_map(move |entry| {
+            let Memo::Chosen(ChosenValue::Number(number)) = entry.memo else {
+                return None;
+            };
+            self.permanent_at(entry.slot).map(|_| (entry.slot, number))
+        })
+    }
+
     /// The value of X with which `filter`, read for the permanent or source in `slot`, is
     /// evaluated: the value of the kind it reads that the permanent chose as it entered
     /// ([`ChosenValue::x`]), or the chosen player's seat for "the chosen player's", or zero, for

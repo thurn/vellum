@@ -34,6 +34,13 @@ impl Ctx {
                 "{this} enters with {counters} on it for each creature that convoked it"
             );
         }
+        // Glinting Creeper's "two +1/+1 counters on it for each color of mana spent to cast it".
+        if let Amount::Times(times, &Amount::ColorsSpent) = n {
+            let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
+            return format!(
+                "{this} enters with {counters} on it for each color of mana spent to cast it"
+            );
+        }
         // Hamlet Vanguard's "two +1/+1 counters on it for each other nontoken Human you control".
         if let Amount::Times(times, &Amount::Count(objects)) = n {
             let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));

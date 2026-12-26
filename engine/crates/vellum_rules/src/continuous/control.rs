@@ -60,11 +60,20 @@ fn give_control<L: Layout>(
     if game.state.has_departures() && !game.state.players().contains(player) {
         return Ok(());
     }
+    // Taking the permanent before this one may have left the layer results out of date.
+    layers::refresh(game.state, game.table, game.sink)?;
+    let kept = game.state.controller(permanent.slot()) == player;
     let control = Continuous::Layer(permanent, LayerChange::Control(player));
     if let Some(holder) = holder {
         bound::start_held(game, resolution, holder, control, duration)?;
     } else {
         start(game, resolution, control, duration)?;
+    }
+    // A player who controlled it already has not come to control it now, so it stays as ready to
+    // attack as it was (see CR 302.6): "unless the creature has been under its controller's
+    // control continuously since their most recent turn began."
+    if kept {
+        return Ok(());
     }
     game.state.set_summoning_sick(permanent, true);
     // See CR 702.30a: a permanent with echo now owes its echo cost to its new controller.

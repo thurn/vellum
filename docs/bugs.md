@@ -34,6 +34,14 @@ was not found and fixed in the same session. Newest first.
   `token_arrival.rs`, `devotion_condition.rs`, `cycling_triggers.rs` and
   `face_down_effects.rs` of `engine/crates/vellum_rules_tests/tests/all/`. No
   type stops the class.
+- A creature became summoning sick when an effect gave control of it to the
+  player who already controlled it, so it could not attack that turn. Geyadrone
+  Dihada's last ability does this to each of its controller's own permanents
+  with a corruption counter. `give_control` treated every control effect as a
+  change of controller, and now compares the controllers first. Guard: the
+  scenario "the last ability leaves your own creature able to attack" in
+  `engine/cards/cards_2021_h1/mh2/geyadrone_dihada.rs`. No type stops the class,
+  because an effect that repeats what is already so is legal.
 
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
