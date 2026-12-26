@@ -2142,12 +2142,12 @@ Rules for cores:
     builds give a core back for it. It gets one core that way and grows in its
     own class. While no landing holds a core, the first free one is left for a
     waiting landing.
-  - A scheduled sweep on the reserve (`Reserve::Sweep`) starts on one
-    core of what the round leaves and grows into idle ones, which the round's
-    next request takes back. Sweeps used to ask as the round's own commands did,
-    for up to four cores. On December 23, 2026 cygnus's round for release train
-    33 waited 7,158 seconds in all for cores, beside sweeps that held part of
-    its six, and one 82-second check waited 1,022 of them. In a replay of that
+  - A scheduled sweep on the reserve (`Reserve::Sweep`) starts on one core of
+    what the round leaves and grows into idle ones, which the round's next
+    request takes back. Sweeps used to ask as the round's own commands did, for
+    up to four cores. On December 23, 2026 cygnus's round for release train 33
+    waited 7,158 seconds in all for cores, beside sweeps that held part of its
+    six, and one 82-second check waited 1,022 of them. In a replay of that
     afternoon these two rules cut the round's waits by 37 to 59 percent and left
     the landings' waits as they were.
   - A request on the reserve that needs more memory than is free keeps none of
@@ -2471,11 +2471,10 @@ The fields:
 - A family with `native_tier = "scheduled"` is left out of the gate and the
   candidate, and its canonical host verifies a pinned `master` every
   `schedule_hours` hours instead. Such a sweep normally runs as idle work, which
-  never starts while the machine is over 70% busy. Six hours after its start time
-  it borrows one core from the tip reserve and prefers a landing tree that
+  never starts while the machine is over 70% busy. Six hours after its start
+  time it borrows one core from the tip reserve and prefers a landing tree that
   nothing stops. With `schedule_reserved = true` it does so as soon as it is
-  due.
-  The Windows and Android sweeps use this because, as idle work on a fully
+  due. The Windows and Android sweeps use this because, as idle work on a fully
   loaded fleet, most of them had never verified a `master`. When one host gains
   several daily sweeps at once, the hub spreads their first deadlines evenly
   over the next 24 hours, and each keeps its time of day after it passes, so
@@ -5951,11 +5950,11 @@ nightly matrices, fuzzing, generated exploration and audits keep their own
 schedules. While a train verifies on a machine, as its verifier or as a helper,
 the machine starts no idle prebuild, no other idle work, funded audits included,
 no historical culprit search (see [Finding the culprit](#finding-the-culprit))
-and no native sweep less than six hours past its start time. Such work that was already running
-stops when the train's round begins, and runs again later. A stopped search
-stays queued with the hub, and the probes it finished are answered from the
-results cache when it goes on. On December 24, 2026 searches built for 34
-minutes beside the first round of train 35.
+and no native sweep less than six hours past its start time. Such work that was
+already running stops when the train's round begins, and runs again later. A
+stopped search stays queued with the hub, and the probes it finished are
+answered from the results cache when it goes on. On December 24, 2026 searches
+built for 34 minutes beside the first round of train 35.
 
 A train requires a family on the platforms its `platforms` names minus its
 `defer_platforms`, as a candidate does; a deferred platform is verified after
