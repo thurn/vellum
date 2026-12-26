@@ -477,9 +477,10 @@ pub(super) fn unpack_with(pack: &Pack, fetch: &Fetch<'_>) -> Result<Outcome, Str
             return Ok(Ok(Outcome::Skipped(skip)));
         }
         Ok(match unpack_staged(pack, found)? {
-            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_) | Outcome::InUse(_)) => {
-                Err(skipped)
-            }
+            skipped @ (Outcome::Skipped(_)
+            | Outcome::NotUseful(_)
+            | Outcome::NoRoom(_)
+            | Outcome::InUse(_)) => Err(skipped),
             outcome @ Outcome::Unpacked { .. } => Ok(outcome),
         })
     })?;
@@ -542,7 +543,7 @@ fn up_to_date(pack: &Pack, found: &Found) -> Option<String> {
 fn unpack_staged(pack: &Pack, found: &Found) -> Result<Outcome, String> {
     let stage = staging(pack.checkout);
     clear(&stage)?;
-    let result = unpack_in(pack, found, &stage, || Ok(()));
+    let result = unpack_in(pack, found, None, &stage, || Ok(()));
     let _ = fs::remove_dir_all(&stage);
     result
 }

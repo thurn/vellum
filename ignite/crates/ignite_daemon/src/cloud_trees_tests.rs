@@ -239,12 +239,13 @@ fn a_build_that_found_the_tree_in_use_leaves_the_look_to_the_next_build() {
         url,
         paths: vec!["a.txt".to_owned()],
         looked: Mutex::new(HashMap::new()),
+        built: Mutex::new(HashMap::new()),
     };
     let run = trees::running(&f.trees, &f.repo, "R-1");
-    repack.before_build(&tree);
+    repack.before_build(&tree, "out");
     assert!(repack.looked.lock().unwrap().is_empty());
     drop(run);
-    repack.before_build(&tree);
+    repack.before_build(&tree, "out");
     assert_eq!(
         repack.looked.lock().unwrap().get(&tree),
         Some(&refs::head(&f.repo).unwrap())

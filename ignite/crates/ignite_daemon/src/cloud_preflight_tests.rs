@@ -130,6 +130,7 @@ impl PackBackend for FakePacks {
                 shortfall: shortfall.clone(),
             }),
             Ok(PackOutcome::Skipped(reason)) => Ok(PackOutcome::Skipped(reason.clone())),
+            Ok(PackOutcome::NotUseful(reason)) => Ok(PackOutcome::NotUseful(reason.clone())),
             Ok(PackOutcome::NoRoom(short)) => Ok(PackOutcome::NoRoom(short.clone())),
             Ok(PackOutcome::InUse(command)) => Ok(PackOutcome::InUse(command.clone())),
             Err(err) => Err(err.clone()),

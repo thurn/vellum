@@ -364,6 +364,11 @@ pub fn subject(repo: &Path, commit: &Commit) -> Result<String> {
     )
 }
 
+/// The best common ancestor of `a` and `b`.
+pub fn merge_base(repo: &Path, a: &Commit, b: &Commit) -> Result<Commit> {
+    crate::objects::merge_base(repo, a, b)
+}
+
 /// Whether `ancestor` is `descendant` or one of its ancestors (`git merge-base --is-ancestor`).
 ///
 /// Exit status 0 means yes and 1 means no. A commit this repository does

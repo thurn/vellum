@@ -13,7 +13,16 @@
 //! and a file that the configured patterns name changed between the two. It is unpacked as at
 //! the lease, which touches every file that differs from the pack's commit, so the worker's own
 //! changes are rebuilt.
+//!
+//! A swap costs a download and throws away what the tree holds, so it must save compiling. When
+//! a build has succeeded in the tree since its pack, the tree holds the outputs of that build's
+//! `staging` commit, and only a pack newer than that commit is better. A changed file counts
+//! only if the newer pack has it as the checkout does: a file that changed again since the pack,
+//! or that the worker edited, is compiled either way. And a pack that does not bring the
+//! directory the next build compiles into, because it has none or the disk has no room for it,
+//! is left after its manifest.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -45,6 +54,7 @@ pub(super) fn choose(
     url: &str,
     checkout: &Path,
     recorded: Option<&Commit>,
+    built: Option<&Commit>,
     paths: &[String],
     fetch: &Fetch<'_>,
 ) -> Result<Choice, String> {
@@ -54,9 +64,18 @@ pub(super) fn choose(
         ));
     };
     let head = refs::head(checkout).map_err(|e| e.to_string())?;
+    // What the last build compiled of the checkout's history, when that is nearer than the pack.
+    let built = match built {
+        Some(built) => Some(refs::merge_base(checkout, built, &head).map_err(|e| e.to_string())?),
+        None => None,
+    };
+    let recorded = match &built {
+        Some(built) if refs::is_ancestor(checkout, recorded, built).unwrap_or(false) => built,
+        _ => recorded,
+    };
     if head == *recorded {
         return Ok(Choice::Keep(format!(
-            "the checkout is at {head}, the commit of its pack"
+            "the checkout is at {head}, the commit of its pack or last build"
         )));
     }
     let Some(found) = newer(url, checkout, &head, recorded, fetch)? else {
@@ -74,14 +93,35 @@ pub(super) fn choose(
     let differing =
         changed::between(checkout, recorded, &found.commit).map_err(|e| e.to_string())?;
     let counts = |path: &String| paths.is_empty() || paths.iter().any(|p| path_matches(p, path));
-    if !differing.iter().any(counts) {
+    let mut again: HashSet<String> = changed::between(checkout, &found.commit, &head)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .collect();
+    again.extend(changed::uncommitted(checkout).map_err(|e| e.to_string())?);
+    if !differing
+        .iter()
+        .any(|path| counts(path) && !again.contains(path))
+    {
         return Ok(Choice::Keep(format!(
-            "no file that would make a build slow changed between the pack of {recorded} and the \
-             newer pack of {}",
+            "the newer pack of {} would save no slow build: no file that makes one slow changed \
+             after {recorded} and is still as that pack has it",
             found.commit
         )));
     }
     Ok(Choice::Take(found))
+}
+
+/// The build a tree is about to run, and what it holds for it.
+#[derive(Clone, Copy)]
+pub struct NextBuild<'a> {
+    /// `[pool.cloud] repack_paths`.
+    pub paths: &'a [String],
+    /// The commit checked out at the last build that succeeded since the last refresh.
+    pub built: Option<&'a Commit>,
+    /// The directory the build compiles into ([`Product::reused_output`]).
+    ///
+    /// [`Product::reused_output`]: ignite_core::manifest::Product::reused_output
+    pub target: Option<&'a str>,
 }
 
 impl Trees {
@@ -94,10 +134,10 @@ impl Trees {
         &self,
         tree: &TreeId,
         url: &str,
-        paths: &[String],
+        next: &NextBuild<'_>,
         fetch: &Fetch<'_>,
     ) -> Result<Outcome, String> {
-        self.refresh_cloud_pack_with(tree, url, paths, fetch, &super::free_bytes)
+        self.refresh_cloud_pack_with(tree, url, next, fetch, &super::free_bytes)
     }
 
     /// [`Trees::refresh_cloud_pack`], measuring free space with `free` ([`Pack::free`]), so a
@@ -106,7 +146,7 @@ impl Trees {
         &self,
         tree: &TreeId,
         url: &str,
-        paths: &[String],
+        next: &NextBuild<'_>,
         fetch: &Fetch<'_>,
         free: &dyn Fn(&Path) -> Option<u64>,
     ) -> Result<Outcome, String> {
@@ -115,7 +155,12 @@ impl Trees {
             .ok_or_else(|| format!("tree {tree} has no path"))?;
         let url = url.trim_end_matches('/');
         let prior = recorded(&checkout);
-        let mut choice = choose(url, &checkout, prior.as_ref(), paths, fetch)?;
+        let NextBuild {
+            paths,
+            built,
+            target,
+        } = *next;
+        let mut choice = choose(url, &checkout, prior.as_ref(), built, paths, fetch)?;
         let mut command = match choice {
             Choice::Keep(reason) => return Ok(Outcome::Skipped(reason)),
             Choice::Take(_) => match lock_for_pack(self, &checkout, tree)? {
@@ -126,7 +171,8 @@ impl Trees {
         // Another daemon can take a pack while we wait for the checkout's command lock.
         let current = recorded(&checkout);
         if current != prior {
-            choice = choose(url, &checkout, current.as_ref(), paths, fetch)?;
+            // Another daemon's pack replaced what this daemon built.
+            choice = choose(url, &checkout, current.as_ref(), None, paths, fetch)?;
         }
         let found = match choice {
             Choice::Keep(reason) => return Ok(Outcome::Skipped(reason)),
@@ -151,6 +197,7 @@ impl Trees {
                 fallback: None,
             },
             &found,
+            target,
             &staging,
             || {
                 invalidate_artifacts(&mut command).map_err(|error| error.to_string())?;

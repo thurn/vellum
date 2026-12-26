@@ -139,6 +139,12 @@ pub struct PackTaken {
     /// How many first-parent commits the pack's commit is behind the tree's.
     pub behind: u64,
     pub bytes: u64,
+    /// Taken before a build, not at the session's start.
+    #[serde(default)]
+    pub refresh: bool,
+    /// The folders of the pack left out for lack of disk space.
+    #[serde(default)]
+    pub omitted: Vec<String>,
 }
 
 /// The inputs when a build starts waiting for disk space or is refused.

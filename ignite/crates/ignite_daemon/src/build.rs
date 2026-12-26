@@ -58,6 +58,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 mod before;
+pub use before::CompileStep;
 mod cargo;
 mod coverage;
 mod execute;
@@ -213,7 +214,7 @@ pub struct BuildManager {
     room: Option<Arc<dyn DiskRoom>>,
     room_outputs: BTreeMap<String, Vec<String>>,
     tree_control: std::sync::OnceLock<crate::trees::TreeBuildControl>,
-    before_compiling: std::sync::OnceLock<before::BeforeCompiling>,
+    before_compiling: std::sync::OnceLock<Box<dyn before::CompileStep>>,
     state: Mutex<State>,
     /// The local database that keeps `held` and `failed` across restarts; `None` keeps them in
     /// memory only.

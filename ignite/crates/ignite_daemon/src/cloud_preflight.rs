@@ -210,7 +210,7 @@ impl PackBackend for TreesPackBackend {
     ) -> Result<PackOutcome, String> {
         let started = Instant::now();
         let result = self.0.unpack_cloud_pack(tree, url, required, fallback);
-        cloud_trees::report(tree, &result, started, "starts from");
+        cloud_trees::report(tree, &result, started, "starts from", false);
         result
     }
 
@@ -633,7 +633,9 @@ fn check_pack(
             Ok(PackOutcome::InUse(command)) => {
                 without(format!("{command} is using the build directories"), true)
             }
-            Ok(PackOutcome::Skipped(reason)) | Err(reason) => without(reason, true),
+            Ok(PackOutcome::Skipped(reason) | PackOutcome::NotUseful(reason)) | Err(reason) => {
+                without(reason, true)
+            }
         }
     } else {
         match packs.probe(tree, &mirror.url, required, fallback.as_ref()) {

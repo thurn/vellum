@@ -56,7 +56,7 @@ fn decide(dir: &Path, recorded: &Commit, packed: &[&Commit]) -> (Option<Commit>,
         })
     };
     let paths: Vec<String> = PATHS.map(str::to_owned).to_vec();
-    let choice = choose(URL, dir, Some(recorded), &paths, &fetch).unwrap();
+    let choice = choose(URL, dir, Some(recorded), None, &paths, &fetch).unwrap();
     let taken = match choice {
         Choice::Take(found) => Some(found.commit),
         Choice::Keep(_) => None,
@@ -121,7 +121,7 @@ fn a_tree_with_no_unpacked_pack_takes_none() {
         &["engine/crates/a/lib.rs", "engine/crates/a/x.rs"],
     );
     let fetch = |_: &str| -> Option<String> { panic!("nothing is looked up") };
-    let choice = choose(URL, &dir, None, &[], &fetch).unwrap();
+    let choice = choose(URL, &dir, None, None, &[], &fetch).unwrap();
     assert!(matches!(choice, Choice::Keep(_)), "{choice:?}");
     assert_eq!(recorded(&dir), None);
 }
@@ -130,7 +130,8 @@ fn a_tree_with_no_unpacked_pack_takes_none() {
 fn refresh_asks_only_for_listed_packs_and_stops_at_the_recorded_one() {
     use super::super::lookup::{RECENT, name};
 
-    let files = vec!["engine/crates/a/lib.rs"; 40];
+    let files: Vec<String> = (0..40).map(|n| format!("engine/crates/a/{n}.rs")).collect();
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
     let (dir, commits) = history("indexed", &files);
     let pack = &commits[1];
     let address = format!("{URL}/{}.parts", name(pack));
@@ -146,14 +147,14 @@ fn refresh_asks_only_for_listed_packs_and_stops_at_the_recorded_one() {
         }
     };
     let paths = PATHS.map(str::to_owned);
-    let choice = choose(URL, &dir, Some(&commits[0]), &paths, &fetch).unwrap();
+    let choice = choose(URL, &dir, Some(&commits[0]), None, &paths, &fetch).unwrap();
     assert!(matches!(choice, Choice::Take(found) if &found.commit == pack && found.behind == 38));
     let reads = read.take();
     // One request for the list and one for the pack it names, not one for each commit.
     let list = format!("{URL}/{RECENT}");
     assert_eq!(reads, [list.clone(), address.clone()]);
 
-    let choice = choose(URL, &dir, Some(pack), &paths, &fetch).unwrap();
+    let choice = choose(URL, &dir, Some(pack), None, &paths, &fetch).unwrap();
     assert!(matches!(choice, Choice::Keep(_)));
     assert_eq!(read.into_inner(), [list]);
 }
@@ -164,7 +165,17 @@ fn refresh_asks_only_for_listed_packs_and_stops_at_the_recorded_one() {
 fn refresh_takes_the_nearest_listed_pack() {
     use super::super::lookup::{RECENT, name};
 
-    let (dir, commits) = history("nearest-listed", &["engine/crates/a/lib.rs"; 6]);
+    let (dir, commits) = history(
+        "nearest-listed",
+        &[
+            "engine/crates/a/0.rs",
+            "engine/crates/a/1.rs",
+            "engine/crates/a/2.rs",
+            "engine/crates/a/3.rs",
+            "engine/crates/a/4.rs",
+            "engine/crates/a/5.rs",
+        ],
+    );
     let list = format!("{}\n{}\n", commits[2], commits[4]);
     let fetch = |url: &str| {
         if url == format!("{URL}/{RECENT}") {
@@ -176,7 +187,7 @@ fn refresh_takes_the_nearest_listed_pack() {
         Some(format!("{}.part-00 10\n", name(pack)))
     };
     let paths = PATHS.map(str::to_owned);
-    let choice = choose(URL, &dir, Some(&commits[0]), &paths, &fetch).unwrap();
+    let choice = choose(URL, &dir, Some(&commits[0]), None, &paths, &fetch).unwrap();
     assert!(
         matches!(&choice, Choice::Take(found) if found.commit == commits[4]),
         "{choice:?}"
@@ -185,6 +196,11 @@ fn refresh_takes_the_nearest_listed_pack() {
 
 /// Write a pack with one target directory and a disk admission size that fits the test tree.
 pub(in super::super) fn local_pack(source: &Path, commit: &Commit, checkout: &Path) -> String {
+    local_pack_of(source, commit, checkout, "out")
+}
+
+/// [`local_pack`] whose manifest says its one folder is `holds`.
+fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -> String {
     use super::super::MANIFEST;
     use super::super::lookup::name;
 
@@ -197,7 +213,7 @@ pub(in super::super) fn local_pack(source: &Path, commit: &Commit, checkout: &Pa
         "cargo_home": cargo_home().unwrap(),
         "rustc": rustc_version(checkout).unwrap(),
         "times": [],
-        "sizes": [["out", 4096]],
+        "sizes": [[holds, 4096]],
     });
     fs::write(source.join(MANIFEST), manifest.to_string()).unwrap();
 
@@ -246,7 +262,11 @@ fn start_refresh(
             trees.refresh_cloud_pack_with(
                 &tree,
                 &url,
-                &["a.txt".to_owned()],
+                &NextBuild {
+                    paths: &["a.txt".to_owned()],
+                    built: None,
+                    target: None,
+                },
                 &super::super::fetch,
                 &plenty,
             )
@@ -390,5 +410,89 @@ fn refresh_waits_for_a_cargo_reader_and_can_be_cancelled() {
     assert!(!old.exists());
     let new = checkout.join("out/debug/incremental/new");
     assert_eq!(fs::read_to_string(new).unwrap(), "new pack");
+    assert_eq!(recorded(checkout), Some(head));
+}
+
+/// An initial pack that has fallen behind is worth replacing until the tree has built past the
+/// newer one: keeping the build then costs less compiling than the swap and what follows it.
+#[test]
+fn a_build_newer_than_the_packs_is_kept() {
+    let (dir, c) = history(
+        "built",
+        &[
+            "engine/crates/a/lib.rs",
+            "engine/crates/b/lib.rs",
+            "engine/crates/c/lib.rs",
+            "src/work.rs",
+        ],
+    );
+    let take = |built: Option<&Commit>| {
+        let fetch = |url: &str| {
+            let name = format!("cloud-target-{}.tar.zst", c[1]);
+            (url == format!("{URL}/{name}.parts")).then(|| format!("{name}.part-00 10\n"))
+        };
+        let paths = PATHS.map(str::to_owned);
+        let choice = choose(URL, &dir, Some(&c[0]), built, &paths, &fetch).unwrap();
+        matches!(choice, Choice::Take(_))
+    };
+    // The start's pack of c[0], with no build since: the pack of c[1] saves compiling `b`.
+    assert!(take(None));
+    assert!(take(Some(&c[0])));
+    // The tree built at c[3], so it holds what the pack of c[1] has and more.
+    assert!(!take(Some(&c[3])));
+    assert!(!take(Some(&c[1])));
+}
+
+#[test]
+fn a_pack_whose_changes_were_changed_again_is_not_taken() {
+    let (dir, c) = history(
+        "again",
+        &[
+            "engine/crates/a/lib.rs",
+            "engine/crates/b/lib.rs",
+            "engine/crates/b/lib.rs",
+        ],
+    );
+    assert_eq!(decide(&dir, &c[0], &[&c[1]]).0, None);
+}
+
+/// A gate's refresh before a build into `out`: a pack without that directory costs a download
+/// and saves nothing, so the tree keeps what it holds.
+#[test]
+fn a_pack_without_the_directory_about_to_be_built_leaves_the_build() {
+    use crate::trees::CHECKOUT_TREE;
+
+    let (fixture, _) = behind_its_mirror();
+    let checkout = &fixture.repo;
+    let tree = TreeId::new(CHECKOUT_TREE).unwrap();
+    let head = refs::head(checkout).unwrap();
+    let prior = recorded(checkout);
+    let old = checkout.join("out/debug/incremental/old");
+    fs::create_dir_all(old.parent().unwrap()).unwrap();
+    fs::write(&old, "old pack").unwrap();
+    let refresh = |url: &str| {
+        let plenty = |_: &Path| Some(1 << 40);
+        let paths = ["a.txt".to_owned()];
+        let next = NextBuild {
+            paths: &paths,
+            built: None,
+            target: Some("out"),
+        };
+        fixture
+            .trees
+            .refresh_cloud_pack_with(&tree, url, &next, &super::super::fetch, &plenty)
+            .unwrap()
+    };
+
+    let mirror = checkout.with_file_name("mirror-without");
+    let without = local_pack_of(&mirror, &head, checkout, "elsewhere");
+    let outcome = refresh(&without);
+    assert!(matches!(outcome, Outcome::NotUseful(_)), "{outcome:?}");
+    assert_eq!(recorded(checkout), prior);
+    assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
+
+    let mirror = checkout.with_file_name("mirror-with");
+    let outcome = refresh(&local_pack(&mirror, &head, checkout));
+    assert!(matches!(outcome, Outcome::Unpacked { .. }), "{outcome:?}");
     assert_eq!(recorded(checkout), Some(head));
 }

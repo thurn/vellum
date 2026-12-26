@@ -192,6 +192,8 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
         commit: "8c1f2ab9".to_owned(),
         behind: 3,
         bytes: 4 * GB,
+        refresh: false,
+        omitted: Vec::new(),
     };
     let new = vec![
         command("T1", "build", 5.0, 30.0, 0.0),
@@ -262,7 +264,7 @@ fn each_cloud_landing_shows_its_gate_split_peaks_and_container_failures() {
              fresh pack not recorded  failed only in the container: none",
             "T1       claude landed Tue Nov 17 11:41 AM  gate 50.0 min  building 20.0 min, testing \
              25.0 min, queued for cores 3.5 min  peak disk 80.0 GB, memory 9.0 GB  fresh pack \
-             8c1f2ab (3 behind)  failed only in the container: ui:overlap",
+             8c1f2ab (start, 3 behind)  failed only in the container: ui:overlap",
             "2 cloud landings, median gate 50.0 min over the 1 with gate time recorded",
         ])
     );
@@ -451,6 +453,8 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
                             commit: "22222228".to_owned(),
                             behind: 2,
                             bytes: 4 * GB,
+                            refresh: true,
+                            omitted: vec!["client/target".to_owned()],
                         }]),
                     },
                 ),
@@ -481,7 +485,7 @@ fn a_cloud_landing_after_an_earlier_cloud_session_scopes_to_the_landing_claim() 
         json!([
             "T6       claude landed Tue Nov 17 11:30 AM  gate 25.0 min  building 10.0 min, testing \
              15.0 min, queued for cores 0.0 min  peak disk 40.0 GB, memory 5.0 GB  fresh pack \
-             2222222 (2 behind)  failed only in the container: ui:new",
+             2222222 (refresh, 2 behind, without client/target)  failed only in the container: ui:new",
             "1 cloud landings, median gate 25.0 min over the 1 with gate time recorded",
         ])
     );
@@ -631,7 +635,9 @@ fn the_first_completion_records_the_gate_of_the_landing_session_once() {
         ],
     )
     .unwrap();
-    let pack = json!({"commit": "8c1f2ab9", "behind": 3, "bytes": 4 * GB});
+    let pack = json!({
+        "commit": "8c1f2ab9", "behind": 3, "bytes": 4 * GB, "refresh": false, "omitted": [],
+    });
     let sample = json!({
         "started": "2026-11-17T18:30:00Z", "at": "2026-11-17T18:40:00Z",
         "peak_memory_bytes": 9 * GB, "total_bytes": 100 * GB, "min_free_bytes": 20 * GB,
