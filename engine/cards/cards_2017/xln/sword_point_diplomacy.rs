@@ -37,7 +37,10 @@ pub mod scenarios {
         Scenario::new("Sword-Point Diplomacy: one card paid for")
             .battlefield(P0, &[Card::Swamp; 3])
             .hand(P0, &[DIPLOMACY])
-            .library(P0, &[Card::Plains, Card::Plains, Card::Plains, Card::Mountain])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Mountain],
+            )
             .actions(&[
                 ME.casts(DIPLOMACY),
                 Resolve,
@@ -70,7 +73,10 @@ pub mod scenarios {
             .seats(3)
             .battlefield(P0, &[Card::Swamp; 3])
             .hand(P0, &[DIPLOMACY])
-            .library(P0, &[Card::Plains, Card::Plains, Card::Plains, Card::Mountain])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Mountain],
+            )
             .actions(&[
                 ME.casts(DIPLOMACY),
                 Resolve,
