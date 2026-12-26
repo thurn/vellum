@@ -556,3 +556,76 @@ fn a_later_pass_does_not_build_again_what_no_landing_changed() {
     );
     container.assert_back_on_branch(&head);
 }
+
+/// Makes every later fetch from `origin` in `repo` fail with `said` on standard error.
+fn break_remote(repo: &std::path::Path, said: &str) {
+    let ssh = format!("sh -c 'echo \"{said}\" >&2; exit 128' --");
+    for (key, value) in [
+        ("remote.origin.url", "ssh://host.invalid/repo"),
+        ("core.sshCommand", ssh.as_str()),
+    ] {
+        let status = std::process::Command::new("git")
+            .current_dir(repo)
+            .args(["config", key, value])
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+}
+
+/// A container whose ticket has one commit to land, and that commit.
+fn with_an_edit() -> (Container, ignite_core::ids::Commit) {
+    let f = Fixture::checkout_only(1);
+    let container = Container::new(f, vec![("unit:a", vec!["a.txt"])]);
+    let head = Fixture::edit(
+        &container.lease.path,
+        &[("a.txt", "mine\n")],
+        "the ticket's edit",
+    );
+    (container, head)
+}
+
+#[test]
+fn a_refused_first_read_runs_no_check() {
+    let (container, head) = with_an_edit();
+    break_remote(&container.f.repo, "Permission denied (publickey).");
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert!(reply.text.contains("access to the remote was refused"), "{}", reply.text);
+    assert!(reply.text.contains("before this pass ran any check"), "{}", reply.text);
+    assert!(container.gate.passes.lock().unwrap().is_empty());
+    assert!(container.hub.leases.lock().unwrap().is_empty());
+    container.assert_back_on_branch(&head);
+}
+
+#[test]
+fn access_lost_during_the_gate_keeps_the_commits_and_frees_the_lease() {
+    let (container, head) = with_an_edit();
+    let repo = container.f.repo.clone();
+    container.gate.hooks.lock().unwrap().push_back(Box::new(move || {
+        break_remote(&repo, "Permission denied (publickey).");
+    }));
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert!(reply.text.contains("after the checks, before the push"), "{}", reply.text);
+    assert_eq!(container.gate.passes.lock().unwrap().len(), 1);
+    assert!(container.hub.leases.lock().unwrap().is_empty());
+    assert!(container.hub.hub.landings().is_empty());
+    container.assert_back_on_branch(&head);
+}
+
+#[test]
+fn a_network_failure_is_not_reported_as_refused_access() {
+    let (container, _) = with_an_edit();
+    break_remote(&container.f.repo, "Connection timed out");
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert!(reply.text.starts_with("offline"), "{}", reply.text);
+    assert!(!reply.text.contains("refused"), "{}", reply.text);
+}

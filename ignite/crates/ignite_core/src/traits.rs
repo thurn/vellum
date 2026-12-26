@@ -35,7 +35,7 @@ use crate::tipround::{
 
 mod error;
 
-pub use error::{Error, Result};
+pub use error::{ACCESS_REFUSED, Error, Result, is_access_refusal, source_fault};
 
 pub trait Clock: Send + Sync {
     fn now(&self) -> Timestamp;

@@ -709,6 +709,23 @@ fn a_completed_unclaimed_turn_includes_a_bounded_summary_in_the_release_reason()
         )
     );
 
+    for (summary, fault) in [
+        (
+            "fetching staging required authentication",
+            "an operator must restore it",
+        ),
+        ("fatal: Could not resolve host: github.com", "a network error"),
+        ("no verified local source exists", "local source is missing"),
+    ] {
+        let reason = completed_before_claim_reason(
+            &thread(),
+            &TicketId::new(TICKET).unwrap(),
+            Some(summary),
+        );
+        assert!(reason.contains(fault), "{reason}");
+        assert!(reason.ends_with(summary), "{reason}");
+    }
+
     let blank =
         completed_before_claim_reason(&thread(), &TicketId::new(TICKET).unwrap(), Some("  \n\t "));
     assert_eq!(

@@ -101,10 +101,25 @@ pub(crate) fn failure(command: &Command, out: &Output) -> String {
     let stderr = String::from_utf8_lossy(&out.stderr);
     format!(
         "git {} failed ({}): {}",
-        args.join(" "),
+        without_credentials(&args.join(" ")),
         out.status,
-        stderr.trim()
+        without_credentials(stderr.trim())
     )
+}
+
+/// `text` with the user and password removed from every URL in it, so none reaches a log.
+fn without_credentials(text: &str) -> String {
+    let mut parts = text.split("://");
+    let mut clean = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part
+            .find(|c: char| c == '/' || c == '\'' || c.is_whitespace())
+            .unwrap_or(part.len());
+        let start = part[..end].rfind('@').map_or(0, |at| at + 1);
+        clean.push_str("://");
+        clean.push_str(&part[start..]);
+    }
+    clean
 }
 
 pub(crate) fn commit(text: &str) -> Result<Commit> {
@@ -122,6 +137,14 @@ fn invalid(error: &IdError) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_url_loses_its_credentials() {
+        assert_eq!(
+            without_credentials("unable to access 'https://me:secret@host.test/a@b/': 403"),
+            "unable to access 'https://host.test/a@b/': 403"
+        );
+    }
 
     #[test]
     fn a_failure_names_the_arguments_and_the_message() {

@@ -36,7 +36,7 @@ use ignite_core::protocol::cloud::{
 };
 use ignite_core::protocol::hub::Reservation;
 use ignite_core::time::Timestamp;
-use ignite_core::traits::Result;
+use ignite_core::traits::{Result, source_fault};
 
 use super::{CloudLauncher, Followed, LaunchTimes};
 
@@ -474,6 +474,10 @@ pub(super) fn completed_before_claim_reason(
     let base = format!("the Codex thread {session} finished its turn before claiming {ticket}");
     let Some(trimmed) = summary.map(str::trim).filter(|s| !s.is_empty()) else {
         return base;
+    };
+    let base = match source_fault(trimmed) {
+        Some(fault) => format!("{base} ({fault})"),
+        None => base,
     };
     let mut chars = trimmed.chars();
     let excerpt: String = chars.by_ref().take(MAX_COMPLETED_SUMMARY_CHARS).collect();
