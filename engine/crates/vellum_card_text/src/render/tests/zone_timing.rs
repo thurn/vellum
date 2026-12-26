@@ -2,7 +2,7 @@
 //! whose drafts use each wording.
 
 use crate::definition::{CardDef, Face, card};
-use crate::effect::{Amount, PreventSide, Prevention, Recipients};
+use crate::effect::{Amount, Condition, PreventSide, Prevention, Recipients};
 use crate::prelude::{
     Ability, Duration, Effect, Filter, Keywords, LibraryPosition, Modification, Objects, Players,
     Subtype, TargetKind, TargetSpec, TurnStep, Types, cards_in, create_tokens, discard,
@@ -148,6 +148,7 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     static UPKEEP: Trigger = Trigger::step(TurnStep::Upkeep, Players::You);
     static EFFECT: Effect = sequence(&[may(you(), &discard(you(), 1)), return_to_hand(this())]);
     static PUT: Effect = may(you(), &put_into_library(this(), LibraryPosition::Top));
+    static BURIED: Condition = exists(&this_card_in_graveyard());
     static CARD: CardDef = card(
         "Test Buried",
         &[Face::EMPTY
@@ -167,7 +168,7 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     let put = render_ability(
         &Ability::triggered(&UPKEEP)
             .in_graveyard()
-            .only_if(&exists(&this_card_in_graveyard()))
+            .only_if(&BURIED)
             .effect(&PUT),
     );
     assert!(!put.contains("from your graveyard"), "{put}");
