@@ -4,7 +4,7 @@
 use super::Ctx;
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
-use crate::effect::{Amount, CastTerms, KeywordEffect, Objects, Players};
+use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
 use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
 
 impl Ctx {
@@ -164,6 +164,18 @@ impl Ctx {
                 let changed = self.rule_change(extra.rule);
                 clauses.insert(1, format!("during that turn, {changed}"));
                 clauses
+            }
+            KeywordEffect::NextTime(NextTime::SkipUntapStep(player)) => {
+                vec![self.clause(player, ("skip", "skips"), |c| {
+                    format!("{} next untap step", c.possessive(player))
+                })]
+            }
+            KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
+                let what = self.objects(objects);
+                vec![format!(
+                    "the next time {what} adapts this turn, it adapts as though it had no +1/+1 \
+                     counters on it"
+                )]
             }
             KeywordEffect::NextSpellHas(player, keyword) => {
                 let name = crate::continuous::payment_keyword(keyword);

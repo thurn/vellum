@@ -16,11 +16,20 @@ static AFTER_ANOTHER: Effect = if_then(Condition::AsCast(&Condition::Did), &DRAW
 
 static OF_A_SPELL: [Ability; 1] = [Ability::spell().effect(&ON_YOUR_TURN)];
 static OF_A_TRIGGER: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS).effect(&ON_YOUR_TURN)];
+/// "When this enters, if it was your turn as you cast it, draw a card."
+static OF_AN_ENTERING: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
+    .only_if(&Condition::AsCast(&Condition::TurnOf(Players::You)))
+    .effect(&DRAW)];
+static OF_A_DEATH: [Ability; 1] = [Ability::triggered(&Trigger::DIES)
+    .only_if(&Condition::AsCast(&Condition::TurnOf(Players::You)))
+    .effect(&DRAW)];
 static OF_A_RESOLUTION: [Ability; 1] = [Ability::spell().effect(&AFTER_ANOTHER)];
 
 #[test]
-fn only_a_spell_asks_what_held_as_it_was_cast() {
+fn only_a_spell_or_an_enters_abilitys_if_asks_what_held_as_it_was_cast() {
     assert_eq!(checked(&OF_A_SPELL), Ok(()));
+    assert_eq!(checked(&OF_AN_ENTERING), Ok(()));
+    assert!(checked(&OF_A_DEATH).is_err());
     assert!(checked(&OF_A_TRIGGER).is_err());
     assert!(checked(&OF_A_RESOLUTION).is_err());
 }

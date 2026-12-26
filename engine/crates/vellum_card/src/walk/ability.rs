@@ -333,6 +333,7 @@ impl Ability {
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::BecomesDay
                 | Rewrite::Compleated
                 | Rewrite::Madness

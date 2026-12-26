@@ -4,17 +4,18 @@
 //!
 //! Implements: none. Stores the answers for the spell's effect to read as it resolves.
 
-use vellum_card::{Amount, Condition, FaceIx};
+use vellum_card::{AbilityKind, Amount, CardDef, Condition, FaceIx, Node};
 
 use crate::fixed::Full;
 use crate::ids::CardId as _;
 use crate::layout::{Layout, Number as _};
 use crate::memos::Memo;
+use crate::rule_changes::Unchecked;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{GameTable, TableError};
 
 /// How many such questions one face may ask, a bit of [`Memo::HeldAsCast`] each.
-pub(crate) const AS_CAST_QUESTIONS: usize = u8::BITS as usize;
+const AS_CAST_QUESTIONS: usize = u8::BITS as usize;
 
 /// What a spell's ability asks "as you cast this spell".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,17 +26,73 @@ pub enum AskedAsCast {
     Amount(&'static Amount),
 }
 
-/// A question that a face asks of the game as a spell cast as that face becomes cast.
+/// A question that is asked of the game as a spell becomes cast.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct AsCast {
-    /// The index of the card's definition in the game's table.
-    pub(crate) card: usize,
-    pub(crate) face: FaceIx,
-    pub(crate) question: AskedAsCast,
+    /// The face whose spells ask it, by the index of the card's definition in the game's table.
+    /// `None` where a permanent asks it as it enters, "if you cast it during your main phase":
+    /// every spell remembers the answer, since the permanent it becomes may enter as a copy of
+    /// the one that asks.
+    of: Option<(usize, FaceIx)>,
+    question: AskedAsCast,
+}
+
+impl AsCast {
+    /// Each question an ability of `defs` asks of a spell as it becomes cast: those permanents ask
+    /// first, once each, so that they have the same bits for every spell, and then those of each
+    /// face, once for each face. No game is played with a face whose spell has to answer more than
+    /// it has bits for ([`AS_CAST_QUESTIONS`]).
+    pub(crate) fn asked_by(defs: &[&CardDef]) -> Result<Vec<AsCast>, TableError> {
+        let mut permanents: Vec<AsCast> = Vec::new();
+        let mut spells: Vec<AsCast> = Vec::new();
+        for (card, def) in defs.iter().enumerate() {
+            for (face, at) in def.faces.iter().zip(0..) {
+                for ability in face.abilities {
+                    let of = (ability.kind() == AbilityKind::Spell)
+                        .then_some((card, FaceIx::of_index(at)));
+                    let asked = if of.is_some() {
+                        &mut spells
+                    } else {
+                        &mut permanents
+                    };
+                    ability.walk(&mut |node| {
+                        let question = if let Node::Condition(&Condition::AsCast(asked)) = node {
+                            AskedAsCast::Held(asked)
+                        } else if let Node::Amount(&Amount::AsCast(asked)) = node {
+                            AskedAsCast::Amount(asked)
+                        } else {
+                            return;
+                        };
+                        let new = AsCast { of, question };
+                        if !asked.contains(&new) {
+                            asked.push(new);
+                        }
+                    });
+                }
+            }
+        }
+        spells.retain(|spell| !(permanents.iter()).any(|other| other.question == spell.question));
+        let too_many = |card: usize| {
+            let faces = (spells.iter()).filter_map(|asked| asked.of.filter(|of| of.0 == card));
+            let most = (faces.clone())
+                .map(|of| faces.clone().filter(|&other| other == of).count())
+                .max();
+            permanents.len() + most.unwrap_or(0) > AS_CAST_QUESTIONS
+        };
+        if let Some(card) = (0..defs.len()).find(|&card| too_many(card)) {
+            return Err(TableError::Rule {
+                card: defs[card].name,
+                unchecked: Unchecked::Rules,
+            });
+        }
+        permanents.append(&mut spells);
+        Ok(permanents)
+    }
 }
 
 impl GameTable {
-    /// The questions `face` of `card` asks of the game as its spell becomes cast, each with its
+    /// The questions asked of the game as a spell of `face` of `card` becomes cast, that face's
+    /// and those any permanent may ask of its spell, each with its
     /// bit in [`Memo::HeldAsCast`], which also names an amount's [`Memo::AmountAsCast`].
     pub fn asked_as_cast<L: Layout>(
         &self,
@@ -43,7 +100,7 @@ impl GameTable {
         face: FaceIx,
     ) -> impl Iterator<Item = (u8, AskedAsCast)> {
         (self.tallies().as_cast.iter())
-            .filter(move |asked| asked.card == card.index() && asked.face == face)
+            .filter(move |asked| asked.of.is_none_or(|of| of == (card.index(), face)))
             .enumerate()
             .map(|(bit, asked)| (1 << bit, asked.question))
     }
@@ -65,7 +122,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether `condition` held as the spell in `slot`, a spell cast as `face` of `card`, became
-    /// cast. Never of a copy, which was not cast (see CR 707.10).
+    /// cast, or as the spell did that became the permanent in `slot`, whose enters ability on that
+    /// face asks it. Never of a copy, which was not cast (see CR 707.10).
     pub fn held_as_cast(
         &self,
         t: &GameTable,

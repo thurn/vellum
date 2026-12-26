@@ -82,6 +82,16 @@ impl Replacement {
         Replacement::this_enters(Rewrite::PutCounterOnControlled { among, kind })
     }
 
+    /// "This enters under the control of an opponent of your choice"
+    /// ([`Rewrite::EntersUnderChosenOpponent`], see [CR 614.12a]). The player it would otherwise
+    /// enter under chooses, before anything reads who will control it (see [CR 616.1b]). With no
+    /// opponent left it enters under that player. Captive Audience.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    /// [CR 616.1b]: https://yawgatog.com/resources/magic-rules/#R6161b
+    pub const ENTERS_UNDER_CHOSEN_OPPONENT: Replacement =
+        Replacement::this_enters(Rewrite::EntersUnderChosenOpponent);
+
     /// "As this enters, look at an opponent's hand" ([`Rewrite::LookAtHand`]).
     pub const LOOK_AT_OPPONENTS_HAND: Replacement =
         Replacement::this_enters(Rewrite::LookAtHand(Players::EachOpponent));
@@ -188,8 +198,8 @@ impl Rewrite {
 
     /// Whether this rewrite of a permanent's own entering asks its controller a question as
     /// the permanent enters: a value to choose, a permanent to copy, a form, whether to pay a cost, or
-    /// which permanents to devour or cards to reveal, whether to pay tribute, or whose hand to
-    /// look at. Every place that decides whether an entering permanent may
+    /// which permanents to devour or cards to reveal, whether to pay tribute, whose hand to
+    /// look at, or which opponent controls it. Every place that decides whether an entering permanent may
     /// ask reads this one list, so a new entering choice cannot be missed by one of them.
     pub const fn asks_as_enters(&self) -> bool {
         matches!(
@@ -206,6 +216,7 @@ impl Rewrite {
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::LookAtHand(_)
                 | Rewrite::EntersWithChoiceOfCounters(_)
         )

@@ -152,6 +152,7 @@ impl Scope<'_> {
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)

@@ -2,7 +2,7 @@
 
 use vellum_card::prelude::may;
 use vellum_card::{
-    Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, Objects, Players, Zone,
+    Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, NextTime, Objects, Players, Zone,
 };
 
 use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
@@ -107,6 +107,14 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
         }
         KeywordEffect::Detain(objects) => status(objects, KeywordEffect::Detain, add),
+        KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
+            let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));
+            status(objects, adapts, add);
+        }
+        KeywordEffect::NextTime(NextTime::SkipUntapStep(player)) => {
+            let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapStep(player));
+            other_players(player, skips, add);
+        }
         KeywordEffect::ReturnFaceDown(objects) => {
             add(
                 Kind::Keyword,

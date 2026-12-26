@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange};
+use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange, TurnStep};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -51,6 +51,7 @@ mod mana;
 mod moves;
 mod next_draw;
 mod on;
+mod one_time;
 mod one_use;
 mod permission;
 mod phase_rules;
@@ -75,6 +76,7 @@ pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
 pub use next_draw::{NextDraw, NextDrawAt};
 pub use on::EffectsOn;
+pub use one_time::OneTime;
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};
 pub use prevention::{
     ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope,
@@ -188,6 +190,11 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing by itself: keeps the copiable values of the permanent chosen as this one
     /// entered, as they were then ([`entry_choice`]).
     EntryChoice(Permanent<L>, Copiable<L>),
+    /// The player skips their next such step ([`State::skip_next_step`]).
+    SkipNextStep(Seat, TurnStep),
+    /// The next time the permanent adapts, it does so as though it had no +1/+1 counters
+    /// ([`State::adapts_as_bare`]).
+    NextAdaptAsBare(Permanent<L>),
 }
 
 /// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
@@ -339,6 +346,8 @@ pub enum Payload<L: Layout = Small> {
     /// The copiable values of the permanent chosen as the affected one entered
     /// ([`Continuous::EntryChoice`]).
     EntryChoice(Copiable<L>),
+    /// What happens to the affected player or permanent the next time ([`one_time`]).
+    OneTime(OneTime),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -665,6 +674,8 @@ impl<L: Layout> State<L> {
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
                 | Continuous::NextDraw(..)
+                | Continuous::SkipNextStep(..)
+                | Continuous::NextAdaptAsBare(_)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::CardAbility(..)

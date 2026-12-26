@@ -527,6 +527,8 @@ pub enum Rewrite {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExileLinked,
+    /// [`Replacement::ENTERS_UNDER_CHOSEN_OPPONENT`].
+    EntersUnderChosenOpponent,
     /// It enters tapped.
     EntersTapped,
     /// It enters untapped, whatever would have it enter tapped

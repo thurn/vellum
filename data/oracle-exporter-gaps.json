@@ -6611,5 +6611,17 @@
     "card": "Golos, Tireless Pilgrim",
     "scenario": "generated 15: activate and use a casting permission from exile on the battlefield",
     "gap": "Forge offers no castable spell for a card exiled by Golos's ability, so the harness cannot cast it without paying its mana cost."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Captive Audience",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Captive Audience's own replacement gives it to the other player before the script begins. Its ability then triggers in the wrong player's upkeep, and the script's mode is left unused. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Captive Audience",
+    "scenario": "generated 26: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Captive Audience's own replacement gives it to the other player before the script begins. Its ability then triggers in the wrong player's upkeep, and the script's mode is left unused. Forge plays the scenario successfully."
   }
 ]

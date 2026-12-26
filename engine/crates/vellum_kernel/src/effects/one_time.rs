@@ -1,0 +1,74 @@
+//! Effects that wait for the next time something happens and end with it, in the Effects store:
+//! "that player skips their next untap step" (see [CR 614.10a]) and "the next time target creature
+//! adapts this turn, it adapts as though it had no +1/+1 counters on it" (see CR 701.46a).
+//!
+//! [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+//!
+//! Implements: none. Stores, finds and ends the effects, which the rules apply.
+
+use vellum_card::TurnStep;
+
+use super::{Affects, Kinds, Payload};
+use crate::layout::{Layout, Queue as _};
+use crate::state::State;
+
+/// What an effect does the next time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OneTime {
+    /// The affected player skips the next such step of theirs.
+    SkipStep(TurnStep),
+    /// The affected permanent adapts as though it had no +1/+1 counters.
+    AdaptAsBare,
+}
+
+impl<L: Layout> State<L> {
+    /// Whether an effect has the active player skip `step`, their next such step, which uses it up
+    /// (see [CR 614.10a]): "If two effects each cause a player to skip their next occurrence, that
+    /// player must skip the next two; one effect will be satisfied in skipping the first
+    /// occurrence, while the other will remain until another occurrence can be skipped." So the
+    /// first to have begun ends. With no such effect in the game, one AND.
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    #[inline]
+    pub fn skip_next_step(&mut self, step: TurnStep) -> bool {
+        self.effects.kinds.0 & Kinds::ONE_TIME != 0
+            && self.use_up_one_time(
+                Affects::Player(self.turn.active),
+                OneTime::SkipStep(step),
+                false,
+            )
+    }
+
+    /// Whether the permanent in `slot`, which adapts now, does so as though it had no +1/+1
+    /// counters. Every effect that says so was about this time, so all of them end. With no such
+    /// effect in the game, one AND.
+    #[inline]
+    pub fn adapts_as_bare(&mut self, slot: L::Slot) -> bool {
+        self.effects.kinds.0 & Kinds::ONE_TIME != 0
+            && self.use_up_one_time(
+                Affects::object(self.object_ref(slot)),
+                OneTime::AdaptAsBare,
+                true,
+            )
+    }
+
+    /// Ends the first effect to have begun that does `what` to `affected`, or `all` of them, and
+    /// says whether there was one.
+    #[cold]
+    #[inline(never)]
+    fn use_up_one_time(&mut self, affected: Affects<L>, what: OneTime, all: bool) -> bool {
+        let found = (self.effects.entries.iter())
+            .find(|e| e.affected == affected && e.payload == Payload::OneTime(what))
+            .map(|e| e.timestamp);
+        let Some(first) = found else {
+            return false;
+        };
+        let done = self.effects.end(|e| {
+            e.affected != affected
+                || e.payload != Payload::OneTime(what)
+                || !(all || e.timestamp == first)
+        });
+        self.settle_ended(done);
+        true
+    }
+}

@@ -282,8 +282,15 @@ impl Ctx {
     }
 
     /// "You controlled a Mount as you cast this spell" ([`crate::Condition::AsCast`]): the
-    /// condition in the past tense, and when it was asked.
+    /// condition in the past tense, and when it was asked. A permanent asks "if you cast it during
+    /// your main phase".
     pub(super) fn as_cast(&mut self, condition: Condition, positive: bool) -> String {
+        if let Condition::During { turn, point } = condition
+            && !self.is_a_spell()
+        {
+            let cast = if positive { "cast" } else { "didn't cast" };
+            return format!("you {cast} it {}", self.during(turn, point));
+        }
         let then = if positive {
             self.condition(condition)
         } else {

@@ -441,6 +441,12 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             | Effect::AdditionalPhases { .. }
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
             if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
+        || matches!(
+            instruction,
+            Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+                vellum_card::effect::NextTime::SkipUntapStep(_)
+            ))
+        )
 }
 
 /// Whether `effect`, or an instruction it holds, copies the spell its ability triggered on.

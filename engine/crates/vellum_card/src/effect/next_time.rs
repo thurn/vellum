@@ -1,0 +1,20 @@
+//! [`NextTime`]: instructions about the next time something would happen.
+
+use super::{Objects, Players};
+
+/// An effect that waits for the next time something happens to a player or a permanent, and ends
+/// with it ([`crate::KeywordEffect::NextTime`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NextTime {
+    /// "[Player] skips their next untap step" (see [CR 614.10a]). It waits however many turns it
+    /// takes, and two such effects skip two untap steps. Dovin, Architect of Law.
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    SkipUntapStep(Players),
+    /// "The next time [permanents] adapt this turn, they adapt as though they had no +1/+1
+    /// counters on them" (see [CR 701.46a]). It is used up by that adapting even if the permanent
+    /// had no counters. Biomancer's Familiar.
+    ///
+    /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
+    AdaptAsBare(Objects),
+}

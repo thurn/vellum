@@ -118,6 +118,9 @@ impl Ctx {
                 format!("then if {this} didn't transform this way, you lose the game"),
             ],
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
+            (_, Rewrite::EntersUnderChosenOpponent) => vec![format!(
+                "{this} enters under the control of an opponent of your choice"
+            )],
             (_, Rewrite::BecomesDay) => vec![format!(
                 "if it's neither day nor night, it becomes day as {this} enters"
             )],
@@ -832,6 +835,7 @@ impl Count {
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::EntersUnderChosenOpponent
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)

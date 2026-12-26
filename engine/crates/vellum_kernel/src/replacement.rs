@@ -327,6 +327,7 @@ fn kinds(
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersWithChoiceOfCounters([_, _, ..])
                 | Rewrite::EnterAsCopy { .. }
@@ -703,6 +704,7 @@ fn kinds(
                 | Rewrite::Compleated
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)

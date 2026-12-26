@@ -16,6 +16,7 @@
 
 mod as_enters;
 mod choose;
+mod control;
 mod copying;
 mod others;
 pub(crate) use choose::player as choose_player;
@@ -340,7 +341,7 @@ pub(super) fn entering<L: Layout>(
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
             }
-            // `EntersAsForm` is applied before these ([`entering_copy`]), after `EnterAsCopy`.
+            // `EntersUnderChosenOpponent` and `EntersAsForm` are applied before these ([`entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -351,6 +352,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::EntersUnderChosenOpponent
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
@@ -720,6 +722,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::EntersUnderChosenOpponent
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::PutCounterOnControlled { .. }

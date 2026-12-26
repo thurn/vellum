@@ -204,6 +204,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Damage(effect) => Payload::Damage(effect),
             Payload::Replacing(effect) => Payload::Replacing(effect),
             Payload::NextDraw(next) => Payload::NextDraw(next.relayout()),
+            Payload::OneTime(next) => Payload::OneTime(next),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
             Payload::DamageSource(source) => Payload::DamageSource(ObjectRef {
                 slot: slot(source.slot),
@@ -376,6 +377,7 @@ impl<L: Layout> State<L> {
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
                 | Payload::NextDraw(_)
+                | Payload::OneTime(_)
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
                 | Payload::CardAbility(..)

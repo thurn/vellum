@@ -7,7 +7,7 @@
 use crate::CardDef;
 use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, Objects, Operands, Players};
+use crate::effect::{Amount, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
@@ -348,6 +348,8 @@ pub enum KeywordEffect {
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     ExtraTurn(super::ExtraTurn),
+    /// What happens the next time a player or a permanent would do something ([`NextTime`]).
+    NextTime(NextTime),
 }
 
 impl KeywordEffect {
@@ -399,7 +401,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::ExtraTurn(_) => false,
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_) => false,
         }
     }
 
@@ -408,6 +411,7 @@ impl KeywordEffect {
         match self {
             KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
+            | KeywordEffect::NextTime(NextTime::SkipUntapStep(player))
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
             | KeywordEffect::NextSpellCostsLess(player, _)
@@ -440,6 +444,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffled(objects)
             | KeywordEffect::CloakShuffledTapped(objects)
             | KeywordEffect::Detain(objects)
+            | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
             | KeywordEffect::ReturnFaceDown(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
@@ -523,6 +528,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
@@ -567,6 +573,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
@@ -614,6 +621,7 @@ impl KeywordEffect {
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
+            | KeywordEffect::NextTime(NextTime::SkipUntapStep(player))
             | KeywordEffect::Populate { player }
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
@@ -648,7 +656,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::BecomeSaddled(_) => None,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::NextTime(NextTime::AdaptAsBare(_)) => None,
         }
     }
 
@@ -693,6 +702,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeSaddled(_)
             // The check reads the face it is on too (`check::Scope::turn_with_rule`).
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
@@ -745,6 +755,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
@@ -791,6 +802,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,

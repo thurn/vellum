@@ -63,9 +63,10 @@ impl<L: Layout> State<L> {
             .last()
     }
 
-    /// Which of the conditions its face asks held as the spell in `slot` became cast
+    /// Which of the conditions asked of it held as the spell in `slot`, or the spell that became
+    /// the permanent in `slot`, became cast
     /// ([`Memo::HeldAsCast`]); none for a copy, which was not cast (see CR 707.10).
-    pub(crate) fn conditions_held_as_cast(&self, slot: L::Slot) -> u8 {
+    pub fn conditions_held_as_cast(&self, slot: L::Slot) -> u8 {
         let held = |memo| {
             if let Memo::HeldAsCast(held) = memo {
                 Some(held)

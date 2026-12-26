@@ -1,0 +1,28 @@
+//! The tone of an effect that waits: for the next time something happens, or for an extra turn.
+
+use super::{ToneAcc, is_target_obj, is_target_player};
+use crate::effect::{NextTime, Players};
+use crate::index::SpecIx;
+use crate::target::TargetTone;
+
+/// Skipping an untap step harms the player, and adapting again helps the creature.
+pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
+    match next {
+        NextTime::SkipUntapStep(player) if is_target_player(player, target) => {
+            ToneAcc::One(TargetTone::Harmful)
+        }
+        NextTime::AdaptAsBare(objects) if is_target_obj(objects, target) => {
+            ToneAcc::One(TargetTone::Beneficial)
+        }
+        NextTime::SkipUntapStep(_) | NextTime::AdaptAsBare(_) => ToneAcc::None,
+    }
+}
+
+/// Taking an extra turn helps the player.
+pub(super) const fn extra_turn(player: Players, target: SpecIx) -> ToneAcc {
+    if is_target_player(player, target) {
+        ToneAcc::One(TargetTone::Beneficial)
+    } else {
+        ToneAcc::None
+    }
+}

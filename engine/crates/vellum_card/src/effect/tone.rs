@@ -11,6 +11,7 @@ use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
 
 mod attached;
+mod next_time;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use targeted::{is_target_obj, is_target_player, is_target_recipient};
@@ -525,13 +526,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
-        KeywordEffect::ExtraTurn(extra) => {
-            if is_target_player(extra.player, target) {
-                ToneAcc::One(TargetTone::Beneficial)
-            } else {
-                ToneAcc::None
-            }
-        }
+        KeywordEffect::NextTime(next) => next_time::tone(next, target),
+        KeywordEffect::ExtraTurn(extra) => next_time::extra_turn(extra.player, target),
         KeywordEffect::CreateAttached { token, to, .. } => {
             if is_target_obj(to, target) {
                 match attached_face_tone(token.front()) {

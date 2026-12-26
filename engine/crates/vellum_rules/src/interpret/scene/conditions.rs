@@ -653,15 +653,21 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// Whether `condition` held as the resolving spell became cast. A copy of a spell remembers
-    /// nothing, since it was not cast (see CR 707.10).
+    /// Whether `condition` held as the resolving spell became cast, or the spell that became the
+    /// permanent whose enters ability this is. A copy of a spell remembers nothing, since it was
+    /// not cast (see CR 707.10). The answer never changes, and an ability with it as its
+    /// intervening "if" triggered only because it held, so it still does once the permanent has
+    /// left (see CR 603.4).
     #[cold]
     #[inline(never)]
     fn held_as_cast(&self, condition: &Condition) -> bool {
         let of = &self.subject.of;
-        self.source().is_some_and(|spell| {
-            (self.s).held_as_cast(self.t, spell.slot, of.card, of.face, condition)
-        })
+        let Some(source) = self.source() else {
+            let ability = crate::stack::trigger::ability(self.t, of);
+            return ability.kind() == crate::card::AbilityKind::Triggered
+                && matches!(ability.condition(), Some(Condition::AsCast(asked)) if *asked == condition);
+        };
+        (self.s).held_as_cast(self.t, source.slot, of.card, of.face, condition)
     }
 
     /// Whether two of the objects `names` names have a card type in common. Each token of a

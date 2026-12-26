@@ -1,0 +1,47 @@
+//! Effects that wait for the next time something happens ([`NextTime`]).
+
+use vellum_card::effect::NextTime;
+
+use crate::bitboard::Bitboard;
+use crate::continuous::start;
+use crate::fixed::Full;
+use crate::interpret::{Outcome, Run};
+use crate::layout::Layout;
+use crate::state::{Continuous, Duration, TurnStep};
+
+/// Starts the effect `next` says on each player or permanent it names. A skipped untap step lasts
+/// until such a step comes (see [CR 614.10a]): "Anything scheduled for the “next” occurrence of
+/// something waits for the first occurrence that isn’t skipped." Adapting as though with no +1/+1
+/// counters ends with the turn ([`crate::actions::adapt`]). The outcome is how many players it is
+/// on, or the permanents.
+///
+/// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+pub(super) fn instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    next: NextTime,
+) -> Result<Outcome<L>, Full> {
+    match next {
+        NextTime::SkipUntapStep(players) => {
+            let named = run.scene().players(players);
+            let (game, resolution) = run.resolving();
+            let mut count = 0;
+            for player in game.state.players_in_turn_order(named) {
+                let skip = Continuous::SkipNextStep(player, TurnStep::Untap);
+                start(game, resolution, skip, Duration::Indefinite)?;
+                count += 1;
+            }
+            Outcome::of(Bitboard::EMPTY, count)
+        }
+        NextTime::AdaptAsBare(objects) => {
+            let mut left = run.permanents(objects);
+            let mut named = Bitboard::EMPTY;
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let (game, resolution) = run.resolving();
+                let bare = Continuous::NextAdaptAsBare(permanent);
+                start(game, resolution, bare, Duration::EndOfTurn)?;
+                named.insert(permanent.slot());
+            }
+            Ok(Outcome::acted_on(run.state(), named))
+        }
+    }
+}

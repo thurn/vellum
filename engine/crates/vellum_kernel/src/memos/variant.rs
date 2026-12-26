@@ -141,6 +141,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ConvokedBy(_)
                     | Memo::Cast
                     | Memo::CastFrom(_)
+                    | Memo::HeldAsCast(_)
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
                     | Memo::GiftTo(_)
