@@ -12,6 +12,13 @@ was not found and fixed in the same session. Newest first.
   stored on the player, and this one is stored on the creature. It now ends with
   the player. Guard: none, because no decision or view differs.
 
+- When an activated ability was countered while a trigger that copies it waited,
+  the copy did not know what the ability's cost had sacrificed or discarded: a
+  copy of Necromancer's Stockpile's ability made no Zombie for a discarded
+  Zombie card. The countered ability is kept for the copy, but
+  `forget_unnamed_rows` looked for the paid object only among the entries still
+  on the stack, and dropped what it was. Guard: the scenario in
+  `library/costs_that_read_payment.rs` that counters the ability first.
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but

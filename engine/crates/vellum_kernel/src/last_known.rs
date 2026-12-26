@@ -585,7 +585,8 @@ impl<L: Layout> State<L> {
 
     /// Forgets the rows that no waiting trigger, stack entry or delayed trigger names (a waiting
     /// trigger or stack entry names what its source was attached to, too, and the entrants it
-    /// carries) and that no lasting replacement is about ([`State::replacing_about`]), and
+    /// carries), that no cost of a kept spell or ability took, since a copy of it reads that too,
+    /// and that no lasting replacement is about ([`State::replacing_about`]), and
     /// the kept spells no waiting trigger or stack entry names: the rules call it
     /// as a player would receive priority, when no resolution is under way. The objects
     /// carried by a delayed ability are kept until that same point.
@@ -657,6 +658,9 @@ impl<L: Layout> State<L> {
                             .iter()
                             .any(|target| target.as_object() == Some(r))
                 })
+                // A countered ability that a trigger may still copy: the copy uses "the objects
+                // used to pay the costs of the original" (see CR 707.10).
+                || (self.departed_spells.iter()).any(|row| row.entry.paid() == Some(r))
                 || self.carries_entrant(r)
                 || self.replacing_about(r)
                 || self.shield_spell(r)

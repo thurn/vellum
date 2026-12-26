@@ -1,10 +1,11 @@
-//! What an ability reads of what a cost took as a number: how many objects, or the total power of
-//! the creatures a spell's additional cost sacrificed.
+//! What an ability reads of what a cost took other than the object itself: how many objects, the
+//! total power of the creatures a spell's additional cost sacrificed, or what kind of object it was.
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Chosen, CostAction, CostPart, Face, Measure, Node, Objects,
+    Ability, AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Face, Measure, Node,
+    Objects,
 };
 
 /// How many times `a` reads how many objects a cost took.
@@ -16,6 +17,20 @@ pub(super) fn counts_paid(a: &Ability) -> usize {
         }
     });
     counts
+}
+
+/// Whether every reference of `a` to what a cost took asks what kind of object it was
+/// ([`Condition::Is`]): "If the discarded card was a Zombie card".
+pub(super) fn asks_only_what_kind(a: &Ability) -> bool {
+    let (mut references, mut kinds) = (0usize, 0usize);
+    a.walk(&mut |node| {
+        references += usize::from(matches!(node, Node::Objects(Objects::Paid(_))));
+        kinds += usize::from(matches!(
+            node,
+            Node::Condition(Condition::Is(Objects::Paid(_), _))
+        ));
+    });
+    references == kinds
 }
 
 /// Whether `a` reads the total power of what a cost sacrificed ([`Amount::TotalPowerPaid`]), which

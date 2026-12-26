@@ -3,10 +3,10 @@
 //!
 //! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 
-use vellum_card::{Castings, CounterKind, FaceIx};
+use vellum_card::{Castings, CounterKind, FaceIx, TurnStep};
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM, stack, wins};
+use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{Action, ME, Player, Resolve, THEM, advance_to, stack, wins};
 
 use crate::{names, props};
 
@@ -15,6 +15,14 @@ const FIXER: &str = names::JETMIRS_FIXER;
 const PARAGON: &str = names::PARAGON_OF_MODERNITY;
 const RHOX: &str = names::SECURITY_RHOX;
 const EXPLOSION: &str = names::CORPSE_EXPLOSION;
+const STOCKPILE: &str = names::NECROMANCERS_STOCKPILE;
+const CORPSE: &str = names::WALKING_CORPSE;
+const CHANGELING: &str = names::CHANGELING_OUTCAST;
+const RIP: &str = names::REST_IN_PEACE;
+const CREMATE: &str = names::CREMATE;
+const STIFLE: &str = names::STIFLE;
+const STEAL: &str = names::STEAL_ENCHANTMENT;
+const ZOMBIE: &str = "Zombie Token";
 const PILGRIM: &str = names::AVACYNS_PILGRIM;
 const JEWEL: &str = names::THE_ENIGMA_JEWEL;
 const GOYF: &str = names::TARMOGOYF;
@@ -28,6 +36,7 @@ const PLAINS: &str = names::PLAINS;
 const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
 
 const ISARETH: &str = names::ISARETH_THE_AWAKENER;
 const INVOCATION: &str = names::VIVIENS_INVOCATION;
@@ -498,6 +507,170 @@ const PUT_THIS_WAY: &[Scenario] = &[
         ]),
 ];
 
+/// "If the discarded card was a Zombie card" asks what the card was in the hand ([CR 608.2h]): "if
+/// it's no longer in that zone, ... the effect uses the object's last known information." Where the
+/// card went, and whether it is still there, changes nothing.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const DISCARDED_KIND: &[Scenario] = &[
+    Scenario::new("Necromancer's Stockpile makes a tapped Zombie for a discarded Zombie card")
+        .interaction(&[CORPSE])
+        .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP])
+        .hand(P0, &[CORPSE])
+        .library(P0, &[PLAINS])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            ME.has(Zone::Graveyard, CORPSE, 1),
+            ME.has(Zone::Hand, PLAINS, 0),
+            Resolve,
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.controls(ZOMBIE, 1),
+            ME.tapped(ZOMBIE, 1),
+        ]),
+    Scenario::new(
+        "Necromancer's Stockpile only draws a card for a discarded creature of another type",
+    )
+    .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP])
+    .hand(P0, &[BEARS])
+    .library(P0, &[PLAINS])
+    .actions(&[
+        ME.activates(STOCKPILE, 0),
+        Resolve,
+        ME.has(Zone::Hand, PLAINS, 1),
+        ME.controls(ZOMBIE, 0),
+    ]),
+    Scenario::new("Necromancer's Stockpile offers only the creature cards of the hand to discard")
+        .interaction(&[CORPSE])
+        .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP])
+        .hand(P0, &[FOREST, CORPSE, BEARS])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, CORPSE),
+            ME.has(Zone::Hand, BEARS, 1),
+            Resolve,
+            ME.controls(ZOMBIE, 1),
+        ]),
+    Scenario::new(
+        "Two waiting activations of Necromancer's Stockpile each remember their own discard",
+    )
+    .interaction(&[CORPSE])
+    .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP, SWAMP, SWAMP])
+    .hand(P0, &[CORPSE, BEARS])
+    .library(P0, &[PLAINS, PLAINS])
+    .actions(&[
+        ME.activates(STOCKPILE, 0),
+        ME.chooses(DecisionKind::ChooseObject, CORPSE),
+        ME.activates(STOCKPILE, 0),
+        stack(2),
+        Resolve,
+        ME.controls(ZOMBIE, 0),
+        Resolve,
+        ME.controls(ZOMBIE, 1),
+    ]),
+    // Changeling works in every zone (see CR 702.73a).
+    Scenario::new("A discarded changeling card was a Zombie card for Necromancer's Stockpile")
+        .interaction(&[CHANGELING])
+        .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP])
+        .hand(P0, &[CHANGELING])
+        .actions(&[ME.activates(STOCKPILE, 0), Resolve, ME.controls(ZOMBIE, 1)]),
+    Scenario::new("Necromancer's Stockpile reads a discarded Zombie card that was exiled instead")
+        .interaction(&[CORPSE, RIP])
+        .battlefield(P0, &[STOCKPILE, RIP, SWAMP, SWAMP])
+        .hand(P0, &[CORPSE])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            ME.has(Zone::Exile, CORPSE, 1),
+            Resolve,
+            ME.controls(ZOMBIE, 1),
+            ME.tapped(ZOMBIE, 1),
+        ]),
+    Scenario::new("Necromancer's Stockpile reads a discarded Zombie card that left the graveyard")
+        .interaction(&[CORPSE, CREMATE])
+        .battlefield(P0, &[STOCKPILE, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[CORPSE, CREMATE])
+        .library(P0, &[PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            ME.casts(CREMATE),
+            Resolve,
+            ME.has(Zone::Exile, CORPSE, 1),
+            Resolve,
+            ME.controls(ZOMBIE, 1),
+        ]),
+    Scenario::new("A copy of Necromancer's Stockpile's ability reads the same discarded card")
+        .interaction(&[JEWEL, CORPSE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(STOCKPILE),
+                Permanent::new(JEWEL).transformed(),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .hand(P0, &[CORPSE])
+        .library(P0, &[PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.controls(ZOMBIE, 1),
+            Resolve,
+            ME.controls(ZOMBIE, 2),
+        ]),
+    // The copy trigger is still on the stack when the ability it copies is countered.
+    Scenario::new("A copy of Necromancer's Stockpile's countered ability reads the discarded card")
+        .interaction(&[JEWEL, CORPSE, STIFLE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(STOCKPILE),
+                Permanent::new(JEWEL).transformed(),
+                Permanent::new(SWAMP),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .hand(P0, &[CORPSE])
+        .library(P0, &[PLAINS, PLAINS])
+        .battlefield(P1, &[ISLAND])
+        .hand(P1, &[STIFLE])
+        .actions(&[
+            ME.activates(STOCKPILE, 0),
+            stack(2),
+            THEM.casts(STIFLE),
+            THEM.targets(STOCKPILE),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            THEM.has(Zone::Graveyard, STIFLE, 1),
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.controls(ZOMBIE, 1),
+        ]),
+    Scenario::new(
+        "The player who took Necromancer's Stockpile discards, draws and gets the Zombie",
+    )
+    .seats(3)
+    .interaction(&[CORPSE, STEAL])
+    .battlefield(P0, &[ISLAND, ISLAND, SWAMP, SWAMP])
+    .battlefield(P1, &[STOCKPILE])
+    .hand(P0, &[STEAL, CORPSE])
+    .hand(P1, &[BEARS])
+    .library(P0, &[PLAINS])
+    .actions(&[
+        ME.casts(STEAL),
+        Resolve,
+        ME.controls(STOCKPILE, 1),
+        ME.activates(STOCKPILE, 0),
+        ME.has(Zone::Graveyard, CORPSE, 1),
+        Resolve,
+        ME.has(Zone::Hand, PLAINS, 1),
+        ME.controls(ZOMBIE, 1),
+        THEM.controls(ZOMBIE, 0),
+        THEM.has(Zone::Hand, BEARS, 1),
+        Player(P2).controls(ZOMBIE, 0),
+    ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FOUNTAIN, UNTAPS),
     (FIXER, FROM_A_TREASURE),
@@ -506,4 +679,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (EXPLOSION, EXILED_POWER),
     (ISARETH, PAID_MANA_VALUE),
     (INVOCATION, PUT_THIS_WAY),
+    (STOCKPILE, DISCARDED_KIND),
 ];

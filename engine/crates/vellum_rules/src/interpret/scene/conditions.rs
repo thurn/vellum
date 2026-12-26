@@ -714,8 +714,8 @@ impl<L: Layout> Scene<'_, L> {
                 .any(|one| objects.any(|other| other != one && types(one).intersects(types(other))))
     }
 
-    /// Whether the object the cost took was what `filter` asks for as it last existed on the
-    /// battlefield (its card types and subtypes, with those that effects gave it then, and
+    /// Whether the object the cost took was what `filter` asks for as it last existed where the cost
+    /// took it from, the battlefield or, for a discarded card, the hand (its card types and subtypes, with those that effects gave it then, and
     /// whether it was modified or suspected): the row kept as
     /// it left ([CR 608.2h]). A definition asks nothing else of it (`vellum_card`'s check).
     ///

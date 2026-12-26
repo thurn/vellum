@@ -1,6 +1,6 @@
 use vellum_card::{
-    Amount, CastingOption, Cost, CounterKind, Effect, Face, Filter, ManaColor, ManaCost, ManaSet,
-    Objects, Players, Types,
+    Amount, CastingOption, Condition, Cost, CounterKind, Effect, Face, Filter, ManaColor, ManaCost,
+    ManaSet, Objects, Players, Types,
 };
 
 use super::*;
@@ -221,8 +221,8 @@ static REMEMBERER: CardDef = CardDef {
     }],
     tokens: &[],
 };
-/// "Discard a creature card: You gain life equal to the discarded card's mana value.": the
-/// discarded card is a new object, which the engine does not keep.
+/// "Discard a creature card: You gain life equal to the discarded card's mana value.": of a
+/// discarded card an activated ability may ask only what kind of card it was.
 static DISCARDER: CardDef = CardDef {
     name: "Discarder",
     shape: vellum_card::definition::Shape::Single,
@@ -641,6 +641,42 @@ fn a_table_refuses_an_effect_that_names_what_a_cost_took() {
         unpayable: Unpayable::Named,
     };
     assert_eq!(table("Discarder").err(), Some(refused));
+}
+
+/// "If the discarded card was a creature card" is kept of the one card a player chose to discard,
+/// and of no other discard: two cards, or X of them.
+#[test]
+fn an_ability_asks_what_kind_of_card_one_discard_took() {
+    const DISCARDED: Objects = Objects::Paid(CostAction::Discard);
+    const ONE: Cost = Cost::of_parts(&[CostPart::discard(CREATURE)]);
+    const TWO: Cost = Cost::of_parts(&[CostPart::Chosen(
+        CostAction::Discard,
+        Chosen {
+            zone: Zone::Hand,
+            filter: CREATURE,
+            measure: Measure::Count(2),
+            other: false,
+        },
+    )]);
+    const X: Cost = Cost::of(vellum_card::mana("{X}"), &[CostPart::discard_x()]);
+    static ONE_LIFE: Effect = gains(Amount::Fixed(1));
+    static KIND: Effect = Effect::If {
+        condition: Condition::Is(DISCARDED, CREATURE),
+        then: &ONE_LIFE,
+        otherwise: None,
+    };
+    static VALUE: Effect = gains(Amount::ManaValue(DISCARDED));
+    static OTHER_ACTION: Effect = Effect::If {
+        condition: Condition::Is(SACRIFICED, CREATURE),
+        then: &ONE_LIFE,
+        otherwise: None,
+    };
+    let of = |cost, effect| ability(&activated(cost).effect(effect));
+    assert_eq!(of(ONE, &KIND), Ok(()));
+    assert_eq!(of(ONE, &VALUE), Err(Unpayable::Named));
+    assert_eq!(of(ONE, &OTHER_ACTION), Err(Unpayable::Named));
+    assert_eq!(of(TWO, &KIND), Err(Unpayable::Named));
+    assert_eq!(of(X, &KIND), Err(Unpayable::Named));
 }
 
 const SACRIFICED: Objects = Objects::Paid(CostAction::Sacrifice);

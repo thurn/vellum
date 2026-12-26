@@ -208,7 +208,8 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Remembers a departing card, in exile say, that a spell's cost chose, for the spell to read
+    /// Remembers a departing card, in exile say, that the cost of a spell or an activated ability
+    /// chose, or a card about to be discarded for that cost, for the spell or ability to read
     /// as it resolves (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the
     /// object's last known information." A permanent's row is written as it leaves the battlefield
     /// (`vellum_rules`' `look_back`).
