@@ -47,7 +47,8 @@ pub(super) fn reads_damage_source(trigger: &Trigger) -> bool {
 /// What an ability that triggers on other abilities reads: that they trigger, or that a player
 /// activates them.
 pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
-    let activations = matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesAbility));
+    let activations = matches!(event, TriggerEvent::Acts(acts)
+        if acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesLoyalty));
     Capabilities::when(
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,

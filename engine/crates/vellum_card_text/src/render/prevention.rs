@@ -4,11 +4,12 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{list, number};
+use super::words::{list, number, with_article};
 use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
+use crate::counter::CounterKind;
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
@@ -810,4 +811,14 @@ impl Ctx {
             }
         }
     }
+}
+
+/// "If a source would deal damage to you, prevent that damage and put an incarnation counter on
+/// this enchantment" ([`Rewrite::PreventAndPutCounter`]).
+pub(super) fn prevented_for_a_counter(whom: &str, this: &str, kind: CounterKind) -> String {
+    let counter = with_article(kind.name());
+    format!(
+        "if a source would deal damage to {whom}, prevent that damage and put {counter} counter \
+         on {this}"
+    )
 }

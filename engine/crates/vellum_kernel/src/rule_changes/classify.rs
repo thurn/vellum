@@ -699,6 +699,7 @@ impl RuleKind {
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)
                 | Governed::SpellXAtMost(_)
+                | Governed::CantTargetWhenCasting(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)

@@ -2,6 +2,7 @@
 
 use super::{Governed, When};
 use crate::effect::Players;
+use crate::filter::Filter;
 
 /// A change to a rule of the game rather than to an object's characteristics
 /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
@@ -33,6 +34,17 @@ impl RuleChange {
             players: Players::You,
             what: Governed::SpellXAtMost(max),
             when: When::AsUsual,
+        }
+    }
+
+    /// "You can't choose [a permanent `refused` accepts] as this spell's target as you cast it."
+    /// ([`Governed::CantTargetWhenCasting`]), attached to the spell with
+    /// `Ability::rule_change(&RULE).on_the_stack()`. Enthralling Hold refuses an untapped creature.
+    pub const fn cant_target_when_casting(refused: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::CantTargetWhenCasting(refused),
+            when: When::Never,
         }
     }
 }

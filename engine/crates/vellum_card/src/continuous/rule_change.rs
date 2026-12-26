@@ -790,6 +790,15 @@ pub enum Governed {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     SpellXAtMost(&'static Amount),
+    /// "You can't choose [a permanent the filter accepts] as this spell's target as you cast it."
+    /// It limits only what the spell may target as it is cast ([CR 601.2c]), so a target that comes
+    /// to match later stays legal, and so does one that an effect gives the spell. It is read off
+    /// the face being cast, never a rule in force: made with
+    /// [`RuleChange::cant_target_when_casting`] on a static ability that works on the stack.
+    /// Enthralling Hold.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    CantTargetWhenCasting(Filter),
     /// Phasing in, of these permanents. With [`When::Never`], for "you", "It can't phase in for as
     /// long as you control The Phasing of Zhalfir.": one that phased out stays phased out through
     /// its controller's untap step ([CR 502.1]): "all phased-out permanents that the active player

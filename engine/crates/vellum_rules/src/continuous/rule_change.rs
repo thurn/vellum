@@ -214,6 +214,10 @@ pub(crate) fn skips_step<L: Layout>(
 ///
 /// For one that governs something else, which no caller gives.
 #[inline]
+#[allow(
+    clippy::too_many_lines,
+    reason = "every governed action is matched explicitly"
+)]
 fn spells_of(rule: &RuleChange) -> Filter {
     match rule.what {
         Governed::CastSpells(filter) => filter,
@@ -231,6 +235,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)

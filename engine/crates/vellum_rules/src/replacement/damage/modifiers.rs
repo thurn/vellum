@@ -225,7 +225,9 @@ fn accepts_source_x<L: Layout>(
 }
 
 /// Adds the static abilities that prevent all damage that would be dealt to `player`
-/// ([`Replaced::DamageTo`]): "Prevent all damage that would be dealt to you." Its players are
+/// ([`Replaced::DamageTo`]): "Prevent all damage that would be dealt to you." One that also puts
+/// a counter on its permanent ([`Rewrite::PreventAndPutCounter`]) is added even if the damage is
+/// not `preventable` (see CR 615.12). Its players are
 /// read for the controller of the permanent with the ability. Out of line: only a game with
 /// such a card or a damage modifier comes here.
 #[cold]
@@ -234,23 +236,33 @@ pub(super) fn prevented_to_player<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    preventable: bool,
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     let prevents = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::PreventAndPutCounter(kind),
+        } if a.kind() == AbilityKind::Replacement => {
+            let prevents = preventable;
+            Some((players, Change::PreventForCounter { kind, prevents }))
+        }
+        Replacement {
+            replaces: Replaced::DamageTo(players),
             rewrite: Rewrite::PreventAll,
-        } if a.kind() == AbilityKind::Replacement => Some(players),
+        } if a.kind() == AbilityKind::Replacement && preventable => {
+            Some((players, Change::PreventAll))
+        }
         _ => None,
     };
-    for (slot, ability, a, players) in
+    for (slot, ability, a, (players, change)) in
         super::super::replacements(s, t, ReplacementKind::Damage, prevents)
     {
         if crate::filter::is_for(&players, player, s.controller(slot)) {
             crate::coverage::hit(a);
             add(Candidate {
                 key: Key::Ability(slot, ability),
-                change: Change::PreventAll,
+                change,
                 at: 0,
                 shown: Some(slot),
             })?;
@@ -430,6 +442,14 @@ fn shown_by_its_card<L: Layout>(
 /// Two such abilities that have other players mill, or another number of cards, are both offered:
 /// the one applied first leaves the other no damage to prevent.
 ///
+/// An ability that prevents the damage and puts one counter on its permanent
+/// ([`Change::PreventForCounter`]) also comes after an effect that prevents all of it, which spares
+/// the counter. A multiplier, an addition or a minimum before it changes nothing, so it is applied
+/// without asking unless a shield of an amount, a redirection, or another ability that counts the
+/// damage it prevents applies too. Two such abilities are both offered, as the one applied first
+/// leaves the other no damage. For damage that can't be prevented every order puts the counter,
+/// unless the damage is redirected first.
+///
 /// An ability that prevents the damage and has that player and its controller draw cards
 /// ([`Change::PreventForDraw`]) is offered beside an effect that prevents all of it, since the
 /// player may want the cards, and beside every other kind. A shield that prevents all the damage
@@ -485,6 +505,17 @@ pub(super) fn choose<L: Layout>(
         matches!(c.change, Change::PreventForMill { prevents: true, .. })
             && for_mill.is_some_and(|first| first.change != c.change)
     });
+    let one_counter = |c: &Candidate<L::Slot>| matches!(c.change, Change::PreventForCounter { .. });
+    let for_counter = found().find(one_counter);
+    let other_counter = found().filter(one_counter).nth(1);
+    if let Some(c) = for_counter {
+        let spent = matches!(c.change, Change::PreventForCounter { prevents: true, .. });
+        let rival = shield.or(for_mill).or(for_draw).or(other_counter);
+        let rival = rival.or(for_counters).or(for_removal).or(prevention);
+        if redirect.is_none() && !(spent && rival.is_some()) {
+            return Ok(for_counter);
+        }
+    }
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
@@ -494,6 +525,8 @@ pub(super) fn choose<L: Layout>(
         for_mill,
         other_mill,
         for_draw,
+        for_counter,
+        other_counter,
         multiplier,
         plus,
         least,

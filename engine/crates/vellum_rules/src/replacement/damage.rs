@@ -52,9 +52,9 @@ pub(crate) struct Damage<L: Layout> {
     /// here have an additional effect, which applies even to a permanent dealt damage that
     /// can't be prevented: a shield counter's, which removes a shield counter
     /// ([`Change::ShieldCounter`]), [`Change::PreventForCounters`], which puts counters, and
-    /// [`Change::PreventForRemoval`], which removes them. So
-    /// do [`Change::PreventForMill`], which mills cards, and [`Change::PreventForDraw`], which has
-    /// two players draw.
+    /// [`Change::PreventForRemoval`], which removes them. So do [`Change::PreventForCounter`],
+    /// which puts one, [`Change::PreventForMill`], which mills cards, and
+    /// [`Change::PreventForDraw`], which has two players draw.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,
@@ -234,6 +234,10 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and one counter of this kind goes on the permanent with the ability
+    /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
+    /// is put (see CR 615.12).
+    PreventForCounter { kind: CounterKind, prevents: bool },
     /// Prevents all of it, and up to that many counters of the first of `removes` come off the
     /// permanent it would be dealt to, whose reflexive ability at the second triggers for the
     /// number removed ([`prevented`]). With `prevents` unset the damage can't be prevented, and
@@ -292,6 +296,10 @@ type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "each change to the damage is applied in one match"
+)]
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     mut p: Damage<L>,
@@ -336,6 +344,12 @@ fn replaced<L: Layout>(
             Change::PreventForCounters { kind, prevents } => {
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
                     counters.add(on, ability, kind, p.amount)?;
+                }
+                left(prevents)
+            }
+            Change::PreventForCounter { kind, prevents } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.one(game.state().object_ref(by), ability, kind)?;
                 }
                 left(prevents)
             }
@@ -479,31 +493,31 @@ fn candidates<L: Layout>(
                 shown: None,
             })?;
         }
-        if let Recipient::Player(player) = p.to
-            && s.replacing()
-                .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-        {
-            modifiers::prevented_to_player(s, t, player, &mut add)?;
-        }
-        if s.has_prevention_shields() {
-            for shield in s.shields_for(subject(p.to), p.source, p.combat) {
-                if shields::applies(s, t, p, shield) {
-                    let change = match shield.shield.limit {
-                        ShieldLimit::All => Change::PreventAll,
-                        ShieldLimit::NextTime => Change::PreventNextTime,
-                        ShieldLimit::Next(_) => Change::PreventSome,
-                    };
-                    add(Candidate {
-                        key: Key::Shield(shield.timestamp),
-                        change,
-                        at: shield.at,
-                        shown: if change == Change::PreventSome {
-                            shown(s, t, shield.source)?
-                        } else {
-                            None
-                        },
-                    })?;
-                }
+    }
+    if let Recipient::Player(player) = p.to
+        && s.replacing()
+            .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+    {
+        modifiers::prevented_to_player(s, t, player, preventable, &mut add)?;
+    }
+    if preventable && s.has_prevention_shields() {
+        for shield in s.shields_for(subject(p.to), p.source, p.combat) {
+            if shields::applies(s, t, p, shield) {
+                let change = match shield.shield.limit {
+                    ShieldLimit::All => Change::PreventAll,
+                    ShieldLimit::NextTime => Change::PreventNextTime,
+                    ShieldLimit::Next(_) => Change::PreventSome,
+                };
+                add(Candidate {
+                    key: Key::Shield(shield.timestamp),
+                    change,
+                    at: shield.at,
+                    shown: if change == Change::PreventSome {
+                        shown(s, t, shield.source)?
+                    } else {
+                        None
+                    },
+                })?;
             }
         }
     }

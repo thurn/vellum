@@ -370,7 +370,8 @@ with_first_capabilities! {
     /// remembers them ([`crate::Memo::CombatDamaged`]).
     ReadsDamagedPlayers = 191,
     /// An ability triggers on a player activating any ability
-    /// ([`vellum_card::Act::ActivatesAbility`]), so each activation is matched against the
+    /// ([`vellum_card::Act::ActivatesAbility`]) or a loyalty ability
+    /// ([`vellum_card::Act::ActivatesLoyalty`]), so each activation is matched against the
     /// game's act triggers, and not only that of an exhaust ability.
     WatchesActivations = 193,
     /// A cost reveals what its player secretly chose ([`vellum_card::CostAction::RevealChoice`]),
@@ -449,4 +450,7 @@ with_first_capabilities! {
     /// An Aura may replace the destruction of its host: umbra armor, or
     /// [`vellum_card::Replaced::Destroyed`].
     ReplacesDestruction = 230,
+    /// A spell can't target some permanents as it is cast
+    /// ([`vellum_card::Governed::CantTargetWhenCasting`]).
+    LimitsCastTargets = 231,
 }

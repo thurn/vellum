@@ -125,7 +125,13 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
-    if s.may_protect() || t.can_either(Capability::Shroud, Capability::Hexproof) {
+    if s.may_protect()
+        || t.can_any([
+            Capability::Shroud,
+            Capability::Hexproof,
+            Capability::LimitsCastTargets,
+        ])
+    {
         within = targetable_objects(s, t, within, source, itself, you);
     }
     if spec.whose_carried {

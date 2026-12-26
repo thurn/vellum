@@ -177,7 +177,9 @@ crate::bit_kinds! {
         /// ([`crate::Objects::TriggeredOn`]). Equip, crew and loyalty abilities count, and a copy
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
         /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
-        /// ninjutsu ability as [`Act::ActivatesNinjutsu`], which a trigger on this act hears too. Ertha Jo, Frontier Mentor's.
+        /// ninjutsu ability as [`Act::ActivatesNinjutsu`] and a loyalty ability as
+        /// [`Act::ActivatesLoyalty`], which a trigger on this act hears too. Ertha Jo, Frontier
+        /// Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
@@ -242,6 +244,14 @@ crate::bit_kinds! {
         ///
         /// [CR 702.49a]: https://yawgatog.com/resources/magic-rules/#R70249a
         ActivatesNinjutsu,
+        /// A player activates a loyalty ability ([CR 606.2]): "An activated ability with a loyalty
+        /// symbol in its cost is a loyalty ability." It happens once the costs are paid, as
+        /// [`Act::ActivatesAbility`] says, and is raised alone: a trigger on that act hears it
+        /// too. The permanent with the ability is the subject and [`crate::Objects::TriggeredOn`].
+        /// Keral Keep Disciples's.
+        ///
+        /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+        ActivatesLoyalty,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -281,7 +291,8 @@ impl Act {
             | Act::Proliferates
             | Act::ShuffleLibrary
             | Act::Enlists
-            | Act::ActivatesNinjutsu => None,
+            | Act::ActivatesNinjutsu
+            | Act::ActivatesLoyalty => None,
         }
     }
 
@@ -313,6 +324,7 @@ impl Acts {
         .or(Acts::of(Act::Proliferates))
         .or(Acts::of(Act::ShuffleLibrary))
         .or(Acts::of(Act::ActivatesNinjutsu))
+        .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -464,6 +476,13 @@ impl Trigger {
     /// Umezawa's.
     pub const fn activates_ninjutsu(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesNinjutsu))
+    }
+
+    /// "Whenever [whose] activate a loyalty ability of [a permanent `of` accepts]"
+    /// ([`Act::ActivatesLoyalty`]): Keral Keep Disciples's, of a Chandra planeswalker.
+    pub const fn activates_loyalty(whose: Players, of: Filter) -> Trigger {
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesLoyalty));
+        Trigger::of(activates, Subject::A(of)).whose(whose)
     }
 
     /// "Whenever [whose] activate an ability that targets [what]" ([`Act::ActivatesAbility`]):

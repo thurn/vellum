@@ -11,8 +11,8 @@
 //! Implements: none. Indexes supported triggers for the rules to match.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Act, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
-    Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Ability, AbilityIx, AbilityKind, Act, Acts, CardDef, CopyChange, DamageTaker, Face, FaceIx,
+    Filter, Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use vellum_card::trigger::CastNumber;
@@ -210,6 +210,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::PutIntoExile { .. }
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
+        // The permanent whose loyalty ability is activated, and the player who activates it.
+        ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
+            (About::Filtered, true)
+        }
         // The player who acts.
         ClassifiedTrigger::Acted(acts) if acts.of_players() => (About::Nothing, true),
         // Nobody acts as day and night change.
@@ -740,7 +744,7 @@ pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
 /// ability is matched on the battlefield and in the zones of [`AWAY`] ([`listens_to`]).
 /// Priority decisions find activated abilities on the battlefield and in hands, graveyards,
 /// and exile, and a card's own permissions in its graveyard. Casting reads a spell's own
-/// cost changes, limit on its X and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
+/// cost changes, limits on its X and its targets and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
 /// of cards in the library. The mana solver finds a mana ability that exiles its card from its
 /// owner's hand ([`crate::table::is_hand_mana`]) in the payer's hand. Other abilities are found
 /// in the usual zone for their kind.
@@ -776,7 +780,9 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                         || ability.rule().is_some_and(|rule| {
                             matches!(
                                 rule.what,
-                                Governed::SpellCosts { .. } | Governed::SpellXAtMost(_)
+                                Governed::SpellCosts { .. }
+                                    | Governed::SpellXAtMost(_)
+                                    | Governed::CantTargetWhenCasting(_)
                             )
                         })))
                 // A companion ability works outside the game, which is no zone: the rules read

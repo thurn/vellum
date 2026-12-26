@@ -58,6 +58,17 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
         {
             return Ok(());
         }
+        // So is what the spell can't target as it is cast, which is asked of permanents.
+        if let Governed::CantTargetWhenCasting(refused) = rule.what
+            && ability.kind() == AbilityKind::Static
+            && ability.zones() == vellum_card::ZoneSet::STACK
+        {
+            return if of_a_permanent(refused) {
+                Ok(())
+            } else {
+                Err(Unchecked::Filter)
+            };
+        }
         replaces |= number_for(ability, rule, rules)?;
         Ok(())
     })?;

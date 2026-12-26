@@ -211,6 +211,7 @@ impl Ctx {
             }
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
             Governed::SpellXAtMost(max) => return self.x_limit(max),
+            Governed::CantTargetWhenCasting(refused) => return self.cast_target_limit(refused),
             Governed::LegendRule(objects) => {
                 let objects = self.group(objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
@@ -729,6 +730,7 @@ impl Ctx {
             | Governed::BecomeSuspected(_)
             | Governed::Crew(_)
             | Governed::SpellXAtMost(_)
+            | Governed::CantTargetWhenCasting(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
             | Governed::TurnFaceUp(_)

@@ -119,6 +119,7 @@ impl Scope<'_> {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }

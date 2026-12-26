@@ -23,6 +23,7 @@ use crate::facade::{
     Replay, Scratch, State, Step, TurnStep, apply, next,
 };
 
+mod one_counter;
 mod sources;
 
 mod dealt;
@@ -291,6 +292,7 @@ static TABLE: CardTable = CardTable::new(&[
     &RAID_CHECKER,
     &sources::SOURCE_COUNTER,
     &MILLER,
+    &one_counter::HALO,
 ]);
 
 const DECK: &Decklist = &[
@@ -303,6 +305,7 @@ const DECK: &Decklist = &[
     (4, "Tax Prison"),
     (4, "Raid Checker"),
     (4, "Mill Field"),
+    (4, "Single Halo"),
     (4, "Source Counter"),
 ];
 

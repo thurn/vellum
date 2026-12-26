@@ -357,6 +357,14 @@ pub(super) fn x_limit_neighbours(max: &'static vellum_card::Amount) -> Neighbour
         .collect()
 }
 
+/// The neighbours of what a spell can't target as it is cast: those of the filter it names.
+pub(super) fn cast_target_neighbours(refused: Filter) -> Neighbours<Governed> {
+    filters(refused)
+        .into_iter()
+        .map(|(name, refused)| (name, Governed::CantTargetWhenCasting(refused)))
+        .collect()
+}
+
 /// The neighbours of "[sources'] activated abilities cost {X} less to activate, where X is
 /// [`less`]": the amount's, and those of the rest of the change that give it no other number.
 pub(super) fn ability_costs_by_neighbours(

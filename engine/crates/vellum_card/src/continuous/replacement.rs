@@ -714,6 +714,10 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
+    /// [`Rewrite::PreventAndAddCounters`] with one counter for each source that would deal damage,
+    /// however much, of damage to a player ([`Replaced::DamageTo`]) or to this permanent. Damage
+    /// that can't be prevented puts one too (see CR 615.12). Nine Lives.
+    PreventAndPutCounter(CounterKind),
     /// While this permanent has a counter of this kind, prevent all the damage and remove
     /// that many such counters. If any were removed, the reflexive ability at this index
     /// carries the number removed, even if less than the damage (see [`Amount::Carried`]).

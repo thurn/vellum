@@ -136,6 +136,14 @@ impl Ctx {
         format!("X can't be greater than {}", self.amount(*max))
     }
 
+    /// "You can't choose an untapped creature as this spell's target as you cast it."
+    /// ([`Governed::CantTargetWhenCasting`]).
+    pub(super) fn cast_target_limit(&mut self, refused: Filter) -> String {
+        let noun = self.noun(refused, Kind::Permanent);
+        let refused = noun.indefinite(Kind::Permanent);
+        format!("you can't choose {refused} as this spell's target as you cast it")
+    }
+
     /// "The number of players in the game" ([`Amount::PlayerCount`]).
     pub(super) fn player_count(&mut self, players: Players) -> String {
         if players == Players::EachPlayer {

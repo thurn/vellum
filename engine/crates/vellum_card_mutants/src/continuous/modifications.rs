@@ -285,6 +285,15 @@ pub(super) fn counter_rewrites(
                 );
             }
         }
+        Rewrite::PreventAndPutCounter(kind) => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::PreventAndPutCounter(other),
+                );
+            }
+        }
         Rewrite::PreventAndRemoveCounters(kind, then) => {
             for (name, other) in operands::counters(kind) {
                 push(

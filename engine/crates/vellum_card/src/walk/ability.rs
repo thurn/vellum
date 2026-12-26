@@ -258,7 +258,9 @@ impl Ability {
                     filter.walk(visit);
                 }
                 Rewrite::Tribute(_) => visit(Node::PlacedCounter(CounterKind::PlusOne)),
-                Rewrite::MayAddCounter { kind, .. } | Rewrite::PreventAndAddCounters(kind) => {
+                Rewrite::MayAddCounter { kind, .. }
+                | Rewrite::PreventAndAddCounters(kind)
+                | Rewrite::PreventAndPutCounter(kind) => {
                     visit(Node::PlacedCounter(*kind));
                 }
                 Rewrite::Sunburst => {
@@ -537,6 +539,7 @@ impl crate::RuleChange {
             | Governed::CollectEvidenceInstead { spells: filter, .. }
             | Governed::GrantPayment { spells: filter, .. }
             | Governed::LifeForLess { spells: filter, .. }
+            | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }

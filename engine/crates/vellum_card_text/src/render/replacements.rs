@@ -317,6 +317,17 @@ impl Ctx {
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
+            (Replaced::DamageTo(players), Rewrite::PreventAndPutCounter(kind)) => {
+                let whom = self.player(players);
+                vec![super::prevention::prevented_for_a_counter(
+                    &whom, &this, kind,
+                )]
+            }
+            (Replaced::DamageToThis, Rewrite::PreventAndPutCounter(kind)) => {
+                vec![super::prevention::prevented_for_a_counter(
+                    &this, &this, kind,
+                )]
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
                 let name = kind.name();
                 vec![format!(
@@ -430,6 +441,7 @@ impl Ctx {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
@@ -689,6 +701,7 @@ impl Count {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)

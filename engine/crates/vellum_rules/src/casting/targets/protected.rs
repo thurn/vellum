@@ -1,4 +1,5 @@
-//! Shroud, protection, and hexproof while choosing or rechecking targets.
+//! Shroud, protection, hexproof and a spell's own limit on its targets while choosing or
+//! rechecking targets.
 //!
 //! Implements: none. Filters targets under the rules declared by the parent module.
 
@@ -7,6 +8,7 @@ use vellum_card::{Colors, Keywords, TargetSpec, Types};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
+use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::protection;
@@ -47,6 +49,11 @@ pub(super) fn targetable_objects<L: Layout>(
         Some(SpellPreview::Cast(face)) => Some(face),
         Some(SpellPreview::Copy(_)) | None => None,
     };
+    let objects = if t.can(Capability::LimitsCastTargets) {
+        as_cast(s, t, objects, itself, you)
+    } else {
+        objects
+    };
     let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face, you);
     let shroud = t.can(Capability::Shroud);
     let hexproof = t.can(Capability::Hexproof);
@@ -83,6 +90,35 @@ pub(super) fn targetable_objects<L: Layout>(
             || keywords.hexproof_from_quality() && quality_refuses(s, t, source, &itself, keywords))
             || rule_change::ignores_hexproof(s, t, slot, you)
     })
+}
+
+/// Removes what the spell being cast says it can't target as it is cast
+/// ([`vellum_card::Governed::CantTargetWhenCasting`], see CR 601.2c). A copy of a spell and a
+/// spell whose target an effect changes are not being cast, and neither is one that resolves, so
+/// they choose or keep any other legal target.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn as_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Bitboard<L::Slot>,
+    itself: Itself<L>,
+    you: Seat,
+) -> Bitboard<L::Slot> {
+    let being_cast = itself.on_stack || matches!(itself.preview, Some(SpellPreview::Cast(_)));
+    let (Some(spell), Some((face, _)), true) = (itself.spell, itself.cast, being_cast) else {
+        return objects;
+    };
+    let face = s.copiable(spell).turned(t, face).face(t);
+    let words = s.words_of(spell);
+    face.cant_target_when_casting()
+        .fold(objects, |left, refused| {
+            left.filter(|slot| !refused.matches(s, t, slot, you, &words))
+        })
 }
 
 /// Whether a "hexproof from [quality]" in `keywords` refuses the spell or ability that is

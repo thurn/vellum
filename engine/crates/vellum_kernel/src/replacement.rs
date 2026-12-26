@@ -498,6 +498,7 @@ fn kinds(
             (
                 Replaced::DamageTo(players),
                 Rewrite::PreventAll
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(vellum_card::Objects::AttachedTo | vellum_card::Objects::This),
             ) => {
                 if !reads(&players) {
@@ -508,6 +509,7 @@ fn kinds(
             (
                 Replaced::DamageToThis,
                 Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_),
             )
@@ -656,6 +658,7 @@ fn kinds(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)

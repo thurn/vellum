@@ -714,6 +714,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
+        G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.
         // Another object than the one that says it is a rule no card has.
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's

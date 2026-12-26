@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 21] = [
+pub(super) const ALL: [Act; 22] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -36,6 +36,7 @@ pub(super) const ALL: [Act; 21] = [
     Act::Proliferates,
     Act::ShuffleLibrary,
     Act::ActivatesNinjutsu,
+    Act::ActivatesLoyalty,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -44,6 +45,7 @@ pub(super) const ALL: [Act; 21] = [
 /// A permanent's acts are played by player 0 only. The opponent starts with creatures of their
 /// own, so their crew or saddle payment would be a choice among several creatures, which
 /// neither oracle harness answers yet; player 0's is the card alone, or a vanilla 2/2.
+#[allow(clippy::too_many_lines, reason = "each act has an arm of its own")]
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     if player != P0 && Acts::OBJECTS.has(act) {
         return None;
@@ -118,6 +120,17 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             place,
             player,
             "activate a ninjutsu ability",
+        )),
+        // Chandra, Novice Pyromancer's first ability is +1 and has no target.
+        Act::ActivatesLoyalty => Some(activate_other(
+            def,
+            place,
+            player,
+            (
+                "activate a loyalty ability",
+                names::CHANDRA_NOVICE_PYROMANCER,
+                0,
+            ),
         )),
         // Case of the Crimson Pulse is solved at the end of a turn its controller ends with no
         // cards in hand.

@@ -3,6 +3,7 @@
 //! creature crews a Vehicle", "whenever day becomes night or night becomes day".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::list;
 use crate::filter::Filter;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
@@ -24,6 +25,13 @@ impl Ctx {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
             } else if acts.has(Act::ActivatesAbility) {
                 " that isn't a mana ability".to_owned()
+            } else if acts.has(Act::ActivatesLoyalty)
+                && let Subject::A(filter) = trigger.subject
+                && filter != Filter::Any
+            {
+                // "Whenever you activate a loyalty ability of a Chandra planeswalker".
+                let of = self.noun(filter, Kind::Permanent);
+                format!(" of {}", of.indefinite(Kind::Permanent))
             } else {
                 String::new()
             };
@@ -132,33 +140,7 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "shuffle your library"
         });
     }
-    if acts.has(Act::ActivatesExhaustMana) {
-        verbs.push(if third {
-            "activates an exhaust ability"
-        } else {
-            "activate an exhaust ability"
-        });
-    } else if acts.has(Act::ActivatesExhaust) {
-        verbs.push(if third {
-            "activates an exhaust ability that isn't a mana ability"
-        } else {
-            "activate an exhaust ability that isn't a mana ability"
-        });
-    }
-    if acts.has(Act::ActivatesNinjutsu) {
-        verbs.push(if third {
-            "activates a ninjutsu ability"
-        } else {
-            "activate a ninjutsu ability"
-        });
-    }
-    if acts.has(Act::ActivatesAbility) {
-        verbs.push(if third {
-            "activates an ability"
-        } else {
-            "activate an ability"
-        });
-    }
+    activation_verbs(acts, third, &mut verbs);
     if acts.has(Act::GivesGift) {
         verbs.push(if third { "gives a gift" } else { "give a gift" });
     }
@@ -205,4 +187,43 @@ fn player_acts(acts: Acts, third: bool) -> String {
     }
     let verbs: Vec<String> = verbs.into_iter().map(str::to_owned).collect();
     list(&verbs, "or")
+}
+
+/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu or loyalty ability, or of
+/// any.
+fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
+    if acts.has(Act::ActivatesExhaustMana) {
+        verbs.push(if third {
+            "activates an exhaust ability"
+        } else {
+            "activate an exhaust ability"
+        });
+    } else if acts.has(Act::ActivatesExhaust) {
+        verbs.push(if third {
+            "activates an exhaust ability that isn't a mana ability"
+        } else {
+            "activate an exhaust ability that isn't a mana ability"
+        });
+    }
+    if acts.has(Act::ActivatesNinjutsu) {
+        verbs.push(if third {
+            "activates a ninjutsu ability"
+        } else {
+            "activate a ninjutsu ability"
+        });
+    }
+    if acts.has(Act::ActivatesLoyalty) {
+        verbs.push(if third {
+            "activates a loyalty ability"
+        } else {
+            "activate a loyalty ability"
+        });
+    }
+    if acts.has(Act::ActivatesAbility) {
+        verbs.push(if third {
+            "activates an ability"
+        } else {
+            "activate an ability"
+        });
+    }
 }

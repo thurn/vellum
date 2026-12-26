@@ -1,6 +1,7 @@
 //! Damage prevented by an ability with an additional effect that counts it: one of the permanent
 //! it would be dealt to, which puts that many counters on the permanent
-//! ([`Replaced::DamageToThis`]), one of any permanent, which has players mill that many cards
+//! ([`Replaced::DamageToThis`]), one that puts a single counter on its own permanent for each
+//! source ([`Rewrite::PreventAndPutCounter`]), one of any permanent, which has players mill that many cards
 //! ([`Rewrite::PreventAndMill`]) or a multiple of it ([`Rewrite::PreventAndMillTimes`]), or one of the permanent that would deal it, which has two
 //! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
 //! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), or remove up to
@@ -169,6 +170,20 @@ impl<L: Layout> Prevented<L> {
             removes: None,
             amount,
         })
+    }
+
+    /// Adds one counter of `kind`, which `ability` of the permanent `by` puts on it for the source
+    /// of the damage it applied to, however much that was: one for each token of a stack, as each
+    /// is a source. Damage that can't be prevented counts too (see CR 615.12).
+    pub(super) fn one(
+        &mut self,
+        by: ObjectRef<L>,
+        ability: ObjectAbility,
+        kind: CounterKind,
+    ) -> Result<(), Full> {
+        let sources = self.tokens.checked_mul(self.together);
+        let sources = sources.and_then(L::Count::try_from_u64);
+        self.add(by, ability, kind, sources.ok_or_else(Full::here)?)
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by` applied to, for up to that many
@@ -474,6 +489,7 @@ fn of<'a, L: Layout>(
             replaces: Replaced::DamageToThis,
             rewrite:
                 rewrite @ (Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)),
         } if slot == to.slot && a.kind() == AbilityKind::Replacement => {
@@ -508,6 +524,8 @@ pub(super) fn candidates<L: Layout>(
     for (ability, a, rewrite) in of(s, t, to) {
         let change = if let Rewrite::PreventAndAddCounters(kind) = rewrite {
             Change::PreventForCounters { kind, prevents }
+        } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
+            Change::PreventForCounter { kind, prevents }
         } else if let Rewrite::PreventAndRemoveCounters(kind, then) = rewrite {
             Change::PreventForRemoval {
                 removes: (kind, then),
