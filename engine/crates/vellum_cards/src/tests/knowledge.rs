@@ -538,7 +538,7 @@ fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
             ME.passes(),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
             advance_to(4, TurnStep::Upkeep),
-            ME.passes(),
+            Action::pass(P1),
         ]);
     let mut seen = Vec::new();
     vellum_scenario::visit(&CARDS, COPIED, |t, s, _| {
