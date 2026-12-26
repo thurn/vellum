@@ -2238,6 +2238,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/client/counts.py",
   "tools/src/vellum_tools/client/vm.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
 ]
 needs = ["python-env", "client-headless"]
 resources = ["bench-vm"]
@@ -2274,6 +2275,7 @@ inputs = [
   "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
   "tools/src/vellum_tools/ignite/client_frame_counts.py",
   "rust-toolchain.toml",
   "tools/src/vellum_tools/calibration.py",
@@ -2340,6 +2342,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/client/startup.py",
   "tools/src/vellum_tools/client/vm.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
 ]
 # The app is built in the guest, so the host builds nothing.
 needs = ["python-env"]
@@ -2396,6 +2399,7 @@ inputs = [
   "tools/src/vellum_tools/bench.py",
   "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
   "tools/src/vellum_tools/ignite/client_startup_counts.py",
   "rust-toolchain.toml",
   "tools/src/vellum_tools/calibration.py",
@@ -2487,6 +2491,7 @@ inputs = [
   "tools/src/vellum_tools/bench.py",
   "tools/src/vellum_tools/vm_lock.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
   "tools/src/vellum_tools/ignite/client_frame_counts.py",
   "rust-toolchain.toml",
   "tools/src/vellum_tools/calibration.py",

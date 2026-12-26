@@ -44,6 +44,7 @@ import time
 from pathlib import Path
 
 from . import paths, system
+from . import progress
 from .deps import CANNOT_RUN
 from .system import LockHeld
 
@@ -311,6 +312,7 @@ tar -xf - -C "$incoming"
 # Tar can stop at the end marker before reading all the padding.
 cat >/dev/null
 exec </dev/null
+echo "bench-progress: the sources are in the VM" >&2
 if ! command -v rsync >/dev/null; then
   sudo apt-get update -qq
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync
@@ -350,13 +352,11 @@ def run_with_sources(
                 if path.is_file() or path.is_symlink():
                     tar.add(path, arcname=relative, recursive=False)
         archive.seek(0)
-        return subprocess.run(
+        return progress.run(
             command,
             cwd=shell_host_cwd(),
             stdin=archive,
             stdout=subprocess.PIPE if capture else None,
-            text=True,
-            check=False,
         )
 
 

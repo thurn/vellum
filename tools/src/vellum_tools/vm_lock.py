@@ -10,6 +10,7 @@ from __future__ import annotations
 import shlex
 
 from . import vm_host
+from .progress import MARK
 
 VM_LOCK = "$HOME/bench-count.lock"  # held while a run provisions, builds and counts
 # Held shared by each run someone waits for, so that a low-priority run goes after it ([`locked`]).
@@ -20,6 +21,11 @@ VM_QUEUE = "$HOME/bench-queue"
 # The output of each count of a commit, which a later request for the same count prints.
 VM_COUNTS = "$HOME/bench-counts"
 COUNT_DAYS = 30
+
+
+def progress(line: str) -> str:
+    """The shell command that reports `line` as an advance (`progress.run`)."""
+    return f'echo "{MARK}{line}" >&2'
 
 
 def in_turn(queue: str, take: str) -> str:
@@ -41,7 +47,11 @@ for earlier in $(ls "{folder}" | sort -n); do
   [ "$earlier" -lt "$place" ] || break
   if {{ exec 5<"{folder}/$earlier"; }} 2>/dev/null; then
     if ! flock -n 5; then
-      echo "bench: a run that arrived earlier is waiting for the VM; waiting behind it" >&2
+      ahead=0
+      for n in $(ls "{folder}"); do
+        if [ "$n" -ge "$earlier" ] && [ "$n" -lt "$place" ]; then ahead=$((ahead + 1)); fi
+      done
+      {progress("VM queue: $ahead earlier run(s) still ahead")}
       while ! flock -w 300 5; do
         echo "bench: still waiting behind an earlier run" >&2
       done
@@ -78,7 +88,7 @@ fi"""
         background = vm_host.background()
     if not background:
         take = """if ! flock -n 9; then
-  echo "bench: another bench-count run is using the VM; waiting for it" >&2
+  {progress("VM queue: next in line, waiting for the run that holds the VM")}
   while ! flock -w 300 9; do
     echo "bench: still waiting for the VM lock" >&2
   done
@@ -87,19 +97,21 @@ fi"""
 flock -s 8
 exec 9>"{VM_LOCK}"
 {in_turn("waited-for", take)}
+{progress("VM turn: this run holds the VM")}
 {script}"""
     take = """waited=""
 while :; do
   flock -x 8
   if flock -n 9; then flock -u 8; break; fi
   flock -u 8
-  [ -n "$waited" ] || echo "bench: the VM is busy or a waited-for run goes first; waiting" >&2
+  [ -n "$waited" ] || {progress("VM queue: the VM is busy or a waited-for run goes first")}
   waited=1
   sleep 5
 done"""
     return f"""exec 8>"{VM_TURN}"
 exec 9>"{VM_LOCK}"
 {in_turn("low-priority", take)}
+{progress("VM turn: this run holds the VM")}
 {script}"""
 
 

@@ -34,7 +34,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import paths, system, vm_host
-from .vm_lock import locked, reusing, stored_count
+from .progress import run as relayed
+from .vm_lock import locked, progress, reusing, stored_count
 
 # Compilers and the like, named in the load report: their bursts come and go faster than one
 # CPU sample.
@@ -60,6 +61,7 @@ COUNT_SOURCES = (
     "engine",
     "client/crates",
     "rust-toolchain.toml",
+    ".cargo",
     "data",
     "docs/sample-decks",
 )
@@ -531,7 +533,12 @@ fi
         # The build directory too, or `build-dir` in `engine/.cargo/config.toml` would put the
         # gate's units in the checkout's shared `target`, under its lock.
         env = f"CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target} GUNGRAUN_HOME={home}"
-        work = " && ".join(f"{env} {shlex.join(c)}" for c in [cargo, *(then or [])])
+        commands = [cargo, *(then or [])]
+        work = " && ".join(
+            f"{progress(f'count: benchmark command {n} of {len(commands)}')} && "
+            f"{env} {shlex.join(c)}"
+            for n, c in enumerate(commands, 1)
+        )
     else:
         work = (
             f"export CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target}\n"
@@ -661,8 +668,13 @@ def run_count(
     if runner is None:
         log("no gungraun in Cargo.lock")
         return 2, ""
+    # The gate's target dir serves every worktree, and building a mounted one there runs
+    # `cargo clean` when the last count was of another worktree: a rebuild of the whole
+    # workspace on one job, on nearly every count. So the gate's sources are always sent.
     mounted = vm_host.NATIVE or (
-        not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM)
+        name != GATE_NAME
+        and not system.WINDOWS
+        and vm_host.vm_sees(paths.ENGINE, VM)
     )
     # Streamed runs sync into a single `$HOME/bench-source` with `rsync --checksum`, which
     # preserves unchanged mtimes and updates changed ones even across different host worktrees.
@@ -681,12 +693,10 @@ def run_count(
         key=key,
     )
     if mounted:
-        run = subprocess.run(
+        run = relayed(
             vm_command(script, workdir=str(engine)),
             cwd=vm_host.shell_host_cwd(),
             stdout=subprocess.PIPE if capture else None,
-            text=True,
-            check=False,
         )
     else:
         run = vm_host.run_with_sources(

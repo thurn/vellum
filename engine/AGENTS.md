@@ -300,6 +300,22 @@ no calibration, `just count-gate` counts the commit the work started from and
 this checkout on the host itself, and judges the change between them
 (`--relative` in `docs/benchmarking.md`).
 
+Run it as `ignite run --class batch -- just count-gate`. A count can wait its
+turn for the VM, and only a `batch` run stays in time past 45 minutes while it
+reports advances. Without `--class batch`, the run is counted as stuck. The last
+progress line says where it is:
+
+- `VM queue: ...`: other counts are ahead. Each line is a real advance, so the
+  same line for 30 minutes means the run holding the VM is not finishing.
+- `VM turn: ...` or `the sources are in the VM`: the VM is provisioning or
+  starting the build.
+- `cargo: ...`: the build or a benchmark's start.
+- `count: ...`: Callgrind is running.
+
+If a line stays the same for 30 minutes, run `ignite stop <handle>`, and see
+what holds the VM with `limactl shell vellum-bench -- ps -ef f` (on Linux,
+`ps -ef f`) before counting again. Don't start a second count beside the first.
+
 ## Tournaments
 
 Tournaments are expensive. One game with an MCTS agent at

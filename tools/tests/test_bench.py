@@ -3,7 +3,9 @@ import base64
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import tarfile
 import time
 from collections.abc import Callable
@@ -12,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import bench, calibration, count_gate, vm_lock
+from vellum_tools import bench, calibration, count_gate, progress, vm_lock
 
 TOP = """Processes: 812 total
 CPU usage: 15.0% user, 16.28% sys, 68.71% idle
@@ -33,6 +35,7 @@ def counts_in_a_vm(monkeypatch: pytest.MonkeyPatch) -> None:
     """These tests describe the Lima and WSL paths, also when pytest runs on Linux, where
     counts would otherwise run on the host (`test_count_gate_native.py`)."""
     monkeypatch.setattr(bench.vm_host, "NATIVE", False)
+    monkeypatch.delenv(progress.ENV, raising=False)
 
 
 def plugged_in() -> bench.Machine:
@@ -450,11 +453,22 @@ class Runs:
             work += 'until [ -e "$HOME/go" ]; do sleep 5; done\n'
         script = vm_lock.locked(work, background=background)
         quick = "sleep() { command sleep 0.02; }\n"
-        self.live[name] = subprocess.Popen(
-            ["bash", "-c", quick + script],
-            env={**os.environ, "HOME": str(self.home)},
-            stderr=subprocess.DEVNULL,
-        )
+        with (self.home / f"{name}.err").open("wb") as said:
+            self.live[name] = subprocess.Popen(
+                ["bash", "-c", quick + script],
+                env={**os.environ, "HOME": str(self.home)},
+                stderr=said,
+                start_new_session=True,
+            )
+
+    def steps(self, name: str) -> list[str]:
+        """The progress the run `name` has reported."""
+        said = (self.home / f"{name}.err").read_text().splitlines()
+        return [step for line in said if (step := progress.step(line))]
+
+    def cancel(self, name: str) -> None:
+        """Stops a run and everything it started."""
+        os.killpg(self.live[name].pid, signal.SIGKILL)
 
     def wait_in_line(self, name: str, queue: str = "waited-for") -> None:
         """Starts a run and returns once it has its place in `queue`."""
@@ -519,6 +533,59 @@ def test_low_priority_runs_go_last_and_in_their_own_order(tmp_path: Path) -> Non
 
 
 RUNTIME = {"rustc": "rustc 1", "valgrind": "valgrind-3", "gungraun": "0.20.0"}
+
+
+@needs_flock
+def test_a_queued_run_reports_each_advance_and_then_its_turn(tmp_path: Path) -> None:
+    runs = Runs(tmp_path)
+    for name in ("first", "second", "last"):
+        runs.wait_in_line(name)
+    ahead = "VM queue: {} earlier run(s) still ahead"
+    runs.until(lambda: runs.steps("last") == [ahead.format(2)])
+    # A cancelled run leaves the queue, which is an advance for the runs behind it.
+    runs.cancel("first")
+    runs.until(lambda: runs.steps("last") == [ahead.format(2), ahead.format(1)])
+    assert runs.release() == ["holder", "second", "last"]
+    steps = runs.steps("last")
+    assert steps[-1] == "VM turn: this run holds the VM"
+    assert len(steps) == len(set(steps))
+
+
+def test_only_an_advance_is_progress() -> None:
+    """A wedged run repeats that it is still waiting, which must not count as progress."""
+    for background in (False, True):
+        script = vm_lock.locked("work", background=background)
+        repeated = [line for line in script.splitlines() if "still waiting" in line]
+        assert all(progress.MARK not in line for line in repeated)
+    assert progress.step("bench: still waiting for the VM lock\n") is None
+    assert progress.step("bench: still waiting behind an earlier run\n") is None
+    assert progress.step("   Compiling vellum_rules v0.1.0\n") == (
+        "cargo: Compiling vellum_rules v0.1.0"
+    )
+
+
+def test_a_commands_advances_reach_the_progress_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    said = tmp_path / "progress"
+    monkeypatch.setenv(progress.ENV, str(said))
+    fake = (
+        "import sys\n"
+        "print('counted')\n"
+        f"for line in ({progress.MARK + 'queued'!r}, 'bench: still waiting',"
+        " '    Finished `bench` profile'):\n"
+        "    print(line, file=sys.stderr)\n"
+        "sys.exit(3)\n"
+    )
+    done = progress.run(
+        [sys.executable, "-c", fake], cwd=None, stdout=subprocess.PIPE
+    )
+    assert (done.returncode, done.stdout) == (3, "counted\n")
+    assert said.read_text().splitlines() == [
+        "queued",
+        "cargo: Finished `bench` profile",
+    ]
+    assert "bench: still waiting" in capfd.readouterr().err
 
 
 def calibrated(
@@ -721,10 +788,13 @@ def test_the_vm_sees_only_checkouts_under_its_mounts(
 
 
 @pytest.mark.parametrize("windows", [False, True])
+@pytest.mark.parametrize("trees", ["trees", "main/.worktrees"])
 def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, windows: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, windows: bool, trees: str
 ) -> None:
-    main, lease = tmp_path / "main", tmp_path / "trees" / "lease"
+    """Also for a tree the VM mounts, whose build in the gate's shared target dir would
+    start with `cargo clean` after a count of any other tree."""
+    main, lease = tmp_path / "main", tmp_path / trees / "lease"
     (main / "engine").mkdir(parents=True)
     (main / ".gitignore").write_text("/engine/target/\n")
     (main / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"\n')

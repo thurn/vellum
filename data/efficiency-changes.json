@@ -4295,5 +4295,10 @@
     "label": "A landing gate no longer lists a candidate or nightly family, such as `doctests` or `allocations`, when the change could force none of its checks to run, so it skips the family's `list` command and the builds that command needs.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "On a Mac verifier the count gate now sends a tree's sources into the VM even when the VM mounts that tree. Building a mounted tree in the gate's shared target directory had run `cargo clean` whenever the last count was of another tree, so nearly every count rebuilt the whole workspace on one job.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -328,16 +328,16 @@ The VM:
   four CPUs and 6 GiB. It mounts only the main checkout, read-only. Under WSL,
   it is a dedicated x86-64 Ubuntu distribution. WSL receives the checkout as a
   tar archive and builds from its ext4 filesystem. Lima uses the same transfer
-  when it cannot see the worktree. The transfer keeps unchanged source mtimes so
-  Cargo can reuse artifacts. `vl bench-count` installs Valgrind, the Rust pinned
+  when it cannot see the worktree, and the count gate always does, so that its
+  shared build of any worktree reuses the last one's. The transfer keeps
+  unchanged source mtimes so Cargo can reuse artifacts. `vl bench-count` installs Valgrind, the Rust pinned
   in `rust-toolchain.toml` and the `gungraun-runner` matching `Cargo.lock`.
 - Each worktree builds into a target directory of its own in the VM, so it
   counts its own code: Cargo names the engine's artifacts the same in every
   worktree and trusts file times. A new one starts as a copy of the count gate's
   warm directory, rebuilding only the workspace; those of removed worktrees are
   deleted.
-- Runs take turns: a run waits on a lock in the VM ("another bench-count run is
-  using the VM") while another provisions, builds or counts. Waiting runs are
+- Runs take turns: a run waits on a lock in the VM ("VM queue: next in line") while another provisions, builds or counts. Waiting runs are
   served in the order they arrived, and a low-priority run goes after every run
   that someone waits for. The build stays under the lock because one compiler
   process of the count gate's build takes about 3.5 GiB, so two builds at once

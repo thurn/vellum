@@ -70,6 +70,7 @@ dispatch_paths = [
   "tools/src/vellum_tools/count_relative.py",
   "tools/src/vellum_tools/count_trend.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
 ]
 needs = ["python-env"]
 # The list reads the gate file and observes the local count guest without building a product.
@@ -101,6 +102,7 @@ inputs = [
   "tools/src/vellum_tools/count_gate.py",
   "tools/src/vellum_tools/count_relative.py",
   "tools/src/vellum_tools/vm_host.py",
+  "tools/src/vellum_tools/progress.py",
   "tools/src/vellum_tools/deps.py",
   "tools/src/vellum_tools/count_trend.py",
   "tools/src/vellum_tools/ignite/rest.py",

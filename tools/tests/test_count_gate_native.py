@@ -14,6 +14,7 @@ from vellum_tools import (
     cloud_count_setup,
     count_gate,
     count_relative,
+    progress,
 )
 from vellum_tools.ignite import rest
 
@@ -460,3 +461,39 @@ def test_codex_installs_the_locked_tools_only_when_missing(
     ):
         cloud_count_setup.provision(tmp_path, cloud_profile)
     assert commands == []
+
+
+def test_each_finished_benchmark_is_an_advance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake = tmp_path / "bench"
+    fake.write_text("#!/bin/sh\nexit 0\n")
+    fake.chmod(0o755)
+    files = ("lucca_counts", "lucca_steps")
+    built = "\n".join(
+        json.dumps(
+            {
+                "reason": "compiler-artifact",
+                "target": {"name": file},
+                "executable": str(fake),
+            }
+        )
+        for file in files
+    )
+    monkeypatch.setattr(
+        count_gate,
+        "parallel_gate_build",
+        lambda *_: ["python3", "-c", f"print({built!r})"],
+    )
+    said = tmp_path / "progress"
+    monkeypatch.setenv(progress.ENV, str(said))
+    monkeypatch.setenv("GUNGRAUN_HOME", str(tmp_path / "gungraun"))
+    body = count_gate.parallel_gate_body(GATE, 1)
+    done = progress.run(
+        ["bash", "-c", f"set -euo pipefail\n{body}"], cwd=None, stdout=None
+    )
+    assert done.returncode == 0
+    total = len(count_gate.TRACKED) + 2
+    assert said.read_text().splitlines() == [
+        f"count: {n} of {total} benchmarks finished" for n in range(1, total + 1)
+    ]
