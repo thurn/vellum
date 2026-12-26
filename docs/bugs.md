@@ -9891,6 +9891,7 @@ was not found and fixed in the same session. Newest first.
   in `engine/crates/vellum_session_tests/tests/script_order.rs`. No lint can
   find the class, because some moves leave their event to their caller on
   purpose.
+
 - While Divine Visitation was being written, a player who also had Jinnie Fay
   was never asked which of the two token replacements to apply first, so only
   one of the two orders was possible (CR 616.1). `choose_ordered` in
