@@ -205,10 +205,10 @@ pub(super) fn defined<L: Layout>(
             .and_then(|at| s.object(s.battlefield()[at]).attached_to())
             .filter(|&host| s.battlefield_position(host).is_some())
             .map_or(0, |host| s.all_counters_on_each(host)),
-        // "The number of cards you own in exile", of the controller as layer 2 left the
-        // permanent.
-        Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
-            s.cards_owned_in_exile(Some(by.you))
+        // "The number of cards you own in exile" and "the number of cards with flashback you own
+        // in exile", of the controller as layer 2 left the permanent.
+        Amount::Count(objects) if let Some(quality) = static_ability::exiled_you_own(objects) => {
+            s.owned_exiled_cards(t, Some(by.you), quality, &by.words)
         }
         Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
             let chosen = (by.at).and_then(|at| s.chosen_player(s.battlefield()[at]));

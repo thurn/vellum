@@ -29,11 +29,11 @@ pub use self::activated::prints_mana as prints_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub(crate) use self::amounts::reads_mana_value_of;
-pub(crate) use self::combined::passes_so_far;
 pub use self::combined::{
     attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,
 };
 use self::combined::{combined, unblocked};
+pub(crate) use self::combined::{passes_so_far, printed_flashback};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, reads};

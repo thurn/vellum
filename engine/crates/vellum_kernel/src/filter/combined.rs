@@ -733,7 +733,7 @@ fn has_chosen<L: Layout>(
 /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
 #[cold]
 #[inline(never)]
-fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+pub(crate) fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let object = s.object(slot);
     !object.is_token()
         && !object.face().is_face_down()

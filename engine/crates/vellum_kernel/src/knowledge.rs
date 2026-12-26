@@ -187,6 +187,9 @@ impl<L: Layout> State<L> {
     pub fn turn_face_down_in_exile(&mut self, slot: L::Slot, knew: PlayerSet, from_hand: bool) {
         debug_assert_eq!(self.object(slot).zone, crate::state::Zone::Exile);
         self.object_mut(slot).face = FaceIx::DOWN;
+        // A static ability may count the cards in exile by what they are, and may have been read
+        // since this one arrived there face up.
+        self.flags.derived_dirty |= self.layers_read_exile();
         if from_hand {
             self.hide_choice_from_hand(slot);
         }

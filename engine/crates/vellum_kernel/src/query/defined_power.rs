@@ -307,7 +307,9 @@ impl<L: Layout> State<L> {
             {
                 self.greatest_graveyard_mana_value(t, scope, you, filter, words)
             }
-            Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
+            Amount::Count(objects) if let Some(quality) = exiled_you_own(objects) => {
+                self.owned_exiled_cards(t, you, quality, words)
+            }
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
             Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
@@ -666,6 +668,8 @@ impl<L: Layout> State<L> {
             self.has_subtype_without_reach(t, slot, word.read(words))
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
+        } else if matches!(filter, Filter::HasFlashback) {
+            crate::filter::printed_flashback(self, t, slot)
         } else if matches!(filter, Filter::DoubleFaced) {
             self.is_double_faced(t, slot)
         } else if matches!(filter, Filter::Historic) {

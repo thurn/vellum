@@ -125,7 +125,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             {
                 Characteristics::CONTROLLER
             }
-            Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
+            Amount::Count(objects) if static_ability::exiled_you_own(objects).is_some() => {
                 Characteristics::CONTROLLER
             }
             Amount::ThatMany

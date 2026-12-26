@@ -581,7 +581,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
-        Amount::Count(objects) if exiled_you_own(objects) => Ok(()),
+        Amount::Count(objects) if exiled_you_own(objects).is_some() => Ok(()),
         Amount::Distinct(vellum_card::Quality::CardType, objects)
             if GraveyardScope::of(objects).is_some() =>
         {

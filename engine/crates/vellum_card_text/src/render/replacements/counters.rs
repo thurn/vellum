@@ -77,7 +77,14 @@ impl Ctx {
                  spell you've cast this turn"
             );
         }
-        // The check keeps this tally to "you" and "this turn".
+        // Grizzly Ghoul's "for each creature that died this turn", whoever controlled it.
+        if let Amount::Tally(Players::EachPlayer, crate::Tally::CreaturesDied, _) = n {
+            return format!(
+                "{this} enters with {} on it for each creature that died this turn",
+                with_article(&singular)
+            );
+        }
+        // The check keeps the other tallies of deaths to "you" and "this turn".
         if let Amount::Tally(_, crate::Tally::CreaturesDied, _) = n {
             return format!(
                 "{this} enters with {} on it for each creature that died under your control this \

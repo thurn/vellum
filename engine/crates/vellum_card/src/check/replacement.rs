@@ -86,6 +86,12 @@ impl Scope<'_> {
                         | crate::Tally::CreaturesDied,
                         crate::Span::ThisTurn,
                     )
+                    // "For each creature that died this turn", whoever controlled it.
+                    | Amount::Tally(
+                        crate::Players::EachPlayer,
+                        crate::Tally::CreaturesDied,
+                        crate::Span::ThisTurn,
+                    )
                     | Amount::ManaSpent(Objects::This)
                     // "Three +1/+1 counters on it for each {G}{G} spent to cast it".
                     | Amount::DividedBy {

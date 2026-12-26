@@ -182,29 +182,41 @@ impl HandScope {
     }
 }
 
-/// Whether `objects` is "cards you own in exile", which a static ability can count. Cards exiled
-/// face down are among them, since their owner is known whatever their characteristics.
-pub const fn exiled_you_own(objects: &Objects) -> bool {
-    matches!(
-        objects,
-        Objects::All {
-            zone: Zone::Exile,
-            filter: Filter::Owned(Players::You),
+/// The quality of the cards you own in exile that `objects` names, if a static ability can count
+/// them: [`Filter::Any`] for "cards you own in exile", and an [`owned_quality`] for "cards with
+/// flashback you own in exile". Cards exiled face down are among the first, since their owner is
+/// known whatever their characteristics, and never among the second.
+pub fn exiled_you_own(objects: &Objects) -> Option<Filter> {
+    if let Objects::All {
+        zone: Zone::Exile,
+        filter,
+    } = objects
+    {
+        if matches!(filter, Filter::Owned(Players::You)) {
+            Some(Filter::Any)
+        } else {
+            owned_quality(*filter)
         }
-    )
+    } else {
+        None
+    }
 }
 
-/// The quality of "cards you own in exile" that a static ability's condition counts, such as "a card
-/// in exile that has an Adventure": what `filter`, read over exile, asks beside "you own", if the
-/// card alone answers it ([`reads_printed`]). A negated quality is refused, because a card exiled
-/// face down "has no characteristics" (see [CR 406.3a]) and the count leaves every such card out.
+/// The quality of "cards you own in exile" that a static ability counts, such as "a card in exile
+/// that has an Adventure": what `filter`, read over exile, asks beside "you own", if the card alone
+/// answers it ([`reads_printed`]). Flashback is one in exile only, because an effect can give it to
+/// a card in a graveyard, where the printed card would be the wrong answer. A negated quality is
+/// refused, because a card exiled face down "has no characteristics" (see [CR 406.3a]) and the
+/// count leaves every such card out.
 ///
 /// [CR 406.3a]: https://yawgatog.com/resources/magic-rules/#R4063a
 pub fn owned_quality(filter: Filter) -> Option<Filter> {
-    if let Filter::All([Filter::Owned(Players::You), quality]) = filter
+    if let Filter::All(
+        [Filter::Owned(Players::You), quality] | [quality, Filter::Owned(Players::You)],
+    ) = filter
         && !matches!(quality, Filter::Any)
-        && reads_printed(*quality)
-        && !negates(*quality)
+        && (matches!(quality, Filter::HasFlashback)
+            || reads_printed(*quality) && !negates(*quality))
     {
         Some(*quality)
     } else {

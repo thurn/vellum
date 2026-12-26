@@ -7,8 +7,8 @@
 
 use vellum_card::phrases::power_is;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Face, Filter, LayerSpec, Objects, Players, Types, Zone as CardZone,
-    card,
+    Ability, Amount, CardDef, CastingOption, Face, Filter, LayerSpec, Objects, Players, Types,
+    Zone as CardZone, card, draw, mana, you,
 };
 use vellum_kernel::event::Sink;
 use vellum_kernel::zone::Place;
@@ -17,7 +17,7 @@ use super::LAND;
 use super::cast::Game;
 use crate::facade::ids::{Slot, SlotId as _};
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Decklist, Profile};
+use crate::facade::{CardTable, Decklist, PlayerSet, Profile};
 
 static WANDERER: CardDef = card(
     "Test Wanderer",
@@ -34,7 +34,36 @@ static WANDERER: CardDef = card(
         })])],
 );
 
+/// "Power is equal to the number of cards with flashback you own in exile."
+static ECHO: CardDef = card(
+    "Test Echo",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(0, 4)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[power_is(&Amount::Count(&Objects::All {
+                zone: CardZone::Exile,
+                filter: Filter::All(&[Filter::Owned(&Players::You), Filter::HasFlashback]),
+            }))],
+        })])],
+);
+
+static RECALL: CardDef = card(
+    "Test Recall",
+    &[Face::EMPTY
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&draw(you(), 1))])
+        .casting(&[CastingOption::Flashback {
+            cost: mana("{1}"),
+            parts: &[],
+        }])],
+);
+
 static CARDS: CardTable = CardTable::new(&[&LAND, &WANDERER]);
+static FLASHBACK_CARDS: CardTable = CardTable::new(&[&LAND, &ECHO, &RECALL]);
+const FLASHBACK_DECK: &Decklist = &[(32, "Test Land"), (4, "Test Echo"), (4, "Test Recall")];
 const DECK: &Decklist = &[(36, "Test Land"), (4, "Test Wanderer")];
 
 fn power(g: &mut Game, slot: Slot) -> i32 {
@@ -93,4 +122,32 @@ fn a_token_in_exile_is_not_counted() {
     exile(&mut g, token);
     assert_eq!(g.s.cards_owned_in_exile(Some(me)), 1);
     assert_eq!(g.s.cards_owned_in_exile(None), 0);
+}
+
+/// "Cards with flashback you own in exile" leaves out a card without it, one an opponent owns,
+/// and one exiled face down, which "has no characteristics" (see CR 406.3a). A card in hand reads
+/// its owner's.
+#[test]
+fn a_power_counts_only_the_cards_with_flashback_you_own_in_exile() {
+    let mut g = Game::with(&FLASHBACK_CARDS, FLASHBACK_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, "Test Echo", Zone::Battlefield);
+    let in_hand = g.give(me, "Test Echo", Zone::Hand);
+    let recall = g.give(me, "Test Recall", Zone::Hand);
+    let land = g.give(me, "Test Land", Zone::Hand);
+    let theirs = g.give(them, "Test Recall", Zone::Hand);
+    exile(&mut g, land);
+    exile(&mut g, theirs);
+    assert_eq!((power(&mut g, mine), power(&mut g, in_hand)), (0, 0));
+    exile(&mut g, recall);
+    assert_eq!((power(&mut g, mine), power(&mut g, in_hand)), (1, 1));
+    let hidden = g.give(me, "Test Recall", Zone::Hand);
+    exile(&mut g, hidden);
+    // The power is read while the card is still face up, as it is between the card's move to
+    // exile and its turning face down.
+    assert_eq!(power(&mut g, mine), 2);
+    (g.s).turn_face_down_in_exile(hidden, PlayerSet::default(), false);
+    assert_eq!((power(&mut g, mine), power(&mut g, in_hand)), (1, 1));
+    (g.s.move_object(&mut Sink::off(), recall, Zone::Hand, Place::Top)).unwrap();
+    assert_eq!((power(&mut g, mine), power(&mut g, in_hand)), (0, 0));
 }

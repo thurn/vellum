@@ -19,6 +19,16 @@ was not found and fixed in the same session. Newest first.
   battlefield. It now matches the creature as it last existed there. Guard: the
   self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
   type stops the class.
+- A static ability that counts the cards you own in exile by a quality, such as
+  "as long as you own a card in exile that has an Adventure", still counted a
+  card that had just been exiled face down, though such a card has no
+  characteristics. The card moves to exile face up and is then turned face down,
+  and only the move marked the results of static abilities out of date, so a
+  result computed between the two stayed. Turning the card face down now marks
+  them too. Guard:
+  `a_power_counts_only_the_cards_with_flashback_you_own_in_exile` in
+  `vellum_rules_tests` reads the power between the two steps. No type stops the
+  class.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
