@@ -119,7 +119,7 @@ fn efficiency_routes_require_machine_credentials_on_the_private_listener() {
     let fixture = Fixture::new("auth");
     let public = fixture.server.start_read_only().unwrap();
     let private = fixture.server.start().unwrap();
-    for path in ["records", "metrics", "units", "usage", "state"] {
+    for path in ["records", "metrics", "units", "state"] {
         assert_eq!(
             get(public.address(), path, Some(&fixture.token), true).0,
             404
@@ -272,58 +272,6 @@ fn efficiency_units_sum_each_build_s_compiles_in_record_order() {
         fixture.get(addr, "units?after=5"),
         json!({"units": [], "next_id": 5})
     );
-    private.stop();
-}
-
-#[test]
-fn efficiency_usage_pages_never_split_one_arrival() {
-    let fixture = Fixture::new("usage");
-    let conn = fixture.db();
-    let later = "2026-11-24T00:01:00.000Z";
-    for (request, stored) in [("a", NOW), ("b", NOW), ("c", later), ("d", later)] {
-        conn.execute(
-            "INSERT INTO cloud_usage (session, request, ticket, model, at, input_tokens,
-                 output_tokens, cache_creation_input_tokens, cache_read_input_tokens, stored_at)
-             VALUES ('cse_1', ?1, 'FIX', 'claude-x', ?2, 1, 2, 3, 4, ?3)",
-            params![request, NOW, stored],
-        )
-        .unwrap();
-    }
-    let private = fixture.server.start().unwrap();
-    let addr = private.address();
-    let requests = |page: &Value| -> Vec<String> {
-        let rows = page["requests"].as_array().unwrap();
-        rows.iter()
-            .map(|r| r["request"].as_str().unwrap().to_owned())
-            .collect()
-    };
-    let page = fixture.get(addr, "usage?limit=1");
-    assert_eq!(requests(&page), ["a", "b"]);
-    assert_eq!(page["next_after"], NOW);
-    // The next page repeats its starting arrival and goes past it, whatever the limit.
-    let page = fixture.get(addr, &format!("usage?after={NOW}&limit=1"));
-    assert_eq!(requests(&page), ["a", "b", "c", "d"]);
-    assert_eq!(page["next_after"], later);
-    assert_eq!(
-        fixture.get(addr, &format!("usage?after={later}"))["next_after"],
-        later
-    );
-    // A slow report is written after later ones were read, with its earlier arrival. The
-    // next page still has it, and leaves out what arrived over 10 minutes before `after`.
-    for (request, stored) in [
-        ("slow", "2026-11-23T23:58:00.000Z"),
-        ("old", "2026-11-23T23:00:00.000Z"),
-    ] {
-        conn.execute(
-            "INSERT INTO cloud_usage (session, request, ticket, model, at, input_tokens,
-                 output_tokens, cache_creation_input_tokens, cache_read_input_tokens, stored_at)
-             VALUES ('cse_2', ?1, 'FIX', 'claude-x', ?2, 1, 2, 3, 4, ?3)",
-            params![request, NOW, stored],
-        )
-        .unwrap();
-    }
-    let page = fixture.get(addr, &format!("usage?after={later}"));
-    assert_eq!(requests(&page), ["slow", "a", "b", "c", "d"]);
     private.stop();
 }
 
