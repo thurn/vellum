@@ -72,7 +72,6 @@ was not found and fixed in the same session. Newest first.
   the two leaves the graveyard and the other still returns". No type catches the
   class, because `Ability::targets` is empty for a modal spell by design.
 
-
 - Chandra's Spitfire and Wildfire Elemental triggered twice when two sources
   dealt noncombat damage to one opponent at the same time. The definitions
   counted each source. They now watch for noncombat damage dealt to each
@@ -109,6 +108,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A spell that costs an opponent's exiled card (Processor Assault) could be
   offered with no card to pay it, when it was itself the only such card: a
   player may cast a spell that an opponent owns from exile. The first draft of
@@ -334,6 +334,7 @@ was not found and fixed in the same session. Newest first.
   it targets, and only such an X can then be announced. Guard:
   `engine/crates/vellum_rules_tests/tests/all/modes_by_x.rs` covers modes whose
   targets X counts and modes whose targets are compared with X.
+
 - "Shares a creature type with it" found nothing once the source had left the
   battlefield (CR 608.2h): a Tajuru Paragon destroyed with its trigger on the
   stack took no card. A game keeps a departed source's last known types only if
