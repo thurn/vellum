@@ -15,6 +15,15 @@ use crate::protocol::{
 };
 use vellum_engine::sorting;
 
+/// A transforming permanent stays face up while its two known face names swap.
+fn transforms(now: &ObjectView, next: &ObjectView) -> bool {
+    now.zone == ZoneName::Battlefield
+        && now.name.is_some()
+        && now.other_face.is_some()
+        && now.name == next.other_face
+        && now.other_face == next.name
+}
+
 impl Builder<'_> {
     /// Closes the script: one beat for what changed on the table and in its numbers, then one
     /// for the stack.
@@ -172,16 +181,17 @@ impl Builder<'_> {
                 None,
             );
         }
-        // A transforming permanent stays face up while its two known face names swap.
-        let transformed = now.zone == ZoneName::Battlefield
-            && now.name.is_some()
-            && now.other_face.is_some()
-            && now.name == next.other_face
-            && now.other_face == next.name;
+        let transformed = transforms(&now, next);
         // A Room with both doors locked has no name, and lies face up all the same.
         let named = now.name.is_some() || now.doors.is_some();
         let named_next = next.name.is_some() || next.doors.is_some();
         if now.facing != next.facing || named != named_next || transformed {
+            // A transforming Equipment can become unattached as a state-based action.
+            // Give the flip its destination row immediately. A separate flight in this
+            // beat would leave the flip's later face change pointing at the old host.
+            if transformed && next.attached_to.is_none() {
+                now.attached_to = None;
+            }
             now.facing = next.facing;
             now.name.clone_from(&next.name);
             now.other_face.clone_from(&next.other_face);
