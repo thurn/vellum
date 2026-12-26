@@ -67,16 +67,17 @@ pub mod scenarios {
 
     const AJANI: &str = Card::AjaniSleeperAgent;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "−3 with no creatures to choose still pays its loyalty",
-    )
-    .permanents(
-        P0,
-        &[Permanent::new(AJANI).counters(CounterKind::Loyalty, 4)],
-    )
-    .actions(&[
-        ME.activates(AJANI, 2),
-        Resolve,
-        ME.counters(AJANI, CounterKind::Loyalty, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("−3 with no creatures to choose still pays its loyalty")
+                .permanents(
+                    P0,
+                    &[Permanent::new(AJANI).counters(CounterKind::Loyalty, 4)],
+                )
+                .actions(&[
+                    ME.activates(AJANI, 2),
+                    Resolve,
+                    ME.counters(AJANI, CounterKind::Loyalty, 1),
+                ]),
+        ];
 }
