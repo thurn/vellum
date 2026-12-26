@@ -69,6 +69,7 @@ was not found and fixed in the same session. Newest first.
   test `a_batch_of_damage_stops_when_the_damage_reaches_the_power`. No type
   stops the class: new code can still read a toughness and compare damage with
   it.
+
 - A player who cast a spell from the top of their library saw the next card
   before the spell became cast (CR 401.5), if a mana ability activated to pay
   for it asked them something. The code that reveals a library's top card waited
@@ -172,6 +173,7 @@ was not found and fixed in the same session. Newest first.
   the fallback read the Aura's card. A game with such a target now keeps the row
   of every ability source that leaves. Guard: the scenario "Weaver of Harmony
   can't copy a granted ability of a creature that has left".
+
 - A permanent that tried to destroy itself and survived (Nevinyrral's Disk under
   Darksteel Forge) kept the last-known information saved before the attempt. A
   later instruction could read stale power from it, and a debug check failed. An
