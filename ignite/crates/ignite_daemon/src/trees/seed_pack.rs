@@ -20,7 +20,8 @@
 //!
 //! - Each file whose content at the leased commit is its content at the pack's commit takes the
 //!   recorded time. Every other file (changed between the two commits, uncommitted, or not in
-//!   the pack's list) is touched now, so the units that read it are rebuilt.
+//!   the pack's list) is touched now, so the units that read it are rebuilt. `seed_times.rs`
+//!   keeps every unpacked output older than that, whatever the other machine's clock said.
 //! - Each directory takes the recorded time unless an entry directly in it was added or deleted
 //!   since (a rename is both), because several build scripts watch a directory.
 //! - The machine's checkout in Cargo's dependency files and build scripts' output is rewritten to
@@ -49,18 +50,16 @@
 //! a failure or a killed process before the swap leaves the checkout's own build as it was. A
 //! pack built by another `rustc` is never swapped in, since Cargo would rebuild all of it.
 
-use std::collections::HashSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use ignite_core::ids::{Commit, TreeId};
-use ignite_git::{changed, refs, tracked};
 use serde::Deserialize;
 
 use super::Trees;
-use super::seed::{path_pair, rewrite_target, set_modified};
+use super::seed::{path_pair, rewrite_target};
 use super::slots::try_exclusive;
 pub use fit::{NoRoom, Shortfall};
 pub use lookup::fetch;
@@ -469,11 +468,16 @@ fn unpack_in(
     for dir in &dirs {
         rewrite_target(&new.join(dir), &pairs).map_err(|e| format!("rewriting {dir}: {e}"))?;
     }
+    let ceiling = times::ceiling();
+    times::cap(&new, ceiling)?;
     // Everything git says is read before the checkout is touched.
-    let times = times(checkout, &found.commit, &manifest)?;
+    let times = times::times(checkout, &found.commit, &manifest, ceiling)?;
     let outside = place_outside(pack, &manifest, &new, staging, &pairs)?;
     before_replace()?;
     let old = staging.join("old");
+    for dir in outermost(pack.dirs).iter().filter(|d| !dirs.contains(d)) {
+        times::age_kept(&checkout.join(dir), &times)?;
+    }
     for dir in &dirs {
         let (from, aside) = (checkout.join(dir), old.join(dir));
         if from.exists() {
@@ -489,12 +493,8 @@ fn unpack_in(
         }
         fs::rename(new.join(dir), &to).map_err(|e| format!("moving the pack's {dir} in: {e}"))?;
     }
-    let touched = times.iter().filter(|(_, time)| time.is_none()).count();
-    let now = SystemTime::now();
-    for (path, time) in &times {
-        set_modified(&checkout.join(path), time.unwrap_or(now))
-            .map_err(|e| format!("setting the time of {path}: {e}"))?;
-    }
+    let touched = times.iter().filter(|entry| entry.time.is_none()).count();
+    times::apply(checkout, &times, &dirs)?;
     let cargo_home_record = cargo_home_file(checkout);
     if aliased_cargo_home {
         fs::write(
@@ -622,83 +622,6 @@ fn relative_inside(path: &str) -> bool {
             .all(|component| matches!(component, Component::Normal(_)))
 }
 
-/// The time each path of the checkout gets, relative to the checkout: the pack's recorded time,
-/// or `None` for the present time. See the module documentation for which is which.
-fn times(
-    checkout: &Path,
-    built: &Commit,
-    manifest: &Manifest,
-) -> Result<Vec<(String, Option<SystemTime>)>, String> {
-    let git = |e: ignite_core::traits::Error| e.to_string();
-    let leased = refs::head(checkout).map_err(git)?;
-    let uncommitted = changed::uncommitted(checkout).map_err(git)?;
-    let mut differing: HashSet<String> = changed::between(checkout, built, &leased)
-        .map_err(git)?
-        .into_iter()
-        .collect();
-    differing.extend(uncommitted.iter().cloned());
-    let recorded: std::collections::HashMap<&str, u64> = manifest
-        .times
-        .iter()
-        .map(|(path, nanos)| (normal(path), *nanos))
-        .collect();
-    let at = |nanos: u64| UNIX_EPOCH + Duration::from_nanos(nanos);
-    // An entry added to or deleted from a directory changes that directory's time, and that of
-    // each directory above it up to one that both the pack and the checkout have.
-    let mut moved = HashSet::new();
-    let added_or_deleted = changed::added_or_deleted(checkout, built, &leased).map_err(git)?;
-    for path in added_or_deleted.iter().chain(&uncommitted) {
-        let mut dir = parent(path);
-        loop {
-            moved.insert(dir.to_owned());
-            if dir.is_empty() || (recorded.contains_key(dir) && checkout.join(dir).is_dir()) {
-                break;
-            }
-            dir = parent(dir);
-        }
-    }
-    let mut times = Vec::new();
-    let mut files = HashSet::new();
-    for file in tracked::files(checkout).map_err(git)? {
-        match fs::symlink_metadata(checkout.join(&file)) {
-            Ok(meta) if meta.is_file() => {}
-            _ => continue,
-        }
-        let time = match recorded.get(file.as_str()) {
-            Some(nanos) if !differing.contains(&file) => Some(at(*nanos)),
-            _ => None,
-        };
-        files.insert(file.clone());
-        times.push((file, time));
-    }
-    for (path, nanos) in &manifest.times {
-        let path = normal(path);
-        if files.contains(path) {
-            continue;
-        }
-        let full = checkout.join(path);
-        match fs::symlink_metadata(&full) {
-            Ok(meta) if meta.is_dir() => {}
-            _ => continue,
-        }
-        let time = (!moved.contains(path)).then(|| at(*nanos));
-        times.push((path.to_owned(), time));
-    }
-    Ok(times)
-}
-
-/// `path` with no leading `./` or trailing `/`, and the root as the empty path.
-fn normal(path: &str) -> &str {
-    let path = path.trim_end_matches('/');
-    let path = path.strip_prefix("./").unwrap_or(path);
-    if path == "." { "" } else { path }
-}
-
-/// The directory holding `path`, the root being the empty path.
-fn parent(path: &str) -> &str {
-    path.rfind('/').map_or("", |at| &path[..at])
-}
-
 /// The directories of `dirs` that lie inside no other of them.
 fn outermost(dirs: &[String]) -> Vec<String> {
     dirs.iter()
@@ -786,6 +709,8 @@ mod stream;
 
 #[path = "seed_fit.rs"]
 mod fit;
+#[path = "seed_times.rs"]
+mod times;
 
 #[cfg(test)]
 #[path = "seed_pack_tests.rs"]

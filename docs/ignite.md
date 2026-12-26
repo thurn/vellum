@@ -9176,8 +9176,12 @@ The lease sets times so that Cargo sees what it saw on the machine that made the
 pack. A file whose content at the leased commit is its content at the pack's
 commit takes the recorded time, and every other file is touched now. A directory
 takes the recorded time unless an entry directly in it was added or deleted
-since. Two path pairs are rewritten in Cargo's dependency files and build
-scripts' output, as a seed from another tree does: the pack's `root` becomes the
+since. No unpacked file and no recorded time is allowed to be later than one
+second before that touch, because the packing machine's clock can be ahead and
+Cargo would then take its outputs as newer than an edited file. A folder
+unpacked later has the edited files touched again if it holds anything as new.
+Two path pairs are rewritten in Cargo's dependency files and build scripts'
+output, as a seed from another tree does: the pack's `root` becomes the
 checkout, and its `CARGO_HOME` becomes this machine's (`$HOME/.cargo` when
 unset). Where it can, the lease instead links the pack's `CARGO_HOME` path to
 this machine's and records it beside the checkout. Every Cargo command the

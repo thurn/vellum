@@ -3,6 +3,10 @@
 
 use std::fmt::Write as _;
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use ignite_git::refs;
+
 use super::lookup::name;
 use super::*;
 
@@ -176,73 +180,7 @@ impl Fixture {
 /// the home directory, with a build script's output naming that path and an owner stamp naming
 /// the donor.
 fn make_pack(donor: &Path, dir: &Path, mirror: &Path, packed: &Commit, rustc: &str) {
-    let donor_home = dir.join("donor-cargo-home");
-    let fingerprint = donor.join("engine/target/debug/.fingerprint/kept-0123");
-    fs::create_dir_all(&fingerprint).unwrap();
-    let kept = format!("{}/src/kept.rs", donor.display());
-    let registry = format!("{}/registry/src/serde-1.0/lib.rs", donor_home.display());
-    fs::write(
-        fingerprint.join("dep-lib-kept"),
-        dep_info(&[&kept, &registry]),
-    )
-    .unwrap();
-    write(&donor.join("engine/target/debug/libkept.rlib"), "lib");
-    write(&donor.join("ignite/target/debug/ignite"), "binary");
-    let built_at = dir.join("donor-gate");
-    let gate = donor.join("gate");
-    let gate_fingerprint = gate.join("release/.fingerprint/kept-4567");
-    fs::create_dir_all(&gate_fingerprint).unwrap();
-    fs::write(gate_fingerprint.join("dep-lib-kept"), dep_info(&[&kept])).unwrap();
-    write(
-        &gate.join("release/build/kept-89ab/root-output"),
-        &format!("{}/release/build/kept-89ab/out", built_at.display()),
-    );
-    write(&gate.join(".owner"), &format!("{}\n", donor.display()));
-    let mut paths: Vec<String> = git(donor, &["ls-files"])
-        .lines()
-        .map(str::to_owned)
-        .collect();
-    paths.extend(["", "src", "data", "data/cards", "data/new"].map(str::to_owned));
-    paths.sort();
-    let times: Vec<(String, u64)> = paths.into_iter().map(|p| (p, RECORDED)).collect();
-    let manifest = serde_json::json!({
-        "version": 1,
-        "commit": packed.as_str(),
-        "root": donor.display().to_string(),
-        "cargo_home": donor_home.display().to_string(),
-        "rustc": rustc,
-        "times": times,
-        "outside": [{
-            "dir": "gate",
-            "home": "targets/gate",
-            "built_at": built_at.display().to_string(),
-            "stamps": [".owner"],
-        }],
-        "sizes": SIZES,
-    });
-    fs::write(donor.join(MANIFEST), manifest.to_string()).unwrap();
-    let out = Command::new("sh")
-        // The pack reader expects the manifest before any AppleDouble or PAX headers.
-        .env("COPYFILE_DISABLE", "1")
-        .current_dir(donor)
-        .args([
-            "-c",
-            "tar --format ustar -c -f - cloud-pack.json engine/target ignite/target gate | zstd -3 -q -c",
-        ])
-        .output()
-        .unwrap();
-    assert!(out.status.success(), "{out:?}");
-    fs::remove_file(donor.join(MANIFEST)).unwrap();
-    fs::remove_dir_all(&gate).unwrap();
-    let name = name(packed);
-    let third = out.stdout.len() / 3;
-    let mut index = String::new();
-    for (n, part) in out.stdout.chunks(third.max(1)).enumerate() {
-        let part_name = format!("{name}.part-0{n}");
-        fs::write(mirror.join(&part_name), part).unwrap();
-        writeln!(index, "{part_name} {}", part.len()).unwrap();
-    }
-    fs::write(mirror.join(format!("{name}.parts")), index).unwrap();
+    make_pack_with_families(donor, dir, mirror, packed, rustc, &[]);
 }
 
 #[test]
@@ -718,6 +656,7 @@ fn make_pack_with_client(donor: &Path, dir: &Path, mirror: &Path, packed: &Commi
 #[path = "seed_pack_fallback_tests.rs"]
 mod fallback_tests;
 
+/// [`make_pack`] whose `outside` folder waits for one of `families`, if there are any.
 fn make_pack_with_families(
     donor: &Path,
     dir: &Path,
@@ -773,6 +712,7 @@ fn make_pack_with_families(
     });
     fs::write(donor.join(MANIFEST), manifest.to_string()).unwrap();
     let out = Command::new("sh")
+        // The pack reader expects the manifest before any AppleDouble or PAX headers.
         .env("COPYFILE_DISABLE", "1")
         .current_dir(donor)
         .args([
@@ -797,3 +737,6 @@ fn make_pack_with_families(
 
 #[path = "seed_pack_root_tests.rs"]
 mod root;
+
+#[path = "seed_pack_times_tests.rs"]
+mod times_tests;

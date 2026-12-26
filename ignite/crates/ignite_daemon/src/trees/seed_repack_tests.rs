@@ -496,3 +496,45 @@ fn a_pack_without_the_directory_about_to_be_built_leaves_the_build() {
     assert!(matches!(outcome, Outcome::Unpacked { .. }), "{outcome:?}");
     assert_eq!(recorded(checkout), Some(head));
 }
+
+/// A landing took a nearer pack and then compiled its branch against outputs of the code before
+/// its edits. The packing machine's clock can be ahead, so the outputs' own times say nothing.
+#[test]
+fn a_nearer_packs_outputs_are_older_than_every_edited_file() {
+    use crate::trees::seed::set_modified;
+
+    let (fixture, _) = behind_its_mirror();
+    let checkout = &fixture.repo;
+    let packed = refs::head(checkout).unwrap();
+    let mirror = checkout.with_file_name("mirror-ahead");
+    let ahead = mirror.join("out/debug/libahead.rlib");
+    fs::create_dir_all(ahead.parent().unwrap()).unwrap();
+    fs::write(&ahead, "built before the edit").unwrap();
+    let hour = std::time::Duration::from_secs(3600);
+    set_modified(&ahead, std::time::SystemTime::now() + hour).unwrap();
+    let url = local_pack(&mirror, &packed, checkout);
+
+    git(checkout, &["config", "user.name", "Test"]);
+    git(checkout, &["config", "user.email", "test@example.com"]);
+    fs::write(checkout.join("committed.rs"), "edit").unwrap();
+    git(checkout, &["add", "committed.rs"]);
+    git(checkout, &["commit", "--quiet", "-m", "edit"]);
+    fs::write(checkout.join("uncommitted.rs"), "edit").unwrap();
+
+    let tree = TreeId::new(crate::trees::CHECKOUT_TREE).unwrap();
+    let (_, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert!(
+        matches!(&outcome, Outcome::Unpacked { commit, .. } if *commit == packed),
+        "{outcome:?}"
+    );
+    let modified = |path: &str| {
+        let meta = fs::metadata(checkout.join(path)).unwrap();
+        meta.modified().unwrap()
+    };
+    for edited in ["committed.rs", "uncommitted.rs"] {
+        for output in ["out/debug/libahead.rlib", "out/debug/incremental/new"] {
+            assert!(modified(edited) > modified(output), "{edited} {output}");
+        }
+    }
+}

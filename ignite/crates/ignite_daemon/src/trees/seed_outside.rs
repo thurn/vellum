@@ -21,7 +21,7 @@ use super::lookup::{ANCESTORS, find, recent};
 use super::stream::{Stream, twice};
 use super::{
     Fetch, Found, MANIFEST, Manifest, Outcome, Outside, Pack, cargo_home, clear, fetch, free_bytes,
-    home, outermost, place_outside, read_manifest, rustc_version, staging, unpack_in,
+    home, outermost, place_outside, read_manifest, rustc_version, staging, times, unpack_in,
 };
 use crate::trees::seed::path_pair;
 use ignite_git::refs;
@@ -257,6 +257,11 @@ fn unpack_outside_in(
     let new = staging.join("new");
     fs::create_dir_all(&new).map_err(|e| format!("{}: {e}", new.display()))?;
     let bytes = stream.extract_rest(&new, &exclude)?;
+    // This folder arrives after the checkout's files were touched for the pack's other folders.
+    let ceiling = times::ceiling();
+    let newest = times::cap(&new, ceiling)?;
+    let entries = times::times(pack.checkout, &found.commit, &manifest, ceiling)?;
+    let touched = times::touch_older(pack.checkout, &entries, newest)?;
     let checkout = ignite_os::paths::canonicalize(pack.checkout)
         .unwrap_or_else(|_| pack.checkout.to_path_buf());
     let manifest_cargo_home = Path::new(manifest.cargo_home.trim_end_matches('/'));
@@ -279,7 +284,7 @@ fn unpack_outside_in(
         behind: found.behind,
         bytes,
         dirs: Vec::new(),
-        touched: 0,
+        touched,
         outside: placed,
         shortfall: None,
     })
