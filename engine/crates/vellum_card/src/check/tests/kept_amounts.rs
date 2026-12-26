@@ -60,6 +60,7 @@ const fn gains(modifications: &'static [Modification]) -> ManaRestriction {
 /// What the check says of an enters ability that adds mana under `restriction`, on a face that
 /// grants riot.
 fn adding(restriction: ManaRestriction) -> Checked {
+    static RIOT: [Ability; 1] = [Ability::riot()];
     let restriction = Box::leak(Box::new(restriction));
     let effect = Box::leak(Box::new(add_restricted_mana_of_one_of(
         you(),
@@ -70,7 +71,6 @@ fn adding(restriction: ManaRestriction) -> Checked {
     let abilities = Box::leak(Box::new([
         Ability::triggered(&Trigger::ENTERS).effect(effect)
     ]));
-    static RIOT: [Ability; 1] = [Ability::riot()];
     let face: &'static Face = Box::leak(Box::new(Face::EMPTY.abilities(abilities).grants(&RIOT)));
     CardDef {
         name: "Test",
