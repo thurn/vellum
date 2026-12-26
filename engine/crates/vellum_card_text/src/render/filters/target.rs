@@ -20,6 +20,12 @@ impl Ctx {
             {
                 (Kind::Permanent, "player or ")
             }
+            // "Target opponent or planeswalker": the planeswalker may be anyone's.
+            TargetKind::PermanentOrOpponent
+                if spec.filter == Filter::Types(crate::Types::PLANESWALKER) =>
+            {
+                (Kind::Permanent, "opponent or ")
+            }
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrOpponent => (Kind::Permanent, ""),
@@ -107,7 +113,10 @@ impl Ctx {
             false => "",
         };
         let count = how_many(spec);
-        let beside = beside_the_filter(spec.kind, several);
+        let beside = match prefix {
+            "opponent or " => "",
+            _ => beside_the_filter(spec.kind, several),
+        };
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.

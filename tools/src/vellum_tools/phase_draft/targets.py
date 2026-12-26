@@ -249,7 +249,11 @@ def any_of(options: list[list[str]]) -> str:
     shared = [
         term
         for term in options[0]
-        if ("_x()" in term or term.startswith("Filter::Targets"))
+        if (
+            "_x()" in term
+            or "StatValue::Amount" in term
+            or term.startswith("Filter::Targets")
+        )
         and all(term in other for other in options[1:])
     ]
     rest = [all_of([t for t in option if t not in shared]) for option in options]
@@ -482,6 +486,29 @@ def player_or_planeswalker(members: list[object]) -> Target | None:
     return None
 
 
+def opponent_or_planeswalker(members: list[object]) -> Target | None:
+    """ "Target opponent or planeswalker": `Or[Typed Opponent, Typed Planeswalker]`. The
+    planeswalker may be anyone's, the caster's included."""
+    opponent_only = {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": "Opponent",
+        "properties": [],
+    }
+    if (
+        len(members) == 2
+        and members[0] == opponent_only
+        and bare_typed(members[1]) == "Planeswalker"
+    ):
+        return Target(
+            "TargetSpec::one(TargetKind::PermanentOrOpponent, "
+            "Filter::Types(Types::PLANESWALKER))",
+            "target()",
+            kind="PermanentOrOpponent",
+        )
+    return None
+
+
 def spell_or_permanent(members: list[object]) -> Target | None:
     """ "Target spell or permanent": `Or[Typed Card, Typed Permanent]`."""
     if (
@@ -536,6 +563,7 @@ def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     members = items(node.take("filters"))
     special = (
         player_or_planeswalker(members)
+        or opponent_or_planeswalker(members)
         or spell_or_permanent(members)
         or stack_spell_or_permanent(members, build)
     )

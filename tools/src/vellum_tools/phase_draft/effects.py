@@ -6,7 +6,7 @@ import re
 from dataclasses import replace
 
 from .amounts import amount
-from .build import Build, Scope, Target, put_onto
+from .build import ANY_RECIPIENT, Build, Scope, Target, put_onto
 from .costs import mana_cost
 from .node import Node, Unsupported, fixed, node_kind, tag
 from .registry import (
@@ -236,7 +236,7 @@ def deal_damage(code: Node, build: Build) -> str:
     if tag(count) != "Fixed":
         return deal_dynamic(subject, count, build)
     amount = fixed(count)
-    if subject.kind in ("Any", "PermanentOrPlayer"):
+    if subject.kind in ANY_RECIPIENT:
         result = f"deal_damage_to_any_target({amount})"
     elif subject.players:
         result = f"deal_damage_to({subject.players}, {amount})"
@@ -253,7 +253,7 @@ def deal_damage(code: Node, build: Build) -> str:
 def deal_dynamic(subject: Target, count: object, build: Build) -> str:
     """Damage of a computed amount to a player or a permanent."""
     size = amount(count, build)
-    if subject.kind in ("Any", "PermanentOrPlayer"):
+    if subject.kind in ANY_RECIPIENT:
         recipients = "Recipients::target(SpecIx::new(0))"
         build.uses.add("use vellum_card::SpecIx;")
     elif subject.players:

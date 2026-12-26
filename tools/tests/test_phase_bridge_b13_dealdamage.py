@@ -76,10 +76,5 @@ def test_the_event_target_is_the_damaged_creature() -> None:
     )
 
 
-def test_an_opponent_or_planeswalker_has_no_vocabulary() -> None:
-    kind = "target:Or.filters@OpponentOrPlaneswalker"
-    assert rejection("Scalding Tongs", "triggers") == kind
-
-
 def test_a_condition_on_what_the_destroyed_target_was_is_rejected() -> None:
     assert rejection("Molten Rain") == "effect:DealDamage.target@WasThatKind"

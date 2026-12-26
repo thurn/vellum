@@ -11,9 +11,6 @@ read here:
 - "... and 3 damage to itself": `SelfRef`, the permanent with the ability (CR 120.1).
 - "destroy that creature" and the like after "deals damage to a creature": Phase's
   `EventTarget`, the damaged creature.
-
-"Target opponent or planeswalker" has no vocabulary: `TargetKind::PermanentOrPlayer` lets every
-player be chosen. It is rejected as `target:Or.filters@OpponentOrPlaneswalker`.
 """
 
 from __future__ import annotations
@@ -25,7 +22,7 @@ from ..build import Build, Target
 from ..node import Node, Unsupported, fixed, tag
 from ..registry import EFFECTS, TARGETS, Reader
 from ..target_counts import TargetCounts
-from ..targets import bare_typed, target
+from ..targets import target
 from .b1_damage_trigger import TO_A_CREATURE
 
 # The words that must say who is dealt the damage, by Phase's recipient.
@@ -38,38 +35,14 @@ SAYS: dict[str, re.Pattern[str]] = {
     "SelfRef": re.compile(r"\bdamage to itself\b"),
 }
 
-OPPONENT: dict[str, object] = {
-    "type": "Typed",
-    "type_filters": [],
-    "controller": "Opponent",
-    "properties": [],
-}
-
-
 # "If that land was nonbasic, ... deals 2 damage to the land's controller": the condition is
 # about the target of an earlier destroy, which stays put when it is indestructible.
 THAT_WAS: re.Pattern[str] = re.compile(r"\bif that \w+ was\b", re.I)
 
 
-def opponent_or_planeswalker(raw: object) -> bool:
-    if not isinstance(raw, dict) or tag(raw) != "Or":
-        return False
-    members = raw.get("filters")
-    return (
-        isinstance(members, list)
-        and len(members) == 2
-        and members[0] == OPPONENT
-        and bare_typed(members[1]) == "Planeswalker"
-    )
-
-
 def untargeted(older: Reader) -> Reader:
     def read(code: Node, build: Build) -> str:
-        raw = code.fields.get("target")
-        if opponent_or_planeswalker(raw):
-            kind = "target:Or.filters@OpponentOrPlaneswalker"
-            raise Unsupported(f"{kind}: no vocabulary", kind)
-        kind = tag(raw)
+        kind = tag(code.fields.get("target"))
         scope = build.scope
         if (
             kind not in SAYS

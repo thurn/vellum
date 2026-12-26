@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 
 from .amounts import amount
-from .build import Build, Target
+from .build import ANY_RECIPIENT, Build, Target
 from .effects import PLAYER_COUNTS, affected, targeted, unsupported
 from .node import COLORS, Node, Unsupported, color_list, fixed, items, tag
 from .registry import DURATIONS, EFFECTS, Reader, duration_key
@@ -87,7 +87,7 @@ def player_amount(kind: str, fallback: Reader) -> Reader:
 def recipients(subject: Target, build: Build) -> str:
     """The `Recipients` of damage to what `subject` names, adding its target."""
     # "Target player or planeswalker" is one target that is either, as "any target" is.
-    if subject.kind in ("Any", "PermanentOrPlayer"):
+    if subject.kind in ANY_RECIPIENT:
         index = build.add_target(subject.spec)
         build.uses.add("use vellum_card::SpecIx;")
         return f"Recipients::target(SpecIx::new({index}))"

@@ -9,6 +9,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::target::TargetKind;
 
 /// How text names the one card an exile-until instruction stopped at.
 pub(super) const FOUND_CARD: &str = "that card";
@@ -256,7 +257,19 @@ impl Ctx {
             let this = self.objects(Objects::This);
             return format!("{spell} from among cards{own} exiled with {this}");
         }
-        self.objects(card)
+        let named = self.objects(card);
+        if self.targets_a_graveyard_card(card) {
+            return from_graveyard(named);
+        }
+        named
+    }
+
+    fn targets_a_graveyard_card(&self, card: Objects) -> bool {
+        let Objects::Target(spec) = card else {
+            return false;
+        };
+        (self.targets.get(spec.index()))
+            .is_some_and(|target| target.kind == TargetKind::GraveyardCard)
     }
 
     /// "An Ally spell": one spell that passes every one of `filters`.
@@ -574,4 +587,19 @@ fn without_owned(filter: Filter) -> (Vec<Filter>, bool) {
     let rest: Vec<Filter> = parts.into_iter().filter(|&part| part != YOU_OWN).collect();
     let yours = rest.len() < count;
     (rest, yours)
+}
+
+/// A cast of a targeted card says where it comes from: "target instant card from your
+/// graveyard", and "from a graveyard" where it may be anyone's. A later mention ("that card")
+/// stays as it is.
+fn from_graveyard(named: String) -> String {
+    if !named.contains("target ") {
+        return named;
+    }
+    if !named.contains("graveyard") {
+        return format!("{named} from a graveyard");
+    }
+    named
+        .replacen(" in your graveyard", " from your graveyard", 1)
+        .replacen(" in an opponent's graveyard", " from an opponent's graveyard", 1)
 }

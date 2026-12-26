@@ -320,7 +320,7 @@ def stat_limit(
     if in_a_target(build) and not allowed:
         raise reject(f"properties:{kind}@target-amount", "not an amount of a target")
     searching = says(build, r"\bsearch(?:es)? (?:your|their) library\b")
-    if cmp == "Equal" and not (searching or (in_a_target(build) and allowed)):
+    if cmp == "Equal" and not (searching or allowed):
         raise reject(
             f"properties:{kind}@equal-amount", "an exact match outside a search"
         )
