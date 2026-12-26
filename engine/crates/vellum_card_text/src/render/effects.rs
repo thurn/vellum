@@ -325,7 +325,11 @@ impl Ctx {
                 });
                 vec![self.clause(player, ("shuffle", "shuffles"), |c| {
                     if player == Players::You {
-                        if alone { "your library".to_owned() } else { String::new() }
+                        if alone {
+                            "your library".to_owned()
+                        } else {
+                            String::new()
+                        }
                     } else if alone {
                         String::new()
                     } else {

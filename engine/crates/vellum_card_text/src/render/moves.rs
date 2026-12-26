@@ -396,14 +396,14 @@ impl Ctx {
             "their hand".to_owned()
         } else {
             let others = matches!(objects, Objects::Other(&Objects::All { filter, .. })
-                if !super::references::mentions_owner(filter)
-                    // "Return each other permanent that entered this turn to its owner's
-                    // hand" speaks of each one.
-                    && !matches!(filter, Filter::All(parts) if parts.contains(&Filter::EnteredThisTurn))
-                    && !self.all_you_control(Objects::All {
-                    zone: crate::Zone::Battlefield,
-                    filter,
-                }));
+            if !super::references::mentions_owner(filter)
+                // "Return each other permanent that entered this turn to its owner's
+                // hand" speaks of each one.
+                && !matches!(filter, Filter::All(parts) if parts.contains(&Filter::EnteredThisTurn))
+                && !self.all_you_control(Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            }));
             owners(others || self.is_plural(objects), "hand")
         };
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]

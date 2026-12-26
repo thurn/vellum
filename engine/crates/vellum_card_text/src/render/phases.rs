@@ -94,14 +94,11 @@ impl Ctx {
         };
         // A permanent's ability that makes one for the turn says so first: "Until end of turn,
         // whenever you cast a black spell, put a +1/+1 counter on this creature."
-        let from_a_permanent = (self.ability)
-            .is_some_and(|ability| ability.kind() != crate::AbilityKind::Spell);
+        let from_a_permanent =
+            (self.ability).is_some_and(|ability| ability.kind() != crate::AbilityKind::Spell);
         if from_a_permanent
             && trigger.until == Some(Duration::EndOfTurn)
-            && matches!(
-                trigger.event,
-                TriggerEvent::Dies
-            )
+            && matches!(trigger.event, TriggerEvent::Dies)
             && let Some(first) = clauses.first_mut()
         {
             let said = first.replacen(" this turn", "", 1);
