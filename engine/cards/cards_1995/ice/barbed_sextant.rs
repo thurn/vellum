@@ -5,7 +5,7 @@
 //! {1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card at the beginning of
 //! the next turn's upkeep.
 // End of the generated card header.
-// Provisional (unread 87aad7936165, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
