@@ -3,8 +3,9 @@
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{ChosenKind, Colors, Comparison, Stat, StatValue, Subtype};
+use vellum_card::{ChosenKind, Colors, Comparison, Stat, StatValue, Subtype, Types};
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::query::{party_among, party_roles};
 
 use super::Reader;
 use crate::filter::{self, Filter};
@@ -447,6 +448,19 @@ pub(super) fn devotion<L: Layout>(
             each.saturating_mul(usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
         })
         .fold(0, usize::saturating_add)
+}
+
+/// The number of creatures in the party of `you`, the controller after layer 2 of the permanent
+/// whose ability reads it (see CR 700.8), by the types and controllers the layers so far left
+/// each permanent.
+pub(super) fn party<L: Layout>(s: &Rederive<'_, L>, t: &GameTable, you: Seat) -> usize {
+    let mut creatures = (s.battlefield().iter().zip(s.rows()))
+        .filter(|(_, row)| row.controller == you && row.types.contains(Types::CREATURE))
+        .map(|(&slot, row)| {
+            let has = |subtype| row.subtypes.contains(t.subtypes(), subtype);
+            (party_roles(&has), s.multiplicity(slot))
+        });
+    usize::from(party_among(&mut creatures))
 }
 
 /// The number of permanents that pass `filter`, each token of a stack counted. With `other`,

@@ -15,7 +15,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityRef, PendingTrigger};
 
-use super::{Known, Scene, party};
+use super::{Known, Scene};
 
 mod aggregate;
 mod tally;
@@ -319,7 +319,7 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(doors).unwrap_or(i64::MAX)
             }
             Amount::Party(players) => (self.players(players).in_seat_order())
-                .map(|player| i64::from(party::party_size(self.s, self.t, player)))
+                .map(|player| i64::from(self.s.party_size(self.t, player)))
                 .sum(),
             Amount::PlayerCounters(players, kind) => self.player_counter_total(players, kind),
             // See CR 119.1: a player's life total, which may be below zero.

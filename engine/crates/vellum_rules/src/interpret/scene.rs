@@ -15,7 +15,7 @@ mod conditions;
 mod earlier;
 mod outcome;
 pub(crate) use outcome::Outcome;
-pub(crate) mod party;
+pub(crate) mod distinct;
 mod players;
 mod registers;
 pub(crate) use registers::Registers;

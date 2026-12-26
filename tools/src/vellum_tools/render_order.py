@@ -74,18 +74,11 @@ def say_instead_for_otherwise(text: str, context: Context) -> str:
 
 
 def say_one_condition(text: str, context: Context) -> str:
-    """Writes one form of conditions that Oracle words two ways: five or more mana spent, a
-    full party (CR 700.8a: four creatures in it), and "unless you control X" or "if you control
-    no Xs" for "if you don't control an X"."""
+    """Writes one form of conditions that Oracle words two ways: five or more mana spent, and
+    "unless you control X" or "if you control no Xs" for "if you don't control an X"."""
     text = re.sub(
         r"\bat least (\w+) mana was spent to cast it\b",
         r"\1 or more mana was spent to cast that spell",
-        text,
-        flags=re.I,
-    )
-    text = re.sub(
-        r"\bthe number of creatures in your party is at least 4\b",
-        "you have a full party",
         text,
         flags=re.I,
     )

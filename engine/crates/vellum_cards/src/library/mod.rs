@@ -169,6 +169,7 @@ pub mod owners_emblems_and_relics;
 mod pack_tactics;
 pub mod paid;
 pub mod paid_instead;
+pub mod party;
 pub mod pawprints;
 mod paying_life;
 pub mod permanent_rules;
@@ -443,6 +444,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
+    party::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,
     piles_and_chosen_permanents::BY_CARD,

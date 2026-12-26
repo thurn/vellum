@@ -9,7 +9,9 @@ use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 use vellum_card::{Amount, Stat, Zone};
 
 use super::Reader;
-use super::filtering::{count_namesakes, count_permanents, devotion, greatest_mana_value, passes};
+use super::filtering::{
+    count_namesakes, count_permanents, devotion, greatest_mana_value, party, passes,
+};
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -199,6 +201,7 @@ pub(super) fn defined<L: Layout>(
             players: crate::card::Players::You,
             colors,
         } => devotion(s, t, colors, by.you),
+        Amount::Party(crate::card::Players::You) => party(s, t, by.you),
         // "Your life total", of the controller as layer 2 left the permanent. A life change
         // marks the results stale ([`static_ability::Inputs::LIFE`]). A negative total reads
         // as 0 (see CR 107.1b).
