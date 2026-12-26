@@ -8324,5 +8324,73 @@
       "you"
     ],
     "extra": []
+  },
+  "Combine Guildmage": {
+    "reason": "wording",
+    "note": "\"Until end of turn\" at the end of the sentence is the same duration as \"this turn\" at its start.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Guardian Project": {
+    "reason": "wording",
+    "note": "The renderer states the two halves of the same condition separately: no other creature you control has its name, and no creature card in your graveyard does.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "no",
+      "other"
+    ]
+  },
+  "Rampage of the Clans": {
+    "reason": "wording",
+    "note": "The renderer has each player create a Centaur for each destroyed permanent they controlled, which is its controller creating one for each.",
+    "missing": [
+      "controller",
+      "destroyed",
+      "permanent"
+    ],
+    "extra": [
+      "controlled",
+      "player"
+    ]
+  },
+  "Ravager Wurm": {
+    "reason": "wording",
+    "note": "\"You may choose one\" and \"choose up to one\" both let the controller choose one mode or none.",
+    "missing": [
+      "up"
+    ],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Silhana Wayfinder": {
+    "reason": "wording",
+    "note": "The renderer says the same steps in more words: choose a creature or land card among the top four, reveal it, keep it on top, and put the others on the bottom.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "4",
+      "4",
+      "other",
+      "owner"
+    ]
+  },
+  "Theater of Horrors": {
+    "reason": "wording",
+    "note": "Playing cards is playing lands and casting spells, and the renderer moves the life-loss condition to the end of the sentence.",
+    "missing": [
+      "among",
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": []
   }
 }

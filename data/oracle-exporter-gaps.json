@@ -7433,5 +7433,17 @@
     "card": "General Kudro of Drannith",
     "scenario": "generated 21: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "The ability targets a Human that is then sacrificed to pay for it, along with General Kudro, which CR 601.2c and 602.2b allow. The script cannot make Forge's AI activate it that way."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Electrodominance",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The script gives XMage a choice for the spell cast during resolution that XMage neither uses nor accepts as a skip, so the test player stops on a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Silhana Wayfinder",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage picks the revealed card in a card-picking dialog that the script's choice command does not answer, so the command for Geist of the Moors is left unused."
   }
 ]
