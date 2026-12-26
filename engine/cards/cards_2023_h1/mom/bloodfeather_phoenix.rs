@@ -13,9 +13,14 @@
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
 
-/// "Whenever an instant or sorcery spell you control deals damage to an opponent or battle".
+/// "Whenever an instant or sorcery spell you control deals damage to an opponent or battle": a
+/// spell is an object on the stack.
 const BURNED: Trigger = Trigger::deals_damage(
-    Subject::A(Filter::All(&[instant_or_sorcery(), yours()])),
+    Subject::A(Filter::All(&[
+        Filter::InZone(Zone::Stack),
+        instant_or_sorcery(),
+        yours(),
+    ])),
     Dealing::Any,
     DealtTo::PlayerOrBattle,
 )
@@ -55,6 +60,7 @@ pub mod scenarios {
     const PHOENIX: &str = Card::BloodfeatherPhoenix;
     const BOLT: &str = Card::LightningBolt;
     const SIEGE: &str = Card::InvasionOfZendikar;
+    const THUNDER: &str = Card::ResoundingThunder;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Bloodfeather Phoenix returns with haste after your spell damages a battle")
@@ -93,6 +99,34 @@ pub mod scenarios {
                 Resolve,
                 stack(0),
                 ME.life(17),
+                ME.has(Zone::Graveyard, PHOENIX, 1),
+            ]),
+        Scenario::new("Bloodfeather Phoenix stays when a cycled card that is no spell does damage")
+            .interaction(&[THUNDER])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[THUNDER])
+            .library(P0, &[Card::Island])
+            .graveyard(P0, &[PHOENIX])
+            .actions(&[
+                ME.activates(THUNDER, 1),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(14),
+                stack(1),
+                Resolve,
+                stack(0),
                 ME.has(Zone::Graveyard, PHOENIX, 1),
             ]),
     ];

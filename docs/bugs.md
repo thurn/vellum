@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
+  graveyard, although the damage came from a card that was no spell. The
+  trigger's source filter checked card type and controller only, and Oracle's
+  "instant or sorcery spell" also means an object on the stack (CR 112.1). The
+  filter now includes `Filter::InZone(Zone::Stack)`. Guard: the scenario
+  "Bloodfeather Phoenix stays when a cycled card that is no spell does damage".
+  No check catches the class, because the filter for a card type cannot tell
+  whether the Oracle text says "spell" or "card".
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
