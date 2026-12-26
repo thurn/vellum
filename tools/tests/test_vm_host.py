@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -149,3 +150,32 @@ def test_windows_leaves_wsl_lifecycle_to_the_host(
     assert vm_host.stop_idle() == []
     assert limactl.calls == []
     assert not cache.exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "pidfd_open"), reason="Lima runs Linux")
+def test_lost_count_client_releases_even_a_childs_lock(tmp_path: Path) -> None:
+    # Simulate sshd closing its end of the output pipe while a child of the
+    # login shell holds the lock. Its input stays open until the lock is free.
+    script = """exec 9>lock
+bash -c 'flock 9 && echo ready && read -r line'
+echo finished
+"""
+    command = vm_host.lima_count_command("bench", str(tmp_path), script)
+    with subprocess.Popen(
+        shlex.split(command[-1]), stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    ) as guest:
+        output = guest.stdout
+        assert output is not None
+        assert output.readline() == b"ready\n"
+        output.close()
+        assert guest.wait(timeout=10) != 0
+        subprocess.run(["flock", "lock", "true"], cwd=tmp_path, timeout=10, check=True)
+
+
+@pytest.mark.skipif(not hasattr(os, "pidfd_open"), reason="Lima runs Linux")
+def test_count_preserves_sources_output_and_failure(tmp_path: Path) -> None:
+    command = vm_host.lima_count_command("bench", str(tmp_path), "cat; exit 23")
+    result = subprocess.run(
+        shlex.split(command[-1]), input=b"tar\x00bytes", capture_output=True, timeout=10
+    )
+    assert (result.returncode, result.stdout) == (23, b"tar\x00bytes")

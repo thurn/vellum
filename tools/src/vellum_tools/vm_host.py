@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -297,6 +298,40 @@ def vm_sees(path: Path, vm: str) -> bool:
         return True
     resolved = path.resolve()
     return any(resolved.is_relative_to(m.resolve()) for m in vm_mounts(vm))
+
+
+# Killing a multiplexed SSH client left Cargo blocked on a full output pipe with the VM
+# lock held. Give each count its own connection and watch the guest ends of its pipes.
+# A quiet connection through Lima can survive until the next write. The periodic message
+# tests that connection without reporting progress or imposing a deadline on a count.
+COUNT_SUPERVISOR = """
+import os, select, signal, subprocess, sys
+
+events = select.poll()
+# Even with no requested events, poll reports a pipe whose reader closed.
+events.register(1, 0)
+events.register(2, 0)
+job = subprocess.Popen(["bash", "-lc", sys.argv[2]], cwd=sys.argv[1], start_new_session=True)
+try:
+    events.register(os.pidfd_open(job.pid), select.POLLIN)
+    while not events.poll(30000):
+        os.write(2, b"bench: count request still active\\n")
+except BrokenPipeError:
+    pass
+finally:
+    if job.poll() is None:
+        # A waiter and its flock, or Cargo and its children, inherit the same locks.
+        os.killpg(job.pid, signal.SIGKILL)
+    status = job.wait()
+sys.exit(status)
+"""
+
+
+def lima_count_command(vm: str, where: str, script: str) -> list[str]:
+    """Run a count over Lima's SSH connection settings, with connection sharing disabled."""
+    config = lima_home() / vm / "ssh.config"
+    command = shlex.join(["python3", "-c", COUNT_SUPERVISOR, where, script])
+    return ["ssh", "-S", "none", "-F", str(config), f"lima-{vm}", command]
 
 
 def bench_source_script() -> str:

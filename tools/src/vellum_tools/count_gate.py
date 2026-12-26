@@ -337,6 +337,9 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
     (and `lucca_steps`) directly in parallel up to `jobs`, each with its own `GUNGRAUN_HOME`
     and output files so JSON lines never interleave and Cargo's lock never serializes them.
     """
+    # With one job the last child is the only one to wait for. This also lets the
+    # progress test run on macOS, whose Bash has no `wait -n`.
+    wait = 'wait "$!"' if jobs <= 1 else "wait -n"
     build = shlex.join(parallel_gate_build(rollout))
     lines = [
         "bins=$(",
@@ -383,7 +386,7 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         "launch() {",
         '  local tag="$1"; shift',
         "  while ((running >= count_jobs)); do",
-        "    wait -n || failed=1",
+        f"    {wait} || failed=1",
         "    running=$((running - 1))",
         "    advanced",
         "  done",
@@ -403,7 +406,7 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         )
     lines += [
         "while ((running > 0)); do",
-        "  wait -n || failed=1",
+        f"  {wait} || failed=1",
         "  running=$((running - 1))",
         "  advanced",
         "done",

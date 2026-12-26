@@ -702,16 +702,20 @@ def run_count(
         body=body,
         key=key,
     )
+    where = str(engine) if mounted else "/"
+    command = (
+        vm_command(script, workdir=where)
+        if vm_host.NATIVE or system.WINDOWS
+        else vm_host.lima_count_command(VM, where, script)
+    )
     if mounted:
         run = relayed(
-            vm_command(script, workdir=str(engine)),
+            command,
             cwd=vm_host.shell_host_cwd(),
             stdout=subprocess.PIPE if capture else None,
         )
     else:
-        run = vm_host.run_with_sources(
-            vm_command(script, workdir="/"), COUNT_SOURCES, capture=capture
-        )
+        run = vm_host.run_with_sources(command, COUNT_SOURCES, capture=capture)
     return run.returncode, run.stdout or ""
 
 

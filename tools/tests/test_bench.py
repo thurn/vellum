@@ -2,6 +2,7 @@ import argparse
 import base64
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -840,7 +841,7 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
     (lease / "engine" / "target" / "artifact").touch()
     (lease / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "beta"\n')
 
-    lima_home = tmp_path / "lima"
+    lima_home: Path = tmp_path / "lima"
     (lima_home / bench.VM).mkdir(parents=True)
     (lima_home / bench.VM / "lima.yaml").write_text(
         LIMA_YAML.replace("/Users/me/vellum", str(main))
@@ -857,7 +858,7 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
     original_run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run
 
     def count(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
-        if cmd[0] not in {"limactl", "wsl"}:
+        if cmd[0] not in {"ssh", "wsl"}:
             return original_run(cmd, **kwargs)
         if windows:
             assert kwargs["cwd"] is None
@@ -865,8 +866,16 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
             script = base64.b64decode(cmd[-1].split("echo ")[1].split()[0]).decode()
         else:
             assert kwargs["cwd"] == "/"
-            assert cmd[:5] == ["limactl", "shell", "--workdir", "/", bench.VM]
-            script = cmd[-1]
+            assert cmd[:-1] == [
+                "ssh",
+                "-S",
+                "none",
+                "-F",
+                str(lima_home / bench.VM / "ssh.config"),
+                f"lima-{bench.VM}",
+            ]
+            *_, where, script = shlex.split(cmd[-1])
+            assert where == "/"
         jobs = 4 if windows else 1
         assert (
             script.index("flock -s 8")
