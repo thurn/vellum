@@ -88,6 +88,7 @@ impl<L: Layout> Gathered<L> {
         to: Recipient<L>,
         per_token: L::Count,
         mult: u64,
+        preventable: bool,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let shielded = self.prevented.shielded(to);
         let together = Some(&mut self.prevented);
@@ -98,6 +99,7 @@ impl<L: Layout> Gathered<L> {
             per_token,
             mult,
             self.combat,
+            preventable,
             shielded,
             together,
         )?;
@@ -277,7 +279,7 @@ impl<L: Layout> Gathered<L> {
         mut note: impl FnMut(ObjectRef<L>, Recipient<L>, L::Count, Option<Seat>) -> Result<(), Full>,
     ) -> Result<(), Full> {
         for (source, to, per_token, mult) in assigned {
-            self.add(game, source, to, per_token, mult)?;
+            self.add(game, source, to, per_token, mult, true)?;
         }
         self.deal(
             game,

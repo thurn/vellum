@@ -498,9 +498,10 @@ with_first_capabilities! {
     /// A card has or gives trample over planeswalkers, so combat damage assigned to a planeswalker
     /// past its loyalty may go to its controller (see CR 702.19c).
     TrampleOverPlaneswalkers = 245,
-    /// A card has a static ability that gives its own spell a triggered ability, as "This spell has
-    /// cascade as long as ..." does ([`crate::elsewhere::on_the_stack`]), so an event is matched
-    /// against what the spells on the stack give themselves.
+    /// A card has a static ability that gives a spell a triggered ability: its own, as "This spell
+    /// has cascade as long as ..." does ([`crate::elsewhere::on_the_stack`]), or others, as "Sliver
+    /// spells you cast have cascade." does ([`vellum_card::Modification::GrantToCards`]). So an event
+    /// is matched against what the spells on the stack give themselves and are given.
     GivesItsSpellTriggers = 246,
     /// Damage may reduce a player's life total only to a number
     /// ([`vellum_card::Rewrite::DamageLifeFloor`]).

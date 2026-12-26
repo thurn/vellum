@@ -168,6 +168,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
@@ -413,6 +414,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
@@ -730,6 +732,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

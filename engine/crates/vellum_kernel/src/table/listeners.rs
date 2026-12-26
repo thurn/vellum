@@ -289,6 +289,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                 || given_to_cards(f, i)
                 || listener::given_in_exile(f, i)
                 || crate::elsewhere::given_to_its_spell(f, i)
+                || crate::elsewhere::given_to_spells(f, i)
         })
     };
     if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {

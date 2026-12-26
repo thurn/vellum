@@ -410,9 +410,9 @@ impl Scope<'_> {
             }
             Effect::PutOntoAttached { .. } => Err(Malformed::PutOntoAttached),
             Effect::Dig { .. } => super::movement::dig(effect),
-            Effect::DealDamageExcess { to, .. } if !matches!(to, Recipients::Permanents(_)) => Err(
-                Malformed::NotYet("excess damage dealt on to the controller of a player"),
-            ),
+            Effect::DealDamageExcess { .. } | Effect::DealDamageUnpreventable { .. } => {
+                super::prevention::damage(effect)
+            }
             Effect::Fateseal {
                 count: Amount::Fixed(1),
                 ..
@@ -617,7 +617,6 @@ impl Scope<'_> {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
-            | Effect::DealDamageExcess { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

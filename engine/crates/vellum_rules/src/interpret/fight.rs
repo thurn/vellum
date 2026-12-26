@@ -66,7 +66,7 @@ pub(crate) fn instruction<L: Layout>(
         let game = run.game();
         let to = Recipient::Permanent(to);
         if let Some(gathered) = &mut gathered {
-            return Ok(gathered.add(game, source, to, amount, 1)?.0);
+            return Ok(gathered.add(game, source, to, amount, 1, true)?.0);
         }
         let lethal = excess.lethal(game.state, game.table, source, to);
         let (dealt, to, _) =
@@ -218,7 +218,7 @@ pub(crate) fn deal_from<L: Layout>(
         let game = run.game();
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
-            let (dealt, _) = gathered.add(game, source.into(), to, n, 1)?;
+            let (dealt, _) = gathered.add(game, source.into(), to, n, 1, true)?;
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
             totals.push((source.into(), dealt));
             continue;

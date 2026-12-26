@@ -372,6 +372,9 @@ pub enum Effect {
     /// controller instead" (see CR 120.4a): the permanent is dealt what is lethal and its
     /// controller the rest, at the same time. Gandalf's Sanction.
     DealDamageExcess { to: Recipients, amount: Amount },
+    /// [`Effect::DealDamage`] of an amount that is not divided, "and the damage can't be prevented"
+    /// (see CR 615.12): this damage alone, whatever else its source deals. Urza's Rage.
+    DealDamageUnpreventable { to: Recipients, amount: Amount },
     /// Each permanent in `from` deals damage simultaneously, using its own power for
     /// [`Amount::Power`] of `from` (see [`super::build::damage_from`] and CR 120.2b).
     DealDamageFrom {

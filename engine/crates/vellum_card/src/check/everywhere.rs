@@ -1,12 +1,15 @@
 //! What the check admits of a continuous effect on objects in every zone
 //! ([`crate::Objects::Everywhere`]): the changes it may make and the condition it may have.
 
+use super::Scope;
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
+use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
 /// keywords, grants escape, retrace, dredge, mayhem or flashback to cards in a graveyard, or an
-/// activated ability to cards there or in a hand: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
+/// activated ability to cards there or in a hand, or a cast trigger to spells: the changes an effect on objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
@@ -92,4 +95,41 @@ pub(super) const fn admits_everywhere(layer: &LayerSpec) -> bool {
             None => true,
             Some(condition) => grants_graveyard_casts(layer.modifications) && asks_turn(condition),
         }
+}
+
+impl Scope<'_> {
+    /// Whether `filter`, of what `layer` affects, asks for the stack if `layer` gives a triggered
+    /// ability that works there: given to cards anywhere else, the ability would do nothing.
+    pub(super) const fn gives_spells_where_they_are(
+        self,
+        layer: &LayerSpec,
+        filter: &Filter,
+    ) -> bool {
+        let mut i = 0;
+        while i < layer.modifications.len() {
+            if let Modification::GrantToCards(grant) = &layer.modifications[i]
+                && self.given_to_spells(*grant)
+                && !on_the_stack(filter)
+            {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+}
+
+/// Whether `filter` is, or is a list that has, [`Filter::InZone`] of the stack.
+const fn on_the_stack(filter: &Filter) -> bool {
+    if let Filter::All(all) = filter {
+        let mut i = 0;
+        while i < all.len() {
+            if on_the_stack(&all[i]) {
+                return true;
+            }
+            i += 1;
+        }
+        return false;
+    }
+    matches!(filter, Filter::InZone(Zone::Stack))
 }

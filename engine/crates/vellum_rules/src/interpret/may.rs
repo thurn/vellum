@@ -389,6 +389,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
+        | Effect::DealDamageUnpreventable { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

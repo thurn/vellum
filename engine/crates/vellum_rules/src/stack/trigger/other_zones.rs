@@ -443,7 +443,7 @@ pub(super) fn match_away<L: Layout>(
             if t.can(Capability::GivesSuspend) && s.marks(slot).contains(ObjectMarks::SUSPEND) {
                 visit_given_suspend(s, t, k, source, controller, visit)?;
             }
-            if t.can(Capability::GivesExiledTriggers) {
+            if t.can(Capability::GivesExiledTriggers) || t.can(Capability::GivesItsSpellTriggers) {
                 exile_grants::visit(s, t, k, slot, controller, visit)?;
             }
         }

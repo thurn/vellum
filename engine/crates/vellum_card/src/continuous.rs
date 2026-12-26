@@ -491,7 +491,8 @@ pub enum Modification {
     /// ability is on the stack apart from what gave it ([CR 113.7a]). An index the ability
     /// names, such as the delayed exile of [`crate::Ability::unearth`], is one of the source's own
     /// abilities. [`crate::Effect::GrantCardAbility`] is the effect of a resolving spell or ability
-    /// that gives cards one for a while.
+    /// that gives cards one for a while. With [`Filter::InZone`] of the stack it gives spells one
+    /// that triggers as they are cast: "Sliver spells you cast have cascade."
     ///
     /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f

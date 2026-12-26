@@ -50,13 +50,20 @@ impl<L: Layout> Policy<'_, L> {
                 objects: Objects::Target(spec),
                 ..
             })) => *spec,
-            Some(Behavior::Data(Effect::DealDamage {
-                to:
-                    Recipients::Permanents(Objects::Target(spec))
-                    | Recipients::Both(_, Objects::Target(spec)),
-                amount: Amount::Fixed(damage),
-                ..
-            })) if i64::from(*damage) + self.obs.object(source).damage().quantity_i64()
+            Some(Behavior::Data(
+                Effect::DealDamage {
+                    to:
+                        Recipients::Permanents(Objects::Target(spec))
+                        | Recipients::Both(_, Objects::Target(spec)),
+                    amount: Amount::Fixed(damage),
+                }
+                | Effect::DealDamageUnpreventable {
+                    to:
+                        Recipients::Permanents(Objects::Target(spec))
+                        | Recipients::Both(_, Objects::Target(spec)),
+                    amount: Amount::Fixed(damage),
+                },
+            )) if i64::from(*damage) + self.obs.object(source).damage().quantity_i64()
                 >= vellum_engine::lethal_total(
                     self.obs.shown(),
                     self.t,

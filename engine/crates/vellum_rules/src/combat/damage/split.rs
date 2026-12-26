@@ -36,6 +36,38 @@ pub(crate) fn instruction<L: Layout>(
     from: Objects,
     amounts: &'static [(Recipients, Amount)],
 ) -> Result<Outcome<L>, Full> {
+    each_amount(run, from, amounts, true)
+}
+
+/// [`Effect::DealDamageUnpreventable`](vellum_card::Effect::DealDamageUnpreventable): "it deals 10
+/// damage to that permanent or player and the damage can't be prevented". Only the damage of this
+/// instruction is so (see [CR 615.12]): "Some effects state that damage “can’t be prevented.” If
+/// unpreventable damage would be dealt, any applicable prevention effects are still applied to it.
+/// Those effects won’t prevent any damage, but any additional effects they have will take place."
+/// The proposal of the damage carries it ([`crate::replacement::Damage::preventable`]), so nothing
+/// is left of it once the damage is dealt.
+///
+/// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+#[cold]
+#[inline(never)]
+pub(crate) fn unpreventable<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+    amount: Amount,
+) -> Result<Outcome<L>, Full> {
+    let lost = run.sum_life_lost();
+    let dealt = each_amount(run, Objects::This, &[(to, amount)], false)?;
+    run.match_life_lost(lost)?;
+    Ok(dealt)
+}
+
+/// Deals `amounts` from `from` at the same time ([`instruction`], [`unpreventable`]).
+fn each_amount<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    amounts: &[(Recipients, Amount)],
+    preventable: bool,
+) -> Result<Outcome<L>, Full> {
     let source = if from == Objects::This {
         run.resolution().needed_source()
     } else {
@@ -63,7 +95,7 @@ pub(crate) fn instruction<L: Layout>(
             }
         }
     }
-    deal(run, source, &hits, damaged)
+    deal(run, source, &hits, damaged, preventable)
 }
 
 /// Deals each of `hits` from `source` at the same time.
@@ -72,6 +104,7 @@ fn deal<L: Layout>(
     source: ObjectRef<L>,
     hits: &Hits<L>,
     mut damaged: Bitboard<L::Slot>,
+    preventable: bool,
 ) -> Result<Outcome<L>, Full> {
     let (mut dealt, mut to_players) = (0_u32, false);
     let mut gain = OneGain::new(run.game());
@@ -79,7 +112,11 @@ fn deal<L: Layout>(
     for &(to, amount) in hits.as_slice().iter().flatten() {
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);
-        let (damage, dealt_to) = gain.deal(game, source, to, amount)?;
+        let (damage, dealt_to) = if preventable {
+            gain.deal(game, source, to, amount)?
+        } else {
+            gain.deal_unpreventable(game, source, to, amount)?
+        };
         excess.note(lethal, damage, dealt_to)?;
         note_hit::<L>(&mut damaged, damage, dealt_to);
         let damage = u32::try_from(damage.to_u64()).map_err(|_| Full::here())?;
@@ -113,6 +150,7 @@ pub(crate) fn excess_to_controller<L: Layout>(
     let Some(source) = source else {
         return Ok(Outcome::NOTHING);
     };
+    let lost = run.sum_life_lost();
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
     let mut hits = Hits::<L>::default();
@@ -138,7 +176,9 @@ pub(crate) fn excess_to_controller<L: Layout>(
             }
         }
     }
-    deal(run, source, &hits, Bitboard::EMPTY)
+    let dealt = deal(run, source, &hits, Bitboard::EMPTY, true)?;
+    run.match_life_lost(lost)?;
+    Ok(dealt)
 }
 
 /// Each recipient once, with all the damage it is dealt.

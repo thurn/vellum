@@ -398,3 +398,23 @@ pub(super) fn excess(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, 
         add(Kind::Amount, name, Effect::DealDamageExcess { to, amount });
     }
 }
+
+/// The neighbours of an [`Effect::DealDamageUnpreventable`]: the same damage that can be prevented,
+/// and other recipients and amounts of damage that can't.
+pub(super) fn unpreventable(
+    to: Recipients,
+    amount: Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let same = Effect::DealDamage { to, amount };
+    add(
+        Kind::DamageRecipients,
+        "the damage can be prevented".to_owned(),
+        same,
+    );
+    dealing(to, amount, &mut |kind, name, neighbour| {
+        if let Effect::DealDamage { to, amount } = neighbour {
+            add(kind, name, Effect::DealDamageUnpreventable { to, amount });
+        }
+    });
+}

@@ -56,13 +56,30 @@ pub(crate) fn given_to_its_spell(face: &Face, grant: usize) -> bool {
         && givers.all(|ability| on_the_stack(ability).is_some())
 }
 
+/// Whether `face` gives its ability at `grant` to spells ([`Modification::GrantToCards`]), as
+/// "Sliver spells you cast have cascade." does: one that triggers as its spell is cast.
+pub(crate) fn given_to_spells(face: &Face, grant: usize) -> bool {
+    spell_kind(&face.grants[grant]).is_some()
+        && (face.abilities.iter().filter_map(Ability::layer)).any(|spec| {
+            (spec.modifications.iter())
+                .any(|m| matches!(m, Modification::GrantToCards(ix) if ix.index() == grant))
+        })
+}
+
+/// The kind of event that `ability` listens to as a permanent gives it to a spell, if the rules
+/// match it there: the spell being cast.
+#[inline]
+pub fn spell_kind(ability: &Ability) -> Option<EventKind> {
+    kind_of(ability).filter(|&kind| kind == EventKind::Cast && ability.zones() == ZoneSet::STACK)
+}
+
 /// The kinds of event the triggered abilities listen to that the faces of `def` give their own
-/// spells.
+/// spells or others.
 pub(crate) fn listens(def: &CardDef) -> Listens {
     (def.faces.iter())
         .flat_map(|face| {
             (0..face.grants.len())
-                .filter(|&i| given_to_its_spell(face, i))
+                .filter(|&i| given_to_its_spell(face, i) || given_to_spells(face, i))
                 .map(|i| &face.grants[i])
         })
         .filter_map(kind_of)

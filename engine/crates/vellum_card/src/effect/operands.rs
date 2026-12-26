@@ -712,9 +712,9 @@ impl Effect {
                     .amount(count)
                     .filter(Some(filter))
             },
-            Effect::DealDamage { to, amount } | Effect::DealDamageExcess { to, amount } => {
-                to.operands().amount(amount)
-            }
+            Effect::DealDamage { to, amount }
+            | Effect::DealDamageExcess { to, amount }
+            | Effect::DealDamageUnpreventable { to, amount } => to.operands().amount(amount),
             Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
             Effect::CreateCopies {
                 player,

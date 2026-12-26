@@ -562,7 +562,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
     let mut out = Vec::new();
     match effect {
         Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]),
-        Effect::DealDamage { .. } => out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]),
+        Effect::DealDamage { .. } | Effect::DealDamageUnpreventable { .. } => {
+            out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
+        }
         Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
             out.push(&KEEP_CHOICES);
         }

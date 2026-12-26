@@ -32,7 +32,11 @@ pub(crate) fn dealt_in_combat<L: Layout>(
         (true, true) => {
             dealt_stacked::<L, false>(game, source, to, amount, mult, true, was, together)
         }
-        (false, false) => dealt_gaining::<L, true>(game, source, to, amount, true, was, together),
-        (false, true) => dealt_gaining::<L, false>(game, source, to, amount, true, was, together),
+        (false, false) => {
+            dealt_gaining::<L, true>(game, source, to, amount, true, true, was, together)
+        }
+        (false, true) => {
+            dealt_gaining::<L, false>(game, source, to, amount, true, true, was, together)
+        }
     }
 }

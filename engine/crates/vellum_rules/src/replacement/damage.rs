@@ -686,6 +686,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
+        | Effect::DealDamageUnpreventable { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
         | Effect::LoseLifeUnlessEach { .. }

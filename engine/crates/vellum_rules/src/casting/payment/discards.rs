@@ -111,6 +111,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
+        | Effect::DealDamageUnpreventable { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }

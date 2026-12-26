@@ -58,6 +58,13 @@ impl Ctx {
             let card = Kind::Card(Some(zone));
             (self.noun(filter, card).plural(card), true)
         } else if let Objects::Everywhere(filter) = layer.affected
+            && crate::render::filters::zone_of(filter) == Some(Zone::Stack)
+            && matches!(layer.modifications, [Modification::GrantToCards(_)])
+        {
+            // "Sliver spells you cast have cascade": the ability matters only as a spell is cast.
+            let spells = self.noun(filter, Kind::Spell).every(Kind::Spell, true);
+            (spells.replace("you control", "you cast"), true)
+        } else if let Objects::Everywhere(filter) = layer.affected
             && let Some(zone) = crate::render::filters::zone_of(filter)
             && matches!(
                 layer.modifications,

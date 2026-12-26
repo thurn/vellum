@@ -235,6 +235,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
@@ -597,7 +598,7 @@ impl Effect {
         ) {
             changed |= Quantities::MANA;
         }
-        if let Effect::DealDamage { to, .. } = self
+        if let Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. } = self
             && match to {
                 Recipients::Players(players)
                 | Recipients::Both(players, _)

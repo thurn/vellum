@@ -689,6 +689,9 @@ impl Ctx {
             // Damage and its prevention.
             Effect::DealDamage { to, amount } => self.deal_damage(to, amount),
             Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
+            Effect::DealDamageUnpreventable { to, amount } => {
+                self.deal_unpreventable_damage(to, amount)
+            }
             Effect::PreventDamage {
                 to,
                 prevention,

@@ -128,6 +128,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
+        | Effect::DealDamageUnpreventable { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
