@@ -6309,8 +6309,7 @@
       "after the exiled land is played it still lets Flameskull be cast."
     ],
     "code": [
-      "Mage.Sets/src/mage/cards/f/Flameskull.java#FlameskullWatcher",
-      ".watch"
+      "Mage.Sets/src/mage/cards/f/Flameskull.java#FlameskullWatcher.watch"
     ],
     "cr": [
       "CR 701.18b (https://yawgatog.com/resources/magic-rules/#R70118b): \"To ",

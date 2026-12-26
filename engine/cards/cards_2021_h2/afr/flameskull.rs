@@ -59,7 +59,16 @@ pub mod scenarios {
             Scenario::new("playing the exiled land uses up the permission to cast Flameskull")
                 .interaction(&[Card::Shock])
                 .hand(P0, &[Card::Shock, Card::Shock])
-                .battlefield(P0, &[SKULL, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+                .battlefield(
+                    P0,
+                    &[
+                        SKULL,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
                 .library(P0, &[Card::Forest])
                 .actions(&[
                     ME.casts(Card::Shock),
