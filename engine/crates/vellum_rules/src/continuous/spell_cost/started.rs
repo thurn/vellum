@@ -80,6 +80,9 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::PlayOpponentLibraryTop { opponent, .. } = rule.what {
         // The seat of the player whose library it is, which `casting::legal::their_library` reads.
         return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));
+    } else if let Governed::ChooseBlocks(chooser) = rule.what {
+        // The seat of the player who chooses, which `combat::chooser` reads.
+        return Ok(run.one(chooser).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::CastSpells(filter) = rule.what
         && filter.is_mana_value_of_that_spell()
     {

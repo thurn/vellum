@@ -3385,6 +3385,8 @@ public final class VellumForgeHarness {
         private boolean scriptRanOut;
         // The purpose of the last answer `pickMany` took, for the confirmation Forge asks after it.
         private String lastPurpose;
+        // The turn in which this player refused to pay for the blocks another player chose, or 0.
+        private int refusedCombatCosts;
         // The permanents Vellum's answers to its untap step's "keep-tapped" question keep
         // tapped, by name, and the turn whose untap step they answer.
         private List<String> keptTapped = new ArrayList<>();
@@ -6074,6 +6076,22 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * Asks a player to pay for a blocker. Where another player chose the blocks, Vellum asks
+         * once whether their creatures' controller pays for all of them, and No refuses each cost
+         * Forge asks for this turn. Otherwise the choice of blockers already said they are paid for.
+         */
+        @Override
+        public boolean payCombatCost(Card card, Cost cost, SpellAbility sa, String prompt) {
+            JsonObject pick = run.takeFor(player, "may-pay");
+            if (pick != null && pick.get("pick").getAsString().equals("No")) {
+                refusedCombatCosts = getGame().getPhaseHandler().getTurn();
+            }
+            return refusedCombatCosts != getGame().getPhaseHandler().getTurn()
+                    && super.payCombatCost(card, cost, sa, prompt);
+        }
+
+        /** Declares the blocks of `defender`, who may be another player than the one who chooses them. */
         @Override
         public void declareBlockers(Player defender, Combat combat) {
             JsonObject pick = run.take(player, Set.of("Blocker"), "declare blockers");
@@ -6081,7 +6099,7 @@ public final class VellumForgeHarness {
                 // No block unless the script says so, or a requirement forces it: Vellum
                 // declares the only legal block without asking (provoke's target), so the
                 // script has no answer for it during an advance.
-                blockAsRequired(combat);
+                blockAsRequired(defender, combat);
                 return;
             }
             while (pick != null && pick.get("pick").getAsString().equals("Card")) {
@@ -6090,7 +6108,7 @@ public final class VellumForgeHarness {
                 String name = pick.get("card").getAsString();
                 Card blocker = null;
                 List<Card> attackers = new ArrayList<>();
-                for (Card candidate : run.controlled(player, name)) {
+                for (Card candidate : run.controlled(defender, name)) {
                     // A blocker that can block any number of creatures (Palace Guard) is offered
                     // again for the attackers it is not yet blocking; canBlock refuses a blocker
                     // already at its limit.
@@ -6106,7 +6124,7 @@ public final class VellumForgeHarness {
                     }
                 }
                 if (blocker == null) {
-                    throw new StepFailed("Forge does not let " + run.first(player, name, null) + " block");
+                    throw new StepFailed("Forge does not let " + run.first(defender, name, null) + " block");
                 }
                 // Vellum can name the attacker in a separate answer after choosing a blocker.
                 JsonObject target = run.takeFollowing(player, Set.of("BlockTarget"));
@@ -6120,8 +6138,8 @@ public final class VellumForgeHarness {
          * Blocks with each creature that must block an attacker it can block, then with each that
          * must block whatever it can ("target creature blocks this turn if able").
          */
-        private void blockAsRequired(Combat combat) {
-            for (Card blocker : player.getCreaturesInPlay()) {
+        private void blockAsRequired(Player defender, Combat combat) {
+            for (Card blocker : defender.getCreaturesInPlay()) {
                 for (Card attacker : blocker.getMustBlockCards()) {
                     if (combat.isAttacking(attacker) && !combat.isBlocking(blocker)
                             && CombatUtil.canBlock(attacker, blocker, combat)) {
@@ -6144,7 +6162,7 @@ public final class VellumForgeHarness {
                         || !combat.getBlockers(attacker).isEmpty()) {
                     continue;
                 }
-                for (Card blocker : player.getCreaturesInPlay()) {
+                for (Card blocker : defender.getCreaturesInPlay()) {
                     if (!combat.isBlocking(blocker)
                             && CombatUtil.canBlock(attacker, blocker, combat)) {
                         combat.addBlocker(attacker, blocker);

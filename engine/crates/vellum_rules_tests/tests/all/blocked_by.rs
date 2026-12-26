@@ -441,6 +441,7 @@ fn blocks_match_the_enumerating_reference() {
         g.s.ask(Pending::DeclareBlockers {
             blocker: None,
             done: PlayerSet::default(),
+            most: u8::MAX,
         });
         verify_all_paths(&g.s, &g.t);
     }

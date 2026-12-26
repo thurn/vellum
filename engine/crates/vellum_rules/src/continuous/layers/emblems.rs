@@ -162,7 +162,8 @@ pub(super) fn player_rules<L: Layout>(
                     continue;
                 }
                 for player in s.players().in_seat_order() {
-                    if super::player_rules::rule_applies(s, t, &rule.players, player, holder) {
+                    if super::player_rules::rule_applies(s, t, &rule.players, player, holder, None)
+                    {
                         rules[player.index()] = rules[player.index()].with(id);
                     }
                 }

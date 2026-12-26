@@ -121,7 +121,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 
 /// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
 /// ([`vellum_card::Named::SpellChosen`]), a number of further spells this turn
-/// ([`Governed::MoreSpellsThisTurn`]), a lower cost for the next spell a player casts
+/// ([`Governed::MoreSpellsThisTurn`]), the player who chooses how others' creatures block
+/// ([`Governed::ChooseBlocks`]), a lower cost for the next spell a player casts
 /// ([`SpellCost::NextLessBy`]), or hexproof ignored for the permanents a filter accepts
 /// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
@@ -130,6 +131,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
         Governed::CastNamed(vellum_card::Named::SpellChosen)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::IgnoreOpponentHexproofFor(_)
+            | Governed::ChooseBlocks(_)
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_),
                 ..
@@ -190,11 +192,13 @@ fn number_for(
         {
             Err(Unchecked::Players)
         }
-        // Only a permanent is attached to a player, so no emblem and no spell on the stack says
-        // what "enchanted player" does.
+        // Only a permanent is attached to a player or attacks one, so no emblem and no spell on the
+        // stack says what "enchanted player" or "defending player" does.
         (true, _)
-            if rule.players == vellum_card::Players::Enchanted
-                && ability.zones() != ZoneSet::BATTLEFIELD =>
+            if matches!(
+                rule.players,
+                vellum_card::Players::Enchanted | vellum_card::Players::DefendingPlayer
+            ) && ability.zones() != ZoneSet::BATTLEFIELD =>
         {
             Err(Unchecked::Players)
         }
@@ -229,7 +233,9 @@ fn number_for(
             if (kind.reads_its_maker() && !of_a_resolved_effect(rule))
                 || matches!(
                     rule.players,
-                    vellum_card::Players::Enchanted | vellum_card::Players::OpponentsWhoAttackedYou
+                    vellum_card::Players::Enchanted
+                        | vellum_card::Players::OpponentsWhoAttackedYou
+                        | vellum_card::Players::DefendingPlayer
                 )
                 || matches!(
                     rule.what,

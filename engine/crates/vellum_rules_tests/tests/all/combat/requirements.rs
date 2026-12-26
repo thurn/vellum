@@ -757,6 +757,7 @@ fn ask_for_blocks(g: &mut Game, attackers: &[crate::facade::ids::Slot]) {
     g.s.ask(Pending::DeclareBlockers {
         blocker: None,
         done: crate::facade::PlayerSet::default(),
+        most: u8::MAX,
     });
 }
 

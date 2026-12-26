@@ -214,6 +214,13 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
     }
 
     fn plan_choice(&mut self, start: &State<L>, d: &Decision<L>) -> Option<Choice> {
+        // A plan is the best combat for the decision's own player. Another player who chooses for
+        // them (how their creatures block, or all they do) wants the reverse, which is the
+        // policy's to pick.
+        if d.decider != d.player {
+            let obs = Observation::new(start, d.decider);
+            return Some(self.policy.choose(self.t, obs, d));
+        }
         let turn = start.turn().number();
         if self.plan.turn != turn {
             *self.plan = Plan {
@@ -608,6 +615,10 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             };
             let c = match (d.kind, d.player == self.me) {
                 (DecisionKind::Priority, _) => Choice(0),
+                // Chosen by another player, so no plan of the decision's own player says it.
+                _ if d.decider != d.player => {
+                    (self.policy).choose(self.t, Observation::new(&s, d.decider), &d)
+                }
                 (DecisionKind::Attacker | DecisionKind::Blocker, true) => {
                     let mut c = None;
                     while c.is_none()

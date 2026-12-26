@@ -105,6 +105,25 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::BlocksAnyIfAble(Objects::This | Objects::Target(_) | Objects::Those) => {
             for_controller(rule, RuleKind::BlocksAnyIfAble)
         }
+        // "Creatures your opponents control block this turn if able": the filter is read as blockers
+        // are declared.
+        what @ Governed::BlocksAnyIfAble(_) if let Some(group) = what.group() => {
+            if !of_a_permanent(group.filter) {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::BlocksAnyIfAble)
+        }
+        // "You choose how those creatures block": for the players whose creatures they are.
+        Governed::ChooseBlocks(Players::You) => {
+            if matches!(
+                rule.players,
+                Players::You | Players::EachOpponent | Players::EachPlayer
+            ) {
+                Ok(RuleKind::ChooseBlocks)
+            } else {
+                Err(Unchecked::Players)
+            }
+        }
         // A requirement to attack some players, which the requirements to attack count with the
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner.
@@ -193,6 +212,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
+        | Governed::ChooseBlocks(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }

@@ -39,6 +39,7 @@ impl RuleKind {
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
+                | RuleKind::ChooseBlocks
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
                 | RuleKind::UnlockCost
@@ -128,6 +129,7 @@ impl RuleKind {
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
+                | RuleKind::ChooseBlocks
                 | RuleKind::AttacksOthers
                 | RuleKind::AttacksHostsController
                 | RuleKind::MustAttackYouOrPlaneswalkers

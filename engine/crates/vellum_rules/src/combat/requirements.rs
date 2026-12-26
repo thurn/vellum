@@ -387,6 +387,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         .min()
         .unwrap_or(u8::MAX)
         .min(block_cost::most(s, t, player))
+        .min(super::defenders::most(s))
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those

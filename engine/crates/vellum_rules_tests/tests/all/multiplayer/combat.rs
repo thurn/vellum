@@ -30,6 +30,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
 mod barred;
+mod chooser;
 mod defending;
 mod hosted;
 mod one_attacker;
@@ -174,6 +175,9 @@ static CARDS: CardTable = CardTable::new(&[
     &barred::SERPENT,
     &barred::ISLE,
     &barred::EXILE,
+    &chooser::CHIEF,
+    &chooser::USHER,
+    &chooser::WARDEN,
     &defending::SPY,
     &defending::BRAWLER,
     &defending::HERALD,
@@ -201,6 +205,9 @@ const DECK: &Decklist = &[
     (1, "Test Serpent"),
     (2, "Test Isle"),
     (1, "Test Exile"),
+    (1, "Test Chief"),
+    (1, "Test Usher"),
+    (2, "Test Warden"),
     (2, "Test Spy"),
     (1, "Test Brawler"),
     (1, "Test Herald"),

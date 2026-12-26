@@ -561,6 +561,11 @@ class Combat:
         pick = cast(Json, action["pick"])
         kind, what = action["kind"], pick["pick"]
         damage_split = p.damage_split
+        if "chosen_for" in action:
+            raise Unsupported(
+                "a block of another player's creature: XMage's test player looks for the "
+                "blocker among its own"
+            )
         if kind in ("Attacker", "Blocker") and what == "Done":
             return
         who = export.player(action["player"])

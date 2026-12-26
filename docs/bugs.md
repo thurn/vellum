@@ -69,6 +69,18 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/revealed_copies.rs`. No lint can tell
   a count from a power, because both are an `Amount`.
 
+- "Defending player can't cast spells" would have named the wrong player for a
+  creature that attacks a planeswalker whose controller was changing. The layers
+  find whom a static ability's rule is for while the results they are computing
+  are not stored yet, and the first version asked `State::defending_player`,
+  which reads the planeswalker's controller from the old results. It now reads
+  the controller that the layers have just settled (`attacked_by` in
+  `engine/crates/vellum_rules/src/continuous/layers/player_rules.rs`). Guard:
+  `State` refuses to read stale results in debug builds ("derived read while
+  dirty"), which
+  `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
+  reaches with a planeswalker.
+
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
   trigger's source filter checked card type and controller only, and Oracle's
@@ -163,6 +175,7 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+
 - A land card in a graveyard was marked as castable, and the client showed it
   beside the hand, while a permission to cast spells from the graveyard accepted
   something its face has (an artifact land under Noctis, Prince of Lucis, or a

@@ -94,6 +94,15 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                // "As long as this creature is attacking, defending player can't cast spells":
+                // the players of the rule itself, read for the player this creature attacks.
+                (None, Some(rule))
+                    if matches!(players, Players::DefendingPlayer)
+                        && matches!(rule.players, Players::DefendingPlayer)
+                        && matches!(rule.what, crate::Governed::CastSpells(_)) =>
+                {
+                    Ok(())
+                }
                 _ => Err(Malformed::DefendingPlayer),
             },
         }

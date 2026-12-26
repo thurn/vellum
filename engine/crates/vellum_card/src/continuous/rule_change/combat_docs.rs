@@ -106,7 +106,8 @@
 //! any attacker can obey none, so the requirement asks nothing of it. [`Governed::MustBlock`]
 //! is about the attacker everyone must block, and [`Governed::BlocksIfAble`] names the one
 //! attacker. Made with [`When::AsUsual`]. Culvert Ambusher. "Attacks or blocks this turn if
-//! able" is this beside [`Governed::MustAttack`].
+//! able" is this beside [`Governed::MustAttack`]. Or of a [`Group`], as "Creatures your opponents
+//! control block this turn if able" is.
 //!
 //! # `Goaded`
 //!
@@ -164,6 +165,17 @@
 //! that player is not required to pay that cost". Made with [`When::AsUsual`] for each player,
 //! as Archangel of Tithes says it while it is attacking. The cost can include generic mana and
 //! single colored or colorless symbols.
+//!
+//! # `ChooseBlocks`
+//!
+//! "You choose how those creatures block": the named player makes every choice of a declaration of
+//! blockers in place of each player the rule applies to ([CR 509.1a]): "The defending player
+//! chooses which creatures they control, if any, will block." The creatures' controller is still
+//! the defending player, whose resources pay any cost to block, and who may refuse to pay one
+//! that another player's choice asks of them. Of two such effects, the one that began last
+//! chooses. Only a resolving effect starts it, for "you", made with [`When::AsUsual`]. It asks
+//! nothing of the creatures: "Creatures your opponents control block this turn if able" is
+//! [`Governed::BlocksAnyIfAble`] of a [`Group`] beside it. Brutal Hordechief.
 //!
 //! # `AttacksPlayerIfAble`
 //!

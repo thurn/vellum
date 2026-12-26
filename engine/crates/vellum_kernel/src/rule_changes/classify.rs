@@ -62,11 +62,14 @@ impl RuleKind {
             }
             // A resolving effect may say it of the player it targets, "Target player can't cast
             // spells this turn", or of the one an event named. A static ability may say it of
-            // "each opponent who attacked you ... this turn".
+            // "each opponent who attacked you ... this turn", or of the player its creature attacks.
             (Governed::CastSpells(filter), when) => {
                 let named = matches!(rule.players, Players::Target(_) | Players::ThatPlayer);
                 let attackers = matches!(when, When::Never)
-                    && matches!(rule.players, Players::OpponentsWhoAttackedYou);
+                    && matches!(
+                        rule.players,
+                        Players::OpponentsWhoAttackedYou | Players::DefendingPlayer
+                    );
                 of_casting(filter, when, supported_players || named || attackers)
             }
             // Each permanent remembers its own use, so once each turn is for "you".
@@ -591,7 +594,8 @@ impl RuleKind {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
-                | Governed::BlockCost(_),
+                | Governed::BlockCost(_)
+                | Governed::ChooseBlocks(_),
                 _,
             ) => of_combat(rule),
             (

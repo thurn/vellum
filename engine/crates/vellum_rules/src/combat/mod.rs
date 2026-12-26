@@ -53,7 +53,7 @@ use blocks::blocks_declared;
 pub use blocks::finish_blocks;
 pub use defenders::blocking_player;
 pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle_blocks};
-pub(crate) use departed::{settle_choice, settle_payment};
+pub(crate) use departed::{settle_block_agreement, settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
 pub use unattackable::cant_be_attacked;
@@ -633,6 +633,7 @@ pub(crate) fn begin_blockers<L: Layout>(
         s.ask(Pending::DeclareBlockers {
             blocker: None,
             done,
+            most: u8::MAX,
         });
     }
     // No attacker is unblocked while the question is open, and each is from now on without one.
@@ -647,7 +648,8 @@ pub(crate) fn begin_blockers<L: Layout>(
 /// The next pick of the block declaration: a creature or done, or, for the creature just
 /// chosen, the attacker it blocks. Evasion prunes both. If the game has extra
 /// blocking restrictions or requirements, each pick must leave a legal completion
-/// that obeys the most requirements (see CR 509.1b, see CR 509.1c).
+/// that obeys the most requirements (see CR 509.1b, see CR 509.1c). The blocks are the defending
+/// player's whoever chooses them ([`defenders::chooser`]).
 pub fn block_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -672,7 +674,7 @@ pub fn block_decision<L: Layout>(
         };
         return Ok(Decision {
             player,
-            decider: player,
+            decider: defenders::chooser(s, t, player),
             kind: DecisionKind::BlockTarget,
             candidates: Candidates::Objects(candidates),
             // The creature just chosen is the one being aimed.
@@ -694,7 +696,7 @@ pub fn block_decision<L: Layout>(
     }
     Ok(Decision {
         player,
-        decider: player,
+        decider: defenders::chooser(s, t, player),
         kind: DecisionKind::Blocker,
         candidates: Candidates::Options(list),
         prompt: Prompt::new(Purpose::Block),
@@ -765,6 +767,7 @@ fn block_with<L: Layout>(s: &mut State<L>, blocker: Permanent<L>) {
     s.ask(Pending::DeclareBlockers {
         blocker: Some(blocker.slot()),
         done: defenders::done(s),
+        most: defenders::most(s),
     });
 }
 
@@ -783,6 +786,7 @@ pub fn block_attacker<L: Layout>(
     let Pending::DeclareBlockers {
         blocker: Some(blocker),
         done,
+        most,
     } = *s.pending()
     else {
         unreachable!("a block target without a blocker");
@@ -800,6 +804,7 @@ pub fn block_attacker<L: Layout>(
     s.ask(Pending::DeclareBlockers {
         blocker: None,
         done,
+        most,
     });
     Ok(())
 }

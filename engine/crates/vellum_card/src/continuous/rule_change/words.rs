@@ -115,6 +115,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlockCost(cost) => {
             format!("with creatures that block only if their controller pays {cost:?} for each")
         }
+        Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
         Governed::CastSpells(_)
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
@@ -678,7 +679,8 @@ impl RuleChange {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
-                | Governed::BlockCost(_)),
+                | Governed::BlockCost(_)
+                | Governed::ChooseBlocks(_)),
                 _,
             ) => combat_words(what),
             (Governed::TakeStep(step), When::Never) => format!("skipping their {step:?} steps"),

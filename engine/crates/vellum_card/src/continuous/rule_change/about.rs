@@ -22,7 +22,7 @@ pub struct Group {
 
 impl Governed {
     /// The permanents this is about, where it says that a set of them can't attack, can't block,
-    /// can't be blocked, attacks if able or doesn't untap in its controllers' untap steps, as
+    /// can't be blocked, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
     /// activate the loyalty abilities of a set of them twice. Which permanents those are is read
     /// as the rule is applied, never as it begins.
@@ -30,6 +30,7 @@ impl Governed {
         let (Governed::Block(objects)
         | Governed::BeBlocked(objects)
         | Governed::MustAttack(objects)
+        | Governed::BlocksAnyIfAble(objects)
         | Governed::UntapInUntapStep(objects)
         | Governed::Attack(objects)
         | Governed::OfPermanents {
@@ -203,6 +204,7 @@ impl Governed {
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::BlockCost(_)
+            | Governed::ChooseBlocks(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary

@@ -838,7 +838,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CombatLimit { .. }
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
-        | G::BlockCost(_)) => combat_neighbours(what, is_static),
+        | G::BlockCost(_)
+        | G::ChooseBlocks(_)) => combat_neighbours(what, is_static),
     }
 }
 

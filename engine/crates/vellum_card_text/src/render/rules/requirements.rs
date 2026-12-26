@@ -6,11 +6,51 @@ use super::super::filters::Kind;
 use super::super::words::number;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Group, RuleChange, When};
-use crate::effect::{Effect, Objects};
+use crate::effect::{Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "You choose how those creatures block".
+    pub(super) fn chooses_blocks(&mut self, chooser: Players) -> String {
+        let who = self.player(chooser);
+        let verb = if chooser == Players::You {
+            "choose"
+        } else {
+            "chooses"
+        };
+        format!("{who} {verb} how those creatures block")
+    }
+
+    /// "Creatures your opponents control block this turn if able, and you choose how those
+    /// creatures block": the requirement and who declares the blocks are one sentence.
+    pub(super) fn blocks_as_chosen(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::BlocksAnyIfAble(blockers),
+                        ..
+                    },
+                duration: Duration::EndOfTurn,
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::ChooseBlocks(chooser),
+                        ..
+                    },
+                duration: Duration::EndOfTurn,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let required = self.blocks_any_if_able(*blockers, "this turn");
+        let chosen = self.chooses_blocks(*chooser);
+        Some(format!("{required}, and {chosen}"))
+    }
+
     /// "This creature attacks each combat if able" or "Those tokens attack that player if able",
     /// where `what` is "each combat" or the player.
     pub(in crate::render) fn attacks_if_able(&mut self, objects: Objects, what: &str) -> String {
@@ -60,6 +100,10 @@ impl Ctx {
     /// "This creature blocks each combat if able" or "Target creature blocks this turn if able",
     /// where `when` is "each combat" or "this turn".
     pub(in super::super) fn blocks_any_if_able(&mut self, objects: Objects, when: &str) -> String {
+        if Governed::BlocksAnyIfAble(objects).group().is_some() {
+            let creatures = self.banned_creatures(objects);
+            return format!("{creatures} block {when} if able");
+        }
         let verb = if self.is_plural(objects) {
             "block"
         } else {

@@ -17,7 +17,14 @@ def printed_mode(answer: Json) -> int | None:
 
 def as_their_own(action: Json, decides_for: object) -> Json:
     """`action` as the player it was decided for takes it (CR 724.5): neither oracle scripts
-    a controlling player, so both play the decision as the controlled player's."""
+    a controlling player, so both play the decision as the controlled player's.
+
+    A block stays the answer of the player who made it. Only the active player's turn is ever
+    controlled, and that player never blocks, so another player who answers for a blocker's
+    controller was told to choose how those creatures block, which both oracles ask of them.
+    `chosen_for` then names the creatures' controller."""
     if decides_for is None or "player" not in action:
         return action
+    if action.get("kind") in ("Blocker", "BlockTarget"):
+        return {**action, "chosen_for": decides_for}
     return {**action, "player": decides_for}

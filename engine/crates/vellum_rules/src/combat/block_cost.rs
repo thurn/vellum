@@ -6,7 +6,8 @@
 //! The cost counts the creatures that block, not the attackers each blocks. Blocking taps
 //! nothing, so a blocker may tap for mana to pay. The declaration offers no more blockers than
 //! can be paid for ([`most`]), so what is chosen can always be paid. Each defending player pays
-//! for their own blockers before the next one declares (see CR 802.4).
+//! for their own blockers before the next one declares (see CR 802.4). Where another player chose
+//! the blockers, the defending player is asked first whether they pay ([`agreement`]).
 //!
 //! Every function here is reached only in a game with [`Capability::CombatRequirements`] and,
 //! but for a test of the rules in force, is out of line.
@@ -19,18 +20,21 @@
 //!
 //! [`Capability::CombatRequirements`]: crate::table::Capability::CombatRequirements
 
-use vellum_card::{ManaCost, Types};
+use vellum_card::{ManaCost, Prompt, Purpose, Types};
+use vellum_kernel::UnsignedNumber;
 
 use super::blocking_player;
+use super::defenders::chooser;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::casting::color_for_life::{self, special};
 use crate::continuous::combat_rules::{block_cost, combat_rules_for, times};
+use crate::continuous::layers;
 use crate::continuous::rule_change::as_paid;
-use crate::decision::{Decision, Opt};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::mana::{self, Funds};
 use crate::objects::face_down;
 use crate::profile::Payment;
@@ -123,14 +127,105 @@ fn begin_payment<L: Layout>(
     player: Seat,
     done: PlayerSet,
 ) -> Result<bool, Full> {
-    let blockers: Bitboard<L::Slot> = (s.battlefield().iter().copied())
-        .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
-        .collect();
-    let owed: ManaCost<L::Mana> = times(block_cost(s, t, player)?, s.count_objects(blockers))?;
+    let owed = owed(s, t, player)?;
     if owed.is_zero() {
         return Ok(true);
     }
     s.settle_question();
+    if chooser(s, t, player) != player {
+        s.ask(Pending::AgreeToBlock { done });
+        return Ok(false);
+    }
+    pay_owed(s, t, sink, player, done, owed)
+}
+
+/// The creatures of `player` declared as blockers.
+pub(super) fn blockers<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
+    (s.battlefield().iter().copied())
+        .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
+        .collect()
+}
+
+/// What the blocks `player` has declared cost them in all.
+fn owed<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<ManaCost<L::Mana>, Full> {
+    times(
+        block_cost(s, t, player)?,
+        s.count_objects(blockers(s, player)),
+    )
+}
+
+/// The question of [`Pending::AgreeToBlock`]: whether the defending player pays for the blocks
+/// that another player chose for them. That player chooses only how the creatures block, and
+/// nothing makes a player pay a cost to block (see [CR 509.1c]): "If a creature can't block unless
+/// a player pays a cost, that player is not required to pay that cost".
+///
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+#[cold]
+#[inline(never)]
+pub(crate) fn agreement<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decision<L>, Full> {
+    let player = blocking_player(s).expect("a player whose blocks cost mana");
+    let cost = owed(s, t, player)?.map_generic(UnsignedNumber::to_u8_saturating);
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    Ok(Decision::options(
+        player,
+        DecisionKind::YesNo,
+        options,
+        Prompt::new(Purpose::MayPay).cost(cost),
+    ))
+}
+
+/// Answers the question of [`Pending::AgreeToBlock`], `done` being the defending players who
+/// declared before. With `yes` the player pays, as for blocks of their own choice. Otherwise the
+/// declaration is illegal, so it is taken back and made again (see [CR 509.1]): "the game returns
+/// to the moment before the declaration". Each creature that blocks costs the same, so the next
+/// blocks proposed are fewer than those refused, and refusing one creature's cost leaves none.
+///
+/// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
+#[cold]
+#[inline(never)]
+pub(crate) fn answer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    done: PlayerSet,
+    yes: bool,
+) -> Result<(), Full> {
+    let player = blocking_player(s).expect("a player whose blocks cost mana");
+    if yes {
+        let owed = owed(s, t, player)?;
+        s.settle_question();
+        if pay_owed(s, t, sink, player, done, owed)? {
+            super::blocks::next_declaration(s, t, sink, done)?;
+        }
+        return Ok(());
+    }
+    let refused = s.count_objects(blockers(s, player));
+    super::departed::withdraw_blocks(s, player);
+    layers::refresh(s, t, sink)?;
+    match u8::try_from(refused.saturating_sub(1)).unwrap_or(u8::MAX - 1) {
+        0 => super::blocks::next_declaration(s, t, sink, done),
+        most => {
+            s.ask(Pending::DeclareBlockers {
+                blocker: None,
+                done,
+                most,
+            });
+            Ok(())
+        }
+    }
+}
+
+/// Pays `owed`, the total cost to block, or asks how to, as [`pay_or_ask`] does.
+fn pay_owed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    done: PlayerSet,
+    owed: ManaCost<L::Mana>,
+) -> Result<bool, Full> {
     let paying = ColorForLife::Blocking {
         player,
         cost: owed,

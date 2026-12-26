@@ -185,10 +185,16 @@ impl<L: Layout> Relayout for Pending<L> {
                 },
                 done,
             },
-            &Pending::DeclareBlockers { blocker, done } => Pending::DeclareBlockers {
+            &Pending::DeclareBlockers {
+                blocker,
+                done,
+                most,
+            } => Pending::DeclareBlockers {
                 blocker: blocker.map(slot),
                 done,
+                most,
             },
+            &Pending::AgreeToBlock { done } => Pending::AgreeToBlock { done },
             Pending::CombatDamage {
                 source,
                 done,

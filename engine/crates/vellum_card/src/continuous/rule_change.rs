@@ -448,9 +448,10 @@ pub enum Governed {
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
     AttackCostWithPlaneswalkers(ManaCost),
-    /// "Creatures can't block unless their controller pays [cost] for each of those creatures": a
-    /// cost to block. [Rules](combat_docs#blockcost).
+    /// "Creatures can't block unless their controller pays [cost]". [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
+    /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
+    ChooseBlocks(Players),
     /// "You may play [n] additional lands on each of your turns": more land plays each turn
     /// for the players it applies to ([CR 305.2]): "A player can normally play one land during
     /// their turn; however, continuous effects may increase this number." Each permanent that

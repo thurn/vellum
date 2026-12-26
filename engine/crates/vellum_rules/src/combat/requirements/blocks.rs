@@ -9,11 +9,12 @@
 
 use super::{block_limit, cant_block_alone, is_blockable};
 use crate::bitboard::Bitboard;
-use crate::card::Keywords;
+use crate::card::{Keywords, Types};
 use crate::combat::block_cost;
 use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{blocker_bounds, blocks_only_allows, combat_rules_on};
+use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
@@ -130,10 +131,23 @@ fn must_block_in_force<L: Layout>(
     (s.battlefield().iter())
         .filter(|&&slot| counts_as_blocker(s, slot, player))
         .filter_map(|&slot| {
-            let count = combat_rules_on(s, t, slot).common(of_kind).iter().count();
-            (count > 0).then(|| (slot, u16::try_from(count).unwrap_or(u16::MAX)))
+            // Those about the creature itself, and one for each group it is in ("Creatures your
+            // opponents control block this turn if able").
+            let own = combat_rules_on(s, t, slot).common(of_kind).iter().count();
+            let count = u16::try_from(own)
+                .unwrap_or(u16::MAX)
+                .saturating_add(grouped(s, t, slot));
+            (count > 0).then_some((slot, count))
         })
         .collect()
+}
+
+/// How many requirements to block if able the creature in `slot` has as one of a group.
+fn grouped<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u16 {
+    if !s.derived(slot).types.contains(Types::CREATURE) {
+        return 0;
+    }
+    u16::try_from(groups::count(s, t, slot, RuleKind::BlocksAnyIfAble)).unwrap_or(u16::MAX)
 }
 
 /// The attackers and already declared blockers, which are the same for every proposed pick.
