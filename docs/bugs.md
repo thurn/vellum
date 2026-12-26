@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
 - "You may put that card on the bottom of your library" asked its question when
   the library was empty and no card had been revealed, so a yes did nothing. CR
   608.2d says that a player can't choose an impossible option. `may.rs` skipped
@@ -9769,8 +9770,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw.
-  color is chosen.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
@@ -9849,3 +9849,13 @@ was not found and fixed in the same session. Newest first.
   in `engine/crates/vellum_session_tests/tests/script_order.rs`. No lint can
   find the class, because some moves leave their event to their caller on
   purpose.
+
+- Ajani's Last Stand, while it was being written, could be sacrificed by its
+  former controller after an opponent had taken it in response to its death
+  trigger, and they still got the Avatar. `sacrifice(this())` follows the source
+  whoever controls it, and nothing checks the controller (CR 701.21a). The card
+  now sacrifices it only if the trigger's controller still controls it. Guard:
+  the Word of Seizing test in
+  `engine/crates/vellum_cards/tests/source_that_stays.rs`. It is a Rust test
+  because XMage and Forge both allow the sacrifice. Other cards that use
+  `sacrifice(this())` are not covered.

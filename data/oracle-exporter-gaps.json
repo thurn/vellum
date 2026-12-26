@@ -8185,5 +8185,11 @@
     "card": "Domri, Chaos Bringer",
     "scenario": "generated 44: take the last of 4 cards looked at on the battlefield",
     "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani's Last Stand",
+    "scenario": "two creatures dying at once give one Avatar",
+    "gap": "Vellum asks the second death trigger's \"may sacrifice\" after the enchantment has already been sacrificed, and XMage asks nothing, so the script's second yes is left unused."
   }
 ]
