@@ -7,6 +7,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
+use super::super::named::unmarked;
 use super::super::words::{
     a_types, capitalized, keywords, list, number, possessive, types, with_article,
 };
@@ -566,7 +567,7 @@ impl Ctx {
                 .replacen(" they own", "", 1)
                 .replacen(" from a graveyard", "", 1);
             format!("{what} from defending player's graveyard")
-        } else if what.ends_with(" graveyard") {
+        } else if unmarked(what).ends_with(" graveyard") {
             what.replacen(" in ", " from ", 1)
         } else {
             format!("{what} from a graveyard")

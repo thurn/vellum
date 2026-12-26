@@ -1,6 +1,7 @@
 //! The objects an instruction moves, named with where they are: "all graveyards", "target creature
 //! card from a graveyard".
 
+use super::super::named::unmarked;
 use super::super::zone_moves::put_there;
 use crate::effect::{Objects, Players};
 use crate::render::Ctx;
@@ -169,10 +170,11 @@ impl Ctx {
                 .and_then(|target| put_there(target.filter, target.several())),
             _ => None,
         };
-        let named = said.ends_with(" graveyard")
+        let plain = unmarked(&said);
+        let named = plain.ends_with(" graveyard")
             || put_there
                 .as_ref()
-                .is_some_and(|words| said.ends_with(words));
+                .is_some_and(|words| plain.ends_with(words));
         if first_graveyard_target && !named {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)

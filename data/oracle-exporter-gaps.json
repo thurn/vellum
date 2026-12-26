@@ -8018,5 +8018,11 @@
     "card": "Shed Weakness",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "XMage does not ask whether to remove a -1/-1 counter when the creature has none. Vellum asks, so XMage's test player has an answer left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scrabbling Claws",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks the target player which card to exile even when only one can be chosen. Vellum takes it without asking, so the exporter has no answer to this extra choice."
   }
 ]

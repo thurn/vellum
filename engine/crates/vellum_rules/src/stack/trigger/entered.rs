@@ -76,6 +76,28 @@ fn targets_mana_spent<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbil
     (super::ability(t, of).targets().iter()).any(|spec| spec.filter.reads_mana_spent())
 }
 
+/// The X of `spell`, for an ability of that spell which triggered on its casting and reads X, as
+/// "when you cast this spell, draw X cards" does (see CR 107.3i). It is read as the ability
+/// triggers, so it is kept should the spell leave the stack first. `None` for any other ability
+/// and for an X of 0.
+#[cold]
+#[inline(never)]
+pub(super) fn own_spell_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    spell: ObjectRef<L>,
+) -> Option<L::Count> {
+    let x = s.spell(spell).and_then(|spell| s.spell_entry(spell))?.x;
+    let mut reads = false;
+    if !x.is_zero() {
+        super::ability(t, of).walk(&mut |node| {
+            reads |= matches!(node, Node::Amount(Amount::X));
+        });
+    }
+    reads.then_some(x)
+}
+
 /// [`entered_amount`] in a game whose cards have a cost paid any number of times.
 #[cold]
 #[inline(never)]

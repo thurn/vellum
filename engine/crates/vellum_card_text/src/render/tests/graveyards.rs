@@ -5,8 +5,9 @@ use crate::phrases::instant_or_sorcery;
 use crate::prelude::{
     Ability, Cost, CostPart, Effect, Filter, ManaCost, Objects, Players, TargetSpec, gain_life, you,
 };
-use crate::render::render_ability;
+use crate::render::{render_ability, render_worded};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::{Reference, Wording};
 
 static GAIN: Effect = gain_life(you(), 1);
 
@@ -142,6 +143,24 @@ fn a_land_played_from_its_graveyard_renders_as_its_oracle_line() {
         render_ability(&Ability::play_self_from(Zone::Graveyard)),
         "You may play this card from your graveyard."
     );
+}
+
+/// Ethereal Absolution's "Exile target card from an opponent's graveyard", of a card whose
+/// definition also records words for its objects, says the graveyard once.
+#[test]
+fn a_recorded_word_does_not_repeat_the_targets_graveyard() {
+    use crate::prelude::{TargetKind, exile, target};
+
+    static OPPONENTS: TargetSpec = TargetSpec::one(
+        TargetKind::GraveyardCard,
+        Filter::Owned(&Players::EachOpponent),
+    );
+    static EXILE: Effect = exile(target());
+    let ability = Ability::activated(Cost::mana(ManaCost::generic(2)))
+        .target(&OPPONENTS)
+        .effect(&EXILE);
+    let text = render_worded(&ability, Wording::of(0).refers(&[(0, Reference::It)]));
+    assert_eq!(text, "{2}: Exile target card from an opponent's graveyard.");
 }
 
 /// Oscorp Industries's "When this land enters from a graveyard".
