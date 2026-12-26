@@ -1746,5 +1746,133 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coiling Stalker",
+    "scenario": "generated 14: activate ability 0 after blockers from hand",
+    "kind": "unproven",
+    "reason": [
+      "XMage's class adds the trigger's target twice, so it asks for a second ",
+      "creature that the one target in the Oracle text does not have."
+    ],
+    "cr": [
+      "CR 115.1d (https://yawgatog.com/resources/magic-rules/#R1151d): \"A ",
+      "triggered ability is targeted if it identifies something it will ",
+      "affect by using the phrase 'target [something],' where the 'something' ",
+      "is a phrase that describes an object and/or player. The target(s) are ",
+      "chosen as the ability is put on the stack; see rule 603.3d.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invoke Justice",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "kind": "unproven",
+    "reason": [
+      "XMage has the targeted player choose which of their creatures and ",
+      "Vehicles get the four counters. The card's controller distributes them ",
+      "(ruling of 2022-02-18: \"you choose which creatures and/or Vehicles to ",
+      "put counters on as it resolves\")."
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Curse of Surveillance",
+    "scenario": [
+      "Curse of Surveillance destroyed in response counts the Curses left"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge finds the enchanted player through the Aura as the ability ",
+      "resolves, so once the Aura has left it counts no Curse, though another ",
+      "one is still attached to that player. XMage plays the scenario as ",
+      "Vellum does."
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enduring Angel",
+    "scenario": "Two attackers cause one lethal loss of life",
+    "kind": "unproven",
+    "reason": [
+      "XMage applies life loss separately for each attacker. The first 2 ",
+      "damage transforms the Angel and sets the defending player to 3 life, ",
+      "then the second 2 damage leaves them at 1. Both attackers deal damage ",
+      "simultaneously, so the replacement applies once to the combined loss ",
+      "of 4 life and leaves the player at 3."
+    ],
+    "cr": [
+      "CR 510.2 (https://yawgatog.com/resources/magic-rules/#R5102): ",
+      "\"Second, all combat damage that's been assigned is dealt ",
+      "simultaneously. This turn-based action doesn't use the stack. No ",
+      "player has the chance to cast spells or activate abilities between the ",
+      "time combat damage is assigned and the time it's dealt.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skrelv's Hive",
+    "scenario": [
+      "Skrelv's Hive gives lifelink to a creature that gained toxic after it ",
+      "entered"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage applies Skrelv's Hive's lifelink before Necrogen Communion's ",
+      "toxic, in timestamp order, so the enchanted creature has toxic and no ",
+      "lifelink. Applying the Communion's effect changes what the Hive's ",
+      "applies to, so the Hive's depends on it and waits for it."
+    ],
+    "cr": [
+      "CR 613.8b (https://yawgatog.com/resources/magic-rules/#R6138b): \"An ",
+      "effect dependent on one or more other effects waits to apply until ",
+      "just after all of those effects have been applied. If multiple ",
+      "dependent effects would apply simultaneously in this way, they're ",
+      "applied in timestamp order relative to each other. If several ",
+      "dependent effects form a dependency loop, then this rule is ignored ",
+      "and the effects in the dependency loop are applied in timestamp ",
+      "order.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Calix, Destiny's Hand",
+    "scenario": [
+      "Calix exiles nothing if the enchantment left before the ability ",
+      "resolved"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge exiles the creature although the enchantment it was to be exiled ",
+      "until had already left the battlefield."
+    ],
+    "cr": [
+      "CR 610.3a (https://yawgatog.com/resources/magic-rules/#R6103a): \"If a ",
+      "resolving spell or activated ability creates the initial one-shot ",
+      "effect that causes the object to change zones, and the specified event ",
+      "has already occurred before that one-shot effect would occur but after ",
+      "that spell or ability was put onto the stack, the object doesn't ",
+      "move.\""
+    ]
   }
 ]
