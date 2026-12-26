@@ -1782,6 +1782,9 @@
     ],
     "tools/tests/test_ignite_card_text.py": [
       "data/catalogs.json"
+    ],
+    "tools/tests/test_xmage_questions.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

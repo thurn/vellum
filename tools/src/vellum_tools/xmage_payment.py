@@ -32,7 +32,7 @@ from .mana_symbols import (
     sacrifice_tap_text,
     untapped_taps,
 )
-from .xmage_behold import beholds
+from .xmage_behold import beholds, reveals_up_to_one, sacrifices_to_kick
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_mana_choice import combination_amounts
@@ -685,18 +685,6 @@ ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset(
 )
 
 
-def sacrifices_to_kick(option: Json) -> bool:
-    """Whether `option` is a kicker with a cost other than mana, as Vicious Offering's
-    "Kicker—Sacrifice a creature": XMage asks it, as it asks bargain, only when it can be
-    paid."""
-    cost = option.get("cost")
-    return (
-        option["keyword"] == "Kicker"
-        and isinstance(cost, dict)
-        and bool(cast(Json, cost).get("parts"))
-    )
-
-
 def cast_answers(
     cards: Cards, card: str, face: int = 0
 ) -> list[tuple[str, str | None]]:
@@ -804,7 +792,11 @@ def cast_choices(
         elif answer:
             option = cards.casting(card, face)[bit]
             keyword = cast(str, option["keyword"])
-            if not costs >> bit & 1 and (
+            if reveals_up_to_one(card, option):
+                if not costs >> bit & 1:
+                    skip = "TestPlayer.CHOICE_SKIP"
+                    lines.append(f"setOptionalChoice({who}, {at}, {skip});")
+            elif not costs >> bit & 1 and (
                 keyword in ASKED_ONLY_IF_PAYABLE
                 or sacrifices_to_kick(option)
                 or beholds(option)
