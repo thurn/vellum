@@ -107,9 +107,12 @@ pub mod scenarios {
                 Resolve,
                 stack(0),
             ]),
-        Scenario::new("The One Ring copied by Clever Impersonator grants no protection")
+        // "If you cast a creature spell that enters the battlefield as a copy of Wakening Sun's
+        // Avatar, such as Clone, the enters-the-battlefield ability will trigger" (ruling of
+        // Wakening Sun's Avatar): the Ring that the Impersonator became was cast.
+        Scenario::new("The One Ring copied by a cast Clever Impersonator grants protection")
             .interaction(&[Card::CleverImpersonator, Card::LightningBolt])
-            .battlefield(P0, &[RING, Card::Mountain])
+            .battlefield(P0, &[RING, Card::Mountain, Prop::Vanilla])
             .hand(P0, &[Card::LightningBolt])
             .battlefield(P1, &[Card::Island; 4])
             .hand(P1, &[Card::CleverImpersonator])
@@ -119,11 +122,16 @@ pub mod scenarios {
                 Resolve,
                 THEM.picks_up_to(RING),
                 THEM.controls(RING, 1),
+                stack(1),
+                Resolve,
+                stack(0),
                 THEM.passes(),
                 ME.casts(Card::LightningBolt),
-                ME.targets_player(THEM),
+                ME.deciding(DecisionKind::Target, 2),
+                ME.targets_player(ME),
                 Resolve,
-                THEM.life(17),
+                ME.life(17),
+                THEM.life(20),
             ]),
         Scenario::new("The One Ring prevents Lightning Bolt targeting and combat damage")
             .interaction(&[Card::LightningBolt])

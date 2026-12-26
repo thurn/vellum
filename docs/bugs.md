@@ -96,6 +96,16 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/stacks.rs`. No type says which
   effects act on their source alone, so none stops the class.
 
+- Hit the Mother Lode made no Treasures when the library held only lands.
+  `discover` in `engine/crates/vellum_rules/src/actions/discover.rs` called a
+  card discovered only where the process stopped at a nonland card, but CR
+  701.57c gives that name to the final card exiled if its mana value is N or
+  less, and a land's is 0. XMage makes the ten Treasures, and was listed as
+  wrong because Forge has the same bug. Guard: the scenario "Hit the Mother Lode
+  makes ten Treasures when the library holds only lands", which XMage plays, and
+  `just card diverge`, which now refuses to call a disagreement an oracle's
+  rules bug unless the entry names the oracle's code at fault.
+
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter

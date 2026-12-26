@@ -6339,5 +6339,30 @@
       "However, it can trigger repeatedly if one event contains multiple ",
       "occurrences.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Hit the Mother Lode",
+    "scenario": [
+      "Hit the Mother Lode makes ten Treasures when the library holds only ",
+      "lands"
+    ],
+    "reason": [
+      "Forge remembers a discovered card only where it stops at a nonland ",
+      "card (`!c.isLand() && c.getCMC() <= num`). When the library holds only ",
+      "lands, the final card exiled is a land of mana value 0 and is the ",
+      "discovered card, but Forge remembers none, so Hit the Mother Lode ",
+      "makes no Treasures instead of ten."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/DiscoverEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If ",
+      "the final card exiled during the process described in rule 701.57a has ",
+      "mana value N or less, it is the 'discovered card,' regardless of ",
+      "whether it was cast or put into a player's hand.\""
+    ]
   }
 ]

@@ -65,7 +65,7 @@ const AGAIN: &[Scenario] = &[
         stack(1),
     ]),
     vortex_and_curator(
-        "Curator of Sun's Creation triggers though no card was discovered",
+        "Curator of Sun's Creation triggers though only lands were exiled",
         &[names::ISLAND, names::PLAINS],
     )
     .interaction(&[VORTEX, DREADMAW])
@@ -140,16 +140,23 @@ const DIFFERENCE: &[Scenario] = &[
         ME.has(Zone::Hand, LIONS, 1),
         ME.controls(TREASURE, 9),
     ]),
+    // The final card exiled is a land, whose mana value of 0 makes it the discovered card.
     mother_lode(
-        "Hit the Mother Lode makes no Treasures without a discovered card",
+        "Hit the Mother Lode makes ten Treasures when the library holds only lands",
         &[names::PLAINS, names::ISLAND],
     )
     .actions(&[
         ME.casts(MOTHER_LODE),
         Resolve,
         ME.has_cards(Zone::Library, 2),
-        ME.controls(TREASURE, 0),
+        ME.controls(TREASURE, 10),
+        ME.tapped(TREASURE, 10),
     ]),
+    mother_lode(
+        "Hit the Mother Lode makes no Treasures with an empty library",
+        &[],
+    )
+    .actions(&[ME.casts(MOTHER_LODE), Resolve, ME.controls(TREASURE, 0)]),
     mother_lode(
         "Hit the Mother Lode makes no Treasures for a card of mana value 10",
         &[names::ULAMOG_THE_DEFILER, names::PLAINS],
