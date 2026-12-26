@@ -487,6 +487,22 @@ def count_jobs() -> int:
     return grant if system.WINDOWS or vm_host.NATIVE else min(grant, 2)
 
 
+def count_owner_stamp(cargo: list[str]) -> str:
+    """The owner stamp for the target triple and profile that Cargo builds."""
+    triple = named_target(cargo)
+    profile = named_profile(cargo) or "bench"
+    return f"{VM_OWNER}.{triple}.{profile}" if triple else f"{VM_OWNER}.{profile}"
+
+
+def native_count_owns_target(cargo: list[str], name: str, root: Path) -> bool:
+    """Whether the local target was last built here, as a hint for measurement order."""
+    stamp = Path.home() / "targets" / name / count_owner_stamp(cargo)
+    try:
+        return stamp.read_text(encoding="utf-8").rstrip("\n") == str(root)
+    except (OSError, UnicodeError):
+        return False
+
+
 def count_script(
     provision: str,
     cargo: list[str],
@@ -510,11 +526,7 @@ def count_script(
     profile = shlex.quote(named_profile(cargo) or "bench")
     triple = named_target(cargo)
     target_flag = f" --target {shlex.quote(triple)}" if triple else ""
-    stamp = (
-        f"{target}/{VM_OWNER}.{shlex.quote(triple)}.{profile}"
-        if triple
-        else f"{target}/{VM_OWNER}.{profile}"
-    )
+    stamp = f"{target}/{shlex.quote(count_owner_stamp(cargo))}"
     fresh = f"rm -rf -- {home}\n" if name == GATE_NAME else ""
     prepare = f"""shopt -s nullglob
 keep=({keep})
