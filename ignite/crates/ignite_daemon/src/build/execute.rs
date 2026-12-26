@@ -283,7 +283,7 @@ impl BuildManager {
                     &format!("{}{error}", super::NOT_STARTED),
                 )),
             });
-        let _writer = match writer {
+        let mut writer = match writer {
             Ok(writer) => writer,
             Err(result) => {
                 if plan.measurement.is_some() {
@@ -300,7 +300,7 @@ impl BuildManager {
             let result = if cancelled() {
                 self.stopped_waiting(plan, None)
             } else {
-                match self.run_once(plan, guard.progress()) {
+                match self.run_once(plan, guard.progress(), None) {
                     Ok((run, file)) => self.measurement_outcome(&plan.request.product, run, &file),
                     Err(error) => error,
                 }
@@ -316,6 +316,8 @@ impl BuildManager {
             let key = (plan.request.clone(), plan.hash.clone());
             self.measuring(&key, || {
                 let needs_slot = prepared.is_some();
+                // The members of a combined build would start their own if this one stood aside.
+                let alone = group.is_none();
                 let run = |plan: &Plan| {
                     if needs_slot && prepared.is_none() {
                         return (
@@ -326,7 +328,10 @@ impl BuildManager {
                     // Observe the actual package selection, including a combined build and
                     // any separate retry after it fails, while we own the output directories.
                     let programs = self.test_programs(plan);
-                    let outcome = self.run(plan, &guard, &mut prepared, cancelled);
+                    let outcome = {
+                        let outputs = alone.then_some(&mut writer);
+                        self.run(plan, &guard, &mut prepared, outputs, cancelled)
+                    };
                     if matches!(outcome.0, BuildResult::Built { .. }) {
                         self.publish_test_programs(programs);
                         package_build = self.package_build(plan);

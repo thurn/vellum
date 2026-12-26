@@ -8,7 +8,7 @@ use ignite_core::inputs::{CrateGraph, Package};
 use ignite_core::manifest::{InputPattern, Manifest, Product};
 use ignite_core::protocol::Usage;
 use ignite_core::traits::{
-    BuildResult, Builds, Clock as _, CommandSpec, Launcher, Result, RunResult,
+    BuildResult, Builds, Clock as _, CommandSpec, Launcher, Result, RunResult, Yields,
 };
 
 use super::*;
@@ -45,6 +45,12 @@ struct Launched {
     /// The builds that were ended so, and how often a running one was found to be wanted.
     ended: usize,
     wanted: usize,
+    /// While set, a build waits for cores until the test adds one to `granted`.
+    cores_busy: bool,
+    granted: usize,
+    /// The builds that wait for cores, and how often one gave its cores back.
+    queued: usize,
+    returned: usize,
 }
 
 impl TestLauncher {
@@ -100,6 +106,16 @@ impl Launcher for TestLauncher {
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
         output(&self.dir.join("live-output.log"));
         self.run(spec)
+    }
+
+    fn run_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        output: &dyn Fn(&Path),
+    ) -> RunResult {
+        self.wait_for_cores(held)
+            .map_or_else(|stopped| stopped, |()| self.run_with_output(spec, output))
     }
 
     fn run(&self, spec: &CommandSpec) -> RunResult {

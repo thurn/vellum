@@ -1548,10 +1548,15 @@ Rules for trees:
   that shares only directories nobody reads goes first, and the waiting build
   takes its turn once its readers and that build have ended. A request for the
   waiting build's own product still queues behind it, so that the two can become
-  one command, and a prebuild never goes first. Two builds that share a
-  directory of compiled crates still take turns while they compile, because
-  Cargo locks it. Most `build-outputs` time is this: the second build reuses
-  what the first one compiled.
+  one command, and a prebuild never goes first. A build that is queued for cores
+  leaves its directories to others in the same way, but keeps its disk room
+  (`build/queued.rs`). When its cores come, it takes the directories back before
+  it starts. If another command has them, it returns the cores, waits for the
+  directories and asks again from its first place in the queue. A combined build
+  keeps its directories, because its members would start builds of their own.
+  Two builds that share a directory of compiled crates still take turns while
+  they compile, because Cargo locks it. Most `build-outputs` time is this: the
+  second build reuses what the first one compiled.
 - A wrapper around Cargo can declare `reuse_packages = true` if it uses
   `{packages}`, reads `crate-closure`, uses Cargo's default features and keeps
   each package's outputs when it builds another package. The Clippy build checks

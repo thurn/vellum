@@ -53,6 +53,20 @@ pub struct RunResult {
     pub hung: bool,
 }
 
+/// What a command gives up while it waits for cores, and takes back before it starts, so that it
+/// never holds one of the two while it waits for the other.
+pub trait Yields {
+    /// The command has to wait for cores. Called again before each further wait.
+    fn give_up(&self);
+
+    /// The command has its cores. `false` when another command has what was given up, and then
+    /// the cores go back.
+    fn take_back(&self) -> bool;
+
+    /// Waits until the command holds again what it gave up. `false` when it is not to run.
+    fn wait_for_turn(&self) -> bool;
+}
+
 pub trait Launcher: Send + Sync {
     /// Runs one command under a supervisor and waits for it.
     fn run(&self, spec: &CommandSpec) -> RunResult;
@@ -68,6 +82,18 @@ pub trait Launcher: Send + Sync {
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
         let _ = output;
         self.run(spec)
+    }
+
+    /// [`Launcher::run_with_output`], giving up `held` while the command waits for cores. A
+    /// launcher that cannot tell when a command waits keeps `held` throughout.
+    fn run_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        output: &dyn Fn(&Path),
+    ) -> RunResult {
+        let _ = held;
+        self.run_with_output(spec, output)
     }
 
     /// [`Launcher::run`], except that the command is ended once `cancelled` returns true, as
