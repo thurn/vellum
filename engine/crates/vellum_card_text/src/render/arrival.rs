@@ -61,6 +61,27 @@ pub(super) fn arrival_counters(counters: &[(CounterKind, Amount)]) -> String {
     }
 }
 
+/// A delayed copy can enter with counters based on the number the trigger remembered.
+pub(super) fn token_enters_with(counters: &[(CounterKind, Amount)]) -> String {
+    if let [
+        (
+            kind,
+            Amount::Half {
+                of: Amount::Carried,
+                round_up,
+            },
+        ),
+    ] = counters
+    {
+        let direction = if *round_up { "up" } else { "down" };
+        return format!(
+            "the token enters with half that many {} counters on it, rounded {direction}",
+            kind.name()
+        );
+    }
+    format!("the token enters with {} on it", arrival_counters(counters))
+}
+
 impl Ctx {
     /// "Create a tapped Treasure token", "create a 1/1 white Soldier creature token that's
     /// tapped and attacking that player or a planeswalker they control".

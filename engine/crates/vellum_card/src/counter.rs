@@ -24,7 +24,7 @@ macro_rules! vocabulary {
         /// counters. Venerated Rotpriest and Caress of Phyrexia give players poison counters.
         /// Living End and Rift Bolt use time counters, and Invasion of Zendikar and Invasion
         /// of Gobakhan use defense counters.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         #[repr(u8)]
         pub enum CounterKind {
             $($(#[$doc])* $variant),*
@@ -45,6 +45,21 @@ macro_rules! vocabulary {
 }
 
 counter_kinds!(vocabulary);
+
+// The catalog stays alphabetical for lookups and oracle exports. Hash the kinds in their
+// original order, with ember last, so adding ember does not change the position hash of
+// games with energy, ice or stun counters.
+impl std::hash::Hash for CounterKind {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let index = *self as u8;
+        let number = if *self == Self::Ember {
+            Self::ALL[Self::ALL.len() - 1] as u8
+        } else {
+            index - u8::from(index > Self::Ember as u8)
+        };
+        state.write_u8(number);
+    }
+}
 
 impl CounterKind {
     /// What one counter of this kind adds to power and toughness ([CR 122.1a]): "A +X/+Y

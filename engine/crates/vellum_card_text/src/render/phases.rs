@@ -49,7 +49,9 @@ impl Ctx {
         };
         // "When this creature dies, return it to the battlefield ... at the beginning of the next
         // end step": the trigger's own object is still "it".
-        let died = matches!(object, Some(Objects::TriggeredOnIn(_)));
+        let died = matches!(object, Some(Objects::TriggeredOnIn(_)))
+            || object == Some(Objects::TriggeredOn)
+                && self.trigger.is_some_and(|t| t.event == TriggerEvent::Dies);
         let tokens = tokens.or(died.then_some(false));
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
@@ -294,6 +296,34 @@ impl Ctx {
         );
         self.begin(ability.targets(), ability.trigger());
         let clauses = match (ability.trigger(), ability.body()) {
+            // The time belongs to the creation of the copy. Describe how it enters separately.
+            (
+                Some(trigger),
+                Behavior::Data(&Effect::CreateCopies {
+                    player,
+                    of: Objects::Carried,
+                    count: Amount::Fixed(1),
+                    except,
+                    arrival,
+                }),
+            ) if matches!(trigger.event, TriggerEvent::Step(_)) && !arrival.counters.is_empty() => {
+                let mut clauses = self.create_copies(
+                    player,
+                    Objects::Carried,
+                    Amount::Fixed(1),
+                    except,
+                    crate::Arrival {
+                        counters: &[],
+                        ..*arrival
+                    },
+                );
+                let lead = self.trigger_text(trigger);
+                if let Some(last) = clauses.last_mut() {
+                    *last = format!("{last} {}", super::words::uncapitalized(&lead));
+                }
+                clauses.push(super::arrival::token_enters_with(arrival.counters));
+                clauses
+            }
             (Some(trigger), Behavior::Data(effect))
                 if names_carried(effect)
                     && (matches!(trigger.event, TriggerEvent::Step(_))

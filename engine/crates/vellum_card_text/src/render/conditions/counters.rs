@@ -116,15 +116,15 @@ impl Ctx {
                         )
                     })
             });
-        if left_as_a_cost && !(n == 0 || n == 1 && comparison == Comparison::AtLeast) {
+        let died = objects == Objects::This
+            && self.trigger.is_some_and(|trigger| {
+                trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
+            });
+        if (died || left_as_a_cost) && !(n == 0 || n == 1 && comparison == Comparison::AtLeast) {
             format!("it had {many} {} counters on it", kind.name())
         } else if n == 1 && comparison == Comparison::AtLeast && !set {
             // "If Gemstone Caverns has a luck counter on it", and of a creature that died, "if it
             // had a revival counter on it".
-            let died = objects == Objects::This
-                && self.trigger.is_some_and(|trigger| {
-                    trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
-                });
             let has = if died || left_as_a_cost { "had" } else { "has" };
             format!(
                 "{} {has} a {} counter on it",
