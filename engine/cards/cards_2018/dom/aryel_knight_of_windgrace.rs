@@ -16,8 +16,11 @@ static KNIGHT: CardDef = Token::KnightToken.keywords(Keywords::VIGILANCE).card()
 pub static CARD: CardDef = Printed::AryelKnightOfWindgrace
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
-        Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &KNIGHT, 1)),
+        Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP])).effect(&create_tokens(
+            you(),
+            &KNIGHT,
+            1,
+        )),
         Ability::activated(Cost::of(
             mana("{B}"),
             &[
