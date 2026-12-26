@@ -6,6 +6,7 @@ use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, StatValue};
 use crate::ids::Zone;
 use crate::mana::Kinds;
+use crate::target::{TargetKind, TargetSpec};
 
 use super::{Checked, Malformed, Scope};
 
@@ -122,4 +123,19 @@ pub(super) const fn graveyard_kinds_printed(ability: &crate::Ability) -> bool {
         i += 1;
     }
     true
+}
+
+impl TargetSpec {
+    /// Whether a printed total of `n` can be divided among these targets: at most `n` targets
+    /// (each must get at least one), or X of them, where X is then no more than `n`
+    /// (see CR 601.2d).
+    pub(super) const fn shares_fixed(self, n: u8) -> bool {
+        !self.up_to_x
+            && (self.exactly_x
+                || self.count == n
+                || (matches!(self.kind, TargetKind::PermanentOrPlayer)
+                    && self.required() == 1
+                    && matches!(self.count, 2 | 3)
+                    && self.count < n))
+    }
 }
