@@ -38,7 +38,7 @@ import re
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, GATES, QUANTITIES, Modifier, Reader
-from . import b13_amounts, b13_tallies, b14_turncounts
+from . import b13_amounts, b13_kicked, b13_tallies, b14_turncounts
 
 # Phase's comparators, as `Comparison` variants.
 COMPARATORS: dict[str, str] = {
@@ -153,6 +153,9 @@ ONE_OPPONENT_HOLDS: re.Pattern[str] = re.compile(
 
 def compared(node: Node, build: Build) -> str:
     """`QuantityComparison`: one amount held against another."""
+    colored = b13_kicked.colored_threshold(node, build)
+    if colored is not None:
+        return colored
     cast = b13_tallies.cast_of_kind(node, build)
     if cast is not None:
         return cast
