@@ -259,7 +259,9 @@ def test_an_old_text_git_cannot_read_redrafts_every_draft(
 ) -> None:
     base = commit(tree.root)
     file = path(tree.root, LENDER)
-    blob = git(tree.root, "rev-parse", f"{base}:{file.relative_to(tree.root).as_posix()}")
+    blob = git(
+        tree.root, "rev-parse", f"{base}:{file.relative_to(tree.root).as_posix()}"
+    )
     file.write_text(hand_written("when_enters(&draw(2))"))
     (tree.root / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
     assert tree.redrafted(base) == sorted(DRAFTS)
