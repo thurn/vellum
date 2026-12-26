@@ -10,6 +10,17 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "If [objects] would be put into [zone] from anywhere and it wasn't cycled, [instead]."
+    pub(in crate::render) fn replaced_put_into_not_cycled(
+        &mut self,
+        objects: Filter,
+        zone: Zone,
+        instead: Zone,
+    ) -> String {
+        self.replaced_put_into(objects, zone, instead, None)
+            .replacen(" from anywhere,", " from anywhere and it wasn't cycled,", 1)
+    }
+
     /// "If [objects] would be put into [zone] from anywhere, [instead]."
     pub(in crate::render) fn replaced_put_into(
         &mut self,
@@ -56,6 +67,17 @@ impl Ctx {
                         | &[Filter::Not(&Filter::Token), Filter::Owned(&Players::You)]
                 )
             );
+        // "If a card that has a cycling ability would be put into your graveyard from anywhere"
+        // (Abandoned Sarcophagus).
+        let your_cycler = zone == Zone::Graveyard
+            && matches!(
+                objects,
+                Filter::All(&[
+                    Filter::Owned(&Players::You),
+                    Filter::Not(&Filter::Token),
+                    Filter::HasCycling,
+                ])
+            );
         // "If a permanent would be put into a graveyard, exile it instead": the filter is the
         // battlefield, so the move is from there and Oracle text does not say "from anywhere"
         // (Samurai of the Pale Curtain).
@@ -76,6 +98,8 @@ impl Ctx {
             "a card or token".to_owned()
         } else if opponents_graveyard || your_card {
             "a card".to_owned()
+        } else if your_cycler {
+            "a card that has a cycling ability".to_owned()
         } else if not_controlled {
             "a card you didn't control".to_owned()
         } else {
@@ -86,7 +110,9 @@ impl Ctx {
             Zone::Graveyard if opponents_graveyard || not_controlled => {
                 "an opponent's graveyard".to_owned()
             }
-            Zone::Graveyard if your_graveyard || your_card => "your graveyard".to_owned(),
+            Zone::Graveyard if your_graveyard || your_card || your_cycler => {
+                "your graveyard".to_owned()
+            }
             Zone::Exile => "exile".to_owned(),
             zone @ (Zone::Library
             | Zone::Hand

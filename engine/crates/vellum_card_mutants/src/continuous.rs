@@ -250,22 +250,9 @@ pub(super) fn modify_neighbours(
     out
 }
 
-fn replacement_events(
-    replacement: &Replacement,
-    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
-) {
-    if replacement.replaces != Replaced::None {
-        out.push((
-            "replacement event",
-            Kind::ReplacementEvent,
-            "disabled".to_owned(),
-            Replacement {
-                replaces: Replaced::None,
-                ..*replacement
-            },
-        ));
-    }
-    let event = match replacement.replaces {
+/// The event that differs from `replaces` in which draws, entries or discards it leaves alone.
+fn other_event(replaces: Replaced) -> Option<Replaced> {
+    match replaces {
         Replaced::Draw(player, draws) => Some(Replaced::Draw(
             player,
             match draws {
@@ -281,9 +268,28 @@ fn replacement_events(
             objects,
             not_cast: !not_cast,
         }),
+        // Cycling a card is replaced too.
+        Replaced::PutIntoNotCycled(objects, zone) => Some(Replaced::PutInto(objects, zone)),
         _ => None,
-    };
-    if let Some(replaces) = event {
+    }
+}
+
+fn replacement_events(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    if replacement.replaces != Replaced::None {
+        out.push((
+            "replacement event",
+            Kind::ReplacementEvent,
+            "disabled".to_owned(),
+            Replacement {
+                replaces: Replaced::None,
+                ..*replacement
+            },
+        ));
+    }
+    if let Some(replaces) = other_event(replacement.replaces) {
         out.push((
             "replacement event",
             Kind::ReplacementEvent,

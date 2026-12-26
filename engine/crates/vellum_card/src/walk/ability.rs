@@ -209,6 +209,7 @@ impl Ability {
             }
             Some(
                 Replaced::PutInto(filter, _)
+                | Replaced::PutIntoNotCycled(filter, _)
                 | Replaced::Dies(filter)
                 | Replaced::Explore(filter)
                 | Replaced::AllLoyaltyFromDamage(filter)

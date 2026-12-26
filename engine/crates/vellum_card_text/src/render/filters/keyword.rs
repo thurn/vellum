@@ -1,6 +1,6 @@
 //! What the filters about a keyword's casts and cards say of a noun: "warped", "foretold" and
-//! "kicked", and "with foretell", "with warp", "with freerunning" and "with
-//! mutate".
+//! "kicked", and "with foretell", "with warp", "with freerunning", "with
+//! mutate" and "with a cycling ability".
 
 use super::{Kind, Noun};
 use crate::Filter;
@@ -18,7 +18,7 @@ pub(super) fn done(noun: &mut Noun, filter: Filter) {
 }
 
 /// Adds "with foretell" to a card, and to a spell "that has foretell", as Niko Defies Destiny says
-/// both. Freerunning and mutate are said the same way, and warp only of cards.
+/// both. Freerunning, mutate and a cycling ability are said the same way, and warp only of cards.
 pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
     let keyword = if filter == Filter::HasWarp {
         "warp"
@@ -26,6 +26,8 @@ pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
         "foretell"
     } else if filter == Filter::HasMutate {
         "mutate"
+    } else if filter == Filter::HasCycling {
+        "a cycling ability"
     } else {
         "freerunning"
     };

@@ -82,6 +82,7 @@ pub use costs::{
     choosing_emerge_sacrifice, chosen_cost_being_paid, cost_being_cast, cost_from_exile,
     cost_in_hand, costs_in_hand_change, objects_being_chosen,
 };
+pub(crate) use cycled::is_being_cycled;
 pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;

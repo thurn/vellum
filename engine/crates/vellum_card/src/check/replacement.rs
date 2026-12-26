@@ -366,6 +366,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
     let (filter, dies) = match replaces {
         Replaced::Dies(filter) => (filter, true),
         Replaced::PutInto(filter, _)
+        | Replaced::PutIntoNotCycled(filter, _)
         | Replaced::Enters {
             objects: filter, ..
         }

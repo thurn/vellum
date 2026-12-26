@@ -38,6 +38,7 @@ fn every_event_has_a_recipe() {
         Replaced::ThisEnters,
         Replaced::Draw(Players::You, vellum_card::Draws::Each),
         Replaced::PutInto(&Filter::Any, Zone::Graveyard),
+        Replaced::PutIntoNotCycled(&Filter::HasCycling, Zone::Graveyard),
         Replaced::Enters {
             objects: &Filter::Any,
             not_cast: false,

@@ -523,6 +523,7 @@ impl Ctx {
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Warped | Filter::Foretold | Filter::WasKicked => keyword::done(noun, filter),
+            Filter::HasCycling => keyword::has(noun, filter, kind),
             Filter::HasWarp | Filter::HasForetell | Filter::HasFreerunning | Filter::HasMutate => {
                 keyword::has(noun, filter, kind);
             }
@@ -547,7 +548,6 @@ impl Ctx {
             Filter::HasEternalize => noun.suffix("with eternalize".to_owned()),
             Filter::HasKicker => noun.suffix("with a kicker ability".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
-            Filter::HasCycling => noun.suffix("with a cycling ability".to_owned()),
             Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),

@@ -424,7 +424,10 @@ fn kinds(
             {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
-            (Replaced::PutInto(_, zone), Rewrite::ToZone(instead)) if zone != instead => {
+            (
+                Replaced::PutInto(_, zone) | Replaced::PutIntoNotCycled(_, zone),
+                Rewrite::ToZone(instead),
+            ) if zone != instead => {
                 mask = mask | ReplacementKind::Move;
                 if zone == Zone::Battlefield {
                     mask = mask | ReplacementKind::Entry;
@@ -700,6 +703,7 @@ fn kinds(
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)
+                | Replaced::PutIntoNotCycled(..)
                 | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded

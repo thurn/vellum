@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostPart, CounterKind, Duration,
-    Effect, Face, Filter, KeywordEffect, Keywords, Node, Objects, Players, Span, Subject, Subtype,
-    Tally, TargetKind, TriggerEvent, TurnStep, Types,
+    Effect, Face, Filter, KeywordEffect, Keywords, Node, Objects, Players, Replaced, Span, Subject,
+    Subtype, Tally, TargetKind, TriggerEvent, TurnStep, Types,
 };
 use vellum_engine::Zone;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -338,7 +338,8 @@ fn large_combat_target_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     }
 }
 
-/// Trigger `TriggerEvent::Cycles` with Lonely Sandbar, including a mana-boundary position when
+/// Trigger `TriggerEvent::Cycles` with Lonely Sandbar, or cycle it under a replacement that leaves a
+/// cycled card alone (`Replaced::PutIntoNotCycled`), including a mana-boundary position when
 /// the trigger asks `MayPay` with mana so paying, declining and being unable to pay are all seen.
 fn cycling_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     if def.name == names::LONELY_SANDBAR {
@@ -354,7 +355,10 @@ fn cycling_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             .iter()
             .filter(|a| a.trigger().is_some_and(|t| t.event == TriggerEvent::Cycles))
             .collect();
-        if cycle_triggers.is_empty() {
+        let spares_cycled = (face.abilities.iter())
+            .filter_map(Ability::replacement)
+            .any(|r| matches!(r.replaces, Replaced::PutIntoNotCycled(..)));
+        if cycle_triggers.is_empty() && !spares_cycled {
             continue;
         }
         let asks_mana_may_pay = cycle_triggers.iter().any(|a| {
@@ -362,9 +366,9 @@ fn cycling_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 matches!(e, Effect::MayPay { player: Players::You, cost } if cost.mana.mana_value() > 0)
             })
         });
-        let p0 = cycle_triggers
-            .iter()
-            .any(|a| a.trigger().is_some_and(|t| players(t.whose).contains(&P0)));
+        let p0 = spares_cycled
+            || (cycle_triggers.iter())
+                .any(|a| a.trigger().is_some_and(|t| players(t.whose).contains(&P0)));
         let p1 = cycle_triggers
             .iter()
             .any(|a| a.trigger().is_some_and(|t| players(t.whose).contains(&P1)));

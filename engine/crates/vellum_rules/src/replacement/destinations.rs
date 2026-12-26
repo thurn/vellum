@@ -30,6 +30,15 @@ pub(super) fn static_destinations<'a, L: Layout>(
             rewrite: Rewrite::ToZone(instead),
         } if a.kind() == AbilityKind::Replacement && zone == to => Some((objects, instead.into())),
         Replacement {
+            replaces: Replaced::PutIntoNotCycled(objects, zone),
+            rewrite: Rewrite::ToZone(instead),
+        } if a.kind() == AbilityKind::Replacement
+            && zone == to
+            && !crate::casting::is_being_cycled(s, t, slot) =>
+        {
+            Some((objects, instead.into()))
+        }
+        Replacement {
             replaces: Replaced::PutInto(objects, zone),
             rewrite: Rewrite::ToZoneWithCounter(instead, counter),
         } if a.kind() == AbilityKind::Replacement && zone == to => Some((

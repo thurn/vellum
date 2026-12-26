@@ -327,6 +327,9 @@ impl Ctx {
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]
             }
+            (Replaced::PutIntoNotCycled(&objects, zone), Rewrite::ToZone(instead)) => {
+                vec![self.replaced_put_into_not_cycled(objects, zone, instead)]
+            }
             (Replaced::PutInto(&objects, zone), Rewrite::ToZoneWithCounter(instead, kind)) => {
                 vec![self.replaced_put_into(objects, zone, instead, Some(kind))]
             }
@@ -513,6 +516,7 @@ impl Ctx {
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)
+                | Replaced::PutIntoNotCycled(..)
                 | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
@@ -737,6 +741,7 @@ impl Ctx {
             | Replaced::Draw(..)
             | Replaced::DrawOfAny(_)
             | Replaced::PutInto(..)
+            | Replaced::PutIntoNotCycled(..)
             | Replaced::Dies(_)
             | Replaced::Enters { .. }
             | Replaced::Discarded

@@ -284,6 +284,7 @@ pub mod turn_records;
 pub mod turn_totals;
 pub mod turned_and_cloaked;
 pub mod turned_up;
+mod uncycled_cards;
 mod unpreventable_instruction;
 mod used_modes;
 mod vehicle_history;
@@ -435,6 +436,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exiled_and_returned::BY_CARD,
     random_returns::BY_CARD,
     exile_for_life::BY_CARD,
+    uncycled_cards::BY_CARD,
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,
     returned_as_creatures::BY_CARD,

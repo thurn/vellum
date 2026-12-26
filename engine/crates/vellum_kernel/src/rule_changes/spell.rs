@@ -401,6 +401,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasFreerunning
         | Filter::HasForetell
         | Filter::HasMutate
+        | Filter::HasCycling
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX => true,
         Filter::Stat {
@@ -477,7 +478,6 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasEmbalm
         | Filter::HasEternalize
         | Filter::HasKicker
-        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

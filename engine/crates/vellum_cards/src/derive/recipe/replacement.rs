@@ -34,7 +34,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Draw(whose, _) | Replaced::DrawOfAny(whose) => {
             players(whose).iter().copied().map(Recipe::Draw).collect()
         }
-        Replaced::PutInto(filter, zone) => match zone {
+        // `witness::effects` cycles a card, which this replacement leaves alone.
+        Replaced::PutInto(filter, zone) | Replaced::PutIntoNotCycled(filter, zone) => match zone {
             Zone::Graveyard => vec![
                 Recipe::Destroy(P0),
                 Recipe::Discard(P0, *filter),

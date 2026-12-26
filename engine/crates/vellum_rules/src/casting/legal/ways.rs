@@ -801,7 +801,10 @@ pub fn castable_from_graveyard<L: Layout>(
             copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
                 def.face_ixs().any(|f| {
                     let face = def.face(f);
-                    face.playable() && graveyard::allows(s, t, player, slot, face, 0)
+                    // A land is never cast (see CR 305.9), though a filter may accept its face.
+                    face.playable()
+                        && !face.types.contains(crate::card::Types::LAND)
+                        && graveyard::allows(s, t, player, slot, face, 0)
                 })
             })
         });

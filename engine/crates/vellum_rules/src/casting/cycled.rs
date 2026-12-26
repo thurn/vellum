@@ -1,8 +1,10 @@
 //! The event a cycling ability raises as it is activated, which "when you cycle this card"
-//! and "whenever a player cycles a card" trigger on.
+//! and "whenever a player cycles a card" trigger on, and whether a card is being discarded to pay
+//! for that ability, which "and it wasn't cycled" asks.
 //!
 //! Implements: CR 702.29c
 
+use crate::card::Ability;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -71,4 +73,23 @@ fn cycled<L: Layout>(
         x: entry.x,
     };
     ability.is_cycling().then(|| (event(), player, of.card))
+}
+
+/// Whether the move about to put the object in `slot` somewhere is its discard to pay for its own
+/// cycling ability (typecycling included): what cycling a card is ([CR 702.29c]): "'When you cycle
+/// this card' means 'When you discard this card to pay an activation cost of a cycling ability.'"
+/// The ability is on top of the stack while its cost is paid, and names the card as the object it
+/// was in the hand. Once discarded, the card is another object (see CR 400.7), so no later move of
+/// it is taken for this one. Asked only of a move that a replacement with those words could
+/// change.
+///
+/// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
+#[cold]
+#[inline(never)]
+pub(crate) fn is_being_cycled<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.stack().last().is_some_and(|entry| {
+        matches!(&entry.item, StackItem::Activated { of, .. }
+            if of.source == Some(s.object_ref(slot)))
+            && entry.ability_in(t).is_some_and(Ability::is_cycling)
+    })
 }

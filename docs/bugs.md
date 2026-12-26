@@ -117,6 +117,16 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+- A land card in a graveyard was marked as castable, and the client showed it
+  beside the hand, while a permission to cast spells from the graveyard accepted
+  something its face has (an artifact land under Noctis, Prince of Lucis, or a
+  land with cycling under Abandoned Sarcophagus). The player was never offered a
+  way to play it. `castable_from_graveyard` in
+  `engine/crates/vellum_rules/src/casting/legal/ways.rs` asked the permission's
+  filter of every playable face, and a land's face is playable. It now leaves
+  out lands, which are never cast (CR 305.9). Guard: the test
+  `a_permission_to_cast_spells_marks_no_land_as_castable`. No type tells a face
+  that is cast from one that is played as a land.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

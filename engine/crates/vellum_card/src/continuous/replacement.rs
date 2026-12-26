@@ -21,6 +21,7 @@ mod entry_choice;
 mod next_enter;
 mod numbers;
 mod of_ability;
+mod put_into;
 mod searched;
 mod this_dies;
 mod turned_up;
@@ -213,28 +214,6 @@ impl Replacement {
         }
     }
 
-    /// "If [objects] would be put into [zone] from anywhere, put it into [instead] instead":
-    /// "If a card or token would be put into a graveyard from anywhere, exile it instead."
-    pub const fn put_into(objects: &'static Filter, zone: Zone, instead: Zone) -> Replacement {
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZone(instead),
-        }
-    }
-
-    /// Redirects a move and puts one counter on the object in its new zone.
-    pub const fn put_into_with_counter(
-        objects: &'static Filter,
-        zone: Zone,
-        instead: Zone,
-        kind: CounterKind,
-    ) -> Replacement {
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZoneWithCounter(instead, kind),
-        }
-    }
-
     /// "If [this card] would be put into [zone] from anywhere, reveal [this card] and shuffle
     /// it into its owner's library instead" ([`Replaced::ThisPutInto`],
     /// [`Rewrite::RevealAndShuffleIntoLibrary`]), as Darksteel Colossus, Blightsteel
@@ -334,6 +313,9 @@ pub enum Replaced {
     /// An object the filter accepts, read for the permanent's controller, being put into a
     /// zone from any zone.
     PutInto(&'static Filter, Zone),
+    /// [`Replaced::PutInto`], but not of a card discarded to pay for its own cycling ability:
+    /// "and it wasn't cycled" ([`Replacement::put_into_not_cycled`]).
+    PutIntoNotCycled(&'static Filter, Zone),
     /// A permanent the filter accepts, read for the controller of the one with the ability,
     /// dying ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004)): "The term dies
     /// means “is put into a graveyard from the battlefield.”"

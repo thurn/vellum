@@ -63,6 +63,7 @@ mod cant_be_sacrificed;
 mod cant_gain_life;
 mod cant_phase_in;
 mod capabilities;
+mod cards_with_cycling;
 mod cascade;
 mod cast;
 mod cast_conditions;
