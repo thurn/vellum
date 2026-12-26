@@ -66,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   library scenarios of the same name. No lint finds the class: code that calls
   `State::add_counters` directly may be right, as it is for a permanent that is
   only entering.
+
 - Two creatures with infect that dealt combat damage to one creature at the same
   time put their -1/-1 counters on it one after the other, so an effect that
   replaces counters applied to each: Vizier of Remedies took away two counters
@@ -9331,6 +9332,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `an_animated_land_taps_for_mana_on_its_controllers_own_turn` and
   `a_talisman_makes_mana_on_its_controllers_own_turn` in the same test file, one
   for each of the two references that call it.
+
 - When an effect changed the targets of a spell with several targets, a
   permanent that one target already was triggered "becomes the target" again if
   another target was changed to it, so ward asked for its cost twice. CR 603.2e
