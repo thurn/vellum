@@ -289,8 +289,8 @@ fn target_limit(spec: TargetSpec, total: u8, divided: bool) -> Option<String> {
         None
     } else if divided {
         // Each target gets at least one (see CR 601.2d), so a limit no lower than the total
-        // limits nothing and no card prints it.
-        (spec.count < total).then(|| number(spec.count))
+        // limits nothing. A limit of X or a carried number keeps no `count` of its own.
+        (spec.count < total && !spec.up_to_x && !spec.up_to_carried).then(|| number(spec.count))
     } else if spec.up_to_carried || spec.up_to_x {
         Some(total.to_string())
     } else {
