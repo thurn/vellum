@@ -17,7 +17,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
 use crate::table::{Capability, GameTable};
-use vellum_card::{CastingKind, GraveyardCopy, Span, Subject};
+use vellum_card::{CastingKind, GraveyardCopy, Span, Subject, ZoneSet};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
@@ -240,7 +240,7 @@ pub(super) fn acted<L: Layout>(
         | Act::ActivatesEmbalm
         | Act::ActivatesEternalize
         | Act::ActivatesLoyalty
-        | Act::ActivatesAbility => aimed_at_subject(subject, words),
+        | Act::ActivatesAbility => activation_subject(subject, object, words),
         Act::Scry
         | Act::ScryBottom
         | Act::Surveil
@@ -286,6 +286,36 @@ pub(super) fn acted<L: Layout>(
         } else {
             info
         }
+    })
+}
+
+/// Whether the trigger's subject accepts the ability just activated. A filter other than
+/// [`Filter::Targets`] reads the permanent whose ability it is, `source`, as it last was if it
+/// has left, as when its cost sacrificed it (see CR 608.2h). An ability activated from a hand or
+/// a graveyard is no permanent's.
+fn activation_subject<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    source: Option<ObjectRef<L>>,
+    words: impl FnOnce() -> Words,
+) -> bool {
+    if matches!(
+        *subject.subject,
+        Subject::A(Filter::Any | Filter::Targets { .. })
+    ) {
+        return aimed_at_subject(subject, words);
+    }
+    // Only an ability that works on the battlefield is a permanent's: a card cycled from a hand
+    // may leave a row of last-known information too.
+    let of_a_permanent = (subject.state.stack().last())
+        .and_then(|entry| entry.ability_in(subject.table))
+        .is_some_and(|ability| ability.zones().includes(ZoneSet::BATTLEFIELD));
+    if !of_a_permanent {
+        return false;
+    }
+    source.is_some_and(|source| {
+        let state = subject.state;
+        (!state.is_current(source) || state.permanent(source).is_some())
+            && subject.matches_source(source, words)
     })
 }
 

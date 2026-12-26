@@ -42,6 +42,15 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+- A trigger on an activated ability of a permanent (Immolation Shaman) missed an
+  ability whose cost sacrificed its own source, such as Evolving Wilds', and
+  would have fired on a land channeled from a hand. Nothing kept the source's
+  last-known information unless another card made the game record it, and where
+  one did, a row for a card discarded from a hand looked like a permanent's. The
+  cost now records the permanent it removes, and the matcher first asks that the
+  ability works on the battlefield. Guard: Immolation Shaman's scenarios. No
+  type says whether a departed source was a permanent, so no lint catches the
+  class.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
@@ -9551,6 +9560,7 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen.
+  checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

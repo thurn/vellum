@@ -479,7 +479,13 @@ impl Ctx {
             // "add two mana of any one color instead", and before it when they change, as
             // "instead add one mana of any color".
             let kinds = |take_then: bool| pick(take_then).map(|t| t.kinds).collect::<Vec<_>>();
-            let second = if kinds(false) == kinds(true) {
+            let second = if let Some(n) = more_of_that_type(terms) {
+                // The type is chosen once: "add three mana of that type instead".
+                format!(
+                    "if {condition}, add {} mana of that type instead",
+                    number(n)
+                )
+            } else if kinds(false) == kinds(true) {
                 format!("if {condition}, add {with} instead")
             } else {
                 format!("if {condition}, instead add {with}")
@@ -790,4 +796,24 @@ impl Ctx {
 /// What [`crate::mana::Kinds::CommanderIdentity`] says after its count.
 fn commander_colors(count: &str) -> String {
     format!("{count} mana of any color in your commander's color identity")
+}
+
+/// How many mana "add ... mana of that type instead" adds, for a product of one type read from
+/// other permanents ([`Term::could_produce_uniform`]).
+fn more_of_that_type(terms: &[Term]) -> Option<u8> {
+    let [
+        Term {
+            kinds: crate::mana::Kinds::CouldProduce(_),
+            amount:
+                Amount::If {
+                    then: &Amount::Fixed(n),
+                    ..
+                },
+            uniform: true,
+        },
+    ] = *terms
+    else {
+        return None;
+    };
+    Some(n)
 }

@@ -448,9 +448,11 @@ impl Acts {
                 || self.0 == Acts::of(Act::DayNightChanges).0)
     }
 
-    /// Whether every act of the set is a player's, so the trigger has no object.
+    /// Whether the trigger has no object for its subject to name: every act of the set is a
+    /// player's, and none is the activation of an ability, whose permanent a filter may name
+    /// ([`Trigger::activates_ability_of`]).
     pub const fn of_players(self) -> bool {
-        self.within(Acts::PLAYERS)
+        self.within(Acts::PLAYERS) && !self.has(Act::ActivatesAbility)
     }
 }
 
@@ -565,6 +567,14 @@ impl Trigger {
     /// isn't a mana ability, copy it", where "it" is [`crate::Objects::TriggeredOn`].
     pub const fn activates(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesAbility))
+    }
+
+    /// "Whenever [whose] activate an ability of [a permanent `of` accepts] that isn't a mana
+    /// ability" ([`Act::ActivatesAbility`]): Immolation Shaman's "of an artifact, creature, or
+    /// land". Only an ability of a permanent counts, so none activated from a hand or a graveyard.
+    pub const fn activates_ability_of(whose: Players, of: Filter) -> Trigger {
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
+        Trigger::of(activates, Subject::A(of)).whose(whose)
     }
 
     /// "Whenever [whose] activate a ninjutsu ability" ([`Act::ActivatesNinjutsu`]): Satoru

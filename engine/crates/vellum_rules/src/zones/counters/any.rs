@@ -199,6 +199,40 @@ pub(crate) fn remove_instruction<L: Layout>(
     ))
 }
 
+/// [`ChoiceEffect::RemoveAnyCountersAmong`](vellum_card::ChoiceEffect::RemoveAnyCountersAmong):
+/// the controller picks a permanent of `among` with a counter of `kind` and one is removed,
+/// until they choose Done or none is left (see CR 608.2d above). The outcome is the counters
+/// removed.
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_among_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut removed = 0;
+    loop {
+        let permanents = run.permanents(among);
+        let s = run.state();
+        let with = (permanents.slots()).filter(|slot| on(s, slot, Some(kind)) > 0);
+        if with.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::remove_counter_each(kind);
+        let Some(slot) = choices::pick_or_end(game, resolution, player, with, prompt)? else {
+            break;
+        };
+        let object = game.state.object_ref(slot);
+        remove_counted(game, object, kind, 1)?;
+        removed += 1;
+    }
+    Ok(Outcome::of(Bitboard::EMPTY, removed)?)
+}
+
 /// Removes `n` counters of `kind` from `object`.
 pub(crate) fn remove_counted<L: Layout>(
     game: &mut Game<'_, L>,

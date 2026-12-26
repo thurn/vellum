@@ -67,12 +67,15 @@ impl Ctx {
             let copy = self.copies_created(player, of, Some("it"), count, except, arrival);
             return vec![format!("choose {chosen}"), copy];
         }
+        if self.flipped_until_loss && count == Amount::ThatMany {
+            return self.copy_for_each_flip(player, of, except, arrival);
+        }
         vec![self.copies_created(player, of, None, count, except, arrival)]
     }
 
     /// "[Player] creates a token that's a copy of [object]", or "a 1/1 token copy of ...", with
     /// `named` for an object the clause before has named.
-    fn copies_created(
+    pub(super) fn copies_created(
         &mut self,
         player: Players,
         of: Objects,

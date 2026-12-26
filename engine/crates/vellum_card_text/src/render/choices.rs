@@ -12,8 +12,35 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::index::ExceptIx;
 
 impl Ctx {
+    /// "For each flip you won, create a token that's a copy of that creature."
+    pub(super) fn copy_for_each_flip(
+        &mut self,
+        player: Players,
+        of: Objects,
+        except: Option<ExceptIx>,
+        arrival: Arrival,
+    ) -> Vec<String> {
+        let (named, one) = (Some("that creature"), Amount::Fixed(1));
+        let copy = self.copies_created(player, of, named, one, except, arrival);
+        self.plural = true;
+        vec![format!("for each flip you won, {copy}")]
+    }
+
+    /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp".
+    fn coin_for_each(&mut self, among: Objects) -> String {
+        let each = self.several(among, false);
+        let each = if let Objects::All { filter, .. } = among {
+            let kind = Kind::Permanent;
+            self.noun(filter, kind).singular(kind)
+        } else {
+            each
+        };
+        format!("flip a coin for each {each}")
+    }
+
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
     /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
     /// or a Food token".
@@ -82,6 +109,19 @@ impl Ctx {
                 )
             }
             ChoiceEffect::FlipCoinsRange(flips) => self.flip_coins(flips),
+            &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
+                let among = self.several(among, false);
+                self.plural = false;
+                format!(
+                    "you may remove any number of {} counters from among {among}",
+                    kind.name()
+                )
+            }
+            ChoiceEffect::FlipUntilLoss => {
+                self.flipped_until_loss = true;
+                "flip a coin until you lose a flip".to_owned()
+            }
+            &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

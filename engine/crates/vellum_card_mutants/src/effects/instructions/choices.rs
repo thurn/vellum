@@ -55,7 +55,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
-        | ChoiceEffect::ChooseColors => {}
+        | ChoiceEffect::ChooseColors
+        // A removal of other counters, or flips of other permanents, is another card.
+        | ChoiceEffect::RemoveAnyCountersAmong { .. }
+        | ChoiceEffect::FlipUntilLoss
+        | ChoiceEffect::FlipCoinForEach { .. } => {}
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             let build =
                 |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among });

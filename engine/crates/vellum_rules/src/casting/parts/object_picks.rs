@@ -144,6 +144,14 @@ pub(super) fn pay_with_object<L: Layout>(
                 if keeps && !exiles {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
+                // "Sacrifice a creature" may sacrifice the ability's own source.
+                if matches!(
+                    action,
+                    CostAction::Sacrifice | CostAction::ReturnToHand | CostAction::Exile
+                ) && (top(s).object()).is_some_and(|source| paying.chosen.contains(source.slot))
+                {
+                    super::source::keep_watched_source(s, t, sink)?;
+                }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
                 if keeps && exiles {
                     record_paid(s, t, sink, action, paying.chosen)?;

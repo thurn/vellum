@@ -7850,5 +7850,41 @@
     "card": "Neheb, Dreadhorde Champion",
     "scenario": "generated 35: attack with your creatures on the battlefield",
     "gap": "The exporter does not queue XMage's one pick of an any-number discard from Vellum's picks one at a time, so XMage discards nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Galloping Lizrog",
+    "scenario": "Galloping Lizrog doubles the counters it takes from another creature",
+    "gap": "XMage asks how many counters to take from each creature in one choice. Vellum picks a creature once for each counter, and the exporter does not turn those picks into XMage's answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Galloping Lizrog",
+    "scenario": "Galloping Lizrog doubles the counters it takes from another creature",
+    "gap": "Forge never asks Vellum's pick of a permanent to take one counter from (remove-counter-each), and the harness has no translation of those picks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Galloping Lizrog",
+    "scenario": "Galloping Lizrog may stop after one counter",
+    "gap": "XMage asks how many counters to take from each creature in one choice. Vellum picks a creature once for each counter, and the exporter does not turn those picks into XMage's answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Galloping Lizrog",
+    "scenario": "Galloping Lizrog may stop after one counter",
+    "gap": "Forge never asks Vellum's pick of a permanent to take one counter from (remove-counter-each), and the harness has no translation of those picks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rakdos, the Showstopper",
+    "scenario": "Rakdos destroys nothing when its coins all come up heads",
+    "gap": "XMage asks the script for a result for each coin even where Edgar makes them come up heads, and the exporter writes none for flips Vellum never draws."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakdos, the Showstopper",
+    "scenario": "Rakdos destroys nothing when its coins all come up heads",
+    "gap": "Forge destroys a creature although Edgar makes every coin come up heads. The exporter writes no result for flips Vellum never draws, so it is not established whether Forge ignores Edgar for flips nobody wins or only needs those results."
   }
 ]

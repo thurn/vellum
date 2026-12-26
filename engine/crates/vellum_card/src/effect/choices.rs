@@ -182,4 +182,19 @@ pub enum ChoiceEffect {
     /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ChooseColors,
+    /// "You may remove any number of [kind] counters from among [permanents]": the ability's
+    /// controller picks a permanent to take one counter from, again and again, until they are
+    /// done ([CR 608.2d]). The outcome is the counters removed, so a
+    /// [`super::Condition::Did`] after it reads "if you do" and "that many" counts them.
+    /// Galloping Lizrog.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    RemoveAnyCountersAmong { among: Objects, kind: CounterKind },
+    /// "Flip a coin until you lose a flip" (see CR 705.2). The outcome is the flips won.
+    /// Mirror March.
+    FlipUntilLoss,
+    /// "Flip a coin for each [permanent]" of `among`, with no winner of any flip (see CR 705.2).
+    /// The next instruction acts on those whose coin came up tails, at once, as
+    /// [`Objects::Those`](super::Objects::Those). Rakdos, the Showstopper.
+    FlipCoinForEach { among: Objects },
 }

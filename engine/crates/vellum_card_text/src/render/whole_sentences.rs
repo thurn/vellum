@@ -5,7 +5,7 @@
 
 use super::Ctx;
 use super::words::list;
-use crate::effect::{Amount, CastFace, Effect, Objects, Players};
+use crate::effect::{Amount, CastFace, ChoiceEffect, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
@@ -14,6 +14,26 @@ impl Ctx {
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.controller_sacrifices_and_draws(effects)
             .or_else(|| self.play_or_cast_top_card(effects))
+            .or_else(|| self.tails_destroyed(effects))
+    }
+
+    /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp. Destroy each creature
+    /// whose coin comes up tails."
+    fn tails_destroyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(flip @ ChoiceEffect::FlipCoinForEach { .. }),
+            Effect::Destroy {
+                objects: Objects::Those,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![
+            self.choice(flip),
+            "destroy each creature whose coin comes up tails".to_owned(),
+        ])
     }
 
     /// "Hold for Ransom's controller sacrifices it and draws a card", in an ability that an
