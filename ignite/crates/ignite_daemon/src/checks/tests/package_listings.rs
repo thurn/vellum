@@ -143,6 +143,7 @@ fn workspace_trees(world: &World, extra: &[&str]) -> FakeTrees {
     .collect();
     trees.graph = CrateGraph {
         packages: vec![package("core", &[]), package("cards", &["core"])],
+        ..CrateGraph::default()
     };
     trees
 }

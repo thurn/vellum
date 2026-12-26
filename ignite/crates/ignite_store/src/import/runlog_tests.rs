@@ -125,6 +125,7 @@ fn graph() -> CrateGraph {
             workspace: "ws".to_owned(),
             root: "ws".to_owned(),
         }],
+        ..CrateGraph::default()
     }
 }
 

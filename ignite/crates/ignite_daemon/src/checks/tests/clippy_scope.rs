@@ -103,6 +103,7 @@ fn trees(world: &World, changed: &[&str]) -> FakeTrees {
             package("dep", &["leaf"]),
             package("other", &[]),
         ],
+        ..CrateGraph::default()
     };
     trees
 }
@@ -401,4 +402,149 @@ fn a_later_pass_runs_only_the_checks_that_the_change_and_the_landed_commits_both
     let (builds, ran) = later_pass("dep", 'd');
     assert_eq!(builds, [vec!["dep".to_owned()]]);
     assert_eq!(ran, ["clippy:dep"]);
+}
+
+/// The change edits `registry`, whose lint build leaves out the `set` crates it lists, and
+/// `unit`, whose one target compiles the source of `vocab`, a package it does not depend on.
+const REGISTRY_FILES: &[&str] = &[
+    "rust/registry/src/lib.rs",
+    "rust/registry/Cargo.toml",
+    "rust/unit/Cargo.toml",
+    "rust/set/src/lib.rs",
+    "rust/vocab/src/lib.rs",
+    "rust/Cargo.toml",
+    "rust/Cargo.lock",
+    "data/embedded.txt",
+];
+
+/// The metadata of that workspace, as Cargo prints it.
+const REGISTRY_METADATA: &str = r#"{
+  "packages": [
+    {"name": "registry", "manifest_path": "/repo/rust/registry/Cargo.toml", "dependencies": [
+      {"name": "vocab", "path": "/repo/rust/vocab"},
+      {"name": "set", "path": "/repo/rust/set", "target": "cfg(not(lint))"}
+    ]},
+    {"name": "set", "manifest_path": "/repo/rust/set/Cargo.toml", "dependencies": [
+      {"name": "vocab", "path": "/repo/rust/vocab"}
+    ]},
+    {"name": "unit", "manifest_path": "/repo/rust/unit/Cargo.toml", "dependencies": [],
+     "targets": [{"src_path": "/repo/rust/vocab/src/lib.rs"}]},
+    {"name": "vocab", "manifest_path": "/repo/rust/vocab/Cargo.toml", "dependencies": []}
+  ],
+  "workspace_root": "/repo/rust"
+}"#;
+
+/// The packages that each of a landing's passes built, on three tips in a row, when `clippy`
+/// is declared with `manifest`. The commits before the first tip edit `vocab`, those before the
+/// second a set crate, and those before the third `vocab` again, so that its source and the
+/// change together break a lint in `unit`. Also returns the checks that failed at the third.
+fn three_passes(manifest: &str) -> ([Vec<String>; 3], Vec<String>) {
+    let mut world = world(manifest, &[], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    let edit = |path: &str, version: char| {
+        let oid = Oid::new(version.to_string().repeat(40)).unwrap();
+        for above in std::path::Path::new(path).ancestors() {
+            let above = above.to_string_lossy();
+            if !above.is_empty() {
+                world.git.set_object(&above, oid.clone());
+            }
+        }
+    };
+    for path in REGISTRY_FILES {
+        let file = world.dir.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "").unwrap();
+        edit(path, 'a');
+    }
+    *world.launcher.listing.lock().unwrap() = ["registry", "set", "unit", "vocab"]
+        .map(|p| format!(r#"{{"check": "clippy:{p}", "package": "{p}"}}"#))
+        .join("\n");
+    let change = ["rust/registry/src/lib.rs", "rust/unit/Cargo.toml"];
+    let mut trees = FakeTrees::new(&world.dir, &change);
+    trees.tracked = REGISTRY_FILES.iter().map(|s| (*s).to_owned()).collect();
+    trees.graph = CrateGraph::default();
+    trees
+        .graph
+        .add_workspace(REGISTRY_METADATA, "/repo")
+        .unwrap();
+    let gate = ChecksGate {
+        checks: daemon(&world, memory(), trees),
+    };
+    let gate_tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let mut sides = Sides {
+        change: change.map(str::to_owned).to_vec(),
+        landed: Vec::new(),
+    };
+    let mut failed = Vec::new();
+    let built = [
+        ("rust/vocab/src/lib.rs", 'b'),
+        ("rust/set/src/lib.rs", 'c'),
+        ("rust/vocab/src/lib.rs", 'd'),
+    ]
+    .map(|(landed, version)| {
+        edit(landed, version);
+        sides.landed.push(landed.to_owned());
+        if version == 'd' {
+            world.launcher.script("clippy:unit", &[Some("fail"); 3]);
+        }
+        let before = world.builds.requests().len();
+        let verdicts = gate.run_checks_and_families(
+            &world.ctx,
+            &gate_tree,
+            &[],
+            &["clippy".to_owned()],
+            Some(&sides),
+            &gate_options("replay"),
+        );
+        assert_eq!(
+            verdicts.len(),
+            2,
+            "every pass answers for both: {verdicts:?}"
+        );
+        failed = verdicts
+            .iter()
+            .filter(|v| v.outcome == Outcome::Fail)
+            .map(|v| v.check.to_string())
+            .collect();
+        assert!(version == 'd' || failed.is_empty(), "{verdicts:?}");
+        clippy_builds(&world.builds.requests()[before..]).concat()
+    });
+    (built, failed)
+}
+
+/// Every landing of a card moved the tip for landings that had edited the registry over all card
+/// packages, and each of their next passes built the registry's lints again, with every card
+/// package under it. The lint build now sets a `cfg` that leaves those packages out, and a
+/// family that says so (`build_cfg`) keeps the result of the pass before.
+#[test]
+fn a_pass_builds_no_package_for_a_dependency_its_build_leaves_out() {
+    let edited = CLIPPY_MANIFEST
+        .replace(
+            "always = true\n",
+            "always = true\ngate_edited_packages = true\n",
+        )
+        .replace(
+            "build = \"clippy build {packages}\"\n",
+            "build = \"clippy build {packages}\"\ndir = \"rust\"\n",
+        );
+    let leaves_out = edited.replace("builds = true\n", "builds = true\nbuild_cfg = \"lint\"\n");
+    let both = ["registry".to_owned(), "unit".to_owned()].to_vec();
+
+    let (built, failed) = three_passes(&edited);
+    assert_eq!(
+        built,
+        [both.clone(), vec!["registry".to_owned()], both.clone()]
+    );
+    assert_eq!(failed, ["clippy:unit"]);
+
+    let (built, failed) = three_passes(&leaves_out);
+    assert_eq!(built, [both.clone(), Vec::new(), both]);
+    assert_eq!(
+        failed,
+        ["clippy:unit"],
+        "it compiles the source that landed"
+    );
 }

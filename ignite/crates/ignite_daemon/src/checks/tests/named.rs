@@ -153,6 +153,7 @@ fn three_workspaces_where_core_needs(deps: &[&str]) -> (World, TestVerb) {
                 package("core", "game/core", "game"),
                 package("kit", "tool/kit", "tool"),
             ],
+            ..CrateGraph::default()
         },
         ..FakeTrees::new(&world.dir, &[])
     };

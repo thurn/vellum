@@ -433,6 +433,7 @@ mod tests {
                 package("table", "rust/crates/table"),
                 package("cards", "rust/crates/cards"),
             ],
+            ..CrateGraph::default()
         }
     }
 

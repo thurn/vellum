@@ -318,6 +318,10 @@ pub struct Family {
     /// train verification.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gate_edited_packages: bool,
+    /// The name of a `--cfg` that the family's build sets. Its checks do not hash a dependency
+    /// that a package has only under `cfg(not(<name>))`, which that build does not compile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build_cfg: Option<String>,
     /// For `nextest`, the packages whose tests the filterset in `list` never selects. A gate
     /// whose scope for the family holds only these neither builds nor lists for it: the
     /// listing would compile them and list no test.

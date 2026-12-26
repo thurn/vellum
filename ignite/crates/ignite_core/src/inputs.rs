@@ -39,6 +39,9 @@ use crate::traits::{Git, Result as GitResult};
 #[path = "inputs_changed.rs"]
 mod changed;
 pub use changed::ChangedPaths;
+#[path = "inputs_cfg.rs"]
+mod cfg;
+pub use cfg::LeftOut;
 #[path = "inputs_dir.rs"]
 mod dir;
 pub use dir::DirPackages;
@@ -83,6 +86,8 @@ pub struct Package {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CrateGraph {
     pub packages: Vec<Package>,
+    /// The dependencies among `packages` that a build with some `cfg` leaves out.
+    pub left_out: Vec<LeftOut>,
 }
 
 /// A pattern that names nothing that exists.
@@ -135,6 +140,9 @@ struct MetadataDependency {
     /// dev-dependencies.
     #[serde(default)]
     kind: Option<String>,
+    /// The platform or `cfg(..)` it is limited to.
+    #[serde(default)]
+    target: Option<String>,
 }
 
 impl CrateGraph {
@@ -189,6 +197,8 @@ impl CrateGraph {
                 })
                 .filter(|target_dir| !target_dir.is_empty() && !is_within(target_dir, &dir))
                 .collect();
+            self.left_out
+                .extend(cfg::left_out(&dir, &package.dependencies, checkout));
             self.packages.push(Package {
                 name: package.name.clone(),
                 dir,

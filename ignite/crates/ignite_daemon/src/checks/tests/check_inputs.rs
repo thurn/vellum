@@ -175,6 +175,7 @@ fn key_suite(listed: &[Value]) -> (Vec<(Vec<String>, InputHash)>, u64) {
                 root: String::new(),
             })
             .into(),
+        ..CrateGraph::default()
     };
     let checks = daemon(&world, memory(), trees);
     let (view, tree) = checks

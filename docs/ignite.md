@@ -2756,6 +2756,14 @@ The fields:
   Until December 25, 2026, replays first ignored the setting and then included
   packages edited by landed commits, which pulled high-fan-in downstream
   packages and all 44 card packages back into small card and engine replays.
+- `build_cfg = "<name>"` says that the family's build passes `--cfg=<name>` to
+  the compiler. A package can keep a dependency under
+  `[target.'cfg(not(<name>))'.dependencies]`, and then that build does not
+  compile it, so the family's checks do not hash it either. A dependency that
+  the package also has without the condition is still hashed. Declare it only
+  when no build script of the family's packages reads the files of a dependency
+  left out this way. An edit to a dependency that no such build reads then runs
+  none of those checks again.
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile

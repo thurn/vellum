@@ -278,6 +278,7 @@ fn a_named_test_lists_and_runs_only_its_packages() {
     let trees = FakeTrees {
         graph: CrateGraph {
             packages: vec![package("core"), package("other"), package("idle")],
+            ..CrateGraph::default()
         },
         ..FakeTrees::new(&world.dir, &["game/other/src/new.rs"])
     };
@@ -358,6 +359,7 @@ fn a_name_a_cheap_family_matches_skips_families_whose_listing_needs_a_build() {
                 workspace: "game".to_owned(),
                 root: "game".to_owned(),
             }],
+            ..CrateGraph::default()
         },
         ..FakeTrees::new(&world.dir, &[])
     };
@@ -453,6 +455,7 @@ fn a_new_test_a_cheap_family_lists_skips_families_whose_listing_needs_a_build() 
                 workspace: "game".to_owned(),
                 root: "game".to_owned(),
             }],
+            ..CrateGraph::default()
         },
         ..FakeTrees::new(&world.dir, &[])
     };
