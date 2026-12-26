@@ -58,10 +58,14 @@ was not found and fixed in the same session. Newest first.
 
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
+
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
   noted what they exiled for `Objects::ExiledThisWay`. Both kinds of search now
   note it too. Guard: `a_card_that_a_search_exiled_may_be_played` in
   `vellum_rules_tests/tests/all/play_limits.rs`.
+
 - With one Island, a 3-power creature and Killian, Ink Duelist ("Spells you cast
   that target a creature cost {2} less to cast"), Ureni's Rebuff could not be
   cast from the graveyard for its harmonize cost of {5}{U}, although {U} pays
