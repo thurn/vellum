@@ -14,6 +14,7 @@ the listing then names only their checks (`affected`).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -21,14 +22,18 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
+from typing import TypedDict
 
 from ..client import pack, paths
 from ..paths import built_program
-from . import Listed, Result, listed, report
+from . import Listed, Result, listed, report, script
 from .script import (
     CARDS,
     card_files,
+    card_name,
+    definition,
     known_cards,
     paths_by_letters,
     references,
@@ -50,13 +55,117 @@ GENERATOR: str = "engine/crates/vellum_cards/src/derive/"
 CARD_POOL: str = f"{CARDS}/*/*/*.rs"
 
 
+class Source(TypedDict):
+    stamp: list[int]
+    name: str | None
+    whole: list[str] | None
+    definition: list[str] | None
+
+
+class SourceIndex:
+    """Reuse card headers and references while a checkout advances between checks.
+
+    The current glob supplies the paths, so a deleted or renamed path cannot supply an
+    entry. On Unix an in-place rewrite changes ctime even if it preserves size and mtime.
+    Windows has no change time in os.stat, so its reads only share an in-process index.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root: Path = root
+        self.path: Path = root / "target/recording-reference-sources.json"
+        self.sources: dict[str, Source] = {}
+        self.texts: dict[str, str] = {}
+        self.checked: set[str] = set()
+        self.changed: bool = False
+        self.version: str = hashlib.sha256(
+            Path(__file__).read_bytes() + Path(script.__file__).read_bytes()
+        ).hexdigest()
+        if os.name != "nt":
+            with suppress(OSError, ValueError, KeyError, TypeError):
+                saved = json.loads(self.path.read_text(encoding="utf-8"))
+                if saved["version"] == self.version and isinstance(
+                    saved["sources"], dict
+                ):
+                    self.sources = saved["sources"]
+
+    def source(self, file: Path) -> tuple[str, Source]:
+        path = file.relative_to(self.root).as_posix()
+        if path not in self.checked:
+            stat = file.stat()
+            stamp = [
+                stat.st_dev,
+                stat.st_ino,
+                stat.st_size,
+                stat.st_mtime_ns,
+                stat.st_ctime_ns,
+            ]
+            kept = self.sources.get(path)
+            if kept is None or kept["stamp"] != stamp:
+                text = self.texts[path] = file.read_text(encoding="utf-8")
+                self.sources[path] = {
+                    "stamp": stamp,
+                    "name": card_name(text),
+                    "whole": None,
+                    "definition": None,
+                }
+                self.changed = True
+            self.checked.add(path)
+        return path, self.sources[path]
+
+    def card_name(self, file: Path) -> str | None:
+        return self.source(file)[1]["name"]
+
+    def references(self, file: Path, whole: bool) -> set[str]:
+        path, source = self.source(file)
+        names = source["whole"] if whole else source["definition"]
+        if names is None:
+            if path not in self.texts:
+                self.texts[path] = file.read_text(encoding="utf-8")
+            text = self.texts[path]
+            names = sorted(references(text if whole else definition(text)))
+            if whole:
+                source["whole"] = names
+            else:
+                source["definition"] = names
+            self.changed = True
+        return set(names)
+
+    def save(self, *, complete: bool = False) -> None:
+        if os.name == "nt":
+            return
+        if complete:
+            for path in self.sources.keys() - self.checked:
+                del self.sources[path]
+                self.changed = True
+        if not self.changed:
+            return
+        # Readers see a whole index even when another check saves one at the same time.
+        # A read-only checkout or interrupted write only costs the next check a scan.
+        with suppress(OSError):
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.path.parent, delete=False
+            ) as scratch:
+                temporary = Path(scratch.name)
+                try:
+                    json.dump(
+                        {"version": self.version, "sources": self.sources}, scratch
+                    )
+                    scratch.close()
+                    temporary.replace(self.path)
+                finally:
+                    temporary.unlink(missing_ok=True)
+
+
 def group(line: str) -> str:
     """The check a corpus line belongs to: its card's slug, or the fixture lines."""
     card, slash, _ = line.partition("/")
     return PREFIX + card if slash else FIXTURE_LINES
 
 
-def library_files(root: Path, files: dict[str, str]) -> dict[str, set[str]]:
+def library_files(
+    root: Path, files: dict[str, str], index: SourceIndex
+) -> dict[str, set[str]]:
     """The files of the scenario library whose code names each card, by the path of the card's
     file. The table that gives each entry its card names it too, so moving a scenario from one
     card to another reruns both cards' checks."""
@@ -64,7 +173,7 @@ def library_files(root: Path, files: dict[str, str]) -> dict[str, set[str]]:
     named: dict[str, set[str]] = {}
     for file in sorted((root / LIBRARY).rglob("*.rs")):
         path = file.relative_to(root).as_posix()
-        for reference in references(file.read_text(encoding="utf-8")):
+        for reference in index.references(file, True):
             if card := by_letters.get(reference):
                 named.setdefault(card, set()).add(path)
     return named
@@ -76,22 +185,26 @@ def listing(root: Path, edited: Sequence[str] | None = None) -> list[Listed]:
     the fixture lines' check. A library file that names only a card it uses, such as a basic
     land, plays no scenario as this card's, so it is left out.
 
-    With the paths a gate `edited`, lists only the checks `affected` keeps, and reads no more
-    than it takes to find them."""
+    With a gate's edited paths, lists only the checks whose inputs intersect those paths.
+    """
     if edited is not None:
         edited = [
             path
             for path in edited
-            if path.startswith((CARDS + "/", LIBRARY + "/")) and path.endswith(".rs")
+            if (Path(path).full_match(CARD_POOL) or path.startswith(LIBRARY + "/"))
+            and path.endswith(".rs")
         ]
         if not edited:
             return []
     text = (root / "data/client/corpus.txt").read_text(encoding="utf-8")
-    texts: dict[str, str] = {}
-    files = card_files(root, texts)
-    library = library_files(root, files)
+    index = SourceIndex(root)
+    files = card_files(root, index.card_name)
+    library = library_files(root, files, index)
     by_letters = paths_by_letters(files)
-    found: dict[tuple[str, bool], set[str]] = {}
+    changed = set(edited or ())
+    # With a removed file, its former dependents cannot name it through the current index.
+    # Keep the relevant checks eligible on a deletion even with an empty source index.
+    removed = {path for path in changed if not (root / path).is_file()}
     # Only an edited card file can be one that a card's scenarios use. An edit to the library
     # alone affects just the cards that the edited files name.
     cards_edited = edited is None or any(p.startswith(CARDS + "/") for p in edited)
@@ -104,21 +217,23 @@ def listing(root: Path, edited: Sequence[str] | None = None) -> list[Listed]:
                 check == FIXTURE_LINES
                 or card not in files
                 or not (
-                    cards_edited or library.get(files[card], set()) & set(edited or ())
+                    cards_edited or removed or library.get(files[card], set()) & changed
                 )
             ):
                 checks[check] = set()
             else:
-                named = library.get(files[card], set())
                 checks[check] = {
-                    *used_files(root, card, files, by_letters, texts, found),
-                    *named,
+                    *used_files(root, card, files, by_letters, index.references),
+                    *library.get(files[card], set()),
                 }
+            if check != FIXTURE_LINES:
+                checks[check].update(removed)
         # A new candidate can replace a spell chosen by the generator without
         # appearing in the previous spell's dependencies. Any moment for this
         # card can be the first generated one in the corpus.
         if line.partition("/")[2].startswith("generated-"):
             checks[check].add(CARD_POOL)
+    index.save(complete=True)
     listed = [Listed(check, sorted(inputs)) for check, inputs in sorted(checks.items())]
     return listed if edited is None else affected(listed, edited)
 
@@ -130,6 +245,15 @@ def affected(checks: list[Listed], edited: Sequence[str]) -> list[Listed]:
     """
     paths = set(edited)
     return [entry for entry in checks if paths.intersection(entry.inputs)]
+
+
+def indexed_cards(root: Path, wanted: set[str]) -> set[str]:
+    if not wanted:
+        return set()
+    index = SourceIndex(root)
+    cards = known_cards(root, wanted, index.card_name)
+    index.save()
+    return cards
 
 
 def static_problems(root: Path) -> list[str]:
@@ -144,7 +268,7 @@ def static_problems(root: Path) -> list[str]:
         definitions = json.loads((data / "fixtures.json").read_text(encoding="utf-8"))
         fixtures = {row["name"] for row in definitions["fixtures"]}
         named = {line.partition("/")[0] for line in lines if "/" in line}
-        cards = known_cards(root, named)
+        cards = indexed_cards(root, named)
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"Cannot read corpus references: {error}"]
     errors: list[str] = []
@@ -198,7 +322,7 @@ def problems(root: Path, checks: Sequence[str]) -> dict[str, list[str]]:
     missing = [(n, line) for n, line in mine if line not in names]
     # A generated name that no card file backs is as unknown as any other.
     stale = {line.partition("/")[0] for _, line in missing if pack.generated_name(line)}
-    cards = known_cards(root, stale)
+    cards = indexed_cards(root, stale)
     for n, line in missing:
         if not (pack.generated_name(line) and line.partition("/")[0] in cards):
             found[group(line)].append(pack.stale_corpus_error(n, line))

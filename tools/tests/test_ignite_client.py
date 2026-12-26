@@ -954,27 +954,51 @@ def test_corpus_names_use_one_verified_manifest_and_zero_full_packs(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "corpus.txt").write_text("fixture\ncard/cast\ncard/generated-1-old\n")
-    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
+    data = tmp_path / "data/client"
+    data.mkdir(parents=True)
+    cards = tmp_path / "engine/cards/one/set"
+    cards.mkdir(parents=True)
+    card: Path = cards / "card.rs"
+    card.write_text("//! Card {1}\n")
+    fixtures: Path = data / "fixtures.json"
+    fixtures.write_text('{"fixtures":[{"name":"fixture"}]}')
+    corpus = data / "corpus.txt"
+    corpus.write_text("fixture\ncard/cast\ncard/generated-1-old\n")
+    monkeypatch.setattr(client_validation.paths, "DATA", data)
     commands: list[list[str]] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         commands.append(command)
+        names = [row["name"] for row in json.loads(fixtures.read_text())["fixtures"]]
+        if card.exists():
+            names.extend([moment, "card/generated-2-current"])
         return subprocess.CompletedProcess[str](
-            command,
-            0,
-            "fixture\t0\t2\ncard/cast\t0\t2\ncard/generated-2-current\t0\t2\n",
+            command, 0, "".join(f"{name}\t0\t2\n" for name in names)
         )
 
     monkeypatch.setattr(subprocess, "run", run)
     checks = ["client-validation:corpus"]
+    moment: str = "card/cast"
+    assert recording_references.static_problems(tmp_path) == []
     assert client_validation.run(adapter.DEBUG, checks)[0].outcome == "pass"
-    (tmp_path / "corpus.txt").write_text("fixture\ncard/removed\n")
+    moment = "card/renamed"
     assert client_validation.run(adapter.DEBUG, checks)[0].message == (
-        pack.stale_corpus_error(2, "card/removed")
+        pack.stale_corpus_error(2, "card/cast")
     )
+
+    corpus.write_text("fixture\ncard/renamed\n")
+    fixtures.write_text('{"fixtures":[]}')
+    card.unlink()
+    assert recording_references.static_problems(tmp_path) == [
+        pack.corpus_error(1, "fixture"),
+        pack.corpus_error(2, "card/renamed"),
+    ]
+    assert client_validation.run(adapter.DEBUG, checks)[0].message.splitlines() == [
+        pack.stale_corpus_error(1, "fixture"),
+        pack.stale_corpus_error(2, "card/renamed"),
+    ]
     record = str(adapter.exe(adapter.DEBUG / "record"))
-    assert commands == [[record, pack.MANIFEST, "--verify"]] * 2
+    assert commands == [[record, pack.MANIFEST, "--verify"]] * 3
 
 
 def test_the_daily_pack_check_requires_a_generated_pack(

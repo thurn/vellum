@@ -4400,5 +4400,10 @@
     "label": "`just set check` no longer runs `vellum_scenario run --card` for each card with its own scenarios. That replayed every scenario to find names that `vellum_scenario check` had already reported. A two-card fixture plays its cards in one process, down from two.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Recording-reference checks reuse parsed card headers and dependencies across passes, so a narrow edit rereads the changed source and still validates what its recordings reference.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

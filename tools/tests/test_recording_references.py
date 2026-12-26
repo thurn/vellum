@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -175,6 +176,9 @@ def test_a_gate_lists_only_the_checks_its_paths_can_rename(
         ]
 
     assert gate(["engine/cards/one/set/beta.rs"]) == ["recording-references:beta"]
+    library = root / refs.LIBRARY
+    library.mkdir(parents=True)
+    (library / "paid.rs").write_text("pub fn costs() {}")
     assert gate([f"{refs.LIBRARY}/paid.rs"]) == []
 
 
@@ -226,7 +230,6 @@ def test_a_command_reads_and_parses_each_file_it_needs_once(
         return references(text)
 
     monkeypatch.setattr(Path, "read_text", read)
-    monkeypatch.setattr(script, "references", parse)
     monkeypatch.setattr(refs, "references", parse)
 
     def work(edited: list[str]) -> tuple[list[str], list[str], int]:
@@ -238,16 +241,21 @@ def test_a_command_reads_and_parses_each_file_it_needs_once(
     every_file = ["alpha", "beta", "land", "other", "paid"]
     # The library file, the two corpus cards and the land they share are each parsed once.
     assert work(["engine/cards/one/set/other.rs"]) == ([], every_file, 4)
+    # A second pass reads the edited source and keeps both sides of its dependency lookup.
+    land = cards / "land.rs"
+    stamp = land.stat()
+    land.write_text("//! Land {2}\n")
+    os.utime(land, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
     assert work(["engine/cards/one/set/land.rs"]) == (
         ["recording-references:alpha", "recording-references:beta"],
-        every_file,
-        4,
+        every_file if os.name == "nt" else ["land"],
+        4 if os.name == "nt" else 1,
     )
     # A library edit needs only the dependencies of the cards it names.
     assert work([f"{refs.LIBRARY}/paid.rs"]) == (
         ["recording-references:beta"],
-        every_file,
-        3,
+        every_file if os.name == "nt" else [],
+        3 if os.name == "nt" else 0,
     )
     assert work(["tools/README.md"]) == ([], [], 0)
 
@@ -257,7 +265,7 @@ def test_a_command_reads_and_parses_each_file_it_needs_once(
     reads.clear()
     (data / "corpus.txt").write_text("alpha/cast\nunknown-fixture\n")
     assert refs.static_problems(root) == [refs.pack.corpus_error(2, "unknown-fixture")]
-    assert cards_read() == ["alpha"]
+    assert cards_read() == (["alpha"] if os.name == "nt" else [])
     # An accented name is missing from the module's spelling, and is still found by it.
     (cards / "dandan.rs").write_text("//! Dandân {U}{U}\n")
     (data / "corpus.txt").write_text("dandn/cast\n")
@@ -269,3 +277,50 @@ def test_a_command_reads_and_parses_each_file_it_needs_once(
     (data / "corpus.txt").write_text("alpha/cast\n")
     assert refs.run(root, ["recording-references:alpha"])[0].outcome == "pass"
     assert cards_read() == []
+
+
+def test_a_narrow_listing_still_checks_deleted_cards_and_renamed_moments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root: Path = tree(tmp_path)
+    cards = root / "engine/cards/one/set"
+    alpha, beta = cards / "alpha.rs", cards / "beta.rs"
+    corpus = root / "data/client/corpus.txt"
+    corpus.write_text("alpha/cast\nbeta/cast\n")
+    monkeypatch.setattr(
+        refs,
+        "generated_names",
+        lambda *_: {
+            f"{file.stem}/{moment}"
+            for file in cards.glob("*.rs")
+            for moment in file.read_text().splitlines()[1:]
+        },
+    )
+    alpha.write_text("//! Alpha {1}\ncast\n")
+    beta.write_text("//! Beta {1}\ncast\n")
+
+    def outcomes(paths: list[Path] | None = None) -> dict[str, str]:
+        checks = refs.listing(
+            root,
+            (
+                None
+                if paths is None
+                else [path.relative_to(root).as_posix() for path in paths]
+            ),
+        )
+        return {
+            result.check: result.outcome
+            for result in refs.run(root, [c.check for c in checks])
+        }
+
+    assert outcomes() == {refs.PREFIX + "alpha": "pass", refs.PREFIX + "beta": "pass"}
+    alpha.write_text("//! Alpha {1}\nrenamed\n")
+    assert outcomes([alpha]) == {refs.PREFIX + "alpha": "fail"}
+    beta.unlink()
+    corpus.write_text("alpha/renamed\nbeta/cast\n")
+    assert outcomes([beta]) == {
+        refs.PREFIX + "alpha": "pass",
+        refs.PREFIX + "beta": "fail",
+    }
+    corpus.write_text("alpha/nonexistent\n")
+    assert outcomes() == {refs.PREFIX + "alpha": "fail"}

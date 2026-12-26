@@ -46,7 +46,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -109,18 +109,19 @@ def card_name(text: str) -> str | None:
     return None
 
 
-def card_files(root: Path, texts: dict[str, str] | None = None) -> dict[str, str]:
-    """Each card's slug, mapped to the path of its file from `root`. The text of each card file
-    read is kept in `texts`, by that path, for a caller that goes on to `used_files`."""
+def read_card_name(file: Path) -> str | None:
+    return card_name(file.read_text(encoding="utf-8"))
+
+
+def card_files(
+    root: Path, read_name: Callable[[Path], str | None] = read_card_name
+) -> dict[str, str]:
+    """Each card's slug, mapped to the path of its file from `root`."""
     files: dict[str, str] = {}
     modules: dict[str, str] = {}
     for file in sorted((root / CARDS).glob("*/*/*.rs")):
-        text = file.read_text()
-        name = card_name(text)
-        if name:
+        if name := read_name(file):
             path = file.relative_to(root).as_posix()
-            if texts is not None:
-                texts[path] = text
             files[slug(name)] = path
             # A split card's header starts with its first half. Its module is
             # spelled from the whole card name that the checker uses.
@@ -128,16 +129,22 @@ def card_files(root: Path, texts: dict[str, str] | None = None) -> dict[str, str
     return modules | files
 
 
-def known_cards(root: Path, wanted: set[str]) -> set[str]:
+def known_cards(
+    root: Path,
+    wanted: set[str],
+    read_name: Callable[[Path], str | None] = read_card_name,
+) -> set[str]:
     """The slugs of `wanted` that `card_files` holds. Only the files spelled like a wanted card
     are read, and every card file only when a card is not found that way. A module is nearly
     always spelled from its card's slug. The exception is an accented letter, which the slug
     drops and the module keeps unaccented (Dandân is `dandn` in `dandan.rs`)."""
+    if not wanted:
+        return set()
     missing = set(wanted)
     stems: list[tuple[str, Path]] = []
     for file in (root / CARDS).glob("*/*/*.rs"):
         name = slug(file.stem.replace("_", " "))
-        if name in missing and card_name(file.read_text()):
+        if name in missing and read_name(file):
             missing.remove(name)
         else:
             stems.append((name, file))
@@ -146,11 +153,11 @@ def known_cards(root: Path, wanted: set[str]) -> set[str]:
         spelled = re.compile(".{0,2}?".join([re.escape(c) for c in want]))
         for stem, file in stems:
             if len(want) < len(stem) <= len(want) + 2 and spelled.fullmatch(stem):
-                if slug(card_name(file.read_text()) or "") == want:
+                if slug(read_name(file) or "") == want:
                     missing.remove(want)
                     break
     if missing:
-        missing -= card_files(root).keys()
+        missing -= card_files(root, read_name).keys()
     return wanted - missing
 
 
@@ -218,29 +225,22 @@ def used_files(
     own: str,
     files: dict[str, str],
     by_letters: dict[str, str] | None = None,
-    texts: dict[str, str] | None = None,
-    found: dict[tuple[str, bool], set[str]] | None = None,
+    read_references: Callable[[Path, bool], set[str]] | None = None,
 ) -> list[str]:
-    """The card files a card's scenarios read: its own, the file of every other card its file
-    names (a card it steals, a spell that targets it, a permanent on the battlefield), and, so
-    that a card those cards' definitions name is read too, every card their definitions name in
-    turn. The scenarios of the cards it uses are not followed, because they are not played.
-    A caller that asks for many cards passes `paths_by_letters(files)`, made once, the `texts`
-    that `card_files` kept, and one `found` for all of them, which keeps what each file names so
-    that no file is read or parsed twice.
+    """Follow the card's scenarios and the definitions of the cards they use.
+
+    A card used by a scenario can name further cards in its definition. Its own scenarios do
+    not run. Callers listing many cards can share the spelling map and parsed references.
     """
     if by_letters is None:
         by_letters = paths_by_letters(files)
-    read: dict[str, str] = {} if texts is None else texts
-    named: dict[tuple[str, bool], set[str]] = {} if found is None else found
 
     def names(path: str, whole: bool) -> set[str]:
-        if (path, whole) not in named:
-            if path not in read:
-                read[path] = (root / path).read_text()
-            text = read[path]
-            named[path, whole] = references(text if whole else definition(text))
-        return named[path, whole]
+        file = root / path
+        if read_references is not None:
+            return read_references(file, whole)
+        text = file.read_text(encoding="utf-8")
+        return references(text if whole else definition(text))
 
     used = {files[own]}
     pending = [(files[own], True)]
