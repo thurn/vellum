@@ -176,6 +176,24 @@ fn entering_from_a_graveyard_names_no_owner() {
     );
 }
 
+/// Trespasser's Curse's "whenever a creature enchanted player controls enters", and the same of
+/// "another creature".
+#[test]
+fn entering_under_the_enchanted_player_names_that_player() {
+    use crate::prelude::creature;
+
+    static A: Trigger =
+        Trigger::of(TriggerEvent::Enters, Subject::A(creature())).whose(Players::Enchanted);
+    static ANOTHER: Trigger =
+        Trigger::of(TriggerEvent::Enters, Subject::Another(creature())).whose(Players::Enchanted);
+    for (trigger, who) in [(&A, "a creature"), (&ANOTHER, "another creature")] {
+        assert_eq!(
+            render_ability(&Ability::triggered(trigger).effect(&GAIN)),
+            format!("Whenever {who} enchanted player controls enters, you gain 1 life.")
+        );
+    }
+}
+
 /// Sanitarium Skeleton's "{2}{B}: Return this card from your graveyard to your hand." and a
 /// normal battlefield bounce that still returns the permanent to its owner's hand.
 #[test]

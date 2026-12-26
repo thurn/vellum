@@ -69,7 +69,8 @@ pub enum Unmatched {
     /// with an amount ([`vellum_card::StatValue::Amount`]) for anything but a spell being cast.
     Subject,
     /// Its event is not matched for those players: any but "you", "each opponent" and "each
-    /// player", or any but "each player" for an event no player does.
+    /// player", or any but "each player" for an event no player does. A few events are also
+    /// matched for the player the ability's Aura enchants.
     Whose,
     /// It is delayed and waits for an event other than the beginning of a step or phase, or
     /// its own source leaving the battlefield.
@@ -449,6 +450,16 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                         ..
                     }
             ) && !trigger.delayed
+                && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
+        // "Whenever a creature enchanted player controls enters": the player who controls each
+        // permanent as it enters. An entry of "one or more" together names no player.
+        Players::Enchanted
+            if matches!(classified, ClassifiedTrigger::Enters(EntersTrigger::Enters))
+                && !trigger.batched
+                && !trigger.delayed
                 && zones == ZoneSet::BATTLEFIELD =>
         {
             Ok(())

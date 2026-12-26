@@ -379,3 +379,20 @@ fn an_aura_hears_the_enchanted_players_casts_and_copies() {
         Err(Unmatched::Whose)
     );
 }
+
+/// "Whenever a creature enchanted player controls enters" is heard only from the battlefield, one
+/// creature at a time. Any other controller is said by the filter of what enters.
+#[test]
+fn an_aura_hears_the_enchanted_players_creatures_enter() {
+    let creature = Subject::A(Filter::Types(Types::CREATURE));
+    let enters = Trigger::of(TriggerEvent::Enters, creature);
+    let theirs = enters.whose(Players::Enchanted);
+    assert_eq!(listens_to(&theirs, B), Ok(Some(EventKind::Enters)));
+    for refused in [
+        listens_to(&theirs, ZoneSet::GRAVEYARD),
+        listens_to(&theirs.batched(), B),
+        listens_to(&enters.whose(Players::You), B),
+    ] {
+        assert_eq!(refused, Err(Unmatched::Whose));
+    }
+}

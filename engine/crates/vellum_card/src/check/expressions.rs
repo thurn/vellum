@@ -78,6 +78,14 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                // "Whenever a creature enchanted player controls enters, that player loses 1 life"
+                // records the enchanted player, whom an entry otherwise doesn't name.
+                Some(trigger)
+                    if matches!(trigger.event, crate::TriggerEvent::Enters)
+                        && matches!(trigger.whose, Players::Enchanted) =>
+                {
+                    Ok(())
+                }
                 // A reflexive ability keeps the player of the ability that made it: "that
                 // player controls" after "when you do", and "that source's controller" in
                 // "when damage is prevented this way".

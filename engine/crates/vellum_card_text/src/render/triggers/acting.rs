@@ -175,9 +175,16 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
+        // "Whenever a creature enchanted player controls enters".
+        let controls =
+            if trigger.event == TriggerEvent::Enters && trigger.whose != Players::EachPlayer {
+                format!(" {}", self.controls(trigger.whose, true))
+            } else {
+                String::new()
+            };
         let buried = self.while_buried(trigger);
         format!(
-            "{word} {subject} {}{duration}{buried}",
+            "{word} {subject}{controls} {}{duration}{buried}",
             self.event_verb(trigger)
         )
     }

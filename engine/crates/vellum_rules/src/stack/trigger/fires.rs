@@ -142,6 +142,14 @@ pub(super) fn fires<L: Layout>(
                 {
                     None
                 }
+                // "Whenever a creature enchanted player controls enters, that player loses 1 life":
+                // the card table admits no other players here, and the ability carries this one, whom
+                // it still names once the Aura has left.
+                EntersTrigger::Enters if trigger.whose != vellum_card::Players::EachPlayer => {
+                    let player = s.controller(object.slot);
+                    (whose(player) && subject.matches(object, words))
+                        .then(|| info(Some(object), player, entered_amount(s, t, of, object)))
+                }
                 // The amount is the X its spell was cast with
                 // ([CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)): "If an object's
                 // enters-the-battlefield triggered ability ... refers to X, and the spell that became
