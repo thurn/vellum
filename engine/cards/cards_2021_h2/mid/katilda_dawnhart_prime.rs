@@ -6,6 +6,7 @@
 //! Human creatures you control have "{T}: Add one mana of any of this creature's colors."
 //! {4}{G}{W}, {T}: Put a +1/+1 counter on each creature you control.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::KatildaDawnhartPrime

@@ -6,6 +6,7 @@
 //! {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each player
 //! searches their library for a basic land card, puts it onto the battlefield, then shuffles.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::FieldOfRuin

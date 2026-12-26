@@ -5,6 +5,7 @@
 //! {3}, {T}, Sacrifice this artifact: It deals 3 damage to target creature. If a Werewolf is dealt
 //! damage this way, destroy it.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::SilverBolt

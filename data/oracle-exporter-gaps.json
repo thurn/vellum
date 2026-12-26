@@ -6225,5 +6225,11 @@
     "card": "Tovolar, Dire Overlord",
     "scenario": "generated 211: cast and on to the next upkeep from hand with exclusive partners",
     "gap": "XMage asks which of two identical card draw triggers to put on the stack first. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Grafted Identity",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "Forge never takes the scripted pick for the creature Grafted Identity's additional cost sacrifices, so the exporter's sacrifice pick is left unused."
   }
 ]

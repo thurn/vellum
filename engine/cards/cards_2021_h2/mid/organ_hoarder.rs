@@ -5,6 +5,7 @@
 //! When this creature enters, look at the top three cards of your library, then put one of them
 //! into your hand and the rest into your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

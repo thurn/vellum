@@ -7,6 +7,7 @@
 //! Whenever day becomes night or night becomes day, you may pay {1}{R}. If you do, return this card
 //! from your graveyard to the battlefield tapped.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

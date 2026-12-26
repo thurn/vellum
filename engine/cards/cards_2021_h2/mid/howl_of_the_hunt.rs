@@ -7,6 +7,7 @@
 //! When this Aura enters, if enchanted creature is a Wolf or Werewolf, untap that creature.
 //! Enchanted creature gets +2/+2 and has vigilance.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const HUNTER: Condition = Condition::Is(

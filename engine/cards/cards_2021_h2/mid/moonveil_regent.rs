@@ -8,6 +8,7 @@
 //! When this creature dies, it deals X damage to any target, where X is the number of colors among
 //! permanents you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

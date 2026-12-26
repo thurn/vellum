@@ -8,6 +8,7 @@
 //! is equal to the number of card types among cards in your graveyard and its toughness is equal to
 //! that number plus 1."
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TYPES: Amount = Amount::Distinct(Quality::CardType, &graveyard_of(&Players::You));

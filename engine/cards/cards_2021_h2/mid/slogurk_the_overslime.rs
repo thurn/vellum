@@ -8,6 +8,7 @@
 //! When Slogurk leaves the battlefield, return up to three target land cards from your graveyard to
 //! your hand.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::SlogurkTheOverslime

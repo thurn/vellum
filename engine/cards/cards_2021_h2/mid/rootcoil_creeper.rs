@@ -7,6 +7,7 @@
 //! {G}{U}, {T}, Exile this creature: Return target card with flashback you own from exile to your
 //! hand.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static SPENT_ONLY_0: ManaRestriction = ManaRestriction {

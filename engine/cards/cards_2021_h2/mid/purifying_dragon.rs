@@ -6,6 +6,7 @@
 //! Whenever this creature attacks, it deals 1 damage to target creature defending player controls.
 //! If that creature is a Zombie, this creature deals 2 damage to it instead.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

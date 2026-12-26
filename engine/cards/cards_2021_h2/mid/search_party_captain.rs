@@ -5,6 +5,7 @@
 //! This spell costs {1} less to cast for each creature you attacked with this turn.
 //! When this creature enters, draw a card.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::SearchPartyCaptain

@@ -6,6 +6,7 @@
 //! Instant and sorcery spells you cast cost {X} less to cast, where X is Vadrik's power.
 //! Whenever day becomes night or night becomes day, put a +1/+1 counter on Vadrik.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! At the beginning of each combat, double the power and toughness of each creature you control
 //! until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::UnnaturalGrowth
