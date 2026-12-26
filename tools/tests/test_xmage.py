@@ -4731,6 +4731,85 @@ def test_a_response_to_an_ability_waits_for_it_to_be_on_top(
     assert lines == [expected] * waits
 
 
+@pytest.mark.parametrize("activated", [0, 1])
+def test_trigger_order_and_activation_identify_each_copy(activated: int) -> None:
+    card = "Connecting the Dots"
+    permanent = {"card": card, "tapped": False, "face": 0, "counters": None}
+    player = {"life": 20, "hand": [], "library": [], "graveyard": [], "exile": []}
+    abilities = [
+        {"index": "Own 0", "kind": "Triggered", "trigger": "Attacks"},
+        {
+            "index": "Own 1",
+            "kind": "Activated",
+            "cost": {
+                "mana": "{1}{R}",
+                "parts": [
+                    {"action": "DiscardHand"},
+                    {"action": "Sacrifice", "of": "This"},
+                ],
+            },
+        },
+    ]
+    order = {
+        "kind": "TriggerOrder",
+        "player": 0,
+        "purpose": "trigger-order",
+        "pick": {"pick": "Card", "card": card},
+    }
+    # Both answers are automatic in Vellum. XMage asks only for the first.
+    first = {**order, "source_ref": {"player": 0, "index": 1}}
+    priority = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "decider": 0,
+        "kind": "Priority",
+        "stack": [],
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    entry: card_facts.Json = {
+        "card": card,
+        "name": "two linked piles",
+        "cards": {card: {"faces": [{"name": card, "abilities": abilities}]}},
+        "setup": {
+            "seed": 0,
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "players": [
+                {**player, "battlefield": [permanent, permanent]},
+                {**player, "battlefield": []},
+            ],
+        },
+        "actions": [
+            {"action": "Activate", "player": 0, "card": card, "ability": {"Own": 1}},
+            {"action": "Resolve"},
+        ],
+        "trace": [
+            {
+                **priority,
+                "forced": [first, order],
+                "source_ref": {"player": 0, "index": activated},
+            },
+            {**priority, "stack": [stacked(card)]},
+        ],
+    }
+    faces = xmage_java.Faces.load(card_store.STORE, [card])
+    export = xmage_export.export_one(entry, 1, faces, {card})
+    assert export.unsupported is None, export.unsupported
+    setup = [
+        line for line in export.body if line.startswith("addCard(Zone.BATTLEFIELD")
+    ]
+    assert f"{card}@vellum_source_playerA_1" in setup[1]
+    assert f"{card}@vellum_source_playerA_{activated}" in setup[activated]
+    assert [line for line in export.body if line.startswith("setChoice(")] == [
+        'setChoice(playerA, "vellum-trigger\\tvellum_source_playerA_1\\ttext\\t");'
+    ]
+    (activate,) = [line for line in export.body if line.startswith("activateAbility(")]
+    assert f'"vellum_source_playerA_{activated}\\t' in activate
+
+
 def test_identical_triggers_in_one_stack_entry_are_unsupported() -> None:
     order = {"kind": "TriggerOrder", "pick": {"card": "Urza's Saga"}}
     merged = position(forced=[order, order], stack=[stacked("Urza's Saga")])

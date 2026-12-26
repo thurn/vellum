@@ -136,3 +136,36 @@ fn a_permanent_or_player_target_identifies_the_chosen_copy() {
         assert_eq!(chosen.index, u16::from(!survivor.unwrap()));
     }
 }
+
+#[test]
+fn activation_names_the_untapped_copy_by_its_setup_position() {
+    use vellum_card::prelude::{Cost, CostPart, gain_life};
+    use vellum_scenario::{Permanent, SetupSource, Slots, trace_with};
+
+    static RELIC: CardDef = vellum_card::card(
+        "Test Relic",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[
+                Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&gain_life(you(), 1))
+            ])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&RELIC]);
+    const COPY: Permanent = Permanent::new("Test Relic");
+    const ACTIVATE: Scenario = Scenario::new("only the second copy can tap")
+        .permanents(P0, &[COPY.tapped(), COPY])
+        .library(P0, &["Test Relic"])
+        .library(P1, &["Test Relic"])
+        .actions(&[ME.activates("Test Relic", 0), Action::Resolve]);
+
+    for slots in Slots::ALL {
+        let trace = trace_with(&CARDS, &ACTIVATE, slots).unwrap();
+        assert_eq!(
+            trace[0].source_ref,
+            Some(SetupSource {
+                player: P0,
+                index: 1
+            })
+        );
+    }
+}

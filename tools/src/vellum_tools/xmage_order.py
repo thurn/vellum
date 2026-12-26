@@ -1,13 +1,39 @@
-"""The answer to a trigger-order question that names only the trigger's source."""
+"""Answers to XMage trigger-order questions."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .trigger_facts import first_trigger_text
+from .card_facts import Json
+from .trigger_facts import (
+    first_trigger_text,
+    is_batched_trigger,
+    trigger_selector,
+    xmage_trigger_text,
+)
+from .xmage_java import trigger_order_choice
 
 if TYPE_CHECKING:
     from .xmage import Exporter
+
+
+def trigger_choice(
+    exporter: Exporter, card: str, pick: Json, ref: Json | None
+) -> str | None:
+    """Match the recorded source and any rule needed to identify its trigger."""
+    source = exporter.source_alias(ref) if ref else card
+    if pick["pick"] == "Trigger":
+        index = cast(int, pick["ability"])
+        selector, keyword = trigger_selector(exporter.cards, card, index)
+        return trigger_order_choice(
+            source,
+            selector if keyword else xmage_trigger_text(selector, card),
+            keyword=keyword,
+            batched=is_batched_trigger(exporter.cards, card, index),
+        )
+    if ref:
+        return trigger_order_choice(source, "", keyword=False, batched=False)
+    return order_by_card(exporter, card)
 
 
 def order_by_card(exporter: Exporter, card: str) -> str | None:

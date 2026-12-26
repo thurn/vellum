@@ -514,6 +514,7 @@ impl<L: Layout> Runner<L> {
             } else {
                 None
             },
+            source_ref: self.source_ref(d, Choice(0)),
             target_ref: self.target_ref(d, Choice(0)),
             convoke_color: super::convoke_color(d, Choice(0)),
             convoke_pair: super::convoke_pair(d, Choice(0)),

@@ -132,6 +132,7 @@ class Exporter:
         # hand, and the answers an earlier command already took (by `id`).
         self.actions: list[Json] = actions
         self.trace: list[Position] = []
+        self.source_aliases: dict[tuple[str, int], str] = {}
         self.index = 0
         self.taken: set[int] = set()
         # Cards whose Plot special action was taken: XMage casts them as "Cast <card> using Plot".
@@ -260,9 +261,13 @@ class Exporter:
             self.waiting.update(n for n in self.names if n != who)
 
     def run(self) -> None:
-        self.arrange()
         raw = cast(list[Json], self.entry["trace"])
         trace = [Position.of(t) for t in raw]
+        for p in trace:
+            for ref in p.sources():
+                who, index = self.player(ref["player"]), cast(int, ref["index"])
+                self.source_aliases[who, index] = f"vellum_source_{who}_{index}"
+        self.arrange()
         for name in sorted({name for p in trace for _, name in p.renamed}):
             self.emit(f"nameSetByEffect({java_string(name)});")
         xmage_guards.refuse_repeated_phase(trace)
@@ -452,13 +457,19 @@ class Exporter:
         )
         self.emit("setStrictChooseMode(true);")
 
+    def source_alias(self, ref: Json) -> str:
+        return self.source_aliases[self.player(ref["player"]), cast(int, ref["index"])]
+
     def permanent(self, who: str, permanent: Json, start: str, index: int) -> None:
         xmage_guards.refuse_untapped_vault(self, who, permanent)
         xmage_guards.refuse_setup_player_choice(self, permanent)
         xmage_guards.refuse_unfiltered_copy_of_hand_cast(self, who, permanent)
         xmage_commander.choose_type_at_setup(self, who, permanent)
+        alias = self.source_aliases.get((who, index))
         self.lines.extend(
-            battlefield_card(self.faces, self.cards, who, permanent, start, index)
+            battlefield_card(
+                self.faces, self.cards, who, permanent, start, index, alias
+            )
         )
 
     def act(self, action: Json, p: Position) -> None:
@@ -753,7 +764,8 @@ class Exporter:
             self.plotted.add(card)
         # VellumScenarioTest uses the name before the tab to disambiguate shared prefixes.
         # A face-down permanent has no name there (CR 708.2a).
-        named = text if card in p.face_down else f"{card}\t{text}"
+        source = self.source_alias(p.source_ref) if p.source_ref else card
+        named = text if card in p.face_down else f"{source}\t{text}"
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
         if "waterbend {" in text.partition(":")[0].lower():
             if not xmage_waterbend.picks_next(self):

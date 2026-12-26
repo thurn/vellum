@@ -3852,12 +3852,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Connecting the Dots",
-    "scenario": "Connecting the Dots pays with an empty hand and leaves another's pile alone",
-    "gap": "Two enchantments with the same name each exile a card, and one of them is then sacrificed for its card. The script can name neither the one whose trigger resolves first nor the one that is sacrificed, and XMage takes the other one."
-  },
-  {
-    "oracle": "xmage",
     "card": "Smuggler's Surprise",
     "scenario": "generated 127: act on a group with one member from hand and on to the next upkeep",
     "gap": "The first two modes each ask for up to two cards, one from the milled cards and one from the hand. The recorded answers don't say which mode asked, so the exporter takes the second answer of none for a repeat of the first and leaves it out."

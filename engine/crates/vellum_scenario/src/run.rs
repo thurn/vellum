@@ -89,6 +89,7 @@ fn trace_from<L: Layout>(
 ) -> Result<Vec<Position>, Failure> {
     let mut runner = Runner::from_position(t, s);
     runner.events = Sink::recording_with_automatic_looks();
+    runner.record_setup_sources(scenario);
     runner.trace_stack = Some(runner.stack_items().map(|entry| entry.name).collect());
     walk(runner, scenario, &mut |_, _, _| {}, &mut |_, _, _| {})
 }
@@ -230,6 +231,10 @@ fn walk<L: Layout>(
         }
         if let Step::Decide(d) = &step {
             position.cast_from = answer::cast_from(&runner.t, &runner.s, d, &action);
+            if matches!(action, Action::Activate { .. }) || d.kind == DecisionKind::TriggerOrder {
+                position.source_ref = answer(&runner.t, &runner.s, d, &action)
+                    .and_then(|choice| runner.source_ref(d, choice));
+            }
         }
         positions.push(position);
         runner.act(action).map_err(|m| fail(Some(i), m))?;
@@ -280,6 +285,8 @@ struct Runner<L: Layout = vellum_engine::Small> {
     forced: Vec<(usize, Forced)>,
     /// The stack before the recorded events, by source name, when exporting a trace.
     trace_stack: Option<Vec<&'static str>>,
+    /// The original objects for the setup entries an oracle can alias.
+    setup_sources: Vec<(ObjectRef<L>, crate::SetupSource)>,
     /// The permanents on the battlefield at the last position, by name: a tapped one that
     /// has since left, as a Treasure sacrificed for mana, is named as it was.
     permanents: Vec<(ObjectRef<L>, &'static str)>,
@@ -317,6 +324,7 @@ impl<L: Layout> Clone for Runner<L> {
             enter_as_copy: self.enter_as_copy,
             forced: self.forced.clone(),
             trace_stack: self.trace_stack.clone(),
+            setup_sources: self.setup_sources.clone(),
             permanents: self.permanents.clone(),
             made_mana: self.made_mana.clone(),
             copy_tapped: self.copy_tapped,
@@ -426,6 +434,7 @@ impl<L: Layout> Runner<L> {
             enter_as_copy: false,
             forced: Vec::new(),
             trace_stack: None,
+            setup_sources: Vec::new(),
             permanents: Vec::new(),
             made_mana: Vec::new(),
             copy_tapped: false,

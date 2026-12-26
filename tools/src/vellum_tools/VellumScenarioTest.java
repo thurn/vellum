@@ -304,6 +304,21 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return new VellumTestPlayer(this);
         }
 
+        /** A setup alias follows the permanent even when XMage lists its abilities in another order. */
+        private boolean matchesSource(Game game, Ability ability, String selector, boolean trigger) {
+            if (selector.startsWith("vellum_source_")) {
+                return setupPermanent(selector, game).getId().equals(ability.getSourceId());
+            }
+            MageObject source = ability.getSourceObject(game);
+            if (!trigger) {
+                return hasObjectTargetNameOrAlias(source, selector);
+            }
+            // The trace names the card supplying the rule even if its copy kept another name.
+            return source != null && (source.getName().equals(selector)
+                    || (source.getCopyFrom() instanceof Card copied
+                    && copied.getMainCard().getName().equals(selector)));
+        }
+
         /** A replay can name the source before the tab when several abilities share a prefix. */
         @Override
         public boolean hasAbilityTargetNameOrAlias(Game game, Ability ability, String selector) {
@@ -319,7 +334,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
             // A mana ability is tapped by `tapSource`, so "{T}:" alone names the other ability.
             return !ability.isManaAbility()
-                    && hasObjectTargetNameOrAlias(ability.getSourceObject(game), selector.substring(0, separator))
+                    && matchesSource(game, ability, selector.substring(0, separator), false)
                     && super.hasAbilityTargetNameOrAlias(game, ability, selector.substring(separator + 1));
         }
 
@@ -668,11 +683,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 boolean batched = selector[2].equals("batched");
                 String expected = triggerRule(selector[3], batched);
                 List<TriggeredAbility> matches = abilities.stream().filter(ability -> {
-                    MageObject source = ability.getSourceObject(game);
-                    // The trace names the card supplying the rule even if its copy kept another name.
-                    if (source == null || (!source.getName().equals(selector[1])
-                            && !(source.getCopyFrom() instanceof Card copied
-                            && copied.getMainCard().getName().equals(selector[1])))) {
+                    if (!matchesSource(game, ability, selector[1], true)) {
                         return false;
                     }
                     String rule = triggerRule(ability.toString(), batched);

@@ -488,6 +488,57 @@ impl<L: Layout> Runner<L> {
         })
     }
 
+    /// Setup places permanents in seat order and then list order. Remember the objects
+    /// before any action can change that order or return a card as a new permanent.
+    pub(super) fn record_setup_sources(&mut self, scenario: &Scenario) {
+        let mut slots = self.s.battlefield().iter();
+        for (player, setup) in scenario.setup.seated() {
+            for (index, permanent) in setup.all_permanents().enumerate() {
+                let Some(&slot) = slots.next() else {
+                    return;
+                };
+                if !permanent.token {
+                    self.setup_sources.push((
+                        self.s.object_ref(slot),
+                        crate::SetupSource { player, index },
+                    ));
+                }
+            }
+        }
+    }
+
+    pub(super) fn source_ref(&self, d: &Decision<L>, choice: Choice) -> Option<crate::SetupSource> {
+        if self.setup_sources.is_empty() {
+            return None;
+        }
+        let source = match d.candidates.option(choice)? {
+            Opt::Activate { slot, .. } => {
+                self.permanents(d.player, self.name(slot)).nth(1)?;
+                self.s.object_ref(slot)
+            }
+            Opt::Trigger(i) => {
+                let waiting = self.s.triggers();
+                let of = waiting.get(Into::<usize>::into(i))?.of;
+                // XMage asks for an order only until one trigger remains. Repeated
+                // triggers from a single permanent need no choice between sources.
+                if !waiting.iter().any(|other| {
+                    other.of.controller.seat() == of.controller.seat()
+                        && other.of.card == of.card
+                        && other.of.face == of.face
+                        && other.of.ability == of.ability
+                        && other.of.source != of.source
+                }) {
+                    return None;
+                }
+                of.source?
+            }
+            _ => return None,
+        };
+        self.setup_sources
+            .iter()
+            .find_map(|&(object, reference)| (object == source).then_some(reference))
+    }
+
     pub(super) fn target_ref(&self, d: &Decision<L>, choice: Choice) -> Option<SnapshotRef> {
         if d.kind != DecisionKind::Target {
             return None;

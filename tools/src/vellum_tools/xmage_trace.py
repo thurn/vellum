@@ -91,6 +91,7 @@ class Position:
     counter_kinds: list[list[object]] = field(default_factory=list)
     # The face-down permanents cast as morphs.
     morphed: list[str] = field(default_factory=list)
+    source_ref: Json | None = None
     target_ref: Json | None = None
     damage_choice: Json | None = None
     damage_split: Json | None = None
@@ -126,6 +127,14 @@ class Position:
     flashback_costs: dict[str, str] = field(default_factory=dict)
     # Each renamed permanent's printed name and its name now.
     renamed: list[tuple[str, str]] = field(default_factory=list)
+
+    def sources(self) -> Iterable[Json]:
+        """The starting permanents named by this action and its automatic answers."""
+        if self.source_ref:
+            yield self.source_ref
+        for answer in self.forced:
+            if ref := cast(Json | None, answer.get("source_ref")):
+                yield ref
 
     def supported_castings(self, action: Json) -> int:
         """The casting options, if XMage can offer the cast before payment."""
@@ -234,6 +243,7 @@ class Position:
         """The position one entry of the dump's trace records. A decision one player answers
         for another who they control is the other's (`as_their_own`)."""
         return Position(
+            source_ref=cast(Json | None, t.get("source_ref")),
             target_ref=cast(Json | None, t.get("target_ref")),
             damage_choice=cast(Json | None, t.get("damage_choice")),
             damage_split=cast(Json | None, t.get("damage_split")),

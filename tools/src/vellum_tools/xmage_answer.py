@@ -12,7 +12,6 @@ from .card_facts import (
     Json,
     Unsupported,
 )
-from .trigger_facts import is_batched_trigger, trigger_selector, xmage_trigger_text
 from . import (
     xmage_arrange,
     oracle_choices,
@@ -49,7 +48,7 @@ from .xmage_optional import (
     skipped_zones,
     x_answer,
 )
-from .xmage_order import order_by_card
+from .xmage_order import trigger_choice
 from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
@@ -69,7 +68,6 @@ from .xmage_java import (
     java_string,
     permanent_target,
     return_cost_choice,
-    trigger_order_choice,
 )
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
 from .xmage_gives_up import queue_gives_up
@@ -606,18 +604,9 @@ def queue_answer(
         "DamageDivision",
     ):
         exporter.combat.answer(exporter, action, p)
-    elif kind == "TriggerOrder" and what == "Trigger" and card:
-        index = cast(int, pick["ability"])
-        selector, keyword = trigger_selector(exporter.cards, card, index)
-        text = trigger_order_choice(
-            card,
-            selector if keyword else xmage_trigger_text(selector, card),
-            keyword=keyword,
-            batched=is_batched_trigger(exporter.cards, card, index),
-        )
-        exporter.emit(f"setChoice({who}, {java_string(text)});")
     elif kind == "TriggerOrder" and card:
-        text = order_by_card(exporter, card) or p.object_name(card)
+        ref = cast(Json | None, action.get("source_ref", p.source_ref))
+        text = trigger_choice(exporter, card, pick, ref) or p.object_name(card)
         exporter.emit(f"setChoice({who}, {java_string(text)});")
     elif action.get("purpose", p.purpose) == "card-name":
         # XMage asks for a name (`ChooseACardNameEffect`); Vellum numbers the game's names.

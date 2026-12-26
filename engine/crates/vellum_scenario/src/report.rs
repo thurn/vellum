@@ -27,6 +27,15 @@ impl std::fmt::Display for Failure {
 
 impl std::error::Error for Failure {}
 
+/// A permanent by its place in a player's starting battlefield list. Unlike a snapshot
+/// index, this still names the same copy after another one leaves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct SetupSource {
+    #[serde(serialize_with = "json::seat")]
+    pub player: Seat,
+    pub index: usize,
+}
+
 /// Where the game stood when an action began, as Vellum played it: the turn, the step, the
 /// open decision and the stack, with the coin flips, taps and forced answers on the way. Oracles
 /// script by turn and step rather than by decision, so the exporters place each action with
@@ -129,6 +138,9 @@ pub struct Position {
     /// The number of mana colors still to choose for the resolving instruction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mana_choices_remaining: Option<u8>,
+    /// Which same-named permanent supplied the chosen ability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_ref: Option<SetupSource>,
     /// Which permanent the target answer chose when its public name alone is ambiguous.
     #[serde(
         serialize_with = "json::optional",
@@ -336,6 +348,9 @@ pub struct Forced {
     /// The damage shares when the runner completes a division silently.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub damage_split: Option<DamageSplit>,
+    /// Which same-named permanent supplied the chosen ability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_ref: Option<SetupSource>,
     /// Which permanent the target answer chose when its public name alone is ambiguous.
     #[serde(
         serialize_with = "json::optional",

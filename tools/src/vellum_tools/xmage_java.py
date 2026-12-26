@@ -532,7 +532,13 @@ def counts_on_entering(cards: Cards, name: str) -> bool:
 
 
 def battlefield_card(
-    faces: Faces, cards: Cards, who: str, permanent: Json, start: str, index: int
+    faces: Faces,
+    cards: Cards,
+    who: str,
+    permanent: Json,
+    start: str,
+    index: int,
+    source_alias: str | None = None,
 ) -> list[str]:
     """The setup commands for one permanent and the counters it starts with."""
     lines: list[str] = []
@@ -570,8 +576,9 @@ def battlefield_card(
         )
     ):
         count = cast(int, counters["count"]) if counters is not None else 0
+        added = java_string(f"{name}@{source_alias}") if source_alias else quoted
         return [
-            f"addCard(Zone.BATTLEFIELD, {who}, {quoted}, 1, false);",
+            f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, false);",
             f"stunAtStart({who}, PhaseStep.{STEPS[start]}, {quoted}, {count});",
         ]
     lore = (
@@ -582,11 +589,11 @@ def battlefield_card(
     riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
     saga = lore is not None or name in faces.sagas
     clear = riot or (not saga and counts_on_entering(cards, name))
-    silent_alias = (
+    silent_alias = source_alias or (
         f"vellum_counters_{who}_{index}" if clear or counters is not None else None
     )
     if saga:
-        alias = f"vellum_lore_{who}_{index}"
+        alias = source_alias or f"vellum_lore_{who}_{index}"
         aliased = java_string(f"{name}@{alias}")
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {aliased}, 1, {tapped});")
         lines.append(f"setLoreAtStart({who}, {java_string(alias)}, {lore or 0});")
@@ -594,10 +601,8 @@ def battlefield_card(
             # XMage's setup asks for a starting chapter; `setLoreAtStart` replaces its counters.
             lines.append(f'setChoice({who}, "X=1");')
     else:
-        # XMage's `addCounters` puts counters with an event, which a "whenever one or more
-        # counters are put on" ability would trigger on before the scenario starts.
-        # Vellum's setup puts them silently, so the test player puts them on as the first turn
-        # begins, under an alias.
+        # The test player puts starting counters on silently by alias. XMage's
+        # `addCounters` would trigger abilities before the scenario starts.
         alias = silent_alias
         added = java_string(f"{name}@{alias}") if alias else quoted
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});")

@@ -39,7 +39,7 @@ pub use json::{Json, entry_json, to_json};
 #[cfg(not(test))]
 pub use report::{
     AutomaticTake, CoinFlip, Combatant, CountersPut, DamageChoice, DamageSplit, DieRoll, DoorOffer,
-    Failure, Forced, GivesUp, ManaMade, ManaTapPayment, Offer, Position, StackItem,
+    Failure, Forced, GivesUp, ManaMade, ManaTapPayment, Offer, Position, SetupSource, StackItem,
 };
 #[cfg(not(test))]
 pub use run::{
