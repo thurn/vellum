@@ -5,7 +5,7 @@
 //!
 //! Implements: none. The amounts are those of the parent module's instruction.
 
-use vellum_card::{Amount, Cost, CostAction, CostPart, Removed};
+use vellum_card::{Amount, Cost, CostAction, CostPart, Players, Removed};
 use vellum_kernel::Number as _;
 
 use super::optional::{may_pay_counters, may_pay_counters_for, may_remove_counters};
@@ -28,7 +28,7 @@ fn asks_for_x(cost: &Cost) -> bool {
                 amount,
                 Amount::Count(_)
                     | Amount::Times(_, Amount::Count(_))
-                    | Amount::Plus(_, Amount::Count(_))
+                    | Amount::Plus(_, Amount::Count(_) | Amount::Party(Players::You))
             ))
         })
 }
@@ -127,11 +127,15 @@ pub(super) fn unless_counters<L: Layout>(
 #[cfg(test)]
 mod tests {
     use super::asks_for_x;
-    use vellum_card::{Amount, Cost, CostPart, Objects};
+    use vellum_card::{Amount, Cost, CostPart, Objects, Players};
 
     // Mana to be spent only on costs with {X} can't pay a counted generic cost.
     #[test]
     fn a_fixed_number_plus_a_count_has_no_x() {
+        static PARTY: Amount = Amount::Party(Players::You);
+        static PARTY_PRICE: Amount = Amount::Plus(1, &PARTY);
+        static PARTY_PART: CostPart = CostPart::GenericFor(&PARTY_PRICE);
+        assert!(!asks_for_x(&Cost::part(&PARTY_PART)));
         static COUNT: Amount = Amount::Count(&Objects::This);
         static PRICE: Amount = Amount::Plus(2, &COUNT);
         static PART: CostPart = CostPart::GenericFor(&PRICE);

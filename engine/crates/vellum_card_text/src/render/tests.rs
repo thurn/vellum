@@ -44,6 +44,7 @@ mod opening;
 mod others_enter;
 mod paid_entry;
 mod paid_kinds;
+mod party;
 mod payments;
 mod phrasing;
 mod protection;

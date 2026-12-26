@@ -1605,7 +1605,9 @@ was not found and fixed in the same session. Newest first.
   could pay. `asks_for_x` in
   `engine/crates/vellum_rules/src/casting/payment/unless_amounts.rs` exempted a
   count and a multiple of a count, but not a number plus a count. Guard:
-  `a_fixed_number_plus_a_count_has_no_x` beside it.
+  `a_fixed_number_plus_a_count_has_no_x` beside it. A number plus a party size
+  ("{1} plus an additional {1} for each creature in your party") had the same
+  fault until that guard covered it too.
 
 - **A delayed ability could not copy a permanent that had left the
   battlefield.** Esoteric Duplicator's "at the beginning of the next end step,

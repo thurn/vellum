@@ -1,7 +1,7 @@
 //! An amount of something measured, with its unit: "3 life", "that much damage".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Span, Tally};
+use crate::effect::{Amount, Players, Span, Tally};
 
 impl Ctx {
     /// An amount of something measured: "3 life", "X damage", "that much life", "2 damage
@@ -34,6 +34,10 @@ impl Ctx {
             }
             Amount::Times(n, Amount::Count(objects)) => {
                 format!("{n} {unit} for each {}", self.one_of_counted(**objects))
+            }
+            // "You gain 2 life for each creature in your party."
+            Amount::Times(n, &Amount::Party(Players::You)) => {
+                format!("{n} {unit} for each creature in your party")
             }
             Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn) if unit == "life" => {
                 self.for_each_moved(1, unit, players, moves)

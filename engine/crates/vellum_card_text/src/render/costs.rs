@@ -33,6 +33,8 @@ impl Ctx {
         } else if let Amount::Plus(n, &Amount::Count(objects)) = amount {
             let each = self.one_of_counted(*objects);
             format!("{{{n}}} plus an additional {{1}} for each {each}")
+        } else if let Amount::Plus(n, &Amount::Party(Players::You)) = amount {
+            format!("{{{n}}} plus an additional {{1}} for each creature in your party")
         } else if let Amount::Greatest(..) = amount
             && !self.where_x
         {
