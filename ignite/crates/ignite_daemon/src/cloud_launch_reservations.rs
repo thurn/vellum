@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use ignite_core::ids::{CloudSessionId, TicketId};
-use ignite_core::protocol::cloud::{CloudLaunchRequest, CloudProvider, CloudRoutine};
+use ignite_core::protocol::cloud::{CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease, OpenCloudSession};
 use ignite_core::protocol::hub::Reservation;
 use ignite_core::traits::Error;
 
@@ -62,6 +62,46 @@ impl Drop for Pass<'_> {
 }
 
 impl CloudLauncher {
+    /// Gives `ticket` back at the hub, with the session started for it, if any. The release
+    /// names the ticket's saved-work ref, which the hub records and puts in the note when the
+    /// session sent its committed work there before it went silent.
+    pub(super) fn give_back(&self, ticket: &TicketId, session: Option<&CloudSessionId>, reason: &str) {
+        self.release_cloud_hold(ticket, session, reason, false, None);
+    }
+
+    /// Returns the hub's decision, or no decision if it could not confirm the release.
+    pub(super) fn release_cloud_hold(
+        &self,
+        ticket: &TicketId,
+        session: Option<&CloudSessionId>,
+        reason: &str,
+        reservation_only: bool,
+        observed: Option<&OpenCloudSession>,
+    ) -> Option<bool> {
+        let release = CloudSessionRelease {
+            ticket: ticket.clone(),
+            session: session.cloned(),
+            reason: reason.to_owned(),
+            reservation_only,
+            observed: observed.cloned(),
+            saved: (session.is_some() && !reservation_only)
+                .then(|| format!("{}{ticket}", self.config.repository.saved_prefix())),
+        };
+        match self.hub.release(&release) {
+            Ok(result) => {
+                self.drop_reservation(ticket);
+                if result.released {
+                    eprintln!("ignite: {ticket} given back from the cloud: {reason}");
+                }
+                Some(result.released)
+            }
+            Err(error) => {
+                eprintln!("ignite: the cloud's hold on {ticket} was not given back: {error}");
+                None
+            }
+        }
+    }
+
     /// Lets no further launch start.
     pub fn stop_launching(&self) {
         lock(&self.gate.state).0 = true;

@@ -249,6 +249,7 @@ fn a_cloud_session_release_closes_the_ticket_as_landed_when_staging_has_its_comm
         reason: "container reclaimed".to_owned(),
         saved: None,
         reservation_only: false,
+        observed: None,
     })
     .unwrap();
     let request = Request {

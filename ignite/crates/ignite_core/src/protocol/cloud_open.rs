@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{CloudProvider, CloudStatus};
-use crate::ids::{Commit, TicketId};
+use crate::ids::{CloudSessionId, Commit, TicketId};
 use crate::time::Timestamp;
 
 /// A cloud session counted against the cap: reserved for the cloud and not yet launched, or
@@ -65,4 +65,37 @@ impl OpenCloudSession {
     pub fn is_working(&self) -> bool {
         self.session.is_some() || self.contacted_at.is_some()
     }
+}
+
+/// The body of [`super::RELEASE_ROUTE`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSessionRelease {
+    pub ticket: TicketId,
+    /// The session started for the ticket; `None` when the launch produced none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<CloudSessionId>,
+    /// Drop only the reservation for the named launch. A session that already claimed the
+    /// ticket keeps it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reservation_only: bool,
+    /// The status on which a timeout was based. The hub checks for new activity before
+    /// releasing the claim. Absent for explicit failures and older launchers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed: Option<OpenCloudSession>,
+    /// Why, which becomes the release's note on the ticket.
+    pub reason: String,
+    /// The ticket's saved-work ref as the launcher's `ignite.toml` names it, such as
+    /// `refs/ignite/tickets/T1`. A session sends its committed work there as it goes (after each
+    /// `ignite check` and each refused landing), so when the session's work token pushed a
+    /// bundle the hub records this ref as the ticket's saved work and names it in the note, and
+    /// the next worker resumes from it. `None` from a launcher that predates it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<String>,
+}
+
+/// The reply to [`super::RELEASE_ROUTE`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSessionReleased {
+    /// False if the hold ended, changed hands or showed new activity before a timeout.
+    pub released: bool,
 }

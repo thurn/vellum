@@ -353,8 +353,8 @@ pub fn record_executable(
 
 /// Records that an attached `ignite` command running `verb` in `grant`'s session reported
 /// progress at `now`, on the work token itself, so the report can only describe the token's own
-/// session and ticket. Only the latest report is kept. Returns false for a token that is not a
-/// work token.
+/// session and ticket. Only the latest report is kept. A release can revoke the token between
+/// verification and this write, so check its lifetime again in the update.
 pub fn record_progress(
     conn: &Connection,
     grant: &Grant,
@@ -364,7 +364,8 @@ pub fn record_progress(
 ) -> Result<bool> {
     let changed = conn.execute(
         "UPDATE cloud_tokens SET progress_at = ?2, progress_verb = ?3, executable_commit=?4
-          WHERE hash = ?1 AND scope = 'work'",
+          WHERE hash = ?1 AND scope = 'work' AND revoked_at IS NULL AND expires_at > ?2
+            AND (progress_at IS NULL OR progress_at <= ?2)",
         params![
             grant.hash,
             now.to_string(),

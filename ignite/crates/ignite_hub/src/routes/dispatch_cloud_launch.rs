@@ -26,7 +26,7 @@ use ignite_core::config::CloudPool;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease,
-    CloudSessionReleased, DEFAULT_TIER, LAUNCHES_ROUTE, RELEASE_ROUTE, ROUTINES_ROUTE,
+    CloudSessionReleased, OpenCloudSession, DEFAULT_TIER, LAUNCHES_ROUTE, RELEASE_ROUTE, ROUTINES_ROUTE,
 };
 use ignite_core::protocol::hub::{Release, ReleaseCause};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
@@ -246,6 +246,9 @@ fn release(
             .optional()
             .map_err(sql_failure)?;
         if let Some((Some(assignee), started)) = held {
+            if body.observed.is_some() && assignee != session.as_str() {
+                return Ok(released(false));
+            }
             let invalid = |e: &dyn std::fmt::Display| failure(500, &e.to_string());
             let machine_id = MachineId::new(&machine).map_err(|e| invalid(&e))?;
             let session_id = SessionId::new(&assignee).map_err(|e| invalid(&e))?;
@@ -278,9 +281,11 @@ fn release(
                 recovery: None,
                 hold: None,
             };
-            release_claim(conn, Some(session), body.saved, release, now)?;
-            return Ok(released(true));
+            return release_claim(conn, Some(session), body.saved, release, body.observed.as_ref(), now)
+                .map(released);
         }
+        // A retry for a previous session must never drop another launch's reservation.
+        return release_reservation(conn, &ticket, session, now).map(released);
     }
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -311,8 +316,9 @@ fn release_claim(
     session: Option<&CloudSessionId>,
     saved: Option<String>,
     mut release: Release,
+    observed: Option<&OpenCloudSession>,
     now: Timestamp,
-) -> Answer {
+) -> Result<bool, Response> {
     if let (Some(session), Some(saved)) = (session, saved)
         && cloud_tokens::session_bundle_pushed(conn, &release.ticket, session)
             .map_err(|e| store_failure(&e))?
@@ -324,7 +330,23 @@ fn release_claim(
         );
         release.branch = Some(saved);
     }
-    super::releasing::release(conn, &release, now)
+    super::releasing::release_when(conn, &release, now, |tx| {
+        let Some(seen) = observed else {
+            return Ok(true);
+        };
+        // Match the launcher's silence rules. Until a tree is leased, only contact and
+        // progress from an attached command count, even if the worker answers a wake.
+        let open = super::machines::cloud::open_sessions(tx, now).map_err(|e| store_failure(&e))?;
+        Ok(open.iter().any(|current| {
+            current.ticket == release.ticket
+                && current.since == seen.since
+                && current.session == seen.session
+                && current.contacted_at == seen.contacted_at
+                && current.last_progress == seen.last_progress
+                && (current.session.is_none() || current.last_post == seen.last_post)
+        }))
+    })
+    .map(|reply| reply.is_some())
 }
 
 /// A claim a cloud session holds that is to be stopped.
@@ -388,7 +410,7 @@ pub(crate) fn release_stopped(
         hold: None,
     };
     let session = CloudSessionId::new(stop.cloud).ok();
-    release_claim(conn, session.as_ref(), saved, release, now)?;
+    release_claim(conn, session.as_ref(), saved, release, None, now)?;
     Ok("the ticket is open")
 }
 

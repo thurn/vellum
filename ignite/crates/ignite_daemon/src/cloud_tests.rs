@@ -378,14 +378,37 @@ fn a_bundle_whose_answer_is_ambiguous_is_sent_once() {
     );
 }
 
+#[test]
+fn progress_retries_a_failed_write_and_stops_when_the_session_loses_its_ticket() {
+    let hub = FakeHttpHub::start(in_turn(vec![
+        (507, "storage full".to_owned()),
+        (200, "{}".to_owned()),
+        busy(),
+        (401, "revoked".to_owned()),
+        (200, "{}".to_owned()),
+    ]));
+    let worker = cloud_hub(hub.port);
+    worker.report_progress("run").unwrap();
+    assert!(worker.report_progress("check").is_err());
+    let seen = hub.seen.lock().unwrap();
+    assert_eq!(seen.len(), 4);
+    for pair in seen.as_chunks::<2>().0 {
+        assert_eq!(pair[0].body, pair[1].body);
+        for request in pair {
+            assert_eq!(request.url, "/cloud/v1/progress");
+            assert_eq!(request.authorization.as_deref(), Some("Bearer igcw_00ff"));
+        }
+    }
+}
+
 /// A release sends its cause, so that the hub holds a ticket whose landing a freeze refused
 /// until the freeze ends. Until the cause was sent, the hub recorded every cloud release as the
 /// worker giving up and offered the finished work to another cloud session during the freeze.
 #[test]
-fn a_release_sends_its_cause_to_the_hub() {
+fn a_release_keeps_its_cause_across_a_failed_write() {
     use crate::claim::TicketDesk as _;
     use ignite_core::protocol::hub::ReleaseCause;
-    let hub = FakeHttpHub::start(|_, _, _| (200, "{}".to_owned()));
+    let hub = FakeHttpHub::start(in_turn(vec![busy(), (500, "write failed".to_owned()), (200, "{}".to_owned())]));
     let release = crate::claim::ReleaseRequest {
         ticket: "T1.2".parse().unwrap(),
         machine: "cloud-cse_01AbCdEfGhIjKlMnOpQrStUv".parse().unwrap(),
@@ -399,7 +422,8 @@ fn a_release_sends_its_cause_to_the_hub() {
     };
     cloud_hub(hub.port).release(&release).unwrap();
     let seen = hub.seen.lock().unwrap();
-    assert_eq!(seen.len(), 1);
+    assert_eq!(seen.len(), 3);
+    assert!(seen.iter().all(|r| r.body == seen[0].body && r.authorization == seen[0].authorization));
     assert_eq!(seen[0].url, "/cloud/v1/release");
     let sent: ignite_core::protocol::cloud::CloudRelease =
         serde_json::from_str(&seen[0].body).unwrap();

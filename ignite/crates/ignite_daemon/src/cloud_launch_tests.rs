@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 use ignite_core::cli::TurnEvents;
-use ignite_core::cli::cloud::{MESSAGE_PREFIX, message_text, wake_text};
+use ignite_core::cli::cloud::{MESSAGE_PREFIX, message_text};
 use ignite_core::config::{Config, Os};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
@@ -37,7 +37,7 @@ pub(super) const START: i64 = 1_800_000_000_000;
 pub(super) const TICKET: &str = "T.1";
 pub(super) const CODE: &str = "igcc_00112233445566778899aabbccddeeff";
 /// The session the fixture's launch turn started.
-const SESSION: &str = "cse_013PYaBcF7nERGmV4xH7a2vX";
+pub(super) const SESSION: &str = "cse_013PYaBcF7nERGmV4xH7a2vX";
 const ROUTINE: &str = "trig_01VgtdeaJ6BUA5cHB6B1SCN5";
 pub(super) const LAUNCH_OUTPUT: &str =
     include_str!("../../ignite_core/src/cli/fixtures/cloud_launch.json");
@@ -132,6 +132,7 @@ pub(super) struct FakeCloudHub {
     pub(super) released: Mutex<Vec<CloudSessionRelease>>,
     pub(super) routines: Mutex<BTreeMap<String, CloudRoutine>>,
     pub(super) status: Mutex<CloudStatus>,
+    pub(super) writes_fail: Mutex<bool>,
     /// Answers that the session has started to every release.
     pub(super) refuse_release: Mutex<bool>,
     pub(super) tickets: Mutex<BTreeMap<TicketId, TicketDetail>>,
@@ -166,6 +167,9 @@ impl CloudHub for FakeCloudHub {
         })
     }
     fn release(&self, release: &CloudSessionRelease) -> Result<CloudSessionReleased> {
+        if *lock(&self.writes_fail) {
+            return Err(Error::Unreachable("the hub could not commit".into()));
+        }
         if *lock(&self.refuse_release) {
             return Ok(CloudSessionReleased { released: false });
         }
@@ -313,12 +317,12 @@ impl Rig {
         fs::read_to_string(self.dir.join("count")).map_or(0, |t| t.trim().parse().unwrap())
     }
 
-    fn args(&self, n: u32) -> Vec<String> {
+    pub(super) fn args(&self, n: u32) -> Vec<String> {
         let text = fs::read_to_string(self.dir.join(format!("args.{n}"))).unwrap();
         text.split('\0').map(str::to_owned).collect()
     }
 
-    fn stdin(&self, n: u32) -> String {
+    pub(super) fn stdin(&self, n: u32) -> String {
         fs::read_to_string(self.dir.join(format!("stdin.{n}"))).unwrap()
     }
 
@@ -723,124 +727,45 @@ fn cloud_launch_e2e_a_tell_reaches_the_session_on_stdin_with_the_fixed_prefix() 
 }
 
 #[test]
-fn cloud_launch_e2e_a_stalled_session_is_woken_once_then_its_ticket_taken_back() {
-    let rig = Rig::launched("stall");
-    rig.open(Some(30.0), Some(60.0));
-    rig.clock.advance(60.0 + 1799.0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.invocations(), 2);
-    rig.clock.advance(1.0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.invocations(), 3);
-    assert_eq!(rig.args(3), ["-p", "--cloud", SESSION]);
-    assert_eq!(rig.stdin(3), wake_text(TICKET));
-
-    rig.clock.advance(1799.0);
-    rig.launcher.round().unwrap();
-    assert!(rig.released().is_empty());
-    rig.clock.advance(1.0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.invocations(), 3, "one wake message only");
-    let released = rig.released();
-    assert_eq!(released.len(), 1);
-    assert_eq!(released[0].session, Some(Rig::session()));
-    // The give-back names the ticket's saved-work ref, which the hub records when the session
-    // sent its committed work there.
-    let prefix = Config::parse("ignite.toml", CONFIG).unwrap();
-    let saved = format!("{}{TICKET}", prefix.repository.saved_prefix());
-    assert_eq!(released[0].saved.as_deref(), Some(saved.as_str()));
-    assert!(
-        released[0].reason.contains("wake"),
-        "{}",
-        released[0].reason
-    );
-    assert!(rig.launcher.followed().is_empty());
-}
-
-#[test]
-fn cloud_launch_e2e_a_session_with_no_tree_is_given_back_though_it_answers() {
-    let rig = Rig::launched("no-tree");
-    let contacted = Timestamp::from_millis(START).plus_seconds(30.0);
-    // The hub names no session until `ignite start` records its tree.
-    let answer = |seconds: f64| {
-        rig.open(None, Some(seconds));
-        lock(&rig.hub.status).sessions[0].contacted_at = Some(contacted);
-    };
-    answer(60.0);
-    rig.clock.advance(30.0 + 1800.0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.stdin(3), wake_text(TICKET));
-    answer(1890.0);
-    rig.clock.advance(1800.0);
-    rig.launcher.round().unwrap();
-    let released = rig.released();
-    assert_eq!(released.len(), 1);
-    assert_eq!(released[0].session, Some(Rig::session()));
-    assert!(
-        released[0].reason.contains("never leased"),
-        "{}",
-        released[0].reason
-    );
-    assert!(rig.launcher.followed().is_empty());
-}
-
-#[test]
-fn cloud_launch_e2e_a_session_that_never_posts_is_given_back_after_thirty_minutes() {
-    let rig = Rig::launched("silent");
-    rig.open(None, None);
-    rig.clock.advance(1799.0);
-    rig.launcher.round().unwrap();
-    assert!(rig.released().is_empty());
-    rig.clock.advance(1.0);
-    rig.launcher.round().unwrap();
-    let released = rig.released();
-    assert_eq!(released.len(), 1);
-    assert!(
-        released[0].reason.contains("30 minutes"),
-        "{}",
-        released[0].reason
-    );
-    // A ticket the hub no longer counts as open is forgotten without a release.
-    let rig = Rig::launched("ended");
-    lock(&rig.hub.status).sessions.clear();
-    rig.launcher.round().unwrap();
-    assert!(rig.released().is_empty());
-    assert!(rig.launcher.followed().is_empty());
-}
-
-#[test]
-fn cloud_launch_e2e_claude_preclaim_timeout_backs_off_and_clears_on_claim() {
-    let rig = Rig::launched("claude-preclaim");
-    rig.open(None, None);
-    rig.clock.advance(1800.0);
-    let note = rig.launcher.round().unwrap().unwrap();
-    assert!(
-        note.contains("claude in pre-claim backoff (1 consecutive failures"),
-        "{note}"
-    );
-    assert_eq!(rig.released().len(), 1);
-    // Still suppressed before 120s elapses, then retries and clears once the session claims.
-    rig.clock.advance(60.0);
-    assert!(
-        rig.launcher
-            .round()
-            .unwrap()
-            .unwrap()
-            .contains("pre-claim backoff")
-    );
-    rig.clock.advance(60.0);
-    rig.reserve();
-    rig.script(3, LAUNCH_OUTPUT, 0);
-    rig.launcher.round().unwrap();
-    assert_eq!(rig.launcher.followed().len(), 1);
-    rig.open(Some(1930.0), Some(1935.0));
-    let note = rig.launcher.round().unwrap().unwrap();
-    assert!(!note.contains("pre-claim"), "{note}");
-}
-
-#[test]
 fn only_the_named_machine_launches() {
     let config = Config::parse("ignite.toml", CONFIG).unwrap();
     assert!(CloudLauncher::launches(&config, "Launcher"));
     assert!(!CloudLauncher::launches(&config, "other"));
+}
+
+#[test]
+fn cloud_launch_e2e_failed_timeout_rechecks_progress_and_releases_only_after_fresh_silence() {
+    let rig = Rig::launched("write-recovery");
+    rig.open(Some(30.0), None);
+    rig.clock.advance(1830.0);
+    rig.launcher.round().unwrap();
+    rig.clock.advance(1800.0);
+    *lock(&rig.hub.writes_fail) = true;
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.launcher.followed().len(), 1);
+
+    let rig = rig.restart();
+    *lock(&rig.hub.writes_fail) = false;
+    let progress = rig.clock.now();
+    lock(&rig.hub.status).sessions[0].last_progress = Some(progress);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.launcher.followed().len(), 1);
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.invocations(), 3);
+
+    // A second outage ends without a new report. The next round must reclaim the ticket.
+    rig.clock.advance(1800.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.invocations(), 4);
+    rig.clock.advance(1800.0);
+    *lock(&rig.hub.writes_fail) = true;
+    rig.launcher.round().unwrap();
+    *lock(&rig.hub.writes_fail) = false;
+    rig.launcher.round().unwrap();
+    rig.launcher.round().unwrap();
+    assert!(rig.launcher.followed().is_empty());
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    assert_eq!(released[0].observed.as_ref().unwrap().last_progress, Some(progress));
 }

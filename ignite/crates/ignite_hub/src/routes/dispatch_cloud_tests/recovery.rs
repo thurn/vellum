@@ -44,6 +44,14 @@ fn startup_release_matches_its_launch_revokes_credentials_and_preserves_a_claim(
     assert!(release(&mut conn, THREAD, at(6.0)));
     let next = start_launch(&mut conn, OTHER_THREAD, 7.0);
     assert!(!release(&mut conn, THREAD, at(11.0)));
+    // A delayed timeout of the first launch also leaves the next reservation intact.
+    let (_, reply) = private_call(
+        &mut conn,
+        "/cloud/sessions/release",
+        &json!({"ticket": ticket, "session": THREAD, "reason": "silent"}),
+        at(11.0),
+    );
+    assert_eq!(reply, json!({"released": false}));
     assert!(
         hub::cloud_tokens::verify(&conn, &old.work_token, at(11.0))
             .unwrap()

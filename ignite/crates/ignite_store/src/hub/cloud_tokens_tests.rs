@@ -147,14 +147,12 @@ fn closing_releasing_or_reassigning_the_ticket_revokes_the_work_token_at_once() 
         )
         .unwrap();
         conn.execute("DELETE FROM reservations", []).unwrap();
-        assert!(
-            verify(&conn, &tokens.work_token, at(100))
-                .unwrap()
-                .is_some()
-        );
+        let work = verify(&conn, &tokens.work_token, at(100)).unwrap().unwrap();
         conn.execute(change, params!["T1", at(200).to_string()])
             .unwrap();
         assert_eq!(verify(&conn, &tokens.work_token, at(201)).unwrap(), None);
+        // A request already verified when the ticket changed hands cannot update the old token.
+        assert!(!record_progress(&conn, &work, "run", None, at(201)).unwrap());
         // The report token outlives the work by two hours from when it ended.
         let last = 200.0 + REPORT_AFTER_WORK_SECONDS;
         assert!(
@@ -277,6 +275,7 @@ fn progress_is_kept_on_the_work_token_only_and_the_latest_replaces_the_last() {
     assert!(!record_progress(&conn, &report, "check", None, at(62)).unwrap());
     assert!(record_progress(&conn, &work, "check", None, at(70)).unwrap());
     assert!(record_progress(&conn, &work, "land", None, at(80)).unwrap());
+    assert!(!record_progress(&conn, &work, "check", None, at(75)).unwrap());
     let kept: (Option<String>, Option<String>) = conn
         .query_row(
             "SELECT max(progress_at), max(progress_verb) FROM cloud_tokens WHERE ticket = 'T1'",

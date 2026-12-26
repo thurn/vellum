@@ -193,20 +193,24 @@ impl Heartbeat {
         let verb = verb.to_owned();
         let mut warned = false;
         let mut report = move |verb: &str| {
-            if let Err(error) = sink.progress(verb)
-                && !std::mem::replace(&mut warned, true)
-            {
+            let Err(error) = sink.progress(verb) else {
+                return interval;
+            };
+            if !std::mem::replace(&mut warned, true) {
                 eprintln!("ignite: {verb}'s progress did not reach the hub: {error}");
             }
+            // The launcher may already have sent its wake. Report again promptly
+            // while the verb is still running, without queuing old heartbeats.
+            interval.min(Duration::from_secs(30))
         };
-        report(&verb);
+        let mut delay = report(&verb);
         let (stop, stopped) = mpsc::channel::<()>();
         let thread = thread::Builder::new()
             .name("ignite-cloud-progress".to_owned())
             .spawn(move || {
                 let mut sent = 1;
-                while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(interval) {
-                    report(&verb);
+                while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(delay) {
+                    delay = report(&verb);
                     sent += 1;
                 }
                 sent

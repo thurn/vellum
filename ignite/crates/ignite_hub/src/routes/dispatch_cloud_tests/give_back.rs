@@ -370,3 +370,55 @@ fn a_session_that_traded_its_code_is_working_and_keeps_its_ticket() {
     let (_, reply) = launcher_call(&mut conn, "m-1", "POST", path, &release, at(700.0));
     assert_eq!(reply, json!({"released": false}));
 }
+
+#[test]
+fn a_timeout_cannot_take_back_a_worker_that_reported_after_the_status_read() {
+    let mut conn = hub_with_cloud();
+    set_cloud(&mut conn, true, 2);
+    ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
+    let (id, code) = launched(&mut conn, LAUNCHED, at(1.0));
+    let status = |conn: &Connection, now| {
+        let mut open = cloud_status(conn, now).unwrap().unwrap();
+        assert_eq!(open.sessions.len(), 1);
+        open.sessions.pop().unwrap()
+    };
+    let timeout = |conn: &mut Connection, observed: &ignite_core::protocol::cloud::OpenCloudSession, now| {
+        let request = json!({"ticket": id, "session": LAUNCHED, "observed": observed,
+                             "reason": "silent after a wake"});
+        let (code, reply) = private_call(conn, "/cloud/sessions/release", &request, now);
+        assert_eq!(code, 200, "{reply}");
+        reply["released"].as_bool().unwrap()
+    };
+
+    let launching = status(&conn, at(2.0));
+    let tokens = hub::cloud_tokens::exchange(&mut conn, &code, at(30.0)).unwrap().unwrap();
+    assert!(!timeout(&mut conn, &launching, at(31.0)));
+    let grant = hub::cloud_tokens::verify(&conn, &tokens.work_token, at(32.0)).unwrap().unwrap();
+    let starting = status(&conn, at(33.0));
+    assert!(hub::cloud_tokens::record_progress(&conn, &grant, "start", None, at(34.0)).unwrap());
+    assert!(!timeout(&mut conn, &starting, at(35.0)));
+
+    let worker = CloudWorker {
+        ticket: id.clone(),
+        machine: format!("cloud-{LAUNCHED}").parse().unwrap(),
+        session: LAUNCHED.parse().unwrap(),
+    };
+    let claimed = crate::routes::dispatch::claim_for_cloud(
+        &mut conn, &worker, "checkout".parse().unwrap(), at(36.0),
+    );
+    assert_eq!(claimed.status, 200);
+    conn.execute_batch("PRAGMA query_only = ON").unwrap();
+    assert!(hub::cloud_tokens::record_progress(&conn, &grant, "run", None, at(3639.0)).is_err());
+    let silent = status(&conn, at(3640.0));
+    assert_eq!(silent.last_progress, Some(at(34.0)));
+    conn.execute_batch("PRAGMA query_only = OFF").unwrap();
+    assert!(hub::cloud_tokens::record_progress(&conn, &grant, "run", None, at(3641.0)).unwrap());
+    assert!(!timeout(&mut conn, &silent, at(3642.0)));
+    let recovered = status(&conn, at(3643.0));
+    assert_eq!(recovered.last_progress, Some(at(3641.0)));
+    assert!(timeout(&mut conn, &recovered, at(7242.0)));
+    assert!(!timeout(&mut conn, &recovered, at(7243.0)));
+    assert!(!hub::cloud_tokens::record_progress(&conn, &grant, "run", None, at(7244.0)).unwrap());
+    let comments = hub::tickets::comments(&conn, id.as_str()).unwrap();
+    assert_eq!(comments.iter().filter(|c| c.text.contains("silent after a wake")).count(), 1);
+}

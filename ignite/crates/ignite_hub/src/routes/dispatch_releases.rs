@@ -106,32 +106,33 @@ pub(super) fn route(conn: &mut Connection, request: &super::Request, now: Timest
 /// reservation it has not claimed yet. A ticket released by different sessions is held back
 /// for a justiciar (see `dispatch_releases.rs`).
 pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) -> Answer {
+    release_when(conn, release, now, |_| Ok(true)).map(|reply| reply.unwrap_or_else(done))
+}
+
+/// Checks the condition under the same write lock that gives the ticket back. A cloud
+/// worker may have reported progress since the launcher decided to release its claim.
+pub(super) fn release_when(
+    conn: &mut Connection,
+    release: &Release,
+    now: Timestamp,
+    condition: impl FnOnce(&Connection) -> Result<bool, Response>,
+) -> Result<Option<Response>, Response> {
     let id = release.ticket.as_str();
     let mut tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql_failure)?;
+    if !condition(&tx)? {
+        return Ok(None);
+    }
     let ticket = load(&tx, id)?;
     verify_recovery(&ticket, release)?;
     let awaiting_tip = release.cause == ReleaseCause::AwaitTip;
-    if !awaiting_tip && ticket.assignee.as_deref() != Some(release.session.as_str()) {
-        let dropped = tx
-            .execute(
-                "DELETE FROM reservations WHERE ticket = ?1 AND session = ?2",
-                params![id, release.session.as_str()],
-            )
-            .map_err(sql_failure)?;
-        if dropped > 0 {
-            if ticket.assignee.is_none()
-                && let Some(passing) =
-                    regressions::passing(&tx, &ticket).map_err(|e| store_failure(&e))?
-            {
-                passing
-                    .close(&mut tx, &ticket, now)
-                    .map_err(|e| store_failure(&e))?;
-            }
-            tx.commit().map_err(sql_failure)?;
-            return Ok(done());
-        }
+    if !awaiting_tip
+        && ticket.assignee.as_deref() != Some(release.session.as_str())
+        && drop_reservation(&mut tx, &ticket, &release.session, now)?
+    {
+        tx.commit().map_err(sql_failure)?;
+        return Ok(Some(done()));
     }
     holds(&ticket, &release.session)?;
     super::slices::refuse_companion(&tx, id)?;
@@ -201,10 +202,35 @@ pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) 
     if let Some(releases) = held_back {
         file_after(conn, &ticket, &releases, now);
     }
-    Ok(match unpinned {
+    Ok(Some(match unpinned {
         Some(note) => Response::json(200, &json!({ "ok": true, "note": note })),
         None => done(),
-    })
+    }))
+}
+
+/// A worker can give back its reservation before it claims the ticket. Once the
+/// reservation is gone, a passing regression with no assignee can close.
+fn drop_reservation(
+    tx: &mut rusqlite::Transaction<'_>,
+    ticket: &Ticket,
+    session: &SessionId,
+    now: Timestamp,
+) -> Result<bool, Response> {
+    let dropped = tx
+        .execute(
+            "DELETE FROM reservations WHERE ticket = ?1 AND session = ?2",
+            params![ticket.id.as_str(), session.as_str()],
+        )
+        .map_err(sql_failure)?;
+    if dropped > 0
+        && ticket.assignee.is_none()
+        && let Some(passing) = regressions::passing(tx, ticket).map_err(|e| store_failure(&e))?
+    {
+        passing
+            .close(tx, ticket, now)
+            .map_err(|e| store_failure(&e))?;
+    }
+    Ok(dropped > 0)
 }
 
 /// Keeps a release with `needs` from leaving a ticket that no declared machine or the cloud

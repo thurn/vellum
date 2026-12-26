@@ -422,44 +422,6 @@ impl CloudLauncher {
         result
     }
 
-    /// Gives `ticket` back at the hub, with the session started for it, if any. The release
-    /// names the ticket's saved-work ref, which the hub records and puts in the note when the
-    /// session sent its committed work there before it went silent.
-    fn give_back(&self, ticket: &TicketId, session: Option<&CloudSessionId>, reason: &str) {
-        self.release_cloud_hold(ticket, session, reason, false);
-    }
-
-    /// Returns the hub's decision, or no decision if it could not confirm the release.
-    fn release_cloud_hold(
-        &self,
-        ticket: &TicketId,
-        session: Option<&CloudSessionId>,
-        reason: &str,
-        reservation_only: bool,
-    ) -> Option<bool> {
-        let release = CloudSessionRelease {
-            ticket: ticket.clone(),
-            session: session.cloned(),
-            reason: reason.to_owned(),
-            reservation_only,
-            saved: (session.is_some() && !reservation_only)
-                .then(|| format!("{}{ticket}", self.config.repository.saved_prefix())),
-        };
-        match self.hub.release(&release) {
-            Ok(result) => {
-                self.drop_reservation(ticket);
-                if result.released {
-                    eprintln!("ignite: {ticket} given back from the cloud: {reason}");
-                }
-                Some(result.released)
-            }
-            Err(error) => {
-                eprintln!("ignite: the cloud's hold on {ticket} was not given back: {error}");
-                None
-            }
-        }
-    }
-
     /// Runs a launch or create turn and records its cost against the ticket.
     fn turn(&self, ticket: &TicketId, command: &[String]) -> String {
         let output = self.cli.turn(ticket, command).unwrap_or_else(|error| {
@@ -630,9 +592,12 @@ impl CloudLauncher {
         let prompt = cloud::ticket_prompt(launch, &cloud::guide_opening());
         let command = cloud::send_command(&self.program(), session);
         if let Err(error) = self.cli.send(&command, &prompt) {
-            forget();
             let reason = format!("the ticket prompt did not reach {session}: {error}");
-            return self.give_back(ticket, Some(session), &times.note(&reason, self.now()));
+            let reason = times.note(&reason, self.now());
+            if self.release_cloud_hold(ticket, Some(session), &reason, false, None).is_some() {
+                forget();
+            }
+            return;
         }
         times.prompt(self.now());
         self.change(&followed, |s| s.launch = Some(times));
@@ -705,8 +670,11 @@ impl CloudLauncher {
                         "the Codex thread {} for {} failed: {reason}",
                         session.session, session.ticket
                     ));
-                    self.give_back(&session.ticket, Some(&session.session), &reason);
-                    if claimed_at.is_none() {
+                    let id = Some(&session.session);
+                    let Some(released) = self.release_cloud_hold(&session.ticket, id, &reason, false, None) else {
+                        return true;
+                    };
+                    if released && claimed_at.is_none() {
                         self.record_preclaim_failure(provider, &reason);
                     }
                     return false;
@@ -728,12 +696,17 @@ impl CloudLauncher {
             let id = Some(&session.session);
             // The hub refuses when the session has made contact since the status was read, and
             // the next round follows it as working.
-            return self.release_cloud_hold(&session.ticket, id, &note(reason), true) != Some(true);
+            return self.release_cloud_hold(&session.ticket, id, &note(reason), true, None) != Some(true);
         }
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
                 let reason = note(reason);
-                self.give_back(&session.ticket, Some(&session.session), &reason);
+                // A failed write leaves the session under watch. Read its progress again
+                // next round before deciding whether it is still silent.
+                let id = Some(&session.session);
+                if self.release_cloud_hold(&session.ticket, id, &reason, false, Some(open)) != Some(true) {
+                    return true;
+                }
                 if claimed_at.is_none() {
                     self.note_never_started(session, &reason);
                 }

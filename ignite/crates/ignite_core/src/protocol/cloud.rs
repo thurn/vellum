@@ -626,36 +626,6 @@ pub const DEFAULT_TIER: &str = "default";
 /// the session's machine `cloud-<session>`. Only the launcher may call it.
 pub const RELEASE_ROUTE: &str = "/cloud/sessions/release";
 
-/// The body of [`RELEASE_ROUTE`].
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CloudSessionRelease {
-    pub ticket: TicketId,
-    /// The session started for the ticket; `None` when the launch produced none.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub session: Option<CloudSessionId>,
-    /// Drop only the reservation for the named launch. A session that already claimed the
-    /// ticket keeps it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub reservation_only: bool,
-    /// Why, which becomes the release's note on the ticket.
-    pub reason: String,
-    /// The ticket's saved-work ref as the launcher's `ignite.toml` names it, such as
-    /// `refs/ignite/tickets/T1`. A session sends its committed work there as it goes (after each
-    /// `ignite check` and each refused landing), so when the session's work token pushed a
-    /// bundle the hub records this ref as the ticket's saved work and names it in the note, and
-    /// the next worker resumes from it. `None` from a launcher that predates it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub saved: Option<String>,
-}
-
-/// The reply to [`RELEASE_ROUTE`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CloudSessionReleased {
-    /// False when the cloud neither held a reservation of the ticket nor a claim by the session,
-    /// as after the ticket landed or was released already.
-    pub released: bool,
-}
-
 /// `POST /fleet/cloud/launch` on the private listener: `ignite fleet cloud launch <ticket>`
 /// reserves one named ticket for the cloud whatever the cloud policy says, so that a trial runs
 /// on a chosen ticket before the cloud is turned on. The launcher's next round turns the
@@ -751,7 +721,7 @@ pub fn session_url(session: &str) -> String {
 
 #[path = "cloud_open.rs"]
 mod open;
-pub use open::OpenCloudSession;
+pub use open::{CloudSessionRelease, CloudSessionReleased, OpenCloudSession};
 
 /// The cloud's part of `GET /fleet`, for `ignite fleet` and the Fleet page: the sessions open
 /// now, the latest reason dispatch gave for starting none, and how often cloud work turned out

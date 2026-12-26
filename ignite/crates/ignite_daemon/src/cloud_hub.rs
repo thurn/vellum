@@ -20,6 +20,8 @@ use std::time::{Duration, Instant};
 
 #[path = "cloud_hub_history.rs"]
 mod history;
+#[path = "cloud_hub_reports.rs"]
+mod reports;
 pub use history::{CloudHistory, CloudTellVerb};
 
 use serde::Serialize;
@@ -29,8 +31,7 @@ use ignite_core::admission::Worked;
 use ignite_core::explore::{AuditReply, AuditRequest};
 use ignite_core::ids::{Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
-    BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudGateFailure,
-    CloudProgress, CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
+    BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudSessionFile, RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
     self, AuditReport, BaselineFailure, BaselineResolution, CachedResult, Claim, ExplorationFind,
@@ -51,9 +52,9 @@ use crate::claim::{ClaimRequest, ReleaseRequest, Target, TicketDesk};
 /// body, at most a few hundred megabytes.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 
-/// How long one request about the `staging` lease may take. The hub gives up on its write lock
-/// after 20 seconds, and a longer wait here would outlast the renewals of a held lease.
-const LEASE_TIMEOUT: Duration = Duration::from_secs(30);
+/// The timeout for reports, releases and `staging` lease requests. The hub gives up on its
+/// write lock after 20 seconds. A longer wait here would outlast the renewals of a held lease.
+const SHORT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How long one request for optional check history or cached results may take. A landing can
 /// proceed without them, so they must never stall on [`REQUEST_TIMEOUT`].
@@ -107,8 +108,8 @@ fn executable_commit() -> Option<ignite_core::ids::Commit> {
 pub struct CloudHub {
     session: CloudSessionFile,
     agent: ureq::Agent,
-    /// For requests about the `staging` lease, which end after [`LEASE_TIMEOUT`].
-    lease_agent: ureq::Agent,
+    /// For reports, releases and `staging` lease requests, which end after [`SHORT_TIMEOUT`].
+    short_agent: ureq::Agent,
     /// For optional check history and result-cache lookups, which end after [`HISTORY_TIMEOUT`].
     history_agent: ureq::Agent,
     /// Total budget for one family's paginated check history (see [`HISTORY_BUDGET`]).
@@ -192,7 +193,7 @@ impl CloudHub {
     pub fn new(session: CloudSessionFile) -> CloudHub {
         CloudHub {
             agent: crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT)),
-            lease_agent: crate::cloud::agent(&session.listener, Some(LEASE_TIMEOUT)),
+            short_agent: crate::cloud::agent(&session.listener, Some(SHORT_TIMEOUT)),
             history_agent: crate::cloud::agent(&session.listener, Some(HISTORY_TIMEOUT)),
             history_budget: HISTORY_BUDGET,
             lookup_budget: LOOKUP_BUDGET,
@@ -271,44 +272,6 @@ impl CloudHub {
     /// Makes an `ignite tell` from the session on the hub (`POST /cloud/v1/tells`).
     pub fn tell(&self, tell: &CloudTell) -> Result<CloudTold> {
         self.post("/tells", tell)
-    }
-
-    /// Reports that the attached verb `verb` still runs (`POST /cloud/v1/progress`), once, with
-    /// no retry: the next report follows within minutes.
-    pub fn report_progress(&self, verb: &str) -> Result<()> {
-        let progress = CloudProgress {
-            executable_commit: executable_commit(),
-            verb: verb.to_owned(),
-        };
-        let _: serde::de::IgnoredAny = self.post("/progress", &progress)?;
-        Ok(())
-    }
-
-    /// Reports a gate's exit even if the session's work token has already been revoked.
-    pub fn report_gate_failure(&self, report: &CloudGateFailure) -> Result<()> {
-        let agent = crate::cloud::agent(&self.session.listener, Some(Duration::from_secs(5)));
-        let path = "/gate-failure";
-        let body = serde_json::to_vec(report).map_err(|error| Error::Invalid(error.to_string()))?;
-        let mut attempt = 1;
-        loop {
-            let sent = self.send_with(
-                &agent,
-                &self.session.tokens.report_token,
-                "POST",
-                path,
-                Some(("application/json", &body)),
-            );
-            let retry = match &sent {
-                Sent::Lost(_) => true,
-                Sent::Answered { status, .. } => *status >= 500 && *status != 507,
-            };
-            if !retry || attempt == 3 {
-                let _: serde::de::IgnoredAny = sent.decode("POST", path)?;
-                return Ok(());
-            }
-            std::thread::sleep(self.retry_pause * attempt);
-            attempt += 1;
-        }
     }
 
     fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
@@ -586,7 +549,7 @@ impl Hub for CloudHub {
         let path = "/staging-lease";
         let body = serde_json::to_vec(&op).map_err(|error| Error::Invalid(error.to_string()))?;
         let sent = self.send_with(
-            &self.lease_agent,
+            &self.short_agent,
             &self.session.tokens.work_token,
             "POST",
             path,
@@ -766,17 +729,7 @@ impl TicketDesk for CloudHub {
     /// branch, whatever `release.saved` names.
     fn release(&self, release: &ReleaseRequest) -> Result<()> {
         self.own(&release.ticket)?;
-        let _: serde_json::Value = self.post(
-            "/release",
-            &CloudRelease {
-                reason: release.note.clone(),
-                needs: release.needs.clone(),
-                files: release.saved.files.clone(),
-                cause: release.cause,
-                hold: release.hold.clone(),
-            },
-        )?;
-        Ok(())
+        self.release_ticket(release)
     }
 
     /// Closes the session's own ticket, which needs no landing. The hub takes the machine and
@@ -800,11 +753,5 @@ impl TicketDesk for CloudHub {
             },
         )?;
         Ok(())
-    }
-}
-
-impl crate::cloud_progress::ProgressSink for CloudHub {
-    fn progress(&self, verb: &str) -> Result<()> {
-        self.report_progress(verb)
     }
 }

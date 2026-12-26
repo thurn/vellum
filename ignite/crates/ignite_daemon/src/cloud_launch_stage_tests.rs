@@ -7,7 +7,8 @@ use serde_json::json;
 
 use ignite_core::time::Timestamp;
 
-use super::tests::{LAUNCH_OUTPUT, Rig, START};
+use super::tests::{LAUNCH_OUTPUT, Rig, START, TICKET, CONFIG, SESSION};
+use ignite_core::cli::cloud::wake_text;
 use super::*;
 
 fn times(contact_s: Option<f64>) -> LaunchTimes {
@@ -125,4 +126,120 @@ fn cloud_launch_e2e_a_reply_that_is_not_a_session_id_gives_the_ticket_back_unpro
         "{reason}"
     );
     assert!(lock(&rig.hub.registered).is_empty());
+}
+
+#[test]
+fn cloud_launch_e2e_a_session_with_no_tree_is_given_back_though_it_answers() {
+    let rig = Rig::launched("no-tree");
+    let contacted = Timestamp::from_millis(START).plus_seconds(30.0);
+    // The hub names no session until `ignite start` records its tree.
+    let answer = |seconds: f64| {
+        rig.open(None, Some(seconds));
+        lock(&rig.hub.status).sessions[0].contacted_at = Some(contacted);
+    };
+    answer(60.0);
+    rig.clock.advance(30.0 + 1800.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.stdin(3), wake_text(TICKET));
+    answer(1890.0);
+    rig.clock.advance(1800.0);
+    rig.launcher.round().unwrap();
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    assert_eq!(released[0].session, Some(Rig::session()));
+    assert!(
+        released[0].reason.contains("never leased"),
+        "{}",
+        released[0].reason
+    );
+    assert!(rig.launcher.followed().is_empty());
+}
+
+#[test]
+fn cloud_launch_e2e_a_session_that_never_posts_is_given_back_after_thirty_minutes() {
+    let rig = Rig::launched("silent");
+    rig.open(None, None);
+    rig.clock.advance(1799.0);
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    rig.clock.advance(1.0);
+    rig.launcher.round().unwrap();
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    assert!(
+        released[0].reason.contains("30 minutes"),
+        "{}",
+        released[0].reason
+    );
+    // A ticket the hub no longer counts as open is forgotten without a release.
+    let rig = Rig::launched("ended");
+    lock(&rig.hub.status).sessions.clear();
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert!(rig.launcher.followed().is_empty());
+}
+
+#[test]
+fn cloud_launch_e2e_claude_preclaim_timeout_backs_off_and_clears_on_claim() {
+    let rig = Rig::launched("claude-preclaim");
+    rig.open(None, None);
+    rig.clock.advance(1800.0);
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(
+        note.contains("claude in pre-claim backoff (1 consecutive failures"),
+        "{note}"
+    );
+    assert_eq!(rig.released().len(), 1);
+    // Still suppressed before 120s elapses, then retries and clears once the session claims.
+    rig.clock.advance(60.0);
+    assert!(
+        rig.launcher
+            .round()
+            .unwrap()
+            .unwrap()
+            .contains("pre-claim backoff")
+    );
+    rig.clock.advance(60.0);
+    rig.reserve();
+    rig.script(3, LAUNCH_OUTPUT, 0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.launcher.followed().len(), 1);
+    rig.open(Some(1930.0), Some(1935.0));
+    let note = rig.launcher.round().unwrap().unwrap();
+    assert!(!note.contains("pre-claim"), "{note}");
+}
+
+#[test]
+fn cloud_launch_e2e_a_stalled_session_is_woken_once_then_its_ticket_taken_back() {
+    let rig = Rig::launched("stall");
+    rig.open(Some(30.0), Some(60.0));
+    rig.clock.advance(60.0 + 1799.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.invocations(), 2);
+    rig.clock.advance(1.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.invocations(), 3);
+    assert_eq!(rig.args(3), ["-p", "--cloud", SESSION]);
+    assert_eq!(rig.stdin(3), wake_text(TICKET));
+
+    rig.clock.advance(1799.0);
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    rig.clock.advance(1.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.invocations(), 3, "one wake message only");
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    assert_eq!(released[0].session, Some(Rig::session()));
+    // The give-back names the ticket's saved-work ref, which the hub records when the session
+    // sent its committed work there.
+    let prefix = Config::parse("ignite.toml", CONFIG).unwrap();
+    let saved = format!("{}{TICKET}", prefix.repository.saved_prefix());
+    assert_eq!(released[0].saved.as_deref(), Some(saved.as_str()));
+    assert!(
+        released[0].reason.contains("wake"),
+        "{}",
+        released[0].reason
+    );
+    assert!(rig.launcher.followed().is_empty());
 }

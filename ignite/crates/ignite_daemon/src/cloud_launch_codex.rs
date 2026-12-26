@@ -140,7 +140,7 @@ impl CloudLauncher {
     /// Gives back the ticket of a thread whose turn ended before it claimed. Returns whether to
     /// go on following the thread.
     pub(super) fn release_ended_turn(&self, session: &Followed, reason: &str) -> bool {
-        match self.release_cloud_hold(&session.ticket, Some(&session.session), reason, true) {
+        match self.release_cloud_hold(&session.ticket, Some(&session.session), reason, true, None) {
             Some(true) => {
                 self.record_preclaim_failure(session.provider(), reason);
                 false
