@@ -4213,6 +4213,11 @@
       "verb": "affect",
       "unseen": "The script cue has no motion of its own.",
       "not-seen": "A resolved effect's script cue"
+    },
+    {
+      "verb": "throw",
+      "unseen": "The throw step records the release without a separate animation.",
+      "not-seen": "A card throw"
     }
   ]
 }

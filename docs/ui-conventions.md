@@ -2263,6 +2263,9 @@ recordings do not show them.
   cards off its ends: a row shrinks its cards far enough that it scrolls only on
   a board far larger than any game reaches. On a phone a crowded row collapses
   into one pile instead ("A crowded row on a phone").
+- **A card throw.** A throw step records the card at release, the release
+  parameters and the permanents on the mat in row order. The client gives the
+  step no motion of its own.
 - **A card whose art is still loading.** Arena downloads its art before a match,
   so its recordings never show a card waiting for it. Until a card's scan
   arrives, the card shows the stand-in picture with the opponent's thinking
@@ -4116,6 +4119,8 @@ plays that timing. `just client check` checks the motion in a recording, and
   spell or ability and gives the cue a helpful or harmful tone. Vellum: 0 ms, in
   place. Effects: choice-helpful as it begins (helpful), choice-harmful as it
   begins (harmful), cycle as it begins (cycling) (on the library).
+- **throw.** The script records a card thrown onto a mat of permanents. Vellum:
+  0 ms, in place.
 
 ## Effects
 
