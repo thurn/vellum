@@ -333,10 +333,16 @@ impl DecisionVisitor for CheckPrompt<'_> {
                     "source is a candidate: {at}"
                 );
             }
-            // Devour and enlist: the entering permanent or attacking creature is what the
-            // question is about, and it is not among the permanents offered. Each offered
-            // permanent is on the battlefield under the chooser's control.
-            (Shape::Pick, _) if d.prompt.purpose == Purpose::Sacrifice && d.about.count() == 1 => {
+            // Devour, returning a permanent as something enters, and enlist: the entering
+            // permanent or attacking creature is what the question is about, and it is not among
+            // the permanents offered. Each offered permanent is on the battlefield under the
+            // chooser's control.
+            (Shape::Pick, _)
+                if matches!(
+                    d.prompt.purpose,
+                    Purpose::Sacrifice | Purpose::ReturnToHandCost
+                ) && d.about.count() == 1 =>
+            {
                 assert_battlefield_candidates_exclude_subject(state, d, "entering object", &at);
             }
             (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
