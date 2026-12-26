@@ -85,7 +85,7 @@ impl Ctx {
             Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
             Effect::ForEachColor(body) => self.for_each_color(body),
-            Effect::OneOf(effects) => self.either_instruction(effects),
+            Effect::OneOf(effects) => self.one_of_instructions(effects),
             Effect::Repeat { player, body, stop } => self.repeat(player, body, stop),
             Effect::Choose {
                 player,

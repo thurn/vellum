@@ -109,6 +109,7 @@ impl Ctx {
             | PutTo::BattlefieldUnderYours { .. }
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
+            | PutTo::BattlefieldWithCounter(_)
             | PutTo::Graveyard => ("put", "puts"),
         };
         self.clause(player, verb, |c| {
@@ -151,6 +152,7 @@ impl Ctx {
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
+                | PutTo::BattlefieldWithCounter(_)
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
@@ -263,6 +265,15 @@ impl Ctx {
                 "onto the battlefield tapped under your control".to_owned()
             }
             PutTo::BattlefieldFaceDown(_) => "onto the battlefield face down".to_owned(),
+            PutTo::BattlefieldWithCounter(kind) => {
+                let name = kind.name();
+                let a = if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                };
+                format!("onto the battlefield with {a} {name} counter on it")
+            }
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
             // A look words both places itself (`dig_battlefield_or_hand`).

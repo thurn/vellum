@@ -10,8 +10,9 @@ use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::{Subject, TriggerEvent};
 
 /// The most specs one ability or mode may link by distinctness, so that the rules check
-/// whether they can all be filled over at most sixteen subsets of them.
-pub const MOST_LINKED: usize = 4;
+/// whether they can all be filled over at most thirty-two subsets of them. Rogues' Gallery
+/// links five, one for each color.
+pub const MOST_LINKED: usize = 5;
 
 /// Whether the target specs of `ability`, or of each of its modes, say "another target" only
 /// where it can mean something: never `distinct` on the first spec, never more than

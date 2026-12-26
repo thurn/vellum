@@ -43,6 +43,7 @@ impl Scope<'_> {
                     | TargetKind::GraveyardCard
                     | TargetKind::GraveyardOrExiledCard
                     | TargetKind::PermanentOrGraveyardCard
+                    | TargetKind::SpellPermanentOrGraveyardCard
                     | TargetKind::Ability
                     | TargetKind::ActivatedAbility
                     | TargetKind::TriggeredAbility

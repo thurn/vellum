@@ -77,6 +77,7 @@ pub(super) fn target_filters(def: &CardDef) -> Vec<(Filter, Zone, bool)> {
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
+            | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::SpellOrPermanent => Zone::Battlefield,
             TargetKind::GraveyardCard => Zone::Graveyard,
             _ => continue,

@@ -2,6 +2,7 @@
 //! that name it ([`Choose`] for a look, [`Revealed`] for a reveal-until).
 
 use crate::characteristics::Types;
+use crate::counter::CounterKind;
 use crate::effect::{FaceDownWay, LibraryRest, Quality};
 use crate::filter::Filter;
 
@@ -21,6 +22,12 @@ pub enum PutTo {
     Hand { reveal: bool },
     /// "Onto the battlefield", tapped where `tapped` says so.
     Battlefield { tapped: bool },
+    /// "Onto the battlefield with a shield counter on [it]": the counter is there as the card
+    /// enters, not put on it afterwards
+    /// ([CR 122.6a](https://yawgatog.com/resources/magic-rules/#R1226a)): "If an object enters
+    /// the battlefield with counters on it, the effect causing the object to be given counters
+    /// may specify which player puts those counters on it." Elspeth Resplendent.
+    BattlefieldWithCounter(CounterKind),
     /// "Cloak [them]" or "manifest [them]": each card enters face down, a 2/2 that its controller
     /// may look at and turn face up ([`crate::Effect::Manifest`]), one at a time
     /// ([CR 701.58e](https://yawgatog.com/resources/magic-rules/#R70158e)): "those cards are

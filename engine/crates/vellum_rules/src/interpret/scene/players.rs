@@ -204,6 +204,14 @@ impl<L: Layout> Scene<'_, L> {
                         who.insert(self.subject.info.player());
                     }
                 }
+                // What granted the ability may have left, as the Aura whose "controller
+                // sacrifices it and draws a card": the player still draws.
+                if objects == Objects::Granter
+                    && who == PlayerSet::NOBODY
+                    && let Some(row) = (self.paid_object()).and_then(|it| self.s.last_known(it))
+                {
+                    who.insert(row.derived.controller);
+                }
                 for known in self.moved(objects) {
                     who.insert(known.controller);
                 }

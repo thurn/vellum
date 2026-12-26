@@ -130,6 +130,7 @@ pub(crate) fn player_matches(
         | TargetKind::ExiledCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::PermanentOrGraveyardCard
+        | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility

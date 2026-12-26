@@ -106,7 +106,7 @@ fn group<L: Layout>(
 /// Whether the first `n` of `specs`, the linked ones ([`linked`]), can be filled with
 /// different choices: by Hall's condition, every subset of them has at least as many
 /// candidates among them as they need together ([`TargetSpec::required`]). At most
-/// [`MOST_LINKED`] specs are linked, so this is at most sixteen unions.
+/// [`MOST_LINKED`] specs are linked, so this is at most thirty-two unions.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]

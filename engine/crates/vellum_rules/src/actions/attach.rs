@@ -177,6 +177,7 @@ fn enchantable<L: Layout>(
         TargetKind::ExiledCard => zone == crate::state::Zone::Exile,
         TargetKind::Player
         | TargetKind::Spell
+        | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility

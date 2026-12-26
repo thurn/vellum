@@ -6,9 +6,10 @@
 use super::Ctx;
 use super::words::list;
 use crate::continuous::{Duration, Modification};
-use crate::effect::Objects;
-use crate::target::TargetSpec;
-use crate::{Keywords, Types};
+use crate::effect::{Objects, Players};
+use crate::filter::Filter;
+use crate::target::{TargetKind, TargetSpec};
+use crate::{Colors, Keywords, Types};
 
 impl Ctx {
     /// "Return up to one target creature card, up to one target Mount card, and up to one
@@ -19,6 +20,13 @@ impl Ctx {
         const IN: &str = " in your graveyard";
         if !matches!(objects, Objects::And(..)) {
             return None;
+        }
+        if self.one_of_each_color() {
+            return Some(
+                "for each color, return up to one target creature card of that color from your \
+                 graveyard to your hand"
+                    .to_owned(),
+            );
         }
         let mut targets = Vec::new();
         let mut left = vec![objects];
@@ -42,6 +50,34 @@ impl Ctx {
             "return {} from your graveyard to your hand",
             list(&named, "and")
         ))
+    }
+
+    /// Whether the targets are "up to one target creature card of that color from your
+    /// graveyard" for each of the five colors, no card chosen twice.
+    fn one_of_each_color(&self) -> bool {
+        const COLORS: [Colors; 5] = [
+            Colors::WHITE,
+            Colors::BLUE,
+            Colors::BLACK,
+            Colors::RED,
+            Colors::GREEN,
+        ];
+        self.targets.len() == COLORS.len()
+            && self
+                .targets
+                .iter()
+                .zip(COLORS)
+                .enumerate()
+                .all(|(i, (spec, color))| {
+                    let Filter::All([what, colored, whose]) = spec.filter else {
+                        return false;
+                    };
+                    let one = TargetSpec::up_to_one(TargetKind::GraveyardCard, spec.filter);
+                    *spec == if i == 0 { one } else { one.distinct() }
+                        && *what == Filter::Types(Types::CREATURE)
+                        && *colored == Filter::Colors(color)
+                        && *whose == Filter::Whose(&Players::You)
+                })
     }
 
     /// "Choose up to one target Vehicle you control. Until end of turn, it becomes an artifact

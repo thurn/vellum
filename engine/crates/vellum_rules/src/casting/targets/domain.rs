@@ -43,7 +43,11 @@ pub(super) fn domain<L: Layout>(
 }
 
 /// [`domain`] by the spec's kind, before "with a single target" is asked.
-#[allow(clippy::inline_always)]
+#[allow(
+    clippy::inline_always,
+    clippy::too_many_lines,
+    reason = "one arm per kind"
+)]
 #[inline(always)]
 fn domain_of_kind<L: Layout>(
     s: &State<L>,
@@ -64,6 +68,7 @@ fn domain_of_kind<L: Layout>(
         | TargetKind::GraveyardCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::PermanentOrGraveyardCard
+        | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
         | TargetKind::TriggeredAbility
@@ -83,6 +88,9 @@ fn domain_of_kind<L: Layout>(
         }
         TargetKind::PermanentOrGraveyardCard => {
             s.in_zone(Zone::Battlefield) | targetable_in_graveyards(s, t, you)
+        }
+        TargetKind::SpellPermanentOrGraveyardCard => {
+            s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield) | s.in_zone(Zone::Graveyard)
         }
         // The cards an ability of the source exiled, though it has left since (see CR 607.2a).
         TargetKind::ExiledCard if spec.with_this => {

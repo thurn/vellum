@@ -31,7 +31,7 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ReadsTriggeringController) {
         keep_triggering_objects(s, t, leaving.clone())?;
     }
-    if t.can(Capability::ReadsPaid) {
+    if t.can_either(Capability::ReadsPaid, Capability::ReadsGranter) {
         keep_paid_objects(s, leaving.clone())?;
     }
     if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
@@ -190,7 +190,7 @@ fn keep_explorers<L: Layout>(
 }
 
 /// Keeps the last-known information of each departing permanent an ability on the stack
-/// names as what its cost took (see [CR 608.2h]): "if it's no longer in that zone ... the effect
+/// names as what its cost took, or as what granted it (see [CR 608.2h]): "if it's no longer in that zone ... the effect
 /// uses the object's last known information." Station's charge counters are still the tapped
 /// creature's power after it dies in response.
 ///

@@ -189,6 +189,7 @@ impl Ctx {
         }
         if let Some(clauses) = self
             .whole_shape(effects)
+            .or_else(|| self.whole_passage(effects))
             .or_else(|| self.optional_cost(effects))
             .or_else(|| Self::choose_exiled_to_play(effects))
             .or_else(|| self.exile_until_then_bottom(effects))

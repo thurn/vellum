@@ -412,8 +412,8 @@ pub(crate) fn put_onto_battlefield_under<L: Layout>(
     event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
 }
 
-/// Puts `cards` onto the battlefield under `player`'s control, tapped and with `count`
-/// counters of `kind`, there as they enter (see [CR 122.6]): "This refers to putting counters
+/// Puts `cards` onto the battlefield under `player`'s control, tapped where `tapped` says so,
+/// with `count` counters of `kind`, there as they enter (see [CR 122.6]): "This refers to putting counters
 /// on that object while it's on the battlefield and also to an object that's given counters as
 /// it enters the battlefield."
 ///
@@ -426,11 +426,12 @@ pub(crate) fn put_onto_battlefield_counted<L: Layout>(
     cards: Bitboard<L::Slot>,
     kind: CounterKind,
     count: u8,
+    tapped: bool,
 ) -> Result<(), Full> {
     let (to, reason) = (Zone::Battlefield, Reason::Effect);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let entry = Entry {
-        tapped: true,
+        tapped,
         counters: Some((kind, L::Count::from(count))),
         ..Entry::default()
     };

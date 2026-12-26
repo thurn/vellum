@@ -416,7 +416,7 @@ pub(crate) fn instruction<L: Layout>(
                 split(game, resolution, player, cards, count, (first, rest))?;
             }
             Found::TappedWithCounters { kind, count } => {
-                zones::put_onto_battlefield_counted(game, player, cards, kind, count)?;
+                zones::put_onto_battlefield_counted(game, player, cards, kind, count, true)?;
             }
             Found::OneOfEach(to) => library::put_to(game, player, cards, to)?,
             Found::Sorted {

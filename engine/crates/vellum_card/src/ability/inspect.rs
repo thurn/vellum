@@ -207,7 +207,12 @@ impl Ability {
                         spec.kind == TargetKind::Spell || spec.kind.abilities().is_some()
                     }
                 };
-                (may_be || spec.kind == TargetKind::SpellOrPermanent) && effect.takes(target, how)
+                (may_be
+                    || matches!(
+                        spec.kind,
+                        TargetKind::SpellOrPermanent | TargetKind::SpellPermanentOrGraveyardCard
+                    ))
+                    && effect.takes(target, how)
             }
             Behavior::Custom(custom) => {
                 custom.says().takes.get(target.index()).copied().flatten() == Some(how)

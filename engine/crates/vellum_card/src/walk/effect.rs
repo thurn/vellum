@@ -265,6 +265,14 @@ impl Effect {
             | Effect::Search {
                 found: crate::Found::TappedWithCounters { kind, .. },
                 ..
+            }
+            | Effect::Dig {
+                take:
+                    crate::Taken::Choose(crate::Choose {
+                        to: crate::PutTo::BattlefieldWithCounter(kind),
+                        ..
+                    }),
+                ..
             } => Some(*kind),
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {

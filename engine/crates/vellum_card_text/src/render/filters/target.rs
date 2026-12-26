@@ -23,6 +23,7 @@ impl Ctx {
             TargetKind::GraveyardCard => (Kind::Card(Some(Zone::Graveyard)), ""),
             TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
             TargetKind::PermanentOrGraveyardCard => return self.permanent_or_graveyard(spec),
+            TargetKind::SpellPermanentOrGraveyardCard => return self.any_of_three_zones(spec),
             TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::Player => (Kind::Player, ""),
@@ -254,6 +255,19 @@ impl Ctx {
         )
     }
 
+    /// "Target spell, nonland permanent, or card in a graveyard": one filter for all three,
+    /// which lets every card in a graveyard be chosen.
+    fn any_of_three_zones(&mut self, spec: TargetSpec) -> String {
+        let permanents = match spec.filter {
+            Filter::AnyOf([Filter::InZone(Zone::Graveyard), permanents]) => *permanents,
+            filter => filter,
+        };
+        let permanent = self
+            .noun(permanents, Kind::Permanent)
+            .singular(Kind::Permanent);
+        format!("target spell, {permanent}, or card in a graveyard")
+    }
+
     /// What the targets of `spec` must be to each other, after what each must be: "that share a
     /// creature type", "controlled by the same opponent", "with total mana value X or less".
     pub(super) fn together(&mut self, noun: &mut Noun, spec: TargetSpec) {
@@ -304,6 +318,7 @@ impl Ctx {
             | TargetKind::SpellOrPermanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
+            | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::PermanentOrOpponent => Kind::Permanent,
         };
         let noun = self.noun(spec.filter, kind);

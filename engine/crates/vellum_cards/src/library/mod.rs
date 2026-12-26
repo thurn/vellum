@@ -256,6 +256,7 @@ pub mod your_cards_exiled;
 pub mod zone_moves;
 pub mod zone_triggers;
 pub mod zones;
+mod zones_colors_and_counters;
 
 /// The modules' scenarios by the card that has the effect, which the oracles play as
 /// that card's. Each module lists its own in its `BY_CARD`, and the keyword modules are
@@ -297,6 +298,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     barred_hands::BY_CARD,
     base_power::BY_CARD,
     battlefield_or_hand::BY_CARD,
+    zones_colors_and_counters::BY_CARD,
     bending::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,

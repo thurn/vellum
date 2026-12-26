@@ -36,6 +36,9 @@ static FOUR: [Ability; 1] = [Ability::spell()
 static FIVE: [Ability; 1] = [Ability::spell()
     .targeting(&[C, C, C, C, C.distinct()])
     .effect(&TAP)];
+static SIX: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, C, C, C, C, C.distinct()])
+    .effect(&TAP)];
 static SPELL: [Ability; 1] = [Ability::spell()
     .targeting(&[TargetSpec::creature().other()])
     .effect(&TAP)];
@@ -50,9 +53,10 @@ fn a_distinct_spec_follows_another() {
 }
 
 #[test]
-fn at_most_four_specs_are_linked() {
+fn at_most_five_specs_are_linked() {
     assert_eq!(checked(&FOUR), Ok(()));
-    assert_eq!(checked(&FIVE), Err(Malformed::TooManyDistinct));
+    assert_eq!(checked(&FIVE), Ok(()));
+    assert_eq!(checked(&SIX), Err(Malformed::TooManyDistinct));
 }
 
 #[test]

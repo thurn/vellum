@@ -280,17 +280,21 @@ impl<L: Layout> Policy<'_, L> {
                 | TargetKind::SpellOrPermanent
                 | TargetKind::PermanentOrPlayer
                 | TargetKind::PermanentOrGraveyardCard
+                | TargetKind::SpellPermanentOrGraveyardCard
         );
         let spells = matches!(
             spec.kind,
             TargetKind::Spell
                 | TargetKind::SpellOrPermanent
+                | TargetKind::SpellPermanentOrGraveyardCard
                 | TargetKind::SpellOrTriggeredAbility
                 | TargetKind::SpellOrAbility
         );
         let graveyard = matches!(
             spec.kind,
-            TargetKind::GraveyardCard | TargetKind::PermanentOrGraveyardCard
+            TargetKind::GraveyardCard
+                | TargetKind::PermanentOrGraveyardCard
+                | TargetKind::SpellPermanentOrGraveyardCard
         );
         let on_battlefield = if permanents {
             self.obs.battlefield()

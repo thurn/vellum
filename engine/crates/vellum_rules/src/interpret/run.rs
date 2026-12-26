@@ -668,6 +668,15 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             game.state.record_last_known(permanent)?;
         }
+        // Nor for what granted it, as an Aura its own ability sacrifices, whose controller a
+        // later instruction still names.
+        if game.table.can(Capability::ReadsGranter)
+            && let Some(granter) = self.resolving.entry.paid()
+            && leaving.contains(granter.slot)
+            && let Some(permanent) = game.state.permanent(granter)
+        {
+            game.state.record_last_known(permanent)?;
+        }
         let s = &*self.game.state;
         let taker = self.taker();
         self.registers.controlled = Table::from_fn(|player| {

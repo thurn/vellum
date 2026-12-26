@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
+  or when the Aura left while that ability waited. "Its controller draws" reads
+  the last known information of what granted the ability, and nothing recorded
+  it. The rules now record it in both cases. Guard: the rules library's two Hold
+  for Ransom scenarios.
+
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its
   splice ability as exercised, not the spell ability whose text the spell gains.

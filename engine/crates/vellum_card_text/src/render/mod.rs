@@ -114,6 +114,7 @@ mod triggers;
 mod turn_points;
 mod while_attached;
 mod while_it_has;
+mod whole_sentences;
 mod wording;
 pub(crate) mod words;
 mod zone_moves;

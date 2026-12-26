@@ -228,7 +228,8 @@ fn offer_spell<L: Layout>(
                         < below
                 })
             } else {
-                matches!(option, Opt::Pass)
+                // Playing a land casts no spell, so no mana value limits it (see CR 701.18b).
+                matches!(option, Opt::Pass | Opt::PlayLand(_))
             }
         });
     }

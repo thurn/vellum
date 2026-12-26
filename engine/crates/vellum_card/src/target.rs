@@ -31,6 +31,12 @@ pub enum TargetKind {
     ///
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
     PermanentOrGraveyardCard,
+    /// A spell, a permanent or a card in a graveyard, such as Endless Detour's "target spell,
+    /// nonland permanent, or card in a graveyard" ([CR 115.1]). The filter is read in all three
+    /// zones, so "nonland" names the graveyard too: `AnyOf([InZone(Graveyard), nonland()])`.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    SpellPermanentOrGraveyardCard,
     /// A face-up card in exile, whoever owns it, such as "target exiled card with warp"
     /// ([CR 115.2]): "Only permanents are legal targets for spells and abilities, unless a
     /// spell or ability (a) specifies that it can target an object in another zone or a
@@ -92,6 +98,7 @@ impl TargetKind {
             | TargetKind::GraveyardCard
             | TargetKind::GraveyardOrExiledCard
             | TargetKind::PermanentOrGraveyardCard
+            | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::ExiledCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer
@@ -113,6 +120,7 @@ impl TargetKind {
             self,
             TargetKind::Spell
                 | TargetKind::SpellOrPermanent
+                | TargetKind::SpellPermanentOrGraveyardCard
                 | TargetKind::SpellOrTriggeredAbility
                 | TargetKind::SpellOrAbility
         )

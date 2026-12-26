@@ -5677,5 +5677,89 @@
     "scenario": "generated 24: choose from hand with only P1 holding permanent cards on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "Jacob Hauken's ability exiles a card from the hand as it resolves. XMage asks for that card as a target, and the exporter queues no TARGET answer for the choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elspeth Resplendent",
+    "scenario": "Elspeth Resplendent's card enters with a shield counter",
+    "gap": "XMage picks the card as one optional target choice. The exporter gives it a choice command it never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elspeth Resplendent",
+    "scenario": "generated 112: take the last of 7 cards looked at on the battlefield",
+    "gap": "XMage picks the card as one optional target choice. The exporter gives it a choice command it never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Resplendent",
+    "scenario": "generated 68: activate ability 0 on the battlefield with no targets",
+    "gap": "Forge asks for the keyword counter's kind, while Vellum chooses between four instructions that each put both counters. The harness does not answer Forge's question from that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Resplendent",
+    "scenario": "generated 69: activate ability 0 on the battlefield with no targets",
+    "gap": "Forge asks for the keyword counter's kind, while Vellum chooses between four instructions that each put both counters. The harness does not answer Forge's question from that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Resplendent",
+    "scenario": "generated 70: activate ability 0 on the battlefield with no targets",
+    "gap": "Forge asks for the keyword counter's kind, while Vellum chooses between four instructions that each put both counters. The harness does not answer Forge's question from that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Resplendent",
+    "scenario": "generated 104: pay exact targeted cost for ability 0 on the battlefield",
+    "gap": "Forge asks for the keyword counter's kind, while Vellum chooses between four instructions that each put both counters. The harness does not answer Forge's question from that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hold for Ransom",
+    "scenario": "Hold for Ransom's controller sacrifices it and draws, not the activator",
+    "gap": "XMage words the granted ability with the enchanted creature's name in place of Hold for Ransom's, so the activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hold for Ransom",
+    "scenario": "Hold for Ransom destroyed in response: its controller still draws",
+    "gap": "XMage words the granted ability with the enchanted creature's name in place of Hold for Ransom's, so the activate command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rogues' Gallery",
+    "scenario": "Rogues' Gallery returns a two-color creature card for only one of its colors",
+    "gap": "XMage takes the five cards as one target choice in which each card is assigned a color. The exporter answers five separate choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rogues' Gallery",
+    "scenario": "generated 7: cast from hand with exclusive partners",
+    "gap": "XMage takes the five cards as one target choice in which each card is assigned a color. The exporter answers five separate choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ziatora's Envoy",
+    "scenario": "Ziatora's Envoy casts a spell no greater than the damage for free",
+    "gap": "XMage asks yes or no whether to play the land, and then offers the spell as a cast from among cards. The exporter has one answer for Vellum's one offer of both."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ziatora's Envoy",
+    "scenario": "Ziatora's Envoy may play a land despite the mana value limit",
+    "gap": "XMage asks yes or no whether to play the land, and then offers the spell as a cast from among cards. The exporter has one answer for Vellum's one offer of both."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ziatora's Envoy",
+    "scenario": "generated 4: cast with options 1 from hand",
+    "gap": "XMage asks yes or no whether to play the land, and then offers the spell as a cast from among cards. The exporter has one answer for Vellum's one offer of both."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Endless Detour",
+    "scenario": "Endless Detour moves a spell to the bottom of its owner's library",
+    "gap": "XMage's test player does not use the target command for a spell chosen by the target that takes a spell, a permanent or a card in a graveyard."
   }
 ]

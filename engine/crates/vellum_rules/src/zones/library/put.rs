@@ -73,6 +73,9 @@ pub(crate) fn put_to<L: Layout>(
             }
             zones::put_onto_battlefield_tapped(game, player, lands)
         }
+        PutTo::BattlefieldWithCounter(kind) => {
+            zones::put_onto_battlefield_counted(game, player, cards, kind, 1, false)
+        }
         PutTo::BattlefieldFaceDown(way) => {
             manifest::manifest_each(game, cards, player, way)?;
             Ok(())
@@ -97,6 +100,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         PutTo::Battlefield { .. }
         | PutTo::BattlefieldLandsTapped
         | PutTo::BattlefieldUnderYours { .. }
+        | PutTo::BattlefieldWithCounter(_)
         | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,

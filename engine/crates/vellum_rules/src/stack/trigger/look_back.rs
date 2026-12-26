@@ -48,6 +48,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::CopiesPermanentSource,
         Capability::ReadsTriggeringController,
         Capability::ReadsPaid,
+        Capability::ReadsGranter,
         Capability::ReadsSaddled,
         Capability::ReadsSuspected,
         Capability::RemembersCast,

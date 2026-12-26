@@ -1,0 +1,125 @@
+//! Sequences of instructions that Oracle text says as one passage of its own, which their
+//! clauses written one at a time would not: a sacrifice by the controller of what granted the
+//! ability, a look at the top card that may be played or cast, and a choice of which two
+//! counters go on at once.
+
+use super::Ctx;
+use super::words::list;
+use crate::effect::{Amount, CastFace, Effect, Objects, Players};
+use crate::filter::Filter;
+use crate::trigger::TriggerEvent;
+
+impl Ctx {
+    /// The clauses of `effects` when they are one of the passages of this module.
+    pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.controller_sacrifices_and_draws(effects)
+            .or_else(|| self.play_or_cast_top_card(effects))
+    }
+
+    /// "Hold for Ransom's controller sacrifices it and draws a card", in an ability that an
+    /// Aura grants.
+    fn controller_sacrifices_and_draws(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Sacrifice(Objects::Matching(Objects::Granter, Filter::Any)),
+            Effect::Draw {
+                player: Players::ControllerOf(Objects::Granter),
+                count: Amount::Fixed(1),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![format!(
+            "{}'s controller sacrifices it and draws a card",
+            self.name
+        )])
+    }
+
+    /// "Look at the top card of your library. You may play a land from the top of your library
+    /// or cast a spell with mana value less than or equal to the damage dealt from the top of
+    /// your library without paying its mana cost. If you don't, put that card into your hand."
+    fn play_or_cast_top_card(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::LookAt {
+                player: Players::You,
+                cards,
+            },
+            Effect::MayCast {
+                player: Players::You,
+                card,
+                terms,
+                free_below: Some(Amount::Plus(1, Amount::Carried)),
+                copy: false,
+                face: CastFace::Played,
+                ..
+            },
+            Effect::If {
+                then: Effect::ReturnToHand(kept),
+                otherwise: None,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let damaged = self
+            .ability
+            .and_then(|ability| ability.trigger())
+            .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::DealsDamage { .. }));
+        if !damaged || !terms.free || card != cards || kept != cards {
+            return None;
+        }
+        Some(vec![
+            format!("look at {}", self.objects(*cards)),
+            "you may play a land from the top of your library or cast a spell with mana value \
+             less than or equal to the damage dealt from the top of your library without paying \
+             its mana cost"
+                .to_owned(),
+            "if you don't, put that card into your hand".to_owned(),
+        ])
+    }
+
+    /// "[Do this] or [do that]", but for the choice of which two counters go on at once.
+    pub(super) fn one_of_instructions(&mut self, options: &'static [Effect]) -> Vec<String> {
+        self.counter_and_one_of_counters(options)
+            .unwrap_or_else(|| self.either_instruction(options))
+    }
+
+    /// "Choose up to one target creature. Put a +1/+1 counter and a counter from among flying,
+    /// first strike, lifelink, or vigilance on it": one choice of which two counters go on at
+    /// once.
+    fn counter_and_one_of_counters(
+        &mut self,
+        options: &[Effect],
+    ) -> Option<Vec<String>> {
+        let mut target = None;
+        let mut fixed = None;
+        let mut names = Vec::new();
+        for option in options {
+            let Effect::AddCounterKinds {
+                objects: Objects::Target(spec),
+                kinds: &[(both, 1), (one, 1)],
+            } = *option
+            else {
+                return None;
+            };
+            if *target.get_or_insert(spec) != spec || *fixed.get_or_insert(both) != both {
+                return None;
+            }
+            names.push(one.name().to_owned());
+        }
+        let (spec, fixed) = (target?, fixed?);
+        if !self.targets.get(spec.index())?.optional {
+            return None;
+        }
+        let chosen = self.target(spec)?;
+        Some(vec![
+            format!("choose {chosen}"),
+            format!(
+                "put a {} counter and a counter from among {} on it",
+                fixed.name(),
+                list(&names, "or")
+            ),
+        ])
+    }
+}
