@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart, Filter, Node,
-    Objects, Seat, TargetKind, TargetSpec,
+    Objects, Players, Seat, Stat, StatValue, TargetKind, TargetSpec,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
@@ -17,13 +17,14 @@ use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use super::opening::{Opening, matches};
 use super::{CombatAction, Recipe, open_recipe, stack};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, partners, printed, start};
+use crate::derive::position::{Place, TURN, partners, printed, start};
 use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
     out.extend(resolved_this_turn(def));
     out.extend(two_blockers(def));
+    out.extend(blocked_this_turn(def));
     out.extend(damaged_this_turn(def));
     out.extend(damage_dealer_sacrificed(def));
     out.extend(blue_instant_to_answer(def));
@@ -56,7 +57,8 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
     });
     let mut changed = false;
     for filter in filters {
-        changed |= opening.graveyard_target(def, filter);
+        changed |= opening.graveyard_target(def, filter)
+            || counted_graveyard_target(&mut opening, def, filter);
     }
     for spec in (def.front().abilities.iter()).flat_map(vellum_card::Ability::targets) {
         changed |= several_targets(&mut opening, def, spec);
@@ -76,6 +78,63 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
     }
     changed |= permanents_to_cast(&mut opening, def);
     changed.then_some(opening.start)
+}
+
+/// A card whose mana value is compared with a count in your graveyard can itself
+/// contribute to the count. Try each prop in that graveyard before testing the limit.
+fn counted_graveyard_target(opening: &mut Opening, def: &CardDef, filter: Filter) -> bool {
+    let mut limit = None;
+    filter.walk(&mut |node| {
+        if let Node::Filter(&part) = node
+            && let Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp,
+                value: StatValue::Amount(amount),
+            } = part
+            && let Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: &Players::You,
+                filter: counted,
+            }) = *amount
+        {
+            limit = Some((part, cmp, counted));
+        }
+    });
+    let Some((limit, cmp, counted)) = limit else {
+        return false;
+    };
+    let setup = &mut opening.start.setup.players[P0.index()];
+    let counts = |card: &CardDef| matches(counted, card, P0, Zone::Graveyard);
+    let have = setup
+        .graveyard
+        .iter()
+        .filter_map(|name| CARDS.get(name))
+        .filter(|card| counts(card))
+        .count();
+    let fits = |card: &CardDef| {
+        let permanent = Permanent::new(card.name);
+        partners::matches(filter, P0, &|part| {
+            if part == limit {
+                let count = have + usize::from(counts(card));
+                Some(cmp.holds_wide(
+                    i64::from(card.front().cost.mana_value()),
+                    i64::try_from(count).ok()?,
+                ))
+            } else {
+                printed(part, permanent, card.front(), Zone::Graveyard)
+            }
+        }) == Some(true)
+    };
+    let target = props::ALL
+        .iter()
+        .filter_map(|prop| CARDS.get(prop.card))
+        .filter(|card| card.name != def.name && fits(card))
+        .max_by_key(|card| card.front().cost.mana_value());
+    let Some(card) = target else {
+        return false;
+    };
+    setup.graveyard = Vec::leak([setup.graveyard, &[card.name]].concat());
+    true
 }
 
 /// Adds permanents of player 0's to `opening` until there are as many as `def` can be cast with, as
@@ -235,6 +294,34 @@ fn resolved_this_turn(def: &'static CardDef) -> Option<Opening> {
             DecisionKind::Target,
             Pick::Player { player: P1 },
         )),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    Some(opening)
+}
+
+/// Let the opponent block an attacker that meets the spell's history filter.
+/// The block has been recorded by the time players get priority to cast the spell.
+fn blocked_this_turn(def: &'static CardDef) -> Option<Opening> {
+    let mut matching = None;
+    for spec in def.front().spell_ability()?.targets() {
+        if spec.kind == TargetKind::Permanent {
+            spec.filter.walk(&mut |node| {
+                if let Node::Filter(Filter::BlockedOrBlockedByMatchingThisTurn(filter)) = node {
+                    matching = Some(**filter);
+                }
+            });
+        }
+    }
+    let attacker = partners::attacker(def, P0, matching?, &|_| false)?;
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast after a matching creature is blocked",
+    );
+    opening.permanent(P0, attacker.card);
+    opening.admit(def, attacker.card);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers),
         Stimulus::Try(Action::cast(P0, def.name)),
     ]);
     Some(opening)

@@ -84,7 +84,7 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
     let total = def
         .faces
         .iter()
-        .filter_map(|face| {
+        .map(|face| {
             let total = |cost: ManaCost| u16::try_from(cost.total(0)).unwrap_or(u16::MAX);
             // Beside the printed cost, as Secret of Bloodbending's "you may waterbend {10}".
             let mut extra = most_mode_mana(face, total);
@@ -95,8 +95,7 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
                     extra += total(cost);
                 }
             }
-            (extra != 0)
-                .then(|| usize::try_from(face.cost.total(0)).unwrap_or(0) + usize::from(extra))
+            usize::try_from(face.cost.total(0)).unwrap_or(0) + usize::from(extra)
         })
         .max()
         .unwrap_or(0);
