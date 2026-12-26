@@ -7,6 +7,7 @@
 //! Channel — {1}{G}, Discard this card: Create a 1/1 green Human Monk creature token with "{T}: Add
 //! {G}."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Careful Cultivation

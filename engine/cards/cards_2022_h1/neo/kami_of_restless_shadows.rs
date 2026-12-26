@@ -6,6 +6,7 @@
 //! • Return up to one target Ninja or Rogue creature card from your graveyard to your hand.
 //! • Put target creature card from your graveyard on top of your library.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

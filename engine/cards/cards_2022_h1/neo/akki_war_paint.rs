@@ -5,6 +5,7 @@
 //! Enchant artifact or creature
 //! As long as enchanted permanent is a creature, it gets +2/+1.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! When this Aura enters, put X +1/+1 counters on enchanted permanent.
 //! As long as enchanted permanent is a creature, it has base power and toughness 1/1.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! Whenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for
 //! each Samurai or Warrior you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::attacks_alone(

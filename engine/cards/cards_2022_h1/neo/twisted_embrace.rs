@@ -6,6 +6,7 @@
 //! When this Aura enters, destroy target creature or planeswalker an opponent controls.
 //! As long as enchanted permanent is a creature, it gets +1/+1.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

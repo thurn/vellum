@@ -7,6 +7,7 @@
 //! except by two or more creatures.)
 //! When this Aura leaves the battlefield, create a 2/2 red Spirit creature token with menace.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Gift of Wrath
