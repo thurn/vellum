@@ -509,6 +509,43 @@ pub const PHASED_OUT_THIEF_LEAVES: &[Scenario] = &[STOCKED
         Player(P1).controls(names::GRIZZLY_BEARS, 1),
     ])];
 
+/// P2 concedes while choosing what to block with P1's creature. P1 already had their turn to
+/// declare blockers, so the creature returns to them and the attacker deals damage to P1.
+pub const STOLEN_BLOCKER_RETURNS: &[Scenario] = &[STOCKED
+    .titled("a stolen blocker returns to its owner when its controller concedes mid-declaration")
+    .interaction(&[ADELINE, URZA, REKI])
+    .at(3, P2, TurnStep::PrecombatMain)
+    .hand(P2, &[names::CONTROL_MAGIC])
+    .battlefield(P2, &[names::ISLAND; 4])
+    .battlefield(P1, &[names::COLOSSAL_DREADMAW])
+    .battlefield(
+        P0,
+        &[
+            names::GRIZZLY_BEARS,
+            names::HILL_GIANT,
+            names::WETLAND_SAMBAR,
+        ],
+    )
+    .actions(&[
+        Player(P2).casts(names::CONTROL_MAGIC),
+        Player(P2).targets(names::COLOSSAL_DREADMAW),
+        Resolve,
+        advance_to(4, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(names::GRIZZLY_BEARS),
+        attacks(Player(P0), Player(P1)),
+        Player(P0).attacks_with(names::HILL_GIANT),
+        attacks(Player(P0), Player(P2)),
+        Player(P0).attacks_with(names::WETLAND_SAMBAR),
+        attacks(Player(P0), Player(P2)),
+        Player(P2).chooses(DecisionKind::Blocker, names::COLOSSAL_DREADMAW),
+        Player(P2).deciding(DecisionKind::BlockTarget, 2),
+        concedes(P2),
+        advance_to(4, TurnStep::PostcombatMain),
+        Player(P1).controls(names::COLOSSAL_DREADMAW, 1),
+        Player(P1).life(38),
+    ])];
+
 /// A kicked Orim's Chant says that creatures can't attack this turn. Its caster leaving ends no
 /// such effect: only "any effects which give that player control of any objects or players end".
 pub const A_BAN_OUTLASTS_ITS_MAKER: &[Scenario] = &[STOCKED

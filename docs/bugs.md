@@ -176,6 +176,12 @@ was not found and fixed in the same session. Newest first.
   other than the one it was created for. Its attack requirement named every
   opponent. The effect now records the opponent for each copy as it is made.
   Guard: the scenario "Each encore copy attacks the opponent it was made for".
+- A Commander game could panic when a defender conceded while choosing what a
+  stolen creature would block. The open choice followed the creature back to a
+  defender whose declaration had already ended. The engine remembers who
+  chose the blocker and removes it from combat if its controller changes. The
+  Control Magic scenario in the multiplayer rules library checks that the
+  creature returns and the unblocked attacker deals combat damage.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
