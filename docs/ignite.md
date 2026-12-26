@@ -9563,13 +9563,12 @@ parts), and `media.wizards.com` (for Comprehensive Rules checks). The owner of
 the managed environment saves and publishes its setup command. When a Codex turn
 ends before claiming, Ignite frees that launch reservation and revokes its
 credentials on the next launcher round. The Codex launcher's `worker_setup`
-fallback finds the mounted repository with Git, since the mount can keep an
-old name after a rename. It clones into a private directory under
-`/workspace/scratch` and looks for the image toolchain under the mount's
-name. A shell with scoped write permissions can grant access to scratch.
-A shell with only per-command review must approve the commands that write
-there. The tests are
-`tools/tests/test_cloud_setup_codex.py`.
+fallback finds the mounted repository with Git, since the mount can keep an old
+name after a rename. It clones into a private directory under
+`/workspace/scratch` and looks for the image toolchain under the mount's name. A
+shell with scoped write permissions can grant access to scratch. A shell with
+only per-command review must approve the commands that write there. The tests
+are `tools/tests/test_cloud_setup_codex.py`.
 
 ### Allocating workers
 
