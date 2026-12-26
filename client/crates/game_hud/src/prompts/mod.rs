@@ -393,6 +393,7 @@ fn own_shape(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
         ShapeBody::Split { .. } => Split::own(shown, was, steps),
         ShapeBody::Order { .. } => Order::own(shown, was, steps),
         ShapeBody::Pay { .. } => Pay::own(shown, was, steps),
+        ShapeBody::Throw { .. } => {}
         ShapeBody::Declare { .. } => Declare::own(shown, was, steps),
         ShapeBody::YesNo { .. } => YesNo::own(shown, was, steps),
         ShapeBody::Number { .. } => Number::own(shown, was, steps),

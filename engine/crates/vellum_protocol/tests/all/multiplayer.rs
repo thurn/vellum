@@ -71,6 +71,19 @@ fn commands() -> Vec<SeatCommand> {
             revision: 3,
             click: Click::Entry { index: 1 },
         }),
+        SeatCommand::Click(ClickRequest {
+            decision: DECISION,
+            revision: 4,
+            click: Click::Throw {
+                release: vellum_protocol::throw::Release {
+                    x: -415,
+                    y: 12_000,
+                    vx: 342,
+                    vy: -680,
+                    yaw: 4500,
+                },
+            },
+        }),
         SeatCommand::Cancel(CancelRequest { decision: DECISION }),
         SeatCommand::Undo(UndoRequest { decision: DECISION }),
         SeatCommand::PassOn(PassOnRequest { decision: DECISION }),

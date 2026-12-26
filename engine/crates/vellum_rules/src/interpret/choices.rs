@@ -314,8 +314,8 @@ pub fn yes_no<L: Layout>(
 
 /// Asks `player` for one of `candidates`, which must not be empty: an object of a
 /// [`Shape::Pick`] where one must be taken, or a card for either destination of a
-/// [`Shape::Split`] where the pick offers no end. Interchangeable candidates are one answer
-/// (§7.2).
+/// [`Shape::Split`] where the pick offers no end, or a card on a [`Shape::Throw`] mat.
+/// Interchangeable candidates are one answer (§7.2), except on the mat.
 pub fn pick<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -344,7 +344,7 @@ fn pick_about<L: Layout>(
 ) -> Result<L::Slot, Stop> {
     debug_assert!(
         match prompt.shape() {
-            Shape::Pick => prompt.part == Part::Pick,
+            Shape::Pick | Shape::Throw => prompt.part == Part::Pick,
             Shape::Split => matches!(prompt.part, Part::First | Part::Second),
             Shape::Order
             | Shape::YesNo
@@ -357,7 +357,12 @@ fn pick_about<L: Layout>(
         },
         "{prompt:?} is not answered with an object"
     );
-    let candidates = crate::engine::collapse(game.state, candidates);
+    // Two identical cards occupy different cells and may have different neighbors.
+    let candidates = if prompt.shape() == Shape::Throw {
+        candidates
+    } else {
+        crate::engine::collapse(game.state, candidates)
+    };
     pick_prepared(game, resolution, player, candidates, prompt, about)
 }
 
@@ -450,7 +455,8 @@ pub fn pick_or_end<L: Layout>(
         match prompt.shape() {
             Shape::Pick => prompt.part == Part::Pick,
             Shape::Split => prompt.part == Part::First,
-            Shape::Order
+            Shape::Throw
+            | Shape::Order
             | Shape::YesNo
             | Shape::Number
             | Shape::Mode

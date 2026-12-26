@@ -110,6 +110,8 @@ names! {
         Lift = "lift",
         /// A cue on the permanent a resolving spell or ability chose or modified.
         Affect = "affect",
+        /// A card is thrown onto a mat of permanents.
+        Throw = "throw",
     }
 }
 

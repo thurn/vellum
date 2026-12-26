@@ -118,7 +118,7 @@ fn every_purpose_and_button_has_words() {
                 }
                 Shape::YesNo => &[("yes", &entry.yes), ("no", &entry.no)],
                 // A mode's buttons are the decision's candidates, worded with them.
-                Shape::Mode => &[],
+                Shape::Mode | Shape::Throw => &[],
                 Shape::Pay => &[("auto", &entry.auto)],
                 // A pick may offer its end, whatever it is for: the button that takes
                 // nothing has words too.

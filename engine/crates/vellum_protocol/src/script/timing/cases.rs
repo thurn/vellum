@@ -407,7 +407,7 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             handling: CardHandling::Hand { .. },
             ..
         } if found.turn.number == 0 => Some("opening hand"),
-        Act::Lift { .. } | Act::Flip { .. } | Act::Showcase { .. } => None,
+        Act::Throw { .. } | Act::Lift { .. } | Act::Flip { .. } | Act::Showcase { .. } => None,
     }
 }
 

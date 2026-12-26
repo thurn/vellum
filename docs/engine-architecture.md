@@ -832,6 +832,12 @@ asks, so the UI and agents dispatch on it and never on the name of the card
 asking, and a card whose question fits a purpose needs no code outside its own
 file.
 
+A `Shape::Throw` prompt takes one `Part::Pick` for a card on the selected
+player's mat and one `Part::Aim` for an entry in `vellum_card::throw::AIMS`.
+Each card occupies a different cell, so even identical cards remain separate
+choices. The mat lists creatures, then other nonlands, then lands, in
+battlefield order within each group. An empty mat asks neither question.
+
 ### 7.2 What the engine settles itself
 
 The exact profile offers a choice only across **distinct consequences**:

@@ -137,6 +137,7 @@ impl ChosenKind {
             | Purpose::Separate
             | Purpose::ChoosePile
             | Purpose::ExiledPiles
+            | Purpose::Throw
             | Purpose::SeparateRevealed
             | Purpose::ChooseRevealedPile
             | Purpose::Fabricate

@@ -407,6 +407,26 @@ fn attack() -> Worked {
     )
 }
 
+/// A card thrown at a mat of six, whose second row holds one card.
+fn throw() -> Worked {
+    (
+        prompt(
+            Purpose::Throw,
+            "Choose a Card",
+            Vec::new(),
+            Vec::new(),
+            ShapeBody::Throw {
+                mat: ids(&[3, 8, 5, 12, 7, 4]),
+                columns: 5,
+                sway: 17,
+                practice: Some(3),
+            },
+        ),
+        "throw throw: Choose a Card\n\
+         throw on #3 #8 #5 #12 #7 #4 in 5 columns, sway 17, 3 practice throws\n",
+    )
+}
+
 /// One state of a prompt of each shape.
 fn worked() -> Vec<Worked> {
     vec![
@@ -421,6 +441,7 @@ fn worked() -> Vec<Worked> {
         divide_damage(),
         crew(),
         attack(),
+        throw(),
     ]
 }
 

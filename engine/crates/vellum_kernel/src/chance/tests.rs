@@ -240,3 +240,36 @@ fn an_ineligible_random_card_is_replaced_in_place_before_the_next_pause() {
     assert!(sink.asking.recorded_index().is_some());
     assert!(sink.asking.recorded_index().is_none());
 }
+
+#[test]
+fn fixed_throws_are_recorded_and_replayed_in_order() {
+    use super::throw;
+    use vellum_card::throw::Release;
+
+    let s = State::<Small>::deal(&shared_table(), 7, Profile::EXACT).unwrap();
+    let drawn = Release::default();
+    let first = Release { vx: 501, ..drawn };
+    let second = Release { vy: -800, ..drawn };
+    let mut sink = sink_with(Chance::default().with_throws(&[first, second]));
+    for release in [first, second, drawn] {
+        assert_eq!(throw(&s, &mut sink, Seat::P0, drawn), release);
+    }
+    let mut chance = sink.take_chance().unwrap();
+    let log = chance.take();
+    chance.replay(log.clone());
+    assert_eq!(
+        chance.next_recorded(),
+        Some(Random::Throw {
+            player: Seat::P0,
+            release: first
+        })
+    );
+    let mut sink = sink_with(chance);
+    for release in [first, second, drawn] {
+        assert_eq!(throw(&s, &mut sink, Seat::P0, second), release);
+    }
+    let mut chance = sink.take_chance().unwrap();
+    assert_eq!(chance.take(), log);
+    assert_eq!(chance.next_recorded(), None);
+    assert_eq!(chance.take_mismatch(), None);
+}

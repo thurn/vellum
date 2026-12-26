@@ -367,6 +367,7 @@ impl Table {
             }
             Act::Flip { object }
             | Act::Tap { object }
+            | Act::Throw { object, .. }
             | Act::Showcase { object }
             | Act::Count {
                 tally:

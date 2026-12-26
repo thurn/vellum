@@ -239,22 +239,7 @@ impl Display for ShapeBody {
                 about,
                 chosen,
                 ..
-            } => {
-                if !about.is_empty() {
-                    writeln!(f, "about{}", cards(about))?;
-                }
-                f.write_str("catalog")?;
-                for (i, entry) in entries.iter().enumerate() {
-                    let star = if *chosen == u16::try_from(i).ok() {
-                        "*"
-                    } else {
-                        ""
-                    };
-                    let bar = if i == 0 { "" } else { " |" };
-                    write!(f, "{bar} {}{star}", MsgText(entry))?;
-                }
-                f.write_str("\n")
-            }
+            } => catalog(f, entries, about, *chosen),
             ShapeBody::Divide {
                 total,
                 left,
@@ -268,6 +253,19 @@ impl Display for ShapeBody {
             }
             ShapeBody::Pay { cost, left } => {
                 writeln!(f, "pay {}, {} left", MsgText(cost), MsgText(left))
+            }
+            ShapeBody::Throw {
+                mat,
+                columns,
+                sway,
+                practice,
+            } => {
+                let mat = cards(mat);
+                write!(f, "throw on{mat} in {columns} columns, sway {sway}, ")?;
+                match practice {
+                    Some(throws) => writeln!(f, "{throws} practice throws"),
+                    None => writeln!(f, "unlimited practice"),
+                }
             }
             ShapeBody::Declare {
                 arrow,
@@ -290,6 +288,28 @@ impl Display for ShapeBody {
             ShapeBody::Candidates => Ok(()),
         }
     }
+}
+
+fn catalog(
+    f: &mut Formatter<'_>,
+    entries: &[Msg],
+    about: &[ObjectId],
+    chosen: Option<u16>,
+) -> fmt::Result {
+    if !about.is_empty() {
+        writeln!(f, "about{}", cards(about))?;
+    }
+    f.write_str("catalog")?;
+    for (i, entry) in entries.iter().enumerate() {
+        let star = if chosen == u16::try_from(i).ok() {
+            "*"
+        } else {
+            ""
+        };
+        let bar = if i == 0 { "" } else { " |" };
+        write!(f, "{bar} {}{star}", MsgText(entry))?;
+    }
+    f.write_str("\n")
 }
 
 /// A number's body: its value among the values offered, what the value means, and its cost
