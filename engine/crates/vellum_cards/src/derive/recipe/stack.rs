@@ -387,6 +387,8 @@ fn castable_lead(def: &CardDef, card: &CardDef, untargeted_only: bool) -> bool {
     }
     let face = card.front();
     if face.types.contains(Types::LAND)
+        // A card with no mana cost, such as Evermind, can't be cast (see CR 118.6).
+        || !face.has_mana_cost
         || face.cast_condition.is_some()
         || face.is_legendary_spell()
         || !face.additional_cost.is_empty()

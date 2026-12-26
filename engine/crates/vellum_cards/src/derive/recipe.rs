@@ -66,7 +66,9 @@ pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
 };
 
-pub(super) use unreached::{openings as unreached_openings, position as unreached_position};
+pub(super) use unreached::{
+    openings as unreached_openings, position as unreached_position, spliced as spliced_opening,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::derive) enum Recipe {

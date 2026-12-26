@@ -5,7 +5,7 @@
 
 use vellum_card::filter::stat::mana_value_is;
 use vellum_card::{
-    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Modification, Node, Objects,
+    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Keywords, Modification, Node, Objects,
     Players, Protection, Stat, StatValue, Types, Words,
 };
 use vellum_engine::TurnStep;
@@ -64,12 +64,26 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
         let Modification::AddProtection(from) = modification else {
             continue;
         };
-        for blocker in blockers(def, *from) {
+        let mut found = blockers(def, *from);
+        // Every creature of some qualities, such as Dragons, has abilities. A second attacker
+        // without the protection then shows that the blocker could block.
+        let mut companion = None;
+        if found.is_empty()
+            && let Protection::From(filter) = from
+        {
+            found.extend(keyword_creature(def, filter));
+            companion = Some(names::WIND_DRAKE);
+        }
+        for blocker in found {
             let mut opening = Opening::new(
                 def,
                 Place::Battlefield(FaceIx::FRONT),
                 format!("attack past {blocker} with its own protection"),
             );
+            if let Some(companion) = companion {
+                opening.permanent(P0, companion);
+                opening.admit(def, companion);
+            }
             only_untapped_blocker(def, &mut opening, Permanent::new(blocker));
             opening.stimuli.extend([
                 Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
@@ -78,6 +92,25 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
             out.push(opening);
         }
     }
+}
+
+/// The cheapest creature that passes `filter`, has keywords at most and can block a flier.
+fn keyword_creature(def: &CardDef, filter: &Filter) -> Option<&'static str> {
+    (CARDS.cards().iter().chain(CARDS.from_store()))
+        .filter(|card| {
+            let face = card.front();
+            card.name != def.name
+                && card.faces.len() == 1
+                && face.types.contains(Types::CREATURE)
+                && face.abilities.is_empty()
+                // It has to be able to block the flying companion.
+                && (face.keywords.contains(Keywords::FLYING)
+                    || face.keywords.contains(Keywords::REACH))
+                && face.power.is_some_and(|power| power > 0)
+                && matches_outside(filter, card, P0, &Words::NONE, 0)
+        })
+        .min_by_key(|card| (card.front().cost.mana_value(), card.name))
+        .map(|card| card.name)
 }
 
 /// Creatures that tell protection from this quality from none and from a neighbouring quality.

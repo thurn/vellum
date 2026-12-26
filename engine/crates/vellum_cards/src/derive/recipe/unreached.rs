@@ -1,7 +1,6 @@
 //! Openings and positions for a card that nothing else could play: a card in a graveyard for its
 //! target or its count, several objects for a target that takes more than one, lands for its
-//! hybrid mana, a spell for it to answer or to be spliced
-//! onto, a spell that resolved this turn, and two blocking creatures. Only a card with no scenario yet gets these, so no other
+//! hybrid mana, a spell for it to answer, a spell that resolved this turn, and two blocking creatures. Only a card with no scenario yet gets these, so no other
 //! card's scenario numbers move.
 
 use std::collections::BTreeSet;
@@ -18,7 +17,6 @@ use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = stack::aimed::openings(def);
-    out.extend(spliced(def));
     out.extend(resolved_this_turn(def));
     out.extend(two_blockers(def));
     out
@@ -135,13 +133,20 @@ fn several_targets(opening: &mut Opening, def: &'static CardDef, spec: &TargetSp
 
 /// Player 0 casts an Arcane spell that draws a card, and may splice the card onto it (see CR
 /// 702.47a), the only way to use one with no mana cost.
-fn spliced(def: &'static CardDef) -> Option<Opening> {
+pub(in crate::derive) fn spliced(def: &'static CardDef) -> Option<Opening> {
     let arcane = names::REACH_THROUGH_MISTS;
     let splices = (def.front().abilities.iter()).any(|a| a.splice().is_some());
     if !splices || def.name == arcane {
         return None;
     }
     let mut opening = Opening::new(def, Place::Hand, "splice onto an Arcane spell");
+    // A spliced card's targets must be legal for it to be spliced (see CR 702.47b).
+    let targets_permanent = (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| spec.kind == TargetKind::Permanent);
+    if targets_permanent {
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+    }
     opening.cast(def, P0, arcane);
     opening.stimuli.push(Stimulus::Keep);
     Some(opening)

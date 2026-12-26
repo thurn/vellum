@@ -495,7 +495,8 @@ def export(
             unchecked = 0
             snapshot = cast("int | None", entry.get("snapshot"))
             paid_as_made = False
-            mixed_pool = False
+            # The players whose pool Forge's AI may have left otherwise than Vellum did.
+            mixed_pools: set[object] = set()
             floating_pool = False
             trace = cast(list[JsonObject], entry.get("trace", []))
             if any(position.get("subgame_depth") for position in trace):
@@ -647,14 +648,16 @@ def export(
                     continue
                 if replays_plan(action, paid_as_made):
                     # The payment's taps, replayed with the mana each made, chose the plan,
-                    # but mana left floating by an earlier payment is still Forge's to spend.
-                    mixed_pool = floating_pool
+                    # but not which mana to leave over: where they made several colors, or an
+                    # earlier payment left mana floating, that is still Forge's to choose.
+                    if floating_pool:
+                        mixed_pools.add(action["player"])
                     unchecked += 1
                     continue
                 if (
-                    mixed_pool
-                    and action["action"] == "Assert"
+                    action["action"] == "Assert"
                     and cast(JsonObject, action["assertion"])["assert"] == "ManaPool"
+                    and cast(JsonObject, action["assertion"])["player"] in mixed_pools
                     and any(
                         cast(
                             list[int], cast(JsonObject, action["assertion"])["amounts"]
@@ -738,7 +741,10 @@ def export(
                         tapped
                     ) == len(payment(action, actions, trace, i))
                     # Mana of several colors leaves the rest of the payment to Forge's AI.
-                    mixed_pool = mixed_mana(actions, trace, i)
+                    if mixed_mana(actions, trace, i):
+                        mixed_pools.add(action.get("player"))
+                    else:
+                        mixed_pools.discard(action.get("player"))
                     floating_pool = floating_mana(actions, trace, i)
                 if snapshot_advance is not None and i == snapshot_advance[0]:
                     steps.append(snapshot_advance[1])

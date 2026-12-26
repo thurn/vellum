@@ -2635,6 +2635,87 @@ def test_mana_floating_from_an_earlier_payment_is_forges_to_spend() -> None:
     assert floating_mana(actions, earlier_step, 1) is False
 
 
+def test_mana_left_over_from_two_colors_is_forges_to_choose() -> None:
+    """Under Mana Flare, a Swamp and Cavern of Souls make {B}{B}{R}{R} for a {2}{B} creature.
+    The taps choose Vellum's payment plan, but Forge may leave {B} where Vellum left {R}, so
+    only an assertion of an empty pool is compared.
+    """
+
+    def made(source: str, color: str, restricted: bool) -> Json:
+        return {"source": source, "color": color, "restricted": restricted}
+
+    def pool(player: int, red: int) -> Json:
+        amounts = [0, 0, 0, red, 0, 0]
+        assertion = {"assert": "ManaPool", "player": player, "amounts": amounts}
+        return {"action": "Assert", "assertion": assertion}
+
+    entry = next(e for e in dumped() if e["card"] == "Jace, Vryn's Prodigy")
+    mana = [
+        made("Swamp", "Black", False) | {"amount": 2},
+        made("Cavern of Souls", "Red", True),
+        made("Cavern of Souls", "Red", False),
+    ]
+    entry = entry | {
+        "actions": [
+            {
+                "action": "Cast",
+                "player": 0,
+                "card": "Hired Blade",
+                "face": 0,
+                "costs": 0,
+            },
+            {
+                "action": "Answer",
+                "player": 0,
+                "kind": "PaymentPlan",
+                "pick": {"pick": "Plan", "i": 1},
+            },
+            {
+                "action": "Cast",
+                "player": 1,
+                "card": "Counterspell",
+                "face": 0,
+                "costs": 0,
+            },
+            pool(0, 1),
+            pool(1, 0),
+        ],
+        "trace": [
+            {"taps": [], "flips": []},
+            {"taps": [], "flips": []},
+            {"taps": ["Swamp", "Cavern of Souls"], "mana": mana, "flips": []},
+            {"taps": ["Island"], "mana": [made("Island", "Blue", False)], "flips": []},
+            {"taps": [], "flips": []},
+            {"taps": [], "flips": []},
+        ],
+        "cards": {
+            "Cavern of Souls": {
+                "faces": [
+                    {
+                        "name": "Cavern of Souls",
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": TAP_COST,
+                                "restricted": True,
+                                "produces": {"colors": ["Red"], "amount": 1},
+                            }
+                        ],
+                    }
+                ]
+            }
+        },
+    }
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    checked = [
+        cast(Json, s["assertion"])["player"]
+        for s in steps(scenarios[0])
+        if s["op"] == "assert"
+    ]
+    assert checked == [1]
+
+
 TAP_COST = {"parts": [{"action": "Tap", "of": "This"}]}
 TAP_LAND: Json = {
     "Made-Up Land": {

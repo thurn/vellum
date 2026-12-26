@@ -28,6 +28,10 @@ impl Generator<'_> {
         for opening in recipe::tapped_sacrifice_openings(self.cards, self.def) {
             self.play_recipe(&opening);
         }
+        // Every card with splice, whatever else it played: no other opening splices it.
+        if let Some(opening) = recipe::spliced_opening(self.def) {
+            self.play_recipe(&opening);
+        }
         self.names_apart_openings();
     }
 
