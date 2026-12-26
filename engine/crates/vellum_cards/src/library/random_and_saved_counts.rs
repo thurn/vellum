@@ -160,5 +160,8 @@ const CULTIVATION: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(REAP, REAPING), (PYROMANCER, PYROMANCY), (CULTIVATOR, CULTIVATION)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (REAP, REAPING),
+    (PYROMANCER, PYROMANCY),
+    (CULTIVATOR, CULTIVATION),
+];

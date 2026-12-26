@@ -7,8 +7,8 @@
 use vellum_card::{Amount, Effect};
 
 use super::Run;
-use crate::card::Stop;
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::interpret::Outcome;
 use crate::layout::Layout;
 use crate::table::Capability;
