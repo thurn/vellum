@@ -32,7 +32,7 @@ impl<L: Layout> Scene<'_, L> {
         let gone = if matches!(objects, Objects::This) && self.source().is_none() {
             self.subject.of.source
         } else if matches!(objects, Objects::AttachedTo) && self.objects(objects).is_empty() {
-            self.departed_host().map(|row| row.object())
+            self.departed_host().map(LastKnown::object)
         } else {
             None
         };
