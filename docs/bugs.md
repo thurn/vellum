@@ -8,11 +8,12 @@ was not found and fixed in the same session. Newest first.
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy
-  instruction can record the Aura's host before it knows if the host will
-  leave. It now drops snapshots for permanents that stay. Guard: the engine
-  invariant that a phased-in permanent has no last-known information,
-  exercised by the generated Pooling Venom scenario with regeneration shields
-  in `exhaust::every_scenario::part_44`.
+  instruction can record the Aura's host before it knows if the host will leave.
+  It now drops snapshots for permanents that stay. Guard: the engine invariant
+  that a phased-in permanent has no last-known information, exercised by the
+  generated Pooling Venom scenario with regeneration shields in
+  `exhaust::every_scenario::part_44`.
+
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
   trigger's source filter checked card type and controller only, and Oracle's
@@ -70,6 +71,7 @@ was not found and fixed in the same session. Newest first.
   spell's targets are its modes'. It now reads both. Guard: the scenario "one of
   the two leaves the graveyard and the other still returns". No type catches the
   class, because `Ability::targets` is empty for a modal spell by design.
+
 
 - Chandra's Spitfire and Wildfire Elemental triggered twice when two sources
   dealt noncombat damage to one opponent at the same time. The definitions
