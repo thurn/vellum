@@ -623,7 +623,6 @@ impl Ctx {
                     1,
                 );
             }
-            // "To you and permanents you control is dealt to the chosen permanent instead".
             Rewrite::DealtTo(Objects::Those)
                 if matches!(matching.to, Some(Recipients::Both(..)))
                     && duration == Duration::EndOfTurn =>

@@ -1,8 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects, Replaced,
-    Replacement, Rewrite, RuleChange, Types, When, Zone,
+    Ability, Draws, Duration, EntryAction, Filter, Governed, LayerSpec, Modification, Objects,
+    Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -496,11 +496,7 @@ pub(super) fn replacements(
 
 /// The neighbours of "enters with `per` +1/+1 counters for each [`filter`] sacrificed/revealed"
 /// (devour, amplify): another count, and the filter's neighbours.
-fn for_each_rewrite(
-    action: vellum_card::EntryAction,
-    per: u8,
-    filter: &'static Filter,
-) -> Neighbours<Rewrite> {
+fn for_each_rewrite(action: EntryAction, per: u8, filter: &'static Filter) -> Neighbours<Rewrite> {
     let mut out: Neighbours<Rewrite> = costs::unsigned(per)
         .filter(|&n| n >= 1)
         .map(|n| {
@@ -515,12 +511,10 @@ fn for_each_rewrite(
         })
         .collect();
     let scope = match action {
-        vellum_card::EntryAction::Sacrifice | vellum_card::EntryAction::ReturnToHand => {
-            targets::Scope::Battlefield
-        }
-        vellum_card::EntryAction::RevealFromHand
-        | vellum_card::EntryAction::ExileFromGraveyard
-        | vellum_card::EntryAction::ExileOneFromAnyGraveyard => targets::Scope::Card,
+        EntryAction::Sacrifice | EntryAction::ReturnToHand => targets::Scope::Battlefield,
+        EntryAction::RevealFromHand
+        | EntryAction::ExileFromGraveyard
+        | EntryAction::ExileOneFromAnyGraveyard => targets::Scope::Card,
     };
     out.extend(
         targets::filters_in(*filter, scope)
