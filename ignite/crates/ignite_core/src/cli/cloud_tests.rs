@@ -178,6 +178,48 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
     );
     assert!(!codex.contains("in the background"), "{codex}");
     assert!(codex.contains("--cloud-code igcc_00ff"), "{codex}");
+    let codex_env = codex_ticket_prompt(&launch, Some("/tmp/worker/env.sh"), None);
+    assert!(codex_env.contains("`/tmp/worker/env.sh` exists"), "{codex_env}");
+    assert!(
+        codex_env.contains("git rev-parse --verify HEAD"),
+        "{codex_env}"
+    );
+    assert!(
+        codex_env.contains("the checkout, its Git directory, and the checkout's parent are writable"),
+        "{codex_env}"
+    );
+    assert!(
+        codex_env.contains("source '/tmp/worker/env.sh' && ignite start T.1"),
+        "{codex_env}"
+    );
+    assert!(
+        codex_env.contains("report the startup failure and stop"),
+        "{codex_env}"
+    );
+    let codex_fallback = codex_ticket_prompt(
+        &launch,
+        Some("/tmp/worker/env.sh"),
+        Some("prepare_checkout"),
+    );
+    assert!(
+        codex_fallback.contains("keeping managed files read-only"),
+        "{codex_fallback}"
+    );
+    assert!(
+        codex_fallback.contains(
+            "the prepared checkout has a valid Git HEAD (`git rev-parse --verify HEAD`) and that \
+             the prepared checkout, its Git directory, and its scratch parent are writable"
+        ),
+        "{codex_fallback}"
+    );
+    assert!(
+        codex_fallback.contains(
+            "If preparation fails or no verified local source exists, report the missing input \
+             and stop before trading the code."
+        ),
+        "{codex_fallback}"
+    );
+    assert!(codex_fallback.contains("prepare_checkout"), "{codex_fallback}");
     assert!(codex_wake_text("T.1").contains("keep waiting on it in this turn"));
     assert!(
         prompt.contains(

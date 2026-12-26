@@ -332,15 +332,20 @@ pub fn codex_ticket_prompt(
     let quoted = format!("'{}'", path.replace('\'', "'\\''"));
     let prefix = format!("source {quoted} && ");
     let mut setup = format!(
-        "Before trading the code, check that `{path}` exists and that the checkout, its Git \
-         directory, and the checkout's parent are writable. If those checks pass, source \
-         `{path}` in each new shell that runs Ignite. "
+        "Before trading the code, check that `{path}` exists, that the checkout has a valid Git \
+         HEAD (`git rev-parse --verify HEAD`), and that the checkout, its Git directory, and the \
+         checkout's parent are writable. If those checks pass, source `{path}` in each new shell \
+         that runs Ignite. "
     );
     if let Some(fallback) = worker_setup {
         setup.push_str(
-            "If the published setup fails those checks, do this preparation first. Run the \
-             `ignite start` command below from the prepared checkout with the prepared \
-             environment script in its `source` step.\n\n",
+            "If the published setup fails those checks, do this preparation first while keeping \
+             managed files read-only. Before trading the code, verify that the prepared checkout \
+             has a valid Git HEAD (`git rev-parse --verify HEAD`) and that the prepared checkout, \
+             its Git directory, and its scratch parent are writable. If preparation fails or no \
+             verified local source exists, report the missing input and stop before trading the \
+             code. Run the `ignite start` command below from the prepared checkout with the \
+             prepared environment script in its `source` step.\n\n",
         );
         setup.push_str(fallback);
         setup.push_str("\n\n");
