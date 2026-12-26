@@ -20,6 +20,7 @@ pub(super) struct DisjointLauncher {
     next: AtomicU64,
     pub(super) packages: Vec<String>,
     pub(super) builds: Mutex<Vec<Vec<String>>>,
+    pub(super) test_runs: Mutex<Vec<Vec<String>>>,
     pub(super) fail_packages: Mutex<Vec<String>>,
     pub(super) solo_feature: Mutex<BTreeMap<String, String>>,
     suffix: Mutex<String>,
@@ -76,6 +77,9 @@ impl Launcher for DisjointLauncher {
                 usage: Usage::default(),
                 hung: false,
             };
+        }
+        if args.get(2).is_some_and(|arg| arg == "run") {
+            self.test_runs.lock().unwrap().push(args.clone());
         }
         let suffix = self.suffix.lock().unwrap().clone();
         let filter = args
@@ -169,7 +173,7 @@ fn write_workspace_packages(world: &World, packages: &[&str]) {
     }
 }
 
-fn workspace_trees_packages(world: &World, packages: &[&str]) -> FakeTrees {
+pub(super) fn workspace_trees_packages(world: &World, packages: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
@@ -278,6 +282,7 @@ pub(super) fn workspace_with_packages(
         next: AtomicU64::new(0),
         packages: packages.iter().map(|p| (*p).to_owned()).collect(),
         builds: Mutex::default(),
+        test_runs: Mutex::default(),
         fail_packages: Mutex::default(),
         solo_feature: Mutex::default(),
         suffix: Mutex::new("1".into()),

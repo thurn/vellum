@@ -36,3 +36,28 @@ fn a_session_outside_the_pool_lands_here_even_when_a_faster_machine_has_room() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(world.landings().len(), 1);
 }
+
+#[test]
+fn an_exact_tip_retry_rechecks_only_tests_that_read_the_moved_dependency() {
+    use super::races::{CORE, IGNITE_B, cloud_ignite_change_with};
+
+    let world = cloud_ignite_change_with(vec![
+        ("rel:library", vec![CORE]),
+        ("rel:downstream", vec![CORE, IGNITE_B]),
+    ]);
+    let other = world.clone();
+    world.queue_hook(move || other.git.land_other(&[(IGNITE_B, "dependency")]));
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        *world.gate.passes.lock().unwrap(),
+        [
+            vec!["rel:library", "rel:downstream"],
+            vec!["rel:downstream"]
+        ]
+    );
+    let pushes = world.git.pushes();
+    assert_eq!(pushes.len(), 1);
+    let history = world.git.repo.lock().unwrap().history.clone();
+    assert_eq!(world.git.parent_of(&pushes[0].1), Some(history[1].clone()));
+}

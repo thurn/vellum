@@ -659,3 +659,117 @@ fn external_target_edit_relists_test_package_and_drops_removed_test() {
         "{names:?}"
     );
 }
+
+const SCOPED: &str = r#"
+[product.tests]
+compiles = true
+dir = "game"
+build = "cargo test --no-run {packages} --tests"
+inputs = ["crate-closure"]
+outputs = ["target"]
+
+[family.rs]
+kind = "regression"
+adapter = "nextest"
+platforms = ["macos"]
+needs = ["tests"]
+list_needs = ["tests"]
+# The gate runs core first, then the downstream tests in the same listing.
+gate_inputs_direct_nextest = true
+gate_inputs = { "rs:core::" = ["game/core/src/lib.rs"] }
+list = "cargo nextest list {packages} --message-format json"
+run = "cargo nextest run {packages} --message-format libtest-json-plus"
+inputs = ["crate-closure"]
+scope_dependents = ["cards"]
+cpu_minutes = 1.0
+"#;
+
+fn scoped_gate(world: &World, ctx: &mut Context, mut trees: FakeTrees) -> Arc<Checks> {
+    ctx.config.gate.zero_extra_builds = true;
+    ctx.config.gate.threshold = 0.0;
+    trees.changed = vec!["game/core/src/lib.rs".into()];
+    daemon(world, ignite_store::local::open_in_memory().unwrap(), trees)
+}
+
+fn landing() -> RunOptions {
+    RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ..options(false)
+    }
+}
+
+#[test]
+fn a_landing_requests_the_scoped_test_product_once() {
+    let (world, _) = workspace_world_in(SCOPED, |_| {});
+    let mut ctx = world.ctx.clone();
+    let checks = scoped_gate(&world, &mut ctx, workspace_trees(&world, &[]));
+    *world.launcher.nextest_run.lock().unwrap() = concat!(
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"core::core$a\"}\n",
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"cards::cards$b\"}\n",
+    )
+    .into();
+    let tree = TreeId::new("tree-01").unwrap();
+    let gate = checks.gate(&ctx, &tree, &landing());
+    assert!(gate.run.passed(), "{gate:?}");
+    assert_eq!(gate.run.outcomes.len(), 2, "{gate:?}");
+    assert_eq!(
+        world.builds.requests(),
+        [(tree, "tests".into(), vec!["core".into(), "cards".into()])]
+    );
+}
+
+#[test]
+fn a_landing_reuses_the_listed_feature_set_until_a_dependency_changes() {
+    let packages = &["core", "cards", "ui"];
+    let (world, mut ctx, _, _, compiler) = staged_builds::workspace_with_packages(SCOPED, packages);
+    let trees = staged_builds::workspace_trees_packages(&world, packages);
+    let checks = scoped_gate(&world, &mut ctx, trees);
+    compiler
+        .solo_feature
+        .lock()
+        .unwrap()
+        .insert("core".into(), "different".into());
+    let tree = TreeId::new("tree-01").unwrap();
+    let pass = || {
+        let gate = checks.gate(&ctx, &tree, &landing());
+        assert!(gate.run.passed(), "{gate:?}");
+        let mut outcomes = gate.run.outcomes;
+        outcomes.sort_by_key(|(check, _)| check.clone());
+        assert_eq!(
+            outcomes,
+            [
+                (name("rs:cards::b1"), Outcome::Pass),
+                (name("rs:core::a1"), Outcome::Pass),
+            ]
+        );
+        std::mem::take(&mut *compiler.builds.lock().unwrap())
+    };
+    let group = vec![
+        "cargo", "test", "--no-run", "-p", "cards", "-p", "core", "--tests",
+    ];
+    assert_eq!(pass(), std::slice::from_ref(&group));
+    // Only the first filter needs the larger selection to keep the workspace features.
+    let runs = std::mem::take(&mut *compiler.test_runs.lock().unwrap());
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert_eq!(&runs[0][3..7], ["-p", "cards", "-p", "core"]);
+    assert_eq!(&runs[1][3..5], ["-p", "cards"]);
+    assert!(!runs[1].iter().any(|arg| arg == "core"));
+    change_file(
+        &world,
+        "game/ui/src/lib.rs",
+        Some("game/ui"),
+        "pub fn ui() {}",
+        'e',
+    );
+    assert!(pass().is_empty());
+    change_file(
+        &world,
+        "game/core/src/lib.rs",
+        Some("game/core"),
+        "pub fn changed() {}",
+        'f',
+    );
+    assert_eq!(pass(), [group]);
+}

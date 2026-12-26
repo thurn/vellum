@@ -35,6 +35,7 @@ struct Meter {
     spent: Mutex<f64>,
     whole: BTreeSet<String>,
     packages: BTreeMap<String, Vec<String>>,
+    test_products: BTreeSet<String>,
     current: BTreeSet<String>,
     /// Each product the meter refused to build, with the output its refusal names.
     refused: Mutex<BTreeSet<(String, PathBuf)>>,
@@ -54,6 +55,10 @@ impl Meter {
             builds: ctx.builds.clone(),
             launcher: ctx.launcher.clone(),
             spent: Mutex::default(),
+            test_products: checks
+                .families()
+                .filter_map(|(name, _)| checks.pair_product(name).map(str::to_owned))
+                .collect(),
             whole,
             packages,
             current,
@@ -127,6 +132,30 @@ impl Meter {
                 }))
     }
 
+    /// Running tests by priority can split a listing into groups with different Cargo
+    /// features. Keep the test filter and use the gate's full group if its features
+    /// still match the workspace and the build is current on this tree.
+    fn covering_group(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+    ) -> Option<Vec<String>> {
+        let group = self.packages.get(product)?;
+        if packages.is_empty()
+            || packages.len() >= group.len()
+            || !self.test_products.contains(product)
+            || !packages.iter().all(|p| group.contains(p))
+        {
+            return None;
+        }
+        let selected = self.builds.selected(tree, product, group);
+        (selected.len() == group.len()
+            && group.iter().all(|p| selected.contains(p))
+            && self.builds.current(tree, product, &selected))
+        .then_some(selected)
+    }
+
     fn run_build(
         &self,
         tree: &TreeId,
@@ -134,14 +163,16 @@ impl Meter {
         packages: &[String],
         who: Option<&BuildFor>,
     ) -> BuildResult {
-        if !self.approved(product, packages) {
-            // A planning proof can expire. Leave optional checks with stale
-            // products to tip verification instead of starting another build.
-            return if self.builds.current(tree, product, packages) {
-                BuildResult::Current
-            } else {
-                self.refuse(product)
-            };
+        let approved = self.approved(product, packages);
+        if (!approved || self.test_products.contains(product))
+            && self.current(tree, product, packages)
+        {
+            return BuildResult::Current;
+        }
+        // A planning proof can expire. Leave optional checks with stale
+        // products to tip verification instead of starting another build.
+        if !approved {
+            return self.refuse(product);
         }
         let result = match who {
             Some(who) => self.builds.ensure_for(tree, product, packages, who),
@@ -183,9 +214,15 @@ impl Builds for Meter {
     }
     fn current(&self, tree: &TreeId, product: &str, packages: &[String]) -> bool {
         self.builds.current(tree, product, packages)
+            || (self.covering_group(tree, product, packages).is_some()
+                && self.builds.selected(tree, product, packages).is_empty())
     }
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {
-        self.builds.selected(tree, product, packages)
+        let selected = self.builds.selected(tree, product, packages);
+        if selected.is_empty() {
+            return self.covering_group(tree, product, packages).unwrap_or_default();
+        }
+        selected
     }
     fn has_built(&self, tree: &TreeId, product: &str) -> bool {
         self.builds.has_built(tree, product)
