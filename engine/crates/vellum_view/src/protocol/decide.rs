@@ -730,7 +730,8 @@ fn entering_copy_what<L: Layout>(
 }
 
 /// What the permanent entering from `slot` chooses as it enters
-/// ([`Rewrite::ChoosePermanent`]): "creature you control".
+/// ([`Rewrite::ChoosePermanent`]), or puts a counter on ([`Rewrite::PutCounterOnControlled`]):
+/// "creature you control".
 fn chosen_as_enters_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -738,13 +739,17 @@ fn chosen_as_enters_what<L: Layout>(
 ) -> Option<String> {
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     face.abilities.iter().find_map(|ability| {
-        if let Rewrite::ChoosePermanent { among, .. } = ability.replacement()?.rewrite {
+        let what = |among: &Filter| {
             let zone = Zone::Battlefield;
-            let objects = vellum_card::Objects::All {
-                zone,
-                filter: *among,
-            };
+            let filter = *among;
+            let objects = vellum_card::Objects::All { zone, filter };
             vellum_card_text::render_choosable(objects, &Words::NONE)
+        };
+        if let Rewrite::ChoosePermanent { among, .. } = ability.replacement()?.rewrite {
+            what(among)
+        } else if let Rewrite::PutCounterOnControlled { among, .. } = ability.replacement()?.rewrite
+        {
+            what(among).map(|what| format!("{what} you control"))
         } else {
             None
         }

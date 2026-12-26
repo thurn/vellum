@@ -378,6 +378,7 @@ fn read<L: Layout>(
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::SetName(_)
+        | Modification::CopyEntryChoice
         | Modification::ControlBy(_)
         | Modification::AddEveryCreatureType
         | Modification::GrantOthers

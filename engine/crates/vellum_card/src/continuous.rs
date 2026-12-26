@@ -7,6 +7,7 @@ use crate::index::{AbilityIx, GrantIx};
 use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
 
 mod ability_cost;
+mod affected;
 mod duration;
 mod lent;
 mod mana_change;
@@ -84,7 +85,7 @@ impl LayerSpec {
     /// [`Objects::Those`], [`Amount::X`](crate::Amount::X), [`Condition::Did`] and the like),
     /// which a static ability, having no resolution, cannot mean.
     pub const fn needs_a_resolution(&self) -> bool {
-        self.affected.needs_a_resolution()
+        self.affected_needs_a_resolution()
             || match &self.condition {
                 Some(condition) => condition.needs_a_resolution(),
                 None => false,
@@ -496,6 +497,14 @@ pub enum Modification {
     /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     GrantToCards(GrantIx),
+    /// Layer 1: "enchanted creature is a copy of the chosen creature" ([CR 613.1a]). Use the
+    /// copiable values captured by this source's entry choice in layer 1: those that the
+    /// permanent chosen as this one entered ([`Rewrite::ChoosePermanent`]) had then, whatever
+    /// becomes of that permanent later. Only a static ability with no condition that affects
+    /// [`Objects::AttachedTo`] says it. Metamorphic Alteration.
+    ///
+    /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
+    CopyEntryChoice,
 }
 
 /// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).
@@ -588,6 +597,7 @@ impl Modification {
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
+            | Modification::CopyEntryChoice
             | Modification::Lend(_) => None,
         }
     }
@@ -646,6 +656,7 @@ impl Modification {
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
+            | Modification::CopyEntryChoice
             | Modification::Lend(_) => false,
         }
     }
@@ -703,6 +714,7 @@ impl Modification {
             | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
+            | Modification::CopyEntryChoice
             | Modification::Lend(_) => None,
         }
     }

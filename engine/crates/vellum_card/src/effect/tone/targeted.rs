@@ -1,0 +1,61 @@
+//! Whether what an instruction names is one target of its spell or ability.
+
+use super::{Objects, Players, Recipients};
+use crate::index::SpecIx;
+
+pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
+    match objects {
+        Objects::Target(n) => n.get() == target.get(),
+        Objects::Matching(inner, _) => is_target_obj(*inner, target),
+        Objects::This
+        | Objects::AttachedTo
+        | Objects::Those
+        | Objects::LastOfThose
+        | Objects::Sacrificed
+        | Objects::DestroyedBySpell
+        | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
+        | Objects::Discarded
+        | Objects::ExiledThisWay
+        | Objects::Each
+        | Objects::TriggeredOn
+        | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
+        | Objects::ThisIn(_)
+        | Objects::Granter
+        | Objects::ExiledWithThis
+        | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
+        | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
+        | Objects::PutOntoBattlefieldWithThis
+        | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
+        | Objects::RevealedBy(_)
+        | Objects::DrawnThisTurn(_)
+        | Objects::Carried
+        | Objects::CarriedYouControl
+        | Objects::All { .. }
+        | Objects::InZoneOf { .. }
+        | Objects::CardsIn { .. }
+        | Objects::Everywhere(_)
+        | Objects::Paid(_)
+        | Objects::Other(_)
+        | Objects::ChosenPermanent
+        | Objects::Pair => false,
+        Objects::And(one, other) => is_target_obj(*one, target) || is_target_obj(*other, target),
+    }
+}
+
+pub(super) const fn is_target_player(players: Players, target: SpecIx) -> bool {
+    matches!(players, Players::Target(n) if n.get() == target.get())
+}
+
+pub(super) const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool {
+    match to {
+        Recipients::Players(p) | Recipients::PlayersWho(p, _) => is_target_player(p, target),
+        Recipients::Permanents(o) | Recipients::AttackedBy(o) => is_target_obj(o, target),
+        Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
+    }
+}

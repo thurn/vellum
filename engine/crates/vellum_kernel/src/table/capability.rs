@@ -530,4 +530,8 @@ with_first_capabilities! {
     /// An instruction asks whether its source's power just became some number
     /// ([`Condition::PowerBecameThisWay`]), so the instruction before keeps what it was.
     AsksPowerBefore = 255,
+    /// An Aura makes what it enchants a copy of the permanent chosen as it entered
+    /// ([`vellum_card::Modification::CopyEntryChoice`]), so each recompute of the layers first
+    /// starts and ends those copy effects ([`crate::State::settle_entry_copies`]).
+    CopiesEntryChoice = 256,
 }

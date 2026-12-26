@@ -277,7 +277,11 @@ impl<L: Layout> LayerChange<L> {
                 None => return Ok(Resolved::Skip),
             },
             // Only a resolving effect, which finds the player itself, names who gains control.
-            Modification::ControlBy(_) => return Ok(Resolved::Skip),
+            // A copy effect of the Effects store has already applied a choice's values in layer 1
+            // ([`crate::State::settle_entry_copies`]).
+            Modification::ControlBy(_) | Modification::CopyEntryChoice => {
+                return Ok(Resolved::Skip);
+            }
             Modification::Chosen { kind, set } => {
                 let Some(value) = chosen() else {
                     return Ok(Resolved::Skip);
@@ -744,6 +748,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantFlashback { .. }
         | Modification::GrantToCards(_)
         | Modification::SetName(_)
+        | Modification::CopyEntryChoice
         | Modification::ControlBy(_)
         | Modification::SetBasePower(_)
         | Modification::SetBaseToughness(_)

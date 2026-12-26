@@ -150,6 +150,7 @@ impl Scope<'_> {
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary

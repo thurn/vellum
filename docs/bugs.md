@@ -183,6 +183,26 @@ was not found and fixed in the same session. Newest first.
   which pays automatically. No type stops the class: a new kind of spending must
   go through `spend_counted`.
 
+- A creature token enchanted by Metamorphic Alteration, which makes it a copy of
+  another creature, stopped a debug build as it died, and in a release build
+  stayed that other creature in the graveyard. A token takes its latest copy
+  effect with it as it changes zones, since a token copy is a copy wherever it
+  is, and the Aura's effect was taken too, though it ends with the enchanting.
+  `State::carried_copy` now takes only the effects that made the token, and the
+  token is otherwise what it was created as. Guard: the scenario of
+  `engine/crates/vellum_cards/src/library/entry_choices.rs` in which an
+  enchanted token dies and the test
+  `a_token_copy_leaves_an_auras_copy_effect_behind`. Debug runs check the
+  invariants of copy effects at each step of both.
+
+- Alpine Moon ("Lands your opponents control with the chosen name lose all land
+  types and abilities") would have changed no land. The layers compared the
+  chosen value with a permanent's types and colors only, so a chosen name
+  matched nothing. They now compare it with the permanent's name, which is
+  settled before layer 4. Guard: the kernel lists the chosen kinds that the
+  layers can read in `read_by_the_layers`, and refuses a card that reads any
+  other.
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps

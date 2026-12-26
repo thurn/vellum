@@ -80,7 +80,7 @@ fn seats() {
     reason = "one table of numbers for each kind, each line an assertion about a contract"
 )]
 fn numbers() {
-    assert_eq!(Capabilities::BITS, 256);
+    assert_eq!(Capabilities::BITS, 320);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -522,6 +522,7 @@ fn durations() {
         (Duration::WhileSuspected, 13),
         (Duration::UntilCastFromExile, 14),
         (Duration::ControllersNextCombat, 15),
+        (Duration::WhileStaticApplies, 16),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

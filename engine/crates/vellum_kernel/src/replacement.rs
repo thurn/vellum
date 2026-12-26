@@ -138,6 +138,19 @@ pub fn replaces_draws(ability: &Ability) -> bool {
     ability.replaces_draws()
 }
 
+/// How many permanents already on the battlefield the face chooses as it enters.
+fn permanents_chosen(face: &vellum_card::Face) -> usize {
+    (face.abilities.iter())
+        .filter_map(Ability::replacement)
+        .filter(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. }
+            )
+        })
+        .count()
+}
+
 /// Whether a permanent can choose a value of `kind` as it enters among those `among` accepts:
 /// a card name, or a card type by a filter of card types alone.
 fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
@@ -213,9 +226,13 @@ fn kinds(
                 }
             }
             // A land being played asks what it chooses before it moves, as a catalog
-            // (`Pending::EnterChoosing`), which a permanent is not.
-            (Replaced::ThisEnters, Rewrite::ChoosePermanent { .. })
-                if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
+            // (`Pending::EnterChoosing`), which a permanent is not. The move keeps one permanent
+            // chosen for each that enters.
+            (
+                Replaced::ThisEnters,
+                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. },
+            ) if (def.faces.iter())
+                .any(|face| face.types.contains(Types::LAND) || permanents_chosen(face) > 1) =>
             {
                 return Err(Unreplaced::Rewrite);
             }
@@ -307,6 +324,7 @@ fn kinds(
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
@@ -678,6 +696,7 @@ fn kinds(
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)

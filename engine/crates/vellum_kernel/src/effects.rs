@@ -44,6 +44,7 @@ mod cost;
 mod damage;
 mod damage_sources;
 mod enters_with;
+mod entry_choice;
 pub mod extra_turn;
 mod kinds;
 mod mana;
@@ -68,6 +69,7 @@ pub use change::{Characteristics, LayerChange, Resolved, read_layer};
 pub use control::Controlling;
 pub use cost::CostChange;
 pub use damage::{DamageEffect, DamageEffectAt};
+pub use entry_choice::EntryCopy;
 use kinds::Kinds;
 pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
@@ -183,6 +185,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
     CardAbility(ObjectRef<L>, GrantIx),
+    /// Changes nothing by itself: keeps the copiable values of the permanent chosen as this one
+    /// entered, as they were then ([`entry_choice`]).
+    EntryChoice(Permanent<L>, Copiable<L>),
 }
 
 /// Who a rule of the game is changed for, or asked about ([`State::rule_applies`]): a
@@ -331,6 +336,9 @@ pub enum Payload<L: Layout = Small> {
     DamageToPlayer(ObjectRef<L>, L::Count),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),
+    /// The copiable values of the permanent chosen as the affected one entered
+    /// ([`Continuous::EntryChoice`]).
+    EntryChoice(Copiable<L>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -660,6 +668,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::CardAbility(..)
+                | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }

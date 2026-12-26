@@ -167,6 +167,8 @@ impl Scope<'_> {
                 self.loses(layer, *ability)
             } else if let Modification::SetName(name) = modification {
                 super::modifications::names(layer, name)
+            } else if let Modification::CopyEntryChoice = modification {
+                super::modifications::copies_choice(layer)
             } else {
                 self.modification(modification)
             };

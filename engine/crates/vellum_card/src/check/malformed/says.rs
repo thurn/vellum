@@ -101,6 +101,9 @@ impl Malformed {
             Malformed::NameOrControl => {
                 "`Modification::SetName` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, and `Modification::ControlBy` in an `Effect::Modify`"
             }
+            Malformed::EntryChoice => {
+                "`Modification::CopyEntryChoice` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::AttachedTo`"
+            }
             Malformed::Under => {
                 "the controller named by `PutOnto::under` or `return_transformed_under(...)` may be several players: name one player, or wrap the instruction in `for_each_player(...)` and put it under `Players::ThatPlayer`"
             }

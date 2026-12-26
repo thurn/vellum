@@ -11,7 +11,9 @@ use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetTone};
 
 mod attached;
+mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
+use targeted::{is_target_obj, is_target_player, is_target_recipient};
 
 /// Accumulator for combining tone signals across sub-effects or modifications.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -636,6 +638,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_)
             | Modification::SetName(_)
+            | Modification::CopyEntryChoice
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
@@ -799,62 +802,5 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
-    }
-}
-
-const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
-    match objects {
-        Objects::Target(n) => n.get() == target.get(),
-        Objects::Matching(inner, _) => is_target_obj(*inner, target),
-        Objects::This
-        | Objects::AttachedTo
-        | Objects::Those
-        | Objects::LastOfThose
-        | Objects::Sacrificed
-        | Objects::DestroyedBySpell
-        | Objects::CounteredSources
-        | Objects::Tapped
-        | Objects::Milled
-        | Objects::Discarded
-        | Objects::ExiledThisWay
-        | Objects::Each
-        | Objects::TriggeredOn
-        | Objects::TriggeredOnIn(_)
-        | Objects::TriggeringSpellTarget
-        | Objects::ThisIn(_)
-        | Objects::Granter
-        | Objects::ExiledWithThis
-        | Objects::LibraryTop { .. }
-        | Objects::LibraryBottom { .. }
-        | Objects::ExceptThose(_)
-        | Objects::ExceptThoseOf(..)
-        | Objects::PutOntoBattlefieldWithThis
-        | Objects::Convoked
-        | Objects::WasAttachedToThis(_)
-        | Objects::RevealedBy(_)
-        | Objects::DrawnThisTurn(_)
-        | Objects::Carried
-        | Objects::CarriedYouControl
-        | Objects::All { .. }
-        | Objects::InZoneOf { .. }
-        | Objects::CardsIn { .. }
-        | Objects::Everywhere(_)
-        | Objects::Paid(_)
-        | Objects::Other(_)
-        | Objects::ChosenPermanent
-        | Objects::Pair => false,
-        Objects::And(one, other) => is_target_obj(*one, target) || is_target_obj(*other, target),
-    }
-}
-
-const fn is_target_player(players: Players, target: SpecIx) -> bool {
-    matches!(players, Players::Target(n) if n.get() == target.get())
-}
-
-const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool {
-    match to {
-        Recipients::Players(p) | Recipients::PlayersWho(p, _) => is_target_player(p, target),
-        Recipients::Permanents(o) | Recipients::AttackedBy(o) => is_target_obj(o, target),
-        Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
     }
 }

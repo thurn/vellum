@@ -128,6 +128,7 @@ impl<L: Layout> State<L> {
                 | Payload::Regeneration
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
+                | Payload::EntryChoice(_)
                 | Payload::Control(..)
                 | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)

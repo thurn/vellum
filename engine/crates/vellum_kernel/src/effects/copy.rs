@@ -55,11 +55,21 @@ impl<L: Layout> Effects<L> {
     ///
     /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
     pub(crate) fn latest_copy(&self, slot: L::Slot) -> Option<&ContinuousEffect<L>> {
+        self.latest_copy_of(slot, &|_| true)
+    }
+
+    /// The latest copy effect on the object in `slot` of those whose duration `lasts` accepts.
+    fn latest_copy_of(
+        &self,
+        slot: L::Slot,
+        lasts: &dyn Fn(Duration) -> bool,
+    ) -> Option<&ContinuousEffect<L>> {
         self.of(Kinds::COPY)
             .iter()
             .filter(|e| {
                 matches!(e.payload, Payload::Copy(_))
                     && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot)
+                    && lasts(e.duration)
             })
             .max_by_key(|e| e.timestamp)
     }
@@ -113,14 +123,16 @@ impl<L: Layout> State<L> {
 
     /// The copy effect a token keeps as it changes zones, read before the move ends what the
     /// stores hold about it: a token copy is a copy wherever it is until it ceases to exist
-    /// (see [CR 111.3]), which is what its values were defined as.
+    /// (see [CR 111.3]), which is what its values were defined as. The static ability of an
+    /// attachment ([`Duration::WhileStaticApplies`]) made none of its values, and stays behind.
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
     #[cold]
     #[inline(never)]
     pub(crate) fn carried_copy(&self, slot: L::Slot) -> Option<Carried<L>> {
         debug_assert!(self.object(slot).is_token());
-        let e = self.effects.latest_copy(slot)?;
+        let e = (self.effects)
+            .latest_copy_of(slot, &|duration| duration != Duration::WhileStaticApplies)?;
         let Payload::Copy(values) = e.payload else {
             return None;
         };
@@ -143,7 +155,11 @@ impl<L: Layout> State<L> {
     pub(crate) fn leaving_copy(&mut self, slot: L::Slot) -> Option<Carried<L>> {
         if self.object(slot).is_token() {
             let carried = self.carried_copy(slot);
-            self.object_mut(slot).flags.set(Flag::Copy, false);
+            // A token that only an attachment made a copy is what it was made as again.
+            let card = self.really(slot).filter(|_| carried.is_none());
+            let o = self.object_mut(slot);
+            o.card = card.unwrap_or(o.card);
+            o.flags.set(Flag::Copy, false);
             return carried;
         }
         let card = self.really_is(slot);
@@ -186,7 +202,7 @@ impl<L: Layout> State<L> {
     /// A double-faced permanent can still turn over while a copy effect supplies its
     /// characteristics (see [CR 701.27c](https://yawgatog.com/resources/magic-rules/#R70127c)): "Any effects that applied to that permanent
     /// will continue to apply to it." Save the side before overwriting the visible face.
-    fn keep_side(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    pub(super) fn keep_side(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         let object = self.object(slot);
         if !object.flags.has(Flag::Copy) && t.def(object.card).shape.is_double_faced() {
             self.remember(slot, Memo::FaceUnderCopy(object.face))?;

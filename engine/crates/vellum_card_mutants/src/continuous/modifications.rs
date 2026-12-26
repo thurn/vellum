@@ -296,6 +296,12 @@ pub(super) fn counter_rewrites(
             });
         }
         Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
+        Rewrite::PutCounterOnControlled { among, kind } => {
+            change_kind(kind, &|kind| Rewrite::PutCounterOnControlled {
+                among,
+                kind,
+            });
+        }
         Rewrite::MayAddCounter { kind, otherwise } => {
             change_kind(kind, &|kind| Rewrite::MayAddCounter { kind, otherwise });
         }
@@ -477,15 +483,23 @@ pub(super) fn other_rewrites(
     ));
 }
 
-/// "Choose another [permanent] you control" of each other kind of permanent
-/// ([`Rewrite::ChoosePermanent`]).
+/// "Choose another [permanent] you control" and "put a counter on a [permanent] you control" of
+/// each other kind of permanent ([`Rewrite::ChoosePermanent`],
+/// [`Rewrite::PutCounterOnControlled`]).
 pub(super) fn chosen_permanents(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
-    let Rewrite::ChoosePermanent { among, optional } = replacement.rewrite else {
-        return;
-    };
+    let (among, rewrite): (_, &dyn Fn(&'static vellum_card::Filter) -> Rewrite) =
+        match replacement.rewrite {
+            Rewrite::ChoosePermanent { among, optional } => (among, &move |among| {
+                Rewrite::ChoosePermanent { among, optional }
+            }),
+            Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
+                Rewrite::PutCounterOnControlled { among, kind }
+            }),
+            _ => return,
+        };
     let changed = targets::filters_in(*among, targets::Scope::Battlefield);
     out.extend(changed.into_iter().map(|(name, among)| {
         (
@@ -493,10 +507,7 @@ pub(super) fn chosen_permanents(
             Kind::ReplacementRewrite,
             name,
             Replacement {
-                rewrite: Rewrite::ChoosePermanent {
-                    among: leak(among),
-                    optional,
-                },
+                rewrite: rewrite(leak(among)),
                 ..*replacement
             },
         )

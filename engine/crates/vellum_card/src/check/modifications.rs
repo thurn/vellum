@@ -332,6 +332,7 @@ impl Scope<'_> {
                     Ok(())
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
+                Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
                 // "Double" and "triple" of the power, the toughness or both.
                 Modification::MultiplyPt {
                     factor: 2 | 3,
@@ -442,6 +443,8 @@ impl Scope<'_> {
             }
             // Only a resolving effect says it (`resolved_modifications`).
             Modification::GrantOthers => Err(Malformed::GrantOthers),
+            // `layer` admits it where it belongs.
+            Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
             Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
             // A definition of neither number does nothing.
             Modification::DefinePt {
@@ -586,6 +589,17 @@ pub(super) const fn names(layer: &LayerSpec, name: &str) -> Checked {
         Ok(())
     } else {
         Err(Malformed::NameOrControl)
+    }
+}
+
+/// Whether a static ability may make what it affects a copy of the permanent its own chose as it
+/// entered ([`Modification::CopyEntryChoice`]): the engine reads it only of an attachment, about
+/// what it is attached to, always.
+pub(super) const fn copies_choice(layer: &LayerSpec) -> Checked {
+    if matches!(layer.affected, Objects::AttachedTo) && layer.condition.is_none() {
+        Ok(())
+    } else {
+        Err(Malformed::EntryChoice)
     }
 }
 

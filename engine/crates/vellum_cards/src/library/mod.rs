@@ -101,6 +101,7 @@ mod enlists_and_turn_counts;
 mod entered_together;
 pub mod entering_copies;
 pub mod entering_ways;
+pub mod entry_choices;
 pub mod equip_costs;
 mod excepted_copies;
 pub mod exempted;
@@ -387,6 +388,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     ring_triggers::BY_CARD,
     proliferating::BY_CARD,
     entering_copies::BY_CARD,
+    entry_choices::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     exile_for_life::BY_CARD,
