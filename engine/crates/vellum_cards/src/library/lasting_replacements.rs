@@ -1,7 +1,9 @@
 //! Replacement effects that a resolving spell or ability starts for a while: Walk-In Closet //
 //! Forgotten Cellar's "if a card would be put into your graveyard from anywhere this turn, exile
-//! it instead", beside its permission to cast spells from the graveyard.
+//! it instead", beside its permission to cast spells from the graveyard, and Mistcaller's "until end
+//! of turn, if a nontoken creature would enter and it wasn't cast, exile it instead".
 
+use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -343,5 +345,77 @@ const ECLIPSE_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ROOM, SCENARIOS), (ECLIPSE, ECLIPSE_SCENARIOS)];
+const MISTCALLER: &str = names::MISTCALLER;
+const REANIMATE: &str = names::REANIMATE;
+const WISP: &str = names::FLICKERWISP;
+const IMPERSONATOR: &str = names::CLEVER_IMPERSONATOR;
+const EQUIPMENT: &str = props::EQUIPMENT.card;
+
+/// "Until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead."
+/// It is about whatever would enter while it lasts (see CR 611.2c), whose characteristics are those
+/// it would have on the battlefield ([CR 614.12]): "To determine which replacement effects apply and
+/// how they apply, check the characteristics of the permanent as it would exist on the battlefield".
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+const MISTCALLER_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Mistcaller exiles a reanimated creature only until its turn ends")
+        .interaction(&[REANIMATE])
+        .battlefield(P0, &[MISTCALLER, names::SWAMP, names::SWAMP])
+        .hand(P0, &[REANIMATE, REANIMATE])
+        .graveyard(P0, &[BEARS])
+        .graveyard(P1, &[GIANT])
+        .library(P0, &[FILLER; 3])
+        .library(P1, &[FILLER; 3])
+        .actions(&[
+            ME.activates(MISTCALLER, 0),
+            Resolve,
+            ME.casts(REANIMATE),
+            ME.targets(GIANT),
+            Resolve,
+            ME.controls(GIANT, 0),
+            THEM.has(Zone::Exile, GIANT, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(REANIMATE),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.has(Zone::Exile, BEARS, 0),
+        ]),
+    Scenario::new("a creature entering as a noncreature copy returns through Mistcaller's effect")
+        .interaction(&[WISP, IMPERSONATOR, names::GLORIOUS_ANTHEM])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::GLORIOUS_ANTHEM),
+                Permanent::new(IMPERSONATOR).counters(CounterKind::PlusOne, 1),
+                Permanent::new(EQUIPMENT),
+                Permanent::new(MISTCALLER),
+                Permanent::new(names::PLAINS),
+                Permanent::new(names::PLAINS),
+                Permanent::new(names::PLAINS),
+            ],
+        )
+        .hand(P0, &[WISP])
+        .library(P0, &[names::PLAINS])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.activates(MISTCALLER, 0),
+            Resolve,
+            ME.casts(WISP),
+            Resolve,
+            ME.targets(IMPERSONATOR),
+            Resolve,
+            ME.has(Zone::Exile, IMPERSONATOR, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.picks_up_to(EQUIPMENT),
+            ME.controls(EQUIPMENT, 2),
+            ME.has(Zone::Exile, IMPERSONATOR, 0),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ROOM, SCENARIOS),
+    (ECLIPSE, ECLIPSE_SCENARIOS),
+    (MISTCALLER, MISTCALLER_SCENARIOS),
+];

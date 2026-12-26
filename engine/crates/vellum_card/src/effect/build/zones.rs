@@ -21,7 +21,8 @@ use crate::ids::Zone;
 /// copies of the chosen creature" ([`Replacement::next_enter_as_copies_of`]), or "until your
 /// next turn, ... each creature you control enters with an additional +1/+1 counter on it"
 /// ([`Replacement::others_enter_with_counters`], which excludes nothing here, since no permanent
-/// says it): a replacement effect of the resolving spell or ability's controller
+/// says it), or "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it
+/// instead" ([`Replacement::enters_not_cast`]): a replacement effect of the resolving spell or ability's controller
 /// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." It is a
 /// continuous effect that lasts for `duration` (see [CR 611.2]), whoever controls the permanent
 /// whose ability made it from then on. An ability that resolves twice starts two effects, and each

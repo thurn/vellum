@@ -9490,5 +9490,29 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mistcaller",
+    "scenario": [
+      "a creature entering as a noncreature copy returns through Mistcaller's ",
+      "effect"
+    ],
+    "reason": [
+      "XMage asks whether the uncopied card is a creature, and exiles it ",
+      "before asking about Clever Impersonator's copy effect. Choosing Leonin ",
+      "Scimitar should make the incoming permanent a noncreature and let it ",
+      "enter."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/m/Mistcaller.java",
+      "#ContainmentPriestReplacementEffect.applies"
+    ],
+    "cr": [
+      "CR 616.1c (https://yawgatog.com/resources/magic-rules/#R6161c): \"If ",
+      "any of the replacement and/or prevention effects would cause an object ",
+      "to become a copy of another object as it enters the battlefield, one ",
+      "of them must be chosen. If not, proceed to rule 616.1d.\""
+    ]
   }
 ]

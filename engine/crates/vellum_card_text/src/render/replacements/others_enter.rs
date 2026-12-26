@@ -157,7 +157,7 @@ impl Ctx {
 }
 
 impl Ctx {
-    pub(super) fn replaced_enter(
+    pub(in crate::render) fn replaced_enter(
         &mut self,
         objects: Filter,
         not_cast: bool,

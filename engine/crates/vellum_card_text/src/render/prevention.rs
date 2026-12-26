@@ -547,7 +547,8 @@ impl Ctx {
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
     /// counters on it instead", or "until end of turn, if one or more tokens would be created under
     /// your control, twice that many of those tokens are created instead", or "until your next turn,
-    /// each creature you control enters with an additional +1/+1 counter on it".
+    /// each creature you control enters with an additional +1/+1 counter on it", or "until end of
+    /// turn, if a nontoken creature would enter and it wasn't cast, exile it instead".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
@@ -574,7 +575,11 @@ impl Ctx {
             let clause = self.replaced_number(replacement.replaces, count);
             return format!("{prefix}{clause}");
         }
-        if let Replaced::Enters { objects, .. } = replacement.replaces {
+        if let Replaced::Enters { objects, not_cast } = replacement.replaces {
+            if let Rewrite::ToZone(instead) = replacement.rewrite {
+                let clause = self.replaced_enter(*objects, not_cast, instead);
+                return format!("{prefix}{clause}");
+            }
             return self.lasting_enter(*objects, replacement.rewrite, duration, &prefix);
         }
         if let (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) =
