@@ -10,12 +10,15 @@
 
 use crate::prelude::*;
 
-const ONE_LESS: RuleChange =
-    RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(1));
+const ONE_LESS: RuleChange = RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(1));
 
 /// "If you control a [quality]".
 const fn you_control(quality: &'static Objects) -> Condition {
-    Condition::Compare(Amount::Count(quality), Comparison::AtLeast, Amount::Fixed(1))
+    Condition::Compare(
+        Amount::Count(quality),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    )
 }
 
 pub static CARD: CardDef = Printed::GeistlightSnare
