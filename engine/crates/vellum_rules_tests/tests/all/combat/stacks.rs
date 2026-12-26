@@ -630,7 +630,7 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
     assert_eq!(g.s.player(a).life(), 20 + 1_000_000 + 2_000_000);
 
     // Check that the DealsDamage (combat damage to a player) trigger was batched with count 1,000,000 and
-    // per-token amount 2, and CombatDamageBatch saw 1,000,000 creatures.
+    // per-token amount 2.
     let damage_trigger =
         g.s.stack()
             .iter()
@@ -656,20 +656,21 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
         assert_eq!(info.amount, 2);
     }
 
+    // It carries the damage those creatures dealt together, 2 each, and not how many they are.
     let batch_trigger_amount =
         g.s.stack()
             .iter()
             .filter_map(|e| match e.item {
-                StackItem::Triggered { info, .. } if info.amount == 1_000_000 => Some(info.amount),
+                StackItem::Triggered { info, .. } if info.amount == 2_000_000 => Some(info.amount),
                 _ => None,
             })
             .chain(
                 g.s.triggers()
                     .iter()
-                    .filter_map(|tr| (tr.info.amount == 1_000_000).then_some(tr.info.amount)),
+                    .filter_map(|tr| (tr.info.amount == 2_000_000).then_some(tr.info.amount)),
             )
             .next();
-    assert_eq!(batch_trigger_amount, Some(1_000_000));
+    assert_eq!(batch_trigger_amount, Some(2_000_000));
 }
 
 #[test]
