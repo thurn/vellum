@@ -6447,5 +6447,11 @@
     "card": "Unbounded Potential",
     "scenario": "Entwined Unbounded Potential proliferates the counter it just put",
     "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the first mode of the entwined spell, so the game ends before the first step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mount Velus Manticore",
+    "scenario": "generated 143: wait for a step twice on the battlefield",
+    "gap": "XMage asks for the card to discard with no yes-or-no question first (`discard(0, 1, ...)`), and the exporter scripts Vellum's yes before the pick, which the test player rejects as a wrong choice command."
   }
 ]

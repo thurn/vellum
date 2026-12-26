@@ -6345,5 +6345,15 @@
     "missing": [],
     "extra": [],
     "order": "exile, create -> exile, exile, exile, create"
+  },
+  "Mount Velus Manticore": {
+    "reason": "wording",
+    "note": "\"Deals damage equal to the number of card types among that card\" is the same as \"deals X damage, where X is the number of card types the discarded card has\", and \"that card\" is the one just discarded.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }
