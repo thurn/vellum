@@ -171,6 +171,34 @@ pub const fn prevent_next_combat_damage_to_players(creature: Objects, then: u8) 
     }
 }
 
+/// "Prevent all combat damage that would be dealt to players this turn", as Commencement of
+/// Festivities says: a shield on each player. Damage to permanents, planeswalkers among them, and
+/// damage that isn't combat damage are dealt as usual.
+pub const fn prevent_combat_to_players() -> Effect {
+    prevent_damage(
+        Recipients::Players(Players::EachPlayer),
+        Prevention::All,
+        None,
+        PreventSide::To,
+        true,
+    )
+}
+
+/// "Prevent all damage that would be dealt to [recipients] this turn by a source of your choice",
+/// as Consulate Surveillance says. The controller chooses one source as this resolves, which is no
+/// target, and every damage that source would deal to `to` this turn is prevented. Another source
+/// with the same name is not covered, nor is the chosen one once it has left and come back.
+/// [`prevent_next_damage_from_chosen_source`] is used up by the first damage it prevents.
+pub const fn prevent_all_from_chosen_source(to: Recipients) -> Effect {
+    prevent_damage(
+        to,
+        Prevention::All,
+        Some(&Filter::Any),
+        PreventSide::To,
+        false,
+    )
+}
+
 /// Prevents all combat damage that would be dealt to, by, or to and by the named permanents
 /// this turn.
 pub const fn prevent_all_combat_damage(permanents: Objects, side: PreventSide) -> Effect {

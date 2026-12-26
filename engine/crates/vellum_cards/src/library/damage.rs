@@ -13,6 +13,7 @@ mod by_creatures;
 mod excess;
 pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
+mod players_and_chosen;
 mod prevention;
 mod sole_target;
 mod split;
@@ -745,6 +746,14 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (
         by_creatures::INTERFERENCE,
         by_creatures::PREVENTED_FROM_CREATURES,
+    ),
+    (
+        players_and_chosen::FESTIVITIES,
+        players_and_chosen::COMBAT_TO_PLAYERS,
+    ),
+    (
+        players_and_chosen::SURVEILLANCE,
+        players_and_chosen::ALL_FROM_CHOSEN,
     ),
     (names::QUESTING_BEAST, prevention::COMBAT_SOURCES),
     (names::OATHSWORN_KNIGHT, prevention::ONE_COUNTER),
