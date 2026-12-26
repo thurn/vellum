@@ -16,14 +16,16 @@ pub static CARD: CardDef = Printed::MemorialToUnity
     .abilities(&[
         Ability::replacing(&Replacement::ENTERS_TAPPED),
         Ability::tap_for_mana(ManaSet::one(ManaColor::Green)),
-        Ability::activated(Cost::of(mana("{2}{G}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
-            &dig(
-                you(),
-                5,
-                Taken::Choose(&may_reveal_into_hand(Filter::Types(Types::CREATURE))),
-                LibraryOrder::Random,
-            ),
-        ),
+        Ability::activated(Cost::of(
+            mana("{2}{G}"),
+            &[CostPart::TAP, CostPart::SACRIFICE],
+        ))
+        .effect(&dig(
+            you(),
+            5,
+            Taken::Choose(&may_reveal_into_hand(Filter::Types(Types::CREATURE))),
+            LibraryOrder::Random,
+        )),
     ])
     .wordings(&[Wording::of(2)
         .joined(&[Join::Stop, Join::StopThen])

@@ -17,19 +17,13 @@ pub static CARD: CardDef = Printed::TheMirariConjecture
         Ability::chapter(1)
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
-                Filter::All(&[
-                    Filter::Types(Types::INSTANT),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]),
             ))
             .effect(&return_to_hand(target())),
         Ability::chapter(2)
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
-                Filter::All(&[
-                    Filter::Types(Types::SORCERY),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)]),
             ))
             .effect(&return_to_hand(target())),
         Ability::chapter(3).effect(&grant_trigger(3)),

@@ -11,10 +11,8 @@
 
 use crate::prelude::*;
 
-const YOUR_CREATURES: Filter = Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Whose(&Players::You),
-]);
+const YOUR_CREATURES: Filter =
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
 
 pub static CARD: CardDef = Printed::SongOfFreyalise
     .abilities(&[
