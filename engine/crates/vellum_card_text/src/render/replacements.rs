@@ -93,6 +93,7 @@ impl Ctx {
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
                 | Replaced::Proliferate(_)
+                | Replaced::Surveil(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::RollDie(_),
                 Rewrite::Plus(_)
@@ -107,7 +108,6 @@ impl Ctx {
                 | Rewrite::MayCreateInstead(_)
                 | Rewrite::CreateInstead(_),
             )
-            | (Replaced::Surveil(_), Rewrite::Plus(_))
             | (Replaced::TokensOfSubtype { .. }, Rewrite::PlusToken(_))
             | (Replaced::Tokens { .. }, Rewrite::PlusTokenEach(_))
             | (Replaced::TokensOfSubtypes(_), Rewrite::ReplaceWithTokens(_))
