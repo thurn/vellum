@@ -25,12 +25,16 @@ pub(super) fn finished(judged: &[String], run: &CheckRun) -> BTreeSet<String> {
 }
 
 impl CacheGate {
-    /// Adds to `reads` what `checks` and every check of `families` read, as the real gate does
-    /// once it has listed them.
-    pub(super) fn note_reads(&self, checks: &[CheckName], families: &[String], reads: &ReadPaths) {
+    /// Has `during` happen in each later run of a replay's checks, once its tree is leased.
+    pub fn during_recheck(&self, during: impl Fn() + Send + 'static) {
+        *self.on_recheck.lock().unwrap() = Some(Box::new(during));
+    }
+
+    /// Adds the listed checks' inputs before the recheck starts.
+    pub(super) fn note_reads(&self, checks: &[CheckName], reads: &ReadPaths) {
         for (name, paths) in &self.checks {
             let check = CheckName::new(*name).unwrap();
-            if checks.contains(&check) || families.iter().any(|f| f == check.family()) {
+            if checks.contains(&check) {
                 reads.add(paths.iter().copied());
             }
         }

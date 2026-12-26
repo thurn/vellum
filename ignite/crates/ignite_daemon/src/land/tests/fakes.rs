@@ -396,6 +396,8 @@ pub struct CacheGate {
     /// The checks each `run_checks` ran, not answered from the cache, with the tree it ran in.
     pub checks_runs: Mutex<Vec<(PathBuf, Vec<String>)>>,
     pub on_historical_check: Mutex<Option<Hook>>,
+    /// Runs while the first replay lists its checks, before their inputs are known.
+    pub on_replay_listing: Mutex<Option<Hook>>,
     /// Run during each run of checks on a replay or its base (see [`CacheGate::during_recheck`]).
     pub on_recheck: Mutex<Option<During>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
@@ -412,13 +414,6 @@ pub struct CacheGate {
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
     /// When every landing's handle began, if the test says.
     pub handle_began: Mutex<Option<Timestamp>>,
-}
-
-impl CacheGate {
-    /// Has `during` happen in each later run of a replay's checks, once its tree is leased.
-    pub fn during_recheck(&self, during: impl Fn() + Send + 'static) {
-        *self.on_recheck.lock().unwrap() = Some(Box::new(during));
-    }
 }
 
 impl LandGate for CacheGate {
@@ -586,19 +581,7 @@ impl LandGate for CacheGate {
         both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
-        let mut named = checks.to_vec();
-        // No world here deletes a file, so every path either side edits is present.
-        let touching = both.map(|s| s.at(s.change.iter().chain(&s.landed).map(String::as_str)));
-        for (name, paths) in &self.checks {
-            let check = CheckName::new(*name).unwrap();
-            let wanted = families.iter().any(|f| f == check.family())
-                && touching
-                    .as_ref()
-                    .is_none_or(|t| t.both(paths.iter().copied()));
-            if wanted && !named.contains(&check) {
-                named.push(check);
-            }
-        }
+        let named = self.selected(checks, families, both);
         self.run_checks(ctx, tree, &named, options)
     }
 
@@ -612,8 +595,15 @@ impl LandGate for CacheGate {
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
-        self.note_reads(checks, families, reads);
-        self.run_checks_and_families(ctx, tree, checks, families, Some(sides), options)
+        if let Some(listing) = self.on_replay_listing.lock().unwrap().take() {
+            listing();
+        }
+        let named = self.selected(checks, families, Some(sides));
+        self.note_reads(&named, reads);
+        if reads.obsolete(ctx) {
+            return Vec::new();
+        }
+        self.run_checks(ctx, tree, &named, options)
     }
 
     fn replayed_gate_families(&self, _changed: &[String]) -> Vec<String> {
@@ -651,66 +641,7 @@ impl LandGate for CacheGate {
         checks: &[CheckName],
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
-        if options.verb == crate::land::attribution::NAME {
-            let hook = self.on_historical_check.lock().unwrap().take();
-            if let Some(hook) = hook {
-                hook();
-            }
-        }
-        let checks = self.starting(checks, options);
-        let mut verdicts = Vec::new();
-        let mut ran = Vec::new();
-        for (name, paths) in &self.checks {
-            if !checks.iter().any(|c| c.as_str() == *name) || self.absent(ctx, &tree.path, name) {
-                continue;
-            }
-            let key = key(ctx, &tree.path, name, paths);
-            if self.unbuildable(ctx, &tree.path, name) {
-                ran.push((*name).to_owned());
-                verdicts.push(CheckVerdict {
-                    check: key.check.clone(),
-                    outcome: Outcome::Incomplete,
-                    failed_key: None,
-                    platform: None,
-                    inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
-                    output: format!("{name} does not compile at {}", tree.path.display()),
-                    build_failed: true,
-                    seen_at: None,
-                });
-                continue;
-            }
-            let hits = ctx.hub.lookup(std::slice::from_ref(&key)).unwrap();
-            let outcome = if self.incomplete(ctx, &tree.path, name) {
-                ran.push((*name).to_owned());
-                Outcome::Incomplete
-            } else if let Some(hit) = &hits[0] {
-                hit.outcome
-            } else {
-                ran.push((*name).to_owned());
-                let outcome = if self.broken(ctx, &tree.path, name) {
-                    Outcome::Fail
-                } else {
-                    Outcome::Pass
-                };
-                store(ctx, &key, outcome);
-                outcome
-            };
-            verdicts.push(CheckVerdict {
-                check: key.check.clone(),
-                outcome,
-                failed_key: (outcome == Outcome::Fail).then_some(key),
-                platform: None,
-                inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
-                output: format!("{name} at {}", tree.path.display()),
-                build_failed: false,
-                seen_at: None,
-            });
-        }
-        self.checks_runs
-            .lock()
-            .unwrap()
-            .push((tree.path.clone(), ran));
-        verdicts
+        self.run_selected(ctx, tree, checks, options)
     }
 }
 

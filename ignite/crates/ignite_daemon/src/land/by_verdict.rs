@@ -54,7 +54,7 @@ use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::{VerdictKey, verdict_settings};
 use ignite_core::protocol::tickets::LandedWork;
-use ignite_core::traits::{Error, Push, Rebase};
+use ignite_core::traits::{Error, Push};
 
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
@@ -65,7 +65,7 @@ use super::passes::Passed;
 use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
-use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
+use super::replies::{failed_gate, nothing_to_land, stopped};
 use super::timeline::{Mode, Timeline};
 use super::turn;
 use super::{Landing, Rebased, Stop, line, short, stop};
@@ -87,6 +87,7 @@ pub(super) mod recheck;
 use lines::judged_lines;
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
+use planned::replay_candidate;
 
 /// The times a landing by verdict rebases and runs its whole gate again, because its failures
 /// fail at an older base too or `staging` moved while they were compared, before it gives up.
@@ -524,6 +525,10 @@ impl Landing {
         // The base the change was judged on: the branch's own, or a reused verdict's earlier one.
         let gated_on = judged.gated_on(&at.onto).clone();
         // Step 4: replay, check overlapping edits, then take the lease and push.
+        let gate_s = match &judged {
+            Judged::Ran { gated, .. } => gated.seconds,
+            Judged::Reused { .. } => 0.0,
+        };
         let mut passes = 0;
         let mut last_cause = String::new();
         // A landing that keeps losing the tip holds the lease through a whole pass (see `turn`).
@@ -577,14 +582,8 @@ impl Landing {
             } else {
                 Vec::new()
             };
-            if at.head != replayed {
-                for check in &repairs {
-                    if !named.contains(check) {
-                        named.push(check.clone());
-                    }
-                }
-            }
-            for check in &left_to_replay {
+            let required = repairs.iter().filter(|_| at.head != replayed);
+            for check in required.chain(&left_to_replay) {
                 if !named.contains(check) {
                     named.push(check.clone());
                 }
@@ -623,9 +622,17 @@ impl Landing {
                     head: replayed.clone(),
                     landed_since,
                 };
-                match self.check_replay(
-                    ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
-                )? {
+                match self
+                    .check_replay(
+                        ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
+                    )
+                    .map_err(|failure| {
+                        if passes > 1 && failure.exit == Exit::CheckFailed {
+                            Box::new(timeline.onto(ctx.clock.now(), *failure, gate_s))
+                        } else {
+                            failure
+                        }
+                    })? {
                     recheck::Checked::Ready(lines, passes, cleared) => {
                         left_to_replay.retain(|check| !cleared.contains(check));
                         (replay_lines, replay_passes) = (lines, passes);
@@ -757,10 +764,6 @@ impl Landing {
                 lines.extend(formatted.line());
                 lines.extend(formatted.warnings());
             }
-            let gate_s = match &judged {
-                Judged::Ran { gated, .. } => gated.seconds,
-                Judged::Reused { .. } => 0.0,
-            };
             lines.extend(timeline.lines(ctx.clock.now(), gate_s));
             let mut reply = Self::reply(ctx, &record, settled, None, Some(&note));
             reply.text = format!("{}{}", render(&lines), reply.text);
@@ -775,9 +778,7 @@ impl Landing {
             return Ok(reply);
         }
     }
-}
 
-impl Landing {
     /// Step 5 for a landing pushed earlier, whose ticket tree is released parked at its own
     /// `HEAD`: the pushed commit was rebased in the object database and never checked out.
     fn finish_parked(
@@ -790,36 +791,5 @@ impl Landing {
     ) -> Reply {
         let settled = self.settle_parked(ctx, req, held, record, park_at);
         Self::reply(ctx, record, settled, None, None)
-    }
-}
-
-/// Replays in Git's object database without changing the ticket tree.
-fn replay_candidate(
-    ctx: &Context,
-    held: &TicketTree,
-    source: &Commit,
-    tip: &Commit,
-) -> Result<Rebased, Stop> {
-    let staging = &ctx.config.repository.staging;
-    steps::step(format!("rebasing onto {staging} {} in git", short(tip)));
-    let replay = ctx
-        .git
-        .replay(&held.path, source, tip)
-        .map_err(|error| Box::new(error_reply(&error)))?;
-    if steps::stop_requested() {
-        return Err(stopped());
-    }
-    match replay {
-        Rebase::Clean { onto, head, .. } if head == onto => Err(nothing_to_land(staging)),
-        Rebase::Clean {
-            onto,
-            head,
-            landed_since,
-        } => Ok(Rebased {
-            onto,
-            head,
-            landed_since,
-        }),
-        Rebase::Conflict { files } => Err(conflict(ctx, tip, &files)),
     }
 }

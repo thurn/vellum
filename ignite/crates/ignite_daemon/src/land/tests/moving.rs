@@ -61,3 +61,81 @@ fn an_exact_tip_retry_rechecks_only_tests_that_read_the_moved_dependency() {
     let history = world.git.repo.lock().unwrap().history.clone();
     assert_eq!(world.git.parent_of(&pushes[0].1), Some(history[1].clone()));
 }
+
+/// The first advance requires a build on the replay. The second lands as that build finishes
+/// listing checks, before the next timer poll.
+fn advance_before_checks(path: &'static str, seconds: f64) -> super::World {
+    use super::verdict::{base_of, in_verdict_mode, store_verdict};
+    let mut world = in_verdict_mode(super::world_with_checks(vec![
+        ("unit:build", vec!["a.txt", "b.txt"]),
+        ("unit:test", vec!["a.txt", "b.txt"]),
+        ("unit:other", vec!["a.txt", "c.txt"]),
+    ]));
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    store_verdict(&world, &base_of(&world));
+    world.git.land_other(&[("b.txt", "first")]);
+    let (clock, git, hub) = (world.clock.clone(), world.git.clone(), world.hub.clone());
+    *world.gate.on_replay_listing.lock().unwrap() = Some(Box::new(move || {
+        clock.advance(seconds);
+        assert!(hub.other_takes("staging", || git.land_other(&[(path, "second")])));
+    }));
+    world
+}
+
+#[test]
+fn a_long_listing_skips_obsolete_checks_and_lands_on_the_second_tip() {
+    // Run without a timer so only the decision at dispatch can skip the obsolete checks.
+    let world = advance_before_checks("b.txt", 496.0);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let runs = world.gate.checks_runs.lock().unwrap();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    assert_eq!(runs[0].1, ["unit:build", "unit:test"]);
+    let pushed = world.git.pushes();
+    assert_eq!(pushed.len(), 1);
+    let history = world.git.repo.lock().unwrap().history.clone();
+    assert_eq!(world.git.parent_of(&pushed[0].1), Some(history[2].clone()));
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert!(reply.text.contains("ended after 496 s"), "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+}
+
+#[test]
+fn the_restarted_recheck_refuses_a_break_introduced_by_the_second_tip() {
+    let world = advance_before_checks("b.txt", 496.0);
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("unit:build", vec![("a.txt", "mine"), ("b.txt", "second")]));
+    let (activity, reply) = super::watch::in_activity(|| world.land_as("tree-01", "local_a"));
+    assert!(!activity.stop_requested());
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+    assert!(reply.text.contains("passes on staging"), "{}", reply.text);
+    assert!(reply.text.contains("ended after 496 s"), "{}", reply.text);
+    let json = reply.json.unwrap();
+    assert_eq!(json["failures"][0]["check"], "unit:build");
+    assert_eq!(json["landing"]["passes"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn a_short_listing_or_an_edit_outside_the_selected_inputs_keeps_its_checks() {
+    for (path, seconds) in [("b.txt", 240.0), ("c.txt", 496.0)] {
+        let world = advance_before_checks(path, seconds);
+        let reply = world.land_as("tree-01", "local_a");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let runs = world.gate.checks_runs.lock().unwrap();
+        assert_eq!(runs.len(), 2, "{runs:?}");
+        assert_eq!(runs[0].1, ["unit:build", "unit:test"]);
+        if path == "c.txt" {
+            assert_eq!(runs[1].1, ["unit:other"]);
+        } else {
+            assert_eq!(runs[1].1, ["unit:build", "unit:test"]);
+        }
+    }
+}

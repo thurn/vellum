@@ -3953,10 +3953,13 @@ from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.
 
 A recheck that needs more than 4 minutes ends early when `staging` moves under
-it. While it runs without the lease, the landing reads the tip every 10 seconds.
-Once the recheck has run for 4 minutes and a commit since its tip touches a file
-that one of its checks reads, its commands are stopped, and the next pass
-replays the change onto the new tip in the same tree. What had passed is kept,
+it. Once it has run longer than 4 minutes without the lease, the landing reads
+the tip every 10 seconds. Listing checks can take that long on its own, so the
+landing also compares their inputs with the last fetched tip before starting
+them. If a commit since the replay's base touches a file one of those checks
+reads, the landing skips the pending checks and stops the running commands.
+The next pass replays the change onto the new tip in the same tree. The reply
+reports the stop even if that pass fails a check. What had passed is kept,
 and so are the crates Cargo had compiled. A recheck whose files no new commit
 touches goes on, because the next pass uses all its results. One of at most 4
 minutes also goes on, because its time is what gives the landing its turn. The

@@ -6,7 +6,10 @@ use ignite_core::ids::{CheckName, InputHash, RecordId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{NewResult, ResultKey};
 
-use super::hex;
+use super::{CacheGate, hex};
+use crate::checks::RunOptions;
+use crate::land::both_sides::Sides;
+use crate::land::env::{CheckVerdict, GateTree};
 use crate::server::Context;
 
 /// The key of `name`, which reads `paths`, in the tree at `path`.
@@ -34,4 +37,98 @@ pub fn store(ctx: &Context, key: &ResultKey, outcome: Outcome) {
         stage: None,
     };
     ctx.hub.store(&[new]).unwrap();
+}
+
+impl CacheGate {
+    /// Only selected checks publish inputs and run, just as in the real replay.
+    pub(super) fn selected(
+        &self,
+        checks: &[CheckName],
+        families: &[String],
+        both: Option<&Sides>,
+    ) -> Vec<CheckName> {
+        let mut named = checks.to_vec();
+        // No world here deletes a file, so every path either side edits is present.
+        let touching = both.map(|s| s.at(s.change.iter().chain(&s.landed).map(String::as_str)));
+        for (name, paths) in &self.checks {
+            let check = CheckName::new(*name).unwrap();
+            let wanted = families.iter().any(|f| f == check.family())
+                && touching
+                    .as_ref()
+                    .is_none_or(|t| t.both(paths.iter().copied()));
+            if wanted && !named.contains(&check) {
+                named.push(check);
+            }
+        }
+        named
+    }
+
+    pub(super) fn run_selected(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        options: &RunOptions,
+    ) -> Vec<CheckVerdict> {
+        if options.verb == crate::land::attribution::NAME {
+            let hook = self.on_historical_check.lock().unwrap().take();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
+        let checks = self.starting(checks, options);
+        let mut verdicts = Vec::new();
+        let mut ran = Vec::new();
+        for (name, paths) in &self.checks {
+            if !checks.iter().any(|c| c.as_str() == *name) || self.absent(ctx, &tree.path, name) {
+                continue;
+            }
+            let key = key(ctx, &tree.path, name, paths);
+            if self.unbuildable(ctx, &tree.path, name) {
+                ran.push((*name).to_owned());
+                verdicts.push(CheckVerdict {
+                    check: key.check.clone(),
+                    outcome: Outcome::Incomplete,
+                    failed_key: None,
+                    platform: None,
+                    inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
+                    output: format!("{name} does not compile at {}", tree.path.display()),
+                    build_failed: true,
+                    seen_at: None,
+                });
+                continue;
+            }
+            let hits = ctx.hub.lookup(std::slice::from_ref(&key)).unwrap();
+            let outcome = if self.incomplete(ctx, &tree.path, name) {
+                ran.push((*name).to_owned());
+                Outcome::Incomplete
+            } else if let Some(hit) = &hits[0] {
+                hit.outcome
+            } else {
+                ran.push((*name).to_owned());
+                let outcome = if self.broken(ctx, &tree.path, name) {
+                    Outcome::Fail
+                } else {
+                    Outcome::Pass
+                };
+                store(ctx, &key, outcome);
+                outcome
+            };
+            verdicts.push(CheckVerdict {
+                check: key.check.clone(),
+                outcome,
+                failed_key: (outcome == Outcome::Fail).then_some(key),
+                platform: None,
+                inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
+                output: format!("{name} at {}", tree.path.display()),
+                build_failed: false,
+                seen_at: None,
+            });
+        }
+        self.checks_runs
+            .lock()
+            .unwrap()
+            .push((tree.path.clone(), ran));
+        verdicts
+    }
 }

@@ -22,7 +22,7 @@
 
 use std::collections::HashSet;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -67,13 +67,21 @@ pub(super) struct Stale {
 /// The files and directories that the checks of a recheck read, which the gate adds as it lists
 /// them.
 #[derive(Default)]
-pub struct ReadPaths(Mutex<HashSet<String>>);
+pub struct ReadPaths {
+    paths: Mutex<HashSet<String>>,
+    /// The replay base and start time, present only for a recheck that can end early.
+    replay: Option<(Commit, Timestamp)>,
+    /// The last tip compared and its edits since the replay base.
+    seen: Mutex<Option<(Commit, Vec<String>)>>,
+    activity: Option<Arc<Activity>>,
+    stopped: OnceLock<Commit>,
+}
 
 impl ReadPaths {
     /// Adds the `paths` that a check reads. The empty path is the repository's root, for a check
     /// that may read anything.
     pub fn add<'a>(&self, paths: impl Iterator<Item = &'a str>) {
-        let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut known = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
         for path in paths {
             if !known.contains(path) {
                 known.insert(path.to_owned());
@@ -86,96 +94,115 @@ impl ReadPaths {
         // A deleted file counts only for a check that reads a directory above it: this may leave
         // a useless recheck running, but never ends a useful one.
         let edited = landed.iter().map(String::as_str).collect();
-        let known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
         Side::new(landed, &edited).touches(known.iter().map(String::as_str))
+    }
+
+    /// Listing a family can itself take longer than a turn. The timer could not see the
+    /// checks' inputs until now. Check the last fetched tip before starting their commands
+    /// instead of giving them until the next poll to run on obsolete inputs.
+    pub(crate) fn obsolete(&self, ctx: &Context) -> bool {
+        self.check(ctx, false)
     }
 }
 
-/// Runs `recheck` of a change replayed onto `onto`, whose checks read `reads`. `Err` holds the new
-/// tip when the recheck was ended for it, and then nothing `recheck` returned counts. Work that
-/// no activity runs cannot be stopped, so it is not watched.
+/// Runs `recheck` on a replay onto `onto`. When the tip makes it obsolete, discard its
+/// verdicts. Without an activity we can still skip work before dispatch, but cannot interrupt
+/// running commands.
 pub(super) fn unless_stale<T>(
     ctx: &Context,
     onto: &Commit,
-    reads: &ReadPaths,
-    recheck: impl FnOnce() -> T,
+    recheck: impl FnOnce(&ReadPaths) -> T,
 ) -> Result<T, Commit> {
-    let Some(activity) = steps::current() else {
-        return Ok(recheck());
+    let reads = ReadPaths {
+        replay: Some((onto.clone(), ctx.clock.now())),
+        activity: steps::current(),
+        ..ReadPaths::default()
     };
-    let found = Mutex::new(None);
-    let (done, ended) = mpsc::channel::<()>();
-    let began = ctx.clock.now();
-    let (watched, slot) = (&*activity, &found);
-    let result = thread::scope(|scope| {
-        scope.spawn(move || {
-            if let Some(tip) = watch(ctx, (onto, began), reads, watched, &ended) {
-                *slot.lock().unwrap_or_else(PoisonError::into_inner) = Some(tip);
-            }
-        });
-        let result = recheck();
-        drop(done);
-        result
-    });
-    let found = found.into_inner().unwrap_or_else(PoisonError::into_inner);
+    let result = if reads.activity.is_some() {
+        let (done, ended) = mpsc::channel::<()>();
+        thread::scope(|scope| {
+            let inputs = &reads;
+            scope.spawn(move || inputs.poll(ctx, &ended));
+            let result = recheck(&reads);
+            drop(done);
+            result
+        })
+    } else {
+        recheck(&reads)
+    };
     // Someone else's stop that arrived meanwhile stays, and the landing answers as stopped.
-    match found {
-        Some(tip) if activity.withdraw_own_stop() => Err(tip),
-        _ => Ok(result),
+    if let Some(tip) = reads.stopped.into_inner()
+        && reads
+            .activity
+            .is_none_or(|activity| activity.withdraw_own_stop())
+    {
+        return Err(tip);
     }
+    Ok(result)
 }
 
-/// Until `ended` says that the recheck, which `began` on a replay onto `onto`, is over, looks for a tip that makes it useless. Stops
-/// `activity` and returns the tip when there is one.
-fn watch(
-    ctx: &Context,
-    (onto, began): (&Commit, Timestamp),
-    reads: &ReadPaths,
-    activity: &Activity,
-    ended: &Receiver<()>,
-) -> Option<Commit> {
-    let staging = &ctx.config.repository.staging;
-    let fetch_every = if cfg!(test) { 1 } else { FETCH_EVERY };
-    let mut count = 0;
-    // The last tip read, with the paths edited since `onto`.
-    let mut seen: Option<(Commit, Vec<String>)> = None;
-    while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
-        if activity.stop_requested() {
-            return None;
+impl ReadPaths {
+    fn poll(&self, ctx: &Context, ended: &Receiver<()>) {
+        let fetch_every = if cfg!(test) { 1 } else { FETCH_EVERY };
+        let mut count = 0;
+        while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
+            count += 1;
+            if self.check(ctx, count % fetch_every == 0) {
+                return;
+            }
         }
-        if ctx.clock.now().seconds_since(began) <= TURN_LIMIT_S {
-            continue;
+    }
+
+    /// Only the first caller to stop the activity records a restart. A failed tip read or
+    /// diff leaves the recheck running and the usual push-time comparison in force.
+    fn check(&self, ctx: &Context, fetch: bool) -> bool {
+        let Some((onto, began)) = &self.replay else {
+            return false;
+        };
+        if self.stopped.get().is_some()
+            || self.activity.as_ref().is_some_and(|a| a.stop_requested())
+        {
+            return true;
         }
-        count += 1;
-        let now = if count % fetch_every == 0 {
+        if ctx.clock.now().seconds_since(*began) <= TURN_LIMIT_S {
+            return false;
+        }
+        let staging = &ctx.config.repository.staging;
+        let now = if fetch {
             ctx.git.tip(staging)
         } else {
             ctx.git.known_tip(staging)
         };
         let Some(now) = now.ok().filter(|now| now != onto) else {
-            continue;
+            return false;
         };
+        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
         if seen.as_ref().is_none_or(|(tip, _)| *tip != now) {
             let Ok(landed) = ctx.git.changed(onto, &now) else {
-                continue;
+                return false;
             };
-            seen = Some((now, landed));
+            *seen = Some((now, landed));
         }
-        // Asked again for a tip already seen, because the gate may have listed more checks.
-        if let Some((tip, landed)) = &seen
-            && reads.touched_by(landed)
-        {
+        // Ask again for a tip already seen, because the gate may have listed more checks.
+        let Some((tip, landed)) = seen.as_ref() else {
+            return false;
+        };
+        if !self.touched_by(landed) {
+            return false;
+        }
+        if let Some(activity) = &self.activity {
             if !activity.stop_itself() {
-                return None;
+                return true;
             }
             activity.set_step(&format!(
                 "ending the recheck: {staging} moved to {} and changed what it reads",
                 super::short(tip)
             ));
-            return Some(tip.clone());
         }
+        let _ = self.stopped.set(tip.clone());
+        true
     }
-    None
 }
 
 #[cfg(test)]

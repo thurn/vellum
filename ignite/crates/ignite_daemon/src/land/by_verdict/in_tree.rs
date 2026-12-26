@@ -142,8 +142,7 @@ impl Landing {
             return Err(Stale { tip, ran_s: None });
         }
         let started = ctx.clock.now();
-        let reads = ReadPaths::default();
-        let run = || {
+        let run = |reads: &ReadPaths| {
             let held = self.run_held(ctx, tree, recheck.held, options);
             let refused = !held::unproven(recheck.held, &held).is_empty();
             let verdicts = if refused || recheck.judges_nothing() {
@@ -156,15 +155,15 @@ impl Landing {
                     recheck.families,
                     recheck.sides,
                     options,
-                    &reads,
+                    reads,
                 )
             };
             (verdicts, held)
         };
         let ran = if heeds == Heeds::Always {
-            stale::unless_stale(ctx, onto, &reads, run)
+            stale::unless_stale(ctx, onto, run)
         } else {
-            Ok(run())
+            Ok(run(&ReadPaths::default()))
         };
         let seconds = ctx.clock.now().seconds_since(started);
         ran.map(|(verdicts, held)| (verdicts, held, seconds))

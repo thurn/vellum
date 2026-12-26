@@ -59,6 +59,14 @@ fn narrow(
     }
 }
 
+/// Publish only the checks selected for this replay. A long listing can end on a tip
+/// that already changed their inputs, before the watcher gets its next look at them.
+fn obsolete(ctx: &Context, reads: &ReadPaths, prepared: &[Prepared]) -> bool {
+    let keyed = prepared.iter().flat_map(|listed| &listed.keyed);
+    reads.add(keyed.flat_map(reach::keyed_inputs));
+    reads.obsolete(ctx)
+}
+
 /// The platform a check's result holds for and the paths its key hashes.
 type Read = (Option<Os>, Vec<String>);
 
@@ -126,10 +134,8 @@ impl ChecksGate {
                     run,
                 );
             }
-            if let Some(reads) = reads {
-                for keyed in prepared.iter().flat_map(|listed| &listed.keyed) {
-                    reads.add(reach::keyed_inputs(keyed));
-                }
+            if reads.is_some_and(|paths| obsolete(ctx, paths, &prepared)) {
+                return Vec::new();
             }
             let keyed_checks = keyed_inputs(&prepared);
             runner.run_prepared(ctx, &open, prepared, options, run);

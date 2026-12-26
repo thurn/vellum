@@ -1,9 +1,14 @@
 //! What a landing by verdict runs again on its replayed commit.
 
 use ignite_core::ids::{CheckName, Commit};
+use ignite_core::traits::Rebase;
 
 use super::super::both_sides::Sides;
-use super::super::env::CheckVerdict;
+use super::super::env::{CheckVerdict, TicketTree};
+use super::super::replies::{conflict, nothing_to_land, stopped};
+use super::{Rebased, Stop, short};
+use crate::server::{Context, error_reply};
+use crate::steps;
 
 /// What a replay runs again before it is pushed.
 pub(super) struct Recheck<'a> {
@@ -81,5 +86,36 @@ impl Recheck<'_> {
             )
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+/// Replays in Git's object database without changing the ticket tree.
+pub(super) fn replay_candidate(
+    ctx: &Context,
+    held: &TicketTree,
+    source: &Commit,
+    tip: &Commit,
+) -> Result<Rebased, Stop> {
+    let staging = &ctx.config.repository.staging;
+    steps::step(format!("rebasing onto {staging} {} in git", short(tip)));
+    let replay = ctx
+        .git
+        .replay(&held.path, source, tip)
+        .map_err(|error| Box::new(error_reply(&error)))?;
+    if steps::stop_requested() {
+        return Err(stopped());
+    }
+    match replay {
+        Rebase::Clean { onto, head, .. } if head == onto => Err(nothing_to_land(staging)),
+        Rebase::Clean {
+            onto,
+            head,
+            landed_since,
+        } => Ok(Rebased {
+            onto,
+            head,
+            landed_since,
+        }),
+        Rebase::Conflict { files } => Err(conflict(ctx, tip, &files)),
     }
 }

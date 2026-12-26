@@ -4345,5 +4345,10 @@
     "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A long landing recheck could start checks on obsolete inputs between polls of `staging`. Ignite now checks the last fetched tip as soon as the build lists those checks and skips them if their inputs changed.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
