@@ -49,3 +49,49 @@ fn a_ticket_naming_a_hub_command_goes_to_a_fleet_machine_and_not_the_cloud() {
     let reply = ask(&mut conn, "m-2", false, at(2.0));
     assert_eq!(reply["ticket"], round.as_str(), "{reply}");
 }
+
+#[test]
+fn a_historical_setup_path_does_not_pin_a_prompt_only_ticket_to_the_fleet() {
+    let mut conn = hub_with_cloud();
+    set_cloud(&mut conn, true, 2);
+    let mut routing = Routing::load(&conn).unwrap();
+    routing.capabilities.paths = BTreeMap::from([("tools/cloud/**".to_owned(), "fleet".to_owned())]);
+    routing.publish(&conn).unwrap();
+
+    let prompt_only = ticket(&mut conn, "verify codex prompt", &[], "");
+    set_body(
+        &conn,
+        &prompt_only,
+        "Update `ignite/crates/ignite_core/src/cli/cloud.rs` and its unit tests.\n\
+         Historical files: tools/cloud/setup_codex.sh (updated in an earlier fix).",
+    );
+    let setup_edit = ticket(&mut conn, "update codex setup", &[], "");
+    set_body(
+        &conn,
+        &setup_edit,
+        "Update the Codex setup script.\n\
+         Files: tools/cloud/setup_codex.sh",
+    );
+
+    assert!(super::super::ticket_needs(&conn, &prompt_only).unwrap().is_empty());
+    let needs = super::super::ticket_needs(&conn, &setup_edit).unwrap();
+    assert_eq!(needs.len(), 1, "{needs:?}");
+    assert_eq!(needs[0].capability.as_str(), "fleet");
+    assert_eq!(
+        needs[0].source,
+        ignite_core::needs::NeedSource::Path {
+            pattern: "tools/cloud/**".to_owned(),
+            file: "tools/cloud/setup_codex.sh".to_owned(),
+        }
+    );
+
+    let reply = ask(&mut conn, "m-1", true, start());
+    assert_eq!(reply["ticket"], prompt_only.as_str(), "{reply}");
+
+    let reply = ask(&mut conn, "m-1", true, at(1.0));
+    assert!(reply.get("ticket").is_none(), "{reply}");
+    assert!(refusal(&reply).contains("such as fleet"), "{reply}");
+
+    let reply = ask(&mut conn, "m-2", false, at(2.0));
+    assert_eq!(reply["ticket"], setup_edit.as_str(), "{reply}");
+}

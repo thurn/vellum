@@ -19,6 +19,10 @@ use super::landed_files;
 ///   `Files: game_scene/src/a.rs, tools/b.py (the parser)`. Tickets imported from the old
 ///   service list their files this way.
 ///
+/// A line that starts with `Historical files:` (after any list marker or emphasis) cites
+/// paths only for context, such as a file an earlier fix changed; neither backquoted nor prose
+/// paths on that line are included unless another line names them.
+///
 /// A path may be short, relative to a directory below the repository's root;
 /// [`resolve_named_file`] finds the file it means.
 pub fn named_files(text: &str) -> Vec<String> {
@@ -28,19 +32,21 @@ pub fn named_files(text: &str) -> Vec<String> {
             files.push(word.to_owned());
         }
     };
-    for word in text.split('`').skip(1).step_by(2) {
-        if let Some((prefix, group)) = word.split_once('{')
-            && let Some((choices, suffix)) = group.split_once('}')
-        {
-            for choice in choices
-                .split(',')
-                .map(str::trim)
-                .filter(|part| !part.is_empty())
+    for line in implementation_lines(text) {
+        for word in line.split('`').skip(1).step_by(2) {
+            if let Some((prefix, group)) = word.split_once('{')
+                && let Some((choices, suffix)) = group.split_once('}')
             {
-                add(&format!("{prefix}{choice}{suffix}"));
+                for choice in choices
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|part| !part.is_empty())
+                {
+                    add(&format!("{prefix}{choice}{suffix}"));
+                }
+            } else {
+                add(word);
             }
-        } else {
-            add(word);
         }
     }
     for rest in field_lines(text, "Files:") {
@@ -56,13 +62,21 @@ pub fn named_files(text: &str) -> Vec<String> {
     files
 }
 
+fn field_line_rest<'a>(line: &'a str, label: &'a str) -> Option<&'a str> {
+    let line = line.trim_start_matches(|c: char| c.is_whitespace() || "-*+>_".contains(c));
+    let (head, rest) = line.split_at_checked(label.len())?;
+    head.eq_ignore_ascii_case(label)
+        .then(|| rest.trim_start_matches(['*', '_']))
+}
+
 fn field_lines<'a>(text: &'a str, label: &'a str) -> impl Iterator<Item = &'a str> {
-    text.lines().filter_map(move |line| {
-        let line = line.trim_start_matches(|c: char| c.is_whitespace() || "-*+>_".contains(c));
-        let (head, rest) = line.split_at_checked(label.len())?;
-        head.eq_ignore_ascii_case(label)
-            .then(|| rest.trim_start_matches(['*', '_']))
-    })
+    text.lines()
+        .filter_map(move |line| field_line_rest(line, label))
+}
+
+fn implementation_lines(text: &str) -> impl Iterator<Item = &str> {
+    text.lines()
+        .filter(|line| field_line_rest(line, "Historical files:").is_none())
 }
 
 /// The bare crate names a ticket explicitly declares as implementation scope.
@@ -126,19 +140,21 @@ pub fn named_files_in_repository<'a>(text: &'a str, known: &[String]) -> Vec<Str
                 })
             })
     };
-    for word in text.split(|c: char| c.is_whitespace() || "`,;".contains(c)) {
-        let word = word.trim_start_matches(|c: char| "'\"([*_<".contains(c));
-        let word = word.trim_end_matches(|c: char| "'\")]*_.:!?>".contains(c));
-        let word = word.trim_start_matches("./");
-        if is_named_path(word)
-            && !word.contains("..")
-            && word
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c))
-            && word.split_once('/').is_some_and(|(root, _)| rooted(root))
-            && !files.iter().any(|file| file == word)
-        {
-            files.push(word.to_owned());
+    for line in implementation_lines(text) {
+        for word in line.split(|c: char| c.is_whitespace() || "`,;".contains(c)) {
+            let word = word.trim_start_matches(|c: char| "'\"([*_<".contains(c));
+            let word = word.trim_end_matches(|c: char| "'\")]*_.:!?>".contains(c));
+            let word = word.trim_start_matches("./");
+            if is_named_path(word)
+                && !word.contains("..")
+                && word
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c))
+                && word.split_once('/').is_some_and(|(root, _)| rooted(root))
+                && !files.iter().any(|file| file == word)
+            {
+                files.push(word.to_owned());
+            }
         }
     }
     files

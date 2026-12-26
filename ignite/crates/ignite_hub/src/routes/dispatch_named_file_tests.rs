@@ -128,3 +128,33 @@ fn only_unambiguous_crates_declared_for_edits_add_files() {
         .is_empty()
     );
 }
+
+#[test]
+fn historical_files_lines_do_not_add_paths_unless_named_elsewhere() {
+    let known = [
+        "tools/cloud/setup_codex.sh",
+        "tools/cloud/setup.sh",
+        "ignite/crates/ignite_core/src/cli/cloud.rs",
+    ]
+    .map(str::to_owned);
+    let text = "Update the repository-independent Codex prompt.\n\
+                Historical files: tools/cloud/setup_codex.sh, `tools/cloud/setup.sh`\n\
+                - **Historical files:** `tools/cloud/older.sh`\n\
+                Files: ignite/crates/ignite_core/src/cli/cloud.rs";
+    assert_eq!(
+        named_files(text),
+        ["ignite/crates/ignite_core/src/cli/cloud.rs"]
+    );
+    assert_eq!(
+        named_files_in_repository(text, &known),
+        ["ignite/crates/ignite_core/src/cli/cloud.rs"]
+    );
+
+    // If another line also names the file, it is still treated as a file the ticket changes.
+    let also_edited = "Historical files: tools/cloud/setup_codex.sh\n\
+                       Also update `tools/cloud/setup_codex.sh` to match.";
+    assert_eq!(
+        named_files_in_repository(also_edited, &known),
+        ["tools/cloud/setup_codex.sh"]
+    );
+}

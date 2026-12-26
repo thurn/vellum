@@ -10537,6 +10537,11 @@ by several workspaces. `ignite plan check` points to the crate directories in
 the checkout when a declaration has no named edit file. Ordinary crate mentions
 and replay commands do not declare crates for edits.
 
+To cite a file only as historical context, put it on a `Historical files:` line
+(for example, `Historical files: tools/cloud/setup_codex.sh`). Dispatch ignores
+paths on that line when computing file-based capabilities, unless another line
+also names the file.
+
 A blocking dependency outside the outermost epic fails `ignite plan check` with
 exit code 2. A prerequisite must share the epic so the pool schedules it with
 that plan. The hub rejects ticket creation, dependency edits, and moves that put
