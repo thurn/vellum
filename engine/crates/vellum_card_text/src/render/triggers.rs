@@ -173,6 +173,7 @@ impl Ctx {
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
+            | TriggerEvent::BecomesRenowned
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
@@ -475,8 +476,7 @@ impl Ctx {
         }
         match trigger.event {
             // "When this creature becomes the target of a spell or ability, sacrifice it."
-            // So too "Whenever this creature attacks and isn't blocked, it gets +2/+0 until end
-            // of combat."
+            // So too "... attacks and isn't blocked, it gets +2/+0 until end of combat."
             TriggerEvent::BecomesTarget | TriggerEvent::AttacksAndIsntBlocked
                 if matches!(trigger.subject, Subject::This) =>
             {
@@ -571,6 +571,7 @@ impl Ctx {
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::EntersTransformed
             | TriggerEvent::BecomesMonstrous
+            | TriggerEvent::BecomesRenowned
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
@@ -630,8 +631,7 @@ impl Ctx {
         .to_owned()
     }
 
-    /// What happens to the object: "enters", "dies", "leaves the battlefield", "attacks", "deals combat damage to a
-    /// player".
+    /// What happens to the object: "enters", "dies", "attacks", "deals combat damage to a player".
     #[allow(clippy::too_many_lines)]
     pub(super) fn event_verb(&mut self, trigger: &Trigger) -> String {
         match trigger.event {
@@ -781,6 +781,7 @@ impl Ctx {
             }
             TriggerEvent::EntersTransformed => "enters transformed".to_owned(),
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
+            TriggerEvent::BecomesRenowned => "becomes renowned".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::PhasesIn => "phases in".to_owned(),
             TriggerEvent::AbilityTriggers { .. }

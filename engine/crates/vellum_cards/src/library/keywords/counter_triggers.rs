@@ -2,7 +2,7 @@
 
 use vellum_card::{CounterKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -15,6 +15,11 @@ const SIDISI: &str = names::SIDISI_UNDEAD_VIZIER;
 const BERSERKER: &str = names::STORMBLOOD_BERSERKER;
 const WARBOSS: &str = names::LEGION_WARBOSS;
 const FREEBLADE: &str = names::TOPAN_FREEBLADE;
+const SEEKER: &str = names::RELIC_SEEKER;
+const CLAMP: &str = names::SKULLCLAMP;
+/// "Creatures you control have double strike."
+const REFLECTION: &str = names::RAGE_REFLECTION;
+const TREASON: &str = names::ACT_OF_TREASON;
 const KUMO: &str = names::VENERABLE_KUMO;
 const BEAR: &str = props::VANILLA.card;
 const ARTIFACT: &str = props::ARTIFACT.card;
@@ -280,6 +285,105 @@ pub const RENOWN_SCENARIOS: &[Scenario] =
             ]),
     ];
 
+/// An ability that triggers when a creature becomes renowned ([CR 702.112b]) triggers on that
+/// change alone ([CR 603.2e]): not on the first hit itself, not on a later hit, and not if the
+/// creature has left before its renown ability resolves. Whoever controls the creature then
+/// controls the ability.
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+/// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
+pub const BECOMES_RENOWNED_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Relic Seeker finds an Equipment as it becomes renowned and not on the next hit")
+        .interaction(&[CLAMP])
+        .battlefield(P0, &[SEEKER])
+        .library(P0, &[CLAMP, names::PLAINS, names::PLAINS, CLAMP])
+        .library(P1, &[names::ISLAND; 3])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SEEKER),
+            advance_to(1, TurnStep::CombatDamage),
+            // The hit makes only the renown ability trigger.
+            stack(1),
+            Resolve,
+            ME.counters(SEEKER, CounterKind::PlusOne, 1),
+            stack(1),
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(CLAMP),
+            ME.has(Zone::Hand, CLAMP, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SEEKER),
+            advance_to(3, TurnStep::CombatDamage),
+            stack(0),
+            THEM.life(15),
+            ME.counters(SEEKER, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("Relic Seeker with double strike becomes renowned once in one combat")
+        .interaction(&[CLAMP, REFLECTION])
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[SEEKER, REFLECTION])
+        .library(P0, &[CLAMP, names::PLAINS])
+        .library(P1, &[names::ISLAND; 2])
+        .actions(&[
+            ME.attacks_with(SEEKER),
+            advance_to(1, TurnStep::FirstStrikeDamage),
+            stack(1),
+            Resolve,
+            Resolve,
+            ME.no(),
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Library, 2),
+            advance_to(1, TurnStep::CombatDamage),
+            stack(0),
+            THEM.life(15),
+            ME.counters(SEEKER, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("Relic Seeker returned to hand in response to renown finds nothing")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[SEEKER])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[props::REMOVAL.card])
+        .library(P0, &[names::PLAINS; 2])
+        .library(P1, &[names::ISLAND; 2])
+        .actions(&[
+            THEM.passes(),
+            ME.attacks_with(SEEKER),
+            advance_to(1, TurnStep::CombatDamage),
+            stack(1),
+            ME.passes(),
+            THEM.casts(props::REMOVAL.card),
+            Resolve,
+            ME.has(Zone::Hand, SEEKER, 1),
+            stack(0),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+    Scenario::new("The player who took Relic Seeker searches their own library")
+        .interaction(&[CLAMP, TREASON])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .battlefield(P1, &[SEEKER])
+        .hand(P0, &[TREASON])
+        .library(P0, &[CLAMP, names::MOUNTAIN])
+        // Their turn's draw takes the Island.
+        .library(P1, &[names::ISLAND, CLAMP])
+        .actions(&[
+            ME.casts(TREASON),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SEEKER),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(CLAMP),
+            ME.has(Zone::Hand, CLAMP, 1),
+            THEM.has(Zone::Library, CLAMP, 1),
+            THEM.life(18),
+        ]),
+];
+
 /// Soulshift ([CR 702.46a](https://yawgatog.com/resources/magic-rules/#R70246a)) lets
 /// Venerable Kumo return a Spirit with mana value four or less when it dies.
 pub const SOULSHIFT_SCENARIOS: &[Scenario] =
@@ -313,5 +417,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::STORMBLOOD_BERSERKER, BLOODTHIRST_SCENARIOS),
     (names::LEGION_WARBOSS, MENTOR_SCENARIOS),
     (names::TOPAN_FREEBLADE, RENOWN_SCENARIOS),
+    (names::RELIC_SEEKER, BECOMES_RENOWNED_SCENARIOS),
     (names::VENERABLE_KUMO, SOULSHIFT_SCENARIOS),
 ];

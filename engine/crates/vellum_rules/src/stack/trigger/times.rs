@@ -71,6 +71,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::DiscardedByOpponent { .. }
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::PhasesIn { .. }
+        | MatchedEvent::BecomesRenowned { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
@@ -709,10 +710,11 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::Block { blocker } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
         }
-        // Each token of a stack that changed control, phased in, transformed or was given counters
-        // is a permanent of its own.
+        // Each token of a stack that changed control, phased in, became renowned, transformed or
+        // was given counters is a permanent of its own.
         MatchedEvent::ControlChanged { object, .. }
         | MatchedEvent::PhasesIn { object }
+        | MatchedEvent::BecomesRenowned { object }
         | MatchedEvent::Transformed { object }
         | MatchedEvent::CountersPut { object, .. } => {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)

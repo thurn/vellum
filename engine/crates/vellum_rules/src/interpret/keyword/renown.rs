@@ -12,7 +12,9 @@ use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
+use crate::replacement::event::{EventKind, MatchedEvent};
+use crate::stack::trigger;
 use vellum_kernel::memos::ObjectMarks;
 
 /// [`KeywordEffect::BecomeRenowned`](vellum_card::KeywordEffect::BecomeRenowned): each of the
@@ -23,6 +25,11 @@ use vellum_kernel::memos::ObjectMarks;
 /// static ability that asks whether the permanent is renowned applies at once. The outcome is
 /// the permanents that became renowned.
 ///
+/// The abilities that trigger as a permanent becomes renowned hear each of those, and none that was
+/// renowned already (see [CR 603.2e]): "These trigger only at the time the named event happens—they
+/// don’t trigger if that state already exists or retrigger if it persists."
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
 /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -40,6 +47,15 @@ pub(super) fn instruction<L: Layout>(
     }
     if !became.is_empty() {
         layers::refresh(game.state, game.table, game.sink)?;
+        if (game.table.listens_anywhere()).hears(EventKind::BecomesRenowned) {
+            // All of them became renowned at once, so each hears the others.
+            let slots = game.state.in_game_order(game.table, became)?;
+            for slot in slots.iter().copied() {
+                let object = game.state.object_ref(slot);
+                let event = MatchedEvent::BecomesRenowned { object };
+                trigger::match_built(game.state, game.table, &event)?;
+            }
+        }
     }
     Ok(Outcome::acted_on(game.state, became))
 }

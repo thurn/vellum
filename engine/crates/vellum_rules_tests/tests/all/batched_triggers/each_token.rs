@@ -1,6 +1,7 @@
 //! Abilities that trigger on what happens to each token of a stack of alike ones: each token is a
 //! permanent of its own, so it triggers them for itself.
 
+use vellum_card::KeywordEffect;
 use vellum_card::effect::build::transform;
 
 use super::*;
@@ -86,12 +87,58 @@ static COUNTER_WATCHER: CardDef = creature_card!(
     .effect(&gain_life(you(), 1))],
 );
 
+/// "Whenever an artifact enters, each creature you control becomes renowned."
+static KNIGHTING: CardDef = CardDef {
+    tokens: &[&RELIC_TOKEN, &SOLDIER_TOKEN, &ADMIRER_TOKEN],
+    ..ench_card!(
+        "Test Knighting",
+        &[
+            Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::Keyword(
+                &KeywordEffect::BecomeRenowned(permanents(CREATURE_YOU_CONTROL))
+            ))
+        ],
+    )
+};
+
+/// "Whenever a creature you control becomes renowned, put a +1/+1 counter on it. Whenever a
+/// creature you control becomes renowned, you gain 1 life."
+static RENOWN_WATCHER: CardDef = ench_card!(
+    "Test Renown Watcher",
+    &[
+        Ability::triggered(&CREATURE_BECOMES_RENOWNED).effect(&add_counters(
+            Objects::TriggeredOn,
+            CounterKind::PlusOne,
+            1
+        )),
+        Ability::triggered(&CREATURE_BECOMES_RENOWNED).effect(&gain_life(you(), 1)),
+    ],
+);
+
+/// "Whenever a creature you control becomes renowned, put a +1/+1 counter on this creature."
+static ADMIRER_TOKEN: CardDef = creature_card!(
+    "Test Admirer Token",
+    &[
+        Ability::triggered(&CREATURE_BECOMES_RENOWNED).effect(&add_counters(
+            Objects::This,
+            CounterKind::PlusOne,
+            1
+        ))
+    ],
+);
+
+const CREATURE_BECOMES_RENOWNED: Trigger = Trigger::of(
+    TriggerEvent::BecomesRenowned,
+    Subject::A(CREATURE_YOU_CONTROL),
+);
+
 static PERMANENTS: CardTable = CardTable::new(&[
     &LAND,
     &HATCHER,
     &TRANSFORM_WATCHER,
     &GIVER,
     &COUNTER_WATCHER,
+    &KNIGHTING,
+    &RENOWN_WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -100,6 +147,8 @@ const DECK: &Decklist = &[
     (2, "Test Transform Watcher"),
     (2, "Test Giver"),
     (2, "Test Counter Watcher"),
+    (2, "Test Knighting"),
+    (2, "Test Renown Watcher"),
 ];
 
 /// Three tokens in one slot that transform are three creatures that transformed, and each gets the
@@ -138,4 +187,53 @@ fn each_token_given_counters_triggers_a_one_or_more_ability() {
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
     assert_eq!(s.player(p0).life(), 25);
+}
+
+/// Three tokens in one slot that become renowned are three creatures that did: each makes both
+/// abilities trigger once, and each gets the one counter its own trigger puts on it.
+#[test]
+fn each_token_that_becomes_renowned_triggers_for_itself() {
+    let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+    let p0 = Seat::P0;
+    create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 3);
+    put_card(&t, &mut s, p0, &RENOWN_WATCHER, Zone::Battlefield);
+    put_card(&t, &mut s, p0, &KNIGHTING, Zone::Battlefield);
+    create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
+    let given: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            (
+                s.multiplicity(slot),
+                s.counters_of(slot, CounterKind::PlusOne),
+            )
+        })
+        .filter(|&(_, counters)| counters != 0)
+        .collect();
+    assert_eq!(given, [(3, 1)]);
+    assert_eq!(s.player(p0).life(), 23);
+}
+
+/// Two alike tokens in one slot hear themselves and three others become renowned: five events for
+/// each of the two, so each gets five counters.
+#[test]
+fn each_watching_token_hears_each_creature_that_becomes_renowned() {
+    let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+    let p0 = Seat::P0;
+    create_tokens_via_rules(&t, &mut s, p0, &ADMIRER_TOKEN, 2);
+    create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 3);
+    put_card(&t, &mut s, p0, &KNIGHTING, Zone::Battlefield);
+    create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
+    let given: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            (
+                s.multiplicity(slot),
+                s.counters_of(slot, CounterKind::PlusOne),
+            )
+        })
+        .filter(|&(_, counters)| counters != 0)
+        .collect();
+    assert_eq!(given, [(2, 5)]);
 }

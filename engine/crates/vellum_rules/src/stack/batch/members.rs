@@ -57,6 +57,8 @@ pub(super) fn resolve_per_member_self<L: Layout>(
                         | TriggerEvent::ClassLevel(_)
                         | TriggerEvent::BecomesMonstrous
                 )
+                    // A watcher may hear a whole stack of others become renowned.
+                    || tr.is_this(TriggerEvent::BecomesRenowned)
             })
         {
             keep_remaining = Some(count - mult);
@@ -68,12 +70,14 @@ pub(super) fn resolve_per_member_self<L: Layout>(
 
 /// Whether `ability` puts counters on the permanent it triggered on: the source of damage
 /// ("whenever a creature you control deals combat damage, put that many +1/+1 counters on it"),
-/// or one that transformed. Each token of a stack triggers it for itself alone (see CR 603.2c).
+/// or one that transformed or became renowned. Each token of a stack triggers it for itself alone (see CR 603.2c).
 pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
     ability.trigger().is_some_and(|trigger| {
         matches!(
             trigger.event,
-            TriggerEvent::DealsDamage { .. } | TriggerEvent::Transforms
+            TriggerEvent::DealsDamage { .. }
+                | TriggerEvent::Transforms
+                | TriggerEvent::BecomesRenowned
         )
     }) && matches!(
         effect,
@@ -85,7 +89,8 @@ pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
 }
 
 /// Resolves an ability that acts on the permanent it triggered on ([`counts_each_actor`]) once
-/// for the whole stack of tokens that dealt the damage or transformed, which gives each token what its own copy would. The copies of another ability of the same kind stay on the
+/// for the whole stack of tokens that dealt the damage, transformed or became renowned, which gives
+/// each token what its own copy would. The copies of another ability of the same kind stay on the
 /// stack. With fewer copies than tokens, as after one was countered, that many tokens are split
 /// off.
 pub(super) fn resolve_for_each_actor<L: Layout>(

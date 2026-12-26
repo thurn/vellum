@@ -241,6 +241,9 @@ vellum_card::bit_kinds! {
         /// ([`crate::event::MatchedEvent::DiscardedByOpponent`]), matched beside
         /// [`EventKind::Discard`] only in a game whose cards listen to it.
         DiscardedByOpponent = 58,
+        /// A permanent becoming renowned ([`crate::event::MatchedEvent::BecomesRenowned`]), raised
+        /// only in a game whose cards listen to it.
+        BecomesRenowned = 59,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

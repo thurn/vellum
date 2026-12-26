@@ -167,6 +167,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Trains
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
+        // The permanent that became renowned, any player's.
+        | ClassifiedTrigger::BecomesRenowned
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
         // The source, of all the damage it deals at one time.
@@ -631,6 +633,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DiscardedByOpponent
         | EventKind::FinalSagaChapter
         | EventKind::PhasesIn
+        | EventKind::BecomesRenowned
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile
