@@ -74,6 +74,7 @@ was not found and fixed in the same session. Newest first.
   without checking permission to look. The engine now records that permission
   separately from knowledge of the card. A test in `gained_in_exile.rs` checks
   the offer with two known cards and permission to look at only one.
+
 - A search could choose a guaranteed draw over a three-in-four chance to win
   because every visit to a fixed world repeated the same coin flips. The kernel
   now lets search replace the stream for flips, rolls and random picks without
@@ -81,11 +82,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
-- Previewing a Room unlock panicked when its cost needed mana from tapping
-  two creatures with Supportive Parents. The offer counted the mana, but the
-  payment could not ask which creatures to tap. Both the offer and the choice
-  of how much life to pay now count that mana only after the player activates
-  the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+- Previewing a Room unlock panicked when its cost needed mana from tapping two
+  creatures with Supportive Parents. The offer counted the mana, but the payment
+  could not ask which creatures to tap. Both the offer and the choice of how
+  much life to pay now count that mana only after the player activates the
+  ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+
 - Previewing a Room unlock panicked when its cost needed mana from tapping two
   creatures with Supportive Parents. The offer counted the mana, but the payment
   could not ask which creatures to tap. Both the offer and the choice of how
@@ -99,6 +101,7 @@ was not found and fixed in the same session. Newest first.
   already knew it. It now also keeps the face visible to the player who controls
   that turn. The shared-library test in `entering_visibility.rs` checks both
   players' knowledge against a fresh layer calculation.
+
 - Several identical triggered abilities that each dealt 1 damage could trigger
   "whenever this deals 2 or more damage" in a `Large` game. The engine resolves
   such a stack of abilities as one, unless something in the game tells the
@@ -107,6 +110,7 @@ was not found and fixed in the same session. Newest first.
   a source deals at one time (`EventKind::DealtTotal`). Guard: the test
   `every_trigger_of_a_batch_deals_its_damage_at_its_own_time`. No type links an
   event kind to that list, so a new kind raised by damage must be added by hand.
+
 - In a game that keeps equal tokens as one stack (the `Large` layout), "for each
   of those tokens" took one token off the stack at a time, and the token taken
   off was no longer one of "those". An Equipment that the first token took was
@@ -122,6 +126,7 @@ was not found and fixed in the same session. Newest first.
   the damage of the event. Guard: the card check refuses a carried number on
   such an ability (`counts_damage` in `vellum_card`'s `check/trigger.rs`), so
   its number can only be the damage.
+
 - Orvar, the All-Form's discard trigger was lost in a shared-deck game when the
   discarded card was exiled instead of put into the graveyard. The rules looked
   for the discarder only among the players who put cards into the shared
@@ -228,6 +233,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/bans_and_partial_prevention.rs`. No
   type stops the class, because the ban is on an event and a choice comes before
   it.
+
 - Squee, the Immortal exiled by Elite Spellbinder cost its owner {2} more, and
   casting it after Unlucky Witness exiled it used up the one play that the
   Witness allows. An effect's permission always came before the permission that
