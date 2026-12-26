@@ -113,11 +113,13 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
-- A multiplayer game could stall when a player lost and a permanent
-  returned from exile as that player left. The engine treated the returning
-  card's choice as a capacity failure. It now passes the question back to
-  the replay that is applying the losses. A three-player scenario chooses a
-  color for Coldsteel Heart when the owner of Banishing Light leaves.
+
+- A multiplayer game could stall when a player lost and a permanent returned
+  from exile as that player left. The engine treated the returning card's choice
+  as a capacity failure. It now passes the question back to the replay that is
+  applying the losses. A three-player scenario chooses a color for Coldsteel
+  Heart when the owner of Banishing Light leaves.
+
 - A multiplayer game could stall when a player lost and a permanent returned
   from exile as that player left. The engine treated the returning card's choice
   as a capacity failure. It now passes the question back to the replay that is
@@ -9695,8 +9697,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw.
-  checks the draw.
+  color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
