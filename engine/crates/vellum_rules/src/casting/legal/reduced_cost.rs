@@ -139,7 +139,8 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                      by: u64,
                      mut kept: Bitboard<L::Slot>,
                      cost: PaymentCost<L>,
-                     life: u16| {
+                     life: u16,
+                     choice| {
         let paying = paying.owing(paying.owes().saturating_add(life));
         let cost = any_mana::left_as_paid(s, t, player, slot, face, cost);
         let pays = if no_mana {
@@ -185,6 +186,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             From::Priority,
             cost,
             kept,
+            choice,
             life,
             now.target_life.get(),
         ) {
@@ -196,13 +198,13 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             }
         }
     };
-    let tries = |(x, base): (u64, ManaCost<u64>), by: u64, kept: Bitboard<L::Slot>| {
+    let try_choice = |(x, base): (u64, ManaCost<u64>), by: u64, kept: Bitboard<L::Slot>, choice| {
         let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
         };
-        let refusal = pays_left((x, base), by, kept, cost, 0);
+        let refusal = pays_left((x, base), by, kept, cost, 0, choice);
         if refusal.is_none() || !color_for_life::possible(t) {
             return refusal;
         }
@@ -221,7 +223,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 let cost = fit_cost::<L>(cost)?.paying_life(0);
                 let pays = |cost, life: u16| {
                     let life = life.saturating_add(paid);
-                    Ok(pays_left((x, base), by, kept, cost, life).is_none())
+                    Ok(pays_left((x, base), by, kept, cost, life, choice).is_none())
                 };
                 color_for_life::payable_to_cast(s, t, player, cost, beside, pays)
             },
@@ -233,9 +235,21 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     };
     // Why the cost with this X can't be paid, with what the targets being tried add to it.
     let refusal_at = |x: u64, raise: Raise| {
-        let at = (x, target_costs::raised(base(x), raise.mana.max(0)));
+        let base = target_costs::raised(base(x), raise.mana.max(0));
         let less = raise.mana.min(0).unsigned_abs();
-        let tries = |by: u64, kept| tries(at, by.saturating_add(less), kept);
+        let tries = |by: u64, kept| {
+            super::super::cost_choice::spell_refusal(
+                s,
+                t,
+                player,
+                slot,
+                face,
+                base,
+                x,
+                raise.life,
+                &|base, choice| try_choice((x, base), by.saturating_add(less), kept, choice),
+            )
+        };
         now.target_life.set(raise.life);
         let refusal = match reduces {
             Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),

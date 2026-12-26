@@ -298,7 +298,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return Some(Refusal::Timing { by: None });
     }
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
-    let left_refusal = |x, cost: PaymentCost<L>, life: u16| {
+    let left_refusal = |x, choice, cost: PaymentCost<L>, life: u16| {
         let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost);
         if no_mana {
             if !pays_without_spending_mana(
@@ -362,6 +362,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 from,
                 cost,
                 Bitboard::EMPTY,
+                choice,
                 life,
                 now.target_life.get(),
             )
@@ -380,7 +381,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             .then_some(Refusal::Cost)
     };
     // `less` generic mana is taken off together with what the rules change of the cost.
-    let lowered_refusal = |x, base: ManaCost<u64>, less: u64| {
+    let choice_refusal = |x, base: ManaCost<u64>, less: u64, choice| {
         let cost = if less == 0 {
             now.apply_spell_cost(s, t, slot, face, costs, x, base)
         } else {
@@ -390,21 +391,19 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
         };
-        let refusal = left_refusal(x, cost, 0);
+        let refusal = left_refusal(x, choice, cost, 0);
         if refusal.is_some()
             && super::color_for_life::possible(t)
             && payment::pays_with_life(s, t, now, slot, face, costs, x, base, &|cost, life| {
-                left_refusal(x, cost, life).is_none()
+                left_refusal(x, choice, cost, life).is_none()
             })
         {
             return None;
         }
         refusal
     };
-    let cost_refusal = |x, base| lowered_refusal(x, base, 0);
-    let base = |x| {
-        let base = base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
-        super::cost_choice::least_spell_cost(
+    let lowered_refusal = |x, base, less| {
+        super::cost_choice::spell_refusal(
             s,
             t,
             player,
@@ -413,8 +412,11 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             base,
             x,
             now.target_life.get(),
+            &|base, choice| choice_refusal(x, base, less, choice),
         )
     };
+    let cost_refusal = |x, base| lowered_refusal(x, base, 0);
+    let base = |x| base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
     // The same with what the targets being tried add to the cost.
     let raised_base_refusal = |x, base: &dyn Fn() -> ManaCost<u64>, raise: Raise| {
         // The base cost may be a choice of costs, some of which take life too.

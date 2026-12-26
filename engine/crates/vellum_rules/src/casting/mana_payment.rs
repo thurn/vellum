@@ -3,7 +3,7 @@
 //! Implements: none. Checks the complete payment required by the enclosing casting module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Cost, CostPart, Face, FaceIx, ManaCost, Prompt, Purpose};
+use crate::card::{Castings, Cost, CostPart, Face, FaceIx, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -12,8 +12,8 @@ use crate::mana::{self, Paying, Plans};
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable, is_unlimited};
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
-use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::activation_payment::{self, ActivationPayment};
 use super::costs::{From, spent_by_entry, total_cost};
@@ -314,9 +314,9 @@ fn takes_cards(t: &GameTable, face: &'static Face, costs: Castings) -> bool {
         .any(|part| part.takes_from(Zone::Graveyard) || part.takes_from(Zone::Hand))
 }
 
-/// Checks the full cost in a game that can ask a caster to tap or move a permanent. `life` is what
-/// was paid with life of the cost's symbols, which `mana` no longer holds, and `target_life` the
-/// life that the targets being tried add. Mana abilities that take life must leave both.
+/// Checks the full cost with the same alternative `choice` that contributed to `mana`.
+/// Mana abilities must leave enough life for symbols paid with life (`life`) and
+/// for the targets being tried (`target_life`).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -331,48 +331,11 @@ pub(super) fn whole_cost_payable<L: Layout>(
     from: From,
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
+    choice: Option<u8>,
     life: u16,
     target_life: u8,
 ) -> Result<bool, Full> {
-    // Casting is legal where the alternative whose mana `mana` holds, the least that can be
-    // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole, or another can.
-    let least = super::cost_choice::least_spell_choice(s, t, player, slot, face, target_life);
     let life = life.saturating_add(target_life.into());
-    if payable_with(
-        s, t, player, slot, face_index, face, costs, from, mana, exclude, least, life,
-    )? {
-        return Ok(true);
-    }
-    match least {
-        Some(least) => another_payable(
-            s, t, player, slot, face_index, face, costs, from, mana, exclude, least, life,
-        ),
-        None => Ok(false),
-    }
-}
-
-/// Whether the full cost can be paid with the alternative at `choice` of the choice of costs of
-/// `face`, if it has one, where `mana` is what the spell costs with it.
-#[expect(
-    clippy::inline_always,
-    reason = "every spell a player may cast asks this in a game with such a cost"
-)]
-#[inline(always)]
-#[allow(clippy::too_many_arguments)]
-fn payable_with<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face_index: FaceIx,
-    face: &'static Face,
-    costs: Castings,
-    from: From,
-    mana: PaymentCost<L>,
-    exclude: Bitboard<L::Slot>,
-    choice: Option<u8>,
-    life: u16,
-) -> Result<bool, Full> {
     // No mode is chosen yet, so nothing is owed for escalate.
     let Some(other) = PermanentCost::of(t, player, slot, face, costs, choice) else {
         return parts::spell_payable(s, t, player, slot, face, costs);
@@ -387,84 +350,6 @@ fn payable_with<L: Layout>(
     let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
     let paying = mana.paying(t, paying);
     other.payable(s, t, mana.by_mana(), exclude, paying)
-}
-
-/// Whether an alternative other than the one at `least` can be paid whole.
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn another_payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face_index: FaceIx,
-    face: &'static Face,
-    costs: Castings,
-    from: From,
-    mana: PaymentCost<L>,
-    exclude: Bitboard<L::Slot>,
-    least: u8,
-    life: u16,
-) -> Result<bool, Full> {
-    for (index, mana) in other_alternatives::<L>(face, least, mana) {
-        if payable_with(
-            s,
-            t,
-            player,
-            slot,
-            face_index,
-            face,
-            costs,
-            from,
-            mana,
-            exclude,
-            Some(index),
-            life,
-        )? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// The alternatives of the choice of costs of `face` but the one at `least`, each with the mana
-/// the spell costs with it, where `mana` is what it costs with `least`. The least mana may leave
-/// its alternative's parts unpaid, where a mana ability takes the cards or the Food that the
-/// alternative needs too.
-fn other_alternatives<L: Layout>(
-    face: &'static Face,
-    least: u8,
-    mana: PaymentCost<L>,
-) -> impl Iterator<Item = (u8, PaymentCost<L>)> {
-    let alternatives = super::cost_choice::among(face.additional_cost);
-    let paid = &alternatives[usize::from(least)].mana;
-    (0u8..)
-        .zip(alternatives)
-        .filter(move |&(index, _)| index != least)
-        .filter_map(move |(index, cost)| Some((index, replacing::<L>(mana, paid, &cost.mana)?)))
-}
-
-/// `cost` with the mana `more` in place of `less`, both of the alternatives of a choice of
-/// costs: `None` where `less` is no part of it any more, for a reduction took some of it, or
-/// where either has hybrid symbols.
-fn replacing<L: Layout>(
-    cost: PaymentCost<L>,
-    less: &ManaCost,
-    more: &ManaCost,
-) -> Option<PaymentCost<L>> {
-    if !less.hybrid.is_empty() || !more.hybrid.is_empty() {
-        return None;
-    }
-    let swap = |n: L::Mana, less: u8, more: u8| -> Option<L::Mana> {
-        L::Mana::try_from_u64((n.to_u64().checked_sub(less.into())?).checked_add(more.into())?)
-    };
-    let mut out = cost;
-    out.generic = swap(cost.generic, less.generic, more.generic)?;
-    for (k, n) in out.symbols.iter_mut().enumerate() {
-        *n = swap(cost.symbols[k], less.symbols[k], more.symbols[k])?;
-    }
-    Some(out)
 }
 
 /// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other

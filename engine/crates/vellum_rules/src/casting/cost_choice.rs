@@ -30,7 +30,7 @@
 
 use crate::card::{Ability, Cost, CostAction, CostPart, Face, ManaCost, Prompt, Purpose, Words};
 use crate::continuous::rule_change;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
@@ -259,15 +259,12 @@ pub(crate) fn parts_payable<L: Layout>(
     })
 }
 
-/// `base`, a spell's cost before its choice of costs is made, with the least mana among the
-/// alternatives whose parts `player` can pay, as the question of whether the spell can be
-/// cast at all reads it; `base` where the face has no choice of costs. Where no alternative's
-/// parts can be paid, the spell can't be cast, and more
-/// mana than any player pays stands in for the whole cost. `life` is the life the spell's targets
-/// add, which an alternative that takes life must leave.
+/// Try the least expensive alternative first. Making its mana may consume a card or
+/// permanent its other parts need. Each retry starts from `base` so that cost increases,
+/// reductions and minimums apply to the full cost with that alternative (see CR 601.2f).
 #[inline]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn least_spell_cost<L: Layout>(
+pub(super) fn spell_refusal<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -276,11 +273,12 @@ pub(super) fn least_spell_cost<L: Layout>(
     base: ManaCost<u64>,
     x: u64,
     life: u8,
-) -> ManaCost<u64> {
+    check: &dyn Fn(ManaCost<u64>, Option<u8>) -> Option<Refusal<L>>,
+) -> Option<Refusal<L>> {
     if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
-        return base;
+        return check(base, None);
     }
-    least_cost(
+    alternatives_refusal(
         s,
         t,
         player,
@@ -289,13 +287,14 @@ pub(super) fn least_spell_cost<L: Layout>(
         base,
         x,
         life,
+        check,
     )
 }
 
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn least_cost<L: Layout>(
+fn alternatives_refusal<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -304,34 +303,44 @@ fn least_cost<L: Layout>(
     base: ManaCost<u64>,
     x: u64,
     life: u8,
-) -> ManaCost<u64> {
+    check: &dyn Fn(ManaCost<u64>, Option<u8>) -> Option<Refusal<L>>,
+) -> Option<Refusal<L>> {
     if alternatives.is_empty() {
-        return base;
+        return check(base, None);
     }
-    match least_alternative(s, t, player, slot, alternatives, life) {
-        Some(index) => plus(base, alternatives[usize::from(index)].mana, x),
-        // The most generic mana a cost holds in a small game, which the base cost added to it
-        // would overflow.
-        None => ManaCost::generic(u8::MAX).map_generic(u64::from),
+    let Some(least) = least_alternative(s, t, player, slot, alternatives, life) else {
+        return Some(Refusal::Cost);
+    };
+    let try_choice = |index: u8| {
+        let mana = alternatives[usize::from(index)].mana;
+        check(plus(base, mana, x), Some(index))
+    };
+    let refusal = try_choice(least)?;
+    if matches!(refusal, Refusal::Cost) {
+        for (index, cost) in (0u8..).zip(alternatives) {
+            if index != least && eligible(s, t, player, slot, cost, life) {
+                try_choice(index)?;
+            }
+        }
     }
+    Some(refusal)
 }
 
-/// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting
-/// `face` of the card in `slot`: the first with the least mana, and of those the least life,
-/// among those whose parts `player` can pay. `None` where the face has no choice of costs or no alternative's parts
-/// can be paid beside `life`.
-pub(super) fn least_spell_choice<L: Layout>(
+/// An alternative must leave enough life to pay for the targets being tried.
+fn eligible<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    face: &Face,
+    cost: &Cost,
     life: u8,
-) -> Option<u8> {
-    if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
-        return None;
-    }
-    least_alternative(s, t, player, slot, among(face.additional_cost), life)
+) -> bool {
+    parts_payable(s, t, player, slot, cost, s.words_of(slot))
+        && (life == 0
+            || cost.parts().iter().all(|part| match part {
+                CostPart::Life(n) => life::can_pay_to_cast(s, t, player, n.saturating_add(life)),
+                _ => true,
+            }))
 }
 
 fn least_alternative<L: Layout>(
@@ -342,20 +351,9 @@ fn least_alternative<L: Layout>(
     alternatives: &'static [Cost],
     life: u8,
 ) -> Option<u8> {
-    let leaves_life = |cost: &Cost| {
-        life == 0
-            || (cost.parts().iter()).all(|part| {
-                if let CostPart::Life(n) = part {
-                    life::can_pay_to_cast(s, t, player, n.saturating_add(life))
-                } else {
-                    true
-                }
-            })
-    };
-    let words = s.words_of(slot);
     (0u8..)
         .zip(alternatives)
-        .filter(|(_, cost)| parts_payable(s, t, player, slot, cost, words) && leaves_life(cost))
+        .filter(|(_, cost)| eligible(s, t, player, slot, cost, life))
         .min_by_key(|(_, cost)| (cost.mana.mana_value(), super::owed::life_of(cost, 0)))
         .map(|(index, _)| index)
 }
@@ -381,7 +379,7 @@ pub(super) fn life_of_least<L: Layout>(
 }
 
 /// The least mana among the alternatives of the choice of costs of `ability`, as for a spell
-/// ([`least_spell_cost`]), added to its printed mana `cost`.
+/// ([`spell_refusal`]), added to its printed mana `cost`.
 #[cold]
 #[inline(never)]
 pub(super) fn least_ability_cost<L: Layout>(
