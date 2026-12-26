@@ -6,6 +6,7 @@ mod clauses;
 mod costs;
 mod equip;
 mod joined;
+mod opposing;
 mod requirements;
 mod spend;
 mod steps;
@@ -18,6 +19,8 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
 use clauses::{abilities_of, cast_named, combat_limit, zone_list};
+
+use opposing::opposing;
 
 impl Ctx {
     /// A change to a rule of the game, such as "each opponent can cast spells only any time
@@ -848,14 +851,5 @@ impl Ctx {
         let verb = ["becomes", "become"][usize::from(self.is_plural(objects))];
         let designation = if prepared { "prepared" } else { "unprepared" };
         format!("{} {verb} {designation}", self.objects(objects))
-    }
-}
-
-/// Whether the filter asks for what an opponent controls, which Oracle then calls "that
-/// creature": "Tap target creature an opponent controls. That creature doesn't untap ...".
-fn opposing(filter: Filter) -> bool {
-    match filter {
-        Filter::All(fs) => fs.iter().any(|&f| opposing(f)),
-        _ => filter == Filter::Whose(&Players::EachOpponent),
     }
 }

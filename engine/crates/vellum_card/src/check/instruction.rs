@@ -1,5 +1,8 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+mod stack_targets;
+
+use self::stack_targets::{change_targets_ok, targets_a_spell};
 use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
@@ -12,50 +15,6 @@ use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Re
 use crate::ids::Zone;
 use crate::prompt::Shape;
 use crate::{Filter, PickLimit};
-
-/// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
-/// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, and
-/// "change the target" is said only of one with a single target, which has one target to
-/// change (see CR 115.7a).
-const fn change_targets_ok(
-    ability: &crate::Ability,
-    of: &Objects,
-    how: &crate::TargetChange,
-) -> bool {
-    let Objects::Target(n) = of else {
-        // The copies the instruction before made, whose targets are reselected with the spell's.
-        return matches!(
-            (of, how),
-            (
-                Objects::Those,
-                crate::TargetChange::ReselectAtRandomExcluding(_)
-            )
-        ) || super::history::changes_cast_spell(ability, of, how);
-    };
-    let targets = ability.targets();
-    if n.index() >= targets.len() {
-        return false;
-    }
-    let spec = targets[n.index()];
-    let on_stack = spec.kind.spells() || spec.kind.abilities().is_some();
-    on_stack
-        && match how {
-            crate::TargetChange::ChangeTheTarget => spec.single_target,
-            crate::TargetChange::ChooseNew
-            | crate::TargetChange::ChangeOneTo(_)
-            | crate::TargetChange::ReselectAtRandomExcluding(_) => true,
-        }
-}
-
-/// Whether `of` is one of `ability`'s targets that can choose a spell, as
-/// [`crate::StackEffect::GainControl`] needs.
-const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> bool {
-    let Objects::Target(n) = of else {
-        return false;
-    };
-    let targets = ability.targets();
-    n.index() < targets.len() && targets[n.index()].kind.spells()
-}
 
 impl Scope<'_> {
     /// One instruction without those it holds: what the check asks of its entry alone, and
