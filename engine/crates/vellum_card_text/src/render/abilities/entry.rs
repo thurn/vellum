@@ -92,6 +92,7 @@ impl Ctx {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)

@@ -11,6 +11,7 @@ mod blight;
 mod bolster;
 mod clash;
 mod connive;
+mod destroy_then_damage;
 mod detain;
 mod endure;
 mod exploit;
@@ -91,6 +92,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::CloakShuffledTapped(objects) => {
             crate::actions::cloak_pile::instruction(run, objects, true)
+        }
+        KeywordEffect::DestroyThenDamageByPower { objects, player } => {
+            Ok(destroy_then_damage::instruction(run, objects, player)?)
         }
         KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
         KeywordEffect::ReturnFaceDown(objects) => {

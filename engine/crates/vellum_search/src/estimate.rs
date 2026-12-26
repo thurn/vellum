@@ -258,6 +258,7 @@ impl Effects {
                 ..
             } => e.tokens = amount(count),
             Effect::Destroy { objects, .. }
+            | Effect::Keyword(&KeywordEffect::DestroyThenDamageByPower { objects, .. })
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)

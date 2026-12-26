@@ -528,6 +528,11 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
+        KeywordEffect::DestroyThenDamageByPower { objects, player } => tone_if(
+            is_target_obj(objects, target)
+                || is_target_recipient(Recipients::Players(player), target),
+            TargetTone::Harmful,
+        ),
         KeywordEffect::NextTime(next) => next_time::tone(next, target),
         KeywordEffect::ExtraTurn(extra) => next_time::extra_turn(extra.player, target),
         KeywordEffect::CreateAttached { token, to, .. } => {

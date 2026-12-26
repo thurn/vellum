@@ -46,6 +46,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
             spells: objects, ..
         }
         | Effect::Destroy { objects, .. }
+        | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { objects, .. })
         | Effect::Exile(objects)
         | Effect::Airbend(objects)
         | Effect::DiscardCards(objects)

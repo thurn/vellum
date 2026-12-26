@@ -9970,5 +9970,325 @@
       "thing as '[A player may do something else]. If [that player doesn't], ",
       "[do something].'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "A creature with power below zero lowers the total power",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "A regenerated creature stays and its power still counts",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": [
+      "A survivor counts with the power it has once its lord is destroyed"
+    ],
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "A survivor that is no longer a creature adds no power",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "A total power below zero deals no damage",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": [
+      "Angrath destroys the creatures of the opponent he targeted alone"
+    ],
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "Each token of a group counts with its own power",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angrath, Minotaur Pirate",
+    "scenario": "The damage comes before what triggers on the deaths",
+    "reason": [
+      "AngrathMinotaurPirateThirdAbilityEffect.apply passes the source's ID ",
+      "to Battlefield.getAllActivePermanents(filter, controllerId, game) in ",
+      "place of the target player's ID, so it finds no creatures, destroys ",
+      "none and deals no damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AngrathMinotaurPirate.java",
+      "#AngrathMinotaurPirateThirdAbilityEffect.apply"
+    ],
+    "cr": [
+      "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To ",
+      "destroy a permanent, move it from the battlefield to its owner's ",
+      "graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutiny",
+    "scenario": "Both creatures of a bite are of the same opponent",
+    "reason": [
+      "The constructor adds a third target, \"another target creature that ",
+      "player controls\", after MutinySecondTarget, so the spell asks for ",
+      "three targets where its text has two."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mutiny.java#Mutiny",
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutiny",
+    "scenario": [
+      "No creature is dealt damage once the one that would deal it has left"
+    ],
+    "reason": [
+      "The constructor adds a third target, \"another target creature that ",
+      "player controls\", after MutinySecondTarget, so the spell asks for ",
+      "three targets where its text has two."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mutiny.java#Mutiny",
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutiny",
+    "scenario": [
+      "The first creature of an opponent deals its power to the second"
+    ],
+    "reason": [
+      "The constructor adds a third target, \"another target creature that ",
+      "player controls\", after MutinySecondTarget, so the spell asks for ",
+      "three targets where its text has two."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mutiny.java#Mutiny",
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutiny",
+    "scenario": "generated 10: cast from hand with creatures to fight",
+    "reason": [
+      "The constructor adds a third target, \"another target creature that ",
+      "player controls\", after MutinySecondTarget, so the spell asks for ",
+      "three targets where its text has two."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Mutiny.java#Mutiny",
+    "cr": [
+      "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The ",
+      "player announces their choice of an appropriate object or player for ",
+      "each target the spell requires. A spell may require some targets only ",
+      "if an alternative or additional cost (such as a kicker cost) or a ",
+      "particular mode was chosen for it; otherwise, the spell is cast as ",
+      "though it did not require those targets. Similarly, a spell may ",
+      "require alternative targets only if an alternative or additional cost ",
+      "was chosen for it. If the spell has a variable number of targets, the ",
+      "player announces how many targets they will choose before they ",
+      "announce those targets. In some cases, the number of targets will be ",
+      "defined by the spell's text. Once the number of targets the spell has ",
+      "is determined, that number doesn't change, even if the information ",
+      "used to determine the number of targets does. The same target can't be ",
+      "chosen multiple times for any one instance of the word 'target' on the ",
+      "spell. However, if the spell uses the word 'target' in multiple ",
+      "places, the same object or player can be chosen once for each instance ",
+      "of the word 'target' (as long as it fits the targeting criteria). If ",
+      "any effects say that an object or player must be chosen as a target, ",
+      "the player chooses targets so that they obey the maximum possible ",
+      "number of such effects without violating any rules or effects that say ",
+      "that an object or player can't be chosen as a target. The chosen ",
+      "objects and/or players each become a target of that spell. (Any ",
+      "abilities that trigger when those objects and/or players become the ",
+      "target of a spell trigger at this point; they'll wait to be put on the ",
+      "stack until the spell has finished being cast.)\""
+    ]
   }
 ]

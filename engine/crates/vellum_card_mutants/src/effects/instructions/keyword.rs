@@ -184,6 +184,25 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, watch(objects));
             }
         }
+        KeywordEffect::DestroyThenDamageByPower { objects, player } => {
+            let regeneration = vellum_card::Regeneration::Allowed;
+            let destroy = Effect::Destroy {
+                objects,
+                regeneration,
+            };
+            add(Kind::Amount, "no damage".to_owned(), destroy);
+            let of = |objects| {
+                Effect::Keyword(leak(KeywordEffect::DestroyThenDamageByPower {
+                    objects,
+                    player,
+                }))
+            };
+            for (name, objects) in objects_in(objects, &of) {
+                add(Kind::EffectObjects, name, of(objects));
+            }
+            let to = |player| KeywordEffect::DestroyThenDamageByPower { objects, player };
+            other_players(player, to, add);
+        }
         KeywordEffect::RemoveFromCombat(objects) => {
             status(objects, KeywordEffect::RemoveFromCombat, add);
         }

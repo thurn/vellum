@@ -640,7 +640,8 @@ impl Effect {
         | Effect::SetLife { player, .. }
         | Effect::LoseLifeUnlessEach {
             players: player, ..
-        } = self
+        }
+        | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { player, .. }) = self
             && includes_opponent(player)
         {
             changed |= Quantities::OPPONENT_LIFE;

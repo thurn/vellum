@@ -96,6 +96,7 @@ pub mod delayed_triggers;
 mod delved_keywords;
 pub mod departed_values;
 pub mod designations;
+mod destroyed_power;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
@@ -632,6 +633,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     target_amounts::BY_CARD,
     target_and_creatures::BY_CARD,
+    destroyed_power::BY_CARD,
     target_controllers::BY_CARD,
     power_costs::BY_CARD,
     target_lures::BY_CARD,

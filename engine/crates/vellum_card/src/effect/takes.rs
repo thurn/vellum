@@ -21,6 +21,9 @@ impl Effect {
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
             | Effect::ReturnToHand(objects)
+            | Effect::Keyword(&super::KeywordEffect::DestroyThenDamageByPower {
+                objects, ..
+            })
             | Effect::PutIntoGraveyard(objects)
             | Effect::PutIntoLibrary { objects, .. } => {
                 matches!(how, Takes::Removal) && is_target(objects, target)

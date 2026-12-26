@@ -245,6 +245,14 @@ impl Ctx {
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
+            KeywordEffect::DestroyThenDamageByPower { objects, player } => {
+                let mut clauses = self.destroy(objects, crate::effect::Regeneration::Allowed);
+                let (this, to) = (self.this.clone(), self.player(player));
+                clauses.push(format!(
+                    "{this} deals damage to {to} equal to their total power"
+                ));
+                clauses
+            }
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
             KeywordEffect::Populate { player } => vec![self.populate(player)],
             KeywordEffect::Incubate { player, count, .. } => vec![self.incubate(player, count)],

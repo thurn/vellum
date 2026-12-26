@@ -36,6 +36,7 @@ impl Those {
                 | Effect::CounterInto { .. }
                 | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { .. })
                 | Effect::Destroy { .. }
+                | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })
                 | Effect::Exile(_)
                 | Effect::Airbend(_)
                 | Effect::DiscardCards(_)

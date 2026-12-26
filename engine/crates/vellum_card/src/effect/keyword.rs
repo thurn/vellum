@@ -369,6 +369,11 @@ pub enum KeywordEffect {
     ChooseRandomNumber { min: u8, max: u8 },
     /// An instruction about the ante zone ([`AnteEffect`]).
     Ante(&'static AnteEffect),
+    /// "Destroy [objects]. [This] deals damage to [player] equal to their total power": destroy
+    /// the set, then deal damage to the player equal to the set's total power. One that left
+    /// counts with the power it last had, and one that stayed, as an indestructible one does, with
+    /// its power now (CR 608.2h). Powers below zero lower the total. Angrath, Minotaur Pirate.
+    DestroyThenDamageByPower { objects: Objects, player: Players },
 }
 
 impl KeywordEffect {
@@ -422,6 +427,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
@@ -500,6 +506,11 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
+            KeywordEffect::DestroyThenDamageByPower { objects, player } => Operands {
+                players: Some(player),
+                objects: Some(objects),
+                ..Operands::NONE
+            },
             KeywordEffect::Clash { opponent } => Operands {
                 others: Some(opponent),
                 ..Operands::NONE
@@ -565,6 +576,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
@@ -614,6 +626,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
@@ -706,6 +719,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.
             | KeywordEffect::NextTime(
                 NextTime::AdaptAsBare(_)
@@ -755,6 +769,7 @@ impl KeywordEffect {
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             // The check reads the face it is on too (`check::Scope::turn_with_rule`).
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
@@ -819,6 +834,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)

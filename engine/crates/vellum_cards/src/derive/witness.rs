@@ -570,7 +570,10 @@ fn paid_life(effect: &Effect) -> Option<u8> {
 fn of(effect: &Effect) -> Vec<&'static Witness> {
     let mut out = Vec::new();
     match effect {
-        Effect::Destroy { .. } => out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]),
+        Effect::Destroy { .. }
+        | Effect::Keyword(KeywordEffect::DestroyThenDamageByPower { .. }) => {
+            out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]);
+        }
         Effect::DealDamage { .. } | Effect::DealDamageUnpreventable { .. } => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
         }
