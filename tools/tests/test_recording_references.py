@@ -188,7 +188,7 @@ def test_generated_names_depend_on_candidates_outside_the_card_files(
 def test_a_command_reads_and_parses_each_file_it_needs_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = tree(tmp_path)
+    root: Path = tree(tmp_path)
     cards = root / "engine/cards/one/set"
     (cards / "alpha.rs").write_text("//! Alpha {1}\nconst A: &str = names::LAND;\n")
     (cards / "beta.rs").write_text("//! Beta {1}\nconst B: &str = names::LAND;\n")
