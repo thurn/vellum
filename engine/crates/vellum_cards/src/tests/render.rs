@@ -17,12 +17,24 @@ const PLACEHOLDERS: &[&str] = &[
     "[unsupported ",
 ];
 
-/// Every card, written in a file or complete from the card store, renders each face without
-/// a panic, with a line for each paragraph and no placeholder: no card's ability is a Rust
-/// body, and each delayed or granted ability is found on its face. Cleave faces legitimately
-/// put removed words in square brackets, so they are checked against `PLACEHOLDERS` rather
-/// than rejecting every `[`. How closely the text matches Oracle's is measured elsewhere,
-/// against Scryfall.
+/// A change to a loyalty cost can include a symbol such as `[+1]` in the rules text.
+/// Check the text after each opening bracket so a symbol cannot hide another placeholder.
+fn starts_loyalty_symbol(rest: &str) -> bool {
+    let Some((symbol, _)) = rest.split_once(']') else {
+        return false;
+    };
+    if symbol == "0" {
+        return true;
+    }
+    let Some(amount) = symbol.strip_prefix(['+', '-', '\u{2212}']) else {
+        return false;
+    };
+    amount == "X" || (!amount.is_empty() && amount.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// Every face must render without empty lines or unresolved placeholders. On most faces
+/// only loyalty symbols use square brackets. Cleave also brackets the words it removes,
+/// so on those faces we check for the known placeholders in `PLACEHOLDERS`.
 #[test]
 fn every_card_renders_to_rules_text() {
     for def in CARDS.cards().iter().chain(CARDS.from_store()) {
@@ -42,7 +54,9 @@ fn every_card_renders_to_rules_text() {
                     .iter()
                     .any(|placeholder| text.contains(placeholder))
             } else {
-                text.contains('[')
+                text.split('[')
+                    .skip(1)
+                    .any(|rest| !starts_loyalty_symbol(rest))
             };
             assert!(
                 !has_placeholder && !text.lines().any(str::is_empty),
