@@ -137,7 +137,7 @@ impl State {
 pub struct ViewKey {
     grip: Option<Grip>,
     layout: Option<Layout>,
-    cells: Vec<Option<FaceId>>,
+    cells: Vec<(String, FaceId)>,
     label: String,
 }
 
@@ -237,12 +237,15 @@ impl Feature for Throw {
             surface,
             input.data.pointer.throw,
         ));
-        key.cells = faces(input, mat).collect();
-        let face = if key.cells.len() > mat.len() {
-            key.cells.pop().flatten()
-        } else {
-            None
-        };
+        let mut pictures = faces(input, mat);
+        key.cells = (1..=surface.cards)
+            .zip(pictures.by_ref())
+            .map(|(number, face)| {
+                let name = input.words.format(&Msg::prompt_throw_cell(i64::from(number)));
+                (name, face.unwrap_or(CARD_BACK))
+            })
+            .collect();
+        let face = pictures.next().flatten();
         let grip = Grip {
             decision: decision.id,
             revision: prompt.revision,
@@ -278,14 +281,14 @@ impl Feature for Throw {
             .background(color::TRAY_SHADE);
         shade.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
         let mut screen = row().name(NAME).waits().child(shade);
-        for (index, face) in (0..layout.mat.cards).zip(key.cells) {
+        for (index, (name, face)) in (0..layout.mat.cards).zip(key.cells) {
             let rect = layout.cell(index);
             let mut cell = row()
-                .name(&format!("cell {}", index + 1))
+                .name(&name)
                 .width(rect.width)
                 .height(rect.height);
             cell.anchor = Some(Anchor::Point(rect.centre(), Vec2::splat(0.5)));
-            cell.shows = Some(Shown::Face(face.unwrap_or(CARD_BACK), FaceSize::Full));
+            cell.shows = Some(Shown::Face(face, FaceSize::Full));
             screen = screen.child(cell);
         }
         if !key.label.is_empty() {

@@ -47,3 +47,5 @@ prompt-discard-optional =
 prompt-flick-to-throw = Flick to throw
 # Composed for a throw that fell short of one complete turn.
 prompt-didnt-turn-over = Didn't turn over
+# Composed for the name of each position on the throw mat.
+prompt-throw-cell = cell { $number }
