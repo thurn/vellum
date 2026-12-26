@@ -174,8 +174,8 @@ fn an_attached_creature_is_said_once_however_its_changes_are_listed() {
     })];
     assert_eq!(
         text(Types::ENCHANTMENT, &FROG),
-        "Enchanted creature loses all abilities and is a blue Frog creature with base power \
-         and toughness 1/1."
+        "The permanent it's attached to loses all abilities and is a blue Frog creature with \
+         base power and toughness 1/1."
     );
 }
 
@@ -206,6 +206,6 @@ fn attackers_and_the_others_of_an_attacker_are_named_as_cards_name_them() {
     );
     assert_eq!(
         text(Types::CREATURE, &BELLE),
-        "Whenever Test Card attacks, other Knights you control get +1/+0 until end of turn."
+        "Whenever this creature attacks, other Knights you control get +1/+0 until end of turn."
     );
 }
