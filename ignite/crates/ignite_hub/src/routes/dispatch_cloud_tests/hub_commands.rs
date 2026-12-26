@@ -55,7 +55,8 @@ fn a_historical_setup_path_does_not_pin_a_prompt_only_ticket_to_the_fleet() {
     let mut conn = hub_with_cloud();
     set_cloud(&mut conn, true, 2);
     let mut routing = Routing::load(&conn).unwrap();
-    routing.capabilities.paths = BTreeMap::from([("tools/cloud/**".to_owned(), "fleet".to_owned())]);
+    routing.capabilities.paths =
+        BTreeMap::from([("tools/cloud/**".to_owned(), "fleet".to_owned())]);
     routing.publish(&conn).unwrap();
 
     let prompt_only = ticket(&mut conn, "verify codex prompt", &[], "");
@@ -73,7 +74,11 @@ fn a_historical_setup_path_does_not_pin_a_prompt_only_ticket_to_the_fleet() {
          Files: tools/cloud/setup_codex.sh",
     );
 
-    assert!(super::super::ticket_needs(&conn, &prompt_only).unwrap().is_empty());
+    assert!(
+        super::super::ticket_needs(&conn, &prompt_only)
+            .unwrap()
+            .is_empty()
+    );
     let needs = super::super::ticket_needs(&conn, &setup_edit).unwrap();
     assert_eq!(needs.len(), 1, "{needs:?}");
     assert_eq!(needs[0].capability.as_str(), "fleet");
