@@ -30,5 +30,31 @@ pub static CARD: CardDef = Printed::HarvestSeason
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Harvest Season shuffles with no tapped creatures")
+            .interaction(&[Card::CosisTrickster])
+            .battlefield(P0, &[Card::Forest; 3])
+            .battlefield(P1, &[Card::CosisTrickster])
+            .hand(P0, &[Card::HarvestSeason])
+            .library(P0, &[Card::Mountain, Card::Swamp])
+            .actions(&[
+                ME.casts(Card::HarvestSeason),
+                Resolve,
+                stack(1),
+                ME.has_cards(Zone::Library, 2),
+            ]),
+        Scenario::new("Harvest Season searches with no tapped creatures")
+            .interaction(&[Card::ArchivistOfOghma])
+            .battlefield(P0, &[Card::Forest; 3])
+            .battlefield(P1, &[Card::ArchivistOfOghma])
+            .hand(P0, &[Card::HarvestSeason])
+            .library(P0, &[Card::Mountain, Card::Swamp])
+            .library(P1, &[Card::Island; 2])
+            .actions(&[
+                ME.casts(Card::HarvestSeason),
+                Resolve,
+                Resolve,
+                THEM.life(21),
+            ]),
+    ];
 }

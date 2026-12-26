@@ -24,6 +24,10 @@ was not found and fixed in the same session. Newest first.
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
+- Harvest Season skipped its search and shuffle when no creatures were tapped.
+  A search for up to X now resolves both instructions at zero (CR 608.2c).
+  The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+  Trickster sees the shuffle, and both lands stay in the library.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing

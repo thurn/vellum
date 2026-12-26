@@ -611,9 +611,9 @@ pub const fn wish_onto_library() -> Effect {
 /// other than [`Filter::Any`]), the player may find fewer, or none
 /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)); otherwise they must
 /// find as many as the library holds up to `count`. The filter is read for the player
-/// searching. A player told to search for no cards neither searches nor shuffles: "for each
-/// creature exiled this way, its controller searches" has the players it exiled none of do
-/// nothing.
+/// searching. A measured or chosen X of zero still searches and shuffles. An instruction
+/// to search for each creature exiled this way applies only to controllers of creatures
+/// that were exiled.
 pub const fn search(player: Players, filter: Filter, found: Found) -> Effect {
     Effect::Search {
         player,

@@ -402,8 +402,11 @@ fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Opti
 /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
 /// contains the search instruction doesn't also contain instructions to reveal the found
 /// card(s), then they're not revealed." A player who finds nothing shuffles all the same
-/// ([`shuffle::shuffle`]); one told to search for no cards does neither, except for
-/// [`Found::DifferentNamesRevealToHand`]. The outcome is the cards found.
+/// ([`shuffle::shuffle`]). An instruction to search for up to X and then shuffle applies
+/// even when X is zero (see [CR 608.2c]): "The controller of the spell or ability follows
+/// its instructions in the order written." The outcome is the cards found.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
 #[allow(
     clippy::too_many_lines,
     reason = "one arm for each place a found card goes"
@@ -412,13 +415,13 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     filter: Filter,
-    count: Amount,
+    amount: Amount,
     found: Found,
 ) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
-    // "Up to X creature cards with different names that each have mana value X" with X as 0
-    // finds nothing and still searches and shuffles.
-    if count == 0 && found != Found::DifferentNamesRevealToHand {
+    let count = run.scene().count_amount(amount)?;
+    // A chosen or measured X limits what an instructed search can find. A count
+    // of prior events can instead mean no search was instructed for this player.
+    if count == 0 && !matches!(amount, Amount::X | Amount::Count(_)) {
         return Ok(Outcome::NOTHING);
     }
     let x = compared_with(run, filter)?;
