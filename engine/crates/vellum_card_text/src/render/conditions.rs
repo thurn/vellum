@@ -299,6 +299,14 @@ impl Ctx {
                 "this ability has been activated {} or more times this turn",
                 number(n)
             ),
+            Condition::ShareNameAtLeast { among, count } => {
+                let group = self.compare(
+                    Amount::Count(among),
+                    Comparison::AtLeast,
+                    Amount::Fixed(count),
+                );
+                format!("{group} with the same name as one another")
+            }
             Condition::ShareCardType(objects) => self.share_card_type(objects, true),
             Condition::FirstCastThisTurn {
                 filters,
@@ -618,7 +626,8 @@ impl Ctx {
                     self.done_this_way.unwrap_or_default()
                 )
             }
-            Condition::Compare(..)
+            Condition::ShareNameAtLeast { .. }
+            | Condition::Compare(..)
             | Condition::HasChosenName(_)
             | Condition::All(_)
             | Condition::Any(_)

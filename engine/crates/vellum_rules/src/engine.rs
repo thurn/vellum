@@ -357,6 +357,12 @@ fn state_checks<L: Layout>(
     if !s.returning().is_empty() {
         return paused_step::return_exiled(s, t, x, a).map(|()| true);
     }
+    if t.replaces_any()
+        .replaces(crate::replacement::event::ReplacementKind::LosingGame)
+        && sba::losses::may_ask(s, t)
+    {
+        return paused_step::replacing_loss(s, t, x, a);
+    }
     sba::check(s, t, &mut x.events)
 }
 

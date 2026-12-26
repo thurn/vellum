@@ -21,9 +21,12 @@ use super::mentions::{
 use super::player_totals::each_total;
 use super::{Inputs, LayerResults, read_by_the_layers};
 
+mod after_layers;
 mod results;
 mod turns;
 
+pub use after_layers::reads_only_controller;
+pub(crate) use after_layers::supported_after_layers;
 pub use results::reads_results;
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
 
@@ -119,6 +122,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
@@ -219,6 +223,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
@@ -311,6 +316,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_) => false,
@@ -533,50 +539,11 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
-    }
-}
-
-/// Whether the only layer result `condition` reads is who controls each permanent: it
-/// compares a devotion ([`Amount::Devotion`]) with a number. Devotion counts the mana costs of
-/// the permanents a player controls, which copy effects alone change before the layers apply
-/// (see CR 700.5a), so of the layers' results it reads only their controllers.
-pub fn reads_only_controller(condition: &Condition) -> bool {
-    let read = |amount: &Amount| {
-        matches!(
-            counted(amount),
-            Some(Counted::Devotion(_) | Counted::Number(_))
-        )
-    };
-    if let Condition::Compare(left, _, right) = condition {
-        read(left) && read(right) && reads_results(condition)
-    } else if let Condition::Not(condition) = condition {
-        reads_only_controller(condition)
-    } else {
-        false
-    }
-}
-
-/// Whether [`holds`] reads `condition` once every layer has applied, as a static ability's
-/// rule change for players is (see [CR 613.11]): "These effects are applied after all other
-/// continuous effects have been applied." Besides what [`supported`] accepts, it may compare
-/// the number of different powers among permanents, as coven does
-/// ([`Amount::Distinct`] of powers).
-///
-/// [CR 613.11]: https://yawgatog.com/resources/magic-rules/#R61311
-pub(crate) fn supported_after_layers(condition: &Condition) -> bool {
-    let amount = |amount: &Amount| counted(amount).is_some() || different_powers(amount).is_some();
-    if let Condition::Compare(left, _, right) = condition {
-        amount(left) && amount(right)
-    } else if let Condition::Not(condition) = condition {
-        supported_after_layers(condition)
-    } else if let Condition::All(conditions) | Condition::Any(conditions) = condition {
-        conditions.iter().all(supported_after_layers)
-    } else {
-        supported(condition)
     }
 }
 
@@ -847,6 +814,7 @@ pub fn holds<L: Layout>(
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

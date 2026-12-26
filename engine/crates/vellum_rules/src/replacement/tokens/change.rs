@@ -97,6 +97,7 @@ impl Change {
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
+            | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

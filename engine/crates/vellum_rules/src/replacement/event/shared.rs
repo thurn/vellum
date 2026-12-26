@@ -108,7 +108,7 @@ fn taken<L: Layout>(
     let before = sink.taker.replace(player);
     let reasons = MoveReasons {
         ordinary: reason,
-        sacrifices: None,
+        special: None,
     };
     let result = move_batch_with_reasons::<L, true>(s, t, sink, objects, to, place, reasons, entry);
     sink.taker = before;

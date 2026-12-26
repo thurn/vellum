@@ -11,6 +11,30 @@ use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
+    /// See [CR 201.2a]: "Two or more objects have the same name if they have at least
+    /// one name in common". Test each name separately, even on a two-name object.
+    /// A stack of identical tokens contributes every token once to each of its names.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    pub(in crate::interpret::scene) fn share_name_at_least(
+        &self,
+        among: Objects,
+        count: u8,
+    ) -> bool {
+        let objects = self.objects(among);
+        objects.any(|slot| {
+            self.s
+                .names_of(self.t, slot)
+                .into_iter()
+                .flatten()
+                .any(|name| {
+                    let same = objects
+                        .filter(|other| self.s.names_of(self.t, other).contains(&Some(name)));
+                    self.s.count_objects(same).to_i64() >= i64::from(count)
+                })
+        })
+    }
+
     /// The number of creatures that convoked this spell or permanent (see CR 702.51a), those that
     /// have left the battlefield since among them, by Knight-Errant's ruling: "It doesn't matter
     /// if the creatures that convoked Knight-Errant of Eos are still on the battlefield or not as

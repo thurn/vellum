@@ -529,7 +529,18 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         let what = row.copiable;
         copy(what, count, L::Count::ZERO)?;
     }
-    let scale_by_stack = !matches!(of, Objects::This);
+    // See CR 608.2h: "the effect uses the object's last known information."
+    // If an Aura and its host left together, the Aura was still attached as it left.
+    // An Aura that left later for being unattached has no such host.
+    if originals.is_empty()
+        && of == Objects::AttachedTo
+        && let Some(source) = run.scene().subject.of.source
+        && !run.state().is_current(source)
+        && let Some(host) = run.state().departed_host(source)
+    {
+        copy(host.copiable, count, L::Count::ZERO)?;
+    }
+    let scale_by_stack = !matches!(of, Objects::This | Objects::AttachedTo);
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let what = run.state().copiable(object.slot());
         let copies = if scale_by_stack {

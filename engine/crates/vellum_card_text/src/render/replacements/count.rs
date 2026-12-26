@@ -42,6 +42,7 @@ impl Count {
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
+            | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
