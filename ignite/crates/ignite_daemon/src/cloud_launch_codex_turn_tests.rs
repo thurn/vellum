@@ -1,6 +1,6 @@
 //! How the cloud launcher follows a claimed Codex thread's turn: a running turn's two hours,
 //! with or without a start time from the native client, and the progress reports of an attached
-//! `ignite` verb, over the rig of `cloud_launch_codex_tests.rs`.
+//! `ignite` verb; and how it gives back a thread that has not claimed, over the rig of `cloud_launch_codex_tests.rs`.
 
 use super::codex_tests::Rig;
 use super::tests::START;
@@ -199,4 +199,109 @@ fn an_attached_verb_reporting_progress_holds_its_claim_past_two_hours_until_it_g
         "{}",
         released[0].reason
     );
+}
+
+/// Launches a ticket whose worker has not been heard from: the hub holds only the reservation.
+fn launched_unclaimed(name: &str) -> Rig {
+    let rig = Rig::new(name);
+    rig.reserve();
+    rig.launcher.round().unwrap();
+    rig.open();
+    let open = &mut lock(&rig.hub.status).sessions[0];
+    open.session = None;
+    open.last_post = None;
+    rig
+}
+
+/// A thread whose setup failed, which the native client reports as a failed turn, gives its
+/// ticket back in the round that reads it, once.
+#[test]
+fn a_setup_that_fails_before_first_contact_releases_once_with_its_stage() {
+    let rig = launched_unclaimed("failed-setup");
+    *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
+        reason: "turn failed in Codex Cloud".to_owned(),
+    });
+    for _ in 0..3 {
+        rig.clock.advance(15.0);
+        rig.launcher.round().unwrap();
+    }
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    let reason = &released[0].reason;
+    assert!(reason.contains("turn failed in Codex Cloud"), "{reason}");
+    assert!(
+        reason.contains("last confirmed stage: prompt delivery"),
+        "{reason}"
+    );
+    assert!(rig.launcher.followed().is_empty());
+}
+
+#[test]
+fn a_claim_racing_a_failed_turns_release_keeps_the_ticket() {
+    let rig = launched_unclaimed("failed-race");
+    *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
+        reason: "turn interrupted".to_owned(),
+    });
+    *lock(&rig.codex.claims_on_status) = Some(rig.hub.clone());
+    rig.clock.advance(15.0);
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert!(rig.launcher.followed()[0].claimed);
+}
+
+/// A timeout says how far the launch got and what Codex last reported: a running turn, so
+/// setup never finished or the worker never reached the hub; no turn at all; or nothing
+/// readable.
+#[test]
+fn a_timeout_reports_the_last_verified_stage_and_the_turns_status() {
+    let cases = [
+        (
+            "timeout-running",
+            Some(running_since(5.0)),
+            "still running",
+            "Codex turn start, 0m 5s",
+        ),
+        (
+            "timeout-idle",
+            Some(CodexTurn::Idle),
+            "listed no turn",
+            "prompt delivery",
+        ),
+        ("timeout-unread", None, "could not be read", "prompt delivery"),
+    ];
+    for (name, turn, status, stage) in cases {
+        let rig = launched_unclaimed(name);
+        *lock(&rig.codex.status_fails) = turn.is_none();
+        *lock(&rig.codex.turn) = turn;
+        rig.clock.advance(1799.0);
+        rig.launcher.round().unwrap();
+        assert!(rig.released().is_empty(), "{name}");
+        rig.clock.advance(1.0);
+        rig.launcher.round().unwrap();
+        let released = rig.released();
+        assert_eq!(released.len(), 1, "{name}");
+        let reason = &released[0].reason;
+        assert!(reason.contains(status), "{name}: {reason}");
+        let stage = format!("last confirmed stage: {stage}");
+        assert!(reason.contains(&stage), "{name}: {reason}");
+    }
+}
+
+/// A setup that takes 28 of the 30 minutes keeps its ticket, and the time its turn was first
+/// read as running stays where it was.
+#[test]
+fn a_slow_successful_start_keeps_its_ticket() {
+    let rig = launched_unclaimed("slow-start");
+    *lock(&rig.codex.turn) = Some(CodexTurn::Running { started_at: None });
+    rig.clock.set(at(120.0));
+    rig.launcher.round().unwrap();
+    rig.clock.set(at(1680.0));
+    rig.launcher.round().unwrap();
+    rig.open();
+    rig.clock.set(at(1800.0));
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    let followed = rig.launcher.followed();
+    assert!(followed[0].claimed);
+    assert_eq!(followed[0].launch.as_ref().unwrap().turn_s, Some(120.0));
 }

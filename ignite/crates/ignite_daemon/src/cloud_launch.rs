@@ -644,11 +644,6 @@ impl CloudLauncher {
         let started_at = open.session.is_some().then_some(open.since);
         let claimed_at = Self::contact(open);
         let contact_s = self.note_contact(session, open);
-        // A give-back before the worker claimed names how far the launch got.
-        let note = |reason: String| match claimed_at {
-            None => self.stage_note(session, reason),
-            Some(_) => reason,
-        };
         if claimed_at.is_some() && !session.claimed {
             self.change(session, |s| s.claimed = true);
             self.clear_preclaim_failure(provider);
@@ -664,25 +659,36 @@ impl CloudLauncher {
             started: open.session.is_some(),
             running_since: None,
         };
+        let mut turn = None;
+        let mut session = session.clone();
         if session.session.is_codex_thread() {
-            let turn = self.codex_turn(session);
-            watched.running_since = self.turn_start(session, turn.as_ref(), now);
-            match turn {
+            turn = self.codex_turn(&session);
+            watched.running_since = self.turn_start(&session, turn.as_ref(), now);
+            if claimed_at.is_none() {
+                session = self.note_turn(&session, turn.as_ref(), now);
+            }
+        }
+        let session = &session;
+        // A give-back before the worker claimed names how far the launch got.
+        let note = |reason: String| match claimed_at {
+            None => self.stage_note(session, turn.as_ref(), reason),
+            Some(_) => reason,
+        };
+        if session.session.is_codex_thread() {
+            match &turn {
                 Some(CodexTurn::Failed { reason }) => {
                     let reason = note(format!(
                         "the Codex thread {} for {} failed: {reason}",
                         session.session, session.ticket
                     ));
-                    let id = Some(&session.session);
-                    let Some(released) =
-                        self.release_cloud_hold(&session.ticket, id, &reason, false, None)
-                    else {
-                        return true;
-                    };
-                    if released && claimed_at.is_none() {
-                        self.record_preclaim_failure(provider, &reason);
+                    // A claim made since the status was read keeps its ticket this round.
+                    if claimed_at.is_none() {
+                        return self.release_ended_turn(session, &reason);
                     }
-                    return false;
+                    let id = Some(&session.session);
+                    return self
+                        .release_cloud_hold(&session.ticket, id, &reason, false, None)
+                        .is_none();
                 }
                 Some(CodexTurn::Completed { summary }) if started_at.is_none() => {
                     let reason = note(codex::completed_before_claim_reason(

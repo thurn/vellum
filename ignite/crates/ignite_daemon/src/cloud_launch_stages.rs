@@ -1,14 +1,18 @@
 //! How far each cloud launch got, and how long each stage took after the reservation.
 //!
-//! A launch passes four stages: the hub's reservation, the routine launch (the launch turn named
-//! the new session, or Codex prewarmed its thread), the ticket prompt's delivery, and the first
-//! contact from the worker (its claim of the ticket, a post or a progress report, by the hub's
-//! clock). Each followed session keeps the seconds from the reservation to each stage it reached
+//! A launch passes these stages: the hub's reservation, the routine launch (the launch turn
+//! named the new session, or Codex prewarmed its thread), the ticket prompt's delivery, for a
+//! Codex thread the start of its turn (its status first read as running), and the first contact
+//! from the worker (its claim of the ticket, a post or a progress report, by the hub's clock).
+//! Each followed session keeps the seconds from the reservation to each stage it reached
 //! in `cloud-launches.json`, so a restarted daemon still knows them.
 //!
 //! When the launcher gives back a ticket whose worker never made contact, the reason ends with
 //! the last confirmed stage and the elapsed times, so a launch that stalled can be told from one
-//! that was slow to set up. The first contact is written to the daemon's log with each stage's
+//! that was slow to set up. For a Codex thread the reason also says what its turn's status was
+//! when the ticket was given back: still running (the worker is setting up, or never reached the
+//! hub), no turn listed, or unreadable. A turn that completed or failed is given back at once and
+//! says so itself. The first contact is written to the daemon's log with each stage's
 //! time. Only stage names and durations are reported: never the prompt, the code or anything the
 //! provider printed.
 
@@ -17,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use ignite_core::protocol::cloud::OpenCloudSession;
 use ignite_core::time::Timestamp;
 
-use super::{CloudLauncher, Followed};
+use super::{CloudLauncher, CodexTurn, Followed};
 
 /// The seconds from a launch's reservation to each later stage it reached.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -31,6 +35,10 @@ pub struct LaunchTimes {
     /// Seconds to the ticket prompt's delivery.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_s: Option<f64>,
+    /// Seconds to the start of the Codex thread's turn, when its status was read as running
+    /// before first contact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_s: Option<f64>,
     /// Seconds to the worker's first contact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contact_s: Option<f64>,
@@ -43,6 +51,7 @@ impl LaunchTimes {
             reserved_at: now,
             routine_s: None,
             prompt_s: None,
+            turn_s: None,
             contact_s: None,
         }
     }
@@ -65,6 +74,7 @@ impl LaunchTimes {
     fn last(&self) -> (&'static str, f64) {
         [
             ("first worker contact", self.contact_s),
+            ("Codex turn start", self.turn_s),
             ("prompt delivery", self.prompt_s),
             ("routine launch", self.routine_s),
         ]
@@ -97,6 +107,7 @@ impl LaunchTimes {
         [
             stage("routine launch", self.routine_s),
             stage("prompt delivery", self.prompt_s),
+            stage("Codex turn start", self.turn_s),
             stage("first worker contact", self.contact_s),
         ]
         .into_iter()
@@ -135,8 +146,48 @@ impl CloudLauncher {
         contact_s
     }
 
-    /// `reason` with the stages `session` reached, when the launcher recorded them.
-    pub(super) fn stage_note(&self, session: &Followed, reason: String) -> String {
+    /// Records, once, that the turn of `session`'s Codex thread is running: at the provider's
+    /// start, or else at `now`. Returns the session with that stage.
+    pub(super) fn note_turn(
+        &self,
+        session: &Followed,
+        turn: Option<&CodexTurn>,
+        now: Timestamp,
+    ) -> Followed {
+        let mut session = session.clone();
+        if let Some(CodexTurn::Running { started_at }) = turn
+            && let Some(times) = session.launch.as_mut().filter(|t| t.turn_s.is_none())
+        {
+            times.turn_s = Some(times.since(started_at.unwrap_or(now)));
+            let launch = session.launch.clone();
+            self.change(&session, |s| s.launch = launch);
+        }
+        session
+    }
+
+    /// `reason` with the stages `session` reached, when the launcher recorded them, and for a
+    /// Codex thread what `turn`, its status as read just now, says about the worker.
+    pub(super) fn stage_note(
+        &self,
+        session: &Followed,
+        turn: Option<&CodexTurn>,
+        reason: String,
+    ) -> String {
+        let status = match turn {
+            _ if !session.session.is_codex_thread() => None,
+            None => Some("the thread's status could not be read"),
+            Some(CodexTurn::Idle) => Some("Codex listed no turn for the delivered prompt"),
+            Some(CodexTurn::Queued) => Some("Codex reported the turn still queued"),
+            Some(CodexTurn::Running { .. }) => Some(
+                "Codex reported the turn still running, so the worker was still setting up or \
+                 never reached the hub",
+            ),
+            Some(CodexTurn::Completed { .. } | CodexTurn::Failed { .. }) => None,
+        };
+        let reason = match status {
+            Some(status) => format!("{reason}; {status}"),
+            None => reason,
+        };
         match &session.launch {
             Some(times) => times.note(&reason, self.now()),
             None => reason,

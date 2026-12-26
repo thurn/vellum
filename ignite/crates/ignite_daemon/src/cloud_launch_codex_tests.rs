@@ -47,6 +47,9 @@ pub(super) struct FakeCodex {
     admitted: Mutex<Vec<String>>,
     pub(super) status_fails: Mutex<bool>,
     pub(super) turn: Mutex<Option<CodexTurn>>,
+    /// A worker that claims while the next status is read: the hub then holds its claim and
+    /// refuses to release it.
+    pub(super) claims_on_status: Mutex<Option<Arc<FakeCloudHub>>>,
 }
 
 impl CodexCloud for FakeCodex {
@@ -86,6 +89,10 @@ impl CodexCloud for FakeCodex {
     }
 
     fn status(&self, _thread: &CloudSessionId, message: Option<&str>) -> Result<CodexStatus> {
+        if let Some(hub) = lock(&self.claims_on_status).take() {
+            lock(&hub.status).sessions[0].session = Some(THREAD.to_owned());
+            *lock(&hub.refuse_release) = true;
+        }
         if *lock(&self.status_fails) {
             return Err(Error::Io("the status call failed".to_owned()));
         }
