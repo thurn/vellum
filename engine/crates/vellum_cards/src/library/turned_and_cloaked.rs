@@ -150,6 +150,8 @@ pub const PILES: &[Scenario] = &[
             Resolve,
             ME.picks_up_to(PHANTOM),
             ME.picks_up_to(PHANTOM),
+            // Five lands and the cloaked original: no token survives.
+            ME.has_cards(Zone::Battlefield, 6),
             ME.controls(PHANTOM, 1),
             ME.face_down(PHANTOM, 1),
             ME.has_cards(Zone::Exile, 0),
