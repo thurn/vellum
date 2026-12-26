@@ -40,6 +40,7 @@ was not found and fixed in the same session. Newest first.
   choose each name of an adventurer card and an omen card and check that the
   opponent can cast only the other spell.
   [Fix](https://github.com/thurn/vellum/commit/f7bdc26564fb4ab4bf96d931072bc45d26b0ccba).
+
 - A token that Kinzu of the Bleak Coven made, "except it's 1/1 and has toxic 1",
   no longer counted as a creature with toxic once it had left the battlefield.
   `State::had_toxic` read the printed face and the cards merged under it, but
