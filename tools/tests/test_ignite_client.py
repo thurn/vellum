@@ -798,14 +798,14 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
             for p in patterns
         )
 
-    corpus_only = [
+    corpus_only: list[str] = [
         "data/client/corpus.txt",
         "data/client/conventions/layout.json",
         "engine/cards/one/set/card.rs",
         "engine/crates/vellum_rules/src/lib.rs",
     ]
-    tuning_file = "data/client/card.json"
-    tree = dict.fromkeys(
+    tuning_file: str = "data/client/card.json"
+    tree: dict[str, str] = dict.fromkeys(
         [
             *corpus_only,
             tuning_file,
