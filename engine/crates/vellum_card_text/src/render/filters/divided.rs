@@ -289,8 +289,9 @@ impl Ctx {
             };
             return format!("{count} {other}{target_word}{}", noun.singular(kind));
         }
-        // "Two target creatures": a spec that takes exactly so many, of which `total` are left.
-        if !spec.optional && spec.count > 1 {
+        // "Two target creatures": a spec that takes exactly so many, of which `total` are left, or
+        // one of each player's.
+        if !spec.optional && (spec.count > 1 || spec.one_each()) {
             let count = number(total);
             return format!("{count} {other}{target_word}{}", noun.plural(kind));
         }

@@ -634,7 +634,10 @@ impl<'a, L: Layout> Needs<'a, L> {
     ) -> Result<(u8, u8), Full> {
         let (s, t) = (self.s, self.t);
         let (you, itself, x) = self.chooser;
-        let left = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
+        let mut left = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
+        if left > 0 && spec.one_each() {
+            left = super::restricted::fixed(s, spec, you, 0);
+        }
         if !self.optional || !spec.optional || !paid::applies(s, t, spec, || itself) {
             return Ok((left, 0));
         }

@@ -510,6 +510,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::OpponentsUnable
+        | Players::SacrificedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
         | Players::DealtCombatDamageByThisThisTurn

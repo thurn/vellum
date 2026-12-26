@@ -14,6 +14,11 @@ use crate::trigger::{Subject, TriggerEvent};
 /// links five, one for each color.
 pub const MOST_LINKED: usize = 5;
 
+/// One target of each player's ([`TargetSpec::one_each`]) where the rules count targets by the
+/// number the spec prints.
+const ONE_EACH: Malformed =
+    Malformed::NotYet("one target for each player in a mode or beside another target");
+
 /// Whether the target specs of `ability`, or of each of its modes, say "another target" only
 /// where it can mean something: never `distinct` on the first spec, never more than
 /// [`MOST_LINKED`] specs linked by it, and never `other` on a spell, which has no source to
@@ -26,6 +31,14 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         let x = spell && !modal.has_mode_costs();
         let mut i = 0;
         while i < modal.modes.len() {
+            // A list of modes counts its targets before any are chosen, and this counts players.
+            let mut j = 0;
+            while j < modal.modes[i].targets.len() {
+                if modal.modes[i].targets[j].one_each() {
+                    return Err(ONE_EACH);
+                }
+                j += 1;
+            }
             if let Err(malformed) = specs(modal.modes[i].targets, spell, x) {
                 return Err(malformed);
             }
@@ -56,6 +69,17 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     while i < targets.len() {
         if targets[i].exactly_x && !x {
             return Err(Malformed::ExactlyX);
+        }
+        // The number of players says how many targets "for each player" takes, which the count
+        // of targets that linked specs need together does not read.
+        if targets[i].distinct {
+            let mut j = 0;
+            while j < targets.len() {
+                if targets[j].one_each() {
+                    return Err(ONE_EACH);
+                }
+                j += 1;
+            }
         }
         // Each object has one power and one mana value, and its names are compared as one value.
         match targets[i].different {

@@ -59,6 +59,21 @@ impl<L: Layout> Scene<'_, L> {
         self.registers.controlled[player.index()] & self.registers.outcome.objects
     }
 
+    /// The players who controlled what the instruction before acted on, as it did: of a
+    /// sacrifice, those who sacrificed a permanent ([`vellum_card::Players::SacrificedThisWay`]).
+    /// A token it sacrificed is still in a graveyard then (see CR 704.5d).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn controllers_of_those(&self) -> PlayerSet {
+        let mut who = PlayerSet::NOBODY;
+        for player in self.s.players().in_seat_order() {
+            if !self.those_under(player).is_empty() {
+                who.insert(player);
+            }
+        }
+        who
+    }
+
     /// The objects the instruction before acted on that any of `players` controlled as it did
     /// ([`vellum_card::Objects::ExceptThoseOf`]).
     pub(super) fn those_controlled_by(&self, players: Players) -> Bitboard<L::Slot> {

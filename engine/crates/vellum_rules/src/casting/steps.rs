@@ -459,7 +459,12 @@ pub(super) fn advance<L: Layout>(
                         break;
                     }
                     c.step = CastStep::Target {
-                        left: spec.most(entry.x.to_u8_saturating(), 0),
+                        left: super::targets::restricted::fixed(
+                            s,
+                            spec,
+                            entry.controller(),
+                            entry.x.to_u8_saturating(),
+                        ),
                     };
                 }
                 if c.step != (CastStep::Target { left: 0 }) {

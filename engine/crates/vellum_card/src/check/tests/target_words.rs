@@ -150,3 +150,24 @@ fn a_cost_that_settles_x_and_its_ability_go_together() {
     assert_eq!(checked(&UNSETTLED), Err(Malformed::XFromCost));
     assert_eq!(checked(&WITH_MANA), Err(Malformed::XFromCost));
 }
+
+/// The number of players says how many targets "for each player, choose target permanent that
+/// player controls" takes, so no other target may be told apart from them.
+#[test]
+fn one_target_for_each_player_is_never_linked_to_another() {
+    const EACH: TargetSpec = TargetSpec::permanent(Filter::Any).one_for_each_player();
+    static ALONE: [Ability; 1] = [Ability::triggered(&Trigger::ATTACKS)
+        .targeting(&[EACH])
+        .effect(&TAP)];
+    static LINKED: [Ability; 1] = [Ability::triggered(&Trigger::ATTACKS)
+        .targeting(&[EACH, TargetSpec::creature().distinct()])
+        .effect(&TAP)];
+    assert!(EACH.one_each() && EACH.several());
+    assert!(
+        !TargetSpec::permanent(Filter::Any)
+            .for_each_player()
+            .one_each()
+    );
+    assert_eq!(checked(&ALONE), Ok(()));
+    assert!(matches!(checked(&LINKED), Err(Malformed::NotYet(_))));
+}

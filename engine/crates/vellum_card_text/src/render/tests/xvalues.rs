@@ -151,4 +151,9 @@ fn an_exact_number_of_targets_is_not_offered_as_a_range() {
         crate::render::render_divided_recipients(target, 2, &crate::Words::NONE, false),
         "two creatures that share a creature type"
     );
+    let each = TargetSpec::permanent(Filter::Any).one_for_each_player();
+    assert_eq!(
+        crate::render::render_divided_recipients(each, 3, &crate::Words::NONE, true),
+        "three target permanents"
+    );
 }

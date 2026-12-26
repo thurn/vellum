@@ -35,6 +35,9 @@ impl Ctx {
                 _ => "each player who can't".to_owned(),
             },
             Players::OpponentsUnable => "each opponent who can't".to_owned(),
+            Players::SacrificedThisWay => {
+                "each player who sacrificed a permanent this way".to_owned()
+            }
             // Those the choice before was offered to, and what they didn't do.
             Players::Unpaid => match &self.unpaid {
                 Some(who) => who.clone(),
@@ -100,6 +103,7 @@ impl Ctx {
                 | Players::SubgameNonwinners
                 | Players::Unable
                 | Players::OpponentsUnable
+                | Players::SacrificedThisWay
                 | Players::Unpaid
                 | Players::DidntDiscard(_)
                 | Players::DealtCombatDamageByThisThisTurn
@@ -145,6 +149,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
