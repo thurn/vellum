@@ -308,12 +308,16 @@ impl Trees {
         let mut passes = Vec::new();
         let mut result = None;
         self.releasing_outputs(&mut || {
-            result = Some(disk::reclaim_unused_caches(&dirs, needed, |stage, bytes| {
-                passes.push(stage);
-                self.report_cleanup(format!(
-                    "cleaned {stage} in {tree} beside a running command ({bytes} bytes)"
-                ));
-            }));
+            result = Some(disk::reclaim_unused_caches(
+                &dirs,
+                needed,
+                |stage, bytes| {
+                    passes.push(stage);
+                    self.report_cleanup(format!(
+                        "cleaned {stage} in {tree} beside a running command ({bytes} bytes)"
+                    ));
+                },
+            ));
         });
         let released = result.transpose()?.unwrap_or_default();
         if released > 0 {
