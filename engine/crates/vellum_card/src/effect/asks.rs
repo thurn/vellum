@@ -87,6 +87,7 @@ impl Effect {
             | Effect::Throw(_)
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::MayPayAnyLife { .. }
@@ -401,6 +402,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }

@@ -1,7 +1,4 @@
-//! The operands of an instruction: the expressions it holds, whichever entry it is.
-//!
-//! Every check of an expression, such as whether it names a missing target, reads
-//! the operands listed here once for each instruction.
+//! The expressions each instruction holds, whichever entry it is: every check reads these.
 
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
@@ -19,8 +16,7 @@ use chosen::chosen_for;
 pub(super) use paid::filter_names_paid;
 use separated::separated;
 
-/// The expressions one instruction holds, without those of any instructions it holds
-/// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
+/// The expressions one instruction holds itself, without those of instructions inside it.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Operands<'a> {
     /// The players who do it or have it done to them.
@@ -127,8 +123,7 @@ impl<'a> Operands<'a> {
             Some(size) => size.names_paid(),
             None => false,
         };
-        // "Mana value equal to 1 plus the sacrificed artifact's mana value", and "shares a card
-        // type with the sacrificed permanent".
+        // "Mana value equal to 1 plus the sacrificed artifact's", "shares a card type with" it.
         let filter = filter_names_paid(filter) || filter_names_paid(also);
         let condition = match condition {
             Some(condition) => condition.names_paid(),
@@ -285,6 +280,11 @@ impl Effect {
                 Operands::of_players(players).amount(times)
             }
             Effect::Unless { player, cost, .. }
+            | Effect::UnlessAny {
+                players: player,
+                cost,
+                ..
+            }
             | Effect::MayPay { player, cost }
             | Effect::EachMayPay {
                 players: player,

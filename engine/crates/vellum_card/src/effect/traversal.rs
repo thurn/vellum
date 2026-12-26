@@ -21,8 +21,7 @@ pub(crate) enum Branches<'a> {
     /// An effect in which [`super::Players::ThatPlayer`] is a player the instruction names.
     ForEachPlayer(&'static Effect),
     ForEachObject(&'static Effect),
-    /// An [`Effect::Repeat`]'s body, with the condition that keeps it going or the
-    /// number of its passes, if it has one.
+    /// An [`Effect::Repeat`]'s body, with what keeps it going or counts its passes, if any.
     Repeat {
         body: &'static Effect,
         condition: Option<&'static Condition>,
@@ -61,6 +60,7 @@ impl Effect {
             },
             Effect::May { effect, .. } => Branches::May(effect),
             Effect::Unless { effect, cost, .. }
+            | Effect::UnlessAny { effect, cost, .. }
             | Effect::EachMayPay {
                 then_unpaid: effect,
                 cost,
@@ -345,6 +345,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
@@ -643,9 +644,7 @@ impl Effect {
         }
     }
 
-    /// The rule changes this instruction starts beside those an ability names
-    /// ([`Effect::started_rule`]), as "detain" does, or that a spell cast under the permission it
-    /// gives reads ([`crate::CastTerms::costs_more_unless`]). The game numbers them all the same.
+    /// The rule changes this starts beside [`Effect::started_rule`]'s, as "detain" does.
     pub const fn shared_rules(&self) -> &'static [RuleChange] {
         if let Effect::Keyword(effect) = self {
             effect.shared_rules()
@@ -673,6 +672,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }

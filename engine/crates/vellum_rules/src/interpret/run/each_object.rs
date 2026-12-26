@@ -71,6 +71,11 @@ impl<L: Layout> Run<'_, '_, L> {
         Ok(())
     }
 
+    /// Makes `player` "that player" and returns who was, for the caller to put back.
+    pub(crate) fn as_that_player(&mut self, player: Option<Seat>) -> Option<Seat> {
+        std::mem::replace(&mut self.registers.that_player, player)
+    }
+
     /// `objects`, with one card for each permanent the effect moved. A melded or merged permanent
     /// left as several cards ([`Run::with_piles`]), and only the one that was the target has what
     /// is known of the permanent. Where no target was moved, `objects` as they are.

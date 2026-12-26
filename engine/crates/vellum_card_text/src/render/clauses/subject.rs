@@ -9,7 +9,9 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::Keyword(keyword) => keyword.subject(),
         Effect::Sequence(effects) => effects.first().and_then(subject_of),
         Effect::DiscardCards(cards) => crate::render::Ctx::whole_hands(cards),
-        Effect::May { effect, .. } | Effect::Unless { effect, .. } => subject_of(effect),
+        Effect::May { effect, .. }
+        | Effect::Unless { effect, .. }
+        | Effect::UnlessAny { effect, .. } => subject_of(effect),
         Effect::If { then, .. } => subject_of(then),
         // "Each player loses half their life, then discards two cards": one subject, whether the
         // instruction names the players itself or is done for each of them.

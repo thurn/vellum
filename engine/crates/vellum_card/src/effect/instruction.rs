@@ -31,6 +31,12 @@ pub enum Effect {
         player: Players,
         cost: Cost,
     },
+    /// [`Effect::Unless`] asked of each of `players` in turn (`build::unless_any`).
+    UnlessAny {
+        effect: &'static Effect,
+        players: Players,
+        cost: Cost,
+    },
     /// "Each [player] may [pay `cost`]" for [`Players::Unpaid`] (`build::each_may_pay`).
     EachMayPay {
         players: Players,
@@ -40,17 +46,15 @@ pub enum Effect {
     /// Cumulative upkeep's effect, with its ability's cost ([`crate::Ability::cumulative_upkeep`]).
     CumulativeUpkeep,
     /// "Each [player] [effect]", where the effect differs by player: within it,
-    /// [`Players::ThatPlayer`] is the player it is being done for. They take turns at it in turn
-    /// order from the active player (see CR 101.4), or with `starting_with_you` from the
-    /// ability's controller. An instruction the same for every player takes the players instead.
+    /// [`Players::ThatPlayer`] is the player it is being done for, in turn order from the
+    /// active player (see CR 101.4), or with `starting_with_you` from the ability's controller.
     ForEachPlayer {
         players: Players,
         starting_with_you: bool,
         effect: &'static Effect,
     },
-    /// "For each of those cards, [effect]": `effect` once for each of `objects`, read as it
-    /// begins, in the order the engine holds them, or their controllers choose
-    /// ([`Effect::is_by_each_controller`]). Within it, [`Objects::Each`] is that object.
+    /// "For each of those cards, [effect]": once for each of `objects` as read at the start, in
+    /// engine order or as [`Effect::is_by_each_controller`] says; [`Objects::Each`] is that one.
     ForEachObject {
         objects: Objects,
         effect: &'static Effect,
@@ -325,9 +329,8 @@ pub enum Effect {
     /// top N cards of your library, then put any number of them into your graveyard and
     /// the rest on top of your library in any order."
     Surveil { player: Players, count: Amount },
-    /// "[Permanents] explore" (see CR 701.44a): its controller reveals the top card of their
-    /// library and puts a land into their hand. Otherwise the permanent gets a +1/+1 counter and
-    /// they may put the card into their graveyard.
+    /// "[Permanents] explore" (see CR 701.44a): reveal the top card and put a land into hand,
+    /// else a +1/+1 counter and the card may go to the graveyard.
     Explore(Objects),
     /// "[Player] manifests dread" ([CR 701.62a](https://yawgatog.com/resources/magic-rules/#R70162a)):
     /// "Look at the top two cards of your library. Manifest one of them, then put the cards you
@@ -348,9 +351,8 @@ pub enum Effect {
     /// be paid, and additional costs such as a kicker can. A token ceases to exist, and a land is
     /// exiled and can be neither cast nor played. A spell is exiled from the stack, not countered.
     Airbend(Objects),
-    /// "Earthbend [count]" of the land `target` names (see CR 701.66a): it becomes a 0/0 land
-    /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
-    /// ([`crate::EARTHBEND_RETURN`]) returns it tapped when it dies or is put into exile.
+    /// "Earthbend [count]" of the land `target` (see CR 701.66a): a 0/0 haste creature with
+    /// `count` +1/+1 counters that [`crate::EARTHBEND_RETURN`] returns when it dies or is exiled.
     Earthbend { target: Objects, count: Amount },
     /// "[Player] flips a coin" and calls it (CR 705.2). [`Condition::WonFlip`] reads the flip.
     FlipCoin(Players),
@@ -492,9 +494,8 @@ pub enum Effect {
         kind: CounterKind,
         count: Amount,
     },
-    /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all each has (CR 609.3).
-    /// With no kind, counters of any kinds, which the controller of the spell or ability
-    /// chooses one at a time as it resolves (CR 608.2d). `up_to` lets them stop early.
+    /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all (CR 609.3). With no
+    /// kind, any kinds, chosen one at a time (CR 608.2d). `up_to` lets them stop early.
     RemoveCounters {
         objects: Objects,
         kind: Option<CounterKind>,
@@ -711,9 +712,8 @@ pub enum Effect {
     AdditionalStep(crate::TurnStep),
     /// "You get [amount] additional [step]s after this phase" (`build::additional_step_phases`).
     AdditionalStepPhases(crate::TurnStep, &'static Amount),
-    /// Adds these phases, in order, immediately after the current phase if it matches `after`
-    /// (see CR 500.8), also in another player's turn. `only` restricts attacking in the first of
-    /// them, a combat phase: "Only land creatures can attack during that combat phase."
+    /// Adds these phases after the current one if it matches `after` (see CR 500.8). `only`
+    /// restricts attacking in the first, a combat phase: "Only land creatures can attack".
     AdditionalPhases {
         after: TurnPhase,
         phases: &'static [TurnPhase],

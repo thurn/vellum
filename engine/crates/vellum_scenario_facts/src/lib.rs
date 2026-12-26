@@ -70,8 +70,7 @@ pub struct FaceFacts {
 #[derive(Debug, Serialize)]
 pub struct AbilityFacts {
     /// As a scenario names it: `Own i` over the face's abilities, or `Grant i` over those it
-    /// grants. An object's `Granted k` is the `k`th ability granted to it, counted in the
-    /// order granted, so the granting face and its `Grant` index are the game's to say.
+    /// grants. An object's `Granted k` is the `k`th granted to it, which the game has to say.
     pub index: String,
     /// Spell, Activated, Loyalty, Mana, Triggered, Static or Replacement.
     pub kind: &'static str,
@@ -139,17 +138,15 @@ pub struct AbilityFacts {
     /// A Rust body, which nothing can read.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub custom: bool,
-    /// A static ability that sets or adds basic land types, as Blood Moon's or Urborg's:
-    /// lands then tap for mana their own text doesn't write, so an exporter can't name the
-    /// mana ability a payment taps from a land's text.
+    /// A static ability that sets or adds basic land types, as Blood Moon's or Urborg's: an
+    /// exporter then can't name from a land's text the mana ability a payment taps.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub changes_land_types: bool,
     /// Mana that replaces the original product of a land's tap ability.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub replaces_land_mana: Option<ManaFacts>,
-    /// A replacement effect that may have its permanent enter as a copy of a permanent its
-    /// controller chooses (`Rewrite::EnterAsCopy`): Vellum asks one pick of the permanent, or
-    /// none, where an oracle may ask whether to copy first.
+    /// A replacement that may have its permanent enter as a copy (`Rewrite::EnterAsCopy`):
+    /// Vellum asks one pick, or none, where an oracle may ask whether to copy first.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub enters_as_copy: bool,
     /// A level up ability (CR 702.87a), which an oracle names by its keyword rather than by
@@ -171,9 +168,8 @@ pub struct AbilityFacts {
     /// (CR 116.2f, CR 116.2h, CR 116.2k), which an oracle names by its keyword.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub special_action: Option<&'static str>,
-    /// The keyword of an activated ability of a graveyard card that returns it or a copy of
-    /// it, "Unearth", "Embalm" or "Eternalize" (CR 702.84a, CR 702.128a, CR 702.129a), which
-    /// an oracle names by its keyword.
+    /// "Unearth", "Embalm" or "Eternalize" (CR 702.84a, CR 702.128a, CR 702.129a): a graveyard
+    /// card's ability that returns it or a copy, which an oracle names by its keyword.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub graveyard_keyword: Option<&'static str>,
     /// Which of reconfigure's two abilities this is (CR 702.151a), "Attach" or "Unattach",
@@ -219,9 +215,8 @@ pub struct CastingFacts {
     pub ability: Option<String>,
 }
 
-/// One instruction of effect data. "May", "if", "each player" and sequences are not
-/// instructions of their own: they shape those inside them, which say `may` and name the
-/// players for whom each is done.
+/// One instruction of effect data. "May", "if", "each player" and sequences only shape the
+/// instructions inside them, which say `may` and name the players for whom each is done.
 #[derive(Debug, Default, Serialize)]
 pub struct Instruction {
     /// The vocabulary's name for it: Scry, Search, Dig, Choose, Unless, Counter, ...
@@ -286,9 +281,8 @@ pub struct Instruction {
     /// How a created token arrives: `Tapped`, `TappedAndAttacking` or `WithCounters`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub arrival: Option<String>,
-    /// The colors "mana in any combination of" offers where it is not all five, numbered as
-    /// a color choice numbers them (CR 105.1): an oracle that asks for every amount at once
-    /// asks for these alone.
+    /// The colors "mana in any combination of" offers if not all five, numbered as a color
+    /// choice numbers them (CR 105.1), for an oracle that asks for every amount at once.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub colors: Vec<u8>,
 }
@@ -669,6 +663,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         Effect::Unless {
             effect,
             player,
+            cost,
+        }
+        | Effect::UnlessAny {
+            effect,
+            players: player,
             cost,
         } => {
             out.push(Instruction {

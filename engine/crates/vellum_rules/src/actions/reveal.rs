@@ -47,6 +47,11 @@ pub(crate) fn instruction<L: Layout>(
         let owner = (each_their_own).then(|| run.state().object(slot).owner());
         reveal(run.game(), owner.flatten().unwrap_or(player), slot);
     }
+    // "Reveal the top three cards of your library. ... Then exile the rest": those of them
+    // still in the library are "the rest" (see CR 701.20d).
+    if matches!(named, Objects::LibraryTop { .. }) {
+        run.keep_looked(cards);
+    }
     if run.game().table.can(Capability::ReadsRevealed) && !cards.is_empty() {
         note_revealed(run, named, cards)?;
     }

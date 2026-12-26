@@ -99,7 +99,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                         | Effect::Proliferate
                         | Effect::MayPayAnyLife { .. }
                         | Effect::MayPayAnyCounters { .. }
-                ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. }
+                ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. }
                     if cost.parts().iter().any(super::facts::is_counter_payment))
             }) {
                 found |= Capability::PlayerCounters.bit();

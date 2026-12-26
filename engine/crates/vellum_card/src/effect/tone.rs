@@ -365,6 +365,7 @@ impl Effect {
             }
             Effect::May { effect, .. }
             | Effect::Unless { effect, .. }
+            | Effect::UnlessAny { effect, .. }
             | Effect::EachMayPay {
                 then_unpaid: effect,
                 ..

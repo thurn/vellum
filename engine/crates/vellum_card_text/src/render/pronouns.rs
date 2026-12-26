@@ -13,7 +13,10 @@ fn acts_on_this_first(effect: &Effect) -> bool {
     if let Effect::Sequence([first, ..]) = effect {
         return acts_on_this_first(first);
     }
-    if let Effect::May { effect, .. } | Effect::Unless { effect, .. } = effect {
+    if let Effect::May { effect, .. }
+    | Effect::Unless { effect, .. }
+    | Effect::UnlessAny { effect, .. } = effect
+    {
         return acts_on_this_first(effect);
     }
     matches!(
