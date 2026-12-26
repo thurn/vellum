@@ -20,7 +20,7 @@ use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::Move;
 use crate::replacement::lasting;
-use crate::state::{Continuous, CounterKind, Duration, State};
+use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State};
 use crate::table::{Capability, GameTable};
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
