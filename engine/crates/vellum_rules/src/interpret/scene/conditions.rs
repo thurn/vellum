@@ -13,6 +13,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
+use crate::casting;
 use crate::filter::{mana_cost_has_x, matches_outside};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -449,6 +450,9 @@ impl<L: Layout> Scene<'_, L> {
                         !values.lacks_mana_cost(self.t)
                             && devotion_symbols(cost, Colors::ALL) >= u32::from(least)
                     })
+            }
+            Condition::HasSingleTarget(names) => {
+                casting::have_a_single_target(self.s, self.objects(names))
             }
             // A permanent is tracked from the turn it enters to that turn's end, in a game
             // with a card that asks (`vellum_kernel`'s `Capability::EnteredThisTurn`).

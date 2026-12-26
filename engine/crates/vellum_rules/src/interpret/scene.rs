@@ -21,6 +21,7 @@ mod players;
 mod registers;
 pub(crate) use registers::Registers;
 mod sacrificed;
+mod target_and_creatures;
 pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{

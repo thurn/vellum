@@ -35,7 +35,8 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
                 Recipients::Players(_)
                 | Recipients::Both(..)
                 | Recipients::PlayersWho(..)
-                | Recipients::AttackedBy(_),
+                | Recipients::AttackedBy(_)
+                | Recipients::TargetAndCreatures(_),
             ..
         } => Err(Malformed::NotYet(
             "excess damage dealt on to the controller of a player",

@@ -117,8 +117,8 @@ pub(crate) use steps::{
 pub(crate) use targeted::{NewTargets, targeted, top_targeted};
 pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
-    Itself, TargetSet, changed_targets, kept_target, may_keep, new_targets, player_matches,
-    selectable_targets, spells, still_legal, still_legal_for_spec, target_trigger,
+    Itself, TargetSet, changed_targets, have_a_single_target, kept_target, may_keep, new_targets,
+    player_matches, selectable_targets, spells, still_legal, still_legal_for_spec, target_trigger,
 };
 pub use targets::{target_takes, target_tone};
 pub(crate) use timing::{instant_speed, sorcery_timing};

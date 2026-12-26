@@ -319,7 +319,7 @@ impl Malformed {
                 "`may_pay_any_times` takes mana alone, above {0}, without {X} or Phyrexian mana. `may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::LifeFor(amount)` alone, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)`, `CostPart::PayCountersFor(kind, amount)` or `CostPart::remove_n(kind, n)` with no mana, one `CostPart::collect_evidence(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, one `CostPart::OneOf` of a `CostPart::discard` or a `CostPart::sacrifice` and `Cost::mana`, or one `CostPart::OneOf` of costs that each sacrifice a permanent or discard a card: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
-                "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"
+                "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), or with `TargetChange::ChangeOneTo` those of the spell that a cast trigger is about (`Objects::TriggeredOn`), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"
             }
             Malformed::GainControlOfSpell => {
                 "`StackEffect::GainControl` takes control of its ability's target spell: use `Objects::Target` of a spec that can choose a spell, such as `TargetSpec::spell()`"

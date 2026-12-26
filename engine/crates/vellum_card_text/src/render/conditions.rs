@@ -183,6 +183,7 @@ impl Ctx {
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
             }
+            Condition::HasSingleTarget(objects) => self.single_target(objects, true),
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
@@ -484,6 +485,7 @@ impl Ctx {
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, false)
             }
+            Condition::HasSingleTarget(objects) => self.single_target(objects, false),
             Condition::Paired(objects) => self.paired(objects, false),
             Condition::WasControlledBy(objects, players) => {
                 self.was_controlled(objects, players, false)

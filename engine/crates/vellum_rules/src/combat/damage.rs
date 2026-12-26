@@ -668,11 +668,11 @@ pub(crate) fn instruction<L: Layout>(
         return divided(run, spec, total);
     }
     let (mut players, permanents) = parts(run, to)?;
-    let mut attacked = None;
+    let mut among = None;
     if let Recipients::AttackedBy(attacker) = to {
         match run.scene().attacked_by(attacker) {
             Some(AttackTarget::Player(player)) => players = Some(PlayerSet::only(player)),
-            Some(AttackTarget::Planeswalker(walker)) => attacked = Some(Bitboard::single(walker)),
+            Some(AttackTarget::Planeswalker(walker)) => among = Some(Bitboard::single(walker)),
             Some(
                 AttackTarget::Battle(_)
                 | AttackTarget::Removed
@@ -680,6 +680,9 @@ pub(crate) fn instruction<L: Layout>(
             )
             | None => {}
         }
+    } else if let Recipients::TargetAndCreatures(spec) = to {
+        let (targeted, dealt_to) = run.scene().target_and_creatures(spec);
+        (players, among) = (Some(targeted), Some(dealt_to));
     }
     let amount = run.scene().amount(amount)?;
     let Some(source) = run.resolution().needed_source() else {
@@ -699,7 +702,7 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     let mut excess = excess::Excess::new(run.game().table);
-    let left = (attacked.map(|walker| run.state().permanents_in(walker)))
+    let left = (among.map(|found| run.state().permanents_in(found)))
         .or_else(|| permanents.map(|objects| run.permanents(objects)));
     if let Some(mut left) = left {
         while let Some(permanent) = run.state().next_permanent(&mut left) {
@@ -748,7 +751,7 @@ fn parts<L: Layout>(
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(run.scene().players(players)), Some(objects)),
         // Only [`instruction`] deals damage to them.
-        Recipients::AttackedBy(_) => (None, None),
+        Recipients::AttackedBy(_) | Recipients::TargetAndCreatures(_) => (None, None),
         Recipients::PlayersWho(players, condition) => {
             (Some(run.scene().players_who(players, condition)?), None)
         }

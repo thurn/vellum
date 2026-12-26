@@ -1,6 +1,6 @@
 //! Builders for the objects, players, amounts and conditions an instruction reads.
 
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -202,6 +202,12 @@ pub const fn defending_player() -> Players {
 /// The player chosen for the `n`th target, counting from 0.
 pub const fn nth_target_player(n: u8) -> Players {
     Players::Target(SpecIx::new(n))
+}
+
+/// The targeted player or planeswalker and the creatures controlled by that player or that
+/// planeswalker's controller ([`Recipients::TargetAndCreatures`]).
+pub const fn target_and_their_creatures(index: SpecIx) -> Recipients {
+    Recipients::TargetAndCreatures(index)
 }
 
 /// "Its controller", of any objects.

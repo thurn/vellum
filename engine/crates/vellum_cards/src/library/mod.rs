@@ -234,6 +234,7 @@ pub mod shared;
 pub mod shared_qualities;
 pub mod shields;
 pub mod silent_entries;
+mod single_targets;
 pub mod small_triggers;
 pub mod speed;
 pub mod spell_control;
@@ -246,6 +247,7 @@ pub mod summons;
 mod survival_instructions;
 pub mod tallies;
 mod target_amounts;
+mod target_and_creatures;
 mod target_controllers;
 mod target_lures;
 pub mod target_words;
@@ -538,6 +540,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     standing_counts::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
+    single_targets::BY_CARD,
     small_triggers::BY_CARD,
     standing_rules::BY_CARD,
     statics_reads::BY_CARD,
@@ -546,6 +549,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     summons::BY_CARD,
     tallies::BY_CARD,
     target_amounts::BY_CARD,
+    target_and_creatures::BY_CARD,
     target_controllers::BY_CARD,
     target_lures::BY_CARD,
     target_words::BY_CARD,

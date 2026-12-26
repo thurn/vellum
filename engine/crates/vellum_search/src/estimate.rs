@@ -266,18 +266,13 @@ impl Effects {
             | Effect::ReturnToHand(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoLibrary { objects, .. }
-            | Effect::DealDamage {
-                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
-                ..
-            }
-            | Effect::DealDamageUnpreventable {
-                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
-                ..
-            }
             | Effect::DealDamageExcess {
                 to: Recipients::Permanents(objects),
                 ..
             } => e.removal = removed(objects),
+            Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. } => {
+                e.removal = damaged(to);
+            }
             Effect::Modify {
                 objects,
                 modifications,
@@ -373,6 +368,16 @@ fn removed(objects: Objects) -> i16 {
             ..
         } => SWEEP,
         _ => 0,
+    }
+}
+
+/// How many permanents damage dealt to `to` removes ([`removed`]). Damage to a target and the
+/// creatures its player controls counts [`SWEEP`], and damage to players alone nothing.
+fn damaged(to: Recipients) -> i16 {
+    match to {
+        Recipients::Permanents(objects) | Recipients::Both(_, objects) => removed(objects),
+        Recipients::TargetAndCreatures(_) => SWEEP,
+        Recipients::Players(_) | Recipients::PlayersWho(..) | Recipients::AttackedBy(_) => 0,
     }
 }
 

@@ -127,6 +127,10 @@ impl Filter {
                     players.walk(visit);
                     condition.walk(visit);
                 }
+                crate::Recipients::TargetAndCreatures(spec) => {
+                    Players::Target(*spec).walk(visit);
+                    Objects::Target(*spec).walk(visit);
+                }
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)
@@ -462,6 +466,7 @@ impl Condition {
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
+            | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::ShareCardType(objects)

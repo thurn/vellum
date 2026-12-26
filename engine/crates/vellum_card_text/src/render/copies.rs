@@ -805,6 +805,15 @@ impl Ctx {
                     "reselect the targets of {of} at random. The new targets can't be {excluded}"
                 )
             }
+            // The ability has asked whether the spell has a single target.
+            crate::TargetChange::ChangeOneTo(to)
+                if (self.ability.and_then(|ability| ability.condition()))
+                    == Some(&crate::Condition::HasSingleTarget(of)) =>
+            {
+                self.clause(Players::You, ("change", "changes"), |c| {
+                    format!("the target to {} if able", c.objects(to))
+                })
+            }
             crate::TargetChange::ChangeOneTo(to) => {
                 self.clause(Players::You, ("change", "changes"), |c| {
                     let of = c.objects(of);

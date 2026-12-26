@@ -41,6 +41,19 @@ impl Ctx {
         format!("{what} {has} {least} or more colored mana symbols in its mana cost")
     }
 
+    /// "It has a single target", or with `has` false, "it doesn't have" one
+    /// ([`crate::Condition::HasSingleTarget`]).
+    pub(super) fn single_target(&mut self, objects: Objects, has: bool) -> String {
+        // The spell a trigger has just named: "whenever an opponent casts a spell, if it has".
+        let what = if objects == Objects::TriggeredOn {
+            self.naming(objects, "it".to_owned())
+        } else {
+            self.condition_subject(objects)
+        };
+        let has = if has { "has" } else { "doesn't have" };
+        format!("{what} {has} a single target")
+    }
+
     /// "This creature is paired with another creature", or "isn't" (soulbond, see CR 702.95d).
     pub(super) fn paired(&mut self, objects: Objects, is: bool) -> String {
         self.designated(objects, "paired with another creature", is)

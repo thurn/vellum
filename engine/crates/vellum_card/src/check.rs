@@ -70,6 +70,7 @@ mod sources;
 mod spell_costs;
 mod suspend;
 mod target_amounts;
+mod target_and_creatures;
 mod targets_filter;
 mod those;
 mod trigger;

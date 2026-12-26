@@ -206,7 +206,8 @@ fn deal_from_each<L: Layout>(
         Recipients::Players(_)
         | Recipients::Both(..)
         | Recipients::AttackedBy(_)
-        | Recipients::PlayersWho(..) => {
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => {
             return deal_from_to_any(run, from, *to, amount);
         }
     };
@@ -295,7 +296,9 @@ fn deal_from_to_any<L: Layout>(
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => {
+        Recipients::AttackedBy(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::TargetAndCreatures(_) => {
             unreachable!("the definition check refuses these recipients here")
         }
     };

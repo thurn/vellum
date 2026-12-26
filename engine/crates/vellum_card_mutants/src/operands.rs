@@ -148,7 +148,9 @@ pub(super) fn recipient_players(
 ) -> Neighbours<Recipients> {
     let who = match to {
         Recipients::Players(who) | Recipients::Both(who, _) | Recipients::PlayersWho(who, _) => who,
-        Recipients::Permanents(_) | Recipients::AttackedBy(_) => return Vec::new(),
+        Recipients::Permanents(_)
+        | Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_) => return Vec::new(),
     };
     alternatives(who)
         .into_iter()
@@ -156,9 +158,10 @@ pub(super) fn recipient_players(
             let changed = match to {
                 Recipients::Both(_, objects) => Recipients::Both(player, objects),
                 Recipients::PlayersWho(_, condition) => Recipients::PlayersWho(player, condition),
-                Recipients::Players(_) | Recipients::Permanents(_) | Recipients::AttackedBy(_) => {
-                    Recipients::Players(player)
-                }
+                Recipients::Players(_)
+                | Recipients::Permanents(_)
+                | Recipients::AttackedBy(_)
+                | Recipients::TargetAndCreatures(_) => Recipients::Players(player),
             };
             (name, changed)
         })

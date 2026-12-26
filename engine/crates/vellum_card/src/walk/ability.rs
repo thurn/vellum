@@ -257,6 +257,10 @@ impl Ability {
                         players.walk(visit);
                         objects.walk(visit);
                     }
+                    Some(crate::Recipients::TargetAndCreatures(spec)) => {
+                        crate::Players::Target(spec).walk(visit);
+                        Objects::Target(spec).walk(visit);
+                    }
                     None => {}
                 }
             }

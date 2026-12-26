@@ -21,6 +21,15 @@ impl Ctx {
         }
     }
 
+    /// "Target player or planeswalker and each creature that player or that planeswalker's
+    /// controller controls" ([`crate::Recipients::TargetAndCreatures`]).
+    pub(super) fn target_and_creatures(&mut self, spec: crate::SpecIx) -> String {
+        format!(
+            "{} and each creature that player or that planeswalker's controller controls",
+            self.objects(Objects::Target(spec))
+        )
+    }
+
     /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
     /// "A spell or ability may instruct a creature to fight another creature").
     pub(super) fn fight_named_before(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

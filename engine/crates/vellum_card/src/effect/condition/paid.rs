@@ -88,6 +88,7 @@ impl Condition {
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
+            | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::WasControlledBy(objects, _)

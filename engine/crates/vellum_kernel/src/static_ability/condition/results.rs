@@ -68,6 +68,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
+        | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)

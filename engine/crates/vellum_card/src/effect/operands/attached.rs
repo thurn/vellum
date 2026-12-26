@@ -2,7 +2,22 @@
 //! returns to the battlefield attached to.
 
 use super::Operands;
-use crate::effect::{Recipients, TransformedAttached};
+use crate::effect::{Objects, Players, Recipients, TransformedAttached};
+use crate::index::SpecIx;
+
+/// The target of each spec that a [`Recipients::TargetAndCreatures`] may name, as a player and as
+/// a permanent, for the operands to borrow. A definition that names a later spec does not compile.
+const EITHER_TARGET: &[(Players, Objects); 4] = &[
+    either_target(0),
+    either_target(1),
+    either_target(2),
+    either_target(3),
+];
+
+const fn either_target(spec: u8) -> (Players, Objects) {
+    let spec = SpecIx::new(spec);
+    (Players::Target(spec), Objects::Target(spec))
+}
 
 impl Recipients {
     /// The players and the permanents it names.
@@ -17,6 +32,10 @@ impl Recipients {
                 condition: Some(condition),
                 ..Operands::of_players(players)
             },
+            Recipients::TargetAndCreatures(spec) => {
+                let (player, permanent) = &EITHER_TARGET[spec.index()];
+                Operands::of_players(player).objects(permanent)
+            }
         }
     }
 }

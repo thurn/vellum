@@ -567,6 +567,13 @@ pub enum Recipients {
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     AttackedBy(Objects),
+    /// "Target player or planeswalker and each creature that player or that planeswalker's
+    /// controller controls": the one target of that spec, and the creatures of the player it is
+    /// or of the player who controls it as the damage is dealt. A planeswalker's controller is
+    /// not dealt damage. Only an [`crate::Effect::DealDamage`] of an amount that is not divided
+    /// reads it. [`crate::effect::build::target_and_their_creatures`]
+    /// makes it. Chandra, Pyrogenius.
+    TargetAndCreatures(SpecIx),
 }
 
 impl Recipients {
@@ -586,6 +593,7 @@ impl Recipients {
             Recipients::PlayersWho(players, condition) => {
                 players.names_paid() || condition.names_paid()
             }
+            Recipients::TargetAndCreatures(_) => false,
         }
     }
 

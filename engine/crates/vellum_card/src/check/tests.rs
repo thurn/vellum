@@ -894,6 +894,7 @@ mod players_who;
 mod ring;
 mod sacrificed;
 mod taps;
+mod target_and_creatures;
 mod target_controllers;
 mod target_words;
 mod those;

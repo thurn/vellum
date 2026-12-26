@@ -3,7 +3,7 @@
 use super::{Checked, Malformed, Scope, both};
 use crate::Players;
 use crate::ability::AbilityKind;
-use crate::effect::{Amount, Condition};
+use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
 
@@ -102,4 +102,21 @@ impl Scope<'_> {
         }
         Ok(())
     }
+}
+
+/// Whether a [`crate::StackEffect::ChangeTargets`] is of "that spell", the one whose casting made
+/// `ability` trigger, and changes one of its targets to an object. Captured by the Consulate.
+pub(super) const fn changes_cast_spell(
+    ability: &crate::Ability,
+    of: &Objects,
+    how: &crate::TargetChange,
+) -> bool {
+    let cast = match ability.trigger() {
+        Some(trigger) => trigger.event.is_cast(),
+        None => false,
+    };
+    cast && matches!(
+        (of, how),
+        (Objects::TriggeredOn, crate::TargetChange::ChangeOneTo(_))
+    )
 }

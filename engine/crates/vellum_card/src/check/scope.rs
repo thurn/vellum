@@ -757,6 +757,7 @@ impl Scope<'_> {
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
+            | Condition::HasSingleTarget(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
             Condition::EnteredOrCastFromYour(_) => both(

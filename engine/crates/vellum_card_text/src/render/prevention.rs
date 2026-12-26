@@ -219,7 +219,8 @@ impl Ctx {
                 | Recipients::Permanents(_)
                 | Recipients::Both(..)
                 | Recipients::AttackedBy(_)
-                | Recipients::PlayersWho(..) => self.recipients(to),
+                | Recipients::PlayersWho(..)
+                | Recipients::TargetAndCreatures(_) => self.recipients(to),
             };
             let damage = if let Amount::Fixed(_) | Amount::X = amount {
                 self.quantity(amount, "damage")
@@ -243,6 +244,7 @@ impl Ctx {
             Recipients::Players(players) => self.player(players),
             Recipients::Permanents(objects) => self.objects(objects),
             Recipients::AttackedBy(attacker) => self.attacked_by(attacker),
+            Recipients::TargetAndCreatures(spec) => self.target_and_creatures(spec),
             // "Any target": the one target, said once.
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))
@@ -807,6 +809,7 @@ impl Ctx {
         match to {
             Recipients::Players(players) | Recipients::PlayersWho(players, _) => player(players),
             Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => permanent(objects),
+            Recipients::TargetAndCreatures(spec) => permanent(Objects::Target(spec)),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);
                 // "A player or battle", of any battle.
