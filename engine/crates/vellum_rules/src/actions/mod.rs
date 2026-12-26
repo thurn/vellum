@@ -57,4 +57,5 @@ pub mod search;
 pub mod shuffle;
 pub mod surveil;
 pub mod tap;
+pub mod throw;
 pub mod transform;

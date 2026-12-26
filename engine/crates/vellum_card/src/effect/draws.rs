@@ -155,6 +155,7 @@ impl Effect {
             | Effect::TurnFaceDown(_)
             | Effect::Doors { .. }
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)

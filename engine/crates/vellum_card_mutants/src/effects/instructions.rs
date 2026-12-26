@@ -802,6 +802,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         // Its ability's neighbours are that ability's own.
         | Effect::GrantTrigger { player: None, .. }
         // Its choice and its counters have their own.
+        | Effect::Throw(_)
         | Effect::RollAgain
         | Effect::ForEachColor(_)
         => {}

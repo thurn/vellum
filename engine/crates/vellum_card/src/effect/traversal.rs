@@ -49,6 +49,7 @@ impl Effect {
     pub(crate) const fn branches(&self) -> Branches<'_> {
         match self {
             Effect::Sequence(effects) => Branches::Sequence(effects),
+            Effect::Throw(throw) => Branches::Sequence(throw.hit),
             Effect::OneOf(effects) => Branches::OneOf(effects),
             Effect::If {
                 condition,
@@ -419,6 +420,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
@@ -743,6 +745,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }

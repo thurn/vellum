@@ -149,6 +149,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Amass { .. }
         | Effect::Subgame
         | Effect::FlipCoin(_)
+        | Effect::Throw(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }

@@ -25,8 +25,7 @@ pub enum Effect {
         player: Players,
         effect: &'static Effect,
     },
-    /// The player may pay the cost as the effect resolves. If they do not, the effect
-    /// happens (CR 118.12a). Only a player who can pay is asked (CR 118.3).
+    /// Ask only if able (CR 118.3). Apply the effect unless the player pays (CR 118.12a).
     Unless {
         effect: &'static Effect,
         player: Players,
@@ -358,8 +357,7 @@ pub enum Effect {
     Earthbend { target: Objects, count: Amount },
     /// "[Player] flips a coin" and calls it (CR 705.2). [`Condition::WonFlip`] reads the flip.
     FlipCoin(Players),
-    /// "Players play a Magic subgame, using their libraries as their decks." The players who did
-    /// not win are available to the next instruction as [`Players::SubgameNonwinners`]. Under
+    /// Play a subgame. [`Players::SubgameNonwinners`] names those who did not win. Under
     /// [CR 730.1a](https://yawgatog.com/resources/magic-rules/#R7301a), "The main game is temporarily
     /// discontinued while the subgame is in progress. It resumes when the subgame ends."
     Subgame,
@@ -857,4 +855,6 @@ pub enum Effect {
     ExchangeZones(super::ExchangeZones),
     /// Exile the objects instead of dying or leaving, for the duration in [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
+    /// Flip the source onto the battlefield and apply an effect to what it touches.
+    Throw(&'static super::Throw),
 }

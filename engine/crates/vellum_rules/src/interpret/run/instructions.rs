@@ -385,6 +385,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Earthbend { target, count } => earthbend::instruction(self, target, count)?,
             Effect::Subgame => subgame::instruction(self)?,
             Effect::FlipCoin(players) => coins::instruction(self, players)?,
+            Effect::Throw(throw) => crate::actions::throw::instruction(self, throw)?,
             Effect::RollDie(roll) => dice::instruction(self, roll)?,
             Effect::RollAgain => self.roll_again(),
             Effect::DealDamage { to, amount } => {

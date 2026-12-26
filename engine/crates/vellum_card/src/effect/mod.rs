@@ -50,6 +50,7 @@ mod draws;
 mod enters;
 mod enters_as_aura;
 mod exchange;
+mod throw;
 pub use exchange::{ExchangeZones, exchange_hand_and_graveyard};
 mod extra_turn;
 mod face_down;
@@ -110,6 +111,7 @@ pub use terms::{
     PreventSide, Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, ChooseTotal, PutTo, Revealed};
+pub use throw::Throw;
 pub(crate) use tone::{attached_face_tone, attaches_this_to};
 pub use transformed_attached::TransformedAttached;
 pub(crate) use traversal::Branches;

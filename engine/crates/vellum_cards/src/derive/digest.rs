@@ -149,6 +149,7 @@ impl Hasher {
             day_night,
             rolls,
             ante,
+            throws,
         } = *setup;
         self.u64(seed);
         self.u16(turn);
@@ -178,6 +179,12 @@ impl Hasher {
         self.usize(rolls.len());
         self.0.update(rolls);
         self.bool(ante);
+        self.usize(throws.len());
+        for &vellum_card::throw::Release { x, y, vx, vy, yaw } in throws {
+            for value in [x, y, vx, vy, yaw] {
+                self.0.update(value.to_le_bytes());
+            }
+        }
     }
 
     fn player_setup(&mut self, player: &PlayerSetup) {

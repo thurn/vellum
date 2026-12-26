@@ -3941,6 +3941,49 @@
       ]
     }
   ],
+  "Chaos Orb": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "3c0057752336",
+      "untestable": "The game fixes the mat layout. Players cannot rearrange or cover cards."
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "4b8f94101f57",
+      "covered": "Effect::Throw builds the mat from phased-in permanents only."
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "d1150359ad47",
+      "untestable": "The simulation uses a single card size and has no separate sleeve geometry."
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "27466a73df9d",
+      "untestable": "A player cannot physically interfere with another player’s throw in the simulation."
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "268694416f71",
+      "scenario": [
+        "Removing the artifact leaves nothing to flip",
+        "The flip touches two permanents"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "fa76a76bd6d7",
+      "scenario": [
+        "An incomplete flip destroys only the source",
+        "The flip touches two permanents"
+      ]
+    },
+    {
+      "published_at": "2019-01-27",
+      "hash": "524e89057f35",
+      "untestable": "Vellum does not play the Old School format that uses this alternate text."
+    }
+  ],
   "Charging Rhino": [],
   "Chemister's Insight": [
     {

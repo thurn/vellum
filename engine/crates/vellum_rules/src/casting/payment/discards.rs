@@ -110,6 +110,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Amass { .. }
         | Effect::Subgame
         | Effect::FlipCoin(_)
+        | Effect::Throw(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }

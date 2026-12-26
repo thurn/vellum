@@ -137,6 +137,12 @@ impl Ctx {
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }
+            // An activated ability can open with this condition before it has named its source.
+            Condition::OnBattlefield(Objects::This)
+                if self.trigger.is_none() && !self.this_named.get() =>
+            {
+                format!("{} is on the battlefield", self.objects(Objects::This))
+            }
             Condition::OnBattlefield(objects) => {
                 let what = self.condition_subject(objects);
                 format!(

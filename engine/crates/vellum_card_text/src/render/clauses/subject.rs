@@ -196,6 +196,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }
         | Effect::Reflexive { .. }
+        | Effect::Throw(_)
         | Effect::RollAgain => Some(Players::You),
     }
 }

@@ -236,6 +236,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
+            | Effect::Throw(_)
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }

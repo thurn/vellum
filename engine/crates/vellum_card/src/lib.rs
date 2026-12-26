@@ -104,8 +104,8 @@ pub use effect::{
     Found, GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest,
     ManaInColorsOf, Manifest, NextTime, Objects, OneColorTerms, PermitStatus, PickLimit, Players,
     PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
-    StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TransformedAttached, TurnPoint,
-    TwoColorMana, ZoneMoves,
+    StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay, TransformedAttached,
+    TurnPoint, TwoColorMana, ZoneMoves,
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed};
 pub use facts::Quantities;
@@ -144,6 +144,7 @@ pub mod prelude {
     pub use crate::FaceDownWay;
     pub use crate::PermanentRule;
     pub use crate::SourceBound;
+    pub use crate::Throw;
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;
     pub use crate::effect::build::*;

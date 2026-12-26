@@ -446,6 +446,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Amass { .. }
         | Effect::Subgame
         | Effect::FlipCoin(_)
+        | Effect::Throw(_)
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }

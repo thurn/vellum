@@ -267,6 +267,7 @@ impl Effect {
             | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {
                 Operands::of_players(player)
             }
+            Effect::Throw(throw) => Operands::NONE.filter(Some(&throw.onto)),
             Effect::RollDie(crate::Roll {
                 player, subtract, ..
             }) => Operands {

@@ -88,6 +88,8 @@ pub struct Setup {
     /// Whether the scenario says that its game is played for ante ([`Scenario::for_ante`]).
     /// [`Setup::plays_for_ante`] also reads the cards that start in the ante zone.
     pub ante: bool,
+    /// The releases to use for throws, in order, regardless of aim.
+    pub throws: &'static [vellum_card::throw::Release],
 }
 
 impl Setup {
@@ -426,6 +428,7 @@ impl Scenario {
                 day_night: TimeOfDay::Neither,
                 rolls: &[],
                 ante: false,
+                throws: &[],
             },
             actions: &[],
             interaction: &[],
@@ -634,6 +637,13 @@ impl Scenario {
     #[must_use]
     pub const fn library(mut self, player: Seat, cards: &'static [&'static str]) -> Scenario {
         self.setup.players[self.seat(player)].library = cards;
+        self
+    }
+
+    /// Fix each throw's release in order ([`Setup::throws`]).
+    #[must_use]
+    pub const fn throws(mut self, throws: &'static [vellum_card::throw::Release]) -> Scenario {
+        self.setup.throws = throws;
         self
     }
 

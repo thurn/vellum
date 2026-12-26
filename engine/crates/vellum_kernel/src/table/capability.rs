@@ -598,4 +598,6 @@ with_first_capabilities! {
     RevealFirstDraw = 274,
     /// A spell cost counts other cards in the caster's graveyard.
     PricesByGraveyard = 275,
+    /// A throw can land on tokens. Each token needs its own cell on the mat.
+    ThrowsOntoTokens = 276,
 }

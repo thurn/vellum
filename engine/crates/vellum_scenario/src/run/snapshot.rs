@@ -70,7 +70,7 @@ pub(super) fn snapshot_from<L: Layout>(
             .events
             .set_chance(Some(Chance::tracking_discard_candidates()));
     }
-    runner.fix_rolls(scenario);
+    runner.fix_chance(scenario);
     let failed = |action, message| Failure {
         scenario: scenario.name,
         action,
