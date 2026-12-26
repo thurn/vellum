@@ -16,9 +16,7 @@ const EQUIPMENT: Filter = Filter::Subtype(Subtype::Equipment);
 pub static CARD: CardDef = Printed::RelicSeeker
     .abilities(&[
         Ability::renown(1),
-        Ability::triggered(&Trigger::BECOMES_RENOWNED).effect(&may(
-            you(),
-            &search(you(), EQUIPMENT, Found::RevealToHand),
-        )),
+        Ability::triggered(&Trigger::BECOMES_RENOWNED)
+            .effect(&may(you(), &search(you(), EQUIPMENT, Found::RevealToHand))),
     ])
     .card();
