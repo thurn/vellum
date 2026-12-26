@@ -705,6 +705,11 @@ impl Holes<'_> {
                 |what| Msg::prompt_may_put_counters_title(what),
                 Msg::prompt_may_put_counters_unnamed(),
             )),
+            Purpose::May if self.does == Does::ReturnPermanent => Said::may(named(
+                what,
+                |card| Msg::prompt_may_return_permanent_title(card),
+                Msg::prompt_may_return_permanent_unnamed(),
+            )),
             Purpose::May if self.does == Does::CopyThatSpell => {
                 Said::may(Msg::prompt_may_copy_spell_title())
             }

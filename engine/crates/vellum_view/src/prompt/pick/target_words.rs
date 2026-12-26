@@ -70,5 +70,8 @@ pub(super) fn may_target<L: Layout>(
         && most == 1
         && (table.s.stack().last())
             .and_then(|e| e.ability_in(table.t))
-            .is_some_and(|a| a.declined_at_targets().is_some())
+            .is_some_and(|a| {
+                a.declined_at_targets().is_some()
+                    && !crate::protocol::optional::returns_permanent(a)
+            })
 }

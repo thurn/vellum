@@ -1309,6 +1309,27 @@
       "after": 1
     },
     {
+      "name": "choice-explore-twice",
+      "board": "choice-explore-twice",
+      "until": "first yesNo decision for seat 0",
+      "where": ["resolving Jadelight Ranger"],
+      "clicks": ["press confirm", "Oust", "press confirm"]
+    },
+    {
+      "name": "raid-return",
+      "board": "raid-bounce",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"],
+      "clicks": ["Deadeye Rig-Hauler", "Adeline, Resplendent Cathar", "press option 0"]
+    },
+    {
+      "name": "raid-decline",
+      "board": "raid-bounce",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"],
+      "clicks": ["Deadeye Rig-Hauler", "Adeline, Resplendent Cathar", "press option 1"]
+    },
+    {
       "name": "choice-explore",
       "board": "choice-explore",
       "until": "first yesNo decision for seat 0",
