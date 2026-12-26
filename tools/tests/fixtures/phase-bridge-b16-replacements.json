@@ -1,0 +1,810 @@
+{
+ "Boon Reflection": {
+  "name": "Boon Reflection",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If you would gain life, you gain twice that much life instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "GainLife",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Multiply",
+       "factor": 2,
+       "inner": {
+        "type": "Ref",
+        "qty": {
+         "type": "EventContextAmount"
+        }
+       }
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If you would gain life, you gain twice that much life instead.",
+    "condition": null
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "b86d3142-568a-4eea-b1ae-5fcfc1453533",
+  "metadata": {
+   "source_printing_ids": [
+    "0d4032a7-600c-4b30-a012-fe3cde1be9c9",
+    "1a27ba4d-53af-427d-9e51-be04db077fac",
+    "65587afb-4edd-4a57-9968-8a91a1b07861"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "PLST",
+   "SHM"
+  ],
+  "rulings": [
+   {
+    "date": "2020-08-07",
+    "text": "If an effect would set your life total to a specific number that's higher than your current life total, that effect would cause you to gain life equal to the difference. Boon Reflection will then double the amount of life that effect would cause you to gain. For example, if you have 3 life and an effect says that your life total “becomes 10,” your life total will actually become 17."
+   },
+   {
+    "date": "2020-08-07",
+    "text": "In a Two-Headed Giant game, only Boon Reflection's controller is affected by it. If that player's teammate gains life, Boon Reflection will have no effect, even when that life gain is applied to the shared team life total."
+   },
+   {
+    "date": "2020-08-07",
+    "text": "The effects of multiple Boon Reflections are cumulative. For example, if you control two Boon Reflections, you'll gain four times the original amount of life. If you control three Boon Reflections, you'll gain eight times the original amount, and so on."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Heron of Hope": {
+  "name": "Heron of Hope",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nIf you would gain life, you gain that much life plus 1 instead.\n{1}{W}: This creature gains lifelink until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Lifelink"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain lifelink"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}{W}: ~ gains lifelink until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "GainLife",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Offset",
+       "inner": {
+        "type": "Ref",
+        "qty": {
+         "type": "EventContextAmount"
+        }
+       },
+       "offset": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If you would gain life, you gain that much life plus 1 instead.",
+    "condition": null
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "f297648b-0dda-4c58-a3eb-fdabdfb42177",
+  "metadata": {
+   "source_printing_ids": [
+    "fa7e6933-5c64-4fcd-bb7f-740767a149cb"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DBL",
+   "VOW"
+  ],
+  "rulings": [
+   {
+    "date": "2021-11-19",
+    "text": "Each creature with lifelink dealing combat damage causes a separate life-gaining event. For example, if two creatures you control with lifelink deal combat damage at the same time, Heron of Hope's second ability will apply to those two events separately. However, if a single creature you control with lifelink deals combat damage to multiple creatures, players, and/or planeswalkers at the same time (perhaps because it has trample or was blocked by more than one creature), the ability will apply only once."
+   },
+   {
+    "date": "2021-11-19",
+    "text": "If you control two Heron of Hopes and you would gain life, you gain that much life plus 2. A third Heron of Hope has you gain that much life plus 3, and so on."
+   },
+   {
+    "date": "2021-11-19",
+    "text": "In a Two-Headed Giant game, life gained by your teammate won't cause Heron of Hope's second ability to apply, even though it will cause your team's life total to increase."
+   },
+   {
+    "date": "2021-11-19",
+    "text": "The middle ability of Heron of Hope applies just once to each life-gaining event, whether it's 1 life from Impassioned Orator or 4 life from Dawning Angel. If you gain an amount of life \"for each\" of something or \"equal to the number\" of something, that life is gained as one event and the ability of Heron of Hope applies only once."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Temple of the Dragon Queen": {
+  "name": "Temple of the Dragon Queen",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "As this land enters, you may reveal a Dragon card from your hand. This land enters tapped unless you revealed a Dragon card this way or you control a Dragon.\nAs this land enters, choose a color.\n{T}: Add one mana of the chosen color.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "ChosenColor",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add one mana of the chosen color.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "RevealFromHand",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Dragon"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "on_decline": {
+       "kind": "Spell",
+       "effect": {
+        "type": "SetTapState",
+        "target": {
+         "type": "SelfRef"
+        },
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Tap"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": {
+        "type": "Not",
+        "condition": {
+         "type": "ControllerControlsMatching",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Dragon"
+           }
+          ],
+          "controller": "You",
+          "properties": []
+         }
+        }
+       },
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "As ~ enters, you may reveal a Dragon card from your hand. ~ enters tapped unless you revealed a Dragon card this way or you control a Dragon.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   },
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Choose",
+      "choice_type": "Color",
+      "persist": true
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "As ~ enters, choose a color.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "scryfall_oracle_id": "169a26d2-7bc9-4403-9c92-98d4bd5ca4f3",
+  "metadata": {
+   "source_printing_ids": [
+    "01054cee-3105-4e80-9ded-0ae57db5c159",
+    "0c79b3c6-ccbe-48ae-a1f7-ddfd37ecdbf5",
+    "91658f56-12c9-4173-94ad-dfd186b1dbae"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFR",
+   "TDC"
+  ],
+  "rulings": [
+   {
+    "date": "2021-07-23",
+    "text": "A Dragon card is a card with the creature type Dragon in its type line. Similarly, a creature on the battlefield is a Dragon if it has the Dragon creature type. A card that has \"Dragon\" in the name (such as Temple of the Dragon Queen) isn't a Dragon card unless it also has the Dragon creature type."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Possessed Skaab": {
+  "name": "Possessed Skaab",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, return target instant, sorcery, or creature card from your graveyard to your hand.\nIf this creature would die, exile it instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Hand",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Instant"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Sorcery"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        }
+       ]
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, return target instant, sorcery, or creature card from your graveyard to your hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "If ~ would die, exile it instead.",
+    "condition": null,
+    "destination_zone": "Graveyard"
+   }
+  ],
+  "color_override": [
+   "Black",
+   "Blue"
+  ],
+  "color_identity": [
+   "Black",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "a42b567d-6bfc-49e7-8f91-917e2bb3046c",
+  "metadata": {
+   "source_printing_ids": [
+    "6ebc94e5-a595-43ab-929b-426009190669"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ORI",
+   "PIO"
+  ],
+  "rulings": [
+   {
+    "date": "2015-06-22",
+    "text": "Possessed Skaab’s last ability will apply no matter what caused it to die (lethal damage, being sacrificed, enough -1/-1 counters, and so on). Possessed Skaab won’t go to the graveyard. It will be put from the battlefield into exile. Abilities that trigger whenever a creature dies won’t trigger."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Hamlet Vanguard": {
+  "name": "Hamlet Vanguard",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nThis creature enters with two +1/+1 counters on it for each other nontoken Human you control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ward": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Multiply",
+       "factor": 2,
+       "inner": {
+        "type": "Ref",
+        "qty": {
+         "type": "ObjectCount",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Human"
+           }
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "type": "NonToken"
+           }
+          ]
+         }
+        }
+       }
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters with two +1/+1 counters on it for each other nontoken Human you control.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "fa0bff4f-af97-4733-b9d3-a0bc9ef1e2ca",
+  "metadata": {
+   "source_printing_ids": [
+    "99bf4689-53a6-434d-9795-97f9c3777fac",
+    "f31e108b-8cb5-4f30-b68b-274aa7ac2a81"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DBL",
+   "PRM",
+   "PVOW",
+   "VOW"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}

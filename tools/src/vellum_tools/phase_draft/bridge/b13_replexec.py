@@ -40,6 +40,7 @@ COUNTED: tuple[str, ...] = (
     "Amount::Count(&Objects::Other(&permanents(",
     "Amount::Tally(Players::You, Tally::LandsEntered, Span::ThisTurn)",
 )
+TIMES: re.Pattern[str] = re.compile(r"^Amount::Times\(\d+, &(?=Amount::Count\()")
 PREVENT: re.Pattern[str] = re.compile(
     r"Prevent all (?:combat |noncombat )?damage that would be dealt to "
     r"(?:~|[^,.]+?)(?: by [^,.]+)?\.",
@@ -91,7 +92,9 @@ def entry_amount(value: object, build: Build) -> str:
             raise reject(COUNT, "X without {X} in the cost")
         return "Amount::X"
     found = amount(value, build)
-    if not found.startswith(COUNTED) or "Zone::Graveyard" in found:
+    # "Two +1/+1 counters on it for each [permanent]" is a multiple of a count.
+    counted = TIMES.sub("", found)
+    if not counted.startswith(COUNTED) or "Zone::Graveyard" in found:
         raise reject(COUNT, "an amount the engine does not count as a permanent enters")
     return found
 
