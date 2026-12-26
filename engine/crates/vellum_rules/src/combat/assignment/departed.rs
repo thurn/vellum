@@ -38,7 +38,7 @@ pub(crate) fn settle_damage<L: Layout>(
         }
         let deathtouch = has(s, source, Keywords::DEATHTOUCH);
         (picks & !recipients(s, source)).is_empty()
-            && picks.sum(|slot| lethal_damage(s, slot, deathtouch).to_u64())
+            && picks.sum(|slot| lethal_damage(s, t, slot, deathtouch).to_u64())
                 <= assigned(s, t, source).to_u64()
     };
     let mut kept: L::Queue<LethalAssignment<L>, 32> = Default::default();

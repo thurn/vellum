@@ -316,6 +316,26 @@ fn exile_until(
             },
         );
     }
+    if let ExileMatch::Cards { filter, count } = matching {
+        let with = |matching| Effect::ExileUntil {
+            player,
+            matching,
+            when_found,
+        };
+        let of = |filter, count| with(ExileMatch::Cards { filter, count });
+        let one = ExileMatch::Card {
+            filter,
+            below: None,
+        };
+        add(
+            Kind::Amount,
+            "one match, whatever the amount".to_owned(),
+            with(one),
+        );
+        for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(of(f, count))) {
+            add(Kind::SearchFilter, name, of(changed, count));
+        }
+    }
     if let ExileMatch::Card { filter, below } = matching {
         let with = |filter, below| Effect::ExileUntil {
             player,

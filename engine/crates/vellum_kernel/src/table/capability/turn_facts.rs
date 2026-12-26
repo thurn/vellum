@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the capabilities that readers of the turn's history need.
 
-use vellum_card::{Condition, Span, Tally};
+use vellum_card::{CardDef, Condition, Node, Span, Tally};
 
 use super::{Capabilities, Capability};
 use crate::trackers::{Count, TurnFlag};
@@ -71,4 +71,20 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     Count::of_tally(tally)
         .and_then(Count::capability)
         .map_or(Capabilities::NONE, Capability::bit)
+}
+
+/// The places in `defs` of the cards that ask how often a player cycled a card with their name
+/// ([`Condition::CycledThisNameAtLeast`]).
+pub(super) fn asking_cycles(defs: &[&CardDef]) -> Vec<usize> {
+    let asks = |def: &CardDef| {
+        let mut asks = false;
+        def.walk(&mut |node| {
+            asks |= matches!(node, Node::Condition(Condition::CycledThisNameAtLeast(_)));
+        });
+        asks
+    };
+    (defs.iter().enumerate())
+        .filter(|(_, def)| asks(def))
+        .map(|(place, _)| place)
+        .collect()
 }

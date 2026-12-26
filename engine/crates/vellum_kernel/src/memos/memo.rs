@@ -519,6 +519,9 @@ pub enum Memo<L: Layout = Small> {
     /// as an attacker ([`State::count_attack`]). The layers read the number. Only with
     /// [`crate::Capability::RemembersAttacks`], and ended as the next turn begins.
     Attacks(PlayerSet, L::Count),
+    /// How many times a mutating creature spell has merged with this permanent
+    /// ([`State::times_mutated`]). Never 0. A token that is a copy of it has none.
+    Mutated(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -527,7 +530,7 @@ impl<L: Layout> Memo<L> {
     pub(super) fn kinds(self) -> u32 {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
-            Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
+            Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) | Memo::Mutated(_) => Kinds::X,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
@@ -667,6 +670,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EnteredFrom(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
@@ -784,6 +788,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }

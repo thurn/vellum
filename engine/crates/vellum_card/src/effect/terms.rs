@@ -63,6 +63,11 @@ pub enum ExileMatch {
         filter: Filter,
         below: Option<Amount>,
     },
+    /// Stop once `count` cards accepted by `filter` are exiled: "until you exile X permanent
+    /// cards". `count` is read once, before anything is exiled, and with none wanted nothing is.
+    /// `when_found` runs with every such card as [`Objects::Those`], also when the library ran out
+    /// first. Auspicious Starrix.
+    Cards { filter: Filter, count: Amount },
     /// Exile the spell that caused the cast trigger first, if it is still on the stack.
     /// Stop at a card sharing at least one card type with that spell, using its last known
     /// types if it already left the stack. The original spell joins the instruction's outcome

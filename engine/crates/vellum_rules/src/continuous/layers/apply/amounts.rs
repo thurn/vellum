@@ -283,6 +283,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)

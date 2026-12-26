@@ -173,7 +173,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             derived: self.derived.relayout(),
             counters: self.counters.relayout(),
             flags: self.flags,
-            crewers: self.crewers,
+            helped: self.helped.relayout(),
             crewer_kinds: number(self.crewer_kinds),
             damage_taken: number(self.damage_taken),
             standing: self.standing,

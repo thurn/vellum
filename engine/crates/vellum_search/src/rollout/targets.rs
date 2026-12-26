@@ -57,7 +57,12 @@ impl<L: Layout> Policy<'_, L> {
                 amount: Amount::Fixed(damage),
                 ..
             })) if i64::from(*damage) + self.obs.object(source).damage().quantity_i64()
-                >= derived.toughness.quantity_i64() =>
+                >= vellum_engine::lethal_total(
+                    self.obs.shown(),
+                    self.t,
+                    source,
+                    derived.toughness,
+                ) =>
             {
                 *spec
             }

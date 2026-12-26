@@ -3,6 +3,7 @@
 //! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5s, CR 704.6c
 
 mod attachments;
+mod by_power;
 mod losses;
 pub(crate) mod replaced;
 mod roles;
@@ -412,6 +413,7 @@ fn doomed<L: Layout>(s: &State<L>, t: &GameTable) -> Doomed<L> {
             graveyard.insert(slot);
         }
     }
+    by_power::judge(s, t, &mut graveyard);
     rule_change::exempt_legends(s, t, &mut legendary);
     // The zones' memberships hold everything off the battlefield and in a zone, so the
     // token slots need no scan. A token on the stack is a copy of a spell, which no token
@@ -493,7 +495,7 @@ fn destroyed_for_damage<L: Layout>(
         let unattached = aura.of(d.subtypes) && o.attachment().is_none();
         let no_loyalty = d.types.contains(Types::PLANESWALKER)
             && vellum_kernel::Number::is_zero(o.counters().loyalty);
-        (lethal_damage(d, o) || deathtouch_damage(d, o)) && !unattached && !no_loyalty
+        (by_power::lethal(s, t, slot) || deathtouch_damage(d, o)) && !unattached && !no_loyalty
     })
 }
 

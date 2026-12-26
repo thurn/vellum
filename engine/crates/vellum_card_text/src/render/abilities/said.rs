@@ -1,7 +1,25 @@
 //! Where a paragraph says what X is, and whether a triggered ability happens only once.
 
-use crate::ability::Behavior;
-use crate::effect::{Effect, Objects};
+use crate::ability::{Ability, Behavior};
+use crate::effect::{Amount, Effect, Objects};
+use crate::render::Ctx;
+use crate::trigger::TriggerEvent;
+
+impl Ctx {
+    /// `text` with "up to X target creatures" for the "up to that many" of a "whenever this creature
+    /// mutates" ability that says what X is ([`crate::Ability::where_x`]): the number that the
+    /// trigger carries is how often the creature has mutated.
+    pub(super) fn targets_each_mutation(&mut self, ability: &Ability, text: String) -> String {
+        let counts = ability.says_where_x()
+            && ability.targets().iter().any(|target| target.up_to_carried)
+            && (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Mutates);
+        if !counts {
+            return text;
+        }
+        self.x_is = Some(self.amount(Amount::TimesMutated(Objects::This)));
+        text.replacen("up to that many ", "up to X ", 1)
+    }
+}
 
 /// `text` with ", where X is `x`" after the first clause that says X: before the ", then"
 /// that follows it, else at the end of its sentence.

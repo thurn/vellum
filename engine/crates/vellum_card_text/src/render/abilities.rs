@@ -71,6 +71,7 @@ impl Ctx {
         let written = std::mem::take(&mut self.joins_written);
         self.instead = self.instead_place(ability);
         let mut text = self.paragraph_here(ability);
+        text = self.targets_each_mutation(ability, text);
         (self.where_x, self.recipient_first) = (false, false);
         self.instead = None;
         if let Some(x) = self.x_is.take() {

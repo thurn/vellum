@@ -7,7 +7,7 @@ use vellum_card::{CounterKind, Keywords, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Objects;
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Run, Scene};
@@ -250,7 +250,8 @@ fn marked_past<L: Layout>(s: &State<L>, t: &GameTable, permanent: ObjectRef<L>) 
     if !s.types(t, slot).contains(Types::CREATURE) {
         return 0;
     }
-    let past = s.object(slot).damage().to_i64() - s.toughness(t, slot).to_i64();
+    let past = s.object(slot).damage().to_i64()
+        - rule_change::lethal_total(s, t, slot, s.toughness(t, slot));
     past.max(0).cast_unsigned()
 }
 
@@ -264,7 +265,8 @@ fn marked_past<L: Layout>(s: &State<L>, t: &GameTable, permanent: ObjectRef<L>) 
 /// battle." A permanent with several of those types is dealt "the greatest of the calculated
 /// amounts for each of the card types it has", which the least of the three gives.
 ///
-/// Lethal damage to a creature is what its toughness leaves after the damage already marked on
+/// Lethal damage to a creature is what its toughness, or its power where a rule change says so
+/// ([`rule_change::lethal_total`]), leaves after the damage already marked on
 /// it (see [CR 120.4a]): "Any amount of damage greater than 1 is excess damage if the source
 /// dealing that damage to a creature has deathtouch."
 ///
@@ -285,7 +287,8 @@ pub(super) fn lethal<L: Layout>(
     let types = s.types(t, slot);
     let counters = |kind| s.counters_of(slot, kind).to_i64();
     let creature = types.contains(Types::CREATURE).then(|| {
-        let left = s.toughness(t, slot).to_i64() - s.object(slot).damage().to_i64();
+        let total = rule_change::lethal_total(s, t, slot, s.toughness(t, slot));
+        let left = total - s.object(slot).damage().to_i64();
         let (keywords, _) = super::source_abilities(s, t, source);
         if keywords.contains(Keywords::DEATHTOUCH) {
             left.min(1)

@@ -254,6 +254,7 @@ impl Ctx {
         matching: ExileMatch,
         when_found: &Effect,
     ) -> Vec<String> {
+        let mut named = None;
         let exile = self.clause(player, ("exile", "exiles"), |c| {
             let library = c.possessive(player);
             match matching {
@@ -268,6 +269,14 @@ impl Ctx {
                     }
                     cards
                 }
+                ExileMatch::Cards { filter, count } => {
+                    let kind = Kind::Card(None);
+                    let matched = c.noun(filter, kind).plural(kind);
+                    let who = if player == Players::You { "you" } else { "they" };
+                    let number = if c.says_x(count) { "X".to_owned() } else { c.amount(count) };
+                    named = Some(matched.clone());
+                    format!("cards from the top of {library} library until {who} exile {number} {matched}")
+                }
                 ExileMatch::SharesTypeWithTriggeringSpell => {
                     format!("it, then exiles cards from the top of {library} library until they exile a card that shares a card type with it")
                 }
@@ -277,7 +286,7 @@ impl Ctx {
                 }
             }
         });
-        self.plural = false;
+        self.plural = named.is_some();
         let mut clauses = vec![exile];
         // The one card it stopped at is "that card", with no "for each".
         let mut found = if let Effect::ForEachObject {
@@ -299,6 +308,17 @@ impl Ctx {
             && let Some(clause) = found.first_mut()
         {
             *clause = clause.replacen("cast it", "cast that card", 1);
+        }
+        if let (Some(cards), Some(clause)) = (named, found.first_mut()) {
+            // They come from the player's own library, so they are put there, not returned.
+            *clause = clause
+                .replacen(
+                    "return them to the battlefield",
+                    "put them onto the battlefield",
+                    1,
+                )
+                .replacen(" under their owners' control", "", 1)
+                .replacen("put them ", &format!("put those {cards} "), 1);
         }
         clauses.extend(found);
         clauses

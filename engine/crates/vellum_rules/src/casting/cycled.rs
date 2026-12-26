@@ -4,6 +4,7 @@
 //! Implements: CR 702.29c
 
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Event;
 use crate::stack::trigger;
@@ -18,33 +19,45 @@ use super::steps::top;
 /// activation cost of a cycling ability.' These abilities trigger from whatever zone the card
 /// winds up in after it's cycled." The event names the card where it is now, in its owner's
 /// graveyard or wherever a replacement put it, and the X paid, which the trigger keeps even if
-/// the cycling ability is countered. Asked only in a game with a listener for cycling, so
-/// others pay one AND.
+/// the cycling ability is countered. How often the player has cycled a card of that name is noted
+/// first ([`State::note_cycled`]), so an ability of the card itself counts this time too. Asked
+/// only in a game with a listener for cycling, or with a card that asks how often, so others pay
+/// one AND.
 ///
 /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
 #[cold]
 #[inline(never)]
 pub(crate) fn top_cycled<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     match cycled(s, t, top(s)) {
-        Some(event) => trigger::match_event(s, t, &event),
+        Some((event, player, card)) => {
+            s.note_cycled(t, player, card)?;
+            trigger::match_event(s, t, &event)
+        }
         None => Ok(()),
     }
 }
 
-/// The [`Event::Cycled`] that activating `entry` raises, if it is a cycling ability of a card.
+/// The [`Event::Cycled`] that activating `entry` raises, if it is a cycling ability of a card,
+/// with who cycled it and which card of the game's table it is.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the activated ability by the card and face its stack entry recorded"
 )]
-fn cycled<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Option<Event<L>> {
+fn cycled<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<(Event<L>, Seat, L::Card)> {
     let StackItem::Activated { of, .. } = &entry.item else {
         return None;
     };
     let source = of.source?;
     let ability = t.def(of.card).face(of.face).ability(of.ability);
-    ability.is_cycling().then(|| Event::Cycled {
-        player: of.controller.seat(),
+    let player = of.controller.seat();
+    let event = || Event::Cycled {
+        player,
         card: s.object_ref(source.slot),
         x: entry.x,
-    })
+    };
+    ability.is_cycling().then(|| (event(), player, of.card))
 }

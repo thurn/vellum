@@ -469,6 +469,12 @@ pub enum Condition {
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     TurnsBegun(Players, Comparison, u8),
+    /// "If you've cycled a card named [this card's name] [N] or more times this game"
+    /// ([CR 702.29c]): the controller has, counting every card with that name and the time that
+    /// triggered the ability. At most [`Condition::CYCLES_COUNTED`]. Yidaro, Wandering Monster.
+    ///
+    /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
+    CycledThisNameAtLeast(u8),
     /// "If you controlled it": each of the objects is, or was as it last existed on the
     /// battlefield, controlled by one of the players. An object an earlier instruction moved
     /// is read from its last known information ([CR 608.2h]): "if it's no longer in that zone,
@@ -616,6 +622,7 @@ impl Condition {
             | Condition::ExploitedByThis
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -697,6 +704,9 @@ impl Condition {
 }
 
 impl Condition {
+    /// The most times that [`Condition::CycledThisNameAtLeast`] can ask for.
+    pub const CYCLES_COUNTED: u8 = 15;
+
     /// Whether this asks only about the event that made an ability trigger, which nothing later
     /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
     /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
@@ -797,6 +807,7 @@ impl Condition {
                 | Condition::SacrificedThisTurn(..)
                 | Condition::DealtExcessDamage(_)
                 | Condition::ActivatedAtLeastThisTurn(_)
+                | Condition::CycledThisNameAtLeast(_)
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. }

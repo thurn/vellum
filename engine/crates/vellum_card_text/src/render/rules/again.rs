@@ -102,6 +102,10 @@ impl Ctx {
                 "{who} may activate abilities of {} as though those creatures had haste",
                 self.group(permanents)
             ),
+            PermanentRule::LethalDamageByPower => format!(
+                "lethal damage dealt to {} is determined by their power rather than their toughness",
+                self.group(permanents)
+            ),
             PermanentRule::AttackedByAtMost(limit) => {
                 let creatures = if limit == 1 { "creature" } else { "creatures" };
                 format!(

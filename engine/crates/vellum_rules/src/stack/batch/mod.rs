@@ -372,7 +372,7 @@ fn resolve_linear<L: Layout>(
                     if d.types.contains(Types::CREATURE)
                         && !d.keywords.contains(Keywords::INDESTRUCTIBLE)
                     {
-                        let tough = d.toughness.to_i64();
+                        let tough = rule_change::lethal_total(s, t, slot, d.toughness);
                         let marked = s.object(slot).damage().to_i64();
                         let rem = tough.saturating_sub(marked);
                         let needed = if rem <= 0 || deathtouch {

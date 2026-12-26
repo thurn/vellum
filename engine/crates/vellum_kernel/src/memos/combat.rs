@@ -181,6 +181,7 @@ impl<L: Layout> State<L> {
                 | Memo::Spliced(_)
                 | Memo::Kicked(_)
                 | Memo::Devoured(_)
+                | Memo::Mutated(_)
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }

@@ -89,7 +89,8 @@ pub(super) fn assigns_now<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
 
 /// The damage that would be lethal to a creature: its toughness less the damage already marked on
 /// it (see [CR 120.6]): "If the total damage marked on a creature is greater than or equal to its
-/// toughness, that creature has been dealt lethal damage". At least 1.
+/// toughness, that creature has been dealt lethal damage". Its power tells instead where a rule
+/// change says so ([`rule_change::lethal_total`]). At least 1.
 ///
 /// Under [CR 702.2c], "Any nonzero amount of combat damage assigned to a creature by a source with
 /// deathtouch is considered to be lethal damage for the purposes of determining if excess damage
@@ -97,11 +98,17 @@ pub(super) fn assigns_now<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
 ///
 /// [CR 120.6]: https://yawgatog.com/resources/magic-rules/#R1206
 /// [CR 702.2c]: https://yawgatog.com/resources/magic-rules/#R7022c
-fn lethal_damage<L: Layout>(s: &State<L>, slot: L::Slot, deathtouch: bool) -> L::Count {
+fn lethal_damage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    deathtouch: bool,
+) -> L::Count {
     let per_token = if deathtouch {
         1_u64
     } else {
-        let left = s.derived(slot).toughness.to_i64() - s.object(slot).damage().to_i64();
+        let total = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness);
+        let left = total - s.object(slot).damage().to_i64();
         u64::try_from(left.max(1)).expect("at least 1")
     };
     stacks::lethal_damage_scaled(s, slot, per_token)
@@ -215,7 +222,7 @@ fn division<L: Layout>(
     deathtouch: bool,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>, u64) {
     let killed = lethal_targets(source, lethal);
-    let spent: u64 = killed.sum(|slot| lethal_damage(s, slot, deathtouch).to_u64());
+    let spent: u64 = killed.sum(|slot| lethal_damage(s, t, slot, deathtouch).to_u64());
     let left = assigned(s, t, source).to_u64() - spent;
     (killed, recipients(s, source) & !killed, left)
 }
@@ -301,7 +308,7 @@ pub(crate) fn division_decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let deathtouch = has(s, source, Keywords::DEATHTOUCH);
     let (killed, unpicked, left) = division(s, t, source, lethal_picks, deathtouch);
-    let cost = |slot| lethal_damage(s, slot, deathtouch).to_u64();
+    let cost = |slot| lethal_damage(s, t, slot, deathtouch).to_u64();
     let absorbable: u64 = unpicked.sum(|slot| cost(slot) - 1);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     if !killed.is_empty() || left <= absorbable {
@@ -345,7 +352,7 @@ pub fn preferred_damage<L: Layout>(
     let deathtouch = has(s, *source, Keywords::DEATHTOUCH);
     let (_, unpicked, left) = division(s, t, *source, chosen.as_slice(), deathtouch);
     let cost: u64 = unpicked.sum(|slot| {
-        let cost = lethal_damage(s, slot, deathtouch).to_u64();
+        let cost = lethal_damage(s, t, slot, deathtouch).to_u64();
         if cost <= left { cost } else { 0 }
     });
     let picks = options.iter().enumerate().filter_map(|(i, option)| {
@@ -354,7 +361,7 @@ pub fn preferred_damage<L: Layout>(
         };
         Some((
             Choice::at(i),
-            lethal_damage(s, slot, deathtouch),
+            lethal_damage(s, t, slot, deathtouch),
             s.derived(slot).power,
         ))
     });
@@ -732,6 +739,7 @@ fn assign<L: Layout>(
                 if attackers.is_multiple() {
                     let (divided, _) = divide_among(
                         s,
+                        t,
                         attackers.iter().collect(),
                         amount,
                         false,
@@ -755,7 +763,7 @@ fn assign<L: Layout>(
                 let trample = has(s, slot, Keywords::TRAMPLE);
                 let excess = if let Some(blocker) = blockers.sole() {
                     let n = if trample {
-                        lethal_damage(s, blocker, has(s, slot, Keywords::DEATHTOUCH)).min(amount)
+                        lethal_damage(s, t, blocker, has(s, slot, Keywords::DEATHTOUCH)).min(amount)
                     } else {
                         amount
                     };
@@ -764,6 +772,7 @@ fn assign<L: Layout>(
                 } else {
                     let (divided, excess) = divide_among(
                         s,
+                        t,
                         blockers,
                         amount,
                         trample,

@@ -572,6 +572,7 @@ impl Scope<'_> {
         match condition {
             Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -587,12 +588,18 @@ impl Scope<'_> {
             }
             Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
                 if matches!(self.source, super::Source::None) =>
             {
                 Err(Malformed::NeedsSource)
+            }
+            Condition::CycledThisNameAtLeast(n) if *n > Condition::CYCLES_COUNTED => {
+                Err(Malformed::NotYet(
+                    "Condition::CycledThisNameAtLeast of more than Condition::CYCLES_COUNTED",
+                ))
             }
             Condition::Did
             | Condition::DidEach
@@ -604,6 +611,7 @@ impl Scope<'_> {
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

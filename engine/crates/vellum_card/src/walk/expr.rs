@@ -320,6 +320,7 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
+            | Amount::TimesMutated(objects)
             | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
@@ -350,6 +351,7 @@ impl Condition {
             | Condition::RolledAtLeast(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

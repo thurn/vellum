@@ -181,6 +181,7 @@ impl Ctx {
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
             Condition::WonFlip => "you win the flip".to_owned(),
             Condition::WonClash => "you win".to_owned(),
+            Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, true),
             Condition::RolledAtLeast(n) => format!("any of those results was {n} or higher"),
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => format!(
                 "a card with the chosen name was {} this way",
@@ -480,6 +481,7 @@ impl Ctx {
             }
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => "you lose".to_owned(),
+            Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),
             Condition::RolledAtLeast(n) => format!("none of those results was {n} or higher"),
             Condition::BentAll(players) => self.done_all_four(players, false),
             Condition::FaceDownPlay(players) => self.face_down_play(players, false),

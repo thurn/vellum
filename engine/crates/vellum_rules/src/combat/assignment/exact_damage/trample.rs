@@ -5,6 +5,7 @@ use vellum_kernel::Number as _;
 use super::{assigned, assigns_now, has, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
+use crate::continuous::rule_change;
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, DamageDivision, State};
 use crate::table::{Capability, GameTable};
@@ -77,7 +78,7 @@ pub(super) fn allows<L: Layout>(
             return None;
         }
         let assigned: i64 = shares.map(|share| share.amount.to_i64()).sum();
-        let missing = vellum_kernel::Number::to_i64(s.derived(slot).toughness)
+        let missing = rule_change::lethal_total(s, t, slot, s.derived(slot).toughness)
             - vellum_kernel::Number::to_i64(s.object(slot).damage())
             - assigned
             - written;

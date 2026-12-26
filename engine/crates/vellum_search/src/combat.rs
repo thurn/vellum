@@ -374,7 +374,8 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
     /// survive.
     fn dies_for_nothing(&self, s: &State<L>, attacker: L::Slot) -> bool {
         let left = |slot: L::Slot| {
-            s.derived(slot).toughness.quantity_i64() - s.object(slot).damage().quantity_i64()
+            vellum_engine::lethal_total(s, self.t, slot, s.derived(slot).toughness)
+                - s.object(slot).damage().quantity_i64()
         };
         s.battlefield().iter().any(|&b| {
             s.controller(b) != self.me

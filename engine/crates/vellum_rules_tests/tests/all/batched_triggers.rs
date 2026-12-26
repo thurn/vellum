@@ -66,7 +66,7 @@ mod totals;
 mod zone_changes;
 
 static INSECT_TOKEN: CardDef = creature_card!("Test Insect Token", &[]);
-static SOLDIER_TOKEN: CardDef = creature_card!("Test Soldier Token", &[]);
+pub(super) static SOLDIER_TOKEN: CardDef = creature_card!("Test Soldier Token", &[]);
 static MONK_TOKEN: CardDef = creature_card!("Test Monk Token", &[Ability::prowess()]);
 
 const LAND_YOU_CONTROL: Filter =
@@ -265,7 +265,10 @@ fn large_game() -> (GameTable, State<Large>) {
     large_game_of(&CARDS, DECK)
 }
 
-fn large_game_of(cards: &'static CardTable, deck: &Decklist) -> (GameTable, State<Large>) {
+pub(super) fn large_game_of(
+    cards: &'static CardTable,
+    deck: &Decklist,
+) -> (GameTable, State<Large>) {
     let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
     let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
@@ -323,7 +326,7 @@ fn choose(
     choose_with(t, s, d, |_, opt| pred(opt));
 }
 
-fn pass_priority(t: &GameTable, s: &mut State<Large>) -> Step<Large> {
+pub(super) fn pass_priority(t: &GameTable, s: &mut State<Large>) -> Step<Large> {
     let mut x = Scratch::new();
     loop {
         match next(s, t, &mut x, &mut Replay) {
@@ -380,7 +383,7 @@ fn resolve_stack(t: &GameTable, s: &mut State<Large>) {
     }
 }
 
-fn put_card(
+pub(super) fn put_card(
     t: &GameTable,
     s: &mut State<Large>,
     owner: Seat,
@@ -406,7 +409,7 @@ fn put_card(
     slot
 }
 
-fn create_tokens_via_rules(
+pub(super) fn create_tokens_via_rules(
     t: &GameTable,
     s: &mut State<Large>,
     controller: Seat,
@@ -434,7 +437,7 @@ fn total_by_name(t: &GameTable, s: &State<Large>, name: &str) -> u64 {
         .sum()
 }
 
-fn slots_by_name(t: &GameTable, s: &State<Large>, name: &str) -> usize {
+pub(super) fn slots_by_name(t: &GameTable, s: &State<Large>, name: &str) -> usize {
     s.battlefield()
         .iter()
         .filter(|&&slot| t.def(s.definition(slot).record(t).0).name == name)

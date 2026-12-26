@@ -119,9 +119,11 @@ impl<L: Layout> Policy<'_, L> {
         self.assigns(by) >= self.left_to_kill(slot)
     }
 
-    /// The damage left to kill `slot`: its toughness less the damage marked on it.
-    fn left_to_kill(&self, slot: L::Slot) -> i64 {
-        self.obs.derived(slot).toughness.quantity_i64()
+    /// The damage left to kill `slot`: its toughness, or its power where a rule change says so
+    /// ([`vellum_engine::lethal_total`]), less the damage marked on it.
+    pub(super) fn left_to_kill(&self, slot: L::Slot) -> i64 {
+        let toughness = self.obs.derived(slot).toughness;
+        vellum_engine::lethal_total(self.obs.shown(), self.t, slot, toughness)
             - self.obs.object(slot).damage().quantity_i64()
     }
 

@@ -25,6 +25,14 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+- With "Lethal damage dealt to creatures you control is determined by their
+  power rather than their toughness", ten copies of an ability that each deal 1
+  damage resolved five at a time against a 2/5, though it dies after two. The
+  step that resolves many copies at once compared the damage with toughness
+  itself. Every such comparison in the rules now asks `lethal_total`. Guard: the
+  test `a_batch_of_damage_stops_when_the_damage_reaches_the_power`. No type
+  stops the class: new code can still read a toughness and compare damage with
+  it.
 
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads

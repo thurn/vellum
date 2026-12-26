@@ -3,6 +3,8 @@
 
 use super::{Kinds, Layout, Memo, State, Zone};
 use crate::bitboard::Bitboard;
+use crate::fixed::Full;
+use crate::layout::{Number as _, Queue as _};
 
 impl<L: Layout> State<L> {
     /// Whether any permanent is made of several cards now, a merged or melded one with a
@@ -111,6 +113,7 @@ impl<L: Layout> State<L> {
                 | Memo::Spliced(_)
                 | Memo::Kicked(_)
                 | Memo::Devoured(_)
+                | Memo::Mutated(_)
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }
@@ -148,5 +151,37 @@ impl<L: Layout> State<L> {
             .iter()
             .filter(move |e| e.memo == Memo::PartOf(slot))
             .map(|e| e.slot)
+    }
+
+    /// Adds one to the times the permanent in `slot` has mutated ([`State::times_mutated`]).
+    pub(crate) fn remember_mutated(&mut self, slot: L::Slot) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::Mutated(times) = &mut e.memo
+            {
+                *times = times.checked_add(L::Count::ONE).ok_or_else(Full::here)?;
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::Mutated(L::Count::ONE))
+    }
+
+    /// The number of times the permanent in `slot` has mutated: how many mutating creature
+    /// spells have merged with it, over or under. The merged permanent stays the same object
+    /// (see CR 731.2c), so the number goes on while it is on the battlefield, also while it is a
+    /// copy of something else. Zero for a token that is a copy of it, and for a melded permanent
+    /// that has not mutated. With no memo of its kind in the game, one AND.
+    #[inline]
+    pub fn times_mutated(&self, slot: L::Slot) -> L::Count {
+        let times = |memo| {
+            if let Memo::Mutated(times) = memo {
+                Some(times)
+            } else {
+                None
+            }
+        };
+        self.memos
+            .find(Kinds::X, slot, times)
+            .unwrap_or(L::Count::ZERO)
     }
 }

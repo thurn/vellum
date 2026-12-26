@@ -772,9 +772,7 @@ impl<L: Layout> Policy<'_, L> {
         let Some(slot) = recipient else {
             return i32::from(amount);
         };
-        let lethal = (self.obs.derived(slot).toughness.quantity_i64()
-            - self.obs.object(slot).damage().quantity_i64())
-        .max(0);
+        let lethal = self.left_to_kill(slot).max(0);
         let dealt = i64::from(amount);
         if self.obs.controller(slot) == self.me {
             if dealt < lethal {

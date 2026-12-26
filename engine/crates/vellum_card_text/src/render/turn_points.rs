@@ -1,7 +1,7 @@
 //! When in a turn an ability may be activated or a spell may be cast.
 
 use super::Ctx;
-use super::words::{step_name, step_noun};
+use super::words::{number, step_name, step_noun};
 use crate::effect::{Comparison, Condition, Players, TurnPoint};
 use crate::{Ability, TurnPhase, TurnStep};
 
@@ -51,6 +51,13 @@ impl Ctx {
     }
 
     /// "You have begun three or fewer turns of the game", or that it isn't so.
+    pub(super) fn cycled_this_name(&self, n: u8, held: bool) -> String {
+        let name = &self.name;
+        let have = if held { "you've" } else { "you haven't" };
+        let n = number(n);
+        format!("{have} cycled a card named {name} {n} or more times this game")
+    }
+
     pub(super) fn turns_begun(
         &mut self,
         players: Players,

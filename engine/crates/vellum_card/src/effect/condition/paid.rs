@@ -23,6 +23,7 @@ impl Condition {
             | Condition::ExploitedByThis
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
+            | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

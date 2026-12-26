@@ -85,6 +85,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
+        | Condition::CycledThisNameAtLeast(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }

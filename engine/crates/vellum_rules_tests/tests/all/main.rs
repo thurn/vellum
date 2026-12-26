@@ -235,6 +235,7 @@ mod leave_stack;
 mod lent;
 mod lent_by_permanents;
 mod lent_once;
+mod lethal_by_power;
 mod library;
 mod library_actions;
 mod library_looked;
