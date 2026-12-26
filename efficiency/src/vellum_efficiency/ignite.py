@@ -66,6 +66,8 @@ PAGE = 5000
 SCRIPTS = {"land": "check", "tip": "ci"}
 # A record with this verb is a check family the result cache answered without running it.
 CACHED = "cached"
+# The verb of an `ignite run` record, whose family labels a command, not a check.
+COMMAND = "run"
 RAN = {"pass", "fail", "flaky"}
 LOCAL_CHECKS = "local"
 MERGES: dict[str, Merge] = {
@@ -222,7 +224,7 @@ def record_rows(r: dict[str, object], host: str, cores: int) -> list[Row]:
                 },
             )
         )
-    if family:
+    if family and verb != COMMAND:
         ran = outcome in RAN
         script = SCRIPTS.get(klass, klass)
         common = {

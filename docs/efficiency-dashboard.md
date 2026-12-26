@@ -277,7 +277,9 @@ The sources use data that other tools already record.
   They replaced the run log, the CPU token pool's lease log and the CPU sampler
   below, which are no longer written; the rows they produced stay in the store.
   Each record becomes an `ignite_records` row, a `leases` row, `cpu` and
-  `cpu_minutes` rows, and for a check family `checks` and `lane_runs` rows. A
+  `cpu_minutes` rows, and for a check family `checks` and `lane_runs` rows. The
+  family of an `ignite run` record labels its command rather than a check, so it
+  adds CPU and no check or lane run. A
   record's compile units (each compiler process, and whether the tree held the
   unit's output before) are summed into an `ignite_build_units` row. The hub's
   regressions (each failing check's repair ticket and the commits between which

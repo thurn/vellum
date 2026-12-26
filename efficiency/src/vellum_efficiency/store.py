@@ -747,6 +747,38 @@ MIGRATIONS: tuple[str, ...] = (
     );
     CREATE INDEX ignite_cloud_usage_ticket ON ignite_cloud_usage(ticket);
     """,
+    """
+    -- `ignite run` records label their command with a family, and were counted as checks and
+    -- lane runs. Their lane runs are the ones whose `tree` is the verb `run`. A `checks`
+    -- row is a day's total that a real check of the same name may share, so only what the
+    -- stored records added is taken back out of it, and a row left with no line goes.
+    CREATE TEMP TABLE command_checks AS
+    SELECT date(at, 'localtime') AS day, host,
+        CASE class WHEN 'land' THEN 'check' WHEN 'tip' THEN 'ci' ELSE class END AS script,
+        family,
+        count(*) AS runs,
+        total(outcome = 'pass') AS passes,
+        total(outcome = 'fail') AS fails,
+        total(wall_seconds) AS seconds,
+        total(cpu_seconds) AS cpu_seconds
+    FROM ignite_records
+    WHERE verb = 'run' AND family IS NOT NULL
+    GROUP BY 1, 2, 3, 4;
+    UPDATE checks SET
+        runs = checks.runs - c.runs,
+        passes = checks.passes - c.passes,
+        fails = checks.fails - c.fails,
+        seconds = checks.seconds - c.seconds,
+        cpu_seconds = checks.cpu_seconds - c.cpu_seconds,
+        measured_seconds = checks.measured_seconds - c.seconds
+    FROM command_checks AS c
+    WHERE checks.day = c.day AND checks.host = c.host AND checks.script = c.script
+        AND checks.lane = c.family AND checks."check" = c.family;
+    DELETE FROM checks WHERE runs + skips <= 0 AND (day, host, script, lane) IN
+        (SELECT day, host, script, family FROM command_checks);
+    DELETE FROM lane_runs WHERE tree = 'run';
+    DROP TABLE command_checks;
+    """,
 )
 
 

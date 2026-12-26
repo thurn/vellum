@@ -210,6 +210,67 @@ def test_a_landing_is_split_by_its_gate(
     assert (push["checks"], push["repeats"]) == (2, 1)
 
 
+def add_command(hub: sqlite3.Connection, family: str, end: str, klass: str) -> None:
+    """An `ignite run` record of ticket `p.1`: two minutes of CPU."""
+    record(hub, end, "run", klass, family, 60, 120)
+
+
+def test_a_labelled_command_adds_cpu_but_no_check(
+    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The report counts CPU only for a ticket that started after the host's first minute.
+    record(hub, at(9, 30), "test", "agent", None, 60, 60)
+    hub.commit()
+    assert cli.main(["ingest"]) == 0
+    before = query(capsys, "bead", "p.1")["core_minutes"]
+    add_command(hub, "cargo build", at(10, 20), "land")
+    add_command(hub, "rust", at(10, 25), "tip")
+    hub.commit()
+    assert cli.main(["ingest"]) == 0
+    assert query(capsys, "bead", "p.1")["core_minutes"] == before + 4.0  # type: ignore[operator]
+    with closing(store.open_read_only(paths.store())) as db:
+        assert db.execute(
+            'SELECT script, "check", runs FROM checks ORDER BY 1, 2'
+        ).fetchall() == [
+            ("check", "names", 1),
+            ("check", "rust", 2),
+            ("ci", "rust", 1),
+        ]
+        assert db.execute(
+            "SELECT count(*) FROM lane_runs WHERE tree = 'run'"
+        ).fetchone() == (0,)
+
+
+def test_upgrade_takes_imported_commands_out_of_the_checks(
+    hub: sqlite3.Connection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_command(hub, "cargo build", at(12, 0), "land")
+    add_command(hub, "rust", at(12, 5), "tip")
+    hub.commit()
+    path = tmp_path / "old.sqlite"
+    totals = (
+        'SELECT script, "check", runs, passes, seconds, cpu_seconds FROM checks '
+        "ORDER BY 1, 2"
+    )
+    with monkeypatch.context() as legacy:
+        legacy.setattr(store, "MIGRATIONS", store.MIGRATIONS[:-1])
+        legacy.setattr(ignite, "COMMAND", "")
+        with closing(store.open_store(path)) as old:
+            ingest.ingest(old, ignite.sources(paths.cache_root(), HOST), HOST)
+            assert ("check", "cargo build", 1, 1, 60.0, 120.0) in old.execute(
+                totals
+            ).fetchall()
+    with closing(store.open_store(path)) as db:
+        assert db.execute(totals).fetchall() == [
+            ("check", "names", 1, 1, 20.0, 10.0),
+            ("check", "rust", 2, 2, 120.0, 140.0),
+            ("ci", "rust", 1, 0, 120.0, 480.0),
+        ]
+        assert db.execute(
+            "SELECT count(*) FROM lane_runs WHERE tree = 'run'"
+        ).fetchone() == (0,)
+
+
 def test_the_machine_query_reads_the_records_minutes_and_waits(
     hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
 ) -> None:
