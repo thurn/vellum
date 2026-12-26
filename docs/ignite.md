@@ -7332,6 +7332,19 @@ still take their comments. A held-back report at P0 raises the loop ticket to P0
 (reopening it if it closed) and adds one comment naming the report, so an
 emergency is never silent.
 
+Slow landings. Every ten minutes, upkeep measures each ticket landed in the last
+26 hours from the start of its first `class = 'land'` record (`at` minus wall
+and queued seconds) after `claimed_at` to `landed_at`. When at least 8 tickets
+landed in the last 2 hours and at least 20 in the 24 hours before those, and the
+2-hour median is at least 30 minutes and at least twice the 24-hour median,
+upkeep files one P0 ticket (`tier:high`, allocation 1000, ready for any machine)
+with both medians, the hour the rise began in Pacific time, cloud vs fleet
+medians, the 5 check families and `land:` waits whose minutes per landing grew
+most, the 5 slowest landings, and commits touching `ignite/`, `ignite.toml` or
+`ignite/checks/` in the 3 hours before the rise. It files at most one ticket per
+episode: none while an earlier one is open, and none again until the rule has
+stayed false for 4 hours.
+
 Replaced machines. When a daemon registers under a hostname that the hub already
 has, with a new machine ID (cygnus after its reinstall on 2026-12-03), the hub
 marks every other record with that name as replaced by the new ID.

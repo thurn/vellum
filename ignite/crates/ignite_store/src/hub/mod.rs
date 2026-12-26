@@ -63,6 +63,7 @@ pub mod session_titles;
 pub mod shared_reads;
 pub mod shed;
 pub mod slices;
+pub mod slow_landings;
 pub mod staging_comparisons;
 pub mod startups;
 pub mod ticket_operations;
@@ -775,6 +776,12 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 136,
         // How long the ticket's landings that ended were protected (see `landing_protection`).
         sql: "ALTER TABLE landing_conflicts ADD COLUMN protected_s REAL NOT NULL DEFAULT 0;",
+        code: None,
+    },
+    Migration {
+        version: 137,
+        // The slow-landings upkeep step reads only tickets landed in the last 26 hours.
+        sql: "CREATE INDEX tickets_landed_at ON tickets(landed_at) WHERE landed_at IS NOT NULL;",
         code: None,
     },
 ];

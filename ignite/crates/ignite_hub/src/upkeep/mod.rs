@@ -17,6 +17,8 @@
 //! - files a P0 ticket for a person when a machine that is not off stops reporting for half
 //!   an hour ([`silent`]);
 //! - files justiciar tickets for sustained machine resource stalls ([`resource_stalls`]);
+//! - files a P0 ticket when median landing time jumps to at least twice the prior day's median
+//!   ([`slow_landings`]);
 //! - freezes landings across the fleet when `master` falls six hours behind, files a
 //!   postmortem ticket for the stall, and ends the freeze once `master` catches up
 //!   ([`freeze`]);
@@ -118,6 +120,7 @@ pub mod schedules;
 pub mod signature;
 pub mod silent;
 mod silent_sweeps;
+mod slow_landings;
 mod snapshot_copy;
 pub mod source_release;
 mod steps;
@@ -365,6 +368,22 @@ impl Upkeep {
         );
     }
 
+    fn file_stalls(
+        conn: &mut Connection,
+        now: Timestamp,
+        steps: &mut Steps,
+        report: &mut UpkeepReport,
+    ) {
+        steps.keep(
+            "resource_stalls::file",
+            resource_stalls::file(conn, now).map(|filed| note(report, filed)),
+        );
+        steps.keep(
+            "slow_landings::file",
+            slow_landings::file(conn, now).map(|filed| note(report, filed)),
+        );
+    }
+
     fn pass_with_backup_space(
         &mut self,
         conn: &mut Connection,
@@ -408,10 +427,7 @@ impl Upkeep {
         );
         freeze_and_holds(conn, &self.rules, now, &mut steps, &mut report);
         self.recover_failed_tips(conn, now, &mut steps, &mut report);
-        steps.keep(
-            "resource_stalls::file",
-            resource_stalls::file(conn, now).map(|filed| note(&mut report, filed)),
-        );
+        Self::file_stalls(conn, now, &mut steps, &mut report);
         self.file_scheduled(conn, read_clock(), &mut steps, &mut report);
         if let Some(files) = self.attachments.clone()
             && self
