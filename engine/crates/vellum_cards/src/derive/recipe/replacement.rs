@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Act, Behavior, CardDef, CounterKind, Departure, Effect, Filter, Node,
-    Replaced, TargetKind,
+    Replaced, Seat, TargetKind,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -11,6 +11,11 @@ use super::{Opening, Recipe, players};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place};
 use crate::{names, props};
+
+/// Each of `seats` does `act`.
+fn each_does(seats: &[Seat], act: Act) -> Vec<Recipe> {
+    seats.iter().map(|&seat| Recipe::Act(seat, act)).collect()
+}
 
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
@@ -113,14 +118,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::RollDie(whose) => (players(whose).iter().copied())
             .map(Recipe::RollDie)
             .collect(),
-        Replaced::Proliferate(whose) => players(whose)
-            .iter()
-            .map(|&player| Recipe::Act(player, Act::Proliferates))
-            .collect(),
-        Replaced::Surveil(whose) => players(whose)
-            .iter()
-            .map(|&player| Recipe::Act(player, Act::Surveil))
-            .collect(),
+        Replaced::Proliferate(whose) => each_does(players(whose), Act::Proliferates),
+        Replaced::Surveil(whose) => each_does(players(whose), Act::Surveil),
         Replaced::SearchLibrary(whose) => players(whose)
             .iter()
             .map(|&player| Recipe::Act(player, Act::SearchOwnLibrary))
