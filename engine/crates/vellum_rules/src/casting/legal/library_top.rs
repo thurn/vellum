@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
-use vellum_card::{Filter, Governed, Stat, StatValue};
+use vellum_card::{Filter, Governed, Stat, StatValue, Types};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
@@ -15,6 +15,7 @@ use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret;
 use crate::layout::{Layout, Queue};
 use crate::state::{RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -80,7 +81,7 @@ pub(super) fn permits<L: Layout>(
         }
         // X is 0 when life pays for the spell (see CR 107.3b).
         rules(s, t, player, false)
-            .any(|(spells, life)| life && accepts(s, t, slot, spells, face, 0))
+            .any(|(spells, life, types)| life && accepts(s, t, slot, spells, face, 0, types))
     } else {
         library_least_x(s, t, player, slot, face, false).is_some()
     }
@@ -113,8 +114,9 @@ pub(in crate::casting) fn library_least_x<L: Layout>(
     rules(s, t, player, begun).next()?;
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     (0..=last).find(|&x| {
-        rules(s, t, player, begun)
-            .any(|(spells, life)| !life && accepts(s, t, slot, spells, face, x.into()))
+        rules(s, t, player, begun).any(|(spells, life, types)| {
+            !life && accepts(s, t, slot, spells, face, x.into(), types)
+        })
     })
 }
 
@@ -160,7 +162,10 @@ fn power_as<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, face: &Face) 
 }
 
 /// Whether a permission accepts the card in `slot` cast as `face` with `x` as the value of X: its
-/// filter asks for the spell's own characteristics, among them its power ([`power_as`]).
+/// filter asks for the spell's own characteristics, among them its power ([`power_as`]), and
+/// whether it shares a card type with a card exiled with the permanent that permits the cast,
+/// whose card types are `linked` ([`linked_types`]). The types are those of the face being cast,
+/// so an exiled artifact card permits The Omenkeel, the back of Cosima, God of the Voyage.
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -168,9 +173,12 @@ fn accepts<L: Layout>(
     spells: Filter,
     face: &Face,
     x: u64,
+    linked: Types,
 ) -> bool {
     if let Filter::All(parts) = spells {
-        parts.iter().all(|&part| accepts(s, t, slot, part, face, x))
+        (parts.iter()).all(|&part| accepts(s, t, slot, part, face, x, linked))
+    } else if let Filter::SharesCardTypeWith(_) = spells {
+        face.types.intersects(linked)
     } else if let Filter::Stat {
         stat: Stat::Power,
         cmp,
@@ -181,6 +189,49 @@ fn accepts<L: Layout>(
     } else {
         rule_change::accepts(spells, face, x)
     }
+}
+
+/// The card types of the cards exiled with `maker`, a permanent that lets `player` cast the
+/// spells `spells` accepts, if that filter reads them (see [CR 607.2a]): "The second ability
+/// refers only to cards in the exile zone that were put there as a result of an instruction to
+/// exile them in the first ability." None, with no more work, if it doesn't.
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+fn linked_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    player: Seat,
+    spells: Filter,
+) -> Types {
+    spells
+        .shares_card_type_with()
+        .map_or(Types::NONE, |objects| {
+            interpret::types_among_for(s, t, maker, player, objects)
+        })
+}
+
+/// The [`linked_types`] of every permanent that makes the rule change `id` for `player`, or of
+/// those not used this turn unless `used_too`. None, with no more work, if `spells` reads none.
+fn all_linked_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+    spells: Filter,
+    used_too: bool,
+) -> Types {
+    let mut types = Types::NONE;
+    if spells.shares_card_type_with().is_none() {
+        return types;
+    }
+    let mut add = |maker| types = types.union(linked_types(s, t, maker, player, spells));
+    if used_too {
+        rule_change::library_makers(s, t, player, id).for_each(&mut add);
+    } else {
+        rule_change::unused_library_makers(s, t, player, id).for_each(|(maker, _)| add(maker));
+    }
+    types
 }
 
 /// The spells the rule change `id` lets a player cast from the top of their library, whether it
@@ -199,20 +250,27 @@ fn permission(t: &GameTable, id: RuleId) -> Option<(Filter, bool, bool)> {
     }
 }
 
-/// The spells each such rule change in force for `player` accepts, and whether it asks for
-/// life. One for a spell each turn is left out once each permanent that makes it for the player
-/// has been used this turn, unless a cast has `begun`.
+/// The spells each such rule change in force for `player` accepts, whether it asks for life, and
+/// the card types of the cards exiled with the permanents that make it, if its filter reads them
+/// ([`linked_types`]). One for a spell each turn is left out once each permanent that makes it for
+/// the player has been used this turn, unless a cast has `begun`, and only the types of those not
+/// used count. A filter asks for a shared type at most beside what is the same for every permanent
+/// that makes the rule, so some permanent accepts a spell if the types of all of them together do.
 fn rules<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
     player: Seat,
     begun: bool,
-) -> impl Iterator<Item = (Filter, bool)> + 'a {
+) -> impl Iterator<Item = (Filter, bool, Types)> + 'a {
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     in_force.iter().filter_map(move |id| {
         let (spells, pay_life, once) = permission(t, id)?;
-        (!once || begun || rule_change::unused_library_maker(s, t, player, id).is_some())
-            .then_some((spells, pay_life))
+        let used_too = !once || begun;
+        if !used_too && rule_change::unused_library_maker(s, t, player, id).is_none() {
+            return None;
+        }
+        let types = all_linked_types(s, t, player, id, spells, used_too);
+        Some((spells, pay_life, types))
     })
 }
 
@@ -249,13 +307,31 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
         let Some((spells, pay_life, once)) = permission(t, id) else {
             continue;
         };
-        if pay_life || !(0..=last).any(|x| accepts(s, t, slot, spells, face, x.into())) {
+        if pay_life {
             continue;
         }
+        let accepted =
+            |types| (0..=last).any(|x| accepts(s, t, slot, spells, face, x.into(), types));
         if !once {
-            return Ok(());
+            // An effect may have started it, with no permanent that makes it.
+            if accepted(all_linked_types(s, t, player, id, spells, true)) {
+                return Ok(());
+            }
+        } else if unused.is_some() {
+            // Every one permits the cast, and the first is used.
+        } else if spells.shares_card_type_with().is_none() {
+            if accepted(Types::NONE) {
+                unused = rule_change::unused_library_maker(s, t, player, id);
+            }
+        } else {
+            // Each permanent accepts only what shares a type with the cards exiled with itself.
+            // The one with the fewest types is used, since it permits the least afterwards.
+            unused = rule_change::unused_library_makers(s, t, player, id)
+                .map(|made| (made, linked_types(s, t, made.0, player, spells)))
+                .filter(|&(_, types)| accepted(types))
+                .min_by_key(|(_, types)| types.0.count_ones())
+                .map(|(made, _)| made);
         }
-        unused = unused.or_else(|| rule_change::unused_library_maker(s, t, player, id));
     }
     if let Some((maker, ability)) = unused {
         s.mark_ability_used(maker, ability)?;

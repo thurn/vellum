@@ -244,6 +244,17 @@ impl Ctx {
             let noun = self.noun(filter, card).indefinite(card);
             return format!("{noun} is put into a graveyard this way");
         }
+        // "If it shares a card type with the exiled card": the one card this object exiled as it
+        // entered.
+        if let Filter::SharesCardTypeWith(others) = filter {
+            let it = self.naming(objects, "it".to_owned());
+            let with = if *others == Objects::ExiledWithThis {
+                "the exiled card".to_owned()
+            } else {
+                self.objects(*others)
+            };
+            return format!("{it} shares a card type with {with}");
+        }
         if let Some(said) = self.equipment_on_a_creature(objects, filter) {
             return said;
         }

@@ -109,6 +109,12 @@ impl Ctx {
                 let less = self.less_mana_for_each(mana, *amount);
                 format!("{plural} cost {less}")
             }
+            SpellCost::LessPerSharedCardType(objects) => {
+                format!(
+                    "{plural} cost {}",
+                    self.less_per_type(*objects, "they share")
+                )
+            }
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!(
@@ -206,6 +212,14 @@ impl Ctx {
         format!("the next {spell} this turn costs {less}{settled}")
     }
 
+    /// "{1} less to cast for each card type they share with cards exiled with this creature":
+    /// `shares` names the spells and says "share".
+    fn less_per_type(&mut self, objects: crate::Objects, shares: &str) -> String {
+        let with = self.objects(objects);
+        let with = with.strip_prefix("the ").unwrap_or(&with);
+        format!("{{1}} less to cast for each card type {shares} with {with}")
+    }
+
     /// "The first non-Lemur creature spell with flying you cast each turn costs {1} less to
     /// cast": one spell, whichever way its cost changes. `spell` is its singular noun.
     fn nth_spell_cost_change(&mut self, nth: u8, spell: &str, change: SpellCost) -> String {
@@ -230,6 +244,9 @@ impl Ctx {
             SpellCost::LessColoredMana(mana) => format!("{one} {}", less_colored(mana)),
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!("{one} {}", self.less_mana_for_each(mana, *amount))
+            }
+            SpellCost::LessPerSharedCardType(objects) => {
+                format!("{one} {}", self.less_per_type(*objects, "it shares"))
             }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
@@ -438,6 +455,10 @@ impl Ctx {
                     self.less_mana_for_each(mana, *amount)
                 )
             }
+            SpellCost::LessPerSharedCardType(objects) => format!(
+                "this spell costs {}",
+                self.less_per_type(*objects, "it shares")
+            ),
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")

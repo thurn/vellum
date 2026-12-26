@@ -3,7 +3,8 @@
 //! Implements: none. Validates the spell filters used by rule changes.
 
 use vellum_card::{
-    AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Stat, StatValue, When,
+    AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Objects, Stat, StatValue,
+    When,
 };
 
 use super::{RuleKind, Unchecked};
@@ -289,7 +290,9 @@ pub(super) fn of_a_spell_whatever_x(filter: Filter) -> bool {
 /// [`of_a_spells_characteristics`] for the spells a player may cast from the top of their
 /// library, whose mana value may be compared in any way ("with mana value 4 or greater"), and
 /// whose power, one part of a conjunction, with a number ("creature spells with power 2 or
-/// less"): the reader has the card to read it of.
+/// less"): the reader has the card to read it of. They may also be those that share a card type
+/// with a card exiled with the permanent that permits the cast, itself or as a part of a
+/// conjunction: the reader asks each permanent that does.
 pub(super) fn of_library_casts(filter: Filter) -> bool {
     let of_power = |part: &Filter| {
         matches!(
@@ -301,11 +304,16 @@ pub(super) fn of_library_casts(filter: Filter) -> bool {
             }
         )
     };
+    let of_linked_exile =
+        |part: &Filter| matches!(part, &Filter::SharesCardTypeWith(&Objects::ExiledWithThis));
     if let Filter::All(parts) = filter {
-        (parts.iter())
-            .all(|part| of_power(part) || of_spell_characteristics(*part, ManaValues::Any))
+        (parts.iter()).all(|part| {
+            of_power(part)
+                || of_linked_exile(part)
+                || of_spell_characteristics(*part, ManaValues::Any)
+        })
     } else {
-        of_spell_characteristics(filter, ManaValues::Any)
+        of_linked_exile(&filter) || of_spell_characteristics(filter, ManaValues::Any)
     }
 }
 

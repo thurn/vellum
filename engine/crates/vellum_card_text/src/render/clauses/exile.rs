@@ -191,6 +191,41 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Exile a card from a graveyard": you choose it among the cards in every graveyard as the
+    /// ability resolves, and it is no target.
+    pub(super) fn graveyard_card_exiled(
+        &mut self,
+        choose: &Effect,
+        exile: &Effect,
+    ) -> Option<String> {
+        let Effect::Choose {
+            player,
+            among:
+                Objects::All {
+                    zone: crate::Zone::Graveyard,
+                    filter,
+                },
+            optional: false,
+            hidden: false,
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        if !matches!(
+            exile,
+            Effect::Exile(Objects::Those) | Effect::ExileLinked(Objects::Those)
+        ) {
+            return None;
+        }
+        self.plural = false;
+        Some(self.clause(*player, ("exile", "exiles"), |ctx| {
+            let kind = Kind::Card(Some(crate::Zone::Graveyard));
+            let card = ctx.noun(*filter, kind).indefinite(kind);
+            format!("{card} from a graveyard")
+        }))
+    }
+
     /// "Exile cards until one shares a type with that spell, then put all cards exiled
     /// this way on the bottom of the library in a random order".
     pub(super) fn exile_until_then_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

@@ -443,6 +443,18 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2021_h2/afr/sorcerer_class.rs`, which show the damage with
   the spell on the stack and with it countered.
 
+- While Cemetery Illuminator's permission was being written, a spell cast from
+  the top of a library under The Belligerent's effect used up Assemble the
+  Players' permission for that turn. The code that picks which permission a cast
+  uses had begun to ask each permanent that makes one, and an effect's
+  permission is made by no permanent, so it was passed over.
+  `use_library_permission` in
+  `engine/crates/vellum_rules/src/casting/legal/library_top.rs` now asks the
+  permanents only where the filter reads the cards exiled with them. Guard:
+  `an_effects_permission_is_used_before_one_for_each_turn` in
+  `engine/crates/vellum_rules_tests/tests/all/shared_card_types.rs`. No type can
+  say it, because an effect and a static ability start the same `RuleChange`.
+
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as

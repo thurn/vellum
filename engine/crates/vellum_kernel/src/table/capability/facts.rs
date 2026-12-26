@@ -442,8 +442,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Amount::AllCounters(Objects::TriggeredOn)
             | Amount::Counters(Objects::TriggeredOn, _),
         ) => Capability::ReadsTriggeringController.bit(),
-        // "Its mana value" of a permanent or a spell that left before the ability resolved.
-        Node::Amount(Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)) => {
+        // "Its mana value" of a permanent or a spell that left before the ability resolved, and
+        // whether it shares a card type with other objects.
+        Node::Amount(Amount::ManaValue(Objects::TriggeredOn | Objects::Carried))
+        | Node::Condition(Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(_))) => {
             Capability::ReadsTriggeringController.bit()
                 | Capability::ReadsDepartedTriggeringSpell.bit()
         }

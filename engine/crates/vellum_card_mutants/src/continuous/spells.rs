@@ -103,6 +103,15 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // {1} less, however many card types they share.
+        SpellCost::LessPerSharedCardType(_) => vec![(
+            "one less for any number of types".to_owned(),
+            Governed::SpellCosts {
+                spells,
+                change: SpellCost::Less(1),
+                nth,
+            },
+        )],
         // One symbol of each type fewer, and for colored mana alone, the reduction that reduces
         // generic mana too.
         SpellCost::LessMana(less) | SpellCost::LessColoredMana(less) => (0..less.symbols.len())
@@ -150,6 +159,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::NextLessBy(_)
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
+                | SpellCost::LessPerSharedCardType(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,

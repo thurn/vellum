@@ -7,7 +7,7 @@
 use crate::state::Target;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
-use vellum_card::{Comparison, Stat, StatValue};
+use vellum_card::{Comparison, Stat, StatValue, Types};
 use vellum_kernel::layout::UnsignedNumber as _;
 use vellum_kernel::layout::{Layout, Queue};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
@@ -179,6 +179,7 @@ impl<L: Layout> SpellCosts<L> {
                             | SpellCost::NextLessBy(_)
                             | SpellCost::MoreBy(_)
                             | SpellCost::LessManaForEach(_)
+                            | SpellCost::LessPerSharedCardType(_)
                     )
                 {
                     any.add(change, 0);
@@ -301,8 +302,11 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::LessBy(_)
                     | SpellCost::NextLessBy(_)
                     | SpellCost::MoreBy(_)
-                    | SpellCost::LessManaForEach(_) => {
-                        count_of(s, t, *source, s.derived(*source).controller, player, change)?
+                    | SpellCost::LessManaForEach(_)
+                    | SpellCost::LessPerSharedCardType(_) => {
+                        let controller = s.derived(*source).controller;
+                        let types = types_of(face, spelled);
+                        count_of(s, t, *source, controller, player, types, change)?
                     }
                     SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
                         changes::different_targets(chosen(s, spell))
@@ -331,7 +335,8 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)
-        | SpellCost::LessPerTarget(_) => !before && after,
+        | SpellCost::LessPerTarget(_)
+        | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
         | SpellCost::MoreBy(_)
         | SpellCost::AtLeast(_)
@@ -517,7 +522,8 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
 }
 
 /// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's
-/// controller as "you", and a tax reads the spell's caster.
+/// controller as "you", and a tax reads the spell's caster. `types` are the spell's card types,
+/// which a reduction for each one it shares with some objects counts.
 #[inline]
 fn count_of<L: Layout>(
     s: &State<L>,
@@ -525,6 +531,7 @@ fn count_of<L: Layout>(
     slot: L::Slot,
     controller: Seat,
     caster: Seat,
+    types: Types,
     change: SpellCost,
 ) -> Result<u32, Full> {
     match change {
@@ -541,6 +548,10 @@ fn count_of<L: Layout>(
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
             .to_u32_saturating()),
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
+        SpellCost::LessPerSharedCardType(objects) => {
+            let theirs = interpret::types_among_for(s, t, slot, controller, *objects);
+            Ok(types.intersection(theirs).0.count_ones())
+        }
         SpellCost::More(_)
         | SpellCost::Less(_)
         | SpellCost::AtLeast(_)
@@ -551,6 +562,12 @@ fn count_of<L: Layout>(
         | SpellCost::LessPerTarget(_)
         | SpellCost::MorePerTarget(_) => Ok(0),
     }
+}
+
+/// The card types of the spell `face` would be.
+#[inline]
+fn types_of(face: &Face, spelled: Option<&Spelled>) -> Types {
+    spelled.map_or(face.types, |c| c.types)
 }
 
 #[inline]
@@ -686,7 +703,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 let by = if change.counts_targets() {
                     changes::different_targets(chosen(s, spell))
                 } else {
-                    count_of(s, t, slot, d.controller, player, change)?
+                    let types = types_of(face, spelled);
+                    count_of(s, t, slot, d.controller, player, types, change)?
                 };
                 changes.add(change, by);
             }

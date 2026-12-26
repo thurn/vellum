@@ -73,7 +73,8 @@ pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{
-    each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,
+    each_maker, library_makers, makers, permissions, unused_ability, unused_library_maker,
+    unused_library_makers, unused_this_turn,
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use permanent_rules::{

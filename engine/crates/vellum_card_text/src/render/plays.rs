@@ -255,7 +255,8 @@ impl Ctx {
     }
 
     /// "Once each turn, you may cast a creature spell with power 2 or less from the top of your
-    /// library" ([`Governed::CastFromLibraryTopOnceEachTurn`]).
+    /// library" ([`Governed::CastFromLibraryTopOnceEachTurn`]), or "you may cast a spell from the
+    /// top of your library if it shares a card type with a card exiled with this creature".
     pub(super) fn cast_from_library_top_once_each_turn(
         &mut self,
         players: Players,
@@ -263,6 +264,13 @@ impl Ctx {
     ) -> String {
         let who = self.player(players);
         let whose = self.possessive(players);
+        if let Filter::SharesCardTypeWith(objects) = spells {
+            let one = self.one_of(*objects);
+            return format!(
+                "once each turn, {who} may cast a spell from the top of {whose} library if it \
+                 shares a card type with {one}"
+            );
+        }
         let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
         format!("once each turn, {who} may cast {spell} from the top of {whose} library")
     }

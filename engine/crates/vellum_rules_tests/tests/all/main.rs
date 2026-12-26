@@ -359,6 +359,7 @@ mod self_counters;
 mod self_shuffle;
 mod set_creature_type;
 mod shadow;
+mod shared_card_types;
 mod shared_names;
 mod shared_zones;
 mod shield_counters;
