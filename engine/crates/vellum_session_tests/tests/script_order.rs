@@ -41,6 +41,36 @@ use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate, PlayerView, Side, StackItem, ZoneName};
 use vellum_session::script::{Act, Screen};
 
+/// Both seats see the Army enter at 0/0 and grow only as its two counters arrive.
+#[test]
+fn amass_counts_the_new_armys_power_and_toughness_once() {
+    use vellum_cards::names::{INVADE_THE_CITY, MOUNTAIN};
+    use vellum_scenario::prelude::{ME, Resolve};
+    use vellum_session::script::Tally;
+
+    const SCENE: Scenario = Scenario::new("Amass with two instants in the graveyard")
+        .graveyard(P0, &[COUNTERSPELL; 2])
+        .hand(P0, &[INVADE_THE_CITY])
+        .battlefield(P0, &[ISLAND, MOUNTAIN, PLAINS])
+        .actions(&[ME.casts(INVADE_THE_CITY), Resolve]);
+    let recorded = views(&SCENE, |_, _, _| {});
+    for seat in 0..2 {
+        let stats: Vec<_> = recorded
+            .iter()
+            .filter_map(|views| views[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Appear { object, .. }
+                | Act::Count {
+                    tally: Tally::Counters { object, .. },
+                } => object.pt.map(|pt| (pt.power, pt.toughness)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(stats, [(0, 0), (2, 2)]);
+    }
+}
+
 /// A view's script as text.
 fn written(view: &PlayerView) -> String {
     view.script.as_ref().expect("a view's script").to_string()
