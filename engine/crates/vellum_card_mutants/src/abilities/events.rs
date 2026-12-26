@@ -182,8 +182,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Spells alone, or lands too.
         Event::PlaysFrom { from, lands: true } => Event::PlaysFrom { from, lands: false },
         Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
-        // A discard listener requires a filter. A card can instead watch its own
-        // arrival in the graveyard from the library, or from the hand on a discard.
+        // A card can watch its own arrival in the graveyard from the library, or from the hand
+        // on a discard.
         Event::Cycles if matches!(trigger.subject, Subject::This) => Event::PutIntoGraveyard {
             from: Some(vellum_card::Zone::Library),
         },
@@ -221,7 +221,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // One kind of counter, or any.
         // Of counters put anywhere: only those put on a permanent.
         Event::CountersPut(Some(_)) | Event::CountersPutAnywhere => Event::CountersPut(None),
-        Event::CountersPut(None) => Event::CountersPut(Some(vellum_card::CounterKind::PlusOne)),
+        // So too of a creature that trains: a +1/+1 counter that anything put there.
+        Event::CountersPut(None) | Event::Trains => {
+            Event::CountersPut(Some(vellum_card::CounterKind::PlusOne))
+        }
         // Once for each permanent given counters, and not once for all of them.
         Event::CountersPutOnAny(kind) => Event::CountersPut(kind),
         Event::FirstStep(step) => Event::Step(step),

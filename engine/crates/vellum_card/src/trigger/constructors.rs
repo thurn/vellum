@@ -305,6 +305,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::Discards, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "When you discard this card": the discarder is its owner, who had it in hand. The ability
+    /// works in the graveyard and in exile ([`crate::ZoneSet`]), where a discarded card with
+    /// madness goes. Edgar's Awakening.
+    pub const DISCARDED: Trigger =
+        Trigger::of(TriggerEvent::Discards, Subject::This).whose(Players::You);
+
     /// Excludes the first card the player actually draws in each of their own draw steps.
     /// This modifier applies to a trigger built with [`Trigger::draws`].
     #[must_use]

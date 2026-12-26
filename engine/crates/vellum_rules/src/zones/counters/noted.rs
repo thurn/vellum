@@ -2,48 +2,81 @@
 //!
 //! Implements: none. Notes what its parent module puts (CR 122.6).
 
-use vellum_card::Span;
+use vellum_card::{Span, Types};
 use vellum_kernel::memos::ObjectMarks;
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, UnsignedNumber as _};
-use crate::state::{Count, CounterKind, ObjectRef, State};
+use crate::stack::trigger::Placement;
+use crate::state::{Count, CounterKind, State};
 use crate::table::{Capability, GameTable};
 
-/// Notes for the rest of the turn that `amount` counters of `kind` were put on the permanent
-/// `object`, once the triggers of the placement are matched, so that a trigger that asks for the
-/// first time finds only earlier ones. The permanent is marked ([`ObjectMarks::COUNTERS_PUT`],
+/// Notes for the rest of the turn the counters of `placed`, all put on permanents at one time, once
+/// the triggers of the placements are matched, so that a trigger that asks for the first time finds
+/// only earlier ones. Each permanent is marked ([`ObjectMarks::COUNTERS_PUT`],
 /// [`ObjectMarks::PLUS_ONE_PUT`]), and the counters are counted for its controller
-/// ([`Count::CountersPut`]). Each is written only in a game with a card that asks. Nothing is
-/// noted of an object that has left the battlefield. Each token of a stack is given `amount`.
+/// ([`Count::CountersPut`]). +1/+1 counters put on a creature are counted for the player who put
+/// them, too ([`Count::PlusOnePutOnCreatures`]): the permanent's controller, for a placement that
+/// names nobody (see CR 122.6a). Each is written only in a game with a card that asks. Nothing is
+/// noted of an object that has left the battlefield. Each token of a stack is given its amount.
+///
+/// A count that a static ability reads makes the layer results stale, so every permanent is read
+/// before anything is counted. They are stale on return, then, in a game with such an ability.
 #[inline]
 pub(crate) fn note_put<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    object: ObjectRef<L>,
-    kind: CounterKind,
-    amount: L::Count,
+    placed: &[Option<Placement<L>>],
 ) -> Result<(), Full> {
-    let slot = object.slot;
-    if !s.is_current(object) || !s.object(slot).on_battlefield() {
-        return Ok(());
-    }
-    let plus_one = kind == CounterKind::PlusOne;
     if t.can(Capability::FirstCounters) {
-        s.mark(slot, ObjectMarks::COUNTERS_PUT)?;
-        if plus_one {
-            s.mark(slot, ObjectMarks::PLUS_ONE_PUT)?;
+        for &(object, kind, ..) in placed.iter().flatten() {
+            if s.is_current(object) && s.object(object.slot).on_battlefield() {
+                s.mark(object.slot, ObjectMarks::COUNTERS_PUT)?;
+                if kind == CounterKind::PlusOne {
+                    s.mark(object.slot, ObjectMarks::PLUS_ONE_PUT)?;
+                }
+            }
         }
     }
-    for (count, counted) in [
-        (Count::CountersPut, true),
-        (Count::PlusOneCountersPut, plus_one),
-    ] {
-        if counted && t.tally_place(count, Span::ThisTurn).is_some() {
-            let all = amount.to_u64().saturating_mul(s.multiplicity(slot));
-            let all = L::Count::try_from_u64(all).ok_or(Full::here())?;
-            s.count_by(t, count, s.controller(slot), all)?;
+    let asked = |count| t.tally_place(count, Span::ThisTurn).is_some();
+    if asked(Count::CountersPut)
+        || asked(Count::PlusOneCountersPut)
+        || asked(Count::PlusOnePutOnCreatures)
+    {
+        count_put(s, t, placed)?;
+    }
+    Ok(())
+}
+
+/// Counts the counters of `placed` for the players [`note_put`] says. A count the game doesn't keep
+/// has no place, and counting it does nothing.
+#[cold]
+#[inline(never)]
+fn count_put<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    placed: &[Option<Placement<L>>],
+) -> Result<(), Full> {
+    let mut put = Vec::new();
+    for &(object, kind, amount, by) in placed.iter().flatten() {
+        let slot = object.slot;
+        if !s.is_current(object) || !s.object(slot).on_battlefield() {
+            continue;
         }
+        let all = amount.to_u64().saturating_mul(s.multiplicity(slot));
+        let all = L::Count::try_from_u64(all).ok_or(Full::here())?;
+        let controller = s.controller(slot);
+        put.push((Count::CountersPut, controller, all));
+        if kind == CounterKind::PlusOne {
+            put.push((Count::PlusOneCountersPut, controller, all));
+            if s.derived(slot).types.contains(Types::CREATURE) {
+                let putter = by.unwrap_or(controller);
+                put.push((Count::PlusOnePutOnCreatures, putter, all));
+            }
+        }
+    }
+    for (count, player, all) in put {
+        s.count_by(t, count, player, all)?;
     }
     Ok(())
 }

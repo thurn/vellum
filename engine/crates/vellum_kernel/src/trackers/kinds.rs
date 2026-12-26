@@ -243,12 +243,6 @@ kinds! {
         /// you activate during each of your turns". Kept only in a game with a
         /// [`crate::rule_changes::RuleKind::FirstEquipIsFree`] rule, which reads whether it is 0.
         EquipActivations = "equip abilities activated this turn" => None,
-        /// The activated abilities of artifacts on the battlefield the player began to activate
-        /// this turn, mana abilities included, for "the first activated ability of an artifact you
-        /// activate each turn" (`vellum_card`'s `CostedAbilities::FirstEachTurn`). Kept only in a
-        /// game with a card that says so. A mana ability with a price may be counted twice: the
-        /// rules ask only whether one came before.
-        ArtifactActivations = "abilities of artifacts activated this turn" => None,
         /// The creatures the player controlled that were exiled from the battlefield this turn,
         /// tokens included. A description by card type alone "means a permanent of that card
         /// type or subtype on the battlefield" (see [CR 109.2]). Vren, the Relentless's "the
@@ -387,6 +381,20 @@ kinds! {
         /// turn (see CR 120.10): `vellum_card`'s `Condition::DealtExcessDamage` reads it. It is 1
         /// from the first such damage on.
         ExcessDamaged = "a creature or planeswalker of theirs was dealt excess damage this turn" => None,
+        /// The activated abilities of artifacts on the battlefield the player began to activate
+        /// this turn, mana abilities included, for "the first activated ability of an artifact you
+        /// activate each turn" (`vellum_card`'s `CostedAbilities::FirstEachTurn`). Kept only in a
+        /// game with a card that says so. A mana ability with a price may be counted twice: the
+        /// rules ask only whether one came before.
+        ArtifactActivations = "abilities of artifacts activated this turn" => None,
+        /// All the damage the player was dealt this turn, combat damage or not, after replacement
+        /// and prevention effects (`vellum_card`'s `Tally::DamageTaken`). Boarded Window's "if you
+        /// were dealt 4 or more damage this turn" reads it.
+        DamageTaken = "damage dealt to them this turn" => None,
+        /// The +1/+1 counters the player put on creatures this turn, whoever controlled them
+        /// (`vellum_card`'s `Tally::PutCounterOnCreature`). Sigardian Paladin's "as long as you've
+        /// put one or more +1/+1 counters on a creature this turn" reads it.
+        PlusOnePutOnCreatures = "+1/+1 counters they put on creatures this turn" => None,
     }
 }
 

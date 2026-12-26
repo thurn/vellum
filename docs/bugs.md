@@ -8220,3 +8220,25 @@ was not found and fixed in the same session. Newest first.
   lets through. A creature that became a copy of a face-down one also took its
   hidden card, where CR 707.2 copies only the blank values; the copy instruction
   now takes `Copiable::recorded`, as token copies and entering copies do.
+- A debug build stopped with "derived read while dirty" when one effect put
+  +1/+1 counters on two permanents while a permanent whose static ability reads
+  something counted this turn was in the game (Sigardian Paladin beside
+  Fairgrounds Trumpeter), or when a creature entered with a counter while
+  another ability watched for creatures entering together. Counting something
+  that a static ability reads makes the layer results stale, and the code that
+  counts counters read the next permanent's controller and card types after its
+  first count. `note_put` in
+  `engine/crates/vellum_rules/src/zones/counters/noted.rs` now takes every
+  placement made at one time and reads them all before it counts any, and
+  `replacement/event.rs` refreshes the layer results before it matches what
+  entered. Guard: the scenarios in
+  `engine/cards/cards_2021_h2/vow/sigardian_paladin.rs`, which the debug
+  assertion in `State::derived` stops if either read comes back.
+
+- `layout_contract` failed on staging, because a new turn count had been added
+  in the middle of `Count` in
+  `engine/crates/vellum_kernel/src/trackers/kinds.rs` and moved the number of
+  every count after it. The count is now at the end, where a new one belongs.
+  Guard: `layout_contract` in
+  `engine/crates/vellum_kernel/src/table/tests/layout_contract.rs`, which now
+  lists it.

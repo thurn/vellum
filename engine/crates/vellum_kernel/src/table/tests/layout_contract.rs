@@ -468,6 +468,9 @@ fn turn_trackers() {
         Count::PlusOneCountersPut,
         Count::CombatDamageSinceOwnTurn,
         Count::ExcessDamaged,
+        Count::ArtifactActivations,
+        Count::DamageTaken,
+        Count::PlusOnePutOnCreatures,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

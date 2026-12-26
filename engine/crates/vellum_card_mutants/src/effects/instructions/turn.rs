@@ -1,8 +1,9 @@
 //! Neighbouring values of instructions that change the turn.
 
-use vellum_card::{AbilityIx, ControlSpan, Effect, Players, TimeOfDay};
+use vellum_card::effect::ExtraTurn;
+use vellum_card::{AbilityIx, ControlSpan, Effect, KeywordEffect, Players, TimeOfDay};
 
-use super::{Kind, players};
+use super::{Kind, leak, players};
 
 pub(super) fn extra_turn(
     player: Players,
@@ -23,6 +24,31 @@ pub(super) fn extra_turn(
             Effect::ExtraTurn(player, None),
         );
     }
+}
+
+/// Another player's extra turn, one with no delayed trigger, and one that changes no rule.
+pub(super) fn extra_turn_with_rule(extra: ExtraTurn, add: &mut impl FnMut(Kind, String, Effect)) {
+    let with = |extra| Effect::Keyword(leak(KeywordEffect::ExtraTurn(extra)));
+    for (name, player) in players(extra.player) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            with(ExtraTurn { player, ..extra }),
+        );
+    }
+    if extra.delayed.is_some() {
+        let delayed = None;
+        add(
+            Kind::SequenceStep,
+            "omit the turn's delayed trigger".to_owned(),
+            with(ExtraTurn { delayed, ..extra }),
+        );
+    }
+    add(
+        Kind::SequenceStep,
+        "omit the turn's rule change".to_owned(),
+        Effect::ExtraTurn(extra.player, extra.delayed),
+    );
 }
 
 /// Another player controlled, or the same player during the other span.

@@ -23,6 +23,13 @@ pub const fn extra_turn_with_trigger(player: Players, ability: u8) -> Effect {
     Effect::ExtraTurn(player, Some(AbilityIx::new(ability)))
 }
 
+/// [`crate::KeywordEffect::ExtraTurn`]: "[player] takes an extra turn after this one. During that
+/// turn, [rule change]." A delayed ability of that turn is named as [`extra_turn_with_trigger`]
+/// names it.
+pub const fn extra_turn_with_rule(extra: &'static crate::KeywordEffect) -> Effect {
+    Effect::Keyword(extra)
+}
+
 /// [`Effect::EndTurn`]: "End the turn".
 pub const fn end_turn() -> Effect {
     Effect::EndTurn

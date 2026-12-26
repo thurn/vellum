@@ -15,7 +15,8 @@ use std::cell::Cell;
 
 use vellum_engine::card::{
     AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, Effect, Face, Filter,
-    Found, Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
+    Found, KeywordEffect, Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent,
+    Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -285,6 +286,11 @@ impl Effects {
             // the one it targets.
             Effect::Counter(_) | Effect::CounterInto { .. } | Effect::EndTurn => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,
+            Effect::Keyword(KeywordEffect::ExtraTurn(extra))
+                if matches!(extra.player, Players::You) =>
+            {
+                e.turns = 2;
+            }
             Effect::AdditionalPhases { phases, .. } => {
                 let combats = phases.iter().filter(|&&p| p == TurnPhase::Combat).count();
                 e.turns = i16::try_from(combats).unwrap_or(i16::MAX);

@@ -54,6 +54,8 @@ impl Ctx {
             format!("one or more {cards}")
         } else {
             match trigger.subject {
+                // A card is discarded once: "When you discard this card".
+                Subject::This => return format!("when {discard} this card"),
                 Subject::Another(filter) => {
                     let kind = Kind::Card(None);
                     format!("another {}", self.noun(filter, kind).singular(kind))
@@ -63,8 +65,7 @@ impl Ctx {
                     let kind = Kind::Card(None);
                     self.noun(filter, kind).indefinite(kind)
                 }
-                Subject::This
-                | Subject::AttachedTo
+                Subject::AttachedTo
                 | Subject::Carried(_)
                 | Subject::AttackingYouOrYourPlaneswalkers
                 | Subject::ThisOr(_)

@@ -2308,5 +2308,12 @@
     "scenario": "Magma Pummeler loses its counters after both halves of a fight",
     "cr": "CR 701.14a (https://yawgatog.com/resources/magic-rules/#R70114a): \"A spell or ability may instruct a creature to fight another creature or it may instruct two creatures to fight each other. Each of those creatures deals damage equal to its power to the other creature.\"",
     "reason": "Watchwolf survives in Forge, which removes Magma Pummeler's +1/+1 counters as it prevents Watchwolf's half of the fight, so the Pummeler has lost deathtouch when its own half is dealt. Both halves are dealt at the same time, while it still has the counters. XMage agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigardian Paladin",
+    "scenario": "Sigardian Paladin counts the counter your creature enters with",
+    "cr": "CR 122.6a (https://yawgatog.com/resources/magic-rules/#R1226a): \"If an object enters the battlefield with counters on it, the effect causing the object to be given counters may specify which player puts those counters on it. If the effect doesn't specify a player, the object's controller puts those counters on it.\"",
+    "reason": "XMage's watcher looks the creature up on the battlefield as the counter is put on it, and a creature that is still entering is not there yet, so the counter that its controller puts on it as it enters is not counted."
   }
 ]

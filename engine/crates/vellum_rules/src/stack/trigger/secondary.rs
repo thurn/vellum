@@ -43,10 +43,11 @@ pub(super) fn secondary<L: Layout>(
             object,
             kind,
             count,
-            ..
+            by,
         } = m
         {
-            crate::zones::counters::note_put(s, t, object, kind, count)?;
+            let placed = [Some((object, kind, count, by))];
+            crate::zones::counters::note_put(s, t, &placed)?;
         }
     }
     Ok(())

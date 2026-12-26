@@ -156,6 +156,7 @@ impl Ctx {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
+            | TriggerEvent::Trains
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
@@ -557,7 +558,8 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
-            TriggerEvent::Enters
+            TriggerEvent::Trains
+            | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
@@ -757,6 +759,7 @@ impl Ctx {
             TriggerEvent::Cycles => "is cycled".to_owned(),
             TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
+            TriggerEvent::Trains => "trains".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),

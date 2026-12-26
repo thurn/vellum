@@ -48,7 +48,7 @@ impl<L: Layout> Store<L> for Effects<L> {
         self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN | Kinds::RULE | Kinds::DAMAGE_SOURCE)
             .iter()
             .filter_map(|entry| {
-                if let Payload::ExtraTurn(Some(trigger)) = entry.payload {
+                if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
                     trigger.source
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
@@ -117,7 +117,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Prevent(_)
                 | Payload::Text(_)
                 | Payload::Control(..)
-                | Payload::ExtraTurn(_)
+                | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::Replacing(_)
@@ -156,7 +156,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::RuleBy(..)
                                 | Payload::Prevent(_)
                                 | Payload::Control(..)
-                                | Payload::ExtraTurn(_)
+                                | Payload::ExtraTurn(..)
                                 | Payload::InPhase(..)
                                 | Payload::Damage(_)
                                 | Payload::Replacing(_)
@@ -287,8 +287,9 @@ impl<L: Layout> Store<L> for Effects<L> {
             })
         };
         let extra_turn = || {
-            let (_, player, _) = self.next_extra_turn()?;
-            Some(format!("a pending extra turn for player {}", player.get()))
+            let (_, extra) = self.next_extra_turn()?;
+            let player = extra.player.get();
+            Some(format!("a pending extra turn for player {player}"))
         };
         let damage = || {
             let e = (self.entries.iter()).find(|e| matches!(e.payload, Payload::Damage(_)))?;

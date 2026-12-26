@@ -312,6 +312,12 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.59b]: https://yawgatog.com/resources/magic-rules/#R70159b
     ExileAndCollectEvidence { card: Objects, n: u8 },
+    /// "[Player] takes an extra turn after this one. During that turn, [rule change]"
+    /// ([CR 500.7]): [`Effect::ExtraTurn`] with a rule changed for that turn alone. Alchemist's
+    /// Gambit.
+    ///
+    /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+    ExtraTurn(super::ExtraTurn),
 }
 
 impl KeywordEffect {
@@ -359,7 +365,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::BecomeSaddled(_) => false,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_) => false,
         }
     }
 
@@ -367,6 +374,7 @@ impl KeywordEffect {
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             KeywordEffect::Learn(player)
+            | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
             | KeywordEffect::NextSpellCostsLess(player, _)
@@ -471,6 +479,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
@@ -511,6 +520,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
@@ -531,6 +541,8 @@ impl KeywordEffect {
     pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
         if let KeywordEffect::Detain(_) = self {
             &crate::DETAINED
+        } else if let KeywordEffect::ExtraTurn(extra) = self {
+            core::slice::from_ref(extra.rule)
         } else {
             &[]
         }
@@ -555,6 +567,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { player, .. }
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
+            | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::Populate { player }
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
@@ -626,6 +639,8 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
+            // The check reads the face it is on too (`check::Scope::turn_with_rule`).
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
@@ -674,6 +689,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
@@ -716,6 +732,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,

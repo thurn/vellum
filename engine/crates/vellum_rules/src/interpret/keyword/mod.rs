@@ -110,6 +110,9 @@ pub(crate) fn keyword<L: Layout>(
             next_spell::costs_less(run, players, less)
         }
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
+        KeywordEffect::ExtraTurn(extra) => {
+            Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)
+        }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::CollectEvidenceX(player) => {
             crate::casting::payment::may_collect_evidence_x(run, player)

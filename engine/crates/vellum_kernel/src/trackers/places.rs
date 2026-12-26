@@ -379,7 +379,10 @@ impl Tallies {
         if kept(Count::Bends) {
             listens |= Listens::event(EventKind::Acted);
         }
-        if kept(Count::CountersPut) || kept(Count::PlusOneCountersPut) {
+        if kept(Count::CountersPut)
+            || kept(Count::PlusOneCountersPut)
+            || kept(Count::PlusOnePutOnCreatures)
+        {
             listens |= Listens::event(EventKind::CountersPut);
         }
         listens

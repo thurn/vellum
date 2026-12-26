@@ -138,6 +138,12 @@ impl Ctx {
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 vec![format!("{} can't be countered", self.next_spell(player))]
             }
+            KeywordEffect::ExtraTurn(extra) => {
+                let mut clauses = self.extra_turn(extra.player, extra.delayed);
+                let changed = self.rule_change(extra.rule);
+                clauses.insert(1, format!("during that turn, {changed}"));
+                clauses
+            }
             KeywordEffect::NextSpellHas(player, keyword) => {
                 let name = crate::continuous::payment_keyword(keyword);
                 vec![format!("{} has {name}", self.next_spell(player))]

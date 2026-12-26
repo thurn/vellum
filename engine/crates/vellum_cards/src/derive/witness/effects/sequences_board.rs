@@ -333,7 +333,13 @@ fn extra_turn_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         let Some((place, action)) = direct_action(def, i) else {
             continue;
         };
-        if !has_effect(ability, &|e| matches!(e, Effect::ExtraTurn(..))) {
+        let takes_one = |e: &Effect| {
+            matches!(
+                e,
+                Effect::ExtraTurn(..) | Effect::Keyword(vellum_card::KeywordEffect::ExtraTurn(_))
+            )
+        };
+        if !has_effect(ability, &takes_one) {
             continue;
         }
         let mut opening = Opening::new(def, place, "advance into the extra turn");

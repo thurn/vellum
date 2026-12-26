@@ -129,7 +129,7 @@ impl<L: Layout> State<L> {
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
                 | Payload::Control(..)
-                | Payload::ExtraTurn(_)
+                | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
