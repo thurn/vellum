@@ -5514,6 +5514,8 @@ krosan-wayfarer/generated-8-pay-exactly-for-ability-0-on-the-battlefield
 krosan-wayfarer/generated-9-activate-ability-0-with-matching-card-in-hand-on-the-battlefield
 krosan-wayfarer/stops-main
 krosan-wayfarer/stops-their-end
+landfall-target
+landfall-trigger-order
 lands-crowded
 late-game
 lava-coil/a-creature-that-survives-lava-coil-and-then-leaves-another-way-is-not-exiled
@@ -8927,10 +8929,12 @@ thespians-stage/it-taps-for-colorless-mana
 thespians-stage/the-stage-stays-tapped-after-copying-an-untapped-land
 thieving-skydiver/an-enters-trigger-with-x-can-target-the-larger-artifact-at-x3
 thieving-skydiver/an-enters-trigger-with-x-excludes-the-larger-artifact-at-x1
+thieving-skydiver/cant-be-kicked-with-two-lands
 thieving-skydiver/kicked-steals-an-equipment-and-wears-it
 thieving-skydiver/kicked-steals-an-equipment-and-wears-it-ways-0
 thieving-skydiver/kicked-steals-mana-crypt-over-a-map
 thieving-skydiver/kicked-steals-mana-crypt-over-a-map-1
+thieving-skydiver/kicked-with-its-last-land-pays-the-least-x
 thieving-skydiver/kicker-x-offers-only-the-positive-values-its-caster-can-pay
 thirst-for-discovery/a-discard-paid-as-a-cost-is-of-the-card-its-player-chooses
 thirst-for-discovery/a-discard-paid-as-a-cost-is-of-the-card-its-player-chooses-no-1
@@ -9819,6 +9823,11 @@ ways-force-of-will
 ways-free
 ways-impending
 ways-improvise
+ways-kicker-x
+ways-kicker-x-unpaid
+ways-land-face
+ways-land-face-only
+ways-land-face-spent
 ways-once-upon-a-time
 ways-snuff-out
 ways-unavailable-cast

@@ -309,8 +309,7 @@ impl Mode {
     }
 
     /// The choice among the ways to use the card called `name` at priority. When each way is to
-    /// cast, the
-    /// face can stand on its own or carry the caption of the cost it will pay.
+    /// cast it or play it as a land, a face stands alone or under the caption of its cost.
     pub(super) fn act(
         offered: &[Offered],
         (slot, name): (ObjectId, &Msg),
@@ -318,8 +317,12 @@ impl Mode {
         cancel: &Msg,
     ) -> Mode {
         let buttons: Vec<_> = ways.iter().map(|way| way.button(offered)).collect();
-        let casts_only = ways.iter().all(|way| match *way {
-            Way::Offered { index, .. } => offered[usize::from(index)].casting.is_some(),
+        // Each way casts the card or plays it as a land, so its face says which it is.
+        let faces_only = ways.iter().all(|way| match *way {
+            Way::Offered { index, .. } => {
+                let way = &offered[usize::from(index)];
+                way.casting.is_some() || way.land
+            }
             Way::UnusableFace { .. } => true,
             Way::Unusable { .. } => false,
         });
@@ -368,7 +371,13 @@ impl Mode {
                     label_below: true,
                 };
                 let costs = match way {
-                    Way::Offered { index, .. } => offered[usize::from(*index)].casting.as_deref(),
+                    Way::Offered { index, .. } => {
+                        let offered = &offered[usize::from(*index)];
+                        offered
+                            .casting
+                            .as_deref()
+                            .or(offered.land.then_some(&[][..]))
+                    }
                     Way::UnusableFace { cost, .. } => Some(cost.as_slice()),
                     Way::Unusable { .. } => None,
                 };
@@ -382,7 +391,7 @@ impl Mode {
                 // An option without a known caption still needs its ordinary label when the
                 // cost is the only way to tell it apart.
                 (if costs.is_empty() {
-                    casts_only
+                    faces_only
                 } else {
                     !captions.is_empty() || evident
                 })
