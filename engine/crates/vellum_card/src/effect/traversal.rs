@@ -643,10 +643,15 @@ impl Effect {
     }
 
     /// The rule changes this instruction starts beside those an ability names
-    /// ([`Effect::started_rule`]), as "detain" does. The game numbers them all the same.
+    /// ([`Effect::started_rule`]), as "detain" does, or that a spell cast under the permission it
+    /// gives reads ([`crate::CastTerms::costs_more_unless`]). The game numbers them all the same.
     pub const fn shared_rules(&self) -> &'static [RuleChange] {
         if let Effect::Keyword(effect) = self {
             effect.shared_rules()
+        } else if let Some((_, terms)) = self.permitted_terms()
+            && let Some(rule) = terms.lowered_by()
+        {
+            std::slice::from_ref(rule)
         } else {
             &[]
         }

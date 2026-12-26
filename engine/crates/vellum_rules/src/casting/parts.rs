@@ -440,13 +440,13 @@ pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: Casting<L>,
+    mut c: Casting<L>,
     from: u8,
 ) -> Result<(), Full> {
     // Paying changes the state, so each read of the entry borrows it anew.
     let mana_paid = c.kind != CastKind::Activation || mana_before_parts(s, t);
     if t.can(Capability::UsesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
-        super::reduced::pay(s, t, sink, &c)?;
+        super::reduced::pay(s, t, sink, &mut c)?;
     }
     if t.can(Capability::SecretChoices) && from == 0 && mana_paid && c.kind == CastKind::Activation
     {

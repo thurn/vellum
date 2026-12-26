@@ -439,6 +439,12 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         let Some(def) = s.card_def(t, p.card.slot) else {
             continue;
         };
+        // An increase that the right target takes off is not sure to be paid.
+        let more = if p.terms.increase > 0 && t.def(p.source).permit_costs_more_unless().is_some() {
+            0
+        } else {
+            p.terms.increase
+        };
         for face_index in def.face_ixs() {
             let face = def.face(face_index);
             if p.terms.allows_face(face_index, face) && castable(p.card.slot, face) {
@@ -446,7 +452,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
                 ahead.add(
                     // Heuristic future cost bounded by `ManaCost`'s `u8` generic field.
                     ManaCost {
-                        generic: cost.generic.saturating_add(p.terms.increase),
+                        generic: cost.generic.saturating_add(more),
                         ..cost
                     },
                     None,

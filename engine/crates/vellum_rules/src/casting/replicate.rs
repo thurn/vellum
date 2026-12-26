@@ -108,6 +108,16 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
         })
 }
 
+/// The option whose payments a cast counted: the one its caster announced a number for, or the
+/// permanents sacrificed for copies ([`CastingOption::OptionalSacrificeMany`]), which are counted as
+/// they are sacrificed.
+fn paid(face: &Face) -> Option<(usize, CastingOption)> {
+    repeated(face).or_else(|| {
+        (face.casting.iter().copied().enumerate())
+            .find(|(_, option)| matches!(option, CastingOption::OptionalSacrificeMany { .. }))
+    })
+}
+
 /// Records the replicate, multikicker or squad option after its mana was paid so the stack
 /// keeps that choice after casting (CR 702.56a), pays a replicate cost of counters as many
 /// times as announced, once every other cost is paid (see CR 601.2h), and, for multikicker and
@@ -129,7 +139,7 @@ pub(super) fn record_paid<L: Layout>(
     let entry = top(s);
     let player = entry.controller();
     let (index, option) =
-        repeated(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
+        paid(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
     let spell = entry.spell().expect("a spell").slot;
     s.record_paid_option(u8::try_from(index).expect("casting option indices fit in a byte"));
     if let CastingOption::Multikicker(_) | CastingOption::Squad(_) = option {
@@ -178,7 +188,7 @@ pub(crate) fn times_kicked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
     }
 }
 
-/// Adds `replicates` copies of `face`'s replicate or multikicker cost to `cost` (see CR 601.2f,
+/// Adds `replicates` copies of `face`'s replicate or multikicker cost, if it has one, to `cost` (see CR 601.2f,
 /// CR 702.56a and CR 702.33c).
 #[cold]
 #[inline(never)]
@@ -188,10 +198,11 @@ pub(super) fn add_cost<S: SymbolCount>(
     replicates: u64,
 ) -> Result<ManaCost<u64, S>, Full> {
     let mut cost = S::from_printed(cost);
-    let rep = repeated(face)
-        .expect("a spell with a replicate cost")
-        .1
-        .cost();
+    // Permanents sacrificed for copies are counted too, and are no mana.
+    let Some((_, rep)) = repeated(face) else {
+        return Ok(cost);
+    };
+    let rep = rep.cost();
     let add = |base: u64, each: u8| {
         u64::from(each)
             .checked_mul(replicates)

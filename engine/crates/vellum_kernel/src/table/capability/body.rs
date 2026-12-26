@@ -346,6 +346,18 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
 /// the player as that spell becomes cast, or stops lowering its cost, and one that gives the spell delve, convoke or improvise
 /// lets it be paid for with objects.
 fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
+    if let Effect::ChangeRule { rule, .. } = instruction {
+        return Capabilities::when(
+            matches!(
+                rule.what,
+                vellum_card::Governed::SpellCosts {
+                    change: vellum_card::SpellCost::NextLessBy(_),
+                    ..
+                }
+            ),
+            Capability::ProtectsNextSpell,
+        );
+    }
     let Effect::Keyword(keyword) = instruction else {
         return Capabilities::NONE;
     };
@@ -405,6 +417,12 @@ fn rule_change_capabilities(effect: &Effect) -> Capabilities {
         }
         for rule in instruction.shared_rules() {
             facts.set(facts.get() | facts_read_by_rule(rule));
+        }
+        // The spell cast under the permission reads it as a change of its own.
+        if (instruction.permitted_terms())
+            .is_some_and(|(_, terms)| terms.costs_more_unless.is_some())
+        {
+            facts.set(facts.get() | Capability::SelfCostReduction.bit());
         }
         false
     });

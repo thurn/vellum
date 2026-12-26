@@ -92,6 +92,19 @@ impl<L: Layout> State<L> {
             })
     }
 
+    /// The card whose permission has the spell `object` cost more, if one does
+    /// ([`CostChange::Increase`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cost_increased_by(&self, object: ObjectRef<L>) -> Option<L::Card> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .find(|e| {
+                e.affected == affected
+                    && matches!(e.payload, Payload::Cost(CostChange::Increase(_)))
+            })
+            .map(|e| e.source)
+    }
+
     /// How much of the generic mana in the cost of the spell `object` its caster may tap
     /// artifacts and creatures for, as the permission it was cast by says
     /// ([`CostChange::Waterbend`]).

@@ -246,7 +246,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         refusal
     };
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs);
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     if TARGETS
         && let Some(least) = least
         && t.can(Capability::XTargets)

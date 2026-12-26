@@ -61,7 +61,8 @@ pub(crate) struct TargetPrices<'a, L: Layout> {
 
 impl<'a, L: Layout> TargetPrices<'a, L> {
     /// The rules that may change what `player` pays for `face` of `spell` cast with
-    /// the options `costs`, the spell's own abilities among them.
+    /// the options `costs`, the spell's own abilities among them. `increased` says whether the
+    /// permission a card not cast yet would be cast under has it cost more.
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
@@ -69,7 +70,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         s: &'a State<L>,
         t: &'a GameTable,
         player: Seat,
-        spell: Option<L::Slot>,
+        (spell, increased): (Option<L::Slot>, bool),
         face: &'a Face,
         costs: Castings,
         x: u64,
@@ -115,6 +116,11 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 {
                     add(spells, spell, player, change)?;
                 }
+            }
+            if let Some((spells, change)) = own::by_permission(s, t, spell, player, face, increased)
+                && may_apply(spells, &Players::You, player)
+            {
+                add(spells, spell, player, change)?;
             }
         }
         let cost_rules = t.rules_of(RuleKind::SpellCost);

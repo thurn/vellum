@@ -417,7 +417,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             s,
             t,
             now,
-            Itself::casting(slot, face_index, costs),
+            Itself::casting(slot, face_index, costs).costing_more(increase),
             modal,
             |picks| {
                 let with_modes = super::costs::add_mode_costs(base(0), modal, picks);
@@ -431,7 +431,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     (TARGETS && target_costs::priced(t))
                         .then(|| {
                             payment::modes_refused(
-                                s, t, now, slot, face_index, face, costs, picks, pays,
+                                s, t, now, slot, face_index, face, costs, increase, picks, pays,
                             )
                         })
                         .flatten()
@@ -448,7 +448,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             face,
             costs,
             player,
-            Itself::casting(slot, face_index, costs),
+            Itself::casting(slot, face_index, costs).costing_more(increase),
         )
     {
         return targets.refusal(least, &now.probe, &mut { raised_refusal });
@@ -482,7 +482,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return None;
     }
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index, costs);
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     (!targetable(s, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)

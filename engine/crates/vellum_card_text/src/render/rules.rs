@@ -16,7 +16,7 @@ use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, S
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
-use clauses::{abilities_of, combat_limit, zone_list};
+use clauses::{abilities_of, cast_named, combat_limit, zone_list};
 
 impl Ctx {
     /// A change to a rule of the game, such as "each opponent can cast spells only any time
@@ -269,7 +269,7 @@ impl Ctx {
             Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
-                sources: AbilitySources::Named(Named::Chosen),
+                sources: AbilitySources::Named(Named::Chosen | Named::SpellChosen),
                 mana_abilities,
             } => {
                 let sources = "activated abilities of sources with the chosen name";
@@ -308,17 +308,7 @@ impl Ctx {
                 let sources = self.activated_abilities_of(sources, &who);
                 return abilities_of(&sources, rule.when, mana_abilities);
             }
-            // "Spells with the chosen name can't be cast": of the spells, not of who would
-            // cast them.
-            Governed::CastNamed(Named::Chosen) => {
-                let spells = "spells with the chosen name";
-                return match rule.when {
-                    When::Never => format!("{spells} can't be cast"),
-                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
-                        format!("{spells} can be cast only at a changed time")
-                    }
-                };
-            }
+            Governed::CastNamed(named) => return cast_named(named, rule, &who),
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) => {
                 let spells = if let Objects::All {

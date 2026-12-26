@@ -213,6 +213,7 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::KeyedParts { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
@@ -279,6 +280,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Gift
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => &[],

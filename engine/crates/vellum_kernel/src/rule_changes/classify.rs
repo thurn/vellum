@@ -468,7 +468,7 @@ impl RuleKind {
             (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
                 for_players(RuleKind::UnlockCost)
             }
-            (Governed::CastNamed(Named::Chosen), When::Never) => {
+            (Governed::CastNamed(Named::Chosen | Named::SpellChosen), When::Never) => {
                 for_players(RuleKind::CantCastNamed)
             }
             // Whoever would counter it, the change is asked of the spell, and is for every

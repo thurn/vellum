@@ -45,6 +45,13 @@ impl Effect {
             .flatten()
     }
 
+    /// What takes off the increase in cost of the first permission in this effect that has one
+    /// ([`crate::CastTerms::costs_more_unless`]).
+    pub(crate) fn permit_costs_more_unless(&self) -> Option<&'static crate::RuleChange> {
+        self.permission(&|effect| Some(effect.permitted_terms()?.1.lowered_by()))
+            .flatten()
+    }
+
     /// The spells that the first permission in this effect that names some lets its player cast
     /// without paying their mana costs ([`Effect::PermitCastFreeFor`]).
     pub(crate) fn permit_free_for(&self) -> Option<&'static Filter> {

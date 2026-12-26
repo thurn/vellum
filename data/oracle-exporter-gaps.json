@@ -5285,5 +5285,23 @@
     "card": "Jinnie Fay, Jetmir's Second",
     "scenario": "the token another effect adds first becomes a Cat too",
     "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden is copied for each creature sacrificed",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden with no creature sacrificed is not copied",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
   }
 ]

@@ -33,6 +33,17 @@ pub enum SpellCost {
     /// [`Less`]: SpellCost::Less
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     LessBy(&'static Amount),
+    /// [`SpellCost::LessBy`] of only the next spell the filter accepts that the player casts,
+    /// started by a resolving effect until end of turn: "the next instant or sorcery spell you cast
+    /// this turn costs {X} less to cast, where X is this creature's power as this ability
+    /// resolves." The amount is read once, as the effect begins ([CR 608.2h]). It ends as such a
+    /// spell becomes cast ([CR 601.2i]), whether or not that spell had generic mana to reduce, and
+    /// a spell the filter refuses leaves it. Two such effects both reduce the same spell. A copy
+    /// of a spell is not cast. Maelstrom Muse.
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    NextLessBy(&'static Amount),
     /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
     /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
     /// reduced by an amount of colored mana that exceeds its mana component of that color, the

@@ -293,7 +293,7 @@ with_first_capabilities! {
     /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
     /// a keyword or costs less ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
     /// [`vellum_card::KeywordEffect::NextSpellHas`],
-    /// [`vellum_card::KeywordEffect::NextSpellCostsLess`]).
+    /// [`vellum_card::KeywordEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`]).
     ProtectsNextSpell = 167,
     /// An effect gives a card in a graveyard harmonize
     /// ([`vellum_card::GraveyardKeyword::Harmonize`]).

@@ -152,6 +152,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {

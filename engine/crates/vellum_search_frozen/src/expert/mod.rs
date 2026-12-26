@@ -1352,6 +1352,7 @@ impl Expert<'_> {
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
                 CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
+                | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. }
                 | CastingOption::Retrace
