@@ -374,8 +374,14 @@ def most_targets(cards: Cards, card: str, mode: int | None, x: int | None) -> in
         if modes := cast(list[list[Json]], ability.get("mode_targets", [])):
             targets = modes[mode] if mode is not None else []
         if targets:
-            counted = x is not None and targets[0].get("count_x")
-            return cast(int, x if counted else targets[0]["count"])
+            # "Target player draws two cards. Tap up to two target creatures": the count
+            # asked is the later spec's, which takes several.
+            spec = next(
+                (t for t in targets if t.get("count_x") or cast(int, t["count"]) > 1),
+                targets[0],
+            )
+            counted = x is not None and spec.get("count_x")
+            return cast(int, x if counted else spec["count"])
     return 0
 
 
