@@ -511,7 +511,10 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                     );
                 };
                 parts::after_free_substitutes(s, t, funds, cost, most, objects, spent, paying)
-                    .map_or(true, |cost| payment.payable_with_funds(s, t, funds, cost))
+                    .map_or_else(
+                        |_| mana::assumed_payable(),
+                        |cost| payment.payable_with_funds(s, t, funds, cost),
+                    )
             } else if let Some(payment) = payment {
                 payment.payable_with_funds(
                     s,

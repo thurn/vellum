@@ -596,6 +596,9 @@ impl<L: Layout> ActivationPayment<L> {
     ///
     /// With no rich sources or source with an alternative sacrifice ability, the funds
     /// also rule out a cost they cannot cover, even with the spending permission applied.
+    ///
+    /// Where the payment does not fit the layout, the answer is assumed
+    /// ([`mana::assumed_payable`]), so that the game widens before it offers the ability.
     #[cold]
     #[inline(never)]
     pub(super) fn payable_with_funds(
@@ -606,7 +609,9 @@ impl<L: Layout> ActivationPayment<L> {
         cost: PaymentCost<L>,
     ) -> bool {
         if self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some() {
-            return self.payable(s, t, cost).unwrap_or(true);
+            return self
+                .payable(s, t, cost)
+                .unwrap_or_else(|_| mana::assumed_payable());
         }
         let mut reserve = self.exclude;
         if self.needs_source {
@@ -627,7 +632,8 @@ impl<L: Layout> ActivationPayment<L> {
         {
             return false;
         }
-        self.payable(s, t, cost).unwrap_or(true)
+        self.payable(s, t, cost)
+            .unwrap_or_else(|_| mana::assumed_payable())
     }
 
     /// Ask for mana abilities until a whole payment is possible from the pool. Choosing

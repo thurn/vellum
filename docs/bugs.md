@@ -130,6 +130,17 @@ was not found and fixed in the same session. Newest first.
   them. Guard: the scenario "Lavabrink Venturer reads a dead Clone by the mana
   value of what it copied". The match in `Qualities::pass` keeps its wildcard
   arm, so no type stops a quality that the table accepts and the match lacks.
+- A game in the `Small` layout offered the ability of Sustenance, an enchantment,
+  to a player whose only mana was from Slobad, Iron Goblin, which pays only for
+  artifacts. The check of an activation cost that takes a permanent ran out of
+  room for the mana Slobad would make, and answered "payable" without noting
+  that this was a guess. The note is what makes the engine move the game to
+  `Large` before it offers the decision, so the offer stood, and `Large` refused
+  the choice as out of range. `ActivationPayment::payable_with_funds` now answers
+  through `mana::assumed_payable`, which leaves the note. Guard:
+  `widened_decisions.rs` compares what both layouts offer in this position. No
+  type stops the class, because a payment check may still turn `Full` into
+  `true` by itself.
 
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback

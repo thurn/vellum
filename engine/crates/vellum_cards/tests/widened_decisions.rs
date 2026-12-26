@@ -9,7 +9,7 @@ use vellum_engine::{
     Choice, Decision, GameTable, Large, Layout, Outcome, Relayout, Replay, Scratch, StallReason,
     State, Step, next,
 };
-use vellum_scenario::prelude::ME;
+use vellum_scenario::prelude::{ME, Permanent};
 use vellum_scenario::{Live, P0, Scenario};
 
 /// The open decision of `s`, as `next` builds it, or none where `s` is in `Small` and
@@ -101,4 +101,26 @@ fn eldrazi_obligator_is_not_cast_with_caverns_naming_another_type() {
         2,
         "pass and the Fleshraker"
     );
+}
+
+/// Slobad, Iron Goblin's mana pays only for artifacts, so it never pays for the ability of
+/// Sustenance, an enchantment. Sacrificing Rakalite would make six {R}, more mana that remembers
+/// a restriction than a `Small` pool holds. `Small` once took that for a payment it could not
+/// check and offered the ability anyway, without the widening that such a guess calls for.
+#[test]
+fn an_enchantments_ability_is_not_offered_for_mana_that_pays_for_artifacts() {
+    let scenario = Scenario::new("Sustenance beside Slobad, Iron Goblin").permanents(
+        P0,
+        const {
+            &[
+                Permanent::new(names::SLOBAD_IRON_GOBLIN),
+                Permanent::new(names::RAKALITE),
+                Permanent::new(names::SUSTENANCE),
+                Permanent::new(names::FOREST).tapped(),
+            ]
+        },
+    );
+    let live = Live::new(&CARDS, &scenario).unwrap();
+    let offered = same_when_widened(live.state(), live.table());
+    assert_eq!(offered.len(), 3, "pass, Rakalite and Slobad: {offered:?}");
 }
