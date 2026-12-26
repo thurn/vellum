@@ -33,6 +33,11 @@ use crate::ids::{CloudSessionId, Commit, Handle, TicketId, TreeId};
 use crate::protocol::cli::TranscriptLine;
 use crate::time::Timestamp;
 
+/// Starts the id of a subagent's request in a [`CloudUsage`]. A subagent's transcript is not
+/// part of the one the session uploads, so the ledger counts such a request even when a machine
+/// has priced that upload.
+pub const SUBAGENT_REQUEST_PREFIX: &str = "subagent:";
+
 /// The path every cloud listener route starts with.
 pub const CLOUD_PREFIX: &str = "/cloud/v1";
 

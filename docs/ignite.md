@@ -9259,15 +9259,18 @@ home folder, so that a later build compiles only what changed.
 every turn end, so a call shows on the session page while it runs. It posts new
 transcript digest lines (`POST /cloud/v1/digest`), the token use of each
 finished model request (`POST /cloud/v1/usage`) and the whole transcript
-(`PUT /cloud/v1/transcript`). The transcript goes first at the end of the turn
-in which the session ran `ignite land`, `ignite release` or `ignite close`, and
-again at the end of every later turn that made model requests, because work
-often goes on after a landing that was refused or runs in the background. The
-hub replaces the transcript it has only with a longer one, and answers 409 to
-any other. The hook does nothing where there is no report token, so a checkout
-outside the cloud pays nothing, and it always exits 0 so that it never fails a
-turn. `ignite pool watch <ticket>` follows a cloud session from the hub's copy
-of this digest.
+(`PUT /cloud/v1/transcript`). The usage includes each subagent's requests, read
+from `<session>/subagents/` beside the transcript. Their ids start `subagent:`,
+so the ledger still counts them when it prices a session from its uploaded
+transcript, which does not hold them. The transcript goes first at the end of
+the turn in which the session ran `ignite land`, `ignite release` or
+`ignite close`, and again at the end of every later turn that made model
+requests, because work often goes on after a landing that was refused or runs in
+the background. The hub replaces the transcript it has only with a longer one,
+and answers 409 to any other. The hook does nothing where there is no report
+token, so a checkout outside the cloud pays nothing, and it always exits 0 so
+that it never fails a turn. `ignite pool watch <ticket>` follows a cloud session
+from the hub's copy of this digest.
 
 **The turn-end rule.** A container freezes about 4.5 minutes after a turn ends
 with no background command running, so no work may be left without a command

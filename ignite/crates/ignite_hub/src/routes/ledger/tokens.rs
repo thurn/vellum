@@ -9,7 +9,8 @@
 //! 5-minute rate (`cache_write`), because a session does not report how long it kept them.
 //!
 //! A machine can also post windows for a cloud session, from the transcript the session
-//! uploaded. Those already count its requests, so its `cloud_usage` rows are left out.
+//! uploaded. Those already count its requests, so its `cloud_usage` rows are left out, except
+//! its subagents' requests ([`SUBAGENT_REQUEST_PREFIX`]): the upload does not hold them.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
@@ -17,11 +18,13 @@ use std::path::Path;
 use rusqlite::{Connection, params};
 use serde::Deserialize;
 
+use ignite_core::protocol::cloud::SUBAGENT_REQUEST_PREFIX;
+
 use super::{Period, Spend};
 
 /// The token use of every cloud request made in the period.
 pub(super) const USAGE_SQL: &str = "SELECT session, ticket, model, at, input_tokens, \
-        output_tokens, cache_creation_input_tokens, cache_read_input_tokens \
+        output_tokens, cache_creation_input_tokens, cache_read_input_tokens, request \
     FROM cloud_usage WHERE julianday(at) >= julianday(?1, ?2) ORDER BY at, session, request";
 
 /// The windows that reach into the period, whenever they started: a session with any of them
@@ -133,7 +136,10 @@ pub(super) fn add_cloud(
     let mut usage = conn.prepare(USAGE_SQL)?;
     let mut rows = usage.query(bounds)?;
     while let Some(row) = rows.next()? {
-        if posted.contains(&row.get::<_, String>(0)?) {
+        let subagent = row
+            .get::<_, String>(8)?
+            .starts_with(SUBAGENT_REQUEST_PREFIX);
+        if !subagent && posted.contains(&row.get::<_, String>(0)?) {
             continue;
         }
         let count = |column| {
