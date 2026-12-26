@@ -4538,5 +4538,55 @@
       "you"
     ],
     "extra": []
+  },
+  "Acquisition Octopus": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, draw -> deal, deal, draw"
+  },
+  "Automated Artificer": {
+    "reason": "wording",
+    "note": "The renderer names the two uses in the other order: the mana pays to cast an artifact spell or to activate any ability of any source.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Dragonspark Reactor": {
+    "reason": "wording",
+    "note": "The card is one damage instruction with two recipients. The renderer names the creature before the player and gives the amount once.",
+    "missing": [
+      "much"
+    ],
+    "extra": []
+  },
+  "Kitsune Ace": {
+    "reason": "wording",
+    "note": "The \"It\" of the first mode is the attacking Vehicle that triggered the ability.",
+    "missing": [
+      "vehicle"
+    ],
+    "extra": []
+  },
+  "Ogre-Head Helm": {
+    "reason": "wording",
+    "note": "The card has one triggered ability with two trigger events, and the renderer says \"whenever\" for each. Only one of them can happen for a given attacker, so it triggers once, as printed.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, sacrifice, discard, draw 3 -> deal, deal, sacrifice, discard, draw 3"
+  },
+  "The Reality Chip": {
+    "reason": "wording",
+    "note": "The renderer folds playing lands and casting spells into playing the top card, which covers both.",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }
