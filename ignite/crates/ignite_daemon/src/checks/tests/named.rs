@@ -624,7 +624,7 @@ fn broad_or_ambiguous_words_keep_all_matches_and_unknown_names_still_fail() {
         (vec!["unit:red"], 2),
         (vec!["unit:re"], 2),
         (vec!["unit:r*"], 2),
-        (vec!["unit:Mana*/"], 1),
+        (vec!["unit:Mana*"], 1),
         (vec!["unit:red/", "play"], 3),
         (vec!["unit:fixtures/"], 1),
         (vec!["unit:blue", "unit:"], 5),
