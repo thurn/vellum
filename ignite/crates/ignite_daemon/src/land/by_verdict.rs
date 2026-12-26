@@ -56,6 +56,7 @@ use ignite_core::protocol::hub::{VerdictKey, verdict_settings};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::traits::{Error, Push};
 
+use super::staging_tip::Stage;
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::both_sides::Sides;
@@ -135,7 +136,7 @@ impl Landing {
         }
         let held = self.held_tree(ctx, true)?;
         let io = |e: Error| Box::new(error_reply(&e));
-        let tip = ctx.git.tip(&ctx.config.repository.staging).map_err(io)?;
+        let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
         let branch_head = self.trees.head(&held.path).map_err(io)?;
         let base = ctx
             .git
@@ -429,7 +430,7 @@ impl Landing {
                                 )
                             });
                             // `staging` may have moved while the failures were compared.
-                            tip = ctx.git.tip(&staging).map_err(io)?;
+                            tip = Self::staging_tip(ctx, Stage::BeforePush)?;
                             // No replay runs for this pass, so the next gate judges what it left.
                             let failed =
                                 older_base::left_to_replay(&excused, Some(&ticket), off.open());
@@ -545,7 +546,7 @@ impl Landing {
             let limit = turns.recheck_limit();
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
-            let tip = ctx.git.tip(&staging).map_err(io)?;
+            let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             Self::refuse_if_policy_changed(ctx)?;
             let candidate = match replay_before_gate.take() {
                 Some((source, candidate)) if source == at.head && candidate.onto == tip => {
@@ -657,7 +658,7 @@ impl Landing {
                     continue;
                 }
             };
-            let now = ctx.git.tip(&staging).map_err(io)?;
+            let now = Self::staging_tip(ctx, Stage::BeforePush)?;
             if now != tip {
                 last_cause = lease.tip_moved(&tip, &now);
                 turns.keep_lease(lease);

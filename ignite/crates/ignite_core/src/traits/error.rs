@@ -29,6 +29,69 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+/// Begins the message of an [`Error::Unreachable`] whose cause is that the remote refused this
+/// account, which no retry repairs.
+pub const ACCESS_REFUSED: &str = "access to the remote was refused";
+
+/// What Git, or an agent quoting it, says when the remote refuses the account.
+const REFUSED: &[&str] = &[
+    "authentication failed",
+    "authentication required",
+    "required authentication",
+    "requires authentication",
+    "could not read username",
+    "could not read password",
+    "terminal prompts disabled",
+    "permission denied (publickey",
+    "repository not found",
+    "returned error: 401",
+    "returned error: 403",
+];
+
+/// What the same says when the network failed, which may work on the next try.
+const TRANSIENT: &[&str] = &[
+    "could not resolve host",
+    "connection timed out",
+    "operation timed out",
+    "connection reset",
+    "connection refused",
+    "early eof",
+    "returned error: 5",
+];
+
+/// What the same says when there is no local checkout to read from.
+const NO_SOURCE: &[&str] = &["no verified local source", "not a git repository"];
+
+fn says(text: &str, phrases: &[&str]) -> bool {
+    let text = text.to_ascii_lowercase();
+    phrases.iter().any(|phrase| text.contains(phrase))
+}
+
+/// Whether `text` says that the remote refused this account.
+pub fn is_access_refusal(text: &str) -> bool {
+    says(text, REFUSED)
+}
+
+/// Which kind of source failure `text` reports, in words for a diagnostic, if it reports one.
+pub fn source_fault(text: &str) -> Option<&'static str> {
+    if is_access_refusal(text) {
+        Some("the account's access to the remote was refused, so an operator must restore it")
+    } else if says(text, NO_SOURCE) {
+        Some("local source is missing")
+    } else if says(text, TRANSIENT) {
+        Some("a network error, which may clear on a retry")
+    } else {
+        None
+    }
+}
+
+impl Error {
+    /// Whether this is a remote that refused the account (see [`ACCESS_REFUSED`]).
+    pub fn access_refused(&self) -> bool {
+        matches!(self, Error::Unreachable(message) if message.starts_with(ACCESS_REFUSED))
+    }
+}
+
 impl From<std::io::Error> for Error {
     fn from(error: std::io::Error) -> Self {
         Error::Io(error.to_string())

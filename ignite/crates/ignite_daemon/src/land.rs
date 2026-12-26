@@ -91,6 +91,7 @@ mod retire_only;
 mod set_aside;
 mod settle;
 mod stack;
+mod staging_tip;
 pub mod stale;
 mod timeline;
 mod train;
@@ -131,6 +132,7 @@ use progress::SavedGate;
 use records::{LandingRecord, RecordState, Records};
 use replies::{Settled, Summary, conflict, failed_gate, nothing_to_land, stopped};
 use set_aside::{Judged, SetAside};
+use staging_tip::Stage;
 use timeline::{Mode, Timeline};
 
 /// The passes after which a landing gives up, so a branch that never gets a push through
@@ -347,7 +349,7 @@ impl Landing {
             }
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
-            let tip = ctx.git.tip(&staging).map_err(io)?;
+            let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             if let Some(mut record) = interrupted.take() {
                 // A push that the daemon began before it stopped landed only if its commit is
                 // in the tip's history. An empty rebase does not show that: it is as empty when
@@ -652,7 +654,7 @@ impl Landing {
                     continue;
                 }
             };
-            let now = ctx.git.tip(&staging).map_err(io)?;
+            let now = Self::staging_tip(ctx, Stage::BeforePush)?;
             if now != tip {
                 last_cause = lease.tip_moved(&tip, &now);
                 continue;

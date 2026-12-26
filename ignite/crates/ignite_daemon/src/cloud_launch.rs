@@ -677,8 +677,10 @@ impl CloudLauncher {
         if session.session.is_codex_thread() {
             match &turn {
                 Some(CodexTurn::Failed { reason }) => {
+                    let fault = ignite_core::traits::source_fault(reason)
+                        .map_or_else(String::new, |fault| format!(" ({fault})"));
                     let reason = note(format!(
-                        "the Codex thread {} for {} failed: {reason}",
+                        "the Codex thread {} for {} failed{fault}: {reason}",
                         session.session, session.ticket
                     ));
                     // A claim made since the status was read keeps its ticket this round.

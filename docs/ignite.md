@@ -4458,6 +4458,12 @@ it blocks other landings for three minutes at most. A push that the remote
 rejects because the tip moved rebases again. A remote that cannot be reached
 releases the lease and exits with code 4.
 
+When the remote refuses the account (bad or missing credentials, no permission,
+or no such repository), a landing's error says so, names whether the checks
+had run, and says that the commits are still on the ticket's branch. A retry
+cannot help until an operator restores access. A network failure is reported
+as before. Credentials in a remote's URL are removed from Git's messages.
+
 - A ticket closes when it lands. The session does not wait for tip verification.
 - A failed gate exits with code 2 and leaves the ticket tree as it is: unrebased
   when the gate ran there by verdict, rebased in strict mode.
