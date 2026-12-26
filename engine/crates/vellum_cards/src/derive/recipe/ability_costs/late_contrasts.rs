@@ -199,10 +199,9 @@ fn emit_sacrifice_contrasts(
         }
         short.fund(def, &res);
         prepare_non_stack_targets(&mut short, def, place, ability);
-        // With no fodder left the scenario names only a token's maker, which waits in the
-        // library, so another card that would be the fodder is no interaction of it.
+        // Admit the fodder card or token's maker only when the setup contains fodder.
         if let Some(card) = admit_card
-            && (fodders > 0 || fodder.token)
+            && fodders > 0
         {
             admit_fodder(&mut short, def, fodder, card);
         }

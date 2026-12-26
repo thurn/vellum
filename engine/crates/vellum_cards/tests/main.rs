@@ -17,6 +17,7 @@ mod outlet_while_resolving;
 mod paid_targets;
 mod prompts;
 mod replay;
+mod sacrifice_costs;
 mod shared_zones;
 mod sourceless;
 mod taps_beside_mana;
