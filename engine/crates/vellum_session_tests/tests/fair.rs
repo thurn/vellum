@@ -19,6 +19,7 @@ fn start(seed: u64) -> StartGame {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

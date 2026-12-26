@@ -41,6 +41,7 @@ fn a_game_dropped_mid_game_resumes_from_a_second_sessions_on_the_same_dirs() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
 
     let (sent, views) = channel();

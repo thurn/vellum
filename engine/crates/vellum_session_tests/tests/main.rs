@@ -19,6 +19,7 @@ mod play;
 
 mod ability_choices;
 mod ability_events;
+mod ante;
 mod answers;
 mod asks;
 mod auto_pay;

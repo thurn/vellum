@@ -52,6 +52,7 @@ fn record_sample_game() -> (ReplayFile, u16) {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut view = to_human(&mut game);

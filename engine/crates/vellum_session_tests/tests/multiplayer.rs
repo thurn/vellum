@@ -32,6 +32,7 @@ fn start(sizes: &[u8], human: Option<Seat>) -> StartGame {
         agents: StartGame::others(seats, human.as_slice(), "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 
@@ -218,6 +219,7 @@ fn a_default_request_resolves_to_its_opponent_by_seat_count() {
             deck: vellum_protocol::RANDOM_DECK.to_owned(),
             opponent_deck: None,
             work,
+            ante: false,
         };
     assert_eq!(
         opponent(&request(ADAPTIVE, None, Some(DEEP_WORK))),

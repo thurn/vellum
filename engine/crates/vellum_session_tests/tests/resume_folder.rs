@@ -366,6 +366,7 @@ fn a_game_of_four_the_human_left_is_saved_and_never_resumed() {
             agents: StartGame::others(4, &[Seat::P0], "greedy"),
             stops: StopsSetting::SMART,
             sideboards: Vec::new(),
+            ante: false,
         };
         let dir = tempfile::tempdir().unwrap();
         let (sent, views) = channel();

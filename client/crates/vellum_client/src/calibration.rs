@@ -32,6 +32,7 @@ pub fn calibration_position() -> (GameTable, State) {
         agents: StartGame::others(2, &[Seat::P0], vellum_search::CHAMPION),
         stops: StopsSetting::default(),
         sideboards: vec![Vec::new(), Vec::new()],
+        ante: false,
     };
     let (table, state) = ReplayFile::dealt(&start)
         .setup(&CARDS)

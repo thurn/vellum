@@ -835,6 +835,7 @@ fn to_the_bottom() -> Play {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut play = Play::seeded(&start);
     let mut mulligans = 0;

@@ -34,6 +34,7 @@ fn start(seed: u64) -> StartGame {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 
@@ -477,6 +478,7 @@ fn a_shared_deck_save_replays_a_free_mulligan() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     let mut view = to_human(&mut game);

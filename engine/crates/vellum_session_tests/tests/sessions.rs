@@ -113,6 +113,7 @@ fn fuzz_start(seed: u64, stops: StopsSetting) -> StartGame {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

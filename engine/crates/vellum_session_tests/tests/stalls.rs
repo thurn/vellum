@@ -66,6 +66,7 @@ fn a_replay_with_stalls_migrates_and_resumes() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     while game.next_view().is_some() {}

@@ -43,6 +43,7 @@ fn played(seed: u64, decks: [&Decklist; 2]) -> (Game, PlayerView) {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     game.set_stand_in("random").unwrap();
@@ -468,6 +469,7 @@ fn random_discard_flights_follow_the_pick_order_and_replay_from_a_save() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS_WITH_DISCARD, &start, SESSION).unwrap();
     let view = (0..160)

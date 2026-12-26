@@ -62,22 +62,24 @@ fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
         });
     }
     let seed = request.seed.map_or_else(clock_seed, u64::from);
-    if request.format.as_deref() == Some(vellum_protocol::COMMANDER_FORMAT) {
+    let start = if request.format.as_deref() == Some(vellum_protocol::COMMANDER_FORMAT) {
         // The default of 3 opponents is the start screen's; a request naming none is a duel.
-        return start_commander(
+        start_commander(
             &request.deck,
             request.opponents.unwrap_or(1),
             &opponent,
             seed,
-        );
-    }
-    start_table(
-        &request.deck,
-        request.opponent_deck.as_deref(),
-        request.opponents.unwrap_or(1),
-        &opponent,
-        seed,
-    )
+        )
+    } else {
+        start_table(
+            &request.deck,
+            request.opponent_deck.as_deref(),
+            request.opponents.unwrap_or(1),
+            &opponent,
+            seed,
+        )
+    }?;
+    deck_choice::for_ante(start, request.ante)
 }
 
 type Emit = dyn Fn(GameUpdate) + Send + Sync;

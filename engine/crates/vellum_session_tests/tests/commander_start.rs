@@ -21,6 +21,7 @@ fn request(deck: &str, opponents: u8) -> StartRequest {
         deck: deck.to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }
 }
 

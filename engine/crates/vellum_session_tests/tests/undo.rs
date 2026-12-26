@@ -40,6 +40,7 @@ fn new_game(seed: u64) -> Game {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }
@@ -54,6 +55,7 @@ fn new_shared_game(seed: u64) -> Game {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }
@@ -104,6 +106,7 @@ fn undo_groups_a_casts_automatic_payment_even_after_resume() {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     let mut view = to_human(&mut game);

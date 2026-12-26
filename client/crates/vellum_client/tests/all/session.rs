@@ -203,6 +203,7 @@ fn a_fair_start_judged_on_the_session_thread_leaves_the_frame_loop_drawing() {
         deck: vellum_protocol::RANDOM_DECK.to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }));
     for tick in 0..30_u32 {
         frames.handle(Input::Device(DeviceInput::Lifecycle(Lifecycle::Resumed)));
@@ -490,6 +491,7 @@ fn make_unfinished_save(dirs: &vellum_shell::Dirs) -> std::path::PathBuf {
             deck: vellum_protocol::RANDOM_DECK.to_owned(),
             opponent_deck: None,
             work: None,
+            ante: false,
         })
         .unwrap();
     loop {

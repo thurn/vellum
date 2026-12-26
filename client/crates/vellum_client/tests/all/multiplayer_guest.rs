@@ -393,6 +393,7 @@ fn commands_go_to_the_host_and_its_replies_come_back() {
         work: None,
         format: None,
         opponents: None,
+        ante: false,
     };
     assert_eq!(
         remote.run(SessionCommand::Start(start)),

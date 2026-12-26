@@ -974,6 +974,7 @@ fn a_save_made_through_clicks_replays() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut play = Play::seeded(&start);
     let mut untapped = 0;

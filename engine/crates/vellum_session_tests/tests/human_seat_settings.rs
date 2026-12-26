@@ -27,6 +27,7 @@ fn two_humans(stops: StopsSetting) -> StartGame {
         agents: Vec::new(),
         stops,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

@@ -727,6 +727,7 @@ fn start(
             deck: state.commander.key().to_owned(),
             opponent_deck: None,
             work: Some(work(state.effort())),
+            ante: false,
         },
         // Both players draw from the shared deck, so the opponent names no deck of their own.
         FormatPick::Dandan => StartRequest {
@@ -738,6 +739,7 @@ fn start(
             deck: DeckPick::first_shared().key().to_owned(),
             opponent_deck: None,
             work: Some(work(state.effort())),
+            ante: false,
         },
         FormatPick::Constructed => StartRequest {
             format: None,
@@ -748,6 +750,7 @@ fn start(
             deck: state.deck.key().to_owned(),
             opponent_deck: Some(state.opponent_deck.key().to_owned()),
             work: Some(work(state.effort())),
+            ante: false,
         },
     };
     context.command(Command::Start(request));

@@ -309,6 +309,7 @@ fn completed_games_are_appended_and_counted_in_reports() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     sessions.start_game(&start, None).unwrap();
     let finished = loop {
@@ -414,6 +415,7 @@ fn every_agent_decision_is_told_with_its_session() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let session = sessions.start_game(&start, None).unwrap();
     loop {

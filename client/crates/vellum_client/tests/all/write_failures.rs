@@ -223,6 +223,7 @@ fn test_start_request() -> vellum_protocol::StartRequest {
         deck: "dimir-hogaak".to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }
 }
 

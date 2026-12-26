@@ -69,6 +69,7 @@ fn a_ledger_that_cannot_be_written_is_reported_and_the_game_goes_on() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let session = sessions.start_game(&start, None).unwrap();
     loop {

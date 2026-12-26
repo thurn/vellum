@@ -77,6 +77,8 @@ pub struct StartGame {
     /// (count, card name), seat `i` having `sideboards[i]`, and a seat past its end none. A wish such as Burning Wish picks from
     /// it, and a companion such as Lurrus of the Dream-Den is revealed from it before the game.
     pub sideboards: Vec<Vec<(u8, String)>>,
+    /// Whether the game is played for ante ([`vellum_engine::GameTable::play_for_ante`]).
+    pub ante: bool,
 }
 
 impl StartGame {

@@ -33,6 +33,7 @@ fn start_screen(work: u64) -> Page {
         deck: vellum_protocol::RANDOM_DECK.to_owned(),
         opponent_deck: Some(vellum_protocol::RANDOM_DECK.to_owned()),
         work: Some(work),
+        ante: false,
     };
     let mut page = Page::new(
         crate::test_data::data(),

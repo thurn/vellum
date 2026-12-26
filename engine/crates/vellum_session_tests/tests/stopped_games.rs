@@ -34,6 +34,7 @@ fn start(seed: u64) -> StartGame {
         agents: StartGame::others(2, &[vellum_session::Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

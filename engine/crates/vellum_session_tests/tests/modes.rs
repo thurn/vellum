@@ -545,6 +545,7 @@ fn dealt(seed: u64) -> Play {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     })
 }
 

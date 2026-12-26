@@ -100,6 +100,7 @@ pub(crate) fn setup(scenario: &Scenario) -> (Game, PlayerView) {
         stalls: Vec::new(),
         edited: false,
         ended: false,
+        ante: false,
     };
     Game::from_replay(&CARDS, &file, SESSION).unwrap()
 }
