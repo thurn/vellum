@@ -5591,5 +5591,41 @@
     "card": "Rigo, Streetwise Mentor",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Colossal Skyturtle",
+    "scenario": "generated 10: activate ability 2 from hand with filter partners",
+    "gap": "Forge offers both channel abilities under the name Channel, and the script cannot say which of the two to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Colossal Skyturtle",
+    "scenario": "generated 18: pay exactly for ability 1 from hand",
+    "gap": "Forge offers both channel abilities under the name Channel, and the script cannot say which of the two to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reality Heist",
+    "scenario": "generated 16: cast from hand with extra artifacts of your own",
+    "gap": "XMage asks for the up to two artifact cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reality Heist",
+    "scenario": "generated 17: take the last of 7 cards looked at from hand",
+    "gap": "XMage asks for the up to two artifact cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Voltage Surge",
+    "scenario": "generated 14: cast with options 1 from hand with filter partners",
+    "gap": "XMage models the optional sacrifice as a choice of up to one artifact rather than a yes-or-no question about an additional cost, so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Voltage Surge",
+    "scenario": "generated 8: cast from hand with a creature of toughness 10",
+    "gap": "XMage models the optional sacrifice as a choice of up to one artifact rather than a yes-or-no question about an additional cost, so the script's answers do not line up."
   }
 ]

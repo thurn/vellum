@@ -4864,5 +4864,25 @@
       "dealt"
     ],
     "order": "deal, deal, destroy -> deal, destroy"
+  },
+  "Reality Heist": {
+    "reason": "wording",
+    "note": "Revealing cards from among the looked-at cards is optional, because the player chooses up to two, so the rendered text omits \"you may\".",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": []
+  },
+  "Shigeki, Jukai Visionary": {
+    "reason": "wording",
+    "note": "The revealed cards that weren't put onto the battlefield are exactly \"the rest\" of the four revealed.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "revealed",
+      "weren't"
+    ]
   }
 }
