@@ -5523,5 +5523,29 @@
       "long"
     ],
     "extra": []
+  },
+  "Silver Bolt": {
+    "reason": "wording",
+    "note": "The permanents the damage instruction dealt damage to are what \"dealt damage this way\" names; the renderer describes that object as \"it's a Werewolf card\".",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Rem Karolus, Stalwart Slayer": {
+    "reason": "wording",
+    "note": "The source filter is objects on the stack, which are spells; the renderer calls them \"sources\", words the prevention passively, and writes \"another permanent\" as \"other permanents\".",
+    "missing": [
+      "another",
+      "spell"
+    ],
+    "extra": [
+      "dealt",
+      "other",
+      "source"
+    ],
+    "order": "deal, deal, deal -> deal, deal"
   }
 }

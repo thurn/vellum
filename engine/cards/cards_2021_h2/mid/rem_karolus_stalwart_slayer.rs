@@ -48,5 +48,31 @@ pub static CARD: CardDef = Printed::RemKarolusStalwartSlayer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REM: &str = Card::RemKarolusStalwartSlayer;
+    const BURN: &str = Card::Shock;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // A spell at my creature is prevented, a spell at the opponent deals 1 more, and
+        // combat damage from a permanent is unchanged.
+        Scenario::new("only damage from spells is prevented or raised")
+            .battlefield(P0, &[REM, Prop::Vanilla, Card::Mountain, Card::Mountain])
+            .hand(P0, &[BURN, BURN])
+            .interaction(&[BURN])
+            .actions(&[
+                ME.casts(BURN),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                ME.casts(BURN),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(REM),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(15),
+            ]),
+    ];
 }
