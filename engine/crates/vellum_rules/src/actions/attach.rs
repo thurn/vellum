@@ -182,7 +182,9 @@ fn enchantable<L: Layout>(
         }
         // This host is an object. The engine has no attachment to a spell or ability.
         TargetKind::ExiledCard => zone == crate::state::Zone::Exile,
+        // Nor has it one to a card in the ante zone.
         TargetKind::Player
+        | TargetKind::AnteCard
         | TargetKind::Spell
         | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability

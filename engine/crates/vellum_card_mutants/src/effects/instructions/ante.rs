@@ -1,12 +1,14 @@
 //! Neighbours of the instructions of a game played for ante ([`AnteEffect`]).
 
-use vellum_card::{AnteEffect, Effect, KeywordEffect};
+use vellum_card::{AnteEffect, Effect, KeywordEffect, LibraryPosition};
 
-use super::super::super::operands::objects_in;
+use super::super::super::operands::{chooser, objects_in};
 use super::super::super::{Kind, leak};
 
 /// For "ante [objects]", other objects, the graveyard in place of the ante zone and nothing at
-/// all. For the return of the others from the ante zone, nothing at all.
+/// all. For the return of the others from the ante zone, nothing at all. For a new owner, other
+/// players, other cards and the old owner. For the exchange with a library's top card, other
+/// objects, one half of the exchange and nothing at all.
 pub(super) fn ante(effect: AnteEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         AnteEffect::Ante(objects) => {
@@ -23,6 +25,38 @@ pub(super) fn ante(effect: AnteEffect, add: &mut impl FnMut(Kind, String, Effect
         }
         AnteEffect::ReturnFromAnte { .. } => {
             add(Kind::Keyword, "the ante stays".to_owned(), Effect::NOTHING);
+        }
+        AnteEffect::BecomeOwner { player, cards } => {
+            let owns = |player, cards| {
+                let owns = AnteEffect::BecomeOwner { player, cards };
+                Effect::Keyword(leak(KeywordEffect::Ante(leak(owns))))
+            };
+            for (name, player) in chooser(player) {
+                add(Kind::EffectPlayers, name, owns(player, cards));
+            }
+            for (name, cards) in objects_in(cards, &|cards| owns(player, cards)) {
+                add(Kind::EffectObjects, name, owns(player, cards));
+            }
+            add(Kind::Keyword, "the owner stays".to_owned(), Effect::NOTHING);
+        }
+        AnteEffect::ExchangeWithLibraryTop(objects) => {
+            let exchanged = |o| {
+                let exchange = AnteEffect::ExchangeWithLibraryTop(o);
+                Effect::Keyword(leak(KeywordEffect::Ante(leak(exchange))))
+            };
+            for (name, objects) in objects_in(objects, &exchanged) {
+                add(Kind::EffectObjects, name, exchanged(objects));
+            }
+            // The card goes on top of the library and none comes back.
+            add(
+                Kind::Destination,
+                "no card to the ante".to_owned(),
+                Effect::PutIntoLibrary {
+                    objects,
+                    position: LibraryPosition::Top,
+                },
+            );
+            add(Kind::Keyword, "no exchange".to_owned(), Effect::NOTHING);
         }
     }
 }

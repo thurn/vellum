@@ -1,15 +1,15 @@
-//! The instructions of a game played for ante ([`AnteEffect`]): anting an object, and taking
-//! cards back out of the ante zone.
+//! The instructions of a game played for ante ([`AnteEffect`]): anting an object, taking cards
+//! back out of the ante zone, and giving a card another owner.
 //!
 //! Only [`crate::Large`] keeps an ante zone ([`State::KEEPS_ANTE`]), and no table deals a card
 //! with these instructions but one for ante, so in [`crate::Small`] they compile to nothing.
 
-use vellum_card::{AnteEffect, Objects};
+use vellum_card::{AnteEffect, Objects, Players};
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Reason;
 use crate::stack;
 use crate::state::{State, Zone};
@@ -26,6 +26,8 @@ pub(super) fn instruction<L: Layout>(
     match *effect {
         AnteEffect::Ante(objects) => ante(run, objects),
         AnteEffect::ReturnFromAnte { except } => return_from_ante(run, except),
+        AnteEffect::BecomeOwner { player, cards } => become_owner(run, player, cards),
+        AnteEffect::ExchangeWithLibraryTop(card) => exchange_with_library_top(run, card),
     }
 }
 
@@ -83,4 +85,48 @@ fn return_from_ante<L: Layout>(
     let s = run.state();
     let left = cards.filter(|slot| s.object(slot).zone() != Zone::Ante);
     Ok(Outcome::acted_on(s, left))
+}
+
+/// "[Player] owns [cards]": each of them that is a card has that player as its owner from now on,
+/// in the zone where it is ([`State::set_card_owner`]). It is still the same object, and a
+/// permanent keeps its controller. The outcome is those the player owns now, also one they owned
+/// already.
+fn become_owner<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    cards: Objects,
+) -> Result<Outcome<L>, Full> {
+    let cards = run.scene().objects(cards);
+    let Some(owner) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    for &slot in run.in_game_order(cards)?.iter() {
+        run.game().state.set_card_owner(slot, owner)?;
+    }
+    let s = run.state();
+    let owned = cards.filter(|slot| s.object(slot).owner() == Some(owner));
+    Ok(Outcome::acted_on(s, owned))
+}
+
+/// "Exchange that card with the top card of your library." The two change places with no event
+/// ended between the moves. One that is not the controller's card in the ante zone, or an empty
+/// library, leaves nothing to exchange (see [CR 701.12a]): "if the entire exchange can’t be
+/// completed, no part of the exchange occurs." The outcome is both cards.
+///
+/// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+fn exchange_with_library_top<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    card: Objects,
+) -> Result<Outcome<L>, Full> {
+    let (s, you) = (run.state(), run.you());
+    let anted = (run.scene().objects(card) & s.ante_zone())
+        .filter(|slot| s.object(slot).owner() == Some(you));
+    let (Some(anted), Some(&top)) = (anted.sole(), s.library(you).last()) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (anted, top) = (Bitboard::single(anted), Bitboard::single(top));
+    run.remember(anted | top)?;
+    zones::move_all(run.game(), top, Zone::Ante, Reason::Effect)?;
+    zones::move_all(run.game(), anted, Zone::Library, Reason::Effect)?;
+    Ok(Outcome::acted_on(run.state(), anted | top))
 }

@@ -104,6 +104,15 @@ impl Ctx {
             Objects::ExceptThose(&Objects::ExiledThisWay) => {
                 "the other cards exiled this way".to_owned()
             }
+            // The two that one instruction exiled together: "exile this artifact and target
+            // permanent. ... that player owns this card and you own the other exiled card".
+            Objects::Matching(&Objects::ExiledThisWay, Filter::OneOf(&Objects::ThisIn(_))) => {
+                "this card".to_owned()
+            }
+            Objects::Matching(
+                &Objects::ExiledThisWay,
+                Filter::Not(&Filter::OneOf(&Objects::ThisIn(_))),
+            ) => "the other exiled card".to_owned(),
             Objects::Matching(&Objects::ExiledThisWay, filter) => {
                 let kind = Kind::Card(None);
                 let card = self.noun(filter, kind).indefinite(kind);
@@ -360,6 +369,12 @@ impl Ctx {
             Objects::CounteredSources
             | Objects::Matching(&Objects::CounteredSources, _)
             | Objects::And(&Objects::TriggeredOnIn(_), &Objects::TriggeredOnIn(_)) => false,
+            // "This card" and "the other exiled card".
+            Objects::Matching(
+                &Objects::ExiledThisWay,
+                Filter::OneOf(&Objects::ThisIn(_))
+                | Filter::Not(&Filter::OneOf(&Objects::ThisIn(_))),
+            ) => false,
             Objects::Carried
                 if self.carried_exiled
                     || self.carried_milled

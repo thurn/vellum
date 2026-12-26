@@ -4373,6 +4373,20 @@ public final class VellumForgeHarness {
                     return List.copyOf(spells);
                 }
             }
+            // "That player may pay 10 life. If they do, ... Otherwise, ...": Forge's Bronze Tablet
+            // has the player choose between an effect that loses the life, the other outcome and
+            // conceding, where Vellum asks them yes or no.
+            if (num == 1 && sa.getApi() == ApiType.GenericChoice
+                    && spells.stream().anyMatch(spell -> spell.getApi() == ApiType.LoseLife)) {
+                JsonObject pays = run.takeFollowingFor(player, "unless-pays-life");
+                if (pays != null) {
+                    boolean yes = pays.get("pick").getAsString().equals("Yes");
+                    return List.of(spells.stream()
+                            .filter(spell -> yes ? spell.getApi() == ApiType.LoseLife
+                                    : spell.getApi() != ApiType.LoseLife && spell.getApi() != ApiType.LosesGame)
+                            .findFirst().orElseThrow(() -> new StepFailed("paying life among " + spells)));
+                }
+            }
             // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
             JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;
             if (anchor != null) {

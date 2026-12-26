@@ -71,6 +71,63 @@ const ANTES: &[Scenario] = &[
         ]),
 ];
 
+const DARKPACT: &str = names::DARKPACT;
+const TABLET: &str = names::BRONZE_TABLET;
+
+/// "These are the only cards that can ... change a card’s owner"
+/// ([CR 407.3](https://yawgatog.com/resources/magic-rules/#R4073)). A card changes owner where it
+/// is, and goes to its new owner's zones from then on. "If the entire exchange can’t be completed,
+/// no part of the exchange occurs"
+/// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)).
+const EXCHANGES: &[Scenario] = &[
+    Scenario::new("A card in the ante changes owner and places with a library's top card")
+        .battlefield(P0, SWAMPS)
+        .hand(P0, &[DARKPACT])
+        .library(P0, &[names::PLAINS, names::ISLAND])
+        .ante(P1, &[BEARS])
+        .actions(&[
+            ME.casts(DARKPACT),
+            Resolve,
+            ME.library_top(&[BEARS, names::ISLAND]),
+            ME.has(Zone::Ante, names::PLAINS, 1),
+            THEM.has_cards(Zone::Ante, 0),
+        ]),
+    Scenario::new("A card in the ante changes owner with no library card to exchange it with")
+        .battlefield(P0, SWAMPS)
+        .hand(P0, &[DARKPACT])
+        .library(P0, &[])
+        .ante(P1, &[BEARS])
+        .actions(&[
+            ME.casts(DARKPACT),
+            Resolve,
+            ME.has(Zone::Ante, BEARS, 1),
+            ME.has_cards(Zone::Library, 0),
+        ]),
+];
+
+/// Two players become the owners of each other's card, which stay in exile.
+const TRADES: &[Scenario] = &[Scenario::new("Two exiled cards trade owners")
+    .for_ante()
+    .battlefield(
+        P0,
+        &[
+            TABLET,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+        ],
+    )
+    .battlefield(P1, &[BEARS])
+    .actions(&[
+        ME.activates(TABLET, 2),
+        Resolve,
+        THEM.no(),
+        ME.has(Zone::Exile, BEARS, 1),
+        THEM.has(Zone::Exile, TABLET, 1),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(ATTORNEY, ANTES)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(ATTORNEY, ANTES), (DARKPACT, EXCHANGES), (TABLET, TRADES)];

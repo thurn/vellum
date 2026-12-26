@@ -3281,6 +3281,45 @@
     }
   ],
   "Brontotherium": [],
+  "Bronze Tablet": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "acd1b0e260e7",
+      "scenario": [
+        "A copy of the Tablet trades the card that is the copy"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "755b20921c4b",
+      "scenario": [
+        "With an opponent's Tablet you give back only the Tablet",
+        "An opponent's Tablet that targets itself stays theirs"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "4c1eebff33bd",
+      "scenario": [
+        "A player with less than 10 life can't pay and is not asked"
+      ]
+    },
+    {
+      "published_at": "2004-10-04",
+      "hash": "e07a8c72c896",
+      "scenario": [
+        "With its target gone the Tablet stays on the battlefield, tapped"
+      ]
+    },
+    {
+      "published_at": "2008-08-01",
+      "hash": "1e592b09d6f3",
+      "scenario": [
+        "A Tablet that has left is not exiled, and you still become the owner",
+        "The owner may pay for a Tablet that has left, and keeps their exiled card"
+      ]
+    }
+  ],
   "Bruna, the Fading Light": [
     {
       "published_at": "2016-07-13",

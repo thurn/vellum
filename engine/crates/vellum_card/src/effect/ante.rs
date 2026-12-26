@@ -1,6 +1,6 @@
 //! [`AnteEffect`]: the instructions of a game played for ante.
 
-use super::{Objects, Operands};
+use super::{Objects, Operands, Players};
 
 /// An instruction about the ante zone ([CR 407.4]), reached through
 /// [`crate::KeywordEffect::Ante`]. Every card that says one also says
@@ -27,18 +27,48 @@ pub enum AnteEffect {
     ///
     /// [CR 407.3]: https://yawgatog.com/resources/magic-rules/#R4073
     ReturnFromAnte { except: Objects },
+    /// "[Player] owns [cards]" ([CR 407.3]): "These are the only cards that can add or remove
+    /// cards from the ante zone or change a card’s owner." Each card stays where it is, and stays
+    /// the same object, so a target is still that target. A permanent keeps its controller. A
+    /// token is no card, so its owner doesn't change. [`Objects::Those`] after it is the cards the
+    /// player owns now. Darkpact and Bronze Tablet.
+    ///
+    /// [CR 407.3]: https://yawgatog.com/resources/magic-rules/#R4073
+    BecomeOwner { player: Players, cards: Objects },
+    /// "Exchange [that card] with the top card of your library", of one card in the ante zone
+    /// that the controller owns: it goes on top of their library as the card that was there goes
+    /// to the ante zone. With an empty library neither moves ([CR 701.12a]): "if the entire
+    /// exchange can’t be completed, no part of the exchange occurs." Darkpact.
+    ///
+    /// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+    ExchangeWithLibraryTop(Objects),
 }
 
 impl AnteEffect {
     /// The expressions it holds ([`crate::Effect::operands`]).
     pub(crate) const fn operands(&self) -> Operands<'_> {
         match self {
-            AnteEffect::Ante(objects) | AnteEffect::ReturnFromAnte { except: objects } => {
-                Operands {
-                    objects: Some(objects),
-                    ..Operands::NONE
-                }
-            }
+            AnteEffect::Ante(objects)
+            | AnteEffect::ReturnFromAnte { except: objects }
+            | AnteEffect::ExchangeWithLibraryTop(objects) => Operands {
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            AnteEffect::BecomeOwner { player, cards } => Operands {
+                players: Some(player),
+                objects: Some(cards),
+                ..Operands::NONE
+            },
+        }
+    }
+
+    /// The player the sentence is about, where it names one ([`crate::KeywordEffect::subject`]).
+    pub(crate) const fn subject(&self) -> Option<Players> {
+        match self {
+            AnteEffect::BecomeOwner { player, .. } => Some(*player),
+            AnteEffect::Ante(_)
+            | AnteEffect::ReturnFromAnte { .. }
+            | AnteEffect::ExchangeWithLibraryTop(_) => None,
         }
     }
 }

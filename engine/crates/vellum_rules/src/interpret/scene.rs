@@ -216,12 +216,20 @@ impl<L: Layout> Scene<'_, L> {
     /// there as a state-based action for not being attached to a permanent." That is the slot's
     /// next incarnation; a card that has moved again since is a later one and is not found.
     ///
+    /// In exile, a source that was a merged or melded permanent is every card it was made of
+    /// (see [CR 731.3c]): "it finds all of those objects."
+    ///
     /// [CR 400.7f]: https://yawgatog.com/resources/magic-rules/#R4007f
+    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
     fn this_in(&self, zone: Zone) -> Bitboard<L::Slot> {
-        self.subject
-            .of
-            .source
-            .map_or(Bitboard::EMPTY, |source| self.found_in(source, zone))
+        let Some(source) = self.subject.of.source else {
+            return Bitboard::EMPTY;
+        };
+        let found = self.found_in(source, zone);
+        if zone == Zone::Exile && !found.is_empty() {
+            return self.s.exiled_together(source.slot);
+        }
+        found
     }
 
     pub(crate) fn words(&self) -> Words {

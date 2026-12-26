@@ -8155,5 +8155,41 @@
     "card": "Eldrazi Mimic",
     "scenario": "Two arrivals at once each offer their own power and toughness",
     "gap": "The answer that orders the two abilities names only their source, which is the one Eldrazi Mimic for both. Forge's harness takes the other ability first, so the offers come in the other order."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "The owner pays 10 life, and the Tablet goes to its owner's graveyard",
+    "gap": "Forge leaves the Tablet in exile once the owner has paid 10 life, though its Oracle text puts it into the graveyard. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:TabletToGraveyard` moves the object that activated the ability, which the exiled card no longer is. XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "generated 10: activate ability 2 on the battlefield with a stolen creature",
+    "gap": "Forge leaves the Tablet in exile once the owner has paid 10 life, though its Oracle text puts it into the graveyard. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:TabletToGraveyard` moves the object that activated the ability, which the exiled card no longer is. XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "A Tablet that has left is not exiled, and you still become the owner",
+    "gap": "Forge gives the other player a Tablet that had left the battlefield before the ability resolved, from whatever zone it is in (`forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange`). It is a new object that the ability doesn't name (CR 400.7), and a ruling says that it is not exiled. XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "A Tablet that something else exiled keeps its owner",
+    "gap": "Forge gives the other player a Tablet that had left the battlefield before the ability resolved, from whatever zone it is in (`forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange`). It is a new object that the ability doesn't name (CR 400.7), and a ruling says that it is not exiled. XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "An opponent's Tablet that targets itself stays theirs",
+    "gap": "Forge gives a stolen Tablet that is its own target to the player who activated it. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange` names the target's controller where \"that player\" of the Oracle text is its owner. XMage has no Bronze Tablet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bronze Tablet",
+    "scenario": "Every card of a Tablet that something mutated onto is given away",
+    "gap": "Forge gives the other player one card of a merged Tablet and leaves the other with its owner. `forge-gui/res/cardsfolder/b/bronze_tablet.txt#SVar:BronzeExchange` names one card, where an effect that finds what a merged permanent became finds all of its cards (CR 731.3c). XMage has no Bronze Tablet, so `card diverge` can't record it."
   }
 ]

@@ -315,7 +315,7 @@ impl Ctx {
             Filter::Owned(players) if kind == Kind::Card(Some(Zone::Graveyard)) => {
                 self.add_whose(noun, *players, kind);
             }
-            Filter::Owned(Players::EachOpponent) => noun.suffix("your opponents own".to_owned()),
+            Filter::Owned(Players::EachOpponent) => owner::opponents_own(noun),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
                 let verb = if owner == "your" {
