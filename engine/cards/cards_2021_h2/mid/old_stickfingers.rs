@@ -23,14 +23,11 @@ pub static CARD: CardDef = Printed::OldStickfingers
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
             .effect(&Effect::RevealUntilCounted {
-            player: you(),
-            filter: Filter::Types(Types::CREATURE),
-            count: Amount::X,
-            then: &Revealed::new(
-                PutTo::Graveyard,
-                LibraryRest::Bottom(LibraryOrder::Random),
-            ),
-        }),
+                player: you(),
+                filter: Filter::Types(Types::CREATURE),
+                count: Amount::X,
+                then: &Revealed::new(PutTo::Graveyard, LibraryRest::Bottom(LibraryOrder::Random)),
+            }),
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: None,

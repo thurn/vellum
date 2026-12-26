@@ -22,7 +22,8 @@ const TRIGGER_0: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::LiesaForgottenArchangel
     .keywords(Keywords::FLYING.union(Keywords::LIFELINK))
     .abilities(&[
-        Ability::triggered(&TRIGGER_0).effect(&delay_with(2, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&TRIGGER_0)
+            .effect(&delay_with(2, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::replacing(&Replacement::put_into(
             &Filter::All(&[
                 Filter::Types(Types::CREATURE),

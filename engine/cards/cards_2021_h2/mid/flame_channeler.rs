@@ -30,8 +30,11 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[Ability::triggered(&SPELL_DAMAGE).effect(&transform(this()))]),
         Printed::EmbodimentOfFlame
             .abilities(&[
-                Ability::triggered(&SPELL_DAMAGE)
-                    .effect(&add_counters(this(), CounterKind::Flame, 1)),
+                Ability::triggered(&SPELL_DAMAGE).effect(&add_counters(
+                    this(),
+                    CounterKind::Flame,
+                    1,
+                )),
                 Ability::activated(Cost::of(
                     mana("{1}"),
                     &[CostPart::remove(CounterKind::Flame)],

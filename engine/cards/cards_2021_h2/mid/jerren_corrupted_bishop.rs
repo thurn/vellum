@@ -65,10 +65,12 @@ pub static CARD: CardDef = card_with_shape(
                     .union(Keywords::TRAMPLE)
                     .union(Keywords::LIFELINK),
             )
-            .abilities(&[Ability::activated(Cost::of_parts(&[
-                CostPart::sacrifice_another(Filter::Types(Types::CREATURE)),
-            ]))
-            .effect(&draw(you(), 1))]),
+            .abilities(&[
+                Ability::activated(Cost::of_parts(&[CostPart::sacrifice_another(
+                    Filter::Types(Types::CREATURE),
+                )]))
+                .effect(&draw(you(), 1)),
+            ]),
     ],
 )
 .creating(&[&HUMAN]);
