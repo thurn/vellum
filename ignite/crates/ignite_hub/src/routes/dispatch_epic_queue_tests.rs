@@ -174,12 +174,7 @@ fn closing_the_first_epic_leaves_a_level_epic_and_the_new_first_both_at_top() {
     assert_eq!(fleet_settings::settings(&conn).unwrap().version, version);
     // An older client writes the queue back without `level`.
     let mut old = fleet_settings::settings(&conn).unwrap();
-    old.queues
-        .as_mut()
-        .unwrap()
-        .get_mut("sets")
-        .unwrap()
-        .level = None;
+    old.queues.as_mut().unwrap().get_mut("sets").unwrap().level = None;
     let version = old.version;
     fleet_settings::put(&mut conn, version, old, "test", start()).unwrap();
     assert_eq!(
