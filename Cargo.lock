@@ -8917,6 +8917,7 @@ dependencies = [
  "vellum_test_files",
  "vellum_threads",
  "vellum_words",
+ "webpki-root-certs",
 ]
 
 [[package]]

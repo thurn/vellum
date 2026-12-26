@@ -7,6 +7,7 @@ use std::fmt;
 use std::io::{self, BufReader, Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use ruzstd::decoding::StreamingDecoder;
 use sha2::{Digest, Sha256};
@@ -28,8 +29,13 @@ pub use release::Release;
 
 /// Chunk size for bootstrap downloads (64 KiB for responsive progress updates and cancellation).
 const CHUNK: usize = 64 << 10;
-/// A read timeout or a dropped connection should not send a player back to the Finder.
-const TRANSFER_ATTEMPTS: usize = 4;
+/// How many times in a row a transfer may fail without receiving anything new. A read timeout or
+/// a dropped connection should not send a player back to the Finder.
+const TRANSFER_ATTEMPTS: u32 = 4;
+/// The wait after a first failure, which doubles after each further one.
+const FIRST_WAIT: Duration = Duration::from_millis(500);
+/// How long a wait goes on before it looks at the cancel flag again.
+const WAIT_SLICE: Duration = Duration::from_millis(50);
 
 /// Configuration for a first-launch bootstrap download.
 #[derive(Clone, Debug)]
@@ -214,7 +220,12 @@ fn store_file(
             )));
         }
     }
-    retry_transfer(|| download_file(config, http, file, cancel, on_bytes))
+    retry_transfer(http, cancel, |reached| {
+        download_file(config, http, file, cancel, &mut |bytes| {
+            *reached = bytes.max(*reached);
+            on_bytes(bytes);
+        })
+    })
 }
 
 fn check_cancel(cancel: &AtomicBool) -> Result<(), BootstrapError> {
@@ -225,8 +236,9 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), BootstrapError> {
     }
 }
 
-/// A request or body read can resume after a transport failure. Cancellation, HTTP responses,
-/// bad data and local disk errors still end the transfer immediately.
+/// A request or body read can resume after a transport failure, or an HTTP status that says the
+/// server is busy. Cancellation, other HTTP statuses, bad data and local disk errors still end the
+/// transfer immediately.
 enum TransferError {
     Transport(String),
     Bootstrap(BootstrapError),
@@ -236,6 +248,15 @@ impl TransferError {
     fn transport(url: &str, error: &io::Error) -> Self {
         Self::Transport(format!("{url}: {error}"))
     }
+
+    fn status(url: &str, status: u16) -> Self {
+        let why = format!("{url}: HTTP {status}");
+        if matches!(status, 408 | 429 | 500..=599) {
+            Self::Transport(why)
+        } else {
+            Self::Bootstrap(BootstrapError::Failed(why))
+        }
+    }
 }
 
 impl From<BootstrapError> for TransferError {
@@ -244,21 +265,41 @@ impl From<BootstrapError> for TransferError {
     }
 }
 
-/// Each file attempt reopens its partial download and asks for the remaining bytes.
+/// Runs `transfer` until it succeeds or has failed [`TRANSFER_ATTEMPTS`] times in a row. Each file
+/// attempt reopens its partial download and asks for the remaining bytes. `transfer` raises its
+/// argument to the most bytes that have arrived, and an attempt that raised it starts the count
+/// again, so a bad connection only has to keep moving.
 fn retry_transfer<T>(
-    mut transfer: impl FnMut() -> Result<T, TransferError>,
+    http: &dyn Http,
+    cancel: &AtomicBool,
+    mut transfer: impl FnMut(&mut u64) -> Result<T, TransferError>,
 ) -> Result<T, BootstrapError> {
-    for _ in 1..TRANSFER_ATTEMPTS {
-        match transfer() {
+    let mut reached = 0;
+    let mut failures = 0;
+    loop {
+        let before = reached;
+        match transfer(&mut reached) {
             Ok(value) => return Ok(value),
             Err(TransferError::Bootstrap(error)) => return Err(error),
-            Err(TransferError::Transport(_)) => {}
+            Err(TransferError::Transport(why)) => {
+                failures = if reached > before { 1 } else { failures + 1 };
+                if failures >= TRANSFER_ATTEMPTS {
+                    return Err(BootstrapError::Failed(why));
+                }
+                wait(http, cancel, failures)?;
+            }
         }
     }
-    transfer().map_err(|error| match error {
-        TransferError::Transport(why) => BootstrapError::Failed(why),
-        TransferError::Bootstrap(error) => error,
-    })
+}
+
+/// Waits after the `failures`th failure in a row, or until `cancel` is set.
+fn wait(http: &dyn Http, cancel: &AtomicBool, failures: u32) -> Result<(), BootstrapError> {
+    let whole = FIRST_WAIT * 2_u32.pow(failures - 1);
+    for _ in 0..whole.as_millis() / WAIT_SLICE.as_millis() {
+        check_cancel(cancel)?;
+        http.pause(WAIT_SLICE);
+    }
+    check_cancel(cancel)
 }
 
 fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8>, TransferError> {
@@ -272,7 +313,7 @@ fn fetch_small(http: &dyn Http, url: &str, cancel: &AtomicBool) -> Result<Vec<u8
         .get(&request)
         .map_err(|error| TransferError::transport(url, &error))?;
     if response.status != 200 {
-        return Err(BootstrapError::Failed(format!("{url}: HTTP {}", response.status)).into());
+        return Err(TransferError::status(url, response.status));
     }
     let mut body = Vec::new();
     response
@@ -468,7 +509,7 @@ fn fetch_compressed(
             return Ok(CompressedResult::Absent);
         }
         status => {
-            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")).into());
+            return Err(TransferError::status(&url, status));
         }
     };
 
@@ -610,7 +651,7 @@ fn fetch_raw(
         }
         416 if have == file.size => return Ok(()),
         status => {
-            return Err(BootstrapError::Failed(format!("{url}: HTTP {status}")).into());
+            return Err(TransferError::status(&url, status));
         }
     };
 

@@ -3,8 +3,9 @@
 use std::sync::atomic::AtomicBool;
 
 use super::{
-    BootstrapConfig, BootstrapError, BootstrapStage, check_cancel, download_and_install_base,
-    fetch_small, record_current, retry_transfer, store_file, verify_manifest,
+    BootstrapConfig, BootstrapError, BootstrapStage, TRANSFER_ATTEMPTS, check_cancel,
+    download_and_install_base, fetch_small, record_current, retry_transfer, store_file,
+    verify_manifest, wait,
 };
 use crate::fetch::Http;
 use crate::manifest::{self, File as Listed, Manifest};
@@ -62,8 +63,17 @@ impl<'a> Release<'a> {
         check_cancel(cancel)?;
         let manifest_url = format!("{}/{path}", config.origin);
         let sig_url = format!("{manifest_url}.sig");
-        let manifest_bytes = retry_transfer(|| fetch_small(http, &manifest_url, cancel))?;
-        let sig_bytes = retry_transfer(|| fetch_small(http, &sig_url, cancel))?;
+        let fetch = |url: &str| retry_transfer(http, cancel, |_| fetch_small(http, url, cancel));
+        let (mut manifest_bytes, mut sig_bytes) = (fetch(&manifest_url)?, fetch(&sig_url)?);
+        // A publish between the two requests leaves a signature of the other manifest.
+        for failures in 1..TRANSFER_ATTEMPTS {
+            let checked = manifest::verify(&manifest_bytes, &sig_bytes, &config.keys);
+            if checked != Err(manifest::Refusal::Signature) {
+                break;
+            }
+            wait(http, cancel, failures)?;
+            (manifest_bytes, sig_bytes) = (fetch(&manifest_url)?, fetch(&sig_url)?);
+        }
 
         let parsed = verify_manifest(config, &manifest_bytes, &sig_bytes)?;
 

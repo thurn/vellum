@@ -31,6 +31,8 @@ const ADAPTERS: &[(&str, Adapter)] = &[
     ("multiplayer", multiplayer),
     ("probe", probe),
     ("updates", updates),
+    // An installer's client is the updater's with other limits and redirects.
+    ("setup", updates),
     ("telemetry", telemetry),
 ];
 

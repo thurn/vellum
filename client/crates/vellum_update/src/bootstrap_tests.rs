@@ -16,6 +16,8 @@ pub(crate) struct StubHttp {
 }
 
 impl Http for StubHttp {
+    fn pause(&self, _wait: Duration) {}
+
     fn get(&self, request: &Request<'_>) -> io::Result<Response> {
         match self.routes.get(request.url) {
             Some((200, bytes)) => {
@@ -67,6 +69,8 @@ struct InterruptedDownload {
 }
 
 impl Http for InterruptedDownload {
+    fn pause(&self, _wait: Duration) {}
+
     fn get(&self, request: &Request<'_>) -> io::Result<Response> {
         if request.url.strip_suffix(".zst") == Some(self.raw_url.as_str())
             && !self.copy_requested.swap(true, Ordering::Relaxed)

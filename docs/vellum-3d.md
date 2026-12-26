@@ -1647,8 +1647,16 @@ accepting them for good.
 | `files/<sha256>`, and `files/<sha256>.zst` where the manifest offers it                                           | `bootstrap/release.rs`                                               |
 | The host files `host/Vellum.exe` and `host/vellum_desktop`, each one executable that needs no other file to start | `host_replace.rs`                                                    |
 | The `update/` folder and `host-version.json`                                                                      | `paths.rs`, `host_replace.rs`                                        |
-| `Vellum.exe --uninstall` and `Vellum.exe "vellum://..."`                                                          | The registry entries that `system.rs` writes                         |
+| `Vellum.exe --uninstall`, with `--silent` for the quiet command, and `Vellum.exe "vellum://..."`                  | The registry entries that `system.rs` writes                         |
 | `/silent`, which installs without a window, starts nothing, and exits with 0 or 1                                 | `install.rs`. Package managers run it                                |
+
+An installer keeps trying while a file still arrives, and gives up on it after
+four failures in a row that brought nothing new. A dropped connection, a stall
+of 15 seconds and an HTTP 408, 429 or 5xx status count as failures, with waits
+of 0.5, 1 and 2 seconds between them. The Linux launcher trusts the system's
+certificate authorities as well as the list compiled into it. The Windows
+installer trusts the system's. Each Windows install, silent or not, writes its
+result to `logs/setup.log` in the data folder.
 
 The host may outgrow this layout, but the host the setup manifest offers must
 still install and start from it. A later host can then change its own files.

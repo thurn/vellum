@@ -163,7 +163,8 @@ impl Options {
             http,
             cancel,
             &mut progress,
-        )?;
+        )
+        .map_err(setup::explain)?;
         config.save(&self.config)?;
         Ok(())
     }

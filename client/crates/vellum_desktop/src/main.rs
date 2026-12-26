@@ -281,7 +281,9 @@ fn main() -> ExitCode {
                 vellum_dialog::friendly(&error)
             };
             if reported
-                || std::env::args_os().any(|arg| arg == "--offscreen" || arg == "--headless")
+                // The quiet uninstall command that Windows package managers run has `--silent`.
+                || std::env::args_os()
+                    .any(|arg| arg == "--offscreen" || arg == "--headless" || arg == "--silent")
             {
                 eprintln!("vellum: {message}");
             } else {

@@ -314,7 +314,7 @@ fn run_interactive(
     let (config, http) = (config.clone(), client(config, commit_for_ua));
     vellum_setup::window::run(events, move |cancel, report| {
         bootstrap(&config, &http, cancel, &mut |stage| report(stage.into()))
-            .map_err(vellum_setup::explain)
+            .map_err(vellum_update::setup::explain)
     })
 }
 

@@ -81,6 +81,12 @@ impl Limits {
     /// stopped.
     pub const UPDATES: Self = Self::new(5, 1, 30);
 
+    /// The installers a player downloads (`vellum_setup`, `vellum_linux_launcher`). A published
+    /// installer is never rebuilt, so its limits leave room for a slow connection. `total` bounds
+    /// only the wait for a response's headers, as in [`Limits::UPDATES`]. Closing the installer
+    /// does not wait for a read to end, so `read` can be long.
+    pub const SETUP: Self = Self::new(15, 15, 30);
+
     /// The telemetry uploader (`vellum_telemetry`). `total` bounds one whole request, connection
     /// to last byte, and stays under a minute because replays and bug reports run to a few
     /// megabytes.
@@ -111,6 +117,10 @@ pub const CLIENTS: &[Client] = &[
     Client {
         name: "updates",
         limits: Limits::UPDATES,
+    },
+    Client {
+        name: "setup",
+        limits: Limits::SETUP,
     },
     Client {
         name: "telemetry",
