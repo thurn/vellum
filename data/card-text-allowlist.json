@@ -4837,5 +4837,32 @@
     "extra": [
       "among"
     ]
+  },
+  "Incriminate": {
+    "reason": "wording",
+    "note": "Both targets are creatures that one player controls, and that player sacrifices one of the two of their choice; the renderer only names the pair and the player differently.",
+    "missing": [
+      "1",
+      "2",
+      "choice",
+      "controlled",
+      "same"
+    ],
+    "extra": [
+      "among",
+      "another",
+      "control",
+      "controller",
+      "permanent"
+    ]
+  },
+  "Unleash the Inferno": {
+    "reason": "wording",
+    "note": "\"It is dealt excess damage this way\" names the targeted permanent as the recipient of the same damage that \"it deals excess damage this way\" names by its source, and \"that amount\" is that excess damage.",
+    "missing": [],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal, deal, destroy -> deal, destroy"
   }
 }
