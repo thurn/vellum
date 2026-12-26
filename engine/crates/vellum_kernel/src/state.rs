@@ -677,6 +677,9 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn copy_name(&self, t: &crate::table::GameTable, slot: L::Slot) -> &'static str {
+        if self.object(slot).face.is_face_down() {
+            return self.definition_name(t, slot);
+        }
         self.copiable(slot)
             .excepted_name(t)
             .unwrap_or_else(|| self.face_name(t, slot))

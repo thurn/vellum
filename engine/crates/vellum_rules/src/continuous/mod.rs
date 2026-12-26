@@ -783,6 +783,8 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             return Ok(Outcome::NOTHING);
         }
     };
+    // A face-down original gives its blank values, never its hidden card (see CR 707.2).
+    values = values.recorded(run.game().table);
     let attachment = bound::attachment(run, duration);
     let duration = lasting(duration, run.resolution().entry.controller());
     let holder = if duration == Duration::WhileHolderAttached {

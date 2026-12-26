@@ -559,6 +559,61 @@ fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
     assert_eq!(name(states.len() - 1), names::GRIZZLY_BEARS);
 }
 
+/// A creature that becomes a copy of a face-down one copies its blank values, not the card
+/// underneath, and stays face up ([CR 707.2]).
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+#[test]
+fn a_copy_of_a_face_down_permanent_takes_no_hidden_card() {
+    const COPIED: &Scenario = &Scenario::new("A creature becomes a copy of a manifested card")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ABHORRENT_OCULUS,
+            ],
+        )
+        .graveyard(P0, &[names::NAGA_FLESHCRAFTER])
+        .library(
+            P0,
+            &[
+                names::GRIZZLY_BEARS,
+                names::COUNTERSPELL,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .library(P1, &[names::ISLAND, names::ISLAND])
+        .actions(&[
+            advance_to(2, TurnStep::Upkeep),
+            Resolve,
+            ME.picks(names::GRIZZLY_BEARS),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(names::NAGA_FLESHCRAFTER, 1),
+            ME.targets(names::GRIZZLY_BEARS),
+            Resolve,
+            ME.passes(),
+        ]);
+    let mut last = None;
+    vellum_scenario::visit(&CARDS, COPIED, |t, s, _| last = Some((t.clone(), *s))).unwrap();
+    let (t, s) = last.expect("a decision");
+    s.check_invariants(&t).unwrap();
+    let slot = |name| {
+        s.battlefield()
+            .iter()
+            .copied()
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .expect("the permanent")
+    };
+    let (bears, oculus) = (slot(names::GRIZZLY_BEARS), slot(names::ABHORRENT_OCULUS));
+    assert!(!s.knows(Seat::P1, bears));
+    assert!(s.knows(Seat::P1, oculus));
+    assert_ne!(s.card_behind(oculus), s.card_behind(bears));
+}
+
 /// Teferi, Hero of Dominaria's −3 puts Brisela into its owner's library third from the top,
 /// where its owner arranges its two cards and doesn't reveal the order ([CR 713.8a]): "If it's
 /// put into its owner's library, that player doesn't reveal the order." P0 puts Bruna lower, so

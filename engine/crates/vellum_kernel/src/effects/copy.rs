@@ -332,9 +332,10 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn copied_face(&self, slot: L::Slot) -> Option<FaceIx> {
-        match self.effects.latest_copy(slot)?.payload {
-            Payload::Copy(values) => Some(values.face_up()).filter(|face| !face.is_face_down()),
-            _ => None,
+        if let Payload::Copy(values) = self.effects.latest_copy(slot)?.payload {
+            Some(values.face_up()).filter(|face| !face.is_face_down())
+        } else {
+            None
         }
     }
 

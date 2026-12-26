@@ -75,8 +75,12 @@ impl<L: Layout> State<L> {
             let knew = self.who_knows(onto.slot());
             self.remember(onto.slot(), Memo::FaceDownUnder(knew))?;
         }
+        let up = values.face_up();
         self.set_copy(definition, onto, values, crate::store::Duration::Indefinite)?;
         if hidden {
+            // A copy effect alone leaves a face-down permanent face down; its new top
+            // component is what turns it.
+            self.object_mut(onto.slot()).face = up;
             for k in seated_entries(self.seated(), &mut self.knowledge) {
                 k.insert(onto.slot());
             }

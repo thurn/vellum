@@ -8217,5 +8217,7 @@ was not found and fixed in the same session. Newest first.
   for its mana cost (`State::represented_def`, CR 701.40b). Regression test in
   `vellum_cards` (`knowledge.rs`). Prevention: a copy effect sets a face only
   through `State::show_copied_face`, and the knowledge invariant holds what it
-  lets through.
+  lets through. A creature that became a copy of a face-down one also took its
+  hidden card, where CR 707.2 copies only the blank values; the copy instruction
+  now takes `Copiable::recorded`, as token copies and entering copies do.
 
