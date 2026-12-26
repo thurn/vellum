@@ -22,6 +22,14 @@
     ],
     "extra": []
   },
+  "Blood for Bones": {
+    "reason": "wording",
+    "note": "The second choice is made after the first card has left the graveyard, so \"a creature card\" can only be another one.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
@@ -31,6 +39,15 @@
     "extra": [
       "drew"
     ]
+  },
+  "Chandra, Awakened Inferno": {
+    "reason": "wording",
+    "note": "The one permanent the damage was dealt to is \"it\".",
+    "missing": [
+      "dealt",
+      "permanent"
+    ],
+    "extra": []
   },
   "Chronicler of Heroes": {
     "reason": "wording",
@@ -110,6 +127,17 @@
     ],
     "extra": []
   },
+  "Flame Sweep": {
+    "reason": "wording",
+    "note": "Creatures that aren't permanents you control with flying are all creatures except the ones you control with flying.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
+  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
@@ -165,6 +193,14 @@
     "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
     "missing": [
       "up"
+    ],
+    "extra": []
+  },
+  "Legion's End": {
+    "reason": "wording",
+    "note": "The other creatures are exiled together with the target, so leaving out \"other\" names the same set.",
+    "missing": [
+      "other"
     ],
     "extra": []
   },

@@ -6231,5 +6231,17 @@
     "card": "Grafted Identity",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "Forge never takes the scripted pick for the creature Grafted Identity's additional cost sacrifices, so the exporter's sacrifice pick is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sorin, Imperious Bloodlord",
+    "scenario": "generated 42: activate ability 1 on the battlefield with filter partners",
+    "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sorin, Imperious Bloodlord",
+    "scenario": "generated 65: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
   }
 ]
