@@ -1,20 +1,22 @@
 //! What a permanent did with another object earlier in the turn: a creature "dealt damage this turn
 //! by a Spider you controlled" ([`vellum_card::Filter::DealtDamageByMatchingThisTurn`]), one that
 //! "blocked or was blocked by a legendary creature this turn"
-//! ([`vellum_card::Filter::BlockedOrBlockedByMatchingThisTurn`]) and one that "dealt combat damage
+//! ([`vellum_card::Filter::BlockedOrBlockedByMatchingThisTurn`]), one that "blocked this turn"
+//! ([`vellum_card::Filter::BlockedThisTurn`]) and one that "dealt combat damage
 //! to you this turn" ([`vellum_card::Filter::DealtCombatDamageToYouThisTurn`]). The copy that
 //! Shelob makes also "loses all other card types" ([`vellum_card::CopyChange::SetCardTypes`]).
 
 use vellum_card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
-use crate::names;
+use crate::{names, props};
 
 const SHELOB: &str = names::SHELOB_CHILD_OF_UNGOLIANT;
 const WITCH_KING: &str = names::WITCH_KING_OF_ANGMAR;
 const CANNOT_PASS: &str = names::YOU_CANNOT_PASS;
+const BARRAGE: &str = names::SIZZLING_BARRAGE;
 
 /// A 2/4 Spider.
 const SPIDER: &str = names::GIANT_SPIDER;
@@ -28,6 +30,18 @@ const FOREST: &str = names::FOREST;
 const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
+const CLOUDSHIFT: &str = names::CLOUDSHIFT;
+const THOPTER: &str = props::COLORLESS_CREATURE.card;
+
+/// Whether player 0 can cast Sizzling Barrage from their hand.
+const fn can_barrage(available: bool) -> Action {
+    Action::assert(Assertion::CastAvailable {
+        player: P0,
+        zone: Zone::Hand,
+        card: BARRAGE,
+        available,
+    })
+}
 
 /// The copy is a Food artifact and nothing else, and the source of the damage is read as it deals
 /// it: a Spider that has died since still counts, and another player's Spider never does.
@@ -171,6 +185,51 @@ pub const BLOCKED_A_LEGEND: &[Scenario] = &[
         ]),
 ];
 
+/// A blocker counts after combat too. The attacker that was blocked did not block, and a blocker
+/// that left and returned is a new object that has not.
+pub const BLOCKED: &[Scenario] = &[
+    Scenario::new("Sizzling Barrage after combat hits only the creature that blocked")
+        .battlefield(P0, &[SPIDER, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[GIANT, BEARS])
+        .hand(P0, &[BARRAGE])
+        .actions(&[
+            can_barrage(false),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SPIDER),
+            Action::choose(P1, DecisionKind::Blocker, GIANT),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(BARRAGE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            THEM.controls(BEARS, 1),
+            ME.controls(SPIDER, 1),
+        ]),
+    Scenario::new("Sizzling Barrage has no target once the blocker has left and returned")
+        .interaction(&[CLOUDSHIFT])
+        .battlefield(P0, &[SPIDER, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[GIANT, PLAINS])
+        .hand(P0, &[BARRAGE, THOPTER])
+        .hand(P1, &[CLOUDSHIFT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(SPIDER),
+            THEM.passes(),
+            Action::choose(P1, DecisionKind::Blocker, GIANT),
+            advance_to(1, TurnStep::PostcombatMain),
+            can_barrage(true),
+            ME.passes(),
+            THEM.casts(CLOUDSHIFT),
+            Resolve,
+            THEM.controls(GIANT, 1),
+            // The Thopter in hand keeps the player's priority, which the question needs.
+            can_barrage(false),
+        ]),
+];
+
 /// Only a creature that dealt the damage to the Witch-king's controller may be sacrificed.
 pub const DEALT_COMBAT_DAMAGE_TO_YOU: &[Scenario] = &[
     Scenario::new("Witch-king of Angmar has an attacker that damaged you sacrificed")
@@ -220,5 +279,6 @@ pub const DEALT_COMBAT_DAMAGE_TO_YOU: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SHELOB, DAMAGED_BY_YOUR_SPIDER),
     (CANNOT_PASS, BLOCKED_A_LEGEND),
+    (BARRAGE, BLOCKED),
     (WITCH_KING, DEALT_COMBAT_DAMAGE_TO_YOU),
 ];

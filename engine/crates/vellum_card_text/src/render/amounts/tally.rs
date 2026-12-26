@@ -96,6 +96,13 @@ impl Ctx {
                 "the number of {} counters {who} put on creatures {when}",
                 kind.name()
             ),
+            Tally::PlusOnePlacedOnOwnCreatures => {
+                let put = has_done(you, span, "put", "put");
+                let whose = self.possessive(players);
+                format!(
+                    "the number of +1/+1 counters {who}{put} on creatures under {whose} control {when}"
+                )
+            }
             Tally::CountersPutOnYourPermanents(kind) => format!(
                 "the number of {} put on permanents under {} control {when}",
                 counters_of(kind),

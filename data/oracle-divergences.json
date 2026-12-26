@@ -7160,5 +7160,51 @@
       "counters on it. When that land dies or is put into exile, return it to ",
       "the battlefield tapped under your control.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Iridescent Hornbeetle",
+    "scenario": [
+      "Iridescent Hornbeetle counts no counter across the table either way"
+    ],
+    "reason": [
+      "XMage's watcher counts every +1/+1 counter that the player puts on ",
+      "anything, and never asks whether the player controls the creature. So ",
+      "a counter put on an opponent's creature makes an Insect."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IridescentHornbeetle.java",
+      "#IridescentHornbeetleWatcher.watch"
+    ],
+    "cr": [
+      "CR 122.6a (https://yawgatog.com/resources/magic-rules/#R1226a): \"If ",
+      "an object enters the battlefield with counters on it, the effect ",
+      "causing the object to be given counters may specify which player puts ",
+      "those counters on it. If the effect doesn't specify a player, the ",
+      "object's controller puts those counters on it.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Iridescent Hornbeetle",
+    "scenario": [
+      "Iridescent Hornbeetle does not count a counter put on a noncreature"
+    ],
+    "reason": [
+      "XMage's watcher counts every +1/+1 counter that the player puts on ",
+      "anything, and never asks whether the permanent is a creature. So a ",
+      "counter put on a Vehicle that is not a creature makes an Insect."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IridescentHornbeetle.java",
+      "#IridescentHornbeetleWatcher.watch"
+    ],
+    "cr": [
+      "CR 109.2 (https://yawgatog.com/resources/magic-rules/#R1092): \"If a ",
+      "spell or ability uses a description of an object that includes a card ",
+      "type or subtype, but doesn't refer to a specific zone or include the ",
+      "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
+      "that card type or subtype on the battlefield.\""
+    ]
   }
 ]

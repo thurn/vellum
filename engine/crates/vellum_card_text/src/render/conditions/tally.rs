@@ -304,6 +304,13 @@ impl Ctx {
                     kind.name()
                 )
             }
+            Tally::PlusOnePlacedOnOwnCreatures => {
+                let put = has_done(you, span, "put", "put");
+                let whose = whose(who, you);
+                format!(
+                    "{who}{put} {many} +1/+1 counters on creatures under {whose} control {when}"
+                )
+            }
             Tally::CountersPutOnYourPermanents(kind) => format!(
                 "{many} {} were put on permanents under {} control {when}",
                 counters_of(kind),
@@ -532,6 +539,13 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
                 kind.name()
             )
         }
+        Tally::PlusOnePlacedOnOwnCreatures => {
+            let put = has_done(you, span, "put", "put");
+            let whose = whose(who, you);
+            format!(
+                "{who}{put} one or more +1/+1 counters on a creature under {whose} control {when}"
+            )
+        }
         Tally::CountersPutOnYourPermanents(kind) => {
             let counter = kind.map_or_else(
                 || "counter".to_owned(),
@@ -623,6 +637,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CountersPutOnYourPermanents(_)
         | Tally::DamageTaken
         | Tally::PutCounterOnCreature(_)
+        | Tally::PlusOnePlacedOnOwnCreatures
         | Tally::NoncombatDamage(_)
         | Tally::CardsLeftGraveyard
         | Tally::LandsEntered

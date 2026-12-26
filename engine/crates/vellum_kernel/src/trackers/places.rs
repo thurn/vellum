@@ -390,6 +390,7 @@ impl Tallies {
         if kept(Count::CountersPut)
             || kept(Count::PlusOneCountersPut)
             || kept(Count::PlusOnePutOnCreatures)
+            || kept(Count::PlusOnePutOnOwnCreatures)
         {
             listens |= Listens::event(EventKind::CountersPut);
         }

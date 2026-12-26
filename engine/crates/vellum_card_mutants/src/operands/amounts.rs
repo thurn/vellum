@@ -544,6 +544,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::PutCounterOnCreature(kind) => {
                     Some(Tally::CountersPutOnYourPermanents(Some(kind)))
                 }
+                // Counters put on any player's creatures.
+                Tally::PlusOnePlacedOnOwnCreatures => {
+                    Some(Tally::PutCounterOnCreature(CounterKind::PlusOne))
+                }
                 // A land that left, and a spell cast for its mana cost, from anywhere or of
                 // any kind.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),

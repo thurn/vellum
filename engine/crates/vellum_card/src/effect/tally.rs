@@ -240,6 +240,16 @@ pub enum Tally {
     ///
     /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
     PutCounterOnCreature(CounterKind),
+    /// "The number of +1/+1 counters this player put on creatures they controlled this turn":
+    /// Iridescent Hornbeetle's "for each +1/+1 counter you've put on creatures under your control
+    /// this turn". Of the counters of [`Tally::PutCounterOnCreature`], those the player put on a
+    /// creature that was under their own control then, whatever became of it since. It counts
+    /// counters, not placements, as they were after replacement effects, and those a creature
+    /// enters with too ([CR 122.6]): "an object that's given counters as it enters the
+    /// battlefield." Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    PlusOnePlacedOnOwnCreatures,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -402,6 +412,7 @@ impl Tally {
                             | Tally::SpellsCastMatching(_)
                             | Tally::CountersPutOnYourPermanents(_)
                             | Tally::PutCounterOnCreature(_)
+                            | Tally::PlusOnePlacedOnOwnCreatures
                             | Tally::CountersRemoved(_)
                             | Tally::ZoneMoves(_)
                     )
