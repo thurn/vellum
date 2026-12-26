@@ -650,7 +650,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).
-    pub(super) fn paid_gone(&self) -> bool {
+    pub(crate) fn paid_gone(&self) -> bool {
         self.paid_object()
             .is_some_and(|paid| !self.s.is_current(paid))
     }

@@ -376,6 +376,7 @@ impl<L: Layout> Scene<'_, L> {
     /// ... the effect uses the object's last known information." So are a target that an
     /// instruction moved, also as [`Objects::Each`], and what one sacrificed
     /// ([`Objects::Sacrificed`]): a land that had become a creature shares a type with creatures.
+    /// So is the permanent a cost took ([`Objects::Paid`]).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -387,6 +388,14 @@ impl<L: Layout> Scene<'_, L> {
             && let Some(known) = self.s.departed_spell(object)
         {
             return u32::from(known.types.0);
+        }
+        // "A permanent ... that shares a card type with the sacrificed permanent", which a cost
+        // took and which has left.
+        if let Objects::Paid(_) = named
+            && self.paid_gone()
+        {
+            let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
+            return row.map_or(0, |row| u32::from(row.derived.types.0));
         }
         if named == Objects::Sacrificed {
             return u32::from(self.sacrificed_types().0);

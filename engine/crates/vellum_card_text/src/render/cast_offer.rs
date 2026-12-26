@@ -401,7 +401,8 @@ impl Ctx {
     }
 
     /// "You may cast instant and sorcery spells from among them this turn without paying their mana
-    /// costs": of the cards just moved, those of one kind of spell ([`CastTerms::spell`]).
+    /// costs", "you may cast spells with exactly three colors from among them this turn": of the
+    /// cards just moved, those of one kind of spell ([`CastTerms::spell`]).
     pub(super) fn spells_from_among_them(
         &mut self,
         cards: Objects,
@@ -412,18 +413,20 @@ impl Ctx {
             spell: None,
             ..terms
         };
-        if !terms.of_instants_and_sorceries()
-            || cards != Objects::Those
-            || duration != crate::Duration::EndOfTurn
-            || said != CastTerms::PLAIN.free().worded_this_turn()
-        {
+        if cards != Objects::Those || duration != crate::Duration::EndOfTurn {
             return None;
         }
-        self.may = true;
-        Some(
+        let spells = if terms.of_instants_and_sorceries()
+            && said == CastTerms::PLAIN.free().worded_this_turn()
+        {
             "instant and sorcery spells from among them this turn without paying their mana costs"
-                .to_owned(),
-        )
+        } else if terms.of_three_colors() && said == CastTerms::PLAIN.worded_this_turn() {
+            "spells with exactly three colors from among them this turn"
+        } else {
+            return None;
+        };
+        self.may = true;
+        Some(spells.to_owned())
     }
 
     /// "An instant or sorcery spell from among those exiled cards": one spell from among the cards

@@ -63,6 +63,12 @@ pub enum FacesPermitted {
     /// "You may cast it ... as an Adventure" ([`CastTerms::adventure_only`]): the back face of a
     /// card that has one.
     AdventureOnly,
+    /// "You may cast spells with exactly three colors from among them" ([`CastTerms::spell`]): a
+    /// face of three colors (see [CR 105.2]). One half of a split card may have fewer
+    /// than the card.
+    ///
+    /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+    ThreeColors,
 }
 
 impl FacesPermitted {
@@ -72,6 +78,8 @@ impl FacesPermitted {
     pub const fn of(terms: &CastTerms) -> FacesPermitted {
         if terms.of_instants_and_sorceries() {
             FacesPermitted::InstantsAndSorceries
+        } else if terms.of_three_colors() {
+            FacesPermitted::ThreeColors
         } else if terms.adventure_only {
             FacesPermitted::AdventureOnly
         } else {
@@ -276,6 +284,9 @@ impl std::hash::Hash for Permission {
         if self.faces == FacesPermitted::AdventureOnly {
             "only as an Adventure".hash(h);
         }
+        if self.faces == FacesPermitted::ThreeColors {
+            "three colors".hash(h);
+        }
         match self.spends {
             SpendAs::Itself => {}
             SpendAs::AnyType => "any mana".hash(h),
@@ -413,6 +424,7 @@ impl Permission {
             FacesPermitted::Any => true,
             FacesPermitted::NotAdventure => ix != FaceIx::BACK,
             FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
+            FacesPermitted::ThreeColors => face.colors.0.count_ones() == 3,
             // An Adventure is known by its subtype, which no other back face has.
             FacesPermitted::AdventureOnly => {
                 ix == FaceIx::BACK

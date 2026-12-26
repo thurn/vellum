@@ -119,6 +119,7 @@ pub(super) fn casts<L: Layout>(
         && (!matches!(s.object(slot).zone(), Zone::Library | Zone::Exile)
             || down.is_some_and(|down| {
                 ways.permitted(s, t, player, slot, def.face(down), Castings::NONE)
+                    && ways.allows_face_down(s, t, player, slot, down)
             }));
     let fuse = can_fuse(s, def, player, slot);
     [

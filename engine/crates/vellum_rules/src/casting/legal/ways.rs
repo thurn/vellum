@@ -210,6 +210,20 @@ impl Ways {
         }
     }
 
+    /// Whether a permission for some kinds of spell alone lets the card be cast face down as
+    /// `down`, which is the spell the player would cast: it has no colors, so none for spells
+    /// with three colors allows it (see CR 708.4).
+    pub(super) fn allows_face_down<L: Layout>(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        down: FaceIx,
+    ) -> bool {
+        !self.by_face || start::permission(s, t, player, slot, down).is_some()
+    }
+
     /// These ways for casting the card in `slot` as its face `face`.
     #[inline]
     pub(super) fn on_face<L: Layout>(

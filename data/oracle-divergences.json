@@ -6068,5 +6068,46 @@
       "is a phrase that describes an object and/or player. The target(s) are ",
       "chosen as the ability is put on the stack; see rule 603.3d.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Meeting of the Five",
+    "scenario": "a three-color morph card is not cast face down",
+    "reason": [
+      "XMage asks the colors of the card in exile, so its permission for ",
+      "spells with exactly three colors also offers a three-color morph card ",
+      "face down, which is a colorless spell."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/m/MeetingOfTheFive.java",
+      "#MeetingOfTheFiveCastEffect.applies"
+    ],
+    "cr": [
+      "CR 708.4 (https://yawgatog.com/resources/magic-rules/#R7084): \"Any ",
+      "effects or prohibitions that would apply to casting an object with ",
+      "these characteristics (and not the face-up object’s characteristics) ",
+      "are applied to casting this object.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unlucky Witness",
+    "scenario": [
+      "playing the exiled land uses up the permission for the other card"
+    ],
+    "reason": [
+      "XMage uses up \"one of those cards\" only when a spell is cast, so ",
+      "after a land is played from among them it still lets the other card be ",
+      "cast."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/u/UnluckyWitness.java#UnluckyWitnessWatcher",
+      ".watch"
+    ],
+    "cr": [
+      "CR 701.18b (https://yawgatog.com/resources/magic-rules/#R70118b): \"To ",
+      "play a card means to play that card as a land or to cast that card as ",
+      "a spell, whichever is appropriate.\""
+    ]
   }
 ]
