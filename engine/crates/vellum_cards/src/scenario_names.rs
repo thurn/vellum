@@ -78,6 +78,11 @@ fn handwritten_names() -> &'static BTreeSet<&'static str> {
     })
 }
 
+/// Whether a scenario that names `name` must declare it, unless it may name it anyway.
+pub(crate) fn is_handwritten(name: &str) -> bool {
+    handwritten_names().contains(name)
+}
+
 /// What every scenario may name: basic lands and the props, with their faces and tokens.
 fn shared() -> &'static BTreeSet<&'static str> {
     static SHARED: OnceLock<BTreeSet<&'static str>> = OnceLock::new();
