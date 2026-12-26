@@ -128,12 +128,12 @@ pub(super) fn pay_with_player<L: Layout>(
         CostPart::Life(n) => L::Life::from(n),
         // X was announced as the ability was activated or the spell cast, and is no more than
         // its controller's life ([`crate::casting::x_options`]).
-        CostPart::LifeX => top(s).x.to_layout().ok_or(Full::here())?,
+        // An amount of life was worked out as the ability was activated, and is kept alike.
+        CostPart::LifeX | CostPart::LifeFor(_) => top(s).x.to_layout().ok_or(Full::here())?,
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX
-        | CostPart::LifeFor(_)
         | CostPart::PayCountersFor(..)
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)

@@ -23,13 +23,15 @@ use super::cost_choice;
 use super::parts;
 use super::steps::top;
 
+/// The life `parts` take, with `x` as the X of "Pay X life" or as what an amount of life was
+/// worked out to be (`steps::activate` keeps both as the X of the ability).
 fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>, x: u16) -> u16 {
     parts
         .into_iter()
         .map(|part| {
             if let CostPart::Life(n) = *part {
                 u16::from(n)
-            } else if matches!(part, CostPart::LifeX) {
+            } else if matches!(part, CostPart::LifeX | CostPart::LifeFor(_)) {
                 x
             } else {
                 0

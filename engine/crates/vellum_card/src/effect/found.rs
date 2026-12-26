@@ -135,6 +135,12 @@ pub enum Found {
     /// show that card to all players for a brief time."), then goes where its types say. A
     /// land creature card is a land card. Only a library is searched. Archdruid's Charm.
     ByType(ByType),
+    /// "Search your library for a card. If it's an artifact card, you may put it onto the
+    /// battlefield. Otherwise, put that card into your hand. Then shuffle.": the searcher is asked
+    /// about a card of one of these card types, and one kept back, one of another type and one that
+    /// can't enter go to the hand, as [`PutTo::BattlefieldOrHand`] says of a look. The card is not
+    /// revealed (see CR 701.23e). A search for one card in one library alone. Treasure Chest.
+    MayEnterElseHand(Types),
     /// "Exile them. That player shuffles, then draws a card for each card exiled from their
     /// hand this way": the cards found are exiled, and the number of the search is how many
     /// of them left their owner's `from` for exile, which the next instruction reads as
@@ -153,6 +159,7 @@ impl Found {
         matches!(
             self,
             Found::OntoBattlefield
+                | Found::MayEnterElseHand(_)
                 | Found::OntoBattlefieldAttachedToThis
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped

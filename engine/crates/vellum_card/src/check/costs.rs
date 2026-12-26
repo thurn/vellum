@@ -299,8 +299,8 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
 
 /// Whether the terms of a cast offered as an effect resolves ([`crate::Effect::MayCast`]) are
 /// among those an offer can say: without paying the mana cost, mana of any type, exile or the bottom
-/// of a library, not both, instead of a graveyard, a lower cost, or counters for the spell's mana value, which is
-/// an alternative cost and so never beside a free cast (see CR 118.9a). The rest are of a permission
+/// of a library, not both, instead of a graveyard, a lower cost, or generic mana or counters for the spell's mana value
+/// rather than its mana cost, each an alternative cost and so never beside another (see CR 118.9a). The rest are of a permission
 /// that lasts ([`Malformed::OfferTerms`]).
 /// An offer `limited` to a mana value is of a free cast ([`Malformed::CastLimit`]).
 pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
@@ -343,7 +343,6 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || lands_tapped
         || played
         || later_turns
-        || instead.is_some()
         || waterbends_mana_value
         || during_your_turn
         || only_if.is_some()
@@ -355,6 +354,15 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || matches!(spell, Some(kind) if !of_a_face(kind))
     {
         return Err(Malformed::OfferTerms);
+    }
+    // One alternative cost (see CR 118.9a), of generic mana alone.
+    if let Some(cost) = instead
+        && (free
+            || counters_for_mana_value.is_some()
+            || cost.generic == 0
+            || !no_mana(&Cost::mana(ManaCost { generic: 0, ..cost })))
+    {
+        return Err(Malformed::CastInstead);
     }
     Ok(())
 }

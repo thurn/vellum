@@ -396,15 +396,22 @@ impl Scope<'_> {
         matches!(self.source, Source::ProposedSpell)
     }
 
-    /// Whether this is a granted "Whenever this creature attacks", whose trigger has nothing
-    /// else to keep than the permanent that granted it.
-    const fn granted_attack(self) -> bool {
+    /// Whether this is a granted "Whenever this creature attacks" or "Whenever this creature deals
+    /// combat damage to a player", whose trigger has no other object to keep than the permanent
+    /// that granted it: the creature is "this creature", and the player is kept apart.
+    const fn keeps_granter(self) -> bool {
         self.granted
             && matches!(
                 self.ability.trigger(),
                 Some(crate::Trigger {
                     subject: crate::Subject::This,
-                    event: crate::TriggerEvent::Attacks,
+                    event: crate::TriggerEvent::Attacks
+                        | crate::TriggerEvent::DealsDamage {
+                            to: crate::DealtTo::Player
+                                | crate::DealtTo::PlayerOrPlaneswalker
+                                | crate::DealtTo::PlayerOrBattle,
+                            ..
+                        },
                     ..
                 })
             )

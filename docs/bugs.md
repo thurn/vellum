@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A later instruction that read "cards exiled this way" found nothing when the
+  card had been exiled by an instruction that links it to its source ("exiled
+  with this artifact"), so a roll of 1 to 19 with Wizard's Spellbook offered no
+  copy to cast. `linked::exile_instruction` never told the resolution what it
+  had exiled, as `actions::exile` does. The guard is the scenario "Wizard's
+  Spellbook has a copy cast for {1} rather than its mana cost" in
+  `engine/cards/cards_2021_h2/afr/wizards_spellbook.rs`. No lint can find the
+  class, because an exile that later instructions don't read is correct too.
+
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
   Apothecary) was on the battlefield, in a game with a static ability that reads
@@ -42,18 +51,7 @@ was not found and fixed in the same session. Newest first.
   `a_power_counts_only_the_cards_with_flashback_you_own_in_exile` in
   `vellum_rules_tests` reads the power between the two steps. No type stops the
   class.
-- In a four-player Commander game, the kernel invariant reported "a stacked token
-  is named by another object or target" after a player conceded. A creature
-  still remembered blocking a token that had left (`Memo::WasBlocking`), and a
-  stack of two new tokens had since been made in that token's pool slot. The
-  invariant compared memos with stacks by slot alone, though every reader of
-  those memos checks the incarnation. The invariant now ignores a link whose
-  object has left (`State::named_by_memos`). Targets, delayed triggers and
-  carried objects had the same fault before. Guard: `Memo::link` lists every
-  memo that links to an object, in one exhaustive match that the invariant and
-  `State::forget_links_to` share, so a new kind of link can't skip the check.
-  The test `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot`
-  in `vellum_kernel/src/stacks/tests.rs` covers it.
+
 - In a four-player Commander game, the kernel invariant reported "a stacked
   token is named by another object or target" after a player conceded. A
   creature still remembered blocking a token that had left
@@ -67,6 +65,21 @@ was not found and fixed in the same session. Newest first.
   new kind of link can't skip the check. The test
   `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
   `vellum_kernel/src/stacks/tests.rs` covers it.
+
+- In a four-player Commander game, the kernel invariant reported "a stacked
+  token is named by another object or target" after a player conceded. A
+  creature still remembered blocking a token that had left
+  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
+  that token's pool slot. The invariant compared memos with stacks by slot
+  alone, though every reader of those memos checks the incarnation. The
+  invariant now ignores a link whose object has left (`State::named_by_memos`).
+  Targets, delayed triggers and carried objects had the same fault before.
+  Guard: `Memo::link` lists every memo that links to an object, in one
+  exhaustive match that the invariant and `State::forget_links_to` share, so a
+  new kind of link can't skip the check. The test
+  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs` covers it.
+
 - A double-faced permanent with its back face up that became a copy of a
   daybound creature (Olag, Ludevic's Hubris) turned over at night, and again at
   every later state-based action check. Day and night read the face the copy

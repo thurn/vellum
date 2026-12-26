@@ -8,7 +8,12 @@ import pytest
 
 from vellum_tools import xmage_classes, xmage_take
 from vellum_tools.card_facts import Cards, Unsupported
-from vellum_tools.mana_symbols import cost_text, split_color_tap, sacrifice_tap_text
+from vellum_tools.mana_symbols import (
+    cost_text,
+    equip_line,
+    split_color_tap,
+    sacrifice_tap_text,
+)
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
@@ -61,6 +66,10 @@ def test_equip_with_a_cost_that_is_no_mana_is_written_with_a_dash() -> None:
     cost: Json = {"parts": [{"action": "Sacrifice", "of": "Chosen"}]}
     lines = ["Equip\u2014Sacrifice a creature."]
     assert attach_text(ability, cost, lines) == "Equip&mdash;Sacrifice"
+    life: Json = {"parts": [{"action": "LifeFor"}]}
+    lines = ["Equip\u2014Pay 1 life for each card in your hand.", "Equip {2}"]
+    assert attach_text(ability, life, lines) == "Equip&mdash;Pay"
+    assert equip_line(lines, "Equip {2}") == "Equip {2}"
 
 
 def test_an_ability_word_names_only_the_ability_it_is_printed_before() -> None:

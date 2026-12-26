@@ -125,6 +125,12 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         # Forge's description of a keyword ability names the keyword.
         return keyword.split(" ")[0].capitalize()
     text = cost_text(ability, cost, parts)
+    instructions = cast(list[JsonObject], ability.get("instructions", []))
+    if text is None and [i["kind"] for i in instructions] == ["Attach"]:
+        # "Equip\u2014Pay 1 life for each card in your hand", which Forge describes so too.
+        lines = cards.paragraphs(cards.written_on(card, how))
+        if sum(p.startswith("Equip\u2014") for p in lines) == 1:
+            return "Equip\u2014"
     if text is None:
         raise Unsupported("an activated ability of a cost the exporter cannot write")
     # A boast, exhaust or power-up ability's paragraph starts with its keyword.

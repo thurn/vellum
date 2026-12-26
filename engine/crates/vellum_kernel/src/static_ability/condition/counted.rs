@@ -4,7 +4,6 @@
 
 use vellum_card::{Amount, Colors, CounterKind, Filter, Objects, Players, Span, Tally, Zone};
 
-use super::tally_players;
 use crate::static_ability::{GraveyardScope, owned_quality, read_by_the_layers, reads_printed};
 
 /// An amount a static ability's condition may compare.
@@ -90,6 +89,10 @@ pub(super) enum Counted {
     /// The number of unlocked doors among the permanents the filter accepts, read for the
     /// controller of the permanent with the ability ([`Amount::UnlockedDoors`]).
     UnlockedDoors(Filter),
+    /// The number of differently named dungeons that the controller of the permanent with the
+    /// ability has completed ([`Amount::CompletedDungeonsDistinct`]). Completing one marks the
+    /// layer results stale (`State::complete_dungeon`).
+    CompletedDungeons,
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -186,6 +189,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             colors,
         } => Some(Counted::Devotion(*colors)),
+        Amount::CompletedDungeonsDistinct(Players::You) => Some(Counted::CompletedDungeons),
         Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
             tally_players(*players).map(|players| Counted::Tally(players, *tally))
         }
@@ -287,5 +291,29 @@ pub(super) fn different_powers(amount: &Amount) -> Option<Filter> {
         Some(*filter)
     } else {
         None
+    }
+}
+
+/// The players a static ability's tally may name: you, each opponent or each player, of the
+/// permanent's controller.
+pub(super) const fn tally_players(players: Players) -> Option<Players> {
+    match players {
+        Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
+        Players::Target(_)
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_)
+        | Players::Enchanted
+        | Players::ThatPlayer
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Chosen
+        | Players::MostLife
+        | Players::SubgameNonwinners
+        | Players::Unable
+        | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
+        | Players::OpponentsWhoAttackedYou
+        | Players::EachOther(_) => None,
     }
 }

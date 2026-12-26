@@ -221,6 +221,22 @@ pub const fn may_cast_copy_free(player: Players, card: Objects) -> Effect {
     }
 }
 
+/// [`Effect::MayCast`] of a copy on `terms`: "copy [card]. [Player] may cast the copy", as Wizard's
+/// Spellbook's "by paying {1} rather than paying its mana cost" ([`CastTerms::instead`]).
+pub const fn may_cast_copy_on(player: Players, card: Objects, terms: &'static CastTerms) -> Effect {
+    Effect::MayCast {
+        player,
+        card,
+        terms,
+        free_below: None,
+        copy: true,
+        face: CastFace::Up,
+        within_x: false,
+        any_number: false,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCast`] of a card chosen by the mana spent on X, cast face down: "[player] may
 /// choose [card] whose mana cost could be paid by some amount of, or all of, the mana you
 /// spent on {X}. If [they] do, [they] may cast that card face down as a 2/2 creature spell

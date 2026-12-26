@@ -27,6 +27,22 @@ impl Ctx {
             // "Return it": the trigger just named the creature whose card this is.
             return text.replacen("return this card", "return it", 1);
         }
+        // "This creature's power and toughness are each equal to [amount]", of what becomes a
+        // creature with an ability that sets its size.
+        if let Some(crate::LayerSpec {
+            affected: crate::Objects::This,
+            condition: None,
+            modifications: [crate::Modification::SetBasePt(power, toughness)],
+        }) = ability.layer()
+            && power == toughness
+            && !matches!(power, crate::Amount::Fixed(_) | crate::Amount::X)
+        {
+            return format!(
+                "\"{} power and toughness are each equal to {}.\"",
+                crate::render::words::possessive(crate::render::THIS_CREATURE),
+                self.amount(**power)
+            );
+        }
         // What a card gains in exile names it "this card", and what a token gains with a link to
         // the card exiled for it names it "this token".
         let holder = if ability.zones() == ZoneSet::EXILE {

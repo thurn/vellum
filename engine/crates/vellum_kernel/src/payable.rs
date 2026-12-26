@@ -404,6 +404,14 @@ fn is_paid_apart(a: &Ability) -> bool {
         || crate::table::counted_removal(a).is_some()
 }
 
+/// "Equip—Pay 1 life for each card in your hand": life for an amount and nothing more, which the
+/// steps of an activation keep as they do an X.
+fn is_life_for_amount(a: &Ability) -> bool {
+    a.kind() == vellum_card::AbilityKind::Activated
+        && a.cost().life_for().is_some()
+        && a.cost().mana.is_zero()
+}
+
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
 /// and taps it, optionally sacrificing it too, with an {X} only where it says how much mana the
@@ -463,6 +471,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     };
     if let Some(part) = cost.parts().iter().find(|part| {
         !supports(part, CostContext::Activation)
+            && !is_life_for_amount(a)
             && !exiles_itself(part)
             && !acts_on_its_permanent(part)
             && !paid_by_ward(part)

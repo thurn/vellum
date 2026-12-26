@@ -31,6 +31,19 @@ impl Cost {
         self.kinds & kinds::OTHER != 0 && self.has_life_x()
     }
 
+    /// The amount of a cost that is "Pay life equal to [amount]" and nothing more
+    /// ([`CostPart::LifeFor`]), mana aside.
+    #[inline]
+    pub const fn life_for(&self) -> Option<&'static crate::Amount> {
+        if self.kinds & kinds::OTHER != 0
+            && let [CostPart::LifeFor(amount)] = self.parts
+        {
+            Some(amount)
+        } else {
+            None
+        }
+    }
+
     /// The kind of the player's own counters that a part takes X of, as "Pay X {E}" does
     /// ([`CostPart::PayCountersX`]).
     #[inline]

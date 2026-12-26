@@ -13,7 +13,7 @@ use crate::state::State;
 
 mod counted;
 
-use counted::{Counted, counted, different_powers};
+use counted::{Counted, counted, different_powers, tally_players};
 
 use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
@@ -428,30 +428,6 @@ fn flag_compared(condition: &Condition) -> Option<(Players, Tally, bool)> {
     tally_players(*players).map(|players| (players, *tally, happened))
 }
 
-/// The players a static ability's tally may name: you, each opponent or each player, of the
-/// permanent's controller.
-const fn tally_players(players: Players) -> Option<Players> {
-    match players {
-        Players::You | Players::EachOpponent | Players::EachPlayer => Some(players),
-        Players::Target(_)
-        | Players::ControllerOf(_)
-        | Players::OwnerOf(_)
-        | Players::Enchanted
-        | Players::ThatPlayer
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::SubgameNonwinners
-        | Players::Unable
-        | Players::Unpaid
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::EachOther(_) => None,
-    }
-}
-
 /// Whether [`holds`] reads `condition`.
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
@@ -469,7 +445,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         // "As long as equipped creature is attacking", of the creature the permanent with the
         // ability is attached to.
         | Condition::Is(Objects::AttachedTo, Filter::Attacking)
-        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
+        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing)
+        // "As long as you've completed a dungeon": completing one marks the results stale.
+        | Condition::CompletedDungeon(Players::You) => true,
         Condition::Compare(..) if flag_compared(condition).is_some() => true,
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
         Condition::Is(Objects::This | Objects::AttachedTo, filter) => read_by_the_layers(*filter),
@@ -673,6 +651,9 @@ fn read_amount<L: Layout>(
         Some(Counted::CountersOn(filter, kind)) => wide(results.counters_on(filter, kind)),
         Some(Counted::CountersAmong(filter)) => wide(results.counters_among(filter)),
         Some(Counted::UnlockedDoors(filter)) => wide(results.unlocked_doors(filter)),
+        Some(Counted::CompletedDungeons) => {
+            i64::from(s.dungeon_place(results.you()).completed_distinct())
+        }
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
 }
@@ -770,6 +751,8 @@ pub fn holds<L: Layout>(
             Players::You,
             designation @ vellum_card::PlayerDesignation::CitysBlessing,
         ) => s.holds_designation(results.you(), *designation),
+        // See CR 309.7: whichever dungeon it was, and however long ago.
+        Condition::CompletedDungeon(Players::You) => s.dungeon_place(results.you()).completed() > 0,
         // The layers ask this only of an object at a battlefield position.
         Condition::OnBattlefield(Objects::This) => true,
         Condition::Not(condition) => !holds(s, at, condition, results),

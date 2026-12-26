@@ -91,7 +91,8 @@ pub enum Unapplied {
     Unwatched,
     /// A static ability a card grants defines a power or toughness ([`Modification::DefinePt`]),
     /// which only a characteristic-defining ability does, and a granted ability is one only of
-    /// what a copy effect or the effect that makes a token gives (see CR 604.3a). Or it borrows
+    /// what a copy effect or the effect that makes a token gives (see CR 604.3a): any other says
+    /// [`Modification::SetBasePt`], as Druid Class's does. Or it borrows
     /// keywords or protection ([`Modification::BorrowKeywords`],
     /// [`Modification::BorrowProtection`]), which no card grants.
     GrantedAmount,

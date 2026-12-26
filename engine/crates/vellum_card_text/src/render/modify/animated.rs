@@ -165,8 +165,14 @@ impl Ctx {
                 | Modification::AddEveryCreatureType => return None,
             }
         }
-        let (creature, (power, toughness)) = creature.zip(base)?;
-        let plain = gained.is_none() && granted.is_none();
+        let creature = creature?;
+        // "Becomes a creature with haste and "This creature's power and toughness are each equal
+        // to the number of lands you control."": what it gains says its size.
+        let sized = base.is_none() && granted.is_some_and(|ix| self.grants_a_size(ix));
+        if base.is_none() && !sized {
+            return None;
+        }
+        let plain = gained.is_none() && granted.is_none() || sized;
         // "This land becomes a 3/3 creature with vigilance and all creature types."
         let only_has = colors.is_none() && all_types;
         if !creature.contains(Types::CREATURE)
@@ -182,6 +188,7 @@ impl Ctx {
         // "Target creature becomes a blue Serpent with base power and toughness 5/5": a
         // replaced creature type on what is a creature already.
         if replaces
+            && let Some((power, toughness)) = base
             && creature == Types::CREATURE
             && gained.is_none()
             && granted.is_none()
@@ -198,7 +205,9 @@ impl Ctx {
             ));
         }
         let who = self.objects(objects);
-        let mut words = vec![format!("{power}/{toughness}")];
+        let mut words: Vec<_> = (base.iter())
+            .map(|(power, toughness)| format!("{power}/{toughness}"))
+            .collect();
         words.extend(colors);
         words.extend(subtypes.into_iter().map(str::to_owned));
         words.extend(types(creature).iter().map(ToString::to_string));
@@ -219,6 +228,16 @@ impl Ctx {
         }
         // A following "it's still a land" says it.
         Some((text, is_land && !said_after))
+    }
+
+    /// Whether the granted ability at `ix` sets its own permanent's base power and toughness.
+    fn grants_a_size(&self, ix: crate::GrantIx) -> bool {
+        (self.face.and_then(|face| face.grants.get(ix.index())))
+            .and_then(crate::Ability::layer)
+            .is_some_and(|spec| {
+                spec.affected == Objects::This
+                    && matches!(spec.modifications, [Modification::SetBasePt(..)])
+            })
     }
 
     /// Whether `objects` is a target that the text calls a creature.

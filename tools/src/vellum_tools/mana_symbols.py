@@ -797,7 +797,9 @@ def equip_line(paragraphs: list[str], keyword: str) -> str | None:
     its quality, "Equip legendary creature {3}" (CR 702.6c), which both oracles'
     descriptions repeat, on a card with several equip lines; None on a card with one, or
     where no one line has the cost. `keyword` is "Equip" and the cost."""
-    lines = [p.split(" (")[0] for p in paragraphs if p.startswith("Equip ")]
+    lines = [
+        p.split(" (")[0] for p in paragraphs if p.startswith(("Equip ", "Equip\u2014"))
+    ]
     if len(lines) < 2:
         return None
     mana = keyword[len("Equip ") :]

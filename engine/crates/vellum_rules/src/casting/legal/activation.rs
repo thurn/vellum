@@ -29,7 +29,7 @@ use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
 use super::opponents;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
-use super::resources::{ability_payable, player_resources_payable};
+use super::resources::{ability_payable, least_paid_x, player_resources_payable};
 use super::{Failure, Situation, card_grants, split_second};
 use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
@@ -198,6 +198,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     {
         return Some(Failure::Cost);
     }
+    let Some(x) = least_paid_x(s, t, now, slot, a, pays_nothing) else {
+        return Some(Failure::Cost);
+    };
     // See CR 118.3: "A player can't pay a cost without having the necessary resources to pay
     // it fully." A cost that removes counters from the permanent needs that many on it, of
     // its kind or, for counters of any kind, in all.
@@ -251,7 +254,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return exact_total::failure::<L, TARGETS>(s, t, now, slot, ability, a);
     }
     // Check the mana before finding targets.
-    let paid = activation_payable(s, t, now, slot, ability, a, a.least_x().into());
+    let paid = activation_payable(s, t, now, slot, ability, a, x);
     if !paid {
         return Some(Failure::Mana);
     }

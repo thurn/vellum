@@ -635,6 +635,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::PayCountersX(_)
             | CostPart::Life(_)
             | CostPart::LifeX
+            | CostPart::LifeFor(_)
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
             // Paid after every other part, its mana too ([`mill::pay_last`]), and paid with the
             // mana of the total cost ([`super::own_mana_cost`]).
@@ -646,11 +647,8 @@ pub(super) fn pay<L: Layout>(
             CostPart::DiscardAtRandom(_) => {
                 unreachable!("the card table refuses a random discard as a casting cost")
             }
-            // Only an effect asks for an amount of mana, life or counters that it works out.
-            CostPart::OneOf(_)
-            | CostPart::LifeFor(_)
-            | CostPart::GenericFor(_)
-            | CostPart::PayCountersFor(..) => {
+            // Only an effect asks for an amount of mana or counters that it works out.
+            CostPart::OneOf(_) | CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
             }
         }

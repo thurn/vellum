@@ -16,9 +16,12 @@ pub(in crate::casting) enum From {
     PriorityFree,
     /// During a resolution that offers it (see CR 608.2g), for free or not. With `only`, the
     /// resolution offers the cast only for one alternative cost. With `any_mana`, mana of any
-    /// type can be spent to cast the spell (see CR 609.4b).
+    /// type can be spent to cast the spell (see CR 609.4b). `instead` is the generic mana paid
+    /// rather than the mana cost, of a cast that is then free of its mana cost
+    /// ([`CastTerms::instead`]).
     Resolution {
         free: bool,
+        instead: u8,
         any_mana: bool,
         only: Option<Only>,
     },
@@ -40,6 +43,11 @@ impl From {
     pub(in crate::casting) const fn resolution(terms: CastTerms, only: Option<Only>) -> From {
         From::Resolution {
             free: terms.free,
+            // The definition check holds it to generic mana.
+            instead: match terms.instead {
+                Some(cost) => cost.generic,
+                None => 0,
+            },
             any_mana: terms.any_mana,
             only,
         }
@@ -51,8 +59,14 @@ impl From {
     pub(in crate::casting) fn without_paying(self) -> From {
         match self {
             From::Priority | From::PriorityFree => From::PriorityFree,
-            From::Resolution { only, any_mana, .. } => From::Resolution {
+            From::Resolution {
+                only,
+                any_mana,
+                instead,
+                ..
+            } => From::Resolution {
                 free: true,
+                instead,
                 any_mana,
                 only,
             },

@@ -601,11 +601,18 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
                 | Found::ByType(_)
+                | Found::MayEnterElseHand(_)
                 | Found::TappedWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesExileWithThis
                 | Found::OntoBattlefieldTappedWithoutShuffle,
+            ..
+        }
+        // One question, about one card.
+        | Effect::Search {
+            found: Found::MayEnterElseHand(_),
+            count: Amount::Fixed(0 | 2..),
             ..
         }
         // The count of cards exiled from one zone is a search of several.

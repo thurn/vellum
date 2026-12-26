@@ -90,6 +90,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
+        | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
@@ -128,6 +129,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealOneOfEachToHand
         | Found::Sorted { .. }
         | Found::ByType(_)
+        | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),

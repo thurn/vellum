@@ -30,7 +30,7 @@ mod put;
 mod revealed;
 mod separate;
 
-pub(crate) use put::{place_of, put_rest, put_to};
+pub(crate) use put::{battlefield_or_hand, place_of, put_rest, put_to};
 
 /// The top `n` cards of a player's library, or all of it if it has fewer.
 /// Uses the same card order as a draw ([`State::library_cards_from_top`]).

@@ -726,6 +726,10 @@ impl Ctx {
                 }
                 Found::OneOfEach(_) => unreachable!("worded above"),
                 Found::ExileCounting { .. } => unreachable!("a search of several zones only"),
+                Found::MayEnterElseHand(types) => {
+                    let placed = c.may_enter_else_hand(player, put, types);
+                    return format!("{library} library for {cards}. {placed}. Then {shuffle}");
+                }
                 Found::ByType(places) => {
                     let reveal = verb("reveal", "reveals");
                     let sorted = c.by_type(player, (put, it), &places);

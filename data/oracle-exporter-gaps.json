@@ -6429,5 +6429,11 @@
     "card": "Sorin, Imperious Bloodlord",
     "scenario": "generated 65: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
     "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wizard's Spellbook",
+    "scenario": "Wizard's Spellbook has a copy cast for {1} rather than its mana cost",
+    "gap": "XMage picks the copy's spell ability before it marks the copy as playable from exile, so a sorcery has none that can be cast then. For a person it falls back on the card's own spell ability, and its test player stops there instead (\"Missing CHOICE def\"), whatever the script answers."
   }
 ]

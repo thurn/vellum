@@ -75,6 +75,7 @@ use payment::{
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
+pub(super) use resources::life_for;
 pub(crate) use spent::spare_moved;
 pub(super) use spent::{granter_spent, spent_by_cost};
 pub use ways::castable_from_graveyard;

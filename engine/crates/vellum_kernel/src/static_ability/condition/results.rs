@@ -23,7 +23,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::During { .. }
         | Condition::Paired(_)
-        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
+        | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing)
+        | Condition::CompletedDungeon(Players::You) => true,
         Condition::Compare(left, _, right) => {
             amount_reads_results(left) || amount_reads_results(right)
         }
@@ -121,6 +122,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
     matches!(
         amount,
         Amount::Count(_)
+            | Amount::CompletedDungeonsDistinct(_)
             | Amount::Counters(vellum_card::Objects::All { .. }, _)
             | Amount::AllCounters(vellum_card::Objects::All { .. })
             | Amount::Distinct(
@@ -160,6 +162,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::MostOpposingCounters(_)
                 | Counted::UnspentMana(_)
                 | Counted::Devotion(_)
+                | Counted::CompletedDungeons
                 | Counted::CounterKinds(_)
                 | Counted::CountersOn(..)
                 | Counted::CountersAmong(_)

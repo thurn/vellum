@@ -6,7 +6,7 @@ use crate::card::ObjectAbility;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
 use crate::state::{
     AbilityRef, CastKind, CastStep, Casting, GrantSource, ObjectRef, StackEntry, StackItem, State,
@@ -16,6 +16,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
 
 use super::super::costs::lock_activation_changes;
+use super::super::legal;
 use super::super::own_mana_cost;
 use super::super::parts;
 use super::super::phyrexian;
@@ -117,6 +118,12 @@ pub(crate) fn begin_activate<L: Layout>(
     let mut c = Casting::new(player, CastKind::Activation, step);
     if pays_nothing {
         c.pay_nothing();
+    }
+    // "Pay 1 life for each card in your hand": the cost is locked in as the ability is activated
+    // (see CR 601.2f): "Then the resulting total cost becomes “locked in.” If effects
+    // would change the total cost after this time, they have no effect.""
+    if !pays_nothing && let Some(life) = legal::life_for(s, t, player, slot, a)? {
+        s.announce_x(L::Count::try_from_u64(life.into()).ok_or(Full::here())?);
     }
     if lent_any_color {
         c.set_lent_any_color();

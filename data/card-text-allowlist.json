@@ -6274,5 +6274,32 @@
       "other"
     ],
     "extra": []
+  },
+  "Hand of Vecna": {
+    "reason": "wording",
+    "note": "The creature is chosen as the ability resolves, as the card's ruling says, so the definition says that choice as an instruction of its own.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Precipitous Drop": {
+    "reason": "wording",
+    "note": "\"It gets -5/-5 instead\" is two effects of which one applies at a time: -2/-2 while you haven't completed a dungeon and -5/-5 while you have.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Treasure Chest": {
+    "reason": "wording",
+    "note": "\"Trapped!\" is a flavor word of the first row and has no rules meaning.",
+    "missing": [
+      "trapped"
+    ],
+    "extra": []
   }
 }

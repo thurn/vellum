@@ -431,6 +431,10 @@ pub(crate) fn instruction<L: Layout>(
                 sorted(game, resolution, player, cards, mana_value_at_most, places)?;
             }
             Found::ByType(places) => by_type(game, player, cards, &places)?,
+            Found::MayEnterElseHand(types) => {
+                let may = Some(Filter::Types(types));
+                library::battlefield_or_hand(game, resolution, player, cards, false, may)?;
+            }
             Found::ExileCounting { .. } => unreachable!("a search of several zones only"),
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;

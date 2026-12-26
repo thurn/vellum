@@ -7,6 +7,7 @@
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 
 use crate::card::{Ability, CostAction, CostPart, Words};
+use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -15,6 +16,7 @@ use crate::table::GameTable;
 
 use super::super::parts;
 use super::super::x_options::counters_cover_x;
+use super::Situation;
 
 /// Whether `player` has the objects to pay every part of the cost of the ability `a` of the object
 /// in `slot` that is paid with objects, and for a crew ability enough creatures that can crew
@@ -63,6 +65,50 @@ pub(super) fn ability_payable<L: Layout>(
     payable && parts::has_crew(s, t, player, slot, a, words)
 }
 
+/// The life that the ability `a` of the object in `slot` costs `player`, where its cost is life
+/// equal to an amount ([`crate::card::Cost::life_for`]): "Equip—Pay 1 life for each card in your
+/// hand." None for any other cost.
+///
+/// # Errors
+///
+/// `Full` if the amount can't be worked out in this layout.
+#[inline]
+pub(in crate::casting) fn life_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> Result<Option<u32>, Full> {
+    (a.cost().life_for())
+        .map(|amount| crate::interpret::amount_for(s, t, slot, player, *amount))
+        .transpose()
+}
+
+/// The least X that the ability `a` of the object in `slot` is activated for, or the life it costs
+/// where that is an amount, which its steps keep as an X: none where the player can't pay that life.
+#[inline]
+pub(super) fn least_paid_x<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    a: &Ability,
+    pays_nothing: bool,
+) -> Option<u64> {
+    if a.cost().life_for().is_none() || pays_nothing {
+        return Some(a.least_x().into());
+    }
+    let Ok(life) = life_for(s, t, now.player, slot, a) else {
+        now.probe.mark_incomplete();
+        return None;
+    };
+    let life = life?;
+    <L::Life as vellum_kernel::Number>::try_from_i64(life.into())
+        .is_some_and(|life| life::can_pay_total_to_cast(s, t, now.player, life))
+        .then_some(life.into())
+}
+
 /// Whether `player` can pay the parts that cost life or counters. [`life::can_pay_to_cast`]
 /// checks payments of life (see [CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "If a
 /// cost or effect allows a player to pay an amount of life greater than 0, the player may do
@@ -75,7 +121,7 @@ pub(super) fn player_resources_payable<L: Layout>(
     least_x: u8,
 ) -> bool {
     parts.iter().all(|part| match part {
-        CostPart::LifeFor(_) | CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
+        CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
         CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
@@ -89,7 +135,9 @@ pub(super) fn player_resources_payable<L: Layout>(
             counters_cover_x(s, t, player, parts, *kind, least_x.into())
         }
         CostPart::Mill(n) => parts::can_mill(s, player, *n),
-        CostPart::This(_)
+        // [`least_paid_x`] says whether the player has the life for an amount.
+        CostPart::LifeFor(_)
+        | CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
         | CostPart::LoyaltyX

@@ -37,6 +37,10 @@ impl Ctx {
             if terms.free {
                 cast.push_str(" without paying its mana cost");
             }
+            if let Some(mana) = terms.instead {
+                let paid = super::words::mana_text(mana);
+                cast = format!("{cast} by paying {paid} rather than paying its mana cost");
+            }
             if let Some(kind) = terms.counters_for_mana_value {
                 let symbol = super::counter_payment(kind, 1);
                 cast = format!(
