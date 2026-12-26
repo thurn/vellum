@@ -55,6 +55,13 @@ pub const fn counter(objects: Objects) -> Effect {
     Effect::Counter(objects)
 }
 
+/// [`StackEffect::CounterThenMayCopy`](crate::StackEffect::CounterThenMayCopy): "counter
+/// [spell]. If [condition], you may copy the spell countered this way. You may choose new
+/// targets for the copy."
+pub const fn counter_then_may_copy(spell: Objects, condition: &'static crate::Condition) -> Effect {
+    Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell, condition })
+}
+
 /// [`Effect::CounterInto`] exile: "counter [spell]. If that spell is countered this way, exile
 /// it instead of putting it into its owner's graveyard."
 pub const fn counter_and_exile(spells: Objects) -> Effect {

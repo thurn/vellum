@@ -15,8 +15,8 @@ use std::cell::Cell;
 
 use vellum_engine::card::{
     AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, Effect, Face, Filter,
-    Found, KeywordEffect, Modification, Objects, Players, PutTo, Recipients, Taken, TriggerEvent,
-    Types,
+    Found, KeywordEffect, Modification, Objects, Players, PutTo, Recipients, StackEffect, Taken,
+    TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -282,7 +282,10 @@ impl Effects {
             Effect::ExchangeControl(_, theirs) => e.removal = removed(theirs),
             // Ending the turn exiles every spell on the stack, as a counterspell would remove
             // the one it targets.
-            Effect::Counter(_) | Effect::CounterInto { .. } | Effect::EndTurn => e.counters = 1,
+            Effect::Counter(_)
+            | Effect::CounterInto { .. }
+            | Effect::OnStack(StackEffect::CounterThenMayCopy { .. })
+            | Effect::EndTurn => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,
             Effect::Keyword(KeywordEffect::ExtraTurn(extra))
                 if matches!(extra.player, Players::You) =>

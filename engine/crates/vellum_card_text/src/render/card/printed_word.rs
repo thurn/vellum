@@ -27,12 +27,16 @@ pub(super) fn with_flavor_word(face: &Face, index: usize, text: String) -> Strin
     }
 }
 
+/// The sentence that follows the one that makes a copy, and belongs to its paragraph.
+const NEW_TARGETS: &str = ". You may choose new targets for the copy.";
+
 /// `text` with the word `flavor` on a paragraph of its own before the sentence it begins, when
 /// it begins a later sentence than the first.
 fn with_later_word(text: String, flavor: &FlavorWord) -> String {
     let sentence = match flavor.place {
         WordPlace::Opening => return text,
-        WordPlace::Last => text.rfind(". "),
+        // "You may choose new targets for the copy" goes on from the sentence that copies.
+        WordPlace::Last => text.strip_suffix(NEW_TARGETS).unwrap_or(&text).rfind(". "),
         WordPlace::Instead { .. } => (text.find(" instead")).and_then(|at| text[..at].rfind(". ")),
     };
     match sentence {

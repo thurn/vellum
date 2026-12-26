@@ -10,12 +10,22 @@ use crate::filter::Filter;
 use crate::{StackEffect, TargetChange};
 
 impl Ctx {
-    /// An instruction about a spell or ability on the stack.
-    pub(super) fn on_stack(&mut self, instruction: StackEffect) -> String {
-        match instruction {
+    /// The clauses of an instruction about a spell or ability on the stack.
+    pub(super) fn on_stack(&mut self, instruction: StackEffect) -> Vec<String> {
+        vec![match instruction {
             // The keyword line says the whole ability; this is its reminder's effect.
             StackEffect::Ward => {
                 "counter that spell or ability unless that player pays the ward cost".to_owned()
+            }
+            // Three sentences, the last two of them about the copy.
+            StackEffect::CounterThenMayCopy { spell, condition } => {
+                let counter = self.acts(("counter", "counters"), spell, "");
+                let condition = self.condition(*condition);
+                return vec![
+                    counter,
+                    format!("if {condition}, you may copy the spell countered this way"),
+                    "you may choose new targets for the copy".to_owned(),
+                ];
             }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
             StackEffect::CounterOpponentsUnlessPaid(mana) => format!(
@@ -33,7 +43,7 @@ impl Ctx {
                  becomes plotted",
                 self.objects(spells)
             ),
-        }
+        }]
     }
 
     /// The spell a player gains control of: "target spell" the first time and "that spell"

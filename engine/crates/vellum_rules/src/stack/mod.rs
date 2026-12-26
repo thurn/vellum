@@ -85,7 +85,7 @@ fn remove_spells<L: Layout>(
 }
 
 /// The instructions about a spell on the stack that need no more than this to dispatch: rebound,
-/// plotting it as it resolves, and copying it with a given target. None leaves the outcome as
+/// plotting it as it resolves, copying it with a given target, and countering it to copy it. None leaves the outcome as
 /// it was.
 #[cold]
 #[inline(never)]
@@ -98,6 +98,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::GainsRebound(spells) => crate::casting::gain_rebound(run, spells)?,
         StackEffect::PlotAsResolves(spells) => crate::casting::plot_as_resolves(run, spells)?,
         StackEffect::DoubleX(spells) => return x::double_instruction(run, spells).map(Some),
+        StackEffect::CounterThenMayCopy { spell, condition } => {
+            return crate::objects::copy::countered_instruction(run, spell, condition).map(Some);
+        }
         StackEffect::CopyTargeting { of, to } => {
             return crate::objects::copy::targeting_instruction(run, of, to).map(Some);
         }

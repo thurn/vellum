@@ -34,6 +34,7 @@ impl Those {
             effect,
             Effect::Counter(_)
                 | Effect::CounterInto { .. }
+                | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { .. })
                 | Effect::Destroy { .. }
                 | Effect::Exile(_)
                 | Effect::Airbend(_)

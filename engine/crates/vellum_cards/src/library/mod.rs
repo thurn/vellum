@@ -60,6 +60,7 @@ mod completed_dungeons;
 mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
+mod copied_counters;
 mod copied_from_exile;
 pub mod copies;
 mod copies_of_exiled;
@@ -381,6 +382,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     top_card_guess::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
+    copied_counters::BY_CARD,
     copied_from_exile::BY_CARD,
     copies::BY_CARD,
     land_copies::BY_CARD,

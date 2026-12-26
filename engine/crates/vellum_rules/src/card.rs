@@ -20,9 +20,9 @@ pub use vellum_card::{
     Modification, Node, ObjectAbility, Objects, OneAtATime, OptionKind, OptionTrigger, Part, Place,
     Players, Prompt, Purpose, PutTo, Quantities, Recipients, Replaced, Replacement, Rewrite,
     RuleChange, Says, Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep, Span,
-    SpecIx, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally, TargetKind,
-    TargetSpec, TargetTone, TextWord, Timing, Trigger, TriggerEvent, Types, Words, ZoneSet,
-    counter_kinds, mana,
+    SpecIx, StackEffect, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally,
+    TargetKind, TargetSpec, TargetTone, TextWord, Timing, Trigger, TriggerEvent, Types, Words,
+    ZoneSet, counter_kinds, mana,
 };
 pub use vellum_card::{
     CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,

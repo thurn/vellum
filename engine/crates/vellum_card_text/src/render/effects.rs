@@ -34,7 +34,7 @@ impl Ctx {
             // A card says only the choice before a `ChooseFor`: "Choose a creature card".
             Effect::MarkAbilityUsed | Effect::ChooseFor(_) => Vec::new(),
             Effect::Keyword(keyword) => self.keyword_effect(keyword),
-            Effect::OnStack(instruction) => vec![self.on_stack(instruction)],
+            Effect::OnStack(instruction) => self.on_stack(instruction),
             Effect::Proliferate => vec!["proliferate".to_owned()],
             Effect::LoseLifeUnlessEach {
                 players,

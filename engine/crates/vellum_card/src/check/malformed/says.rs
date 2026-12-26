@@ -322,7 +322,7 @@ impl Malformed {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), or with `TargetChange::ChangeOneTo` those of the spell that a cast trigger is about (`Objects::TriggeredOn`), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"
             }
             Malformed::GainControlOfSpell => {
-                "`StackEffect::GainControl` takes control of its ability's target spell: use `Objects::Target` of a spec that can choose a spell, such as `TargetSpec::spell()`"
+                "`StackEffect::GainControl` takes control of its ability's target spell, and `StackEffect::CounterThenMayCopy` counters it: use `Objects::Target` of a spec that can choose a spell, such as `TargetSpec::spell()`"
             }
             Malformed::WhileControlled => {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"

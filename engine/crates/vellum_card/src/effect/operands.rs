@@ -216,6 +216,12 @@ impl Effect {
                 | crate::StackEffect::PlotAsResolves(spells)
                 | crate::StackEffect::DoubleX(spells),
             ) => Operands::of_objects(spells),
+            Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell, condition }) => {
+                Operands {
+                    condition: Some(condition),
+                    ..Operands::of_objects(spell)
+                }
+            }
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {
                 to: Some(to),
                 ..Operands::of_objects(of)
