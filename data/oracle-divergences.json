@@ -8127,5 +8127,24 @@
       "stack. For more information, see section 6, 'Spells, Abilities, and ",
       "Effects.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Expose the Culprit",
+    "scenario": "Expose the Culprit exiles a token with disguise for good",
+    "reason": [
+      "XMage turns the chosen creatures into cards with game.getCard and ",
+      "drops the nulls, which includes a token on the battlefield. Only the ",
+      "original card is exiled and cloaked, so the token stays on the ",
+      "battlefield instead of being exiled and ceasing to exist."
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/ExposeTheCulprit.java#apply",
+    "cr": [
+      "CR 111.8 (https://yawgatog.com/resources/magic-rules/#R1118): \"A ",
+      "token that has left the battlefield can't move to another zone or come ",
+      "back onto the battlefield. If such a token would change zones, it ",
+      "remains in its current zone instead. It ceases to exist the next time ",
+      "state-based actions are checked; see rule 704.\""
+    ]
   }
 ]
