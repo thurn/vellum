@@ -7948,5 +7948,82 @@
       "{r}",
       "{r}"
     ]
+  },
+  "Death's Oasis": {
+    "reason": "wording",
+    "note": "\"Lesser mana value\" is read against the creature that died, which the trigger's event names; the renderer leaves the words \"than the creature that died\" out.",
+    "missing": [
+      "died"
+    ],
+    "extra": []
+  },
+  "Drannith Magistrate": {
+    "reason": "wording",
+    "note": "Anywhere other than their hands is every zone a card can otherwise be cast from: graveyard, library, exile and command zone.",
+    "missing": [
+      "anywhere",
+      "hand",
+      "other"
+    ],
+    "extra": [
+      "command",
+      "exile",
+      "graveyard",
+      "library",
+      "zone"
+    ],
+    "order": " -> exile"
+  },
+  "Hunted Nightmare": {
+    "reason": "wording",
+    "note": "The targeted opponent chooses one creature they control and puts the counter on it, said as a choice and then a placement.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Momentum Rumbler": {
+    "reason": "wording",
+    "note": "\"Doesn't have first strike\" and the renderer's \"isn't a permanent with first strike\" ask the same of the attacking creature.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Primal Empathy": {
+    "reason": "wording",
+    "note": "A creature with power at least the greatest among creatures has the greatest power; only creatures on the battlefield are counted.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "The Ozolith": {
+    "reason": "wording",
+    "note": "Moving counters is written as putting the artifact's counters on the target and then removing them from the artifact.",
+    "missing": [
+      "move"
+    ],
+    "extra": [
+      "remove"
+    ]
+  },
+  "Winota, Joiner of Forces": {
+    "reason": "wording",
+    "note": "The card is chosen from the six looked at and then put onto the battlefield tapped and attacking, and the others go to the bottom in a random order whether or not one was taken.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "5",
+      "6",
+      "6",
+      "6",
+      "if-done",
+      "otherwise",
+      "owner"
+    ]
   }
 }
