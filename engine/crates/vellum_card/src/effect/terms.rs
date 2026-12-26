@@ -678,11 +678,7 @@ pub enum Taken {
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     OneOfEachLooked(&'static Filter),
-    /// "Reveal the top N cards of your library. For each color pair, choose a card that's
-    /// exactly those colors from among them. Put the chosen cards into your hand": every card is
-    /// revealed, and for each of the ten pairs of colors the player chooses one card of exactly
-    /// those two, if there is one. The cards chosen go to hand together. Niv-Mizzet Reborn.
-    OneOfEachColorPair,
+    OneOfEachColorPair, // One of each of [`Filter::COLOR_PAIRS`] to hand.
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N
