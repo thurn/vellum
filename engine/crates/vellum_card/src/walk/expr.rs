@@ -306,6 +306,7 @@ impl Amount {
                 players.walk(visit);
                 if let Tally::EnteredMatching(filter)
                 | Tally::SpellsCastMatching(filter)
+                | Tally::SacrificedMatching(filter)
                 | Tally::ZoneMoves(crate::ZoneMoves { filter, .. }) = tally
                 {
                     filter.walk(visit);

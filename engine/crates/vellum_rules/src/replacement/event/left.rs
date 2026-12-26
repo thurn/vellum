@@ -170,9 +170,12 @@ pub(super) fn note_departures<L: Layout>(
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
     let buried = (counts_graveyard(t).then(|| put_into_graveyards(s, t, moves))).transpose()?;
-    let matching = (t.tallies().moves().iter())
+    let mut matching = (t.tallies().moves().iter())
         .map(|&(counted, place)| Ok((place, moves_of(s, t, moves, counted)?)))
         .collect::<Result<Vec<_>, Full>>()?;
+    for &(filter, place) in t.tallies().sacrificed_matching() {
+        matching.push((place, sacrificed_of(s, t, moves, reasons, filter)?));
+    }
     for (place, counts) in matching {
         for player in s.players().in_seat_order() {
             let n = counts[player.index()];
@@ -414,6 +417,33 @@ fn sacrificed<L: Layout>(
         }
     }
     Ok((sacrificed, of_kinds))
+}
+
+/// Counts each permanent `filter` accepts that the batch sacrifices, for the player who controls
+/// it and so sacrifices it ([`vellum_card::Tally::SacrificedMatching`]), each token of a stack once.
+/// It is judged as it is just before it leaves, wherever it then goes (see [CR 608.2h]): "the
+/// effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn sacrificed_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    reasons: MoveReasons<'_, L::Slot>,
+    filter: &vellum_card::Filter,
+) -> Result<L::PerPlayer<L::Count>, Full> {
+    let mut counts: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    for &(slot, from, _, _, _) in moves {
+        if from != Zone::Battlefield || reasons.for_slot(slot) != Reason::Sacrifice {
+            continue;
+        }
+        let player = s.controller(slot);
+        if filter.matches(s, t, slot, player, &Words::NONE) {
+            let n = &mut counts[player.index()];
+            *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
+        }
+    }
+    Ok(counts)
 }
 
 /// Whether a card of the game reads the cards a player discarded this turn: one load of the

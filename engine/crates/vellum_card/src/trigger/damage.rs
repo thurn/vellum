@@ -104,6 +104,21 @@ impl DamageTaker {
     }
 }
 
+impl TriggerEvent {
+    /// Whether it is damage to "one or more" permanents, counted once for all of them
+    /// ([`Trigger::deals_damage_to_one_or_more`]).
+    pub const fn damages_one_or_more(&self) -> bool {
+        matches!(
+            self,
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Permanent(_),
+                at_least: Some(_),
+                ..
+            }
+        )
+    }
+}
+
 impl Trigger {
     /// "Whenever this deals damage."
     pub const DEALS_DAMAGE: Trigger =
@@ -196,6 +211,29 @@ impl Trigger {
             TriggerEvent::DealsDamage {
                 dealing,
                 to: DealtTo::Anything,
+                at_least: Some(1),
+                exactly_toughness: false,
+            },
+            subject,
+        )
+    }
+
+    /// "Whenever [subject] deals [dealing] damage to one or more [permanents]": once for all the
+    /// damage it deals at one time, however many of them that damages and whoever else it damages
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." A first
+    /// strike damage step and the regular one are two times. The effect can name neither those
+    /// permanents nor the amount. Briarbridge Patrol's.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn deals_damage_to_one_or_more(
+        subject: Subject,
+        dealing: Dealing,
+        permanents: &'static Filter,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing,
+                to: DealtTo::Permanent(permanents),
                 at_least: Some(1),
                 exactly_toughness: false,
             },

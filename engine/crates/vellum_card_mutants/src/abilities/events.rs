@@ -10,7 +10,7 @@ use super::super::{Neighbours, at};
 use super::leak;
 
 /// Vary who was dealt the damage or whether it was combat damage, or for "deals N or more
-/// damage" the number: one more than printed. Any other event is returned as it is.
+/// damage" the number: one more than printed. "To one or more creatures" becomes "to a creature". Any other event is returned as it is.
 fn damage_event(event: TriggerEvent) -> TriggerEvent {
     let TriggerEvent::DealsDamage {
         dealing,
@@ -21,6 +21,15 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
     else {
         return event;
     };
+    // Once for each of the permanents.
+    if event.damages_one_or_more() {
+        return TriggerEvent::DealsDamage {
+            dealing,
+            to,
+            at_least: None,
+            exactly_toughness,
+        };
+    }
     if let Some(n) = at_least {
         return TriggerEvent::DealsDamage {
             dealing,

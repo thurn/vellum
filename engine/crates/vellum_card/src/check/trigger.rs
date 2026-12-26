@@ -586,13 +586,16 @@ const fn offers_choice(effect: &Effect) -> bool {
 /// "Deals N or more damage" and "deals damage equal to that creature's toughness", of the damage
 /// the engine can measure so.
 const fn measured_damage(event: TriggerEvent) -> Checked {
-    // The total of what a source deals at one time names no one recipient.
+    // The total of what a source deals at one time names no one recipient, and any damage at all
+    // is all that "one or more creatures" asks.
     if let TriggerEvent::DealsDamage {
         at_least: Some(n),
         to,
         ..
     } = event
-        && (n == 0 || !matches!(to, DealtTo::Anything))
+        && (n == 0
+            || !(matches!(to, DealtTo::Anything)
+                || (n == 1 && matches!(to, DealtTo::Permanent(_)))))
     {
         return Err(Malformed::NotYet(
             "\"deals N or more damage\" to one kind of recipient, or of 0",

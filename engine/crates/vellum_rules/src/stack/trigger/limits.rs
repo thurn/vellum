@@ -255,6 +255,23 @@ pub(super) fn first_time<L: Layout>(
             .to_i64()
             == 1);
     }
+    // The first of several investigations of one resolution alone: each is matched as it is done.
+    if let MatchedEvent::Acted {
+        act: vellum_card::Act::Investigate,
+        player,
+        ..
+    } = *e
+    {
+        return Ok(s
+            .counted(
+                t,
+                crate::state::Count::Investigations,
+                vellum_card::Span::ThisTurn,
+                player,
+            )
+            .to_i64()
+            == 1);
+    }
     if let MatchedEvent::Targeted { object, .. } = *e
         && let Some(trigger) = super::ability(t, of).trigger()
         && trigger.event.targets_with_either()

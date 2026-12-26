@@ -24,7 +24,7 @@ impl Ctx {
         let deals = match least {
             Some(n @ 2..) => at_least(dealing, n),
             // Any damage at all: "deals combat damage".
-            Some(_) | None => self.deals_damage_verb(trigger.whose, dealing, to),
+            Some(_) | None => self.deals_damage_verb(trigger.whose, dealing, to, least.is_some()),
         };
         let named = if trigger.chosen_name {
             "with the chosen name "
@@ -46,8 +46,15 @@ impl Ctx {
 
     /// What the source does: "deals damage", "deals combat damage to a player", "deals damage
     /// to an opponent", "deals combat damage to a player or planeswalker", "deals combat
-    /// damage to a creature".
-    fn deals_damage_verb(&mut self, whose: Players, dealing: Dealing, to: DealtTo) -> String {
+    /// damage to a creature", or "deals damage to one or more creatures" when all it deals at one
+    /// time counts once (`in_all`).
+    fn deals_damage_verb(
+        &mut self,
+        whose: Players,
+        dealing: Dealing,
+        to: DealtTo,
+        in_all: bool,
+    ) -> String {
         let damage = match dealing {
             Dealing::Any => "deals damage",
             Dealing::Combat => "deals combat damage",
@@ -55,6 +62,12 @@ impl Ctx {
         };
         let planeswalker = match to {
             DealtTo::Anything => return damage.to_owned(),
+            DealtTo::Permanent(filter) if in_all => {
+                let permanents = self
+                    .noun(*filter, Kind::Permanent)
+                    .some_of_each(Kind::Permanent);
+                return format!("{damage} to one or more {permanents}");
+            }
             DealtTo::Permanent(filter) => {
                 let permanent = self
                     .noun(*filter, Kind::Permanent)

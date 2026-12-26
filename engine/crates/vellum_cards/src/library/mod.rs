@@ -139,6 +139,7 @@ mod graveyard_triggers;
 pub mod group_bans;
 pub mod instructions;
 pub(crate) mod interactions;
+mod investigations;
 mod kept_and_restricted;
 mod kept_objects;
 pub mod keywords;
@@ -341,6 +342,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::DURING_NEXT_TURN,
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
+    investigations::BY_CARD,
     choices::BY_CARD,
     constrained_choices::BY_CARD,
     chosen::BY_CARD,

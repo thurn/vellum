@@ -545,7 +545,7 @@ impl<L: Layout> Tally<L> for Totals<L> {
         amount: L::Count,
     ) -> Result<(), Full> {
         if let Some(sources) = &mut self.sources {
-            add_source_dealt(sources, source, amount)?;
+            add_source_dealt(sources, source, to, amount)?;
         }
         add_combat_dealt(&mut self.recipients, source, to, amount)
     }

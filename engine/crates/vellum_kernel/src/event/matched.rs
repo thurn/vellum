@@ -203,11 +203,12 @@ pub enum MatchedEvent<L: Layout> {
     },
     /// `source` dealt `amount` damage in all at one time, to every recipient: only from the
     /// rules, once a combat damage step or an instruction has dealt its damage. Of a stack of
-    /// tokens, what each token dealt.
+    /// tokens, what each token dealt. `permanents` are those dealt some of it.
     DealtTotal {
         source: ObjectRef<L>,
         amount: L::Count,
         combat: bool,
+        permanents: Bitboard<L::Slot>,
     },
     /// `player` got `amount` counters of `kind` ([`Event::PlayerCounters`]): from
     /// [`Event::matched_secondary`] only.

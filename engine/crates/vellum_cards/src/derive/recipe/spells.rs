@@ -130,8 +130,8 @@ const EXPLORER: &str = names::MERFOLK_BRANCHWALKER;
 /// `player` performs `act` with a spell of their own: Era of Enlightenment's first chapter
 /// scries 2 as it enters, Consider surveils 1, Demonic Tutor searches their library, Airbending
 /// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. Merfolk
-/// Branchwalker explores as it enters, Hit the Mother Lode discovers 10 and Steady Progress
-/// proliferates. `None` for an act no spell performs.
+/// Branchwalker explores as it enters, Hit the Mother Lode discovers 10, Steady Progress
+/// proliferates and Thraben Inspector investigates as it enters. `None` for an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -155,6 +155,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Earthbends => ("earthbend", names::FOREST, 4, names::EARTHBENDING_LESSON),
         Act::Discovers => ("discover", names::MOUNTAIN, 7, names::HIT_THE_MOTHER_LODE),
         Act::Proliferates => ("proliferate", names::ISLAND, 3, names::STEADY_PROGRESS),
+        Act::Investigate => ("investigate", names::PLAINS, 1, names::THRABEN_INSPECTOR),
         Act::Crews
         | Act::Saddles
         | Act::Enlists

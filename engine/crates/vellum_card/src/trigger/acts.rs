@@ -280,6 +280,13 @@ crate::bit_kinds! {
         ///
         /// [CR 702.142b]: https://yawgatog.com/resources/magic-rules/#R702142b
         ActivatesBoast,
+        /// A player investigates ([CR 701.16a]): "“Investigate” means “Create a Clue token.”"
+        /// Raised once each time a player investigates, so three times by "investigate three
+        /// times", and once however many tokens a replacement effect makes of it. An effect that
+        /// creates or copies a Clue without the word is no such act. Erdwal Illuminator's.
+        ///
+        /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
+        Investigate,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -324,7 +331,8 @@ impl Act {
             | Act::CompletesDungeon
             | Act::PaysLife
             | Act::Foretells
-            | Act::ActivatesBoast => None,
+            | Act::ActivatesBoast
+            | Act::Investigate => None,
         }
     }
 
@@ -361,6 +369,7 @@ impl Acts {
         .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::of(Act::PaysLife))
         .or(Acts::of(Act::Foretells))
+        .or(Acts::of(Act::Investigate))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -459,6 +468,13 @@ impl Trigger {
     /// return this card from your graveyard to your hand".
     pub const fn proliferates(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Proliferates))
+    }
+
+    /// "Whenever [whose] investigate" ([`Act::Investigate`]). With
+    /// [`crate::Ability::first_time_each_turn`], Erdwal Illuminator's "Whenever you investigate for
+    /// the first time each turn".
+    pub const fn investigates(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Investigate))
     }
 
     /// "Whenever [whose] complete a dungeon" ([`Act::CompletesDungeon`]): Varis, Silverymoon

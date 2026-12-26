@@ -12,6 +12,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
+use crate::bitboard::Bitboard;
 use crate::card::{Players, TriggerEvent, Types, Words};
 use crate::combat::damage::{excess, loyalty_lost};
 use crate::filter::is_for;
@@ -442,9 +443,54 @@ pub(crate) fn add_combat_dealt<L: Layout>(
     })
 }
 
+/// What one source dealt in all at one time, and to which permanents.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct SourceTotal<L: Layout = Small> {
+    source: ObjectRef<L>,
+    amount: L::Count,
+    permanents: Bitboard<L::Slot>,
+}
+
+impl<L: Layout> SourceTotal<L> {
+    /// The total of `source` before it has dealt any damage.
+    pub(crate) fn new(source: ObjectRef<L>) -> Self {
+        SourceTotal {
+            source,
+            amount: L::Count::ZERO,
+            permanents: Bitboard::EMPTY,
+        }
+    }
+
+    /// The `amount` that `source` dealt in all, some of it to each of `permanents`.
+    pub(super) fn dealt(
+        source: ObjectRef<L>,
+        amount: L::Count,
+        permanents: Bitboard<L::Slot>,
+    ) -> Self {
+        SourceTotal {
+            source,
+            amount,
+            permanents,
+        }
+    }
+
+    /// Adds the `amount` it dealt to `to`, after prevention and replacement. Damage that was all
+    /// prevented was not dealt.
+    pub(crate) fn add(&mut self, to: Recipient<L>, amount: L::Count) -> Result<(), Full> {
+        if amount.is_zero() {
+            return Ok(());
+        }
+        self.amount = self.amount.checked_add(amount).ok_or_else(Full::here)?;
+        if let Recipient::Permanent(object) = to {
+            self.permanents.insert(object.slot);
+        }
+        Ok(())
+    }
+}
+
 /// What each source dealt in all in a combat damage step. A game with more sources than `Small`
 /// holds continues in `Large`.
-pub(crate) type SourceTotals<L> = <L as Layout>::Queue<(ObjectRef<L>, <L as Layout>::Count), 64>;
+pub(crate) type SourceTotals<L> = <L as Layout>::Queue<SourceTotal<L>, 64>;
 
 /// Adds the combat damage `source` dealt to one recipient to its total for the step.
 #[cold]
@@ -452,16 +498,18 @@ pub(crate) type SourceTotals<L> = <L as Layout>::Queue<(ObjectRef<L>, <L as Layo
 pub(crate) fn add_source_dealt<L: Layout>(
     sources: &mut SourceTotals<L>,
     source: ObjectRef<L>,
+    to: Recipient<L>,
     amount: L::Count,
 ) -> Result<(), Full> {
     if amount.is_zero() {
         return Ok(());
     }
-    if let Some(total) = (sources.as_mut_slice().iter_mut()).find(|total| total.0 == source) {
-        total.1 = total.1.checked_add(amount).ok_or_else(Full::here)?;
-        return Ok(());
+    if let Some(total) = (sources.as_mut_slice().iter_mut()).find(|total| total.source == source) {
+        return total.add(to, amount);
     }
-    sources.push((source, amount))
+    let mut total = SourceTotal::new(source);
+    total.add(to, amount)?;
+    sources.push(total)
 }
 
 /// Offers what each source dealt in all in a combat damage step ([`match_dealt_total`]).
@@ -472,25 +520,29 @@ pub(crate) fn match_dealt_totals<L: Layout>(
     t: &GameTable,
     sources: &SourceTotals<L>,
 ) -> Result<(), Full> {
-    for &(source, amount) in sources.iter() {
-        match_dealt_total(s, t, source, amount, true)?;
+    for &total in sources.iter() {
+        match_dealt_total(s, t, total, true)?;
     }
     Ok(())
 }
 
-/// Offers the `amount` of damage `source` dealt at one time, to every recipient, to the triggers
-/// on "deals N or more damage" ([`TriggerEvent::DealsDamage`] with `at_least`), once all of it is
-/// dealt (see CR 510.2). Each token of a stack is a source of its own share. Damage that was all
+/// Offers the damage of `total`, dealt at one time to every recipient, to the triggers on "deals N
+/// or more damage" and on "deals damage to one or more creatures" ([`TriggerEvent::DealsDamage`]
+/// with `at_least`), once all of it is dealt (see CR 510.2). Each token of a stack is a source of its own share. Damage that was all
 /// prevented was not dealt (see CR 603.2g).
 #[cold]
 #[inline(never)]
 pub(crate) fn match_dealt_total<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    source: ObjectRef<L>,
-    amount: L::Count,
+    total: SourceTotal<L>,
     combat: bool,
 ) -> Result<(), Full> {
+    let SourceTotal {
+        source,
+        amount,
+        permanents,
+    } = total;
     let amount = each_token(s, source, amount)?;
     if amount.is_zero() {
         return Ok(());
@@ -502,8 +554,49 @@ pub(crate) fn match_dealt_total<L: Layout>(
             source,
             amount,
             combat,
+            permanents,
         },
     )
+}
+
+/// Whether the damage of `total` counts for `event`, a trigger on what its source deals in all: when
+/// it is enough damage of the right kind from the right source, and for damage to "one or more"
+/// permanents ([`vellum_card::Trigger::deals_damage_to_one_or_more`]) when the trigger's filter
+/// accepts one of those dealt some. Each is read after all the damage is dealt
+/// (see [CR 603.10]): "Normally, objects that exist immediately after an event are checked to see if
+/// the event matched any trigger conditions". One dealt lethal damage is still on the battlefield
+/// then, as state-based actions are checked only later (see CR 704.3).
+///
+/// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
+pub(super) fn total_counts<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    event: TriggerEvent,
+    total: SourceTotal<L>,
+    combat: bool,
+    words: impl Fn() -> Words,
+) -> bool {
+    use vellum_kernel::UnsignedNumber as _;
+    let TriggerEvent::DealsDamage {
+        dealing,
+        to,
+        at_least: Some(least),
+        ..
+    } = event
+    else {
+        return false;
+    };
+    if !counts(dealing, combat)
+        || total.amount.to_u64() < u64::from(least)
+        || !subject.matches_source(total.source, &words)
+    {
+        return false;
+    }
+    let DealtTo::Permanent(filter) = to else {
+        return true;
+    };
+    total.permanents.any(|slot| {
+        damaged_permanent(subject, filter, subject.state.object_ref(slot), &words).is_some()
+    })
 }
 
 /// After a step's combat damage is dealt, offers each recipient's total to the triggers that

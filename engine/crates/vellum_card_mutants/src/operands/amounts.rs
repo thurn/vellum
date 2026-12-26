@@ -562,6 +562,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 | Tally::SpellsCastFromHand
                 | Tally::InstantsAndSorceriesCast
                 | Tally::SpellsCastMatching(_) => Some(Tally::SpellsCast),
+                // A permanent of another kind.
+                Tally::SacrificedMatching(_) => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, or left for any zone, and one that died.
@@ -589,6 +591,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
                     |(name, filter)| {
                         let tally = Tally::EnteredMatching(leak(filter));
+                        (name, Amount::Tally(who, tally, span))
+                    },
+                ));
+            }
+            if let Tally::SacrificedMatching(filter) = tally {
+                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
+                    |(name, filter)| {
+                        let tally = Tally::SacrificedMatching(leak(filter));
                         (name, Amount::Tally(who, tally, span))
                     },
                 ));

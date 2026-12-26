@@ -45,6 +45,7 @@ pub(in crate::derive) mod modification;
 mod modified;
 mod own;
 mod regeneration;
+mod sacrificed;
 pub(in crate::derive) mod standing;
 mod targeting;
 mod trigger;
@@ -710,6 +711,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     found.borrow_mut().extend(combat::combat_witnesses(def));
     found.borrow_mut().extend(void::void_witnesses(def));
     (found.borrow_mut()).extend(zone_moves::zone_move_witnesses(def));
+    (found.borrow_mut()).extend(sacrificed::sacrifice_witnesses(def));
     found.borrow_mut().extend(devotion::devotion_witnesses(def));
     found
         .borrow_mut()

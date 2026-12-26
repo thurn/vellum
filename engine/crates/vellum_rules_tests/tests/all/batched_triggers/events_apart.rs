@@ -1,5 +1,6 @@
 //! Batched triggers whose resolutions are told apart: by an ability that triggers on each life
-//! gain, by an effect that adds to each, and by one that counts the permanents already there.
+//! gain, by an effect that adds to each, by one that counts the permanents already there, and by an
+//! ability that triggers on all the damage its source deals at one time.
 
 use super::*;
 
@@ -62,6 +63,42 @@ static RECRUITER: CardDef = CardDef {
     )
 };
 
+/// "Whenever an artifact enters, this creature deals 1 damage to each creature. Whenever this
+/// creature deals damage to one or more creatures, put a +1/+1 counter on it. Whenever this creature
+/// deals 2 or more damage, put a -1/-1 counter on it."
+static SCORCHER: CardDef =
+    CardDef {
+        name: "Test Scorcher",
+        shape: Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(1),
+            toughness: Some(9),
+            abilities: &[
+                Ability::triggered(&Trigger::of(
+                    TriggerEvent::Enters,
+                    Subject::A(Filter::Types(Types::ARTIFACT)),
+                ))
+                .effect(&Effect::DealDamage {
+                    to: vellum_card::Recipients::Permanents(
+                        vellum_card::effect::build::permanents(Filter::Types(Types::CREATURE)),
+                    ),
+                    amount: Amount::Fixed(1),
+                }),
+                Ability::triggered(&Trigger::deals_damage_to_one_or_more(
+                    Subject::This,
+                    vellum_card::Dealing::Any,
+                    &Filter::Types(Types::CREATURE),
+                ))
+                .effect(&add_counters(Objects::This, CounterKind::PlusOne, 1)),
+                Ability::triggered(&Trigger::deals_at_least(Subject::This, 2))
+                    .effect(&add_counters(Objects::This, CounterKind::MinusOne, 1)),
+            ],
+            ..Face::EMPTY
+        }],
+        tokens: &[&RELIC_TOKEN],
+    };
+
 static PERMANENTS: CardTable = CardTable::new(&[
     &LAND,
     &SOUL_WARDEN,
@@ -69,6 +106,7 @@ static PERMANENTS: CardTable = CardTable::new(&[
     &GAIN_COUNTER,
     &MUSTER,
     &RECRUITER,
+    &SCORCHER,
 ]);
 
 /// Triggers that resolve together each gain life as an event of their own, so an ability that
@@ -138,4 +176,18 @@ fn an_added_life_is_gained_for_every_trigger_of_a_batch() {
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
     assert_eq!(s.player(p0).life(), 2_020);
+}
+
+/// Three like triggers of one creature each deal 1 damage, at three times: "one or more creatures"
+/// counts three, and "2 or more damage" none.
+#[test]
+fn every_trigger_of_a_batch_deals_its_damage_at_its_own_time() {
+    let (t, mut s) = large_game_of(&PERMANENTS, &[(40, "Test Land"), (1, "Test Scorcher")]);
+    let p0 = Seat::P0;
+    let scorcher = put_card(&t, &mut s, p0, &SCORCHER, Zone::Battlefield);
+    create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 3);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
+    assert_eq!(s.counters_of(scorcher, CounterKind::PlusOne), 3);
+    assert_eq!(s.counters_of(scorcher, CounterKind::MinusOne), 0);
 }

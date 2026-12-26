@@ -1,12 +1,14 @@
 //! "Investigate" beside "create a Clue token", which some Oracle texts say for the same action.
 
-use crate::KeywordEffect;
 use crate::definition::{CardDef, Face, card};
 use crate::prelude::{
     Ability, Amount, Duration, Effect, Filter, Modification, Players, Subtype, TargetSpec, Types,
     create_tokens, draw, may, modify, permanents, sequence, target, when_enters, you,
 };
 use crate::render::render_ability;
+use crate::{
+    Comparison, Condition, Dealing, KeywordEffect, Span, Subject, Tally, Trigger, TurnStep,
+};
 
 static CLUE: CardDef = card(
     "Clue Token",
@@ -108,5 +110,43 @@ fn investigate_then_a_bonus_that_counts_clues_is_one_sentence() {
     assert_eq!(
         text(&PLAIN),
         "Investigate. Target creature gets +1/+1 until end of turn."
+    );
+}
+
+/// Erdwal Illuminator answers an investigation with "an additional time", and Briarbridge Patrol
+/// asks about Clues sacrificed and damage dealt to several creatures at once.
+#[test]
+fn investigating_again_and_the_clues_sacrificed() {
+    static AGAIN: Effect = Effect::Keyword(&ONCE);
+    static CLUES: Filter = Filter::Subtype(Subtype::Clue);
+    static THREE: Condition = Condition::Compare(
+        Amount::Tally(
+            Players::You,
+            Tally::SacrificedMatching(&CLUES),
+            Span::ThisTurn,
+        ),
+        Comparison::AtLeast,
+        Amount::Fixed(3),
+    );
+    static INVESTIGATES: Trigger = Trigger::investigates(Players::You);
+    static END: Trigger = Trigger::step(TurnStep::End, Players::EachPlayer);
+    static HITS: Trigger = Trigger::deals_damage_to_one_or_more(
+        Subject::This,
+        Dealing::Any,
+        &Filter::Types(Types::CREATURE),
+    );
+    let first = Ability::triggered(&INVESTIGATES).first_time_each_turn();
+    assert_eq!(
+        render_ability(&first.effect(&AGAIN)),
+        "Whenever you investigate for the first time each turn, investigate an additional time."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&END).only_if(&THREE).effect(&AGAIN)),
+        "At the beginning of each end step, if you sacrificed three or more Clues this turn, \
+         investigate."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&HITS).effect(&AGAIN)),
+        "Whenever this permanent deals damage to one or more creatures, investigate."
     );
 }

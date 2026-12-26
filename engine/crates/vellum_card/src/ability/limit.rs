@@ -3,7 +3,7 @@
 
 use super::{Ability, AbilityKind};
 use crate::filter::Filter;
-use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
 /// How often an activated ability may be activated, beyond its timing. The restriction
 /// stays with the object if its controller changes ([CR 602.5b]): "If an activated ability
@@ -294,10 +294,10 @@ impl Trigger {
     /// Whether "for the first time each turn" ([`Ability::first_time_each_turn`]) can be said
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it;
-    /// a player gaining or losing life; a batched discard of one or more cards; or a player
-    /// cycling a card. Its "first time" is then something the game records: a mark on the
-    /// object, the players who targeted it, or the life, discards or cycles of its player this
-    /// turn. A delayed trigger is not one.
+    /// a player gaining or losing life; a batched discard of one or more cards; a player
+    /// cycling a card; or a player investigating. Its "first time" is then something the game
+    /// records: a mark on the object, the players who targeted it, or the life, discards, cycles
+    /// or investigations of its player this turn. A delayed trigger is not one.
     pub const fn takes_first_time(&self) -> bool {
         if self.delayed {
             return false;
@@ -316,5 +316,7 @@ impl Trigger {
                     self.subject,
                     Subject::A(Filter::Any) | Subject::Another(Filter::Any)
                 ))
+            || matches!(self.event, TriggerEvent::Acts(acts)
+                if acts.has(Act::Investigate) && acts.within(Acts::of(Act::Investigate)))
     }
 }

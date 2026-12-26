@@ -209,7 +209,7 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
 }
 
 /// Registers per-turn tallies required by "for the first time each turn" triggers on batched
-/// discards and cycling, so games without those triggers allocate nothing.
+/// discards, cycling and investigating, so games without those triggers allocate nothing.
 pub(super) fn first_time_tallies(
     ability: &Ability,
     reads: &mut Vec<(crate::trackers::Count, vellum_card::Span)>,
@@ -224,6 +224,10 @@ pub(super) fn first_time_tallies(
         crate::trackers::Count::CardsDiscarded
     } else if trigger.event == vellum_card::TriggerEvent::Cycles {
         crate::trackers::Count::CardsCycled
+    } else if matches!(trigger.event, vellum_card::TriggerEvent::Acts(acts)
+        if acts.has(vellum_card::Act::Investigate))
+    {
+        crate::trackers::Count::Investigations
     } else {
         return;
     };

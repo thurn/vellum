@@ -149,6 +149,13 @@ impl Ctx {
                 let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
                 format!("the number of permanents {who}{sacrificed} {when}")
             }
+            Tally::SacrificedMatching(filter) => {
+                let what = self
+                    .noun(*filter, Kind::Permanent)
+                    .some_of_each(Kind::Permanent);
+                let sacrificed = has_done(you, span, "sacrificed", "sacrificed");
+                format!("the number of {what} {who}{sacrificed} {when}")
+            }
             Tally::CardsLeftGraveyard => format!(
                 "the number of cards that left {} graveyard {when}",
                 self.possessive(players)

@@ -13,6 +13,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::Prevented;
 use crate::replacement::event::{EventKind, ReplacementKind};
+use crate::stack::trigger::damage::SourceTotal;
 use crate::state::ObjectRef;
 use crate::table::{Capability, GameTable};
 
@@ -27,8 +28,10 @@ use crate::table::{Capability, GameTable};
 pub(crate) struct OneGain<L: Layout> {
     keeps: bool,
     /// What the source dealt in all, in a game with a card that triggers on "deals N or more
-    /// damage" (see CR 510.2).
-    total: Option<(Option<ObjectRef<L>>, L::Count)>,
+    /// damage" or "deals damage to one or more creatures" (see CR 510.2).
+    total: Option<SourceTotal<L>>,
+    /// Whether a card of the game has such a trigger, so that `total` is kept.
+    totals: bool,
     gain: Option<(Seat, L::Count)>,
     /// The damage, replaced but not yet dealt, while a permanent is dealt damage in place of
     /// others.
@@ -52,10 +55,8 @@ impl<L: Layout> OneGain<L> {
         let t = game.table();
         Self {
             keeps: counts_life_gains(t),
-            total: t
-                .listens_anywhere()
-                .hears(crate::replacement::event::EventKind::DealtTotal)
-                .then_some((None, L::Count::ZERO)),
+            total: None,
+            totals: t.listens_anywhere().hears(EventKind::DealtTotal),
             gain: None,
             gathered: None,
             prevented: None,
@@ -119,9 +120,8 @@ impl<L: Layout> OneGain<L> {
 
     /// What the source dealt in all, where a trigger counts it, for a caller that offers it
     /// ([`dealt_in_all`]) once the gathered damage of several sources is dealt.
-    pub(crate) fn take_total(&mut self) -> Option<(ObjectRef<L>, L::Count)> {
-        let (source, total) = self.total.take()?;
-        Some((source?, total))
+    pub(crate) fn take_total(&mut self) -> Option<SourceTotal<L>> {
+        self.total.take()
     }
 
     /// What is lethal to `to` before the damage of [`OneGain::deal`], for [`Excess::note`]. While
@@ -160,9 +160,9 @@ impl<L: Layout> OneGain<L> {
             let (dealt, to, _) = dealt(game, source, to, amount, false, false, together)?;
             (dealt, to)
         };
-        if let Some((from, total)) = &mut self.total {
-            *from = Some(source);
-            *total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        if self.totals {
+            let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
+            total.add(to, dealt)?;
         }
         Ok((dealt, to))
     }
@@ -185,9 +185,9 @@ impl<L: Layout> OneGain<L> {
         } else {
             self.deal_keeping(game, source, to, amount, false)?
         };
-        if let Some((from, total)) = &mut self.total {
-            *from = Some(source);
-            *total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        if self.totals {
+            let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
+            total.add(to, dealt)?;
         }
         Ok((dealt, to))
     }
@@ -265,24 +265,23 @@ impl<L: Layout> OneGain<L> {
         if let Some((controller, amount)) = self.gain {
             life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
         }
-        if let Some((Some(source), total)) = self.total {
-            dealt_in_all(game, source, total)?;
+        if let Some(total) = self.total {
+            dealt_in_all(game, total)?;
         }
         Ok(())
     }
 }
 
-/// Offers the noncombat damage `source` dealt at one time to the triggers on "deals N or more
-/// damage", in a game with a card that has one: the instruction that dealt it calls this once
+/// Offers the noncombat damage of `total`, what one source dealt at one time, to the triggers on
+/// "deals N or more damage" and on "deals damage to one or more creatures", in a game with a card that has one: the instruction that dealt it calls this once
 /// all of it is dealt.
 #[inline]
 pub(crate) fn dealt_in_all<L: Layout>(
     game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    amount: L::Count,
+    total: SourceTotal<L>,
 ) -> Result<(), Full> {
     if !(game.table.listens_anywhere()).hears(crate::replacement::event::EventKind::DealtTotal) {
         return Ok(());
     }
-    crate::stack::trigger::damage::match_dealt_total(game.state, game.table, source, amount, false)
+    crate::stack::trigger::damage::match_dealt_total(game.state, game.table, total, false)
 }

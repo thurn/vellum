@@ -260,6 +260,8 @@ impl Scope<'_> {
                 Ok(())
             }
             Amount::Carried => match self.ability.trigger() {
+                // "That much damage" would be the damage to every recipient, creature or not.
+                Some(trigger) if trigger.event.damages_one_or_more() => Err(Malformed::Carried),
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {
@@ -432,13 +434,14 @@ impl Scope<'_> {
                 ),
                 _,
             ) => Err(Malformed::Tally),
-            // Each permanent is judged as it enters, each spell as it becomes cast, and each card
+            // Each permanent is judged as it enters or is sacrificed, each spell as it becomes cast, and each card
             // as it is put into a graveyard, when nothing resolves and no permanent reads the
             // filter.
             Amount::Tally(
                 _,
                 crate::Tally::EnteredMatching(filter)
                 | crate::Tally::SpellsCastMatching(filter)
+                | crate::Tally::SacrificedMatching(filter)
                 | crate::Tally::ZoneMoves(crate::ZoneMoves { filter, .. }),
                 _,
             ) if filter.needs_a_resolution() || filter.reads_source_power() => {

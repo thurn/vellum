@@ -4,7 +4,9 @@
 //! dealt to you is dealt to enchanted creature instead" (CR 614.9) moves combat damage.
 
 use vellum_card::effect::build::{gain_life, if_then, permanents, sequence, you};
-use vellum_card::{Amount, Condition, DamageMatch, Recipients, Regeneration, Replacement, Stat};
+use vellum_card::{
+    Amount, Condition, DamageMatch, Dealing, Recipients, Regeneration, Replacement, Stat,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -199,6 +201,33 @@ static SCORCH: CardDef = vellum_card::definition::card(
         ..Face::EMPTY
     }],
 );
+/// "Whenever this creature deals damage to one or more creatures, you gain 5 life", and "{0}: This
+/// creature deals 1 damage to each other creature and each player."
+static PATROL: CardDef =
+    vellum_card::definition::card(
+        "Test Patrol",
+        &[creature(
+            "Test Patrol",
+            3,
+            9,
+            &[
+                Ability::triggered(
+                    &const {
+                        Trigger::deals_damage_to_one_or_more(Subject::This, Dealing::Any, &CREATURE)
+                    },
+                )
+                .effect(&gain_life(you(), 5)),
+                Ability::activated(vellum_card::Cost::mana(vellum_card::prelude::mana("{0}")))
+                    .effect(&Effect::DealDamage {
+                        to: Recipients::Both(
+                            Players::EachPlayer,
+                            Objects::Other(&permanents(CREATURE)),
+                        ),
+                        amount: Amount::Fixed(1),
+                    }),
+            ],
+        )],
+    );
 static BEAR: CardDef =
     vellum_card::definition::card("Test Bear", &[creature("Test Bear", 2, 2, &[])]);
 static WALL: CardDef =
@@ -206,7 +235,7 @@ static WALL: CardDef =
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BRUISER, &SCRAPPER, &HUNTER, &WRATH, &GUARD, &BEAR, &WALL, &TRICK, &CHASM, &TURTLE,
-    &TRAMPLER, &SWEEP, &SCORCH,
+    &TRAMPLER, &SWEEP, &SCORCH, &PATROL,
 ]);
 
 const DECK: &Decklist = &[
@@ -224,6 +253,7 @@ const DECK: &Decklist = &[
     (1, TRAMPLER.name),
     (1, SWEEP.name),
     (1, SCORCH.name),
+    (1, PATROL.name),
 ];
 
 fn game() -> Game {
@@ -264,6 +294,45 @@ fn combat(g: &mut Game, blockers: usize) {
             DecisionKind::Blocker => g.pick(Opt::Done),
             _ => g.choose(Choice(0)),
         }
+    }
+}
+
+/// "To one or more creatures" is once for each time the source deals damage, whatever else it
+/// damages, and never for damage to a player alone.
+#[test]
+fn damage_to_several_creatures_at_once_is_one_time() {
+    for (blockers, life) in [(0, 20), (1, 25), (2, 25)] {
+        let mut g = game();
+        on_battlefield(&mut g, true, PATROL.name);
+        on_battlefield(&mut g, false, WALL.name);
+        on_battlefield(&mut g, false, WALL.name);
+        combat(&mut g, blockers);
+        assert_eq!(g.s.player(g.me).life(), life, "{blockers} blockers");
+    }
+}
+
+/// Noncombat damage to two creatures and both players is one time, and a second activation is
+/// another.
+#[test]
+fn each_time_noncombat_damage_reaches_creatures_counts() {
+    let mut g = game();
+    let patrol = on_battlefield(&mut g, true, PATROL.name);
+    on_battlefield(&mut g, false, WALL.name);
+    on_battlefield(&mut g, false, BEAR.name);
+    for life in [24, 28] {
+        g.pick(Opt::Activate {
+            slot: patrol,
+            ability: crate::facade::card::ObjectAbility::own(1),
+        });
+        for _ in 0..12 {
+            if g.current().kind != DecisionKind::Priority
+                || (g.s.stack().is_empty() && g.s.triggers().is_empty())
+            {
+                break;
+            }
+            g.pick(Opt::Pass);
+        }
+        assert_eq!(g.s.player(g.me).life(), life);
     }
 }
 

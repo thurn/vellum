@@ -7572,5 +7572,17 @@
     "card": "Specter's Shriek",
     "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
     "gap": "The scenario names a card in the caster's hand to exile after the opponent's nonblack card, but XMage leaves the caster's hand unchanged. The exporter's answers do not reach this second choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Briarbridge Patrol",
+    "scenario": "Briarbridge Patrol counts Clues sacrificed to any cost and before it entered",
+    "gap": "XMage asks twice whether to put a creature card onto the battlefield: once because its end step trigger is optional, and again from PutCardFromHandOntoBattlefieldEffect. The exporter answers yes once, so XMage puts nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Briarbridge Patrol",
+    "scenario": "Briarbridge Patrol counts only its controller's Clues in another player's turn",
+    "gap": "XMage asks twice whether to put a creature card onto the battlefield: once because its end step trigger is optional, and again from PutCardFromHandOntoBattlefieldEffect. The exporter answers yes once, so XMage puts nothing."
   }
 ]

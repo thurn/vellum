@@ -90,6 +90,14 @@ was not found and fixed in the same session. Newest first.
   already knew it. It now also keeps the face visible to the player who controls
   that turn. The shared-library test in `entering_visibility.rs` checks both
   players' knowledge against a fresh layer calculation.
+- Several identical triggered abilities that each dealt 1 damage could trigger
+  "whenever this deals 2 or more damage" in a `Large` game. The engine resolves
+  such a stack of abilities as one, unless something in the game tells the
+  resolutions apart, and the list of those things in
+  `engine/crates/vellum_rules/src/stack/batch/mod.rs` lacked a listener for what
+  a source deals at one time (`EventKind::DealtTotal`). Guard: the test
+  `every_trigger_of_a_batch_deals_its_damage_at_its_own_time`. No type links an
+  event kind to that list, so a new kind raised by damage must be added by hand.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in

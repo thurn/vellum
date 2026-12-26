@@ -87,6 +87,28 @@ impl Ctx {
         format!("{many} of {whose} cards were put into exile {when}")
     }
 
+    /// A tally of what a filter accepts compared with `n`, or `None` for any other tally.
+    fn matching_compared(
+        &mut self,
+        players: Players,
+        tally: Tally,
+        span: Span,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let when = span_words(span);
+        Some(match tally {
+            Tally::EnteredMatching(filter) => {
+                self.matching_entered(players, *filter, span, comparison, n)
+            }
+            Tally::SacrificedMatching(filter) => {
+                self.matching_sacrificed(players, *filter, when, comparison, n)
+            }
+            Tally::ZoneMoves(moves) => self.moves_compared(players, moves, when, comparison, n),
+            _ => return None,
+        })
+    }
+
     /// `tally` of `players` in `span` compared with `n`.
     fn tally_compared(
         &mut self,
@@ -97,11 +119,8 @@ impl Ctx {
         n: u8,
     ) -> Option<String> {
         let when = span_words(span);
-        if let Tally::EnteredMatching(filter) = tally {
-            return Some(self.matching_entered(players, *filter, span, comparison, n));
-        }
-        if let Tally::ZoneMoves(moves) = tally {
-            return Some(self.moves_compared(players, moves, when, comparison, n));
+        if let Some(said) = self.matching_compared(players, tally, span, comparison, n) {
+            return Some(said);
         }
         match (tally, happened(comparison, n)) {
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
@@ -228,6 +247,29 @@ impl Ctx {
         };
         let whose = self.possessive(players);
         format!("{what} entered the battlefield under {whose} control {when}")
+    }
+
+    /// "You sacrificed three or more Clues this turn", "you sacrificed no Clue this turn".
+    fn matching_sacrificed(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        when: &str,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let noun = self.noun(filter, Kind::Permanent);
+        let what = match happened(comparison, n) {
+            Some(true) => with_article(&noun.singular(Kind::Permanent)),
+            Some(false) => format!("no {}", noun.singular(Kind::Permanent)),
+            None => format!(
+                "{} {}",
+                how_many(comparison, n),
+                noun.some_of_each(Kind::Permanent)
+            ),
+        };
+        let who = self.player(players);
+        format!("{who} sacrificed {what} {when}")
     }
 
     /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
@@ -381,6 +423,7 @@ impl Ctx {
             | Tally::EnteredMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
+            | Tally::SacrificedMatching(_)
             | Tally::SpellsCastMatching(_) => return None,
         })
     }
@@ -585,6 +628,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::Surveiled => format!("{who} surveilled {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
         Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
+        Tally::SacrificedMatching(_) => format!("{who} sacrificed one of those permanents {when}"),
     }
 }
 
@@ -650,6 +694,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CreaturesAttacked
         | Tally::ZoneMoves(_)
         | Tally::CountersRemoved(_)
+        | Tally::SacrificedMatching(_)
         | Tally::SpellsCastMatching(_) => return None,
     })
 }

@@ -520,6 +520,8 @@ impl Scope<'_> {
                                 | crate::TriggerEvent::UntapsInUntapStep
                                 | crate::TriggerEvent::DiesTotalingPower
                         )
+                        // It is about every permanent dealt the damage.
+                        || trigger.event.damages_one_or_more()
                         // It is about all the players who lost life.
                         || matches!(trigger.event, crate::TriggerEvent::LosesExactLife(_)) =>
                 {

@@ -250,6 +250,15 @@ pub enum Tally {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     PlusOnePlacedOnOwnCreatures,
+    /// The permanents the filter accepts that the player sacrificed, for whatever cost or effect
+    /// and wherever a replacement effect sent them: Briarbridge Patrol's "if you sacrificed three
+    /// or more Clues this turn". Each is judged as it last existed on the battlefield, for the
+    /// player who controlled it and so sacrificed it ([CR 701.21a]): "To sacrifice a permanent,
+    /// its controller moves it from the battlefield directly to its owner’s graveyard." Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    SacrificedMatching(&'static Filter),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -410,6 +419,7 @@ impl Tally {
                         Tally::ManaSpentOnSpells
                             | Tally::EnteredMatching(_)
                             | Tally::SpellsCastMatching(_)
+                            | Tally::SacrificedMatching(_)
                             | Tally::CountersPutOnYourPermanents(_)
                             | Tally::PutCounterOnCreature(_)
                             | Tally::PlusOnePlacedOnOwnCreatures

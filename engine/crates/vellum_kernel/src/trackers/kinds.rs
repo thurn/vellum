@@ -422,6 +422,12 @@ kinds! {
         /// Iridescent Hornbeetle's "for each +1/+1 counter you've put on creatures under your
         /// control this turn" reads it.
         PlusOnePutOnOwnCreatures = "+1/+1 counters they put on their own creatures this turn" => None,
+        /// The times the player investigated this turn (see [CR 701.16a]): "“Investigate” means
+        /// “Create a Clue token.”" Each counts once, however many tokens it created. Erdwal
+        /// Illuminator's "whenever you investigate for the first time each turn" reads it.
+        ///
+        /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
+        Investigations = "times they investigated this turn" => None,
     }
 }
 

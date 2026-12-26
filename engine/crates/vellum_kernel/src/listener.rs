@@ -170,7 +170,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
         // The source, of all the damage it deals at one time.
-        | ClassifiedTrigger::DealsTotal { .. }
+        | ClassifiedTrigger::DealsTotal
         // The permanent dealt the damage.
         | ClassifiedTrigger::DealtDamageAtLeast(_)
         // The permanent as it is after it transformed: into the face with the ability for "this".

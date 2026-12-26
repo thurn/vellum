@@ -14,7 +14,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
-use crate::stack::trigger::damage::AtOnce;
+use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
 use crate::table::Capability;
 
@@ -62,25 +62,26 @@ pub(crate) fn instruction<L: Layout>(
     let mut gathered = gathered(run);
     // Counters that an ability puts or removes for the damage it prevents wait for both halves.
     let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
-    let mut deal = |source, to, amount| -> Result<L::Count, Full> {
+    let mut deal = |source, to, amount| -> Result<(Recipient<L>, L::Count), Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
         if let Some(gathered) = &mut gathered {
-            return Ok(gathered.add(game, source, to, amount, 1, true)?.0);
+            let (dealt, to) = gathered.add(game, source, to, amount, 1, true)?;
+            return Ok((to, dealt));
         }
         let lethal = excess.lethal(game.state, game.table, source, to);
         let (dealt, to, _) =
             damage::dealt(game, source, to, amount, false, false, prevented.as_mut())?;
         excess.note(lethal, dealt, to)?;
-        Ok(dealt)
+        Ok((to, dealt))
     };
     let dealt = if a == b {
         let dealt = deal(first, first, count::<L>(from_first.saturating_mul(2))?)?;
         if let Some(mut gathered) = gathered {
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
-        damage::dealt_in_all(run.game(), first, dealt)?;
-        dealt.to_u64()
+        deal_total(run, first, dealt)?;
+        dealt.1.to_u64()
     } else {
         let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
         let one = deal(first, second, to_second)?;
@@ -88,15 +89,27 @@ pub(crate) fn instruction<L: Layout>(
         if let Some(mut gathered) = gathered {
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
-        damage::dealt_in_all(run.game(), first, one)?;
-        damage::dealt_in_all(run.game(), second, other)?;
-        one.to_u64().saturating_add(other.to_u64())
+        deal_total(run, first, one)?;
+        deal_total(run, second, other)?;
+        (one.1.to_u64()).saturating_add(other.1.to_u64())
     };
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
     }
     excess.keep(run);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
+}
+
+/// Offers what `source` dealt to the one recipient it damaged to the triggers that count what a
+/// source deals at one time ([`damage::dealt_in_all`]).
+fn deal_total<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: ObjectRef<L>,
+    (to, dealt): (Recipient<L>, L::Count),
+) -> Result<(), Full> {
+    let mut total = SourceTotal::new(source);
+    total.add(to, dealt)?;
+    damage::dealt_in_all(run.game(), total)
 }
 
 /// An empty list for damage that several sources deal at the same time, in a game with a card that
@@ -115,13 +128,13 @@ fn gathered<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<Box<Gathered<L>>> {
 fn deal_gathered<L: Layout>(
     run: &mut Run<'_, '_, L>,
     gathered: &mut Gathered<L>,
-    totals: Vec<(ObjectRef<L>, L::Count)>,
+    totals: Vec<SourceTotal<L>>,
     at_once: &mut AtOnce<L>,
 ) -> Result<(), Full> {
     let mut excess = Excess::new(run.game().table);
     gathered.deal_of_several(run.game(), &mut excess, Some(at_once))?;
-    for (source, dealt) in totals {
-        damage::dealt_in_all(run.game(), source, dealt)?;
+    for total in totals {
+        damage::dealt_in_all(run.game(), total)?;
     }
     Ok(())
 }
@@ -231,9 +244,11 @@ fn deal_from_each<L: Layout>(
         let game = run.game();
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
-            let (dealt, _) = gathered.add(game, source.into(), to, n, 1, true)?;
+            let (dealt, to) = gathered.add(game, source.into(), to, n, 1, true)?;
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
-            totals.push((source.into(), dealt));
+            let mut of_source = SourceTotal::new(source.into());
+            of_source.add(to, dealt)?;
+            totals.push(of_source);
             continue;
         }
         at_once.before(game.state, game.table, source.into(), to);
@@ -246,7 +261,7 @@ fn deal_from_each<L: Layout>(
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
         let game = run.game();
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
-        damage::dealt_in_all(run.game(), source.into(), dealt)?;
+        deal_total(run, source.into(), (to, dealt))?;
     }
     if let Some(mut gathered) = gathered {
         deal_gathered(run, &mut gathered, totals, &mut at_once)?;

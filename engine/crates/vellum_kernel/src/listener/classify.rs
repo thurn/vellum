@@ -181,11 +181,9 @@ pub enum ClassifiedTrigger {
     CombatDamageBatch {
         battles: bool,
     },
-    /// "Deals N or more damage": the total a source deals at one time.
-    DealsTotal {
-        dealing: Dealing,
-        at_least: u8,
-    },
+    /// "Deals N or more damage" or "deals damage to one or more creatures": what a source deals at
+    /// one time. The rules' matcher reads how much, and to what, from the trigger.
+    DealsTotal,
     Dies,
     Leaves,
     /// A permanent goes to a graveyard or to exile ([`TriggerEvent::DiesOrExiled`]). It is
@@ -375,10 +373,8 @@ impl ClassifiedTrigger {
                 Self::Attack(AttackTrigger::AttacksWithOther(filter))
             }
             TriggerEvent::DealsDamage {
-                dealing,
-                at_least: Some(at_least),
-                ..
-            } => Self::DealsTotal { dealing, at_least },
+                at_least: Some(_), ..
+            } => Self::DealsTotal,
             TriggerEvent::DealsDamage { dealing, to, .. } => Self::Damage(DamageTrigger::Source {
                 dealing,
                 to: Toward::of(to),
@@ -522,7 +518,7 @@ impl ClassifiedTrigger {
             Self::Attack(_) => EventKind::Attack,
             Self::Block => EventKind::Block,
             Self::Damage(_) => EventKind::Damage,
-            Self::DealsTotal { .. } => EventKind::DealtTotal,
+            Self::DealsTotal => EventKind::DealtTotal,
             Self::Step(_) => EventKind::Step,
             Self::Tokens => EventKind::Tokens,
             Self::Cast(_) => EventKind::Cast,

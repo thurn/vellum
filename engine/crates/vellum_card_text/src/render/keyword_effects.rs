@@ -5,6 +5,7 @@ use super::Ctx;
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
 use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
+use crate::trigger::{Act, TriggerEvent};
 use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
 
 impl Ctx {
@@ -362,9 +363,14 @@ impl Ctx {
 
     /// "Investigate", "investigate twice", "each player investigates". The reminder text,
     /// "(Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")",
-    /// ends the whole ability on the cards that print it, so the clause has none.
+    /// ends the whole ability on the cards that print it, so the clause has none. One more in
+    /// answer to an investigation is "an additional time".
     fn investigate(&mut self, player: Players, count: u8) -> String {
+        let again = self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::Acts(acts) if acts.has(Act::Investigate))
+        });
         self.clause(player, ("investigate", "investigates"), |_| match count {
+            1 if again => "an additional time".to_owned(),
             1 => String::new(),
             2 => "twice".to_owned(),
             n => format!("{} times", super::words::number(n)),

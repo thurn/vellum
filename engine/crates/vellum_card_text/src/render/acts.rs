@@ -180,6 +180,7 @@ fn player_acts(acts: Acts, third: bool) -> String {
         (Act::Proliferates, "proliferate", "proliferates"),
         (Act::PaysLife, "pay life", "pays life"),
         (Act::Foretells, "foretell a card", "foretells a card"),
+        (Act::Investigate, "investigate", "investigates"),
         (
             Act::CompletesDungeon,
             "complete a dungeon",
