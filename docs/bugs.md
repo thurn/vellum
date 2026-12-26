@@ -45,6 +45,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+
 - A modal spell whose targets must share a creature type or have different
   controllers kept no record of one that had left, so the other was wrongly
   illegal: Raise the Draugr returned neither card after one was exiled in
