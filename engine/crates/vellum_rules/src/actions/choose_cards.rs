@@ -56,7 +56,7 @@ pub(crate) fn cards_instruction<L: Layout>(
     {
         // See [CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "When a rule or
         // effect allows or directs something to happen, and another effect states that it
-        // can't happen, the \"can't\" effect takes precedence." A player whose own spell or
+        // can't happen, the 'can't' effect takes precedence." A player whose own spell or
         // ability can't cause them to search their library finds nothing there, and hasn't
         // searched it.
         if player == owner
