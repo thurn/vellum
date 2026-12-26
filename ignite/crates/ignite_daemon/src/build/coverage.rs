@@ -212,6 +212,24 @@ impl BuildManager {
         !covered.is_empty() && covered.len() == plan.request.packages.len()
     }
 
+    /// The packages of `plan` that the builds it waited for have made. None when its inputs
+    /// changed during the wait, because the plan no longer says what to compare.
+    pub(super) fn built_meanwhile(&self, plan: &Plan) -> BTreeSet<String> {
+        let req = &plan.request;
+        let unchanged = plan.coverage.is_some()
+            && !req.packages.is_empty()
+            && self
+                .plan(&req.tree, &req.product, &req.packages)
+                .is_ok_and(|now| now.hash == plan.hash && now.request == *req);
+        if !unchanged {
+            return BTreeSet::new();
+        }
+        if self.whole_current(&req.tree, &req.product) && self.equivalent_features(plan) {
+            return req.packages.iter().cloned().collect();
+        }
+        self.covered_packages(plan, &req.packages)
+    }
+
     /// Which packages of `plan` are already built and current under held
     /// compatible Cargo builds on the same tree, with identical Cargo
     /// feature resolution and intact outputs.

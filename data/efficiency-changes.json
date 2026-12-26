@@ -4405,5 +4405,10 @@
     "label": "Recording-reference checks reuse parsed card headers and dependencies across passes, so a narrow edit rereads the changed source and still validates what its recordings reference.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A Cargo build request that waited behind a build of some of its packages compiles only the rest, as does a combined command of several waiting requests. A replay of a request for a and b behind a build of a ran `-p a` then `-p a -p b` before, and `-p a` then `-p b` now.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

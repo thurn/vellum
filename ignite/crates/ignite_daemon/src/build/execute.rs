@@ -43,6 +43,26 @@ impl State {
             held.tree == plan.request.tree && flight.overlaps(outputs) && !goes_first(held, flight)
         })
     }
+
+    /// Stops a speculative build in `plan`'s tree that holds up `plan`'s build.
+    fn stop_guesses(&self, plan: &Plan, compiled: bool, blocker: Option<&FlightKey>) {
+        // The tree command lock protects cleanup across all products. Build flights
+        // only exclude other writers of the same directories, including nested outputs.
+        let held_up = self.flights.iter().find(|(key, flight)| {
+            key.0.tree == plan.request.tree
+                && flight.guess.is_some()
+                && (compiled || blocker == Some(*key))
+        });
+        if let Some(((held, _), flight)) = held_up {
+            flight.stop_guess(held, &plan.request);
+        }
+    }
+}
+
+enum Left {
+    Nothing,
+    Part(Box<Plan>),
+    All,
 }
 
 impl BuildManager {
@@ -185,24 +205,11 @@ impl BuildManager {
                 drop(state);
                 return result.unwrap_or_else(|| self.stopped_waiting(plan, Some(&blocker)));
             }
-            // The tree command lock protects cleanup across all products. Build flights
-            // only exclude other writers of the same directories, including nested outputs.
-            let in_tree = || {
-                state
-                    .flights
-                    .iter()
-                    .filter(|((request, _), _)| request.tree == plan.request.tree)
-            };
             let guessing = activity.as_deref().is_some_and(is_prebuild);
             let blocker = state.output_blocker(plan, guessing);
             // Foreground builds still take priority over speculative work.
-            if !guessing
-                && let Some(((held, _), flight)) = in_tree().find(|entry| {
-                    entry.1.guess.is_some()
-                        && (compiled || blocker.is_some_and(|busy| busy.0 == entry.0))
-                })
-            {
-                flight.stop_guess(held, &plan.request);
+            if !guessing {
+                state.stop_guesses(plan, compiled, blocker.map(|busy| busy.0));
             }
             if cancelled() {
                 let blocker = blocker.map(|((request, _), flight)| flight.describe(request));
@@ -216,8 +223,14 @@ impl BuildManager {
                 // The build it waited for may have made this product's binaries too. Asking now
                 // saves taking the outputs, which also waits for the commands reading them.
                 drop(state);
-                if self.covered_by_other_product(plan) {
-                    return BuildResult::Current;
+                match self.left_after_wait(plan) {
+                    Left::Nothing => return BuildResult::Current,
+                    Left::Part(narrow) => {
+                        // Leave the queue first, so no union takes up the wider selection.
+                        drop((queued, waiting));
+                        return self.build(&narrow, retry_failure);
+                    }
+                    Left::All => {}
                 }
                 state = lock(&self.state);
                 continue;
@@ -254,6 +267,20 @@ impl BuildManager {
         // The guard frees the directories and wakes the joiners even if `run` panics.
         let guard = FlightGuard::new(self, plan.request.clone(), plan.hash.clone(), flight);
         self.run_reserved(plan, guard, retry_failure, &cancelled)
+    }
+
+    /// What the builds that `plan` waited for have left it to build.
+    fn left_after_wait(&self, plan: &Plan) -> Left {
+        if self.covered_by_other_product(plan) {
+            return Left::Nothing;
+        }
+        // An overlapping selection may have built some or all of these packages.
+        let covered = self.built_meanwhile(plan);
+        if !covered.is_empty() && covered.len() == plan.request.packages.len() {
+            return Left::Nothing;
+        }
+        self.narrow_plan(plan, &covered)
+            .map_or(Left::All, |narrow| Left::Part(Box::new(narrow)))
     }
 
     fn run_reserved(

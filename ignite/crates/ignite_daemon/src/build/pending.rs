@@ -273,7 +273,10 @@ impl BuildManager {
         }
         let mut packages = plan.request.packages.clone();
         for member in &members {
-            packages.extend(member.request.packages.iter().cloned());
+            // A build that ended since the member queued may have made some of its packages.
+            let built = self.covered_packages(member, &member.request.packages);
+            let missing = member.request.packages.iter();
+            packages.extend(missing.filter(|p| !built.contains(*p)).cloned());
         }
         packages.sort();
         packages.dedup();

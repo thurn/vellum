@@ -70,7 +70,10 @@ fn a_subset_is_current_when_the_whole_workspace_is_already_current() {
 }
 
 fn package_fixture(name: &str) -> Fixture {
-    let f = fixture(name, false);
+    with_two_packages(fixture(name, false))
+}
+
+fn with_two_packages(f: Fixture) -> Fixture {
     f.launcher.with(|s| {
         s.whole_tree.push_str("b v0.1.0 (/t/b)|\n");
         s.subset_tree.clone_from(&s.whole_tree);
@@ -663,6 +666,9 @@ fn failed_staged_union_preserves_individual_failure_ownership() {
         ]
     );
 }
+
+#[path = "cargo_overlap_tests.rs"]
+mod overlap;
 
 #[path = "cargo_test_targets.rs"]
 mod test_targets;
