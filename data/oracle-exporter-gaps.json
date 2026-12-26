@@ -5315,5 +5315,17 @@
     "card": "Historian's Wisdom",
     "scenario": "generated 19: play a land after casting the Aura from hand",
     "gap": "XMage stops before running the script's actions, leaving them all unexecuted, so the script does not drive this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dusk Mangler",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dusk Mangler",
+    "scenario": "generated 12: cast from hand with filter partners",
+    "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
   }
 ]

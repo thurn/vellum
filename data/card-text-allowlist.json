@@ -4429,5 +4429,55 @@
     "extra": [
       "least"
     ]
+  },
+  "Body Launderer": {
+    "reason": "wording",
+    "note": "\"Equal or lesser power\" is a power less than or equal to this creature's power, which the renderer spells out.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Elegant Entourage": {
+    "reason": "wording",
+    "note": "\"Another target creature\" on this ability excludes its source, which is what \"target creature other than this creature\" says.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Park Heights Pegasus": {
+    "reason": "wording",
+    "note": "\"If two or more creatures entered this turn under your control\" asks what \"if you had two or more creatures enter\" asks.",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Rumor Gatherer": {
+    "reason": "wording",
+    "note": "Drawing on the second resolution and otherwise scrying 1 is the same as scrying 1 and drawing instead on the second resolution.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "scry 1, draw -> draw, scry 1"
+  },
+  "Sky Crier": {
+    "reason": "wording",
+    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
   }
 }
