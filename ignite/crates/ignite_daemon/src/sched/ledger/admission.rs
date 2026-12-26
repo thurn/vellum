@@ -176,7 +176,11 @@ impl Ledger {
         let initial_available = *usable + *loan_room;
         let free_at_start = *free;
         let reclaimable = self.reclaimable(class) + self.beyond_shares();
-        let order: Vec<u64> = self.served_order(class, now).into_iter().map(|w| w.id).collect();
+        let order: Vec<u64> = self
+            .served_order(class, now)
+            .into_iter()
+            .map(|w| w.id)
+            .collect();
         let mut left = Vec::new();
         let mut trees: BTreeSet<TreeId> = BTreeSet::new();
         for id in order {

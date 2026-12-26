@@ -734,8 +734,14 @@ mod tests {
             ("machine memory pressure", 5.0),
             ("shared cores reserved for higher-priority land work", 5.0),
             ("shared cores reserved for class floors", 5.0),
-            ("memory budget (1024 MiB available, 2048 MiB estimated)", 5.0),
-            ("memory budget (1536 MiB available, 2048 MiB estimated)", 5.0),
+            (
+                "memory budget (1024 MiB available, 2048 MiB estimated)",
+                5.0,
+            ),
+            (
+                "memory budget (1536 MiB available, 2048 MiB estimated)",
+                5.0,
+            ),
         ];
         for (reason, seconds) in reasons {
             activity.update_wait_with_reason(
@@ -778,9 +784,18 @@ mod tests {
             .sum();
         assert_eq!(accounted, 100, "breakdown must reconcile total: {summary}");
         assert!(summary.contains("30 s: before daemon restart"), "{summary}");
-        assert!(summary.contains("20 s: shared core pool exhausted"), "{summary}");
-        assert!(summary.contains("15 s: lower-priority grants returning cores"), "{summary}");
-        assert!(summary.contains("10 s: 2 cores for agent work (target)"), "{summary}");
+        assert!(
+            summary.contains("20 s: shared core pool exhausted"),
+            "{summary}"
+        );
+        assert!(
+            summary.contains("15 s: lower-priority grants returning cores"),
+            "{summary}"
+        );
+        assert!(
+            summary.contains("10 s: 2 cores for agent work (target)"),
+            "{summary}"
+        );
         assert!(summary.contains("other reasons"), "{summary}");
     }
 }
