@@ -70,8 +70,8 @@ fn packages_of(tree: &OpenTree, files: &BTreeSet<String>) -> BTreeSet<String> {
 /// For each `nextest` family of `all`, the packages it lists that are among `naming`: empty when
 /// the family cannot hold a test the words name.
 ///
-/// A family lists only the members of the workspace its products build in, though its crate
-/// closure also holds the packages of other workspaces that those members depend on by path.
+/// A family lists only the packages its products build ([`product_members`]), though its crate
+/// closure also holds the packages of other workspaces that those depend on by path.
 /// Counting those made `ignite test` of a name found in one of the game's card crates ask the
 /// client's test build for `-p` that card crate, which the client depends on by path. Cargo
 /// refused it as no member of the client's workspace, so the client tests asked for never ran.
@@ -92,14 +92,8 @@ pub(super) fn family_packages(
             if let Some(selected) = family.list.as_deref().and_then(selected_packages) {
                 lists.retain(|p| selected.contains(p));
             }
-            let workspaces = product_dirs(checks, family);
-            if !workspaces.is_empty() {
-                lists.retain(|name| {
-                    tree.graph
-                        .packages
-                        .iter()
-                        .any(|p| p.name == *name && workspaces.contains(&p.workspace))
-                });
+            if let Some(selected) = product_members(checks, tree, family) {
+                lists.retain(|name| selected.contains(name));
             }
             let held = lists.intersection(naming).cloned().collect();
             (name.to_owned(), held)
@@ -118,15 +112,21 @@ pub(super) fn family_packages(
 ///
 /// A check's name is `<package>::<binary>::<path>::<test>`. A word that spells out the package
 /// names it. Any other word is cut at its wildcards and colons, and each piece lies within one
-/// part of the name, so a package can hold a match only when every piece is in the path of one
-/// of its files, in its manifest, or in the name of a function or module it defines. A file that
-/// another package compiles through a `path` (`"../other/src/lib.rs"`) counts for both. The
-/// packages of the newest listing's own matches are always included.
+/// part of the name, so a package can hold a match only when every piece is in a name its
+/// manifest gives, in the path of one of its files with tests, or in the name of a function or
+/// module such a file defines. A file that another package compiles through a `path`
+/// (`"../other/src/lib.rs"`) counts for both. The packages of the newest listing's own matches
+/// are always included. When no package can hold a word by these rules, the packages with tests
+/// that mention every piece anywhere are listed for it. A module of the library that holds no
+/// test used to count, and so did a manifest that only depends on a package of that name.
 ///
 /// A macro can make test names (`fn $name`) from its arguments, or from a list that another
-/// package or a build script holds. A package with such a macro can hold a match when any of
-/// its files holds the piece, and always when this machine has no listing of the family. A test
-/// newly added to a list outside the package is found once the family is listed whole.
+/// package holds and passes to it (`other::list!(make_tests)`). Its package can hold a match
+/// when the piece is in the file that defines the macro, in one that calls it, or in the text or
+/// path of any file of that other package. A test whose name a build script puts together is
+/// found once the family is listed whole. Such a package used to be listed for every name on a
+/// machine with no listing of the family, which a cloud container never has, so one named test
+/// compiled everything that the generated tests depend on.
 ///
 /// `None` when a word names the whole family, holds a piece that is no identifier, or names a
 /// check of the family that no package could hold, or when git cannot search the tree.
@@ -192,13 +192,18 @@ pub(super) fn named_scope(
             return None;
         }
         if testing.is_none() {
-            testing = Some(Testing::read(tree)?);
+            testing = Some(Testing::read(tree, &own)?);
         }
         let testing = testing.as_ref()?;
         let mut held = own.clone();
+        let mut mentioned = own.clone();
         for piece in pieces {
-            let defining = testing.defining(tree, piece, newest.is_none())?;
+            let (defining, mentioning) = testing.defining(tree, piece)?;
             held.retain(|p| defining.contains(p));
+            mentioned.retain(|p| mentioning.contains(p));
+        }
+        if held.is_empty() {
+            held = mentioned;
         }
         if held.is_empty() && body.is_some() {
             return None;
@@ -217,58 +222,190 @@ pub(super) fn named_scope(
     (!scope.is_empty()).then(|| scope.into_iter().collect())
 }
 
-/// The packages of a tree that hold Rust tests.
+/// The files and packages of a tree that hold Rust tests.
 struct Testing {
-    /// Every package with a file that holds a test attribute.
+    /// Every file that holds a test attribute, or calls a macro that writes one. The name of a
+    /// test holds only its own function's name, the modules of its file and its file's path.
+    files: BTreeSet<String>,
+    /// Every package that compiles one of them.
     all: BTreeSet<String>,
-    /// Those whose macros make the names of tests.
-    generated: BTreeSet<String>,
+    /// The macros that make the names of tests.
+    generated: Vec<Generated>,
     borrowed: Vec<(String, String)>,
 }
 
+/// A macro that makes the names of tests.
+struct Generated {
+    /// The packages the tests are in.
+    packages: BTreeSet<String>,
+    /// The file that defines the macro and the files that call it or pass it to another macro.
+    files: BTreeSet<String>,
+    /// The packages whose macros can pass it the names.
+    lists: BTreeSet<String>,
+}
+
 impl Testing {
-    fn read(tree: &OpenTree) -> Option<Self> {
+    /// Reads the tests of `tree`, with the macros that write tests of the packages in `among`.
+    fn read(tree: &OpenTree, among: &BTreeSet<String>) -> Option<Self> {
         // `#[test]`, or another crate's attribute such as `#[other::test]`.
-        let tests: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, "test]")
+        let mut files: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, "test]")
             .ok()?
             .into_iter()
             .collect();
-        let macros = ignite_git::tracked::matching_lines(&tree.path, r"fn[[:space:]]+\$").ok()?;
-        let generated = macros.into_iter().filter(|f| tests.contains(f)).collect();
         let borrowed = borrowed(tree)?;
+        let macros = ignite_git::tracked::mentioning(&tree.path, "macro_rules!").ok()?;
+        let mut generated = Vec::new();
+        for file in macros
+            .into_iter()
+            .filter(|f| files.contains(f))
+            .collect::<Vec<_>>()
+        {
+            let text = std::fs::read_to_string(tree.path.join(&file)).ok()?;
+            let own = compiling(tree, &borrowed, &BTreeSet::from([file.clone()]));
+            if own.is_disjoint(among) {
+                continue;
+            }
+            let packages = tree.graph.packages.iter().filter(|p| own.contains(&p.name));
+            let mut dirs: Vec<&str> = packages
+                .flat_map(ignite_core::inputs::Package::source_dirs)
+                .collect();
+            let shared = borrowed.iter().filter(|(_, user)| own.contains(user));
+            dirs.extend(shared.map(|(dir, _)| dir.as_str()));
+            for (name, body) in test_macros(&text) {
+                let mut callers = BTreeSet::from([file.clone()]);
+                let found = ignite_git::tracked::mentioning(&tree.path, name).ok()?;
+                for caller in found
+                    .into_iter()
+                    .filter(|f| dirs.iter().any(|dir| within(f, dir)))
+                {
+                    let text = std::fs::read(tree.path.join(&caller)).ok()?;
+                    if uses_macro(&String::from_utf8_lossy(&text), name) {
+                        callers.insert(caller);
+                    }
+                }
+                if makes_names(body) {
+                    let mut lists = BTreeSet::new();
+                    for caller in &callers {
+                        let text = std::fs::read_to_string(tree.path.join(caller)).ok()?;
+                        lists.extend(macro_packages(tree, &text));
+                    }
+                    generated.push(Generated {
+                        packages: compiling(tree, &borrowed, &callers),
+                        files: callers.clone(),
+                        lists,
+                    });
+                }
+                files.extend(callers);
+            }
+        }
         Some(Self {
-            all: compiling(tree, &borrowed, &tests),
-            generated: compiling(tree, &borrowed, &generated),
+            all: compiling(tree, &borrowed, &files),
+            files,
+            generated,
             borrowed,
         })
     }
 
-    /// The packages with tests that can have `piece` in the name of one, with every package
-    /// whose macros name tests when `unlisted`.
-    fn defining(&self, tree: &OpenTree, piece: &str, unlisted: bool) -> Option<BTreeSet<String>> {
+    /// The packages with tests that can have `piece` in the name of one, and those with tests
+    /// that hold it in any file's text or path.
+    fn defining(
+        &self,
+        tree: &OpenTree,
+        piece: &str,
+    ) -> Option<(BTreeSet<String>, BTreeSet<String>)> {
+        let matching = |pattern: &str| ignite_git::tracked::matching_lines(&tree.path, pattern);
+        let named: BTreeSet<String> = tree
+            .tracked
+            .iter()
+            .filter(|p| p.contains(piece))
+            .cloned()
+            .collect();
+        let mut files = named.clone();
+        files.retain(|f| self.files.contains(f));
         let pattern = format!("(fn|mod)[[:space:]]+(r#)?[A-Za-z0-9_]*{piece}");
-        let mut files: BTreeSet<String> = ignite_git::tracked::matching_lines(&tree.path, &pattern)
-            .ok()?
-            .into_iter()
-            .collect();
-        files.extend(tree.tracked.iter().filter(|p| p.contains(piece)).cloned());
-        let mentioning: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, piece)
-            .ok()?
-            .into_iter()
-            .collect();
-        // A test program may take its name from the manifest instead of its file.
-        let manifests = mentioning.iter().filter(|p| p.ends_with("Cargo.toml"));
-        files.extend(manifests.cloned());
+        for file in matching(&pattern).ok()? {
+            // A module declared here can have its tests in a file with another name.
+            let renamed = || {
+                let text = std::fs::read_to_string(tree.path.join(&file));
+                text.map_or(true, |text| text.contains("#[path"))
+            };
+            if self.files.contains(&file) || renamed() {
+                files.insert(file);
+            }
+        }
+        // A package or test program may take its name from the manifest instead of its directory
+        // or file. A manifest that only depends on a package of that name says nothing.
+        let pattern = format!("name[[:space:]]*=[[:space:]]*[\"'][^\"']*{piece}");
+        let manifests = matching(&pattern).ok()?.into_iter();
+        files.extend(manifests.filter(|p| p.ends_with("Cargo.toml")));
         let mut found = compiling(tree, &self.borrowed, &files);
         found.retain(|p| self.all.contains(p));
-        if unlisted {
-            found.extend(self.generated.iter().cloned());
-        } else {
-            let loose = compiling(tree, &self.borrowed, &mentioning);
-            found.extend(self.generated.intersection(&loose).cloned());
+        // A list can be a directory of files, each named after the test it makes.
+        let mut mentioning = named;
+        mentioning.extend(ignite_git::tracked::mentioning(&tree.path, piece).ok()?);
+        let mut holding = compiling(tree, &self.borrowed, &mentioning);
+        for made in &self.generated {
+            if !made.files.is_disjoint(&mentioning) || !made.lists.is_disjoint(&holding) {
+                found.extend(made.packages.iter().cloned());
+            }
         }
-        Some(found)
+        holding.retain(|p| self.all.contains(p));
+        Some((found, holding))
     }
+}
+
+/// The macros that `text`, a Rust file, defines and that write tests, each with its text up to
+/// the first line that starts with its closing bracket.
+fn test_macros(text: &str) -> Vec<(&str, &str)> {
+    let defined = text.split("macro_rules!").skip(1);
+    defined
+        .filter_map(|rest| {
+            let rest = rest.trim_start();
+            let end = rest.find(|c: char| !c.is_alphanumeric() && c != '_')?;
+            let body = rest.find("\n}").map_or(rest, |close| &rest[..close]);
+            (end > 0 && body.contains("test]")).then_some((&rest[..end], body))
+        })
+        .collect()
+}
+
+/// Whether `text`, a Rust file, calls the macro `name` (`name!`) or passes its name to another
+/// (`other::list!(name)`).
+fn uses_macro(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(at, _)| {
+        let before = &text[..at];
+        let after = &text[at + name.len()..];
+        let whole = !before.ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        let path = before.trim_end_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':');
+        let argument = path.trim_end().ends_with(['(', '{', '[', ','])
+            && after.trim_start().starts_with([')', '}', ']', ',']);
+        whole && (after.starts_with('!') || argument)
+    })
+}
+
+/// Whether a macro names a function by one of its arguments (`fn $name`).
+fn makes_names(body: &str) -> bool {
+    body.split("fn")
+        .skip(1)
+        .any(|rest| rest.starts_with(char::is_whitespace) && rest.trim_start().starts_with('$'))
+}
+
+/// The packages of the tree whose macros `text`, a Rust file, calls by path
+/// (`other::list!(make_tests)`).
+fn macro_packages(tree: &OpenTree, text: &str) -> BTreeSet<String> {
+    let calls = |name: &str| {
+        let start = format!("{}::", name.replace('-', "_"));
+        text.match_indices(&start).any(|(at, _)| {
+            let whole = !text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+            let path = text[at + start.len()..]
+                .trim_start_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':');
+            whole && path.starts_with('!')
+        })
+    };
+    let packages = tree.graph.packages.iter();
+    packages
+        .filter(|p| calls(&p.name))
+        .map(|p| p.name.clone())
+        .collect()
 }
 
 /// Each directory whose Rust files a package outside it compiles, with that package: the
@@ -321,17 +458,27 @@ fn compiling(
     found
 }
 
-/// The directories the products that listing `family` needs are built in: the workspaces whose
-/// members its `list` can select. Empty when no such product names a directory.
-fn product_dirs(checks: &Checks, family: &Family) -> BTreeSet<String> {
+/// The packages that `list` of `family` can select: those of the directories that the products
+/// it needs are built in ([`ignite_core::inputs::CrateGraph::dir_packages`]), less the ones each
+/// product leaves out. `None` when no such product names a directory that holds packages.
+///
+/// Several products can build parts of one Cargo workspace, whose home is then a directory above
+/// theirs. A package's directory therefore decides, not its workspace. Comparing the workspace
+/// found no package for any name in such a repository, so every named test listed, and compiled,
+/// its family whole.
+fn product_members(checks: &Checks, tree: &OpenTree, family: &Family) -> Option<BTreeSet<String>> {
     let products = &checks.settings.manifest.products;
-    family
-        .list_needs
-        .as_ref()
-        .unwrap_or(&family.needs)
-        .iter()
-        .filter_map(|name| products.get(name)?.dir.clone())
-        .collect()
+    let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
+    let mut found = BTreeSet::new();
+    for product in needs.iter().filter_map(|name| products.get(name)) {
+        let Some(dir) = &product.dir else {
+            continue;
+        };
+        let members = tree.graph.dir_packages(dir).members.into_iter();
+        let built = members.filter(|p| !product.exclude.contains(&p.name));
+        found.extend(built.map(|p| p.name.clone()));
+    }
+    (!found.is_empty()).then_some(found)
 }
 
 /// The packages a `cargo nextest list` command selects with `-p` or `--package`, or `None` when

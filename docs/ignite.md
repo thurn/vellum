@@ -385,14 +385,19 @@ The verbs an agent uses while working:
   packages that could hold it, when the family's `list` says `{packages}`. A
   check's name is `<package>::<binary>::<path>::<test>`. A name that spells out
   the package selects it. Any other name is cut at its wildcards and colons, and
-  a package with tests can hold it only when each piece is in the path of one of
-  its files, in its manifest, or in the name of a function or module it defines.
-  A file that another package compiles through a `path` counts for both. In a
-  package whose macros make test names (`fn $name`), any mention of the piece
-  counts, and such a package is always listed on a machine that has no listing
-  of the family. The packages of the newest listing's own matches are always
-  included. Of those packages, only the ones changed since the newest listing
-  are built to be listed, and the result is not kept. `<family>:` and
+  a package can hold it only when each piece is in a name its manifest gives, in
+  the path of one of its files with tests, or in the name of a function or
+  module such a file defines. A file that another package compiles through a
+  `path` counts for both. For a macro that makes test names (`fn $name`), the
+  piece must be in the file that defines the macro, in one that calls it, or
+  anywhere in a package whose macro passes it the names
+  (`other::list!(make_tests)`). The packages are those of the directory the
+  family's product is built in, less the product's `exclude`, so products that
+  share one Cargo workspace are told apart. The packages of the newest listing's
+  own matches are always included. When no package can hold the name by these
+  rules, the packages with tests that mention each piece anywhere are listed. Of
+  those packages, only the ones changed since the newest listing are built to be
+  listed, and the result is not kept. `<family>:` and
   `<family>:*` list the whole family, as does a name that no package could hold.
   Before this, a prefixed name listed every package changed since the newest
   listing, which was most of the workspace once a tree moved to a newer base: in

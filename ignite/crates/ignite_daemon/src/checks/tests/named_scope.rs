@@ -2,7 +2,9 @@
 //! It used to list every package that had changed since the family's newest listing, which after
 //! a tree moved to a newer base compiled the test programs of the whole workspace.
 
-use super::package_listings::{gate_listing, list_commands, workspace_world, write_workspace};
+use super::package_listings::{
+    PACKAGES, gate_listing, list_commands, workspace_world, workspace_world_in, write_workspace,
+};
 use super::*;
 use crate::checks::verbs::TestVerb;
 
@@ -14,13 +16,36 @@ const CARDS_V2: &str = "#[test]\nfn exiles_it() {}\n";
 /// The workspace in a git checkout, with a test in each package.
 fn tested_world() -> (World, Arc<Checks>) {
     let (world, checks) = workspace_world();
+    init_git(&world);
+    (world, checks)
+}
+
+/// [`tested_world`] in a repository whose one Cargo workspace has its home at the checkout's
+/// root and holds the packages of several products: `cards` and `core` under `game`, where the
+/// product of the `rs` family is built, and `ui` under `app`.
+fn shared_workspace_world() -> (World, Arc<Checks>) {
+    let manifest = PACKAGES.replace("[product.deps]\n", "[product.deps]\ndir = \"game\"\n");
+    let (world, checks) = workspace_world_in(&manifest, |graph| {
+        let mut ui = graph.packages[0].clone();
+        ui.name = "ui".to_owned();
+        ui.dir = "app/ui".to_owned();
+        graph.packages.push(ui);
+        for package in &mut graph.packages {
+            package.workspace = String::new();
+            package.root = String::new();
+        }
+    });
+    init_git(&world);
+    (world, checks)
+}
+
+fn init_git(world: &World) {
     let init = std::process::Command::new("git")
         .args(["init", "--quiet"])
         .current_dir(&world.dir)
         .status()
         .unwrap();
     assert!(init.success());
-    (world, checks)
 }
 
 /// Changes both packages since the newest listing, if there is one.
@@ -144,6 +169,86 @@ fn a_package_whose_macros_name_tests_is_listed_for_a_name_it_mentions() {
         built.iter().any(|p| p.contains(&"core".to_owned())),
         "{built:?}"
     );
+}
+
+/// The directory of the family's product, not the workspace's home, says which packages the
+/// family lists. Comparing the workspace found none, so each name listed the family whole.
+#[test]
+fn a_name_builds_only_its_package_where_products_share_a_workspace() {
+    for listed in [true, false] {
+        for word in ["rs:*exiles_it*", "rs:cards::exiles_it", "exiles_it"] {
+            let (world, checks) = shared_workspace_world();
+            if listed {
+                gate_listing(&world, &checks);
+            }
+            change_both(&world, "#[test]\nfn a() {}\n");
+            assert_only_cards(&built_for(&world, &checks, word));
+        }
+    }
+}
+
+/// A cloud container never has a listing of the whole family, so a package whose macros name
+/// tests must not be built there for every name.
+#[test]
+fn a_package_whose_macros_name_other_tests_is_not_listed() {
+    let (world, checks) = tested_world();
+    change_both(
+        &world,
+        "macro_rules! t { ($n:ident) => { #[test]\nfn $n() {} } }\nt!(draws_it);\n",
+    );
+    assert_only_cards(&built_for(&world, &checks, "rs:*exiles_it*"));
+}
+
+/// Only a file with tests can put a name into a test's, so a function or module of the library
+/// that has the name selects nothing.
+#[test]
+fn a_library_function_with_the_name_does_not_select_its_package() {
+    let (world, checks) = tested_world();
+    change_both(&world, "#[test]\nfn a() {}\n");
+    let library = "game/core/src/exiles_it.rs";
+    fs::write(world.dir.join(library), "pub fn exiles_it() {}\n").unwrap();
+    let manifest = "[package]\nname = \"core\"\n[dependencies]\nexiles_it = \"1\"\n";
+    fs::write(world.dir.join("game/core/Cargo.toml"), manifest).unwrap();
+    assert_only_cards(&built_for(&world, &checks, "rs:*exiles_it*"));
+}
+
+/// When no file with tests fits the name, the packages with tests that mention it are listed.
+#[test]
+fn a_name_no_test_file_defines_is_looked_for_where_it_is_mentioned() {
+    let (world, checks) = tested_world();
+    change_both(&world, "#[test]\nfn a() {}\n");
+    let cards =
+        "macro_rules! made { () => { concat!(\"exiles\", \"_it\") } }\n#[test]\nfn b() {}\n";
+    fs::write(world.dir.join("game/cards/src/lib.rs"), cards).unwrap();
+    fs::write(world.dir.join("game/cards/src/it.rs"), "// exiles_it\n").unwrap();
+    assert_only_cards(&built_for(&world, &checks, "rs:*exiles_it*"));
+}
+
+/// The names a macro makes are in the files that call it, wherever in the package they are.
+#[test]
+fn a_package_that_calls_a_test_macro_in_another_file_is_listed() {
+    let (world, checks) = tested_world();
+    change_both(
+        &world,
+        "macro_rules! t { ($n:ident) => { #[test]\nfn $n() {} } }\nmod more;\n",
+    );
+    fs::write(world.dir.join("game/core/src/more.rs"), "t!(exiles_it);\n").unwrap();
+    let built = built_for(&world, &checks, "rs:*exiles_it*");
+    let both = ["cards".to_owned(), "core".to_owned()];
+    assert!(built.iter().any(|p| *p == both), "{built:?}");
+}
+
+/// The names a macro makes can come from a list that another package's macro passes to it.
+#[test]
+fn a_package_that_takes_test_names_from_another_packages_list_is_listed() {
+    let (world, checks) = tested_world();
+    change_both(
+        &world,
+        "macro_rules! t { ($n:ident) => { #[test]\nfn $n() {} } }\ncards::list!(t);\n",
+    );
+    let built = built_for(&world, &checks, "rs:*exiles_it*");
+    let both = ["cards".to_owned(), "core".to_owned()];
+    assert!(built.iter().any(|p| *p == both), "{built:?}");
 }
 
 /// A package that compiles another package's test file has that file's tests too.

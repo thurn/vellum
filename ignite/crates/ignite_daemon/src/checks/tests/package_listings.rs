@@ -7,7 +7,7 @@
 use super::*;
 use crate::checks::package_listings::Reuse;
 
-const PACKAGES: &str = r#"
+pub(super) const PACKAGES: &str = r#"
 [product.deps]
 build = "make deps"
 inputs = ["game"]
@@ -97,10 +97,19 @@ pub(super) fn write_workspace(world: &World, cards: &str, version: char) {
 }
 
 pub(super) fn workspace_world() -> (World, Arc<Checks>) {
-    let world = world(PACKAGES, &[], FakeHistory::default());
+    workspace_world_in(PACKAGES, |_| {})
+}
+
+/// The workspace under the manifest `packages`, with its crate graph changed by `arrange`.
+pub(super) fn workspace_world_in(
+    packages: &str,
+    arrange: impl Fn(&mut CrateGraph),
+) -> (World, Arc<Checks>) {
+    let world = world(packages, &[], FakeHistory::default());
     write_workspace(&world, CARDS_V1, 'b');
     *world.launcher.listing.lock().unwrap() = both_packages();
-    let trees = workspace_trees(&world, &[]);
+    let mut trees = workspace_trees(&world, &[]);
+    arrange(&mut trees.graph);
     let checks = daemon(
         &world,
         ignite_store::local::open_in_memory().unwrap(),
