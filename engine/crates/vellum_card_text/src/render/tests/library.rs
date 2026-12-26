@@ -428,21 +428,11 @@ fn looks_that_offer_a_spell_or_share_creatures_render_as_the_cards_say() {
         Taken::MayCastFree,
         LibraryRest::Bottom(LibraryOrder::Random),
     );
-    assert_eq!(
-        render_ability(&Ability::spell().effect(&SPELL_AMONG_SIX)),
-        "Look at the top six cards of your library. You may cast a spell from among them without \
-         paying its mana cost. Put the rest on the bottom of your library in a random order."
-    );
     const LESSER: Effect = dig_looking(
         you(),
         Amount::Fixed(1),
         Taken::RevealMayCastBelowOrHand(&Amount::ManaValue(Objects::TriggeredOn)),
         LibraryRest::Hand,
-    );
-    assert_eq!(
-        render_ability(&Ability::spell().effect(&LESSER)),
-        "Reveal the top card of your library. You may cast it without paying its mana cost if \
-         it's a spell with lesser mana value. If you don't cast it, put it into your hand."
     );
     const SHARED: Effect = dig_looking(
         you(),
@@ -457,6 +447,16 @@ fn looks_that_offer_a_spell_or_share_creatures_render_as_the_cards_say() {
     const CHALLENGE: Ability = Ability::spell()
         .target(&TargetSpec::opponent())
         .effect(&SHARED);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SPELL_AMONG_SIX)),
+        "Look at the top six cards of your library. You may cast a spell from among them without \
+         paying its mana cost. Put the rest on the bottom of your library in a random order."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&LESSER)),
+        "Reveal the top card of your library. You may cast it without paying its mana cost if \
+         it's a spell with lesser mana value. If you don't cast it, put it into your hand."
+    );
     assert_eq!(
         render_ability(&CHALLENGE),
         "Look at the top ten cards of your library, exile up to two creature cards from among \
