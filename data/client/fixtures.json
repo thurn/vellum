@@ -1256,6 +1256,29 @@
       ]
     },
     {
+      "name": "amass-twice",
+      "board": "amass-twice",
+      "until": "first priority decision for seat 0 from turn 7"
+    },
+    {
+      "name": "proliferate-mixed",
+      "board": "proliferate-mixed",
+      "until": "first chooseUpTo decision for seat 0",
+      "clicks": [
+        "player opponent",
+        "Grizzly Bears",
+        "Narset, Parter of Veils",
+        "Island",
+        "press confirm"
+      ]
+    },
+    {
+      "name": "walker-low-abilities",
+      "board": "walker-low",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Teferi, Time Raveler"]
+    },
+    {
       "name": "walker-low",
       "board": "walker-low",
       "until": "first priority decision for seat 0"
