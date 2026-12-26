@@ -3,12 +3,13 @@
 //!
 //! Implements: CR 700.13
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::{Event, EventKind, Sink};
+use crate::replacement::event::{Event, EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
 use crate::state::{AbilityTarget, Count, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -21,19 +22,50 @@ use super::steps::top;
 #[cold]
 #[inline(never)]
 pub(crate) fn top_targeted<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-    let entry = top(s);
-    let objects: Bitboard<L::Slot> = (entry.targets.iter())
-        .filter_map(|target| target.as_object())
-        .filter(|&object| s.is_current(object))
-        .map(|object| object.slot)
-        .collect();
-    targeted(s, t, s.stack().len() - 1, objects)
+    let new = NewTargets::of(s, top(s));
+    targeted(s, t, s.stack().len() - 1, &new)
 }
 
-/// Matches the triggers of `objects`, which the spell or ability at `place` on the stack,
+/// The objects and players that a spell or ability has just made its targets.
+pub(crate) struct NewTargets<L: Layout> {
+    pub(crate) objects: Bitboard<L::Slot>,
+    pub(crate) players: PlayerSet,
+}
+
+impl<L: Layout> NewTargets<L> {
+    pub(crate) const NONE: Self = Self {
+        objects: Bitboard::EMPTY,
+        players: PlayerSet::NOBODY,
+    };
+
+    /// Every object and player that `entry` targets, each once.
+    pub(crate) fn of(s: &State<L>, entry: &StackEntry<L>) -> Self {
+        let objects = (entry.targets.iter())
+            .filter_map(|target| target.as_object())
+            .filter(|&object| s.is_current(object))
+            .map(|object| object.slot)
+            .collect();
+        let players = PlayerSet::of(entry.targets.iter().filter_map(|target| target.as_player()));
+        Self { objects, players }
+    }
+
+    /// These without those that `before`, the targets until now, has already.
+    pub(crate) fn without(&self, before: &Self) -> Self {
+        Self {
+            objects: (self.objects).filter(|slot| !before.objects.contains(slot)),
+            players: (self.players).filter(|player| !before.players.contains(player)),
+        }
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.objects.is_empty() && self.players.is_empty()
+    }
+}
+
+/// Matches the triggers of the `new` targets, which the spell or ability at `place` on the stack,
 /// counted from the bottom, has just made its targets (see [CR 603.2e]): "Some trigger events
 /// use the word 'becomes' ... These trigger only at the time the named event happens". Each
-/// object once, however many of the targets it is. In a game that asks for the first time each
+/// object and player once, however many of the targets it is. In a game that asks for the first time each
 /// turn ([`Capability::TargetedThisTurn`]), a permanent then remembers whose spell or ability it
 /// was. That is after its triggers are matched, so they read only the times before this one.
 ///
@@ -44,13 +76,13 @@ pub(crate) fn targeted<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     place: usize,
-    objects: Bitboard<L::Slot>,
+    new: &NewTargets<L>,
 ) -> Result<(), Full> {
     let entry = &s.stack()[place];
     let controller = entry.controller();
     let spell = entry.spell();
     let place = L::Index::try_from(place).map_err(|_| Full::here())?;
-    for &slot in s.in_game_order(t, objects)?.iter() {
+    for &slot in s.in_game_order(t, new.objects)?.iter() {
         let object = s.object_ref(slot);
         trigger::match_event(
             s,
@@ -64,6 +96,17 @@ pub(crate) fn targeted<L: Layout>(
         )?;
         if t.can(Capability::TargetedThisTurn) {
             s.note_targeted(slot, controller)?;
+        }
+    }
+    if t.can(Capability::WatchesPlayersTargeted) {
+        for player in new.players.in_seat_order() {
+            let event = MatchedEvent::PlayerTargeted {
+                player,
+                controller,
+                spell,
+                place,
+            };
+            trigger::match_built(s, t, &event)?;
         }
     }
     Ok(())

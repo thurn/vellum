@@ -335,7 +335,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             }
             recipes
         }
-        TriggerEvent::CommitsCrime => on(event, Recipe::Crimes),
+        // A Lightning Bolt cast by an opponent targets the player, as each crime does.
+        TriggerEvent::CommitsCrime | TriggerEvent::YouBecomeTargetOfSpellOrAbility => {
+            on(event, Recipe::Crimes)
+        }
         TriggerEvent::RolledDice | TriggerEvent::RolledNatural(_) => on(event, Recipe::RollDie),
         TriggerEvent::WinsCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),

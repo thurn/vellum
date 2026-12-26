@@ -151,6 +151,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp
@@ -280,6 +281,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp

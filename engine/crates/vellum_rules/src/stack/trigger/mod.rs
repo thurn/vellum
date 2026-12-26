@@ -51,6 +51,7 @@ mod mana;
 pub(crate) use mana::queue_again;
 mod other_zones;
 mod permanents;
+mod player_targeted;
 mod secondary;
 mod state;
 mod step;

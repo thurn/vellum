@@ -82,7 +82,8 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
         State = 10,
-        /// An object becoming the target of a spell or ability ([`crate::event::Event::Targeted`]).
+        /// An object becoming the target of a spell or ability ([`crate::event::Event::Targeted`]),
+        /// or a player ([`crate::event::MatchedEvent::PlayerTargeted`]).
         Targeted = 11,
         /// A mutating creature spell merging with a creature ([`crate::event::Event::Mutated`]).
         Mutated = 12,

@@ -113,7 +113,7 @@ pub(crate) use start::{increased_by_permission, search_cast_options};
 pub(crate) use steps::{
     begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,
 };
-pub(crate) use targeted::{targeted, top_targeted};
+pub(crate) use targeted::{NewTargets, targeted, top_targeted};
 pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
     Itself, TargetSet, changed_targets, kept_target, may_keep, new_targets, player_matches,

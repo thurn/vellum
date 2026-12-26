@@ -549,4 +549,8 @@ with_first_capabilities! {
     /// An ability triggers on excess combat damage ([`vellum_card::TriggerEvent::DealtExcessDamage`]),
     /// so a step reads what each permanent lasts before its damage.
     ExcessInCombat = 260,
+    /// An ability triggers as its controller becomes a target
+    /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`]), so the targets that are players
+    /// are matched as well as the objects ([`crate::event::MatchedEvent::PlayerTargeted`]).
+    WatchesPlayersTargeted = 261,
 }

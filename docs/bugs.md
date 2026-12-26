@@ -9209,3 +9209,14 @@ was not found and fixed in the same session. Newest first.
   to draft the `those()` form after a destroy, and both cards have an
   indestructible-target scenario. A hand-written card can still make the
   mistake, because `those()` is right for "destroyed this way".
+
+- When an effect changed the targets of a spell with several targets, a permanent
+  that one target already was triggered "becomes the target" again if another
+  target was changed to it, so ward asked for its cost twice. CR 603.2e says that
+  such an ability does not trigger if the state already exists. `instruction` in
+  `engine/crates/vellum_rules/src/stack/retarget.rs` now leaves out what the
+  spell or ability targeted before the change. Guard:
+  `a_change_of_targets_does_not_trigger_it_for_a_player_who_was_a_target_already`
+  in `engine/crates/vellum_rules_tests/tests/all/you_targeted.rs`. No lint can
+  find the class, because the event is raised correctly and only the rule says
+  that it is not new.

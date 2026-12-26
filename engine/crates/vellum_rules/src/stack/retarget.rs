@@ -19,7 +19,7 @@ use vellum_card::{Objects, TargetChange};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose};
-use crate::casting::{self, TargetSet};
+use crate::casting::{self, NewTargets, TargetSet};
 use crate::decision::Opt;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue as _};
@@ -43,6 +43,7 @@ pub(crate) fn instruction<L: Layout>(
     let Some(place) = place else {
         return Ok(());
     };
+    let before = NewTargets::of(run.state(), &run.state().stack()[place]);
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, place)?,
@@ -54,22 +55,24 @@ pub(crate) fn instruction<L: Layout>(
             change_one_to(run, place, to)?
         }
     };
-    let Some((place, objects)) = changed else {
+    let Some((place, new_targets)) = changed else {
         return Ok(());
     };
     run.count_as_done();
     let game = run.game();
-    // See CR 603.2e: "Some trigger events use the word 'becomes' ... These trigger only at
-    // the time the named event happens". Each new target becomes a target now.
-    if !objects.is_empty() && game.table.listens_anywhere().hears(EventKind::Targeted) {
-        casting::targeted(game.state, game.table, place, objects)?;
+    // See CR 603.2e: "These trigger only at the time the named event happens—they don’t trigger
+    // if that state already exists or retrigger if it persists." Each new target becomes a target
+    // now, but not one that another of the targets already was.
+    let new_targets = new_targets.without(&before);
+    if !new_targets.is_empty() && game.table.listens_anywhere().hears(EventKind::Targeted) {
+        casting::targeted(game.state, game.table, place, &new_targets)?;
     }
     Ok(())
 }
 
-/// A change made: the changed entry's place on the stack after it, and the objects that
-/// became its targets. None when nothing changed.
-type Changed<L> = Option<(usize, Bitboard<<L as Layout>::Slot>)>;
+/// A change made: the changed entry's place on the stack after it, and what became
+/// its targets. None when nothing changed.
+type Changed<L> = Option<(usize, NewTargets<L>)>;
 
 /// The place on the stack of the spell or ability `of` names, counted from the bottom: a
 /// spell by its object, an activated or triggered ability by its place. None once it has
@@ -90,14 +93,13 @@ pub(crate) fn is_empty<L: Layout>(set: &TargetSet<L>) -> bool {
     set.objects.is_empty() && set.players.is_empty() && set.abilities == 0
 }
 
-/// Notes `target`, a new target of the entry at `place`, among the objects that became
-/// targets, and moves `place` up past an entry the choice peeled off a batch below it.
+/// Notes `target`, a new target of the entry at `place`, among those that became targets, and moves `place` up past an entry the choice peeled off a batch below it.
 fn note<L: Layout>(
     s: &State<L>,
     target: Target<L>,
     depth: usize,
     place: &mut usize,
-    objects: &mut Bitboard<L::Slot>,
+    new_targets: &mut NewTargets<L>,
 ) {
     if s.stack().len() > depth {
         let inserted = target
@@ -112,7 +114,9 @@ fn note<L: Layout>(
         }
     }
     if let Some(r) = target.as_object() {
-        objects.insert(r.slot);
+        new_targets.objects.insert(r.slot);
+    } else if let Some(player) = target.as_player() {
+        new_targets.players.insert(player);
     }
 }
 
@@ -139,7 +143,7 @@ fn change_every_target<L: Layout>(
     }
     let you = run.you();
     let prompt = Prompt::new(Purpose::ChangeTarget).most(1);
-    let mut objects = Bitboard::EMPTY;
+    let mut new_targets = NewTargets::NONE;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
         let Some(others) = casting::changed_targets(game.state, game.table, place, at, at.index())
@@ -152,10 +156,10 @@ fn change_every_target<L: Layout>(
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let depth = game.state.stack().len();
         let new = choose_target(game, resolution, you, target, None, others, prompt, &mut [])?;
-        note(game.state, new, depth, &mut place, &mut objects);
+        note(game.state, new, depth, &mut place, &mut new_targets);
         game.state.set_stack_target(place, at, new);
     }
-    Ok(Some((place, objects)))
+    Ok(Some((place, new_targets)))
 }
 
 /// "You may choose new targets for [spell]" ([CR 115.7d]): "the player may leave any number of
@@ -171,7 +175,7 @@ fn choose_new_targets<L: Layout>(
     let you = run.you();
     let prompt = Prompt::new(Purpose::Retarget).most(1);
     let count = run.state().stack()[place].targets.len();
-    let mut objects = Bitboard::EMPTY;
+    let mut new_targets = NewTargets::NONE;
     let mut changed = false;
     for at in (0..count).map(TargetPlace::new) {
         let (game, resolution) = run.resolving();
@@ -189,11 +193,11 @@ fn choose_new_targets<L: Layout>(
         let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
         if new != target {
             changed = true;
-            note(game.state, new, depth, &mut place, &mut objects);
+            note(game.state, new, depth, &mut place, &mut new_targets);
             game.state.set_stack_target(place, at, new);
         }
     }
-    Ok(changed.then_some((place, objects)))
+    Ok(changed.then_some((place, new_targets)))
 }
 
 /// "Change a target of [spell] to [object]" ([CR 115.7b]): "the process described in rule
@@ -252,7 +256,11 @@ fn change_one_to<L: Layout>(
         new = new.for_opponent(game.state.controller(slot));
     }
     game.state.set_stack_target(place, at, new);
-    Ok(Some((place, Bitboard::single(slot))))
+    let new_targets = NewTargets {
+        objects: Bitboard::single(slot),
+        ..NewTargets::NONE
+    };
+    Ok(Some((place, new_targets)))
 }
 
 /// Adds `target` to `set`, as the option that names it.

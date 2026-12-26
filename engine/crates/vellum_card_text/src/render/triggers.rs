@@ -9,6 +9,7 @@ mod mana;
 mod objects;
 mod parts;
 mod steps_player;
+mod targeted;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
 use parts::LATER_SPELL_ON_YOUR_TURN;
 pub(super) use parts::drawn_card;
@@ -347,6 +348,7 @@ impl Ctx {
             ),
             TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
             TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
+            TriggerEvent::YouBecomeTargetOfSpellOrAbility => self.you_become_target(trigger),
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
@@ -513,7 +515,8 @@ impl Ctx {
             | TriggerEvent::PlaysFrom { lands: false, .. }
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOf(_) => "that spell",
-            TriggerEvent::BecomesTargetOfSpellOrAbility => "that spell or ability",
+            TriggerEvent::BecomesTargetOfSpellOrAbility
+            | TriggerEvent::YouBecomeTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
             TriggerEvent::CreatesTokenEach => "that token",
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => "the exploited creature",
@@ -788,6 +791,7 @@ impl Ctx {
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::PlaysExiledWithThis
+            | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::ChoosesRingBearer
