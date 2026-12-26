@@ -2,9 +2,10 @@
 //! basic land type") and the value an ability reads back ("the chosen player").
 
 use super::Ctx;
+use super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::Rewrite;
-use crate::{ChosenKind, Filter, TriggerEvent, Types};
+use crate::{ChosenKind, ExceptIx, Filter, Objects, TriggerEvent, Types};
 
 /// The player a permanent chose as it entered, or a resolution chose
 /// ([`crate::Players::Chosen`]).
@@ -46,12 +47,40 @@ impl Ctx {
     ) -> Vec<String> {
         let mut clauses = if let Rewrite::Choose(kind, _) = rewrite {
             vec![format!("choose {}", self::kind(kind))]
+        } else if rewrite == Rewrite::AttachToChosenPlayer {
+            vec!["attach it to a player".to_owned()]
+        } else if let Rewrite::BecomeCopyOf { of, except } = rewrite {
+            let mut clauses = vec![self.becomes_copy_of_one(of, except)];
+            clauses.extend(self.body(ability.body()));
+            clauses
         } else {
             self.body(ability.body())
         };
         let into = self.transforms_into(TriggerEvent::Transforms);
         super::clauses::prefix(&mut clauses, &format!("as {this} {into}, "));
         clauses
+    }
+
+    /// "It becomes a copy of a creature card exiled with it, except ..." (CR 707.9).
+    fn becomes_copy_of_one(&mut self, of: Objects, except: ExceptIx) -> String {
+        let what = if let Objects::Matching(&Objects::ExiledWithThis, filter) = of {
+            let kind = Kind::Card(None);
+            format!(
+                "{} exiled with it",
+                self.noun(filter, kind).indefinite(kind)
+            )
+        } else {
+            self.objects(of)
+        };
+        let changes = (self.face.and_then(|face| face.excepts.get(except.index())))
+            .map_or(&[][..], |exception| exception.0);
+        let excepted = self.copy_changes(changes);
+        if excepted.is_empty() {
+            format!("it becomes a copy of {what}")
+        } else {
+            let excepted = excepted.join(" and ");
+            format!("it becomes a copy of {what}, except {excepted}")
+        }
     }
 }
 

@@ -308,6 +308,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::ExileLinked
             | Rewrite::NoteLifeTotal

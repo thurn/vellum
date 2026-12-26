@@ -19,9 +19,10 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::layout::Queue as _;
 use crate::replacement::event::{Entry, EventKind, Sink};
 use crate::state::{Count, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// What the beginning of the next turn makes it ([CR 502.2]): "if it's day and the previous
 /// turn's active player didn't cast any spells during that turn, it becomes night. If it's
@@ -182,6 +183,18 @@ fn bound<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> (bool, bool) 
     (day, night)
 }
 
+/// Whether the permanent in `slot` is front face up with daybound at night, or back face up with
+/// nightbound in the day. The face is the card's own, which under a copy effect is not the face it
+/// shows: a back face that copies a daybound creature does not transform as it becomes night.
+fn mismatches<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, now: DayNight) -> bool {
+    let face = s
+        .face_under_copy(slot)
+        .unwrap_or_else(|| s.object(slot).face());
+    let (day, night) = bound(s, t, slot);
+    (now == DayNight::Night && day && face == FaceIx::FRONT)
+        || (now == DayNight::Day && night && face == FaceIx::BACK)
+}
+
 /// Transforms each permanent that is front face up with daybound at night, or back face up
 /// with nightbound in the day (CR 702.145c, CR 702.145f), then raises their transform events.
 fn transform_mismatched<L: Layout>(
@@ -192,11 +205,7 @@ fn transform_mismatched<L: Layout>(
     let now = s.day_night();
     let mut mismatched = Bitboard::EMPTY;
     for &slot in s.battlefield() {
-        let face = s.object(slot).face();
-        let (day, night) = bound(s, t, slot);
-        if (now == DayNight::Night && day && face == FaceIx::FRONT)
-            || (now == DayNight::Day && night && face == FaceIx::BACK)
-        {
+        if mismatches(s, t, slot, now) {
             // Coverage reads granted abilities. Record them before the first
             // transformation makes the layer results stale for the whole battlefield.
             exercised(s, t, slot);
@@ -218,8 +227,23 @@ fn transform_mismatched<L: Layout>(
     }
     layers::refresh(s, t, sink)?;
     crate::game::designations::check_permanents(s, t, sink)?;
+    if t.can(Capability::ActsAsTransforms) {
+        // Choices are made in turn order, from the active player (see CR 101.4).
+        let turned = s.in_game_order(t, transformed)?;
+        for player in s.players_in_turn_order(s.players()) {
+            for &slot in turned.iter() {
+                if s.controller(slot) == player {
+                    crate::actions::transform::attach_turned(s, t, sink, slot)?;
+                }
+            }
+        }
+    }
     let mut each = s.permanents_in(transformed);
     while let Some(permanent) = s.next_permanent(&mut each) {
+        debug_assert!(
+            !mismatches(s, t, permanent.slot(), now),
+            "a permanent that turned to match the day or night would turn again at once"
+        );
         crate::actions::transform::transformed(s, t, permanent.slot())?;
     }
     Ok(())

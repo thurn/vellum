@@ -6,6 +6,20 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A double-faced permanent with its back face up that became a copy of a
+  daybound creature (Olag, Ludevic's Hubris) turned over at night, and again at
+  every later state-based action check. Day and night read the face the copy
+  showed instead of the face the card has up. Guard: a debug assertion that a
+  permanent day or night turns over no longer mismatches, and a scenario in
+  `ludevic_necrogenius.rs`.
+
+- An activated ability that exiles X cards and says "X can't be 0" was offered
+  with no card to exile, and the game then asked for an X with no legal value.
+  The cost check took exactly X objects to be payable with none, because X may
+  usually be 0. It now asks for as many as the least X. Guard: the generated
+  scenarios of `ludevic_necrogenius.rs`, which activate the ability with an
+  empty graveyard.
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps
@@ -64,6 +78,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/casting/legal/library_top.rs`). Guard: two
   scenarios of Xanathar, Guild Kingpin, one beside Assemble the Players and one
   with a shared library.
+
 - Corpse Cobble made a 0/0 Zombie however many creatures were sacrificed to cast
   it. The size of an X/X token is a second amount of its instruction
   (`Operands::size`), and `Operands::names_paid` did not ask it whether it reads
@@ -71,6 +86,7 @@ was not found and fixed in the same session. Newest first.
   accepted the definition instead of refusing it. Guard:
   `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
   `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
+
 - A creature that "gets +1/+0 for each time it has attacked this turn" kept its
   old power as it attacked for the first time, and kept the bonus into the next
   turn. The memo of its attacks was not listed as something the layers read

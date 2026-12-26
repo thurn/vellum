@@ -6015,5 +6015,23 @@
     "card": "Jack-o'-Lantern",
     "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
     "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Curse of Leeches",
+    "scenario": "Day turns Leeching Lurker back into a Curse on a chosen player",
+    "gap": "The harness has no answer for the player Vellum's controller chooses as Leeching Lurker transforms back into the Curse: Forge never asks it through a channel the script handles."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ludevic, Necrogenius",
+    "scenario": "Olag copies a creature card exiled with it and counts them all",
+    "gap": "XMage asks which exiled creature card Olag copies with a choice the exporter does not answer, so its test player has no CHOICE for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ludevic, Necrogenius",
+    "scenario": "Olag that copies a daybound creature stays as it is at night",
+    "gap": "XMage asks which exiled creature card Olag copies with a choice the exporter does not answer, so its test player has no CHOICE for it."
   }
 ]

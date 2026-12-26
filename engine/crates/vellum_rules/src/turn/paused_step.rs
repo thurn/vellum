@@ -28,7 +28,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink, Tagged};
 use crate::scratch::Scratch;
 use crate::state::{PausedRun, Pending, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::{chance, stack::resolve, turn};
 
 /// Ends the current step and begins the next ([`turn::end_step`]): the caller's way while a
@@ -50,8 +50,46 @@ pub(crate) fn end_step<L: Layout>(
         } else {
             turn::step_actions(s, t, &mut x.events)?;
         }
+        Ok(())
+    } else {
+        begin_turn(s, t, x, a)
     }
-    Ok(())
+}
+
+/// Ends a cleanup step that gave no player priority, and begins what comes next.
+#[inline]
+pub(crate) fn finish_cleanup<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<(), Full> {
+    if crate::replacement::turn_start_may_ask(t) {
+        if turn::finish_cleanup_before_turn(s, t, &mut x.events)? {
+            begin_turn(s, t, x, a)?;
+        }
+        Ok(())
+    } else if t.can(Capability::TurnStructure) {
+        turn::finish_planned_cleanup(s, t, &mut x.events)
+    } else {
+        turn::finish_unplanned_cleanup(s, t, &mut x.events)
+    }
+}
+
+/// Begins the next turn ([`turn::begin_turn`]), as a run that can pause where day or night
+/// may turn over a permanent that asks what it does as it transforms
+/// ([`crate::replacement::turn_start_may_ask`]).
+fn begin_turn<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<(), Full> {
+    if crate::replacement::turn_start_may_ask(t) && !turn::at_turn_limit(s) {
+        run_pausing(s, t, x, a, PausedRun::TurnStart)
+    } else {
+        turn::begin_turn(s, t, &mut x.events)
+    }
 }
 
 /// Runs the turn-based actions of the step that has just begun on a copy of the state, so

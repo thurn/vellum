@@ -63,6 +63,29 @@ pub(super) fn some_x_has_targets<L: Layout, const TARGETS: bool>(
     })
 }
 
+/// Whether enough objects can pay a cost of exactly X of them for the least X the ability
+/// allows, as "Exile X creature cards from your graveyard" with "X can't be 0" needs one
+/// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
+/// fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn least_x_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+    words: crate::card::Words,
+) -> bool {
+    a.cost().exactly_x().is_none_or(|(action, chosen)| {
+        let chosen = parts::beside_source(action, chosen, a.cost().parts());
+        let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
+        s.count_objects(able) >= u64::from(a.least_x())
+    })
+}
+
 /// The permanents that the cost of `a`, the `ability` of the object in `slot`, may tap for the part
 /// that taps a number of them, and that number with `x` as its X. None without such a part.
 #[inline]

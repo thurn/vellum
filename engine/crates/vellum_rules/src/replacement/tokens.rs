@@ -270,6 +270,8 @@ impl Change {
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::TransformAndSetLifeOrLose(_)

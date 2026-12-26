@@ -38,7 +38,7 @@ mod exact_total;
 mod phyrexian;
 pub(super) use phyrexian::activation_life as phyrexian_activation_life;
 mod some_x;
-use some_x::some_x_has_targets;
+use some_x::{least_x_payable, some_x_has_targets};
 mod untapped;
 use untapped::{can_untap, granter_payable, spent_with_granter};
 
@@ -185,7 +185,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             if let Some(reason) = x_from_cost::failure(s, t, player, slot, a, words, aimed) {
                 return Some(reason);
             }
-        } else if !ability_payable(s, t, player, slot, a, words) {
+        } else if !ability_payable(s, t, player, slot, a, words)
+            || (a.least_x() > 0 && !least_x_payable(s, t, player, slot, a, words))
+        {
             return Some(Failure::Cost);
         }
     }

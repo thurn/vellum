@@ -33,6 +33,9 @@ impl Scope<'_> {
                 // The filter is asked of the permanent copied, before this one enters.
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
+                Rewrite::BecomeCopyOf { except, .. } => {
+                    self.enters_as_copy(Some(except), Zone::Battlefield, Duration::Indefinite)
+                }
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
@@ -122,6 +125,7 @@ impl Scope<'_> {
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll

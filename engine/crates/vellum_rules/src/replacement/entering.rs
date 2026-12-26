@@ -332,6 +332,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
@@ -675,6 +677,8 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::TransformAndSetLifeOrLose(_)
