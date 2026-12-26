@@ -2,8 +2,8 @@
 //! [`GatePlan`] to the text of `ignite check --plan` (see "Where regression checks run" in
 //! `docs/ignite.md`).
 
-use std::sync::Arc;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use ignite_core::budget::{Budget, ClassRates, billions_text};
 use ignite_core::config::{Gate, Os};
