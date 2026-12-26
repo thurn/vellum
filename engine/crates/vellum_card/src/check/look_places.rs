@@ -9,13 +9,15 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
     matches!(
         take,
         Taken::Choose(Choose {
-            to: PutTo::BattlefieldLandsTapped | PutTo::BattlefieldUnderYours { .. },
+            to: PutTo::BattlefieldLandsTapped
+                | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::CastFreeOrBottom,
             ..
         }) | Taken::ChooseLooked(Choose {
-            to: PutTo::BattlefieldLandsTapped,
+            to: PutTo::BattlefieldLandsTapped | PutTo::CastFreeOrBottom,
             ..
         }) | Taken::ChooseRevealed(Choose {
-            to: PutTo::BattlefieldUnderYours { .. },
+            to: PutTo::BattlefieldUnderYours { .. } | PutTo::CastFreeOrBottom,
             ..
         })
     )

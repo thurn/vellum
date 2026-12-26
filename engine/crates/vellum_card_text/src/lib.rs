@@ -14,7 +14,7 @@ pub use render::{
     render_counters_among, render_created_tokens, render_divided_recipients, render_face,
     render_face_read, render_flash_permission, render_form, render_gift, render_given_up,
     render_granted_ability, render_instruction, render_keyword, render_keywords, render_materials,
-    render_mode, render_optional_card_filter, render_optional_target_subject,
+    render_mode, render_modify_option, render_optional_card_filter, render_optional_target_subject,
     render_permanent_of_color, render_tapped_permanents, render_target_subject,
     render_untapped_permanents, trigger_keyword_label, with_article,
 };

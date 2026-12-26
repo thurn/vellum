@@ -33,6 +33,12 @@ impl Effect {
                         *found = found.union(given);
                     }
                 }
+                Effect::Choice(crate::ChoiceEffect::ModifyOneOf { options, .. }) => {
+                    let all = options.iter().copied().flatten();
+                    for given in all.filter_map(Modification::granted_subtypes) {
+                        *found = found.union(given);
+                    }
+                }
                 Effect::ChangeRule { rule, .. } => {
                     let changed = rule.what.graveyard_casts().map_or(&[][..], |c| c.changed);
                     for given in changed.iter().filter_map(Modification::granted_subtypes) {
@@ -112,6 +118,7 @@ impl Effect {
                 | Effect::PutIntoLibrary { .. }
                 | Effect::PutBack { .. }
                 | Effect::PutAnyOnBottom { .. }
+                | Effect::ExchangeZones(_)
                 | Effect::Shuffle { .. }
                 | Effect::ChangeSpeed { .. }
                 | Effect::ShuffleInto { .. }
@@ -358,6 +365,7 @@ impl Effect {
             | Effect::PutIntoLibrary { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
+            | Effect::ExchangeZones(_)
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }

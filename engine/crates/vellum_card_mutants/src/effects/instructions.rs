@@ -139,6 +139,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Untap(o) => objects_of(o, Effect::Untap, &mut add),
         Effect::SkipNextUntap(o) => objects_of(o, Effect::SkipNextUntap, &mut add),
         Effect::Unattach(o) => objects_of(o, Effect::Unattach, &mut add),
+        Effect::ExchangeZones(exchange) => {
+            for (name, player) in recipients(exchange.player) {
+                let exchanged = vellum_card::ExchangeZones { player, ..exchange };
+                add(Kind::EffectPlayers, name, Effect::ExchangeZones(exchanged));
+            }
+        }
         Effect::EquipPlaneswalker(o) => objects_of(o, Effect::EquipPlaneswalker, &mut add),
         Effect::ExiledInstead { objects, of } => exiled_instead::exiled_instead(objects, of, &mut add),
         Effect::ReplaceNextDraw { player: who, instead } => for (name, player) in players(who) { add(Kind::EffectPlayers, name, Effect::ReplaceNextDraw { player, instead }); },

@@ -27,6 +27,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::LookAt { player, .. }
         | Effect::PutBack { player, .. }
         | Effect::PutAnyOnBottom { player }
+        | Effect::ExchangeZones(vellum_card::ExchangeZones { player, .. })
         | Effect::Shuffle { player }
         | Effect::ChangeSpeed { player, .. }
         | Effect::ShuffleInto { player, .. }

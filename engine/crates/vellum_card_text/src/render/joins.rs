@@ -440,6 +440,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 | Effect::DiscardAtRandom { .. }
                 | Effect::ShuffleInto { .. }
                 | Effect::PutAnyOnBottom { .. }
+                | Effect::ExchangeZones(_)
                 | Effect::Scry { .. },
             Effect::Draw { .. }
         ) | (

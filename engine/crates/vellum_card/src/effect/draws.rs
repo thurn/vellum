@@ -190,6 +190,7 @@ impl Effect {
             | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::PreventDamage { .. }
             | Effect::PutAnyOnBottom { .. }
+            | Effect::ExchangeZones(_)
             | Effect::PutBack { .. }
             | Effect::PutIntoGraveyard(_)
             | Effect::PutIntoLibrary { .. }

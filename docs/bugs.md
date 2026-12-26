@@ -34,6 +34,7 @@ was not found and fixed in the same session. Newest first.
   `token_arrival.rs`, `devotion_condition.rs`, `cycling_triggers.rs` and
   `face_down_effects.rs` of `engine/crates/vellum_rules_tests/tests/all/`. No
   type stops the class.
+
 - A creature became summoning sick when an effect gave control of it to the
   player who already controlled it, so it could not attack that turn. Geyadrone
   Dihada's last ability does this to each of its controller's own permanents
@@ -42,6 +43,19 @@ was not found and fixed in the same session. Newest first.
   scenario "the last ability leaves your own creature able to attack" in
   `engine/cards/cards_2021_h1/mh2/geyadrone_dihada.rs`. No type stops the class,
   because an effect that repeats what is already so is legal.
+
+- A free cast offered by a reveal-until (Plargg, Dean of Chaos) put the other
+  revealed cards on the bottom of the library even if the cast had moved one of
+  them, as by drawing it with a mana ability that paid an additional cost. The
+  cards were collected before the cast. They are now those still in the library
+  after it. No type stops the class, and no scenario reaches it: it needs a cost
+  paid during the free cast that draws.
+
+- "Exchange your hand and graveyard" (Harness Infinity) moved the hand to the
+  graveyard before the graveyard left it, so for a moment the graveyard held
+  both sets and a card in it could see the other set arrive or leave. The
+  graveyard's cards now leave first. No type orders two moves of one exchange,
+  and no scenario can see the moment between them.
 
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback

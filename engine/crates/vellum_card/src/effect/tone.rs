@@ -397,6 +397,7 @@ impl Effect {
             | Effect::Manifest(_)
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
+            | Effect::ExchangeZones(_)
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::Dig { .. }

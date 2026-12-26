@@ -137,7 +137,7 @@ pub use card::{
 };
 pub use clauses::render_any_number;
 pub use copies::render_form;
-pub use doors::render_instruction;
+pub use doors::{render_instruction, render_modify_option};
 pub use each_color::render_permanent_of_color;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,

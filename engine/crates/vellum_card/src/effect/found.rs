@@ -23,6 +23,11 @@ pub enum Found {
     /// Reveal cards with different names. An opponent chooses the indicated number
     /// for the graveyard and the rest enter tapped before the shuffle.
     DifferentNamesOpponentSplit { to_graveyard: u8 },
+    /// "Search your library and graveyard for up to [count] [filter] cards with different names
+    /// and reveal them. An opponent chooses [`to_library`] of those cards. Shuffle the chosen
+    /// cards into your library and put the rest onto the battlefield." With no more than
+    /// `to_library` found, all of them are shuffled in. Ecological Appreciation.
+    DifferentNamesOpponentShuffle { to_library: u8 },
     /// "Search your library for up to [count] [filter] cards with different names, put them onto
     /// the battlefield tapped, then shuffle." Two cards have different names when they have none
     /// in common (see CR 201.2b). One card may be found, or none (see CR 701.23b).
@@ -164,6 +169,7 @@ impl Found {
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOpponentShuffle { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::Split {
                     first: PutTo::Battlefield { .. },

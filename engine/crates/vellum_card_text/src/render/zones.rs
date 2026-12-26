@@ -40,6 +40,20 @@ impl Ctx {
         })
     }
 
+    /// "Exchange your hand and graveyard."
+    pub(super) fn exchange_zones(&mut self, exchange: crate::ExchangeZones) -> String {
+        let crate::ExchangeZones {
+            player,
+            first,
+            second,
+        } = exchange;
+        self.clause(player, ("exchange", "exchanges"), |c| {
+            let whose = c.possessive(player);
+            let (first, second) = (zone_name(first), zone_name(second));
+            format!("{whose} {first} and {second}")
+        })
+    }
+
     /// A default draw followed by the alternative the city's blessing enables.
     pub(super) fn draw_instead_if_blessed(
         &mut self,

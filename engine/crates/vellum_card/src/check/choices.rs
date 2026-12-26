@@ -4,10 +4,10 @@
 use super::rooms::same_name;
 use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
-use crate::continuous::ChosenKind;
+use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
-use crate::effect::{Branches, ChoiceEffect, Effect};
+use crate::effect::{Amount, Branches, ChoiceEffect, Effect};
 use crate::prompt::Shape;
 
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
@@ -50,6 +50,16 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Ok(())
             } else {
                 Err(Malformed::TokenChoice)
+            }
+        }
+        // Each option lists only what the objects become, which its wording says.
+        ChoiceEffect::ModifyOneOf {
+            duration, options, ..
+        } => {
+            if matches!(duration, Duration::EndOfTurn) && options.len() > 1 && all_become(options) {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
             }
         }
         ChoiceEffect::ChooseUnchosenCardCopy(names) => {
@@ -96,6 +106,31 @@ const fn all_different(tokens: &[&'static CardDef]) -> bool {
         let mut j = i + 1;
         while j < tokens.len() {
             if same_name(tokens[i].name, tokens[j].name) {
+                return false;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Whether each option of a [`ChoiceEffect::ModifyOneOf`] says only what its objects become:
+/// colors, a creature type, card types and fixed base power and toughness, after losing all
+/// abilities or not.
+const fn all_become(options: &[&[Modification]]) -> bool {
+    let mut i = 0;
+    while i < options.len() {
+        let mut j = 0;
+        while j < options[i].len() {
+            if !matches!(
+                options[i][j],
+                Modification::LoseAllAbilities
+                    | Modification::SetColorWords(_)
+                    | Modification::SetSubtypeWord(_)
+                    | Modification::SetTypes(_)
+                    | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
+            ) {
                 return false;
             }
             j += 1;

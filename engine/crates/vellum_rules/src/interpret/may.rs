@@ -365,6 +365,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }
         | Effect::PutAnyOnBottom { .. }
+        | Effect::ExchangeZones(_)
         | Effect::ShuffleInto { .. }
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }

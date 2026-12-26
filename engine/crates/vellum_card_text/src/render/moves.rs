@@ -654,6 +654,10 @@ impl Ctx {
                     let n = super::words::number(to_graveyard);
                     return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
                 }
+                Found::DifferentNamesOpponentShuffle { to_library } => {
+                    let found = search::opponent_shuffle(&cards, &library, to_library);
+                    return format!("{library} library for {found}");
+                }
                 Found::DifferentQualityOpponentShuffles { quality, shuffle: chosen } => {
                     let quality = quality.singular();
                     let n = super::words::number(chosen);
