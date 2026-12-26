@@ -786,8 +786,11 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Ignite leaves a family's `digest_inputs` out of the input hash of a check that prints a
-    digest. This fixture keys the two checks that way and counts the commands they run."""
-    patterns = cast(list[str], manifest()["family"]["client-validation"]["digest_inputs"])
+    digest. This fixture keys the two checks that way and counts the commands they run.
+    """
+    patterns = cast(
+        list[str], manifest()["family"]["client-validation"]["digest_inputs"]
+    )
 
     def covered(path: str) -> bool:
         return any(
