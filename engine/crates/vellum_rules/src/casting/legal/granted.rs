@@ -272,19 +272,28 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
     s.mark_ability_used(permanent, ability)
 }
 
-/// Whether a rule change in force gives the spell of `face` emerge. A face with no mana cost,
+/// Whether a rule change in force gives the spell `face` of the card in `slot` emerge. A face with no mana cost,
 /// as a face-down spell's, has no cost for emerge to equal (see CR 118.6).
-fn given_emerge<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
-    face.has_mana_cost
-        && s.rules_for(player)
-            .common(t.rules_of(RuleKind::GrantEmerge))
-            .iter()
-            .any(|id| {
-                let Governed::GrantEmerge { spells } = t.rule(id).what else {
-                    unreachable!("a rule of kind GrantEmerge");
-                };
-                rule_change::accepts(spells, face, 0)
-            })
+fn given_emerge<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    let in_force = s
+        .rules_for(player)
+        .common(t.rules_of(RuleKind::GrantEmerge));
+    if !face.has_mana_cost || in_force.is_empty() {
+        return false;
+    }
+    let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+    in_force.iter().any(|id| {
+        let Governed::GrantEmerge { spells } = t.rule(id).what else {
+            unreachable!("a rule of kind GrantEmerge");
+        };
+        rule_change::accepts_spelled(spells, face, spelled.as_ref(), 0)
+    })
 }
 
 /// Shows `visit` each cast of `face` for the emerge a rule change gives it, as [`each`] does
@@ -305,7 +314,7 @@ fn each_emerge<L: Layout, const TARGETS: bool>(
     in_own_hand: &dyn Fn() -> bool,
     visit: &mut dyn FnMut(Castings, u8) -> Result<bool, Full>,
 ) -> Result<(), Full> {
-    if !given_emerge(s, t, now.player, face) {
+    if !given_emerge(s, t, now.player, slot, face) {
         return Ok(());
     }
     if ways.plain && !ways.alternative {

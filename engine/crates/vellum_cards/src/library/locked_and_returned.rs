@@ -34,6 +34,8 @@ const ESTATE: &str = names::VOLDAREN_ESTATE;
 const INCUBATOR: &str = names::URZAS_INCUBATOR;
 const LEYLINE: &str = names::LEYLINE_OF_TRANSFORMATION;
 const LOXODON: &str = names::WOOLLY_LOXODON;
+const MYCOSYNTH: &str = names::ENCROACHING_MYCOSYNTH;
+const ENGINEER: &str = names::CHIEF_ENGINEER;
 
 /// Braided Net with its three counters.
 const NET_READY: Permanent = Permanent::new(NET).counters(CounterKind::Net, 3);
@@ -544,6 +546,25 @@ const CAST_ONCE: &[Scenario] = &[
         ]),
 ];
 
+/// "The same is true for permanent spells you control and nonland permanent cards you own that
+/// aren't on the battlefield."
+const SPELLS_CHANGED: &[Scenario] = &[
+    // "Artifact spells you cast have convoke": the Bears spell is an artifact one, so Chief
+    // Engineer can pay its {1} and one Forest is enough.
+    Scenario::new("a creature spell made an artifact has Chief Engineer's convoke")
+        .interaction(&[ENGINEER])
+        .battlefield(P0, &[MYCOSYNTH, ENGINEER, FOREST])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            may_cast(ME, BEARS, Zone::Hand, true),
+            ME.casts(BEARS),
+            ME.tapped(ENGINEER, 1),
+            ME.tapped(FOREST, 1),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -551,4 +572,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BAT, HELD),
     (SAHEELI, COPIED),
     (JOURNAL, CAST_ONCE),
+    (MYCOSYNTH, SPELLS_CHANGED),
 ];

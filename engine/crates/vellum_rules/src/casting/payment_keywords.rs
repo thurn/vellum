@@ -4,10 +4,10 @@
 //!
 //! Implements: none. Finds the keywords that `casting::delve` and `casting::convoke` carry out.
 
-use vellum_card::Governed;
+use vellum_card::{Castings, Governed};
 
 use crate::card::{Face, Keywords};
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Spelled};
 use crate::continuous::spell_cost::cast_from_its_zone;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -45,6 +45,7 @@ fn granted<L: Layout>(
     spell: L::Slot,
     face: &Face,
 ) -> Keywords {
+    let spelled = Spelled::of(s, t, player, spell, face, Castings::NONE);
     (s.rules_for(player)
         .common(t.rules_of(RuleKind::GrantPayment)))
     .iter()
@@ -52,7 +53,8 @@ fn granted<L: Layout>(
         let Governed::GrantPayment { spells, keyword } = t.rule(id).what else {
             unreachable!("a rule of kind GrantPayment");
         };
-        if rule_change::accepts(spells, face, 0) && cast_from_its_zone(s, t, player, spell, spells)
+        if rule_change::accepts_spelled(spells, face, spelled.as_ref(), 0)
+            && cast_from_its_zone(s, t, player, spell, spells)
         {
             given.union(keyword)
         } else {
