@@ -134,6 +134,38 @@ fn loyalty_payable<L: Layout>(
     counters.saturating_add(change) >= 0
 }
 
+/// Why `player` may not activate the loyalty ability `a` of the permanent in `slot` now, if its
+/// counters, a ban, the time or an activation earlier in the turn stops them.
+#[inline]
+fn loyalty_failure<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> Option<Failure> {
+    // CR 606.3: "A player may activate a loyalty ability of a permanent they control any
+    // time they have priority and the stack is empty during a main phase of their turn,
+    // but only if no player has previously activated a loyalty ability of that permanent
+    // that turn." The timing first, so that most decisions read no tracker. A rule
+    // change may put "any time they could cast an instant" where the rule has the main
+    // phase.
+    if rule_change::loyalty_prohibited(s, t, player, slot) {
+        return Some(Failure::RuleChange);
+    }
+    if !loyalty_payable(s, t, player, slot, a) {
+        return Some(Failure::Cost);
+    }
+    if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {
+        return Some(Failure::Timing);
+    }
+    if s.tracked(Tracker::LoyaltyActivated, slot) && !rule_change::loyalty_again(s, t, slot, player)
+    {
+        return Some(Failure::Limit);
+    }
+    None
+}
+
 pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -204,22 +236,8 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Cost);
     }
     let timely = if a.is_loyalty() {
-        // CR 606.3: "A player may activate a loyalty ability of a permanent they control any
-        // time they have priority and the stack is empty during a main phase of their turn,
-        // but only if no player has previously activated a loyalty ability of that permanent
-        // that turn." The timing first, so that most decisions read no tracker. A rule
-        // change may put "any time they could cast an instant" where the rule has the main
-        // phase.
-        if !loyalty_payable(s, t, player, slot, a) {
-            return Some(Failure::Cost);
-        }
-        if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {
-            return Some(Failure::Timing);
-        }
-        if s.tracked(Tracker::LoyaltyActivated, slot)
-            && !rule_change::loyalty_again(s, t, slot, player)
-        {
-            return Some(Failure::Limit);
+        if let Some(reason) = loyalty_failure(s, t, player, slot, a) {
+            return Some(reason);
         }
         true
     } else {

@@ -4,7 +4,7 @@
 //! Implements: none. Revolt and void are ability words, and [`super`] runs the zone change itself.
 
 use vellum_card::{CardDef, Span, Types, Words, ZoneMoves};
-use vellum_kernel::memos::Memo;
+use vellum_kernel::memos::{Memo, Met};
 use vellum_kernel::{Number as _, PlayerSet};
 
 use super::{MoveReasons, PreparedMove, Reason};
@@ -558,6 +558,15 @@ pub(super) fn note_entered<L: Layout>(
     for &slot in arrived.iter().filter(|_| notes_face_down) {
         if s.object(slot).face().is_face_down() {
             crate::objects::face_down::note_face_down_play(s, t, s.controller(slot))?;
+        }
+    }
+    // The controller now, whoever controls the permanent later.
+    if t.tallies().met().contains(&Met::EnteredUnder) {
+        for &slot in arrived {
+            let under = s.controller(slot);
+            s.note_met(t, slot, &|_, met, you| {
+                met == Met::EnteredUnder && you == under
+            })?;
         }
     }
     for (counts, (_, count)) in entered.iter().zip(kinds) {

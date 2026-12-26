@@ -57,6 +57,7 @@ impl Ctx {
         self.return_then_if_another(effects)
             .or_else(|| self.unless_returning(effects))
             .or_else(|| self.attack_or_block_banned(effects))
+            .or_else(|| self.joined_player_bans(effects))
     }
 
     /// "Sacrifice it unless you return a land you control to its owner's hand": a choice of

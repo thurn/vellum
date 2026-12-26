@@ -2,11 +2,36 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
+use super::super::words::number;
 use super::without_you::without_you;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "An opponent has at least four more cards in hand than you": the most any opponent has
+    /// against yours and a number more.
+    pub(super) fn opponent_has_more(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (Amount::Most(Players::EachOpponent, theirs), Amount::Plus(more, yours)) =
+            (left, right)
+        else {
+            return None;
+        };
+        if theirs != yours || comparison != Comparison::AtLeast {
+            return None;
+        }
+        let (verb, noun) = self.holding(*yours)?;
+        let verb = if verb == "have" { "has" } else { "controls" };
+        let more = number(more);
+        Some(format!(
+            "an opponent {verb} at least {more} more {noun} than you"
+        ))
+    }
+
     /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
     /// you: the permanents you control, your life, the cards in your hand.
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]

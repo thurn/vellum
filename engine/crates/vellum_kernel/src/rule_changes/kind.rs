@@ -540,6 +540,12 @@ pub enum RuleKind {
     /// they control with at least one creature, each combat if able (see CR 508.1d). Only a static
     /// ability makes it, and the declaration of attackers reads the permanents that say it.
     MustAttackYouOrPlaneswalkers,
+    /// The players this applies to can't activate the loyalty abilities of permanents with some card
+    /// types (see [CR 602.5]): "A player can't begin to activate an ability that's prohibited from
+    /// being activated." Asked as a loyalty ability is offered.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    CantActivateLoyalty,
 }
 
 impl RuleKind {
@@ -547,5 +553,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::MustAttackYouOrPlaneswalkers as usize + 1;
+    pub(super) const COUNT: usize = Self::CantActivateLoyalty as usize + 1;
 }

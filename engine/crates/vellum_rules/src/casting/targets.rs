@@ -272,6 +272,11 @@ pub(super) fn enough_candidates<L: Layout>(
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
         return different::most(s, t, set, quality) >= spec.required_at(x);
     }
+    // "Four target cards from a single graveyard": one graveyard must hold them all.
+    if spec.same_owner {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        return restricted::most(s, spec, set) >= spec.required_at(x);
+    }
     let TargetSet {
         objects,
         players,

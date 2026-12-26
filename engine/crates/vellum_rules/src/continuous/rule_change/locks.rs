@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{AbilitySources, Filter, Governed, Players, Words};
+use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, Words};
 
 use super::{maker_of, named, player_rules_of};
 use crate::bitboard::Bitboard;
@@ -89,6 +89,41 @@ pub(crate) fn unprohibited<L: Layout>(
         allowed &= !permanents.filter(|slot| lock.stops(slot, s.derived(slot)));
     }
     allowed & !locked_by_effects(s, t)
+}
+
+/// Whether `player` can't activate the loyalty abilities of the permanent in `slot`, as "Your
+/// opponents can't ... activate planeswalkers' loyalty abilities this turn." says (see
+/// [CR 602.5]): "A player can't begin to activate an ability that's prohibited from being
+/// activated." The permanent's other abilities are not stopped, and neither are the loyalty
+/// abilities of a permanent that is no planeswalker. One test in a game whose cards have no such
+/// rule.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+#[inline]
+pub(crate) fn loyalty_prohibited<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantActivateLoyalty);
+    !of_kind.is_empty() && loyalty_stopped(s, t, s.rules_for(player).common(of_kind), slot)
+}
+
+/// Whether one of `rules`, those in force for a player, stops the loyalty abilities of the
+/// permanent in `slot`.
+#[cold]
+#[inline(never)]
+fn loyalty_stopped<L: Layout>(s: &State<L>, t: &GameTable, rules: Rules, slot: L::Slot) -> bool {
+    rules.iter().any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::ActivateLoyaltyAbilities(Objects::All {
+                filter: Filter::Types(types),
+                ..
+            }) if s.derived(slot).types.intersects(types)
+        )
+    })
 }
 
 /// What the rule changes that stop activating the abilities of the permanents a filter accepts
@@ -306,6 +341,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::Targets { .. } => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

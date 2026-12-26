@@ -92,7 +92,7 @@ impl Ctx {
                 );
             }
             Governed::ActivateLoyaltyAbilities(objects) => {
-                let whose = self.objects_possessive(objects);
+                let whose = self.whose_loyalty(objects);
                 format!("activate {whose} loyalty abilities")
             }
             // "This creature can't block": of the creatures, not of who declares blocks.

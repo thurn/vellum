@@ -1,12 +1,13 @@
 //! What kinds of object damaged a permanent this turn, or were in a declared block with it: "a
 //! creature dealt damage this turn by a Spider you controlled", "a creature that blocked or was
-//! blocked by a legendary creature this turn".
+//! blocked by a legendary creature this turn". And which player a permanent entered under the
+//! control of: "each creature that entered the battlefield under your control this turn".
 //!
 //! Each kind a card of the game asks about is a [`Met`], numbered by its place in
 //! [`crate::trackers::Tallies::met`]. What the other object is counts as the damage is dealt or
 //! the blocks are declared, so its filter is read then, once for each player as "you", and the
 //! permanent remembers the players whose filter accepted it ([`Memo::Met`]). The other object may
-//! leave or change afterward.
+//! leave or change afterward, and so may the controller of a permanent that entered.
 //!
 //! One question is about the permanent itself: to which players it dealt combat damage as a source
 //! that a filter accepted. It keeps a source from being counted twice
@@ -37,6 +38,8 @@ pub enum Met {
     /// ([`Filter::ControlledByDealtCombatDamageBy`]). The players it is remembered for are those
     /// dealt the damage.
     DealtCombatDamage(&'static Filter),
+    /// It entered the battlefield under the player's control ([`Filter::EnteredUnderYouThisTurn`]).
+    EnteredUnder,
 }
 
 impl Met {
@@ -48,6 +51,8 @@ impl Met {
             Met::Blocked(by)
         } else if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {
             Met::DealtCombatDamage(sources)
+        } else if filter == Filter::EnteredUnderYouThisTurn {
+            Met::EnteredUnder
         } else {
             return;
         };
@@ -59,7 +64,7 @@ impl Met {
 
 impl<L: Layout> State<L> {
     /// Has the permanent in `slot` remember each question of the game that `accepts` answers yes
-    /// for some player as "you", about the object it just met.
+    /// for some player as "you", about the object it just met or its own arrival.
     ///
     /// # Errors
     ///

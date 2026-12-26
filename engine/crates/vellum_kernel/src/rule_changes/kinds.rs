@@ -57,6 +57,7 @@ impl RuleKind {
                 | RuleKind::CantSearchLibraryByOpponents
                 | RuleKind::CantCauseDiscardOrSacrifice
                 | RuleKind::IgnoresOpponentHexproof
+                | RuleKind::CantActivateLoyalty
         )
     }
 

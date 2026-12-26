@@ -473,7 +473,7 @@ pub enum Memo<L: Layout = Small> {
     WasBlockedBy(Link<L>),
     /// An object of the kind the question with this number asks about
     /// ([`crate::trackers::Tallies::met`]) damaged this permanent this turn, or was in a
-    /// declared block with it: an answer for each of these players as the question's "you",
+    /// declared block with it, or the permanent entered this turn: an answer for each of these players as the question's "you",
     /// never nobody ([`State::note_met`]). It ends as the next turn begins.
     Met(PlayerSet, u8),
     /// The creature type with this number was noted for this permanent

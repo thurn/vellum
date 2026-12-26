@@ -37,6 +37,7 @@ impl Ctx {
         tally
             .or_else(|| self.put_on_this_way(left, comparison, right))
             .or_else(|| self.what_the_dead_had(left, comparison, right))
+            .or_else(|| self.opponent_has_more(left, comparison, right))
     }
 
     /// "If its toughness was less than 1": what a creature that died was like as it last

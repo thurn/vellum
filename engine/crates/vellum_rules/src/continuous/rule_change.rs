@@ -74,7 +74,9 @@ pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof};
 pub(crate) use legends::exempt_legends;
 pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
-pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
+pub(crate) use locks::{
+    Lock, loyalty_prohibited, mana_locked, prohibitions, simple_lock_types, unprohibited,
+};
 pub(crate) use makers::{
     each_maker, library_makers, makers, permissions, unused_ability, unused_library_maker,
     unused_library_makers, unused_this_turn,
@@ -399,6 +401,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

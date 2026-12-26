@@ -152,6 +152,9 @@ impl RuleKind {
             (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
                 for_controller(RuleKind::LoyaltyAsInstant)
             }
+            (what, When::Never) if super::bans_loyalty(what) => {
+                for_players(RuleKind::CantActivateLoyalty)
+            }
             // Its controller declares the block (see CR 509.1a), so the change is asked of the
             // creature, or of the Aura or Equipment attached to it ("Enchanted creature can't
             // block."), or of the creature an effect names as it resolves ("Target creature

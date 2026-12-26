@@ -284,6 +284,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::EnteredUnderYouThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander
