@@ -456,6 +456,10 @@ fn shown_by_its_card<L: Layout>(
 /// permanent it goes to is dealt it if that is applied first, so the choice is offered, the
 /// prevention by default.
 ///
+/// An ability that prevents some of each damage ([`Change::PreventEach`]) and that amount is all
+/// there is comes before a shield counter and a shield that prevents the next damage, and so uses
+/// up neither.
+///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
 /// are applied in the order they began, after an ability that prevents some of each damage
@@ -534,8 +538,10 @@ pub(super) fn choose<L: Layout>(
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let mut redirects = found().filter(|c| matches!(c.change, Change::RedirectTo { .. }));
     let (redirect, other_redirect) = (redirects.next(), redirects.next());
+    let all_of_it = |change| matches!(change, Change::PreventEach(n) if p.amount <= n.into());
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
+        .or_else(|| found().find(|c| all_of_it(c.change)))
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());

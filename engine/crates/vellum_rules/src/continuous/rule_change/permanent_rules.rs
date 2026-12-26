@@ -196,8 +196,8 @@ fn permanent_blocked_from_counters<L: Layout>(
     makers(s, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, you)| {
         matches!(t.rule(id).what, Governed::OfPermanents {
             permanents: Objects::All { filter, .. },
-            rule: PermanentRule::CantGetCounters(k),
-        } if k == kind && filter.matches(s, t, slot, you, &s.words_of(maker)))
+            rule,
+        } if rule.stops_counters(kind) && filter.matches(s, t, slot, you, &s.words_of(maker)))
     })
 }
 
@@ -256,8 +256,8 @@ fn entering_blocked_from_counters<L: Layout>(
         makers(s, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, you)| {
             matches!(t.rule(id).what, Governed::OfPermanents {
                 permanents: Objects::All { filter, .. },
-                rule: PermanentRule::CantGetCounters(k),
-            } if k == kind && filter.matches(as_it_would_exist, t, slot, you, &s.words_of(maker)))
+                rule,
+            } if rule.stops_counters(kind) && filter.matches(as_it_would_exist, t, slot, you, &s.words_of(maker)))
         })
     })
 }

@@ -1,6 +1,7 @@
 //! Rule changes that stop activating abilities: "Activated abilities of sources with the chosen
 //! name can't be activated unless they're mana abilities.", "Activated abilities of artifacts
-//! can't be activated." and, of one permanent an effect named, "Its activated abilities can't be
+//! can't be activated.", "Enchanted player can't activate abilities that aren't mana abilities or
+//! loyalty abilities." and, of one permanent an effect named, "Its activated abilities can't be
 //! activated for as long as it remains tapped."
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
@@ -59,9 +60,30 @@ fn locked_by_effects<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot
     s.under_effect_rules(of_kind)
 }
 
-/// Of `objects`, those whose activated abilities other than mana abilities `player` may
+/// Whether one of `rules` ([`prohibitions`]) stops every activated ability but mana abilities and
+/// loyalty abilities ([`Governed::ActivateAbilitiesExceptManaAndLoyalty`]), so that each ability
+/// of a source is asked about ([`loyalty_alone`]).
+#[inline]
+pub(crate) fn only_loyalty(t: &GameTable, rules: Rules) -> bool {
+    !(rules.common(t.rules_of(RuleKind::CantActivateExceptLoyalty))).is_empty()
+}
+
+/// Whether a rule change in force keeps `player` from activating every activated ability but mana
+/// abilities and loyalty abilities ([CR 606.2]): "An activated ability with a loyalty symbol in
+/// its cost is a loyalty ability." One load and a test in a game with no such card.
+///
+/// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+#[inline]
+pub(crate) fn loyalty_alone<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantActivateExceptLoyalty);
+    !of_kind.is_empty() && !s.rules_for(player).common(of_kind).is_empty()
+}
+
+/// Of `objects`, those with an activated ability other than a mana ability that `player` may
 /// activate as far as `rules` ([`prohibitions`]) say: a source with a prohibited name, wherever
-/// it is, and a permanent a filter accepts are left out.
+/// it is, and a permanent a filter accepts are left out. Where a rule leaves only loyalty
+/// abilities, a source with none and no special action is left out, and its other abilities are refused one by one
+/// ([`loyalty_alone`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn unprohibited<L: Layout>(
@@ -75,6 +97,11 @@ pub(crate) fn unprohibited<L: Layout>(
         return objects;
     }
     let mut allowed = objects;
+    if only_loyalty(t, rules) {
+        allowed = allowed.filter(|slot| {
+            (s.abilities(t, slot)).any(|(_, a)| a.is_loyalty() || a.is_special_action())
+        });
+    }
     let named = rules.common(t.rules_of(RuleKind::CantActivateNamed));
     if !named.is_empty() {
         allowed = named::unnamed(s, t, named, player, allowed);

@@ -4,6 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::continuous::{Governed, PermanentRule, RuleChange, TriggerCause, TriggerSources};
+use crate::effect::Objects;
 use crate::filter::Filter;
 
 /// Whether an effect that starts `what` says how long it lasts at the end: "Its activated abilities
@@ -149,6 +150,11 @@ impl Ctx {
                 self.group(permanents),
                 kind.name()
             ),
+            // "Counters can't be put on artifacts, creatures, enchantments, or lands."
+            PermanentRule::CantGetAnyCounters if matches!(permanents, Objects::All { .. }) => {
+                let permanents = self.group(permanents).replace(", and ", ", or ");
+                format!("counters can't be put on {permanents}")
+            }
             PermanentRule::CantGetAnyCounters => {
                 let it = self.objects(permanents);
                 format!("{it} can't have counters put on it")

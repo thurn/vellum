@@ -191,6 +191,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny

@@ -60,7 +60,7 @@ pub(super) fn of_permanents(
             }
         }
         (
-            PermanentRule::CantGetCounters(_),
+            PermanentRule::CantGetCounters(_) | PermanentRule::CantGetAnyCounters,
             Objects::All {
                 zone: Zone::Battlefield,
                 filter,

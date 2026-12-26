@@ -711,7 +711,10 @@ impl crate::RuleChange {
             Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(filter) | AbilitySources::Others(filter),
                 ..
-            } => filter.walk(visit),
+            }
+            | Governed::ActivateAbilitiesExceptManaAndLoyalty(
+                AbilitySources::Matching(filter) | AbilitySources::Others(filter),
+            ) => filter.walk(visit),
             Governed::ActivateAbilities {
                 sources: AbilitySources::GraveyardMatching(filter),
                 ..
@@ -744,6 +747,7 @@ impl crate::RuleChange {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::Any,
                 ..
             }
+            | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn

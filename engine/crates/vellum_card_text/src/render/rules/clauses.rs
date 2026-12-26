@@ -59,6 +59,22 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
     }
 }
 
+/// "Players can't get counters" and "enchanted player can't activate abilities that aren't mana
+/// abilities or loyalty abilities", which the check accepts of every source alone.
+pub(super) fn outright_ban(rule: &RuleChange, who: &str) -> String {
+    let who = if rule.players == Players::EachPlayer {
+        "players"
+    } else {
+        who
+    };
+    let what = if matches!(rule.what, Governed::GetAnyCounters) {
+        "get counters"
+    } else {
+        "activate abilities that aren't mana abilities or loyalty abilities"
+    };
+    format!("{who} can't {what}")
+}
+
 /// "Activated abilities of sources with the chosen name can't be activated unless they're mana
 /// abilities", "activated abilities of artifacts can't be activated": of the abilities, not of
 /// who would activate them. `sources` says whose abilities they are.

@@ -154,8 +154,9 @@ pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
 }
 
 /// How many filters of `def` name "enchanted player" where a reader passes the player the Aura
-/// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] in the set of permanents a static
-/// ability affects, which the layers read, and [`Filter::Whose`] of what "enters tapped".
+/// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] and [`Filter::Whose`] in the set of
+/// permanents a static ability affects, which the layers read, and [`Filter::Whose`] of what
+/// "enters tapped".
 pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
     let mut found = 0;
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
@@ -167,7 +168,10 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
             filter.walk(&mut |node| {
                 found += usize::from(matches!(
                     node,
-                    Node::Filter(Filter::AttackingPlayer(Players::Enchanted))
+                    Node::Filter(
+                        Filter::AttackingPlayer(Players::Enchanted)
+                            | Filter::Whose(Players::Enchanted)
+                    )
                 ));
             });
         }

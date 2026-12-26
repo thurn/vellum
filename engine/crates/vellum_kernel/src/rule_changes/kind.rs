@@ -63,6 +63,12 @@ pub enum RuleKind {
     ///
     /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
     CantActivateMana,
+    /// Some players can't activate any activated ability but mana abilities and loyalty abilities,
+    /// of any source in any zone (see [CR 602.5]). Asked of each ability, where the other bans are
+    /// asked of each source.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    CantActivateExceptLoyalty,
     /// The spell can't be countered (see [CR 701.6a]): "To counter a spell or ability means to
     /// cancel it, removing it from the stack." The mask for this kind includes both rules
     /// that apply to one spell and rules that apply to players' spells.

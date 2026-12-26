@@ -61,6 +61,10 @@ pub(super) fn passes<L: Layout>(
             let owner = s.object(s.battlefield()[i]).owner();
             owner.is_some() && chosen_by(s, by) == owner
         }
+        // "Creatures enchanted player controls" (see CR 303.4b), read as attacking them is below.
+        Filter::Whose(vellum_card::Players::Enchanted) => (by.at).is_some_and(|at| {
+            s.object(s.battlefield()[at]).enchanted_player() == Some(d.controller)
+        }),
         Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),

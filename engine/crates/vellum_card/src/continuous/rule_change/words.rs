@@ -129,6 +129,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
@@ -478,6 +479,10 @@ impl RuleChange {
             (Governed::ActivateAbilities { sources, .. }, When::Never) => {
                 format!("unable to activate the abilities of {}", sources.words())
             }
+            (Governed::ActivateAbilitiesExceptManaAndLoyalty(sources), _) => format!(
+                "unable to activate the abilities of {} but mana and loyalty abilities",
+                sources.words()
+            ),
             (Governed::ActivateAbilitiesOf(_), _) => {
                 "with permanents whose abilities can't be activated".to_owned()
             }

@@ -670,6 +670,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             sources,
             mana_abilities,
         } => activate_abilities(sources, mana_abilities),
+        // The same ban on loyalty abilities too, or on nothing but the abilities of permanents.
+        G::ActivateAbilitiesExceptManaAndLoyalty(_) => vec![(
+            "loyalty abilities too".to_owned(),
+            G::ActivateAbilities {
+                sources: vellum_card::AbilitySources::Matching(vellum_card::Filter::Any),
+                mana_abilities: false,
+            },
+        )],
         G::SpellCap { spells, limit } => spell_cap_neighbours(spells, limit),
         G::MoreSpellsThisTurn(more) => spells::more_spells_neighbours(more),
         G::VentureCap(limit) => spells::venture_cap_neighbours(limit),

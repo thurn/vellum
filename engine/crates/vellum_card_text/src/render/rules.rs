@@ -243,7 +243,9 @@ impl Ctx {
                 return self.permanent_rule(rule.what, &who);
             }
             Governed::GetCounters(kind) => format!("get additional {} counters", kind.name()),
-            Governed::GetAnyCounters => "get counters".to_owned(),
+            Governed::GetAnyCounters | Governed::ActivateAbilitiesExceptManaAndLoyalty(_) => {
+                return clauses::outright_ban(rule, &who);
+            }
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
             Governed::CastExiledWithThis { flash, lands, .. } => {
@@ -669,6 +671,7 @@ impl Ctx {
             | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::AttackItsOwner(_)
             | Governed::ActivateAbilities { .. }
+            | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
             | Governed::CounterAny

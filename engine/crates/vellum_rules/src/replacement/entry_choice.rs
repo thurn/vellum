@@ -24,7 +24,7 @@
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -579,6 +579,16 @@ pub(crate) fn tribute<L: Layout>(
         return Ok(m);
     };
     let player = super::entering_player(s, m.slot, m.entry.controller);
+    // Nobody can choose to put counters where none can be put (see CR 101.2), so tribute isn't paid.
+    let entering = super::Entering {
+        entry: m.entry,
+        copied: selected_copy(sink, m.slot),
+        controller: player,
+        compleated: None,
+    };
+    if rule_change::entering_cant_get_counters(s, t, m.slot, CounterKind::PlusOne, entering)? {
+        return Ok(m);
+    }
     let about = Bitboard::single(m.slot);
     let Some(choose) =
         crate::interpret::catalog::player_decision(s, player, ChosenKind::Opponent, about)?

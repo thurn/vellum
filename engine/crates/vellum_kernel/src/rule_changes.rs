@@ -259,6 +259,7 @@ impl RuleChanges {
             RuleKind::CantActivateNamed
                 | RuleKind::CantActivateFiltered
                 | RuleKind::CantActivateMana
+                | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateOn
         ) {
             self.prohibiting_activation = self.prohibiting_activation.with(id);

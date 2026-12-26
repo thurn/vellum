@@ -671,7 +671,9 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
             permanents,
             rule: PermanentRule::CantGetAnyCounters,
         } if matches_obj(permanents) => harmful,
-        Governed::TakeStep(_) | Governed::GetAnyCounters
+        Governed::TakeStep(_)
+        | Governed::GetAnyCounters
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             if restricting && matches_player(rule.players) =>
         {
             harmful
@@ -684,6 +686,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UntapInUntapStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::BeBlocked(_)
         | Governed::BlockAnyNumber(_)

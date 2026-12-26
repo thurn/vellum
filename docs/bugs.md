@@ -66,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   library scenarios of the same name. No lint finds the class: code that calls
   `State::add_counters` directly may be right, as it is for a permanent that is
   only entering.
+
 - Two creatures with infect that dealt combat damage to one creature at the same
   time put their -1/-1 counters on it one after the other, so an effect that
   replaces counters applied to each: Vizier of Remedies took away two counters
@@ -85,6 +86,17 @@ was not found and fixed in the same session. Newest first.
     put counters instead of the damage. The choice of the next damage modifier
     took any effect that prevents all the damage first, which is right only
     where nothing is lost by it. Scenarios now play both orders.
+
+- An opponent could still pay tribute for a creature that can't have +1/+1
+  counters put on it (Blightbeetle), so "if tribute wasn't paid" failed though
+  no counter was put. `tribute` in
+  `engine/crates/vellum_rules/src/replacement/entry_choice.rs` only added the
+  counters to those the creature enters with, which the ban took away later. It
+  now asks about the ban before the opponent does. Guard: the scenario "An
+  opponent can't pay tribute" in
+  `engine/crates/vellum_cards/src/library/bans_and_partial_prevention.rs`. No
+  type stops the class, because the ban is on an event and a choice comes before
+  it.
 
 - The engine panicked with "derived read while dirty" in four places where one
   step of a rule marked the layer results stale and the next step read them
