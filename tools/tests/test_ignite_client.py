@@ -862,7 +862,8 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A second landing pass after `staging` moved an engine crate reruns the corpus check
-    against the new pack, but not the card and fixture references, which did not change."""
+    against the new pack, but not the card and fixture references, which did not change.
+    """
     source = "client-source:corpus-references"
     corpus = "client-validation:corpus"
     card = "engine/cards/one/set/card.rs"
@@ -881,9 +882,7 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     def recorded(_data: Path, _current: Path) -> list[str]:
         return ["no recording"] if tree[crate] == "broken" else []
 
-    monkeypatch.setattr(
-        recording_references, "static_problems", references
-    )
+    monkeypatch.setattr(recording_references, "static_problems", references)
     monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
     monkeypatch.setattr(pack, "check_corpus", recorded)
     cache: dict[tuple[object, ...], str] = {}
