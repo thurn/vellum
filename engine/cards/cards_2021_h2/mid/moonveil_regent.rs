@@ -49,5 +49,21 @@ pub static CARD: CardDef = Printed::MoonveilRegent
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REGENT: &str = Card::MoonveilRegent;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // "If you have no cards in hand as Moonveil Regent's first ability resolves, you may
+        // still choose to discard your hand."
+        Scenario::new("discarding an empty hand still draws for the spell's colors")
+            .battlefield(P0, &[REGENT, Card::Forest, Card::Forest])
+            .hand(P0, &[Prop::GreenCreature])
+            .library(P0, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(Prop::GreenCreature),
+                stack(2),
+                Resolve,
+                ME.yes(),
+                ME.has_cards(Zone::Hand, 1),
+            ]),
+    ];
 }

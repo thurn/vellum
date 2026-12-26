@@ -7,6 +7,7 @@
 //! You control enchanted creature.
 //! Enchanted creature gets +1/+1.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::GraftedIdentity
