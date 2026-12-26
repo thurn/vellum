@@ -90,6 +90,7 @@ impl Client {
                 hold.button = Some(button);
             }
             PadEvent::Disconnected => {
+                self.cancel_charge();
                 hold.button = None;
                 self.features.navigation.stick = 0.0;
                 self.set_hold(hold);
@@ -105,6 +106,7 @@ impl Client {
     /// to another window or not arrive, and drops the right stick's leftover scroll travel.
     pub(super) fn release_held_on_focus_loss(&mut self) {
         self.features.navigation.stick = 0.0;
+        self.cancel_charge();
         self.set_hold(Hold::default());
     }
 

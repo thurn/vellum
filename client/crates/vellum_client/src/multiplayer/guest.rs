@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use vellum_host::{Handle, Inbox, spawn_named};
 use vellum_link::{Beat, Invite, Link, LinkError, Outbox, PING_INTERVAL, Pings};
 use vellum_protocol::ipc::{
-    CancelRequest, ConcedeRequest, PassOnRequest, SetStopsRequest, UndoRequest,
+    CancelRequest, ConcedeRequest, DelegateRequest, PassOnRequest, SetStopsRequest, UndoRequest,
 };
 use vellum_protocol::multiplayer::{Message, SeatCommand, SeatReply};
 
@@ -537,6 +537,9 @@ fn seat_command(command: &SessionCommand) -> Option<SeatCommand> {
         &SessionCommand::RespondShortcut(request) => SeatCommand::Respond(request),
         &SessionCommand::CancelProposal(request) => SeatCommand::CancelProposal(request),
         &SessionCommand::PassOn(decision) => SeatCommand::PassOn(PassOnRequest { decision }),
+        &SessionCommand::Delegate(decision) => {
+            SeatCommand::Delegate(DelegateRequest { decision })
+        }
         &SessionCommand::SetStops(session, stops) => {
             SeatCommand::SetStops(SetStopsRequest { session, stops })
         }
@@ -572,7 +575,9 @@ fn refused(command: &SessionCommand, error: SessionError) -> Reply {
         SessionCommand::Click(_) => Reply::Click(Err(error)),
         SessionCommand::Choose(request) => decided(request.decision, error),
         SessionCommand::Shortcut(request) => decided(request.decision, error),
-        &SessionCommand::Cancel(decision) | &SessionCommand::Undo(decision) => {
+        &SessionCommand::Cancel(decision)
+        | &SessionCommand::Undo(decision)
+        | &SessionCommand::Delegate(decision) => {
             decided(decision, error)
         }
         SessionCommand::Start(_) | SessionCommand::StartRoom => Reply::Started(Err(error)),

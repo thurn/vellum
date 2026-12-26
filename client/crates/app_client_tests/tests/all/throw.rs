@@ -1,23 +1,31 @@
 //! Layout checks see the mat and the pickup target. Only a driven game can compare
 //! the outgoing release with the projected position of the card at rest.
 
-use app_client::Client;
 use app_client::command::SessionCommand;
+use app_client::{Client, Input};
 use glam::{Vec2, Vec3};
 use kit_frame::frame::{Material, Role};
+use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::PointerPhase::{Cancel, Down, Move, Up};
+use kit_ui::input::{
+    Key, KeyCode, KeyPhase, Modifiers, Nav, NavPhase, PadButton, PadDirection, PadEvent, PadMove,
+    PadStick,
+};
 use vellum_protocol::prompt::{Click, Purpose, ShapeBody};
 use vellum_protocol::protocol::ObjectId;
 use vellum_protocol::testing;
 use vellum_protocol::throw::{HEIGHT, WIDTH, land};
 
-use super::flat_layer::{centre, client, deciding, edges, find, pointer};
+use super::flat_layer::{centre, client, decision, deciding, edges, find, pointer};
 use super::touch::finger;
 
 const MS: u64 = 1_000_000;
 
 fn mat() -> (Client, Vec2) {
-    let mut client = client();
+    mat_in(client(), None)
+}
+
+fn mat_in(mut client: Client, practice: Option<u8>) -> (Client, Vec2) {
     let mut prompt = testing::prompt(
         Purpose::Throw,
         "",
@@ -26,7 +34,7 @@ fn mat() -> (Client, Vec2) {
             mat: vec![ObjectId(2)],
             columns: 1,
             sway: 42,
-            practice: None,
+            practice,
         },
     );
     prompt.about.push(ObjectId(1));
@@ -134,4 +142,202 @@ fn cancelling_a_touch_returns_the_card_without_throwing() {
         home
     );
     assert!(clicks(&mut client).is_empty());
+}
+
+/// Every command that would answer the prompt.
+fn answers(client: &mut Client) -> Vec<SessionCommand> {
+    std::iter::from_fn(|| client.next_command())
+        .filter(|command| {
+            matches!(
+                command,
+                SessionCommand::Click(_) | SessionCommand::Choose(_) | SessionCommand::Delegate(_)
+            )
+        })
+        .collect()
+}
+
+fn press(client: &mut Client, at: u64, name: &str) {
+    let frame = client.frame(at * MS);
+    let point = centre(frame, find(frame, Role::Button, name));
+    client.handle(pointer(Down, point));
+    client.handle(pointer(Up, point));
+    client.frame((at + 1) * MS);
+}
+
+/// A flick that turns the card over, begun at `at` milliseconds.
+fn flick(client: &mut Client, at: u64, home: Vec2) {
+    client.handle(pointer(Down, home));
+    client.frame((at + 80) * MS);
+    client.handle(pointer(Move, home));
+    client.frame((at + 150) * MS);
+    client.handle(pointer(Up, home - Vec2::Y * 170.0));
+    client.frame((at + 160) * MS);
+}
+
+/// Runs the flight and its result out.
+fn finish(client: &mut Client, at: u64) {
+    client.frame(at * MS);
+    client.frame((at + 1) * MS);
+}
+
+fn pickup_shown(client: &mut Client, at: u64) -> bool {
+    let frame = client.frame(at * MS);
+    frame
+        .resolved
+        .iter()
+        .any(|item| item.role == Role::Button && frame.name(item.name) == "Flick to throw")
+}
+
+/// Where every card in the frame is drawn, and which way up.
+fn cards(client: &mut Client, at: u64) -> Vec<[f32; 16]> {
+    client
+        .frame(at * MS)
+        .draws
+        .iter()
+        .filter(|draw| draw.material == Material::Card as u8)
+        .map(|draw| draw.model)
+        .collect()
+}
+
+#[test]
+fn practice_sends_nothing_stops_at_its_limit_and_leaves_the_real_throw() {
+    let (mut client, home) = mat_in(client(), Some(3));
+    press(&mut client, 600, "Practice (3)");
+    for throw in 0..3 {
+        let at = 1000 + throw * 2000;
+        flick(&mut client, at, home);
+        finish(&mut client, at + 1600);
+    }
+    // The fourth is refused: it is neither a practice throw nor, by surprise, the real one.
+    assert!(!pickup_shown(&mut client, 7000));
+    flick(&mut client, 7100, home);
+    finish(&mut client, 9000);
+    assert!(answers(&mut client).is_empty());
+
+    press(&mut client, 9100, "Done practicing (0)");
+    flick(&mut client, 9200, home);
+    finish(&mut client, 11_000);
+    assert!(matches!(
+        answers(&mut client).as_slice(),
+        [SessionCommand::Click(_)]
+    ));
+}
+
+#[test]
+fn a_practice_throw_cut_short_is_never_sent() {
+    // Practice turned off while the card is in the air.
+    let (mut client, home) = mat_in(client(), None);
+    press(&mut client, 600, "Practice");
+    flick(&mut client, 1000, home);
+    press(&mut client, 1300, "Done practicing");
+    finish(&mut client, 4000);
+    assert!(answers(&mut client).is_empty());
+    assert!(pickup_shown(&mut client, 4100));
+
+    // The prompt closes while the card is in the air.
+    press(&mut client, 4200, "Practice");
+    flick(&mut client, 4300, home);
+    client.handle(deciding(super::flat_layer::prompt("Pay {1}{U}")));
+    finish(&mut client, 8000);
+    assert!(answers(&mut client).is_empty());
+}
+
+#[test]
+fn each_throw_sways_differently() {
+    let (mut client, home) = mat_in(client(), None);
+    press(&mut client, 600, "Practice");
+    let held: Vec<_> = (0..3)
+        .map(|throw| {
+            let at = 1000 + throw * 4000;
+            client.handle(pointer(Down, home));
+            client.frame(at * MS);
+            let card = cards(&mut client, at + 1000);
+            client.handle(pointer(Up, home));
+            finish(&mut client, at + 2800);
+            card
+        })
+        .collect();
+    assert_ne!(held[0], held[1]);
+    assert_ne!(held[1], held[2]);
+    assert_ne!(held[0], held[2]);
+}
+
+/// One throw by confirm: an aim one step to the left, then confirm held while the meter
+/// climbs for half its period.
+fn throws_by(event: impl Fn(Option<Nav>, NavPhase) -> DeviceInput) {
+    let (mut client, _) = mat();
+    client.handle(Input::Device(event(Some(Nav::Left), NavPhase::Down)));
+    client.frame(700 * MS);
+    client.handle(Input::Device(event(None, NavPhase::Down)));
+    client.frame(1300 * MS);
+    client.handle(Input::Device(event(None, NavPhase::Up)));
+    client.frame(1310 * MS);
+    assert!(answers(&mut client).is_empty());
+    finish(&mut client, 3000);
+    let [SessionCommand::Click(request)] = answers(&mut client).try_into().unwrap() else {
+        panic!("one throw")
+    };
+    let Click::Throw { release } = request.click else {
+        panic!("{request:?}")
+    };
+    assert_eq!(release.vx, 0, "a throw goes straight away from the player");
+    assert!((-2500..=-2450).contains(&release.vy), "{release:?}");
+    assert!(land(release).turned_over());
+    assert!(release.x < 0, "the aim moved left: {release:?}");
+}
+
+#[test]
+fn a_controller_completes_a_throw() {
+    throws_by(|direction, phase| {
+        DeviceInput::Pad(match (direction, phase) {
+            (Some(_), phase) => PadEvent::Move(PadMove {
+                stick: PadStick::DPad,
+                direction: PadDirection::Left,
+                phase,
+            }),
+            (None, NavPhase::Up) => PadEvent::Up(PadButton::South),
+            (None, _) => PadEvent::Down(PadButton::South),
+        })
+    });
+}
+
+#[test]
+fn a_keyboard_completes_a_throw() {
+    throws_by(|direction, phase| {
+        DeviceInput::Key(Key {
+            code: if direction.is_some() {
+                KeyCode::ArrowLeft
+            } else {
+                KeyCode::Enter
+            },
+            phase: if phase == NavPhase::Up {
+                KeyPhase::Up
+            } else {
+                KeyPhase::Down
+            },
+            modifiers: Modifiers::default(),
+        })
+    });
+}
+
+#[test]
+fn auto_throw_asks_the_agent_to_answer() {
+    let (mut client, _) = mat();
+    press(&mut client, 600, "Auto-throw");
+    assert_eq!(
+        answers(&mut client),
+        [SessionCommand::Delegate(decision())]
+    );
+    assert!(!pickup_shown(&mut client, 700));
+}
+
+#[test]
+fn with_reduced_motion_the_card_fades_and_does_not_tumble() {
+    let (mut client, home) = mat();
+    client.handle(Input::Device(DeviceInput::ReduceMotion(true)));
+    flick(&mut client, 600, home);
+    let early = cards(&mut client, 850);
+    let late = cards(&mut client, 1100);
+    // The same two cards, where it left the hand and where it rests, all flight long.
+    assert_eq!(early, late);
 }

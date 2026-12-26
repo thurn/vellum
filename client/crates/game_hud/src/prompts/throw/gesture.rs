@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use std::f32::consts::TAU;
 
 use glam::Vec2;
+use kit_base::data::pointer::ThrowTuning;
 use vellum_protocol::throw::Release;
 
 use super::layout::Layout;
@@ -26,9 +27,7 @@ impl Hold {
         Self {
             start: now,
             samples: VecDeque::from([(now, point)]),
-            phases: seed
-                .to_le_bytes()
-                .map(|byte| f32::from(byte) * TAU / (f32::from(u8::MAX) + 1.0)),
+            phases: phases(seed),
         }
     }
 
@@ -64,16 +63,8 @@ impl Hold {
         reason = "the protocol uses rounded integer coordinates and speeds"
     )]
     pub fn release(&self, now: u64, layout: Layout) -> Release {
-        let t = seconds(now.saturating_sub(self.start));
         let tuning = layout.tuning;
-        let radius =
-            (tuning.sway_start_mm + tuning.sway_growth_mm_per_second * t).min(tuning.sway_limit_mm);
-        let [a, b, c, d] = self.phases;
-        let [x1, x2, y1, y2] = tuning.sway_radians_per_second;
-        let sway = Vec2::new(
-            (x1 * t + a).sin() + (x2 * t + b).sin(),
-            (y1 * t + c).sin() + (y2 * t + d).sin(),
-        ) * (radius * super::UNITS_PER_MM / (2.0 * std::f32::consts::SQRT_2));
+        let sway = sway(self.phases, now.saturating_sub(self.start), tuning);
         let (early, late) = windows(now, layout);
         let point = self.at(now);
         let center = (point - layout.offset - layout.origin) / layout.scale + sway;
@@ -94,6 +85,68 @@ impl Hold {
             yaw: (yaw * super::MILLIDEGREES).round() as i32,
         }
         .clamped(&layout.mat)
+    }
+}
+
+fn phases(seed: u32) -> [f32; 4] {
+    seed.to_le_bytes()
+        .map(|byte| f32::from(byte) * TAU / (f32::from(u8::MAX) + 1.0))
+}
+
+/// How far the shadow has wandered, in mat units, after the card has been held this long.
+fn sway([a, b, c, d]: [f32; 4], held: u64, tuning: ThrowTuning) -> Vec2 {
+    let t = seconds(held);
+    let radius =
+        (tuning.sway_start_mm + tuning.sway_growth_mm_per_second * t).min(tuning.sway_limit_mm);
+    let [x1, x2, y1, y2] = tuning.sway_radians_per_second;
+    Vec2::new(
+        (x1 * t + a).sin() + (x2 * t + b).sin(),
+        (y1 * t + c).sin() + (y2 * t + d).sin(),
+    ) * (radius * super::UNITS_PER_MM / (2.0 * std::f32::consts::SQRT_2))
+}
+
+/// The throw of a key or a controller: confirm held over an aim, while a meter runs
+/// from a standstill to full speed and back.
+#[derive(Debug)]
+pub(super) struct Charge {
+    start: u64,
+    aim: Vec2,
+    phases: [f32; 4],
+}
+
+impl Charge {
+    pub fn new(now: u64, aim: Vec2, seed: u32) -> Self {
+        Self {
+            start: now,
+            aim,
+            phases: phases(seed),
+        }
+    }
+
+    pub fn nudge(&mut self, direction: Vec2, layout: Layout) {
+        self.aim = layout.nudged(self.aim, direction);
+    }
+
+    /// The meter's level, from 0 to 1.
+    pub fn meter(&self, now: u64, tuning: ThrowTuning) -> f32 {
+        let period = Duration::from_millis(u64::from(tuning.meter_ms)).as_secs_f32();
+        let phase = (seconds(now.saturating_sub(self.start)) / period).fract();
+        1.0 - (1.0 - 2.0 * phase).abs()
+    }
+
+    /// Letting go throws straight away from the player.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the protocol uses rounded integer speeds"
+    )]
+    pub fn release(&self, now: u64, layout: Layout) -> Release {
+        let tuning = layout.tuning;
+        let sway = sway(self.phases, now.saturating_sub(self.start), tuning);
+        let speed = self.meter(now, tuning) * tuning.meter_mm_per_second;
+        Release {
+            vy: -speed.round() as i32,
+            ..layout.resting(self.aim + sway)
+        }
     }
 }
 

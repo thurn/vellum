@@ -27,7 +27,7 @@ impl Client {
             return;
         }
         // Full control's held key is seen first, so that its up ends the hold whatever is open.
-        if self.hold_key(key) || key.phase == KeyPhase::Up {
+        if self.hold_key(key) || self.throw_key(key) || key.phase == KeyPhase::Up {
             return;
         }
         let action = kit_scene::input::key(

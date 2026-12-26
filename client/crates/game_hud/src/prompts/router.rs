@@ -445,6 +445,12 @@ impl Router {
         Some(decision)
     }
 
+    /// Claims a request that the agent answer the open decision.
+    pub fn delegate(&mut self) -> Option<DecisionId> {
+        self.decision()
+            .and_then(|decision| self.begin_decision_action(decision))
+    }
+
     /// A refusal allows another attempt if the same decision is still open.
     pub fn decision_action_rejected(&mut self, decision: DecisionId) -> bool {
         self.decision_action

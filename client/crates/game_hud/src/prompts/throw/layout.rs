@@ -7,7 +7,7 @@ use kit_base::data::pointer::ThrowTuning;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::Rect;
 use kit_base::tokens::space;
-use vellum_protocol::throw::{GAP, HEIGHT, Mat, WIDTH};
+use vellum_protocol::throw::{GAP, HEIGHT, Mat, Release, WIDTH};
 
 const REFERENCE_COLUMNS: f32 = 5.0; // scene-literals: 5.0 is the fixed mat width for measuring speed.
 
@@ -22,6 +22,8 @@ pub struct Layout {
     pub home: Vec2,
     pub target: f32,
     pub heading: Vec2,
+    /// The middle of the left and right edges of the buttons beside the card.
+    pub sides: [Vec2; 2],
 }
 
 #[allow(
@@ -68,9 +70,39 @@ impl Layout {
             home,
             target,
             heading,
+            sides: [
+                Vec2::new(area.x + space::M, home.y),
+                Vec2::new(area.right() - space::M, home.y),
+            ],
             // A fixed reference keeps a flick equally fast as the board fills up.
             velocity_scale: fit(REFERENCE_COLUMNS, 1.0) * super::UNITS_PER_MM,
         }
+    }
+
+    /// A card lying still over the mat point `center`, within the throw's bounds.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the protocol uses rounded integer coordinates"
+    )]
+    pub fn resting(self, center: Vec2) -> Release {
+        Release {
+            x: center.x.round() as i32,
+            y: center.y.round() as i32,
+            ..Release::default()
+        }
+        .clamped(&self.mat)
+    }
+
+    /// Where direction input starts the aim: where the card waits to be picked up.
+    pub fn start(self) -> Vec2 {
+        (self.home - self.origin) / self.scale
+    }
+
+    /// `aim` moved one step, within the throw's bounds.
+    pub fn nudged(self, aim: Vec2, direction: Vec2) -> Vec2 {
+        let step = self.tuning.aim_step_mm * super::UNITS_PER_MM;
+        let moved = self.resting(aim + direction * step);
+        Vec2::new(moved.x as f32, moved.y as f32)
     }
 
     pub fn size(self) -> Vec2 {

@@ -79,9 +79,21 @@ impl Client {
         }
     }
 
+    pub(super) fn reset_refused_auto_throw(&mut self) {
+        if self.features.throw_open() && self.features.throw_state().answering() {
+            self.dispatch(&kit_ui::element::Action::new(
+                game_hud::prompts::throw::Message::Reset,
+            ));
+        }
+    }
+
     pub(super) fn advance_throw(&mut self, now: u64) {
         if !self.features.throw_state().active() {
             return;
+        }
+        // The confirm that ends a charge would go to whatever opened over the mat.
+        if !self.throw_takes_input() {
+            self.cancel_charge();
         }
         let prompts = &self.features.prompts;
         let revision = prompts.current().and_then(|prompt| {

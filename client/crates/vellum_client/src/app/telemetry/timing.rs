@@ -332,7 +332,7 @@ impl Timing {
         let decision = match command {
             SessionCommand::Choose(request) => request.decision,
             SessionCommand::Click(request) => request.decision,
-            SessionCommand::PassOn(decision) => *decision,
+            SessionCommand::PassOn(decision) | SessionCommand::Delegate(decision) => *decision,
             _ => return,
         };
         let now = self.clock.now();

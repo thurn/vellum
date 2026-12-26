@@ -28,6 +28,7 @@ mod hold;
 mod host;
 mod menu;
 mod table_scene;
+mod throw_input;
 pub use features::{FeatureInfo, composed_features, registered_features};
 
 use kit_ui::input::{Button, Input as DeviceInput, Key, KeyCode, KeyPhase, Pointer, PointerPhase};
@@ -208,6 +209,7 @@ impl Client {
                 result: Err(_),
             }) => {
                 if self.features.prompts.decision_action_rejected(decision) {
+                    self.reset_refused_auto_throw();
                     self.show_screen();
                 }
             }

@@ -76,6 +76,13 @@ impl Client {
     }
 
     /// Answers an unheld (`ShapeBody::Candidates`) decision with the chosen candidate.
+    pub(super) fn delegate(&mut self) {
+        if let Some(decision) = self.features.prompts.delegate() {
+            self.note_bug_hint_action();
+            self.commands.push_back(SessionCommand::Delegate(decision));
+        }
+    }
+
     pub(super) fn choose(&mut self, index: CandidateIndex) {
         if self.features.prompts.browser_hidden() {
             return;

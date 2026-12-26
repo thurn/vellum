@@ -4,25 +4,25 @@
 mod flight;
 mod gesture;
 mod layout;
+mod state;
 
 use std::convert::Infallible;
 
 pub use flight::{Card, Flight};
 use game_table::faces::CARD_BACK;
-use game_table::profiles::Profile;
-use gesture::Hold;
 use glam::Vec2;
-use kit_base::data::pointer::ThrowTuning;
-use kit_base::geometry::plane::ScreenPlane;
-use kit_base::tokens::{color, type_style};
-use kit_frame::frame::{FrameBuilder, Role};
+use kit_base::tokens::{color, space, type_style};
+use kit_frame::frame::Role;
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Anchor, Element, Shown, row, text};
-use kit_ui::input::{FaceId, FaceSize, Pointer, PointerPhase};
+use kit_ui::input::{FaceId, FaceSize};
+use kit_ui::widgets::button;
 pub use layout::Layout;
+use state::Motion;
+pub use state::{Grip, Message, State};
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{Click, ShapeBody};
-use vellum_protocol::protocol::{DecisionId, ObjectId, Status};
+use vellum_protocol::prompt::ShapeBody;
+use vellum_protocol::protocol::{ObjectId, Status};
 use vellum_protocol::throw::Mat;
 
 use super::{Command, Inputs};
@@ -36,109 +36,23 @@ pub const NAME: &str = "throw";
 #[derive(Clone, Copy, Debug)]
 pub struct Throw;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Grip {
-    decision: DecisionId,
-    revision: u32,
-    mat: Mat,
-    seed: u32,
-    face: FaceId,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Message {
-    Grab(Grip),
-    Begin(Grip, Vec2, u64),
-    Sample(Pointer, Layout, u64),
-    Cancel,
-    Submit,
-    Reset,
-}
-
-#[derive(Debug)]
-enum Motion {
-    Held(Hold),
-    Flying(Flight),
-    Sent(Flight),
-}
-
-#[derive(Debug, Default)]
-pub struct State(Option<(Grip, Motion)>);
-
-impl State {
-    #[must_use]
-    pub fn active(&self) -> bool {
-        self.0.is_some()
-    }
-
-    #[must_use]
-    pub fn sent(&self) -> bool {
-        matches!(self.0, Some((_, Motion::Sent(_))))
-    }
-
-    #[must_use]
-    pub fn held(&self) -> Option<Mat> {
-        let (grip, Motion::Held(_)) = self.0.as_ref()? else {
-            return None;
-        };
-        Some(grip.mat)
-    }
-
-    #[must_use]
-    pub fn advance(
-        &self,
-        decision: Option<DecisionId>,
-        revision: Option<u32>,
-        now: u64,
-        tuning: ThrowTuning,
-    ) -> Option<Message> {
-        let (grip, motion) = self.0.as_ref()?;
-        if Some(grip.decision) != decision || Some(grip.revision) != revision {
-            return Some(Message::Reset);
-        }
-        if let Motion::Flying(flight) = motion
-            && flight.finished(tuning, now)
-        {
-            return Some(Message::Submit);
-        }
-        None
-    }
-
-    /// Returns whether this throw needs another frame.
-    pub fn draw(
-        &self,
-        now: u64,
-        profile: Profile,
-        tuning: ThrowTuning,
-        faces: &game_table::faces::Faces,
-        plane: &ScreenPlane,
-        builder: &mut FrameBuilder,
-    ) -> bool {
-        let Some((grip, motion)) = &self.0 else {
-            return false;
-        };
-        let layout = Layout::new(profile, grip.mat, tuning);
-        let card = Card {
-            face: grip.face,
-            faces,
-            plane,
-        };
-        match motion {
-            Motion::Held(hold) => card.held(layout, hold.release(now, layout), builder),
-            Motion::Flying(flight) | Motion::Sent(flight) => {
-                flight.draw(now, layout, &card, builder);
-            }
-        }
-        !matches!(motion, Motion::Sent(_))
-    }
-}
-
 #[derive(PartialEq)]
 pub struct ViewKey {
-    grip: Option<Grip>,
     layout: Option<Layout>,
     cells: Vec<(String, FaceId)>,
     label: String,
+    /// The card waiting to be picked up, and whether its picture still lies there.
+    pickup: Option<(Grip, bool)>,
+    practice: Option<Control>,
+    auto_throw: Option<Control>,
+}
+
+/// One of the two buttons beside the card.
+#[derive(PartialEq)]
+struct Control {
+    grip: Grip,
+    label: String,
+    enabled: bool,
 }
 
 fn source(input: &HudIn) -> Option<ObjectId> {
@@ -161,6 +75,15 @@ pub(super) fn faces<'a>(
     })
 }
 
+/// The card lying where it waits to be picked up.
+fn picture(grip: Grip, layout: Layout) -> Element {
+    let size = layout.size();
+    let mut source = row().width(size.x).height(size.y);
+    source.shows = Some(Shown::Face(grip.face, FaceSize::Full));
+    source.anchor = Some(Anchor::Point(layout.home, Vec2::splat(0.5)));
+    source
+}
+
 impl Feature for Throw {
     const SOURCE: &'static str = file!();
     type State = State;
@@ -175,52 +98,27 @@ impl Feature for Throw {
         message: &Message,
         context: &mut Context<'_, Command, Infallible>,
     ) -> bool {
-        match *message {
-            Message::Begin(grip, point, now) if !state.active() => {
-                state.0 = Some((grip, Motion::Held(Hold::new(now, point, grip.seed))));
-            }
-            Message::Sample(pointer, layout, now) => {
-                let Some((_, motion)) = &mut state.0 else {
-                    return false;
-                };
-                let Motion::Held(hold) = motion else {
-                    return false;
-                };
-                hold.sample(now, pointer.position, layout);
-                if pointer.phase != PointerPhase::Up {
-                    return false;
-                }
-                *motion = Motion::Flying(Flight::new(hold.release(now, layout), now));
-            }
-            Message::Submit => {
-                if let Some((grip, Motion::Flying(flight))) = state.0 {
-                    context.command(Command::Click(Click::Throw {
-                        release: flight.release,
-                    }));
-                    state.0 = Some((grip, Motion::Sent(flight)));
-                }
-                return false;
-            }
-            Message::Cancel if state.held().is_some() => state.0 = None,
-            Message::Reset => state.0 = None,
-            _ => return false,
-        }
-        true
+        state.update(message, context)
     }
 
     fn view_key(state: &State, inputs: &Inputs<'_>) -> ViewKey {
         let input = &inputs.hud;
         let mut key = ViewKey {
-            grip: None,
             layout: None,
             cells: Vec::new(),
             label: String::new(),
+            pickup: None,
+            practice: None,
+            auto_throw: None,
         };
         let Some(prompt) = input.prompt else {
             return key;
         };
         let ShapeBody::Throw {
-            mat, columns, sway, ..
+            mat,
+            columns,
+            sway,
+            practice,
         } = &prompt.body
         else {
             return key;
@@ -254,19 +152,42 @@ impl Feature for Throw {
             mat: surface,
             seed: *sway,
             face: face.unwrap_or(CARD_BACK),
+            practice: *practice,
         };
-        match state.0.as_ref().filter(|(active, _)| *active == grip) {
-            None => {
-                key.grip = Some(grip);
+        let motion = state.motion(grip);
+        match motion {
+            None | Some(Motion::Aiming(_) | Motion::Charging(_)) => {
                 key.label = input.words.format(&Msg::prompt_flick_to_throw());
+                if state.ready(grip) || matches!(motion, Some(Motion::Charging(_))) {
+                    key.pickup = Some((grip, motion.is_none()));
+                }
             }
-            Some((_, Motion::Flying(flight) | Motion::Sent(flight)))
+            Some(Motion::Practicing(flight) | Motion::Flying(flight) | Motion::Sent(flight))
                 if !flight.rest.turned_over() =>
             {
                 key.label = input.words.format(&Msg::prompt_didnt_turn_over());
             }
             _ => {}
         }
+        let answered = motion.is_some_and(Motion::answered);
+        let practicing = state.practicing(grip.decision);
+        let left = state.left(grip);
+        let label = match (practicing, left) {
+            (false, None) => Msg::prompt_practice(),
+            (false, Some(left)) => Msg::prompt_practice_left(i64::from(left)),
+            (true, None) => Msg::prompt_done_practicing(),
+            (true, Some(left)) => Msg::prompt_done_practicing_left(i64::from(left)),
+        };
+        key.practice = Some(Control {
+            grip,
+            label: input.words.format(&label),
+            enabled: !answered && (practicing || left != Some(0)),
+        });
+        key.auto_throw = Some(Control {
+            grip,
+            label: input.words.format(&Msg::prompt_auto_throw()),
+            enabled: !answered && !matches!(motion, Some(Motion::Held(_))),
+        });
         key
     }
 
@@ -295,11 +216,11 @@ impl Feature for Throw {
             label.anchor = Some(Anchor::Point(layout.heading, Vec2::splat(0.5)));
             screen = screen.child(label);
         }
-        if let Some(grip) = key.grip {
+        if let Some((grip, lies)) = key.pickup {
             let size = layout.size();
-            let mut source = row().width(size.x).height(size.y);
-            source.shows = Some(Shown::Face(grip.face, FaceSize::Full));
-            source.anchor = Some(Anchor::Point(layout.home, Vec2::splat(0.5)));
+            if lies {
+                screen = screen.child(picture(grip, layout));
+            }
             let mut target = Element::new(Role::Button)
                 .name(&key.label)
                 .background([0; 4])
@@ -307,8 +228,25 @@ impl Feature for Throw {
                 .width(size.x.max(layout.target))
                 .height(size.y.max(layout.target))
                 .on_press(Message::Grab(grip));
-            target.anchor = source.anchor;
-            screen = screen.child(source).child(target);
+            target.anchor = Some(Anchor::Point(layout.home, Vec2::splat(0.5)));
+            screen = screen.child(target);
+        }
+        let [left, right] = layout.sides;
+        let controls = [
+            (key.practice, left, 0.0, Message::TogglePractice as fn(_) -> _),
+            (key.auto_throw, right, 1.0, Message::AutoThrow),
+        ];
+        for (control, point, pivot, message) in controls {
+            let Some(control) = control else {
+                continue;
+            };
+            let mut element = button(&control.label)
+                .min_width(layout.target.max(space::L))
+                .height(layout.target)
+                .on_press(message(control.grip));
+            element.enabled = control.enabled;
+            element.anchor = Some(Anchor::Point(point, Vec2::new(pivot, 0.5)));
+            screen = screen.child(element);
         }
         screen
     }

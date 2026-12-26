@@ -33,6 +33,8 @@ pub enum SessionCommand {
     /// Take back a shortcut this player proposed (`Sessions::cancel_proposal`).
     CancelProposal(CancelProposalRequest),
     PassOn(DecisionId),
+    /// Have the agent answer the open decision (`Sessions::delegate`).
+    Delegate(DecisionId),
     SetStops(SessionId, StopsSetting),
     Concede(SessionId),
     /// Join the game another player's app hosts, from an invite: its link, a `vellum://j/` link

@@ -21,7 +21,7 @@ use serde_json::Value;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::ipc::{
-    self, CancelRequest, ChooseRequest, ConcedeRequest, FixtureMessage, PassOnRequest,
+    self, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, FixtureMessage, PassOnRequest,
     SetStopsRequest, UndoRequest,
 };
 use vellum_protocol::multiplayer::RoomView;
@@ -631,6 +631,9 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::RespondShortcut(request) => (ipc::RESPOND_SHORTCUT, value(request)),
         SessionCommand::CancelProposal(request) => (ipc::CANCEL_PROPOSAL, value(request)),
         &SessionCommand::PassOn(decision) => (ipc::PASS_ON, value(&PassOnRequest { decision })),
+        &SessionCommand::Delegate(decision) => {
+            (ipc::DELEGATE, value(&DelegateRequest { decision }))
+        }
         &SessionCommand::SetStops(session, stops) => {
             (ipc::SET_STOPS, value(&SetStopsRequest { session, stops }))
         }
