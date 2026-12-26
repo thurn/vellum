@@ -1536,10 +1536,10 @@ Rules for trees:
   request with the earlier copy's inputs uses that copy instead of a build, so a
   landing that compares its change with its base and then checks the unchanged
   change again builds each side once. A copy whose inputs changed during its
-  build is never used this way. A tree's size and its cleanups
-  include the copies, and blocks shared with the outputs count once. A product
-  with no copy yet is read from its directory as above. A command that uses
-  copies still shares the tree's lock, so a shell's Cargo command waits for it.
+  build is never used this way. A tree's size and its cleanups include the
+  copies, and blocks shared with the outputs count once. A product with no copy
+  yet is read from its directory as above. A command that uses copies still
+  shares the tree's lock, so a shell's Cargo command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.
