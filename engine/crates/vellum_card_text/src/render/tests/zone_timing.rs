@@ -110,7 +110,7 @@ fn every_equipment_is_said_to_be_on_the_battlefield() {
     };
     assert_says(
         &when_enters(&ATTACH),
-        "When this permanent enters, attach all Equipment on the battlefield to it.",
+        "When this permanent enters, attach all Equipment on the battlefield to this permanent.",
     );
 }
 
