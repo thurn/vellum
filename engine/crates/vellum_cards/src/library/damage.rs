@@ -742,6 +742,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZHAO, NONBASIC),
     (measured::TAII, measured::EQUAL_TO_TOUGHNESS),
     (measured::TAII, measured::PLUS_X_THIS_TURN),
+    (measured::FLAME, measured::PLUS_TWO_THIS_TURN),
     (sole_target::IMODANE, sole_target::TO_ITS_SOLE_TARGET),
     (
         by_creatures::INTERFERENCE,

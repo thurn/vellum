@@ -18,6 +18,7 @@ use crate::trigger::TriggerEvent;
 mod redirect;
 mod rider;
 mod shielded;
+mod this_turn;
 
 impl Ctx {
     /// "This deals X damage to target creature, where X is ... Excess damage is dealt to that
@@ -532,7 +533,7 @@ impl Ctx {
         })
     }
 
-    /// "This creature" or "enchanted creature", of a prevention about one object.
+    /// "This creature", "enchanted creature" or "equipped creature", of damage to or by one.
     fn one_damaged(&mut self, one: Objects) -> String {
         if one == Objects::This {
             self.this_word()
@@ -638,14 +639,10 @@ impl Ctx {
             _ => return String::new(),
         };
         let clause = self.replaced_damage(*matching, dealt);
-        // "If a source you control would deal noncombat damage to a permanent or player this
-        // turn, it deals that much damage plus X instead."
         if (matching.to.is_none() || matching.players_and_kind().is_some())
             && duration == Duration::EndOfTurn
         {
-            return clause
-                .replacen(", it deals", " this turn, it deals", 1)
-                .replacen(" to that permanent or player instead", " instead", 1);
+            return this_turn::said(&clause, rewrite);
         }
         let prefix = self.duration_prefix(duration);
         format!("{prefix}{clause}")
@@ -818,8 +815,8 @@ impl Ctx {
                 }
                 self.noun(filter, Kind::Permanent)
                     .indefinite(Kind::Permanent)
-            } else if objects == Objects::This {
-                self.this_word()
+            } else if matches!(objects, Objects::This | Objects::AttachedTo) {
+                self.one_damaged(objects)
             } else if let Objects::Other(&Objects::All { filter, .. }) = objects {
                 // "Other creatures you control", all of them.
                 format!(

@@ -107,3 +107,63 @@ fn each_token_of_a_stack_with_toxic_gives_poison_counters() {
 fn a_token_whose_damage_was_prevented_gives_no_poison_counters() {
     assert_eq!(after_five_mites(3), (18, 2));
 }
+
+/// "If a source you control would deal damage to an opponent, it deals that much damage plus 2
+/// instead."
+pub(super) static TORCH: CardDef = vellum_card::definition::card(
+    "Test Torch",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&vellum_card::phrases::damage_plus(
+            &TO_AN_OPPONENT,
+            2,
+        ))])],
+);
+
+/// The life of a player attacked by five 1/1 tokens that each deal 2 more, while the next
+/// `prevented` damage to that player, or to the attacking player, is prevented.
+fn after_five_with_torch(prevented: u8, to_defender: bool) -> i64 {
+    let mut g = LargeGame::new(1);
+    let (a, defender) = (g.attacker, g.defender());
+    g.put_card(a, TORCH.name);
+    let stack = g.put_token_stack(a, &SOLDIER, 5);
+    if prevented > 0 {
+        let shield = Shield {
+            limit: ShieldLimit::Next(prevented),
+            scope: ShieldScope::To,
+            filter: ShieldFilter::Any,
+        };
+        let card = g.s.copiable(stack).record(&g.t).0;
+        let player = if to_defender { defender } else { a };
+        let prevent = Continuous::Prevent(vellum_kernel::state::Subject::Player(player), shield);
+        g.s.start_effect(card, prevent, Duration::EndOfTurn)
+            .unwrap();
+    }
+    g.pass_to_attackers();
+    g.pick(DecisionKind::Attacker, Opt::AttackAll(stack));
+    g.finish_attackers();
+    if to_defender {
+        // The defender orders the shield, shown by its card, and the added damage.
+        while let Step::Decide(d) = g.step()
+            && d.kind != DecisionKind::ChooseObject
+        {
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+        }
+        g.pick(DecisionKind::ChooseObject, Opt::Object(stack));
+    }
+    assert_eq!(g.pass_until_end_of_combat_or_over(), None);
+    g.s.player(defender).life().to_i64()
+}
+
+/// A prevention shield in the game has the whole stack's damage replaced as one amount.
+#[test]
+fn each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits() {
+    assert_eq!(after_five_with_torch(0, false), 5);
+    assert_eq!(after_five_with_torch(1, false), 5);
+}
+
+/// Prevented first, 3 of the 5 damage leaves two tokens that deal 1 and 2 more each.
+#[test]
+fn a_token_whose_damage_was_prevented_deals_no_added_damage() {
+    assert_eq!(after_five_with_torch(3, true), 14);
+}

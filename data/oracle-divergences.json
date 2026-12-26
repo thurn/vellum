@@ -9765,5 +9765,34 @@
       "became that permanent as it resolved, including what costs were paid ",
       "to cast that spell or what mana was spent to pay those costs.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "The Flame of Keld",
+    "scenario": [
+      "The Flame of Keld adds 2 for each creature, and none for an opponent's ",
+      "source"
+    ],
+    "reason": [
+      "The replacement's ValidSource accepts any red source and never asks ",
+      "who controls it, so the opponent's Shock deals 2 more, though the card ",
+      "says a red source you control."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/t/the_flame_of_keld.txt",
+      "#FlameOfKeldDamageEvent"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 //! Counters whose keyword is more than a bit (decayed), an ability with exactly X targets,
-//! several kinds of counter on one arrival, "when damage is prevented this way" and "for each
-//! color".
+//! several kinds of counter on one arrival, "when damage is prevented this way", "for each
+//! color" and an Equipment that prevents some of each source's damage.
 
 use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
 use vellum_scenario::{P0, P1, Scenario};
@@ -13,6 +13,10 @@ const PERENNATION: &str = names::PERENNATION;
 const FORWARD: &str = names::NEW_WAY_FORWARD;
 const CALL: &str = names::CALL_THE_SPIRIT_DRAGONS;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const SHIELD: &str = names::SHIELD_OF_THE_REALM;
+const SHOCK: &str = names::SHOCK;
+const HAMMER: &str = names::VOLCANIC_HAMMER;
+const GIANT: &str = names::HILL_GIANT;
 const BEAR: &str = props::GREEN_CREATURE.card;
 const FLIER: &str = props::FLIER.card;
 const VANILLA: &str = props::VANILLA.card;
@@ -240,6 +244,104 @@ pub const FOR_EACH_COLOR: &[Scenario] = &[
         ]),
 ];
 
+/// "If a source would deal damage to equipped creature, prevent 2 of that damage"
+/// ([`vellum_card::Rewrite::Prevent`]): 2 from each source and each time, whoever controls the
+/// source, for the creature that is equipped as the damage would be dealt (see CR 615.1a and
+/// CR 615.6).
+pub const SOME_OF_EACH_DAMAGE: &[Scenario] = &[
+    // Hill Giant has 2 damage marked after combat, 1 from each blocker, so 1 more destroys it.
+    Scenario::new("Shield of the Realm prevents 2 of the damage of each of two blockers")
+        .interaction(&[GIANT, HAMMER])
+        .battlefield(
+            P0,
+            &[
+                SHIELD,
+                GIANT,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[props::GREEN_WHITE_CREATURE.card, FLIER])
+        .hand(P0, &[HAMMER])
+        .actions(&[
+            ME.activates(SHIELD, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            THEM.chooses(DecisionKind::Blocker, props::GREEN_WHITE_CREATURE.card),
+            THEM.chooses(DecisionKind::Blocker, FLIER),
+            ME.chooses(
+                DecisionKind::DamageDivision,
+                props::GREEN_WHITE_CREATURE.card,
+            ),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(GIANT, 1),
+            ME.casts(HAMMER),
+            ME.targets(GIANT),
+            Resolve,
+            ME.has(Zone::Graveyard, GIANT, 1),
+        ]),
+    Scenario::new("Shield of the Realm prevents damage each time, and only to its creature now")
+        .interaction(&[GIANT, SHOCK, BOLT])
+        .battlefield(
+            P0,
+            &[
+                SHIELD,
+                BEAR,
+                GIANT,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[SHOCK, SHOCK, SHOCK, BOLT])
+        .actions(&[
+            ME.activates(SHIELD, 1),
+            ME.targets(BEAR),
+            Resolve,
+            ME.casts(SHOCK),
+            ME.targets(BEAR),
+            Resolve,
+            ME.casts(SHOCK),
+            ME.targets(BEAR),
+            Resolve,
+            ME.controls(BEAR, 1),
+            ME.activates(SHIELD, 1),
+            ME.targets(GIANT),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(GIANT),
+            Resolve,
+            ME.controls(GIANT, 1),
+            ME.casts(SHOCK),
+            ME.targets(BEAR),
+            Resolve,
+            ME.has(Zone::Graveyard, BEAR, 1),
+        ]),
+    Scenario::new("Shield of the Realm prevents none of the damage that can't be prevented")
+        .interaction(&[GIANT, UNPREVENTABLE])
+        .battlefield(P0, &[SHIELD, GIANT, UNPREVENTABLE, names::MOUNTAIN])
+        .battlefield(P1, &[props::GREEN_WHITE_CREATURE.card])
+        .actions(&[
+            ME.activates(SHIELD, 1),
+            ME.targets(GIANT),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GIANT),
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, props::GREEN_WHITE_CREATURE.card),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.has(Zone::Graveyard, GIANT, 1),
+            ME.controls(SHIELD, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -247,4 +349,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (PERENNATION, TWO_KINDS_ON_ARRIVAL),
     (FORWARD, PREVENTED_THIS_WAY),
     (CALL, FOR_EACH_COLOR),
+    (SHIELD, SOME_OF_EACH_DAMAGE),
 ];

@@ -19,6 +19,11 @@ was not found and fixed in the same session. Newest first.
   `forget_unnamed_rows` looked for the paid object only among the entries still
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
+- Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
+  damage instead of 15 while any prevention shield waited in the game. A shield
+  makes combat replace the damage of a whole token stack as one amount, and the
+  addition was made once for it and not for each token. Guard: the rules test
+  `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -170,6 +175,12 @@ was not found and fixed in the same session. Newest first.
   dirty"), which
   `a_rule_for_the_defending_player_is_for_the_player_its_creature_attacks` now
   reaches with a planeswalker.
+
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
 - A spell could ask its caster to reveal a card that they had to exile for mana,
   or one that lost the required subtype when they sacrificed a permanent for
@@ -9982,6 +9993,7 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. color is chosen. checks the
   draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw.
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
