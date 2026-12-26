@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite lists script fixtures from the checkout before requesting a CLI build. A fixture with fixed decks and enumerable card inputs can reuse its result after an unrelated card edit.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Ignite keeps test binaries for unchanged packages after a tip advance, even when the same Cargo command built another package whose inputs changed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
