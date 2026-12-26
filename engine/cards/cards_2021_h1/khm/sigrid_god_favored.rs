@@ -17,10 +17,12 @@ pub static CARD: CardDef = Printed::SigridGodFavored
         Ability::static_ability(&LayerSpec {
             affected: this(),
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::From(&Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Subtype(Subtype::God),
-            ])))],
+            modifications: &[Modification::AddProtection(Protection::From(&Filter::All(
+                &[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Subtype(Subtype::God),
+                ],
+            )))],
         }),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::up_to_one(
