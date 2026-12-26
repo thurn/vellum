@@ -140,6 +140,11 @@ def tested_object(use_lki: bool, build: Build) -> str:
     death triggered the ability. After an instruction that moves nothing, the set of the
     instruction before is empty or is something else, so `those()` would be wrong."""
     last = build.chain[-1] if build.chain else ""
+    if last == "Destroy":
+        # An indestructible or regenerated permanent stays, so `those()` would not name it
+        # (see `b15_destroyed_kind`).
+        label = "condition:TargetMatchesFilter@destroyed"
+        raise Unsupported(f"{label}: what a destroyed permanent was", label)
     if last in MOVED_OR_SHOWN and (use_lki or build.moved or not build.targets):
         return "those()"
     if use_lki and not build.chain:

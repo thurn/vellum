@@ -228,6 +228,20 @@
     ],
     "extra": []
   },
+  "Molten Rain": {
+    "reason": "wording",
+    "note": "Whether the land was nonbasic is asked before it is destroyed, since one that leaves keeps no record of its types, so the text says \"destroy\" in both branches.",
+    "missing": [
+      "nonbasic",
+      "was"
+    ],
+    "extra": [
+      "basic",
+      "not",
+      "otherwise"
+    ],
+    "order": "destroy, deal -> destroy, deal, destroy"
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -3507,14 +3521,6 @@
     ],
     "extra": [
       "player"
-    ]
-  },
-  "Carnivorous Canopy": {
-    "reason": "wording",
-    "note": "The destroyed permanent is now a card, and its mana value as it last existed is the permanent's.",
-    "missing": [],
-    "extra": [
-      "card"
     ]
   },
   "Evolved Spinoderm": {

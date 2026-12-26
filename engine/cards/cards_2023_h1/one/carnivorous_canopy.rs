@@ -26,9 +26,43 @@ pub static CARD: CardDef = Printed::CarnivorousCanopy
         .effect(&sequence(&[
             destroy(target()),
             if_then(
-                Condition::Is(those(), mana_value_at_most(3)),
+                // Read of the target, not of `those()`: an indestructible one stays.
+                Condition::Compare(
+                    Amount::ManaValue(target()),
+                    Comparison::AtMost,
+                    Amount::Fixed(3),
+                ),
                 &Effect::Proliferate,
             ),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Permanent))])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CANOPY: &str = Card::CarnivorousCanopy;
+    const CITADEL: &str = Card::DarksteelCitadel;
+    const BEAR: &str = Prop::ColorlessCreature;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "An indestructible permanent with mana value 3 or less stays and Canopy proliferates",
+    )
+    .interaction(&[CITADEL])
+    .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+    .permanents(
+        P0,
+        &[Permanent::new(BEAR).counters(CounterKind::PlusOne, 1)],
+    )
+    .battlefield(P1, &[CITADEL])
+    .hand(P0, &[CANOPY])
+    .actions(&[
+        ME.casts(CANOPY),
+        ME.targets(CITADEL),
+        Resolve,
+        ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card: BEAR }),
+        THEM.controls(CITADEL, 1),
+        ME.counters(BEAR, CounterKind::PlusOne, 2),
+    ])];
+}

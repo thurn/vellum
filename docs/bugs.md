@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   mana abilities from taking a permanent that the cost exiles or sacrifices, and
   did not name the new cost. It now keeps both the Equipment and the creature.
   Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - A token that takes the triggered abilities of the cards exiled to create it
   (Vecna) was first linked to them after it had entered, so an "enters" ability
   among them never triggered, and the second link to a card already exiled with
@@ -31,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   shares the links as it arrives, and a card may be exiled with two sources.
   Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
   `engine/crates/vellum_cards/tests/vecna.rs`.
+
 - Players could name Bonecrusher Giant but could not name Stomp. The card name
   catalog omitted the alternative names of adventurer, omen and flip cards. It
   now includes those names. A Runed Halo scenario chooses Stomp and checks the
@@ -8973,3 +8975,14 @@ was not found and fixed in the same session. Newest first.
   token and with a creature that its controller does not own. No lint can find
   the class, because whether a name that finds nothing should look back depends
   on the card's words.
+
+- "Destroy target land. If that land was nonbasic, ..." (Molten Rain) and "If
+  that permanent's mana value was 3 or less, proliferate" (Carnivorous Canopy)
+  did nothing more when the target was indestructible or regenerated. The Phase
+  translator wrote `Condition::Is(those(), ..)`, and `those()` names only what
+  the destroy moved. Carnivorous Canopy now reads the target's mana value, and
+  `b15_destroyed_kind` in the translator reads any other test before the
+  destroy. Guard: `tested_object` in `bridge/b7_conditions_objects.py` refuses
+  to draft the `those()` form after a destroy, and both cards have an
+  indestructible-target scenario. A hand-written card can still make the
+  mistake, because `those()` is right for "destroyed this way".
