@@ -6,11 +6,11 @@
 //! ability a view held back, and a trigger lifting out of a permanent that is leaving.
 
 use super::build::{Builder, activator};
-use super::hear::{Cause, Move};
+use super::hear::{Cause, Copied, Move};
 use super::staging::Told;
 use super::{Act, Fact, Subject};
 use crate::protocol::ObjectId;
-use crate::protocol::{GameEvent, StackItem, Why, ZoneName};
+use crate::protocol::{GameEvent, ObjectView, Side, StackItem, Why, ZoneName};
 
 /// An ability the engine said arrived on the stack, which no view has shown: the opponent's,
 /// while its cost is being paid (`hold_back_activation_being_paid`).
@@ -21,11 +21,38 @@ pub(super) struct Held {
     cause: Option<Subject>,
 }
 
+/// Only the caster can inspect the card behind this spell. A name made public later
+/// in the script must not show on the way to the stack ([CR 708.5]: "At any time,
+/// you may look at a face-down spell you control on the stack").
+///
+/// [CR 708.5]: https://yawgatog.com/resources/magic-rules/#R7085
+pub(super) fn face_down(spell: &ObjectView, base: &ObjectView, owner: Side) -> ObjectView {
+    let mut object = spell.clone();
+    object.owner = owner;
+    object.token = base.token;
+    if spell.controller == Side::YOU {
+        object.name.clone_from(&base.name);
+        object.other_face.clone_from(&base.other_face);
+        object.printing = base.printing;
+    }
+    object
+}
+
 impl Builder<'_> {
+    /// The copy of a spell that event `i` puts on the stack in `slot`, as it arrived there:
+    /// the first such arrival after the event.
+    pub(super) fn copy(&self, i: usize, slot: ObjectId) -> Option<&Copied> {
+        self.heard
+            .copies
+            .iter()
+            .find(|(before, copy)| *before > i && copy.record.slot == slot)
+            .map(|(_, copy)| copy)
+    }
+
     pub(super) fn show_modes(&mut self, i: usize, slot: ObjectId, cause: Option<Subject>) {
         // If the cast and resolution share a view, the final card is already off
         // the stack. Show its choices for the same interval as its targets.
-        if let Some((_, modes)) = self.modes.iter().find(|(event, _)| *event == i)
+        if let Some((_, modes)) = self.heard.modes.iter().find(|(event, _)| *event == i)
             && let Some(object) = self.table.objects.get(&slot)
             && object.text.as_ref() != Some(modes)
         {

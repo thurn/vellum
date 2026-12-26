@@ -327,6 +327,13 @@ pub fn heard<L: Layout>(
             {
                 heard.copies.push((before, copied(t, obs, entry)));
             }
+            (Event::StackArrival { entry }, Some(Subject::Object { slot }))
+                if entry.face().is_face_down() =>
+            {
+                let controller = side(obs, entry.controller());
+                let spell = super::build::face_down_spell(slot, controller, entry.face());
+                heard.face_down_spells.push((before, spell));
+            }
             // A view's draw says its cards, and a spell arrives and leaves as its card moves.
             (
                 Event::DrawCard { .. }

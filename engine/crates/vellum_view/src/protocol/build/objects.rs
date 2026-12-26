@@ -82,7 +82,7 @@ pub(super) fn face_down_ward<L: Layout>(
 /// may cast this card as a 2/2 face-down creature with ward {2}".
 ///
 /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
-fn spell_ward(face: FaceIx) -> Option<String> {
+pub(super) fn spell_ward(face: FaceIx) -> Option<String> {
     ward_words(vellum_engine::card::FACE_DOWN_COPY.face(face).abilities)
 }
 
