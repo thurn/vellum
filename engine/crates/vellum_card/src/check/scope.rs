@@ -322,7 +322,10 @@ impl Scope<'_> {
 
     /// An instruction: itself, and then the instructions it holds. What it may have moved
     /// by its end, with what was moved before it.
-    #[allow(clippy::too_many_lines, reason = "one arm per way of holding instructions")]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per way of holding instructions"
+    )]
     pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
         if let Err(malformed) = self.instruction(effect) {
             return Err(malformed);
