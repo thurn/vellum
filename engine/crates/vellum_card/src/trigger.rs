@@ -536,8 +536,7 @@ pub enum TriggerEvent {
     Exploits,
     /// [`TriggerEvent::Exploits`] of a creature the filter accepts, as it last existed.
     ExploitsMatching(&'static Filter),
-    /// "When [whose] play [subject]", a card exiled with the source (see CR 607.2a): a land
-    /// played or a spell cast. The player is who played it, and no object is recorded.
+    /// "When [whose] play [subject]" exiled with this (see CR 607.2a). Records no object.
     PlaysExiledWithThis,
     /// "Whenever [subject] trains" ([CR 702.149c]): "“When this creature trains” means “When a
     /// resolving training ability puts one or more +1/+1 counters on this creature.”" The object
