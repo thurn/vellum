@@ -1,5 +1,6 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
+use super::spell_cost::cost_words;
 use super::{
     Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PermanentRule, PlayerRules,
     RuleChange, SpellCost, When,
@@ -7,24 +8,6 @@ use super::{
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
 use crate::mana::ManaColor;
-
-pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
-    match change {
-        SpellCost::More(n) => format!("paying {n} more for {spells}"),
-        SpellCost::Less(n) => format!("paying {n} less for {spells}"),
-        SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
-        SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
-        SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
-        SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
-            format!("paying less mana for {spells}")
-        }
-        SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
-        SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
-        SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
-        SpellCost::LessPerTarget(n) => format!("paying {n} less for {spells} for each target"),
-        SpellCost::MorePerTarget(n) => format!("paying {n} more for {spells} for each target"),
-    }
-}
 
 /// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
 pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {

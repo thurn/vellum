@@ -153,6 +153,25 @@ impl SpellCost {
     }
 }
 
+/// What a change to what `spells` cost has their caster do, in words.
+pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
+    match change {
+        SpellCost::More(n) => format!("paying {n} more for {spells}"),
+        SpellCost::Less(n) => format!("paying {n} less for {spells}"),
+        SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
+        SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
+        SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
+        SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
+            format!("paying less mana for {spells}")
+        }
+        SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
+        SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
+        SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
+        SpellCost::LessPerTarget(n) => format!("paying {n} less for {spells} for each target"),
+        SpellCost::MorePerTarget(n) => format!("paying {n} more for {spells} for each target"),
+    }
+}
+
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast
 /// for each artifact you control."
 pub static AFFINITY_FOR_ARTIFACTS: RuleChange =
