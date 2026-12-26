@@ -88,10 +88,7 @@ impl Ctx {
     /// "Choose up to one target creature. Put a +1/+1 counter and a counter from among flying,
     /// first strike, lifelink, or vigilance on it": one choice of which two counters go on at
     /// once.
-    fn counter_and_one_of_counters(
-        &mut self,
-        options: &[Effect],
-    ) -> Option<Vec<String>> {
+    fn counter_and_one_of_counters(&mut self, options: &[Effect]) -> Option<Vec<String>> {
         let mut target = None;
         let mut fixed = None;
         let mut names = Vec::new();
