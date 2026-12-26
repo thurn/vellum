@@ -514,10 +514,15 @@ def shared_start(
 
     def words(a: Json) -> str | None:
         cost = cast(Json, a.get("cost", {}))
-        return cost_text(a, cost, cast(list[Json], cost.get("parts", [])))
+        parts = cast(list[Json], cost.get("parts", []))
+        if a["kind"] == "Loyalty":
+            return loyalty_text(parts[0])
+        return cost_text(a, cost, parts)
 
     peers = [
-        a for a in abilities if a["kind"] == "Activated" and words(a) == words(ability)
+        a
+        for a in abilities
+        if a["kind"] == ability["kind"] and words(a) == words(ability)
     ]
     if len(peers) != len(written) or ability not in peers:
         return None

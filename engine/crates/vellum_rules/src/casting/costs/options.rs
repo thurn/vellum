@@ -224,7 +224,9 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 // ([`only_sets`]), and
                 // replicate, multikicker and squad are chosen during casting
                 // ([`CastStep::Replicate`]) rather than expanding priority options.
-                CastingOption::Morph(_)
+                // A printed exile permission allows the ordinary cast (see CR 601.3).
+                CastingOption::FromExile
+                | CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Fuse

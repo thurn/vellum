@@ -3,11 +3,10 @@
 //! graveyard for another cost that no keyword names
 //! ([`vellum_card::CastingOption::FromGraveyardAlt`]).
 
-use vellum_card::Castings;
-use vellum_card::FaceIx;
+use vellum_card::{Castings, CounterKind, FaceIx, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -260,7 +259,241 @@ const EQUIPMENT_CAST: &[Scenario] =
             ]),
     ];
 
+const JAYA: &str = names::JAYA_BALLARD;
+const READY: Permanent = Permanent::new(JAYA).counters(CounterKind::Loyalty, 8);
+const RED: Permanent = Permanent::new(MOUNTAIN);
+const BOLT: &str = names::LIGHTNING_BOLT;
+const JAB: &str = names::FLAME_JAB;
+const IMMORTAL: &str = names::SQUEE_THE_IMMORTAL;
+
+const EMBLEM: &[Scenario] = &[
+    Scenario::new("The emblem exiles both a countered spell and the next spell")
+        .interaction(&[BOLT, JAB])
+        .permanents(P0, &[READY, RED, RED])
+        .graveyard(P0, &[BOLT, JAB])
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[names::COUNTERSPELL])
+        .actions(&[
+            ME.activates(JAYA, 2),
+            Resolve,
+            ME.has(Zone::Graveyard, JAYA, 1),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            THEM.casts(names::COUNTERSPELL),
+            ME.has(Zone::Exile, BOLT, 1),
+            THEM.life(20),
+            ME.casts(JAB),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Exile, JAB, 1),
+            THEM.life(19),
+        ]),
+    Scenario::new("Retrace leaves the spell in the graveyard for the emblem")
+        .interaction(&[JAB])
+        .permanents(P0, &[READY, RED, RED])
+        .graveyard(P0, &[JAB])
+        .hand(P0, &[ISLAND])
+        .actions(&[
+            ME.activates(JAYA, 2),
+            Resolve,
+            Action::Cast {
+                player: P0,
+                card: JAB,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            ME.has(Zone::Graveyard, JAB, 1),
+            ME.casts(JAB),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Exile, JAB, 1),
+        ]),
+    Scenario::new("The emblem allows only the instant during the opponent's upkeep")
+        .interaction(&[BOLT, JAB])
+        .permanents(P0, &[READY, RED])
+        .graveyard(P0, &[BOLT, JAB, THOPTER])
+        .actions(&[
+            ME.activates(JAYA, 2),
+            Resolve,
+            advance_to(2, TurnStep::Upkeep),
+            THEM.passes(),
+            ME.deciding(DecisionKind::Priority, 2),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.has(Zone::Exile, BOLT, 1),
+        ]),
+    Scenario::new("Neither opponent's graveyard supplies spells for the emblem")
+        .interaction(&[BOLT, JAB])
+        .seats(3)
+        .permanents(P0, &[READY, RED])
+        .hand(P0, &[THOPTER])
+        .graveyard(P0, &[ELK])
+        .graveyard(P1, &[BOLT])
+        .graveyard(P2, &[JAB])
+        .actions(&[
+            ME.activates(JAYA, 2),
+            Resolve,
+            ME.deciding(DecisionKind::Priority, 2),
+        ]),
+    Scenario::new("The shared graveyard is the emblem holder's graveyard")
+        .interaction(&[BOLT])
+        .permanents(P0, &[READY, RED])
+        .shared_graveyard(&[BOLT])
+        .actions(&[
+            ME.activates(JAYA, 2),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Exile, BOLT, 1),
+            THEM.has(Zone::Graveyard, BOLT, 0),
+        ]),
+    Scenario::new("The loyalty ability uses the stack and its mana pays for two spells")
+        .interaction(&[IMMORTAL, BOLT, names::LIGHTNING_STRIKE])
+        .permanents(
+            P0,
+            &[Permanent::new(JAYA).counters(CounterKind::Loyalty, 5)],
+        )
+        .hand(P0, &[IMMORTAL, BOLT, names::LIGHTNING_STRIKE])
+        .actions(&[
+            ME.activates(JAYA, 0),
+            stack(1),
+            ME.has_loyalty(JAYA, 6),
+            Resolve,
+            ME.mana(ManaColor::Red, 3),
+            ME.deciding(DecisionKind::Priority, 3),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.mana(ManaColor::Red, 2),
+            ME.casts(names::LIGHTNING_STRIKE),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.mana(ManaColor::Red, 0),
+            THEM.life(14),
+        ]),
+    Scenario::new("Discarding one card draws only one")
+        .permanents(P0, &[READY])
+        .hand(P0, &[ISLAND, SWAMP, MOUNTAIN])
+        .library(P0, &[ELK, MOUNTAIN, ISLAND])
+        .actions(&[
+            ME.activates(JAYA, 1),
+            Resolve,
+            ME.picks_up_to(SWAMP),
+            ME.done_picking(),
+            ME.has(Zone::Graveyard, SWAMP, 1),
+            ME.has(Zone::Hand, ELK, 1),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+    Scenario::new("Discarding nothing draws nothing")
+        .permanents(P0, &[READY])
+        .hand(P0, &[ISLAND])
+        .library(P0, &[ELK])
+        .actions(&[
+            ME.activates(JAYA, 1),
+            Resolve,
+            ME.done_picking(),
+            ME.has(Zone::Hand, ISLAND, 1),
+            ME.has_cards(Zone::Library, 1),
+        ]),
+];
+
+const PUBLIC_ZONES: &[Scenario] = &[
+    Scenario::new("A creature casts from its owner's graveyard for its printed cost")
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .graveyard(P0, &[IMMORTAL])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: IMMORTAL,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.tapped(MOUNTAIN, 3),
+            ME.controls(IMMORTAL, 1),
+        ]),
+    Scenario::new("A creature cast from hand can be cast again after exile")
+        .interaction(&[names::SWORDS_TO_PLOWSHARES])
+        .battlefield(P0, &[MOUNTAIN; 6])
+        .hand(P0, &[IMMORTAL])
+        .battlefield(P1, &[names::PLAINS])
+        .hand(P1, &[names::SWORDS_TO_PLOWSHARES])
+        .actions(&[
+            ME.casts(IMMORTAL),
+            Resolve,
+            ME.passes(),
+            THEM.casts(names::SWORDS_TO_PLOWSHARES),
+            ME.has(Zone::Exile, IMMORTAL, 1),
+            ME.casts(IMMORTAL),
+            Resolve,
+            ME.tapped(MOUNTAIN, 6),
+            ME.controls(IMMORTAL, 1),
+        ]),
+    Scenario::new("A second copy in exile retains its permission after the first is cast")
+        .battlefield(P0, &[MOUNTAIN; 6])
+        .exile(P0, &[IMMORTAL, IMMORTAL])
+        .actions(&[
+            ME.casts(IMMORTAL),
+            Resolve,
+            ME.has(Zone::Exile, IMMORTAL, 1),
+            ME.casts(IMMORTAL),
+            ME.has(Zone::Exile, IMMORTAL, 0),
+            ME.tapped(MOUNTAIN, 6),
+        ]),
+    Scenario::new("The card's own permission avoids another effect's higher cost")
+        .interaction(&[names::ELITE_SPELLBINDER])
+        .hand(P0, &[names::ELITE_SPELLBINDER])
+        .battlefield(P0, &[names::PLAINS; 3])
+        .hand(P1, &[IMMORTAL])
+        .battlefield(P1, &[MOUNTAIN; 3])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.casts(names::ELITE_SPELLBINDER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            THEM.has(Zone::Exile, IMMORTAL, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(IMMORTAL),
+            THEM.tapped(MOUNTAIN, 3),
+            Resolve,
+            THEM.controls(IMMORTAL, 1),
+        ]),
+    Scenario::new("Only the owner can cast the exiled creature")
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .exile(P1, &[IMMORTAL])
+        .hand(P0, &[THOPTER])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+    Scenario::new("One red mana is insufficient in either public zone")
+        .battlefield(P0, &[MOUNTAIN, ISLAND, ISLAND])
+        .graveyard(P0, &[IMMORTAL])
+        .exile(P0, &[IMMORTAL])
+        .hand(P0, &[THOPTER])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+    Scenario::new("Neither public zone lets the creature be cast during upkeep")
+        .interaction(&[BOLT])
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .graveyard(P0, &[IMMORTAL])
+        .exile(P0, &[IMMORTAL])
+        .hand(P0, &[BOLT])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+    Scenario::new("Grafdigger's Cage stops the cast from the graveyard")
+        .interaction(&[names::GRAFDIGGERS_CAGE])
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .battlefield(P1, &[names::GRAFDIGGERS_CAGE])
+        .graveyard(P0, &[IMMORTAL])
+        .hand(P0, &[THOPTER])
+        .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (JAYA, EMBLEM),
+    (IMMORTAL, PUBLIC_ZONES),
     (PARAGON, PLAYS),
     (SQUEE, ALTERNATIVE_COST),
     (GISA_AND_GERALF, ZOMBIE_CAST),

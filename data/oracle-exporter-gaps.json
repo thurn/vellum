@@ -7602,5 +7602,19 @@
     "card": "Reckless Crew",
     "scenario": "each of two Equipment is attached to a token of its own",
     "gap": "The script names the two equal Dwarf Berserker tokens by their position, and Forge has them in the other order, so each Equipment is on the other token. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jaya Ballard",
+    "scenario": "The shared graveyard is the emblem holder's graveyard",
+    "failure": "no oracle plays a shared library",
+    "gap": "The XMage exporter cannot set up the shared library and graveyard. Vellum checks that the emblem lets its holder cast a spell from that graveyard and exiles it on resolution."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jaya Ballard",
+    "scenario": "The shared graveyard is the emblem holder's graveyard",
+    "failure": "no oracle plays a shared library",
+    "gap": "The Forge exporter cannot set up the shared library and graveyard. Vellum checks that the emblem lets its holder cast a spell from that graveyard and exiles it on resolution."
   }
 ]

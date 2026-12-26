@@ -521,6 +521,7 @@ pub(crate) fn permission<L: Layout>(
             && allows_face(s, t, &p.terms, slot, face)
             && p.terms.available_on(turn)
             && permission_met(s, t, p)
+            && !super::exiled::prefers_printed(s, t, slot, face, p.terms)
     });
     let mut found = fitting.next();
     // The player would rather not use up a permission that allows so many cards.

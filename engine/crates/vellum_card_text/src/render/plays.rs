@@ -109,6 +109,12 @@ impl Ctx {
         } = what
         {
             self.cast_once_from_graveyard(players, spells, enters_with, changed)
+        } else if let Governed::CastFromOwnGraveyardExiling(spells) = what {
+            let text = self.cast_from_graveyard(players, spells, &[], None);
+            let whose = self.possessive(players);
+            format!(
+                "{text}. If a spell cast this way would be put into {whose} graveyard, exile it instead"
+            )
         } else if let Governed::CastFromAnyGraveyard {
             spells,
             exiled_instead,

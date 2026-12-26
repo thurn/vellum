@@ -463,6 +463,7 @@ impl Ctx {
             }
             Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromOwnGraveyardExiling(_)
             | Governed::CastFromAnyGraveyard { .. } => {
                 return self.cast_from_graveyard_rule(rule.players, rule.what);
             }
@@ -729,6 +730,7 @@ impl Ctx {
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromOwnGraveyardExiling(_)
             | Governed::CastFromAnyGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)

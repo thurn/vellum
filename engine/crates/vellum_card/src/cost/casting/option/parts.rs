@@ -223,6 +223,7 @@ impl CastingOption {
             // The prototyped face's own mana cost is the spell's: nothing is added to it.
             CastingOption::Fuse
             | CastingOption::Prototype { .. }
+            | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
@@ -304,6 +305,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
+            | CastingOption::FromExile
             | CastingOption::Aftermath => &[],
         }
     }

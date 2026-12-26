@@ -7886,5 +7886,26 @@
       "that object enters the battlefield under that player's control unless ",
       "the effect states otherwise.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Squee, the Immortal",
+    "scenario": "The card's own permission avoids another effect's higher cost",
+    "reason": [
+      "XMage adds {2} to every cast of the exiled card, because the cost ",
+      "effect checks only which card is cast and not which permission lets it ",
+      "be cast. Squee, the Immortal's owner may cast it from exile under its ",
+      "own text, which adds nothing."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EliteSpellbinder.java",
+      "#EliteSpellbinderCostEffect.applies"
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
   }
 ]

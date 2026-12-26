@@ -71,6 +71,7 @@ pub enum CastingName {
     /// From the graveyard by an ability of the card that no keyword names, with the additional
     /// cost it asks for, as Alien Symbiosis is cast "by discarding a card".
     FromGraveyard,
+    FromExile,
     /// Paying life equal to the spell's mana value rather than its mana cost, as a permission
     /// to cast it from the top of a library says (Gwenom, Remorseless).
     ForLife,
@@ -142,6 +143,7 @@ impl From<CastingOption> for CastingName {
             },
             CastingOption::Bestow { .. } => CastingName::Bestow,
             CastingOption::Disturb(_) => CastingName::Disturb,
+            CastingOption::FromExile => CastingName::FromExile,
             CastingOption::Retrace => CastingName::Retrace,
             CastingOption::FromGraveyard { .. }
             | CastingOption::FromGraveyardAlt { .. }

@@ -712,6 +712,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     face.casting.iter().fold(found, |found, option| {
         found
             | match option {
+                CastingOption::FromExile => {
+                    Capability::CastsExiled.bit() | Capability::CastsSelfFromExile.bit()
+                }
                 CastingOption::Mutate { .. } => Capability::Merges.bit(),
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)

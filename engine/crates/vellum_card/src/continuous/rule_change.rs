@@ -580,10 +580,10 @@ pub enum Governed {
         enters_with: Option<CounterKind>,
         changed: &'static [super::Modification],
     },
-    /// "You may cast [filter spells] from any graveyard": as [`Governed::CastFromGraveyard`],
-    /// for the card's own costs and at its normal timing, from any player's graveyard ([CR 601.3]).
-    /// With `exiled_instead`, a spell cast this way is exiled instead of going to a graveyard.
-    /// Made with [`When::AsUsual`]. The Great Work (Urabrask).
+    /// Cast matching spells from your graveyard and exile them instead of returning them there.
+    CastFromOwnGraveyardExiling(Filter),
+    /// Cast matching spells from any graveyard ([CR 601.3]). With `exiled_instead`, exile a
+    /// spell cast this way instead of putting it into a graveyard. Made with [`When::AsUsual`].
     CastFromAnyGraveyard {
         spells: Filter,
         exiled_instead: bool,

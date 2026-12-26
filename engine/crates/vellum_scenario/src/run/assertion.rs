@@ -436,14 +436,14 @@ impl<L: Layout> Runner<L> {
                 (format!("{actual:?}"), format!("{top:?}"))
             }
             Assertion::ManaPool { player, amounts } => {
-                let actual = s.player(player).mana().amounts();
+                let actual = self.unspent_by_color(player);
                 (format!("{actual:?}"), format!("{amounts:?}"))
             }
             Assertion::Mana {
                 player: p,
                 color,
                 amount,
-            } => (s.player(p).mana()[color].to_string(), amount.to_string()),
+            } => shown(&self.unspent_by_color(p)[color.index()], &amount),
             Assertion::Decision { .. }
             | Assertion::CastAvailable { .. }
             | Assertion::ActivationAvailable { .. } => {

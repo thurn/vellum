@@ -570,4 +570,7 @@ with_first_capabilities! {
     WatchesPlayersTargeted = 265,
     /// A condition asks which objects attacked or blocked this combat.
     CombatDeclarations = 266,
+    /// A face lets its owner cast it from exile, so priority considers cards there even when
+    /// no other effect gives permission to cast them.
+    CastsSelfFromExile = 267,
 }

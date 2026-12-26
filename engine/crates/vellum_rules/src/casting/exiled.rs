@@ -22,7 +22,7 @@
 //!
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
-use vellum_card::{CounterKind, ExiledCasts, Governed, OneAtATime, Types};
+use vellum_card::{CastingOption, CounterKind, ExiledCasts, Governed, OneAtATime, Types};
 use vellum_kernel::memos::{AbilityKey, LinkKind};
 use vellum_kernel::reference::Spell;
 
@@ -35,7 +35,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{Continuous, Duration, RuleKind, State, Zone, ZoneKey};
+use crate::state::{Continuous, Duration, Permission, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
@@ -154,6 +154,71 @@ fn castable_faces<L: Layout>(
         .into_iter()
         .flat_map(|def| def.face_ixs().map(|ix| def.face(ix)))
         .filter(|face| face.playable() && !face.types.intersects(Types::LAND))
+}
+
+/// A printed permission works in face-up exile, and only for the face that prints it.
+/// See [CR 113.6b]: "An ability that states which zones it functions in functions only from
+/// those zones." With no face chosen yet, any castable face makes the card a candidate.
+///
+/// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+fn printed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: Option<&Face>,
+) -> bool {
+    if !t.can(Capability::CastsSelfFromExile) {
+        return false;
+    }
+    let object = s.object(slot);
+    let permits = |face: &Face| {
+        face.casting
+            .iter()
+            .any(|option| matches!(option, CastingOption::FromExile))
+    };
+    object.zone() == Zone::Exile
+        && object.owner() == Some(player)
+        && !object.face().is_face_down()
+        && face.map_or_else(|| castable_faces(s, t, slot).any(permits), permits)
+}
+
+/// Whether the card in `slot` lets its owner cast it from exile as `face` on terms no worse than
+/// those of `other`, an effect's permission: that effect may add to the cost, ask for life or use
+/// up a number of casts, as Elite Spellbinder makes the card it exiled cost {2} more. The player
+/// chooses which permission to use (see CR 601.3), and would take the card's own. An effect that
+/// waives the mana cost, or widens which mana pays it, still offers something more. One test in a
+/// game with no such card.
+#[inline]
+pub(super) fn prefers_printed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: FaceIx,
+    other: Permission,
+) -> bool {
+    t.can(Capability::CastsSelfFromExile)
+        && !other.waives_mana_cost()
+        && other.spends.change().is_none()
+        && printed_as(s, t, other.player, slot, face)
+}
+
+/// [`printed`] for one face of the card by its index.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn printed_as<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    let face = s.copiable(slot).turned(t, face).face(t);
+    printed(s, t, player, slot, Some(face))
 }
 
 /// The exiled cards each permanent lets `player` play whoever exiled them
@@ -287,8 +352,9 @@ fn use_permitter<L: Layout>(
             terms.lands
         }
     };
-    if any_number(s, t, player, face)
-        .any(|(cards, terms)| cards.contains(slot) && unlimited(&terms))
+    if (face.is_some() && !any_color && printed(s, t, player, slot, face))
+        || any_number(s, t, player, face)
+            .any(|(cards, terms)| cards.contains(slot) && unlimited(&terms))
     {
         return Ok(());
     }
@@ -325,6 +391,7 @@ fn best_permission<L: Layout>(
     permitted(s, t, player, face)
         .filter(|(cards, _)| cards.contains(slot))
         .map(|(_, terms)| terms)
+        .chain(printed(s, t, player, slot, face).then_some(ExiledCasts::PLAIN))
         .reduce(|a, b| ExiledCasts {
             flash: a.flash || b.flash,
             any_mana: a.any_mana || b.any_mana,
@@ -369,7 +436,8 @@ pub(super) fn asks_face<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    permission(s, t, player, slot).is_some_and(|terms| terms.owned.is_some())
+    permission(s, t, player, slot)
+        .is_some_and(|terms| terms.owned.is_some() || printed(s, t, player, slot, None))
         && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
 }
 
@@ -596,7 +664,7 @@ pub fn castable_from_exile<L: Layout>(
     spells_in_exile(s, t, player) | playable_lands(s, t, player)
 }
 
-/// The cards in exile that a permanent lets `player` cast now, whatever their timing and costs.
+/// The cards a permanent or their own text lets `player` cast from exile, before timing and costs.
 pub(crate) fn spells_in_exile<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -605,8 +673,14 @@ pub(crate) fn spells_in_exile<L: Layout>(
     if !t.can(Capability::CastsExiled) {
         return Bitboard::EMPTY;
     }
+    let own = if t.can(Capability::CastsSelfFromExile) {
+        s.zone(ZoneKey::Of(player, Zone::Exile))
+            .filter(|slot| printed(s, t, player, slot, None))
+    } else {
+        Bitboard::EMPTY
+    };
     permitted(s, t, player, None)
-        .fold(Bitboard::EMPTY, |all, (cards, _)| all | cards)
+        .fold(own, |all, (cards, _)| all | cards)
         .filter(|slot| {
             s.object(slot).zone() == Zone::Exile && castable_faces(s, t, slot).next().is_some()
         })

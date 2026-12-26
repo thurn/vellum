@@ -96,7 +96,11 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     written = []
     # The flavor or ability word before each paragraph that has one.
     words = {}
-    for p in nonmana_paragraphs(cards.paragraphs(cards.written_on(card, how))):
+    # A loyalty ability that adds mana still uses the stack (CR 605.1a). Keep its
+    # paragraph so that two abilities with the same loyalty cost stay in printed order.
+    if ability["kind"] != "Loyalty":
+        paragraphs = nonmana_paragraphs(paragraphs)
+    for p in paragraphs:
         if p.startswith(f"{oracle} "):
             written.append(p)
         elif word := word_prefix(p, f"{oracle} "):

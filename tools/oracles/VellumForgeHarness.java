@@ -1740,7 +1740,12 @@ public final class VellumForgeHarness {
                     chosen = sa;
                     break;
                 }
-                if (!alternative && plain == null) {
+                // Vellum uses the card's own permission to cast it from exile before another
+                // effect's that offers nothing more, as Elite Spellbinder's, which costs {2} more.
+                boolean itsOwn = card.isInZone(ZoneType.Exile) && permitted != null
+                        && permitted.getHost().equals(card) && (plain == null || plain.getMayPlayOption() == null
+                        || plain.getMayPlayOption().getAltManaCost() == null);
+                if (!alternative && (plain == null || itsOwn)) {
                     plain = sa;
                 }
                 // Forge has such a spell for the Adventure of a card of the player's own too, where
@@ -2938,27 +2943,12 @@ public final class VellumForgeHarness {
                     || part.getTriggersWhenSpent();
         }
 
-        /**
-         * The mana of `color` in `player`'s pool that remembers nothing. Vellum keeps the mana
-         * that does (CR 106.6) apart, and its asserts leave it out.
-         */
-        int unrestrictedMana(Player player, byte color) {
-            int amount = 0;
-            for (Mana mana : player.getManaPool()) {
-                if (mana.getColor() == color && (mana.getManaAbility() == null
-                        || !remembers(mana.getManaAbility()))) {
-                    amount++;
-                }
-            }
-            return amount;
-        }
-
         void checkManaPool(JsonObject assertion) {
             byte[] colors = forge.card.mana.ManaAtom.MANATYPES;
             JsonArray amounts = assertion.getAsJsonArray("amounts");
             for (int i = 0; i < colors.length; i++) {
                 snapshotEquals("mana pool: " + colors[i], amounts.get(i).getAsInt(),
-                        unrestrictedMana(player(assertion), colors[i]));
+                        player(assertion).getManaPool().getAmountOfColor(colors[i]));
             }
         }
 
@@ -3198,7 +3188,7 @@ public final class VellumForgeHarness {
                     case "Mana" -> {
                         expected = a.get("amount").getAsInt();
                         byte color = (byte) forge.card.mana.ManaAtom.class.getField(a.get("color").getAsString()).getInt(null);
-                        actual = unrestrictedMana(player(a), color);
+                        actual = player(a).getManaPool().getAmountOfColor(color);
                     }
                     case "Outcome" -> {
                         JsonObject outcome = a.getAsJsonObject("outcome");

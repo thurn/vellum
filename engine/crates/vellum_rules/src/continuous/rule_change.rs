@@ -365,6 +365,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastFromOwnGraveyardExiling(_)
         | Governed::CastFromAnyGraveyard { .. } => unreachable!("a rule change about casting"),
     }
 }

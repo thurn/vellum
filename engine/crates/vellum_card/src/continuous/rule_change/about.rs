@@ -210,6 +210,7 @@ impl Governed {
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastFromOwnGraveyardExiling(_)
             | Governed::CastFromAnyGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)

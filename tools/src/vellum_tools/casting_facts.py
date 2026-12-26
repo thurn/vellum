@@ -105,6 +105,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "Evidence",
     # An ability of the card no keyword names (`CastingOption::FromGraveyard`).
     "FromGraveyard",
+    "FromExile",
 )
 
 # The options that cast a card from its owner's graveyard (`CastingOption::from_graveyard`).
