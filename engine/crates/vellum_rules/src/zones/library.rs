@@ -362,6 +362,12 @@ pub fn dig<L: Layout>(
         Taken::RevealMayCastBelowOrHand(&below) => {
             taken = revealed::may_cast_below(run, player, looked, below)?;
         }
+        Taken::RevealMayCastFreeAtMost(&at_most) => {
+            let below = run.scene().value(at_most)?.saturating_add(1);
+            revealed::reveal_dig(run.resolving().0, player, looked)?;
+            let (game, resolution) = run.resolving();
+            taken = casting::start::offer_free_below(game, resolution, looked, player, below)?;
+        }
         Taken::OneOfEachType => {
             let (game, resolution) = run.resolving();
             taken = revealed::take_by_type(game, resolution, player, looked, None, None)?;

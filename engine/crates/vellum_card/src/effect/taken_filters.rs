@@ -16,6 +16,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::MayCastFreeBelow(_)
         | Taken::MayCastFree
         | Taken::RevealMayCastBelowOrHand(_)
+        | Taken::RevealMayCastFreeAtMost(_)
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }

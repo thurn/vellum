@@ -217,9 +217,31 @@ fn best_aimed_reduction<L: Layout>(
         .unwrap_or(0)
 }
 
-/// Adds to the reduction `c` keeps through payment what reductions read from the targets take
-/// off the activation on top of the stack, now that its targets are chosen: the total cost
-/// is found after them and then locked in (see [CR 601.2f]).
+/// `c` as it would be once targets not chosen yet, or just chosen, add `more` generic mana to
+/// the activation on top of the stack: an increase comes before any reduction (see
+/// [CR 601.2f]), so the reduction is found again.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn with_aimed_increase<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    more: u32,
+) -> Result<Casting<L>, Full> {
+    let mut c = *c;
+    if more > 0 {
+        let total = c.activation_increase().to_u64().saturating_add(more.into());
+        c.set_activation_increase(L::Count::try_from_u64(total).ok_or(Full::here())?);
+        keep_reduction(s, t, &mut c)?;
+    }
+    Ok(c)
+}
+
+/// Adds to the increase and the reduction `c` keeps through payment what reductions read from the targets take
+/// add to and take off the activation on top of the stack, now that its targets are chosen: the
+/// total cost is found after them and then locked in (see [CR 601.2f]).
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[cold]
@@ -236,15 +258,21 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
     let Some(source) = entry.source().filter(|&o| s.is_current(o)) else {
         return Ok(());
     };
+    let targets: Vec<L::Slot> = (entry.targets.iter())
+        .filter_map(|x| x.as_object())
+        .map(|target| target.slot)
+        .collect();
+    let more = ability_cost::aimed_increase(s, t, c.player, source.slot, ability, &targets);
+    *c = with_aimed_increase(s, t, c, more)?;
     let mut less = 0u64;
-    for target in entry.targets.iter().filter_map(|x| x.as_object()) {
+    for &target in &targets {
         less += u64::from(ability_cost::aimed_reduction(
             s,
             t,
             c.player,
             source.slot,
             ability,
-            target.slot,
+            target,
         ));
     }
     if less > 0 {
@@ -324,14 +352,19 @@ fn changed_mana<L: Layout>(
         return Ok(cost);
     }
     let own = own_reduction(s, t, player, slot, ability)?;
-    let rules = ability_cost::reductions(s, t, player, slot, ability);
+    let mut rules = ability_cost::reductions(s, t, player, slot, ability);
+    let aimed = ability_cost::may_be_aimed(t, ability);
+    // Before a target is chosen, the cost is the least that some legal targets leave.
+    if aimed {
+        let more = super::super::targets::aimed::least_increase(s, t, player, slot, ability);
+        rules.more = rules.more.saturating_add(more);
+    }
     let mut cost = rules.raised(cost);
     if mana_reduction(s, t, player, slot, ability) {
         cost = less_mana(ability, cost, 0);
     }
     let mut reduction = ability_cost::reduction_of(cost, own, rules);
-    // Before a target is chosen, the cost is the least that some legal target leaves.
-    if ability_cost::may_be_aimed(t, ability) {
+    if aimed {
         let aimed = best_aimed_reduction(s, t, player, slot, ability);
         reduction = reduction.saturating_add(aimed.into());
     }

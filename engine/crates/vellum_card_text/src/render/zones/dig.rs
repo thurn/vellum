@@ -130,6 +130,7 @@ impl Ctx {
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
                 | Taken::ChooseRevealed(_)
+                | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
         );
@@ -150,6 +151,15 @@ impl Ctx {
                 let whose = c.possessive(player);
                 let amount = c.amount(look);
                 format!("at the top X cards of {whose} library, where X is {amount}")
+            })
+        } else if let Taken::RevealMayCastFreeAtMost(&at_most) = take
+            && at_most == look
+            && !matches!(look, Amount::Fixed(_))
+        {
+            self.clause(player, ("reveal", "reveals"), |c| {
+                let whose = c.possessive(player);
+                let amount = c.amount(look);
+                format!("the top X cards of {whose} library, where X is {amount}")
             })
         } else if reveals {
             self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
@@ -343,6 +353,20 @@ impl Ctx {
             }
             Taken::ExileThenShare { .. } => unreachable!("worded by `dig_exile_then_share`"),
             Taken::RevealMayCastBelowOrHand(_) => unreachable!("worded by `dig_reveal_may_cast`"),
+            Taken::RevealMayCastFreeAtMost(&at_most) => {
+                self.may = true;
+                self.clause(player, ("cast", "casts"), |c| {
+                    let at_most = if at_most == look && !matches!(look, Amount::Fixed(_)) {
+                        "X".to_owned()
+                    } else {
+                        c.amount(at_most)
+                    };
+                    format!(
+                        "a spell with mana value {at_most} or less from among cards revealed \
+                         this way without paying its mana cost"
+                    )
+                })
+            }
             Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),

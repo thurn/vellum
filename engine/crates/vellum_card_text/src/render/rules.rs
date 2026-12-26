@@ -300,10 +300,18 @@ impl Ctx {
                 return abilities_of(&sources, rule.when, mana_abilities);
             }
             Governed::ActivateAbilities {
+                sources: AbilitySources::InZone(zone),
+                mana_abilities: true,
+            } if rule.when == When::Never => {
+                let zone = crate::render::ability_costs::cards_in(zone);
+                return format!("{who} can't activate abilities of {zone}");
+            }
+            Governed::ActivateAbilities {
                 sources:
                     sources @ (AbilitySources::Others(_)
                     | AbilitySources::AttachedTo
                     | AbilitySources::GraveyardMatching(_)
+                    | AbilitySources::InZone(_)
                     | AbilitySources::ChosenPermanent
                     | AbilitySources::Any),
                 mana_abilities,

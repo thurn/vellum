@@ -114,6 +114,8 @@ pub(crate) fn unprohibited<L: Layout>(
         let permanents = allowed & s.in_zone(Zone::Battlefield);
         let lock = lock(s, t, filtered, player);
         allowed &= !permanents.filter(|slot| lock.stops(slot, s.derived(slot)));
+        // Cards a rule stops by their zone are no permanents, and are named one by one.
+        allowed &= !lock.slots;
     }
     allowed & !locked_by_effects(s, t)
 }
@@ -326,6 +328,8 @@ fn locked_by_makers<L: Layout>(
                     }
                     // "Enchanted permanent['s] ... activated abilities can't be activated."
                     AbilitySources::ChosenPermanent => out |= s.chosen_as_entered(maker),
+                    // "Activate abilities of cards in graveyards": every card there.
+                    AbilitySources::InZone(zone) => out |= s.in_zone(zone),
                     AbilitySources::AttachedTo => {
                         if let Some(host) = s.object(maker).attached_to() {
                             out.insert(host);

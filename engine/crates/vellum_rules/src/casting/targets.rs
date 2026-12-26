@@ -18,6 +18,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
+pub(super) mod aimed;
 mod amounts;
 mod beside;
 mod carried;

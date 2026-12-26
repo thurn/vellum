@@ -12,8 +12,11 @@ use crate::effect::{
 use crate::filter::Filter;
 
 mod chosen;
+mod separated;
 
 use chosen::chosen_for;
+pub(super) use paid::filter_names_paid;
+use separated::separated;
 
 /// The expressions one instruction holds, without those of any instructions it holds
 /// ([`Effect::Sequence`], [`Effect::If`], [`Effect::May`] and the like): theirs are their own.
@@ -139,20 +142,6 @@ impl<'a> Operands<'a> {
             i += 1;
         }
         players || others || objects || amount || filter || condition || dealt
-    }
-}
-
-/// Whether `filter`, if there is one, reads what a cost took.
-pub(super) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
-    match filter {
-        Some(filter) => {
-            filter.shares_a_paid_type()
-                || match filter.reads_amount() {
-                    Some(amount) => amount.names_paid(),
-                    None => false,
-                }
-        }
-        None => false,
     }
 }
 
@@ -640,6 +629,9 @@ impl Effect {
                 others: Some(chooser),
                 ..Operands::of_players(whose).filter(Some(among))
             },
+            Effect::Choice(choice @ crate::ChoiceEffect::SeparateObjects { .. }) => {
+                separated(choice)
+            }
             Effect::SacrificeChosen {
                 player,
                 filter,
@@ -715,6 +707,7 @@ impl Effect {
                     | Taken::MayCastFree
                     | Taken::RevealMayCastBelowOrHand(_)
                     | Taken::ExileThenShare { .. }
+                    | Taken::RevealMayCastFreeAtMost(_)
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachLooked(_)
                     | Taken::OneOfEachType
@@ -733,6 +726,7 @@ impl Effect {
                 size: if let Taken::IntoHand(amount)
                 | Taken::MayCastFreeBelow(amount)
                 | Taken::RevealMayCastBelowOrHand(amount)
+                | Taken::RevealMayCastFreeAtMost(amount)
                 | Taken::ChooseAmount(_, amount) = take
                 {
                     Some(*amount)

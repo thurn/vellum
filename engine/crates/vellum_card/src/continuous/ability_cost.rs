@@ -119,7 +119,10 @@ pub enum CostedAbilities {
 /// abilities you activate that target Cloud cost {2} less to activate." does with that `only`,
 /// and Bladegraft Aspirant's "Activated abilities of Equipment you control that target this
 /// creature cost {1} less to activate." with every activated ability. Targets are chosen before the total cost is found
-/// ([CR 601.2c], [CR 601.2f]), so such a reduction is read from the chosen targets. A source
+/// ([CR 601.2c], [CR 601.2f]), so such a change is read from the chosen targets. An increase so
+/// read is added once by each permanent that makes it, however many of the targets the filter
+/// accepts, and only a permanent is accepted, as Kopala, Warden of Waves' "Abilities your
+/// opponents activate that target a Merfolk you control cost {2} more to activate." says. A source
 /// that says `Filter::OneOf(&Objects::This)`, here or in `sources`, names the permanent
 /// with the static ability. A `targeting` reduction has no `min_mana`.
 ///
@@ -141,7 +144,7 @@ pub struct AbilityCost {
     pub more: u8,
     /// Which of the sources' activated abilities cost less or more.
     pub only: CostedAbilities,
-    /// The objects an activation must target to cost less; `None` for any activation.
+    /// The objects an activation must target to cost less or more; `None` for any activation.
     pub targeting: Option<&'static Filter>,
 }
 
@@ -164,7 +167,7 @@ impl AbilityCost {
     /// Whether its fields say one change, a reduction or an increase, that the engine can find.
     /// `by_amount` is whether it is a reduction by an amount
     /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
-    /// Only a reduction reads targets or has a floor, and one read from the targets has none.
+    /// A change read from the targets has no floor, and only a reduction has one at all.
     /// A change to plotting, foretelling or ninjutsu is of the cards in a hand, whatever they are, and
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
@@ -190,7 +193,7 @@ impl AbilityCost {
             return self.less == 0 && self.more == 0 && !targets;
         }
         if self.more > 0 {
-            return self.less == 0 && self.min_mana == 0 && !targets;
+            return self.less == 0 && self.min_mana == 0;
         }
         !(targets && self.min_mana > 0)
     }

@@ -644,6 +644,9 @@ pub enum Taken {
         max: u8,
         chooser: &'static Players,
     },
+    /// [`Taken::MayCastFreeBelow`] of cards revealed first (see CR 701.20a), the amount
+    /// itself included. Sunbird's Invocation.
+    RevealMayCastFreeAtMost(&'static Amount),
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,

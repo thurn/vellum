@@ -53,6 +53,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::MayCastFree
         | Taken::RevealMayCastBelowOrHand(_)
         | Taken::ExileThenShare { .. }
+        | Taken::RevealMayCastFreeAtMost(_)
         | Taken::OneOfEachType
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType

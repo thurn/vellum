@@ -8204,5 +8204,11 @@
     "card": "Selective Snare",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for the creature type even when only one has enough legal targets. Vellum asks nothing then, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boneyard Parley",
+    "scenario": "Boneyard Parley returns the chosen pile and buries the other",
+    "gap": "XMage lets the opponent pick up to every exiled card for the first pile and waits for them to say they are done. The exporter has no answer that ends this pick."
   }
 ]

@@ -15,11 +15,12 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Face, ManaCost, SpecIx, TargetSpec};
+use crate::continuous::ability_cost::{aimed_increase, aimed_reduction, any_aimed_increase};
 use crate::continuous::spell_cost::{Raise, TargetPrices, targets_only_raise};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
+use crate::state::{CastKind, CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Behavior, Effect, Modal, ModePicks};
@@ -168,7 +169,7 @@ pub(super) fn affordable<L: Layout>(
     Ok(())
 }
 
-/// [`affordable`] for an activated ability whose cost some target lowers: an object whose
+/// [`affordable`] for an activated ability whose cost some target changes: an object whose
 /// choice leaves the cost unpayable is not offered.
 #[cold]
 #[inline(never)]
@@ -182,40 +183,51 @@ fn affordable_activation<L: Layout>(
     let (Some(ability), Some(source)) = (entry.ability_in(t), entry.source()) else {
         return Ok(());
     };
-    if !crate::continuous::ability_cost::may_be_aimed(t, ability) || !s.is_current(source) {
+    if c.kind != CastKind::Activation
+        || !crate::continuous::ability_cost::may_be_aimed(t, ability)
+        || !s.is_current(source)
+    {
         return Ok(());
     }
-    let less = |target: L::Slot| {
-        crate::continuous::ability_cost::aimed_reduction(
-            s,
-            t,
-            c.player,
-            source.slot,
-            ability,
-            target,
-        )
+    let less = |target: L::Slot| aimed_reduction(s, t, c.player, source.slot, ability, target);
+    let raises = any_aimed_increase(t);
+    let chosen: Vec<L::Slot> = (entry.targets.iter())
+        .filter_map(|x| x.as_object())
+        .map(|target| target.slot)
+        .filter(|_| raises)
+        .collect();
+    let more = |target: Option<L::Slot>| {
+        if !raises {
+            return 0;
+        }
+        let targets: Vec<L::Slot> = chosen.iter().copied().chain(target).collect();
+        aimed_increase(s, t, c.player, source.slot, ability, &targets)
     };
     if set
         .objects
         .sorted(|slot| slot)
         .into_iter()
-        .all(|slot| less(slot) == 0)
+        .all(|slot| less(slot) == 0 && more(Some(slot)) == 0)
+        && more(None) == 0
     {
         return Ok(());
     }
-    let cost = super::super::costs::total_cost(s, t, entry, c)?;
+    let total = |more: u32| {
+        let c = super::super::costs::with_aimed_increase(s, t, c, more)?;
+        super::super::costs::total_cost(s, t, entry, &c)
+    };
     let payability = super::super::costs::Payability::of(s, t, entry);
     let mut objects = Bitboard::EMPTY;
     for slot in set.objects.sorted(|slot| slot) {
-        let lowered = raised(cost, -i64::from(less(slot)));
+        let lowered = raised(total(more(Some(slot)))?, -i64::from(less(slot)));
         if payability.covers(s, t, c, entry, lowered)? {
             objects.insert(slot);
         }
     }
     set.objects = objects;
-    // A player and an ability are no object a reduction reads, so they cost the whole of it.
+    // A player and an ability are no object a change reads, so only the targets chosen do.
     let others = !set.players.is_empty() || set.abilities != 0;
-    if others && !payability.covers(s, t, c, entry, cost)? {
+    if others && !payability.covers(s, t, c, entry, total(more(None))?)? {
         set.players = vellum_kernel::PlayerSet::NOBODY;
         set.abilities = 0;
     }

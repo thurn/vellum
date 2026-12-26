@@ -1,6 +1,7 @@
 //! Whether an instruction, or one it holds, reads what a cost took.
 
 use crate::effect::{Amount, Branches, Effect};
+use crate::filter::Filter;
 
 impl Effect {
     /// Whether it reads what a cost of its spell or ability took ([`Objects::Paid`]), which
@@ -122,6 +123,20 @@ const fn arrival_names_paid(effect: &Effect) -> bool {
 const fn amount_names_paid(amount: Option<&Amount>) -> bool {
     match amount {
         Some(amount) => amount.names_paid(),
+        None => false,
+    }
+}
+
+/// Whether `filter`, if there is one, reads what a cost took.
+pub(in crate::effect) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
+    match filter {
+        Some(filter) => {
+            filter.shares_a_paid_type()
+                || match filter.reads_amount() {
+                    Some(amount) => amount.names_paid(),
+                    None => false,
+                }
+        }
         None => false,
     }
 }

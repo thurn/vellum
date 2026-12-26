@@ -28,6 +28,24 @@ was not found and fixed in the same session. Newest first.
   scenarios guard this path. Sevinne's Reclamation returns a second land after
   flashback, and the opponent copies String of Disappearances to return a
   different creature.
+- An increase in what an activation costs, read from its targets, also reached
+  triggered abilities: the code that offers targets asked only whether the thing
+  on the stack was not a spell. An opponent's enters trigger could then not
+  target a Merfolk under Kopala, Warden of Waves. It now asks only of
+  activations (CR 602.2b). Guard: the scenario "Kopala does not tax an
+  opponent's triggered ability".
+
+- Ashes of the Abhorrent left abilities that effects had given to graveyard
+  cards, such as an embalm from Cursecloth Wrappings, open to activation: those
+  are offered by their own code, which never asked about prohibitions. It asks
+  now (CR 101.2). Guard: the scenario "Ashes stops an ability that an effect
+  gave a card in a graveyard". No type stops a new way of offering an activation
+  from skipping the question.
+
+- A modal activated ability could offer a mode whose every target cost more than
+  its player could pay, since only spells had their modes checked against what
+  targets add to a cost. Guard: the scenario "Kopala leaves out a mode whose
+  every target costs more than is left".
 
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy

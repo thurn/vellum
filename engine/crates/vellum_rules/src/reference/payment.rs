@@ -254,6 +254,7 @@ pub(super) fn mana_locked<L: Layout>(
                             AbilitySources::AttachedTo => {
                                 s.object(maker).attached_to() == Some(slot)
                             }
+                            AbilitySources::InZone(zone) => s.object(slot).zone() == zone,
                             AbilitySources::Named(_)
                             | AbilitySources::Others(_)
                             | AbilitySources::GraveyardMatching(_)

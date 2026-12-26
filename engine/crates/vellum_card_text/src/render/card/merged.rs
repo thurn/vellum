@@ -41,6 +41,12 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     if prohibitions_join(before, ability) {
         return ctx.joined_prohibitions(before, ability);
     }
+    if graveyard_lock(before, ability) {
+        return Some(sentences(&[
+            "players can't cast spells from graveyards or activate abilities of cards in graveyards"
+                .to_owned(),
+        ]));
+    }
     if tapped_then_chooses_color(before, ability) {
         let first = format!("{} enters tapped", ctx.this);
         return Some(sentences(&[
@@ -105,7 +111,36 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
 
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
 pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
-    prohibitions_join(before, ability) || discounted_and_protected(before, ability).is_some()
+    prohibitions_join(before, ability)
+        || graveyard_lock(before, ability)
+        || discounted_and_protected(before, ability).is_some()
+}
+
+/// "Players can't cast spells from graveyards or activate abilities of cards in graveyards.": two
+/// bans on every player about one zone ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)).
+fn graveyard_lock(before: &Ability, ability: &Ability) -> bool {
+    use crate::{Filter, Players, Zone, ZoneSet};
+    let (Some(first), Some(second)) = (before.rule(), ability.rule()) else {
+        return false;
+    };
+    matches!(
+        first.what,
+        Governed::CastFromZone {
+            zones,
+            spells: Filter::Any,
+        } if zones == ZoneSet::GRAVEYARD
+    ) && matches!(
+        second.what,
+        Governed::ActivateAbilities {
+            sources: AbilitySources::InZone(Zone::Graveyard),
+            mana_abilities: true,
+        }
+    ) && first.players == Players::EachPlayer
+        && second.players == Players::EachPlayer
+        && first.when == When::Never
+        && second.when == When::Never
+        && before.condition().is_none()
+        && ability.condition().is_none()
 }
 
 /// Two rules about the same spells their controller casts.

@@ -670,6 +670,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 | AbilitySources::Others(_)
                 | AbilitySources::ChosenPermanent
                 | AbilitySources::GraveyardMatching(_)
+                | AbilitySources::InZone(_)
                 | AbilitySources::Named(_) => {}
             },
             Governed::CastSpells(_)

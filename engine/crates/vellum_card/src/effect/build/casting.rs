@@ -2,7 +2,9 @@
 
 use crate::CastBudget;
 use crate::continuous::{Duration, FlashbackCost};
-use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players};
+use crate::effect::{
+    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, LibraryRest, Objects, Players, Taken,
+};
 
 /// [`Effect::GainGraveyardCast`] of flashback: "[cards] gain flashback until end of turn. The
 /// flashback cost is equal to its mana cost." A keyword ability granted to a card that is no
@@ -357,5 +359,26 @@ pub const fn may_cast_up_to_total(
             spells: max,
             total_mana_value: Some(total),
         },
+    }
+}
+
+/// [`Taken::RevealMayCastFreeAtMost`]: "[player] reveals the top [look] cards of their library.
+/// You may cast a spell with mana value [bound] or less from among them without paying its
+/// mana cost. Put the rest [rest]". Sunbird's
+/// Invocation.
+pub const fn dig_reveal_may_cast_free_at_most(
+    player: Players,
+    look: Amount,
+    at_most: &'static Amount,
+    rest: LibraryRest,
+) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look,
+        take: Taken::RevealMayCastFreeAtMost(at_most),
+        top: 0,
+        top_optional: false,
+        rest,
     }
 }
