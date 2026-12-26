@@ -1390,7 +1390,14 @@ def test_setup_codex_rebuilds_published_source_missing_setup_script(
     )
     assert (
         subprocess.run(
-            ["git", "-C", str(dest), "cat-file", "-e", "HEAD:tools/cloud/setup_codex.sh"],
+            [
+                "git",
+                "-C",
+                str(dest),
+                "cat-file",
+                "-e",
+                "HEAD:tools/cloud/setup_codex.sh",
+            ],
             capture_output=True,
         ).returncode
         != 0
@@ -1407,7 +1414,14 @@ def test_setup_codex_rebuilds_published_source_missing_setup_script(
     assert rebuilt_head == head
     assert (
         subprocess.run(
-            ["git", "-C", str(dest), "cat-file", "-e", "HEAD:tools/cloud/setup_codex.sh"],
+            [
+                "git",
+                "-C",
+                str(dest),
+                "cat-file",
+                "-e",
+                "HEAD:tools/cloud/setup_codex.sh",
+            ],
             capture_output=True,
         ).returncode
         == 0
