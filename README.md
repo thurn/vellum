@@ -17,7 +17,7 @@ iOS and Android. The project is free and open source under the Apache License
 ## Install on Linux
 
 On x86-64 Ubuntu 20.04 or Debian 11 and later, download the Linux `.deb` from
-the [Vellum releases page](https://releases.playvellum.com).
+the [Vellum website](https://www.playvellum.com).
 
 Install the package from the directory where you downloaded it.
 

@@ -110,7 +110,7 @@ def test_ios_button_adds_the_altstore_source() -> None:
     assert ".ipa" not in index.lower()
     assert 'id="ios-sources" hidden' in index
     assert f'href="sidestore://source?url={feed}"' in index
-    assert 'href="altstore.json"' in index
+    assert f'<a href="{feed}">Source URL</a>' in index
     assert '"ios-arm64": "iOS"' in texts["releases.js"]
     assert 'ipa: "IPA"' in texts["releases.js"]
 

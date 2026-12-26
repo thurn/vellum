@@ -1695,17 +1695,23 @@ which keys are present without printing their values.
 | PostHog dashboard                    | `posthog_app_host`, `posthog_project`, `posthog_key`                                                                   |
 | Values used to set up a client build | `manifest_public_key`, `sentry_dsn`, `posthog_project_key`, `public_host`                                              |
 
-The invite page is a second, separate Worker, `vellum-join`
-(`tools/worker/join/worker.mjs`). It answers `GET /j` with one static page that
-loads nothing from outside and has no analytics. The invite code stays in the
-URL fragment, so the Worker never receives it. The page's script checks that the
-code is 46 base64url characters, tries `vellum://j/<code>` once, and shows an
-Open in Vellum link, the code with a Copy button, and install instructions
-linking to `https://releases.playvellum.com`. The same Worker redirects `/` on
-`playvellum.com` and on `releases.playvellum.com` to the download page, and any
-other path on `playvellum.com` to the same path on the releases host.
-`just worker deploy join` uploads it to `workers.dev` and adds the routes
-`playvellum.com/*` and `releases.playvellum.com/`. When the API token gets HTTP
+The website, `https://www.playvellum.com`, is a second, separate Worker,
+`vellum-join` (`tools/worker/join/worker.mjs`). It serves the pages of
+`data/site/` (the download page at `/`, every release at `/releases.html`) and
+the JSON files they read from the releases bucket, where `just publish page` and
+each release upload them. An installer link redirects to the same path on
+`https://releases.playvellum.com`, the bucket's own host. `playvellum.com`
+redirects to `www`, and so do `/` and `/index.html` on the releases host.
+
+The same Worker answers `GET /j`, on `www` and on `playvellum.com`, with the
+invite page: one static page that loads nothing from outside and has no
+analytics. The invite code stays in the URL fragment, so the Worker never
+receives it. The page's script checks that the code is 46 base64url characters,
+tries `vellum://j/<code>` once, and shows an Open in Vellum link, the code with
+a Copy button, and install instructions linking to the website.
+
+`just worker deploy join` uploads the Worker and adds its routes (`JOIN_ROUTES`
+in `worker_deploy.py`). When the API token gets HTTP
 403 on routes, the command says which permission to add (Zone | Workers Routes |
 Edit) and still succeeds.
 

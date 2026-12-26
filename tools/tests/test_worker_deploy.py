@@ -124,7 +124,10 @@ def serve() -> Iterator[Cloud]:
 @pytest.fixture
 def secrets_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "secrets.toml"
-    path.write_text(f'cloudflare_api_token = "{TOKEN}"\nr2_account_id = "{ACCOUNT}"\n')
+    path.write_text(
+        f'cloudflare_api_token = "{TOKEN}"\nr2_account_id = "{ACCOUNT}"\n'
+        'r2_bucket = "releases-test"\n'
+    )
     path.chmod(0o600)
     monkeypatch.setenv("VELLUM_SECRETS", str(path))
     return path
@@ -279,10 +282,12 @@ def test_join_deploy_uploads_page_and_adds_routes(
         "GET /zones/zone1/workers/routes",
     ]
     # The second deploy finds the routes and adds nothing.
-    assert cloud.calls() == [*one, *["POST /zones/zone1/workers/routes"] * 2, *one]
+    assert cloud.calls() == [*one, *["POST /zones/zone1/workers/routes"] * 4, *one]
     assert cloud.routes == [
+        {"pattern": "www.playvellum.com/*", "script": "vellum-join"},
         {"pattern": "playvellum.com/*", "script": "vellum-join"},
         {"pattern": "releases.playvellum.com/", "script": "vellum-join"},
+        {"pattern": "releases.playvellum.com/index.html", "script": "vellum-join"},
     ]
     _, _, headers, body = cloud.requests[0]
     message = message_from_bytes(
@@ -293,7 +298,9 @@ def test_join_deploy_uploads_page_and_adds_routes(
         for p in message.get_payload()
     }
     assert set(parts) == {"metadata", "worker.mjs"}
-    assert json.loads(parts["metadata"].get_payload())["bindings"] == []
+    assert json.loads(parts["metadata"].get_payload())["bindings"] == [
+        {"type": "r2_bucket", "name": "SITE", "bucket_name": "releases-test"}
+    ]
     assert "join page" in parts["worker.mjs"].get_payload()
     out = capsys.readouterr()
     assert "https://vellum-join.owner.workers.dev/j" in out.out

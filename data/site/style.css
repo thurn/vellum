@@ -121,6 +121,10 @@ h2 {
   display: none;
 }
 
+.all-releases {
+  margin: 1rem 0 0;
+}
+
 .download-status,
 .noscript-note {
   margin: 0.75rem 0 0;
@@ -206,6 +210,11 @@ a {
   .download-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* An empty status line takes no space above the link to every release. */
+.download-status:empty {
+  display: none;
 }
 
 /* releases.html: a table wider than the download page's column. */

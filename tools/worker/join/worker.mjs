@@ -1,25 +1,32 @@
-// The join page: a Cloudflare Worker that answers `GET /j` with one static HTML page for
-// an invite link such as `https://playvellum.com/j#<code>`. The code is 46 base64url
-// characters and stays in the URL fragment, which a browser never sends to a server, so
-// this Worker never sees it.
+// The website: a Cloudflare Worker that serves `https://www.playvellum.com`.
 //
-// The page loads no outside assets and has no analytics. Its script reads
-// `location.hash`, checks the code, tries `vellum://j/<code>` once when the page loads,
-// and shows an Open in Vellum link, the code with a Copy button, and steps to download
-// and install Vellum from `https://releases.playvellum.com` if it is not installed yet.
+// The pages (`data/site/`: the download page at `/`, the table of releases, the privacy
+// policy) and the JSON files that their scripts read are in the releases bucket, which the
+// Worker reads through its `SITE` binding, so `just publish page` updates the site without
+// a deploy of this Worker. `/releases` is short for `/releases.html`, and so on. An
+// installer is a 302 to the same path on `https://releases.playvellum.com`, the bucket's own
+// host, which serves large files without passing them through the Worker. Installed copies
+// of Vellum update from that host, so it keeps serving every file.
 //
-// It also sends visitors to the download page, which is `index.html` on the releases host.
-// That host is an R2 bucket, which serves no index page at `/`, and nothing else answers
-// for `playvellum.com`. So `/` on either host is a 302 to the download page, and any other
-// path is a 302 to the same path on the releases host, so that `/privacy.html` works on
-// both. The route on the releases host matches only `/`. A wider one would make this
-// Worker redirect the bucket's files to themselves.
+// `playvellum.com` redirects to `www`, and so does the old address of the download page on
+// the releases host. The routes on the releases host match only `/` and `/index.html`.
+//
+// `GET /j`, on `www` or on `playvellum.com`, is the join page: one static HTML page for an
+// invite link such as `https://playvellum.com/j#<code>`. The code is 46 base64url characters
+// and stays in the URL fragment, which a browser never sends to a server, so this Worker
+// never sees it. The page loads no outside assets and has no analytics. Its script reads
+// `location.hash`, checks the code, tries `vellum://j/<code>` once when the page loads, and
+// shows an Open in Vellum link, the code with a Copy button, and steps to download and
+// install Vellum from the website if it is not installed yet.
 //
 // `GET` and `HEAD` are the only methods; any other is 405 with `Allow`. The Worker writes
-// no log lines and needs no bindings.
+// no log lines.
 
 export const CODE_LENGTH = 46;
-export const DOWNLOAD_URL = "https://releases.playvellum.com";
+export const SITE_URL = "https://www.playvellum.com";
+export const RELEASES_URL = "https://releases.playvellum.com";
+const REDIRECTED_HOSTS = new Set(["playvellum.com", "releases.playvellum.com"]);
+const CACHE_CONTROL = "public, max-age=300";
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -71,7 +78,7 @@ p{color:#a8a59e}
 <li>Open Vellum once installation finishes.</li>
 <li>Return to this page and select <strong>Open in Vellum</strong>, or paste the code above on the <strong>Multiplayer</strong> screen.</li>
 </ol>
-<a id="download" class="download" href="${DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">Download Vellum</a>
+<a id="download" class="download" href="${SITE_URL}" target="_blank" rel="noopener noreferrer">Download Vellum</a>
 <p class="platforms">Available for macOS, Windows, Linux, and iOS/iPadOS.</p>
 </section>
 </div>
@@ -102,23 +109,47 @@ p{color:#a8a59e}
 </html>
 `;
 
-export function handle(request) {
-  const url = new URL(request.url);
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
-  if (url.pathname !== "/j") {
-    const path = url.pathname === "/" ? "/index.html" : url.pathname;
-    return new Response(null, {
-      status: 302,
-      headers: { Location: DOWNLOAD_URL + path + url.search, "Cache-Control": "public, max-age=300" },
-    });
-  }
+function redirect(status, location) {
+  return new Response(null, {
+    status,
+    headers: { Location: location, "Cache-Control": CACHE_CONTROL },
+  });
+}
+
+function notFound(head) {
+  return new Response(head ? null : "not found", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+// The bucket key of the page, script, style sheet or JSON file at `pathname`, or null.
+function siteKey(pathname) {
+  if (pathname === "/") return "index.html";
+  const key = pathname.slice(1);
+  if (/^[A-Za-z0-9_-]+$/.test(key)) return `${key}.html`;
+  return /\.(html|css|js|json)$/.test(key) ? key : null;
+}
+
+async function siteFile(request, bucket, key) {
+  const head = request.method === "HEAD";
+  const object = head ? await bucket.head(key) : await bucket.get(key, { onlyIf: request.headers });
+  if (object === null) return notFound(head);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("ETag", object.httpEtag);
+  headers.set("X-Content-Type-Options", "nosniff");
+  if (head) return new Response(null, { headers });
+  // `get` returns an object with no body when the browser's cached copy is still current.
+  return object.body ? new Response(object.body, { headers }) : new Response(null, { status: 304, headers });
+}
+
+function joinPage(request) {
   return new Response(request.method === "HEAD" ? null : PAGE, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": CACHE_CONTROL,
       "Referrer-Policy": "no-referrer",
       // The page loads nothing from outside and runs only its own inline script.
       "Content-Security-Policy":
@@ -128,8 +159,30 @@ export function handle(request) {
   });
 }
 
+export async function handle(request, env) {
+  const url = new URL(request.url);
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  if (url.protocol === "http:") {
+    url.protocol = "https:";
+    return redirect(301, url.href);
+  }
+  if (url.pathname === "/j") return joinPage(request);
+  if (REDIRECTED_HOSTS.has(url.hostname)) {
+    const path = url.pathname === "/index.html" ? "/" : url.pathname;
+    return redirect(301, SITE_URL + path + url.search);
+  }
+  const key = siteKey(url.pathname);
+  if (key !== null) return siteFile(request, env.SITE, key);
+  if (/^\/(download|installers)\//.test(url.pathname)) {
+    return redirect(302, RELEASES_URL + url.pathname + url.search);
+  }
+  return notFound(request.method === "HEAD");
+}
+
 export default {
-  fetch(request) {
-    return handle(request);
+  fetch(request, env) {
+    return handle(request, env);
   },
 };

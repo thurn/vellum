@@ -16,10 +16,11 @@ through Cloudflare's API, with only the standard library.
    subdomain` with `{"enabled": true}`, then the URL `https://vellum-intake.<subdomain>.workers.dev`
    is printed.
 
-`deploy join` deploys the join page (`tools/worker/join/worker.mjs`) instead: no bucket and no
-salt. It runs these calls in order:
+`deploy join` deploys the website and join page (`tools/worker/join/worker.mjs`) instead, with
+no salt. It creates no bucket: the site's files are in the releases bucket (`r2_bucket` in the
+secrets file), which the Worker reads as `env.SITE`. It runs these calls in order:
 
-1. `PUT  /accounts/<id>/workers/scripts/vellum-join` (multipart, no bindings), then the
+1. `PUT  /accounts/<id>/workers/scripts/vellum-join` (multipart, with the `SITE` binding), then the
    `workers.dev` switch and subdomain as for the intake Worker, and the URL
    `https://vellum-join.<subdomain>.workers.dev/j` is printed.
 2. `GET  /zones?name=playvellum.com`, `GET /zones/<zone>/workers/routes` and, for each of
@@ -70,8 +71,14 @@ WORKER_FILE: Path = WORKER_DIR / MODULE
 JOIN_SCRIPT = "vellum-join"
 JOIN_FILE: Path = Path(__file__).resolve().parents[2] / "worker" / "join" / MODULE
 JOIN_ZONE = "playvellum.com"
-# The releases host's route has no `*`, so it matches only `/` and the bucket serves the rest.
-JOIN_ROUTES = ("playvellum.com/*", "releases.playvellum.com/")
+# The releases host's routes have no `*`, so they match only the download page's old address and
+# the bucket serves the rest.
+JOIN_ROUTES = (
+    "www.playvellum.com/*",
+    "playvellum.com/*",
+    "releases.playvellum.com/",
+    "releases.playvellum.com/index.html",
+)
 
 TOKEN_HELP = """worker: cloudflare_api_token is not set in the secrets file ({source}).
 Create an API token in the Cloudflare dashboard: My Profile > API Tokens > Create Token >
@@ -273,7 +280,12 @@ def deploy_cmd(args: argparse.Namespace) -> int:
     )
     try:
         if args.target == "join":
-            return deploy_join(client)
+            if not have.has("r2_bucket"):
+                print(
+                    "worker: r2_bucket is not set in the secrets file", file=sys.stderr
+                )
+                return 1
+            return deploy_join(client, str(have.get("r2_bucket")))
         return deploy(client, salt(have, path))
     except ApiError as e:
         print(f"worker: {e}", file=sys.stderr)
@@ -321,13 +333,13 @@ Give the API token the permission Zone | Workers Routes | Edit (and Zone | Zone 
 zone {zone}, then run `just worker deploy join` again."""
 
 
-def deploy_join(client: Client) -> int:
-    """Uploads the join page and adds its routes. A 403 on the routes is reported and is not a
+def deploy_join(client: Client, bucket: str) -> int:
+    """Uploads the website's Worker, which reads the site from `bucket`, and adds its routes. A 403 on the routes is reported and is not a
     failure."""
     metadata = {
         "main_module": MODULE,
         "compatibility_date": COMPATIBILITY_DATE,
-        "bindings": [],
+        "bindings": [{"type": "r2_bucket", "name": "SITE", "bucket_name": bucket}],
     }
     content_type, body = multipart_body(metadata, worker_modules(JOIN_FILE))
     client.call(
@@ -412,7 +424,7 @@ def status_cmd(args: argparse.Namespace) -> int:
 
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser(
-        "worker", help="deploy the intake Worker and its bucket, or the join page"
+        "worker", help="deploy the intake Worker and its bucket, or the website"
     )
     p.add_argument("--api", default=API, help="the Cloudflare API's base URL")
     verbs = p.add_subparsers(dest="verb", required=True)
@@ -422,7 +434,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         nargs="?",
         choices=["intake", "join"],
         default="intake",
-        help="intake (default): reports Worker and bucket; join: the invite page and its routes",
+        help="intake (default): reports Worker and bucket; join: the website, its invite page and routes",
     )
     v.add_argument("--dry-run", action="store_true", help="print the calls, send none")
     v.set_defaults(func=deploy_cmd)
