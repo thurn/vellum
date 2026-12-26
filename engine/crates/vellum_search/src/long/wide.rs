@@ -2,7 +2,7 @@
 //! `Large` ([`crate::wide`]).
 
 use crate::trees::visit;
-use crate::wide::{Rerun, charge, ran_out, seed_replay};
+use crate::wide::{Rerun, charge, ran_out};
 
 use super::{
     Choice, GameTable, Layout, RolloutPolicy, Scoring, SplitMix64, State, Tree, Values, value,
@@ -98,7 +98,12 @@ impl<L: Layout> Tree<L> {
         }
         let (mut s, mut x) = game.into_large(&mut self.x);
         let mut rng = leaf.unwrap_or_else(|| SplitMix64::new(self.rng.next_u64()));
-        seed_replay(&mut s, rng.next_u64(), leaf.is_some());
+        // If the walk in a fixed world ran out during `next`, scoring repeats
+        // that call. Keep both streams, including any shuffle before the stall.
+        let seed = rng.next_u64();
+        if leaf.is_some() || self.resample {
+            s.reseed(seed);
+        }
         let scoring = Scoring {
             leaf: self.family.leaf,
             bonus: self.family.options.bonus,

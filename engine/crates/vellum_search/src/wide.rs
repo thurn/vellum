@@ -56,17 +56,6 @@ pub(crate) fn widened<L: Layout>(s: &State<L>) -> Option<State<Large>> {
     Some(widen(s))
 }
 
-/// A leaf replays its rollout seed. If the walk itself ran out in `next`,
-/// the rollout repeats that last call, including any flips before the stall.
-/// Keep the walk's stream for those events while seeding shuffles as usual.
-pub(crate) fn seed_replay(s: &mut State<Large>, seed: u64, reached_leaf: bool) {
-    let other = s.rng().other;
-    s.reseed(seed);
-    if !reached_leaf {
-        s.reseed_other(other);
-    }
-}
-
 /// Charges the engine work done in `replay`, a replay's scratch, to `x`, the scratch whose
 /// counts a search's budget reads.
 pub(crate) fn charge<L: Layout, M: Layout>(x: &mut Scratch<L>, replay: &Scratch<M>) {

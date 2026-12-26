@@ -12,7 +12,7 @@ use super::{EXPLORATION, ROLLOUTS, Sight};
 use crate::eval::outcome_values;
 use crate::rollout::{RolloutPolicy, rollout};
 use crate::trees::{advance_fixed_world, chance_seeds, deal, visit};
-use crate::wide::{Rerun, charge, ran_out, seed_replay};
+use crate::wide::{Rerun, charge, ran_out};
 
 /// Include the filter, which the engine omits from its saved decision hashes.
 fn decision_hash<L: Layout>(d: &Decision<L>) -> u64 {
@@ -210,8 +210,7 @@ impl<L: Layout> Tree<L> {
 
     /// The outcome of the iteration down `path` played again, if the root's state is `Small`:
     /// the same choices, in `Small` and in `Large` from the engine call that ran out
-    /// ([`Rerun`]), then the rollout in `Large` from the seed the leaf drew, or
-    /// from a fresh seed where a step of the tree itself ran out.
+    /// ([`Rerun`]), then the rollout in `Large` from the seed the leaf drew, if reached.
     #[cold]
     #[inline(never)]
     fn widened_outcome(
@@ -251,10 +250,13 @@ impl<L: Layout> Tree<L> {
         }
         let (mut s, mut x) = game.into_large(&mut self.x);
         let outcome = outcome.unwrap_or_else(|| {
-            let seed = leaf
-                .as_ref()
-                .map_or_else(|| self.rng.next_u64(), |l| l.seed);
-            seed_replay(&mut s, seed, leaf.is_some());
+            if let Some(leaf) = leaf {
+                s.reseed(leaf.seed);
+            } else {
+                // The rollout repeats the last `next`. Keep both game streams
+                // but consume the usual rollout seed so later selections agree.
+                self.rng.next_u64();
+            }
             rollout(&mut s, t, &mut x, policy)
         });
         charge(&mut self.x, &x);
