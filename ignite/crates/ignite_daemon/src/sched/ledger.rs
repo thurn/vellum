@@ -105,7 +105,7 @@ impl Held {
         let counted = if self.stopping {
             self.cores
         } else {
-            self.usage.lendable(self.cores)
+            self.usage.lendable(self.cores, self.grows_to.is_some())
         };
         counted.saturating_sub(self.reserved + self.lent + self.agent_lent)
     }

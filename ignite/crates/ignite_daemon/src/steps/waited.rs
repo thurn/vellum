@@ -30,8 +30,7 @@ pub(crate) const BUILDING_PREFIX: &str = "building ";
 pub(super) struct Tally {
     since: Option<Timestamp>,
     by: BTreeMap<Cow<'static, str>, f64>,
-    /// The seconds of [`OTHER`] by the wait's text.
-    unrecognized: BTreeMap<String, f64>,
+    details: details::Details,
     min_free_bytes: Option<u64>,
     container: ContainerUse,
     disk_admissions: Vec<DiskAdmission>,
@@ -98,9 +97,7 @@ impl Tally {
         {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause.clone()).or_default() += seconds;
-            if innermost.cause == OTHER {
-                *self.unrecognized.entry(innermost.what.clone()).or_default() += seconds;
-            }
+            self.details.charge(innermost, seconds);
         }
         self.since = Some(now);
     }
@@ -109,8 +106,7 @@ impl Tally {
 /// The cause of a wait whose text [`cause`] does not know. Its record keeps the text.
 pub(crate) const OTHER: &str = "other";
 
-/// How many texts a record of [`OTHER`] keeps, those waited for longest.
-const TEXTS_KEPT: usize = 5;
+mod details;
 
 /// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
 /// holds one example of each.
@@ -195,8 +191,8 @@ pub struct FinishedVerb {
     pub stop_requested: bool,
     /// Seconds by cause, each over zero, in name order.
     pub by: Vec<(Cow<'static, str>, f64)>,
-    /// What the time under [`OTHER`] was spent waiting for, such as `80 s: a reply`.
-    pub unrecognized: Option<String>,
+    /// The longest blockers within each cause, with their durations.
+    pub details: BTreeMap<&'static str, String>,
     /// Outer None means disk sampling was disabled, inner None means every probe failed.
     pub disk_minimum: Option<Option<u64>>,
     pub disk_admissions: Vec<DiskAdmission>,
@@ -235,17 +231,8 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
             }
         })
         .collect();
-    let mut texts: Vec<_> = std::mem::take(&mut state.waited.unrecognized)
-        .into_iter()
-        .collect();
-    texts.sort_by(|a, b| b.1.total_cmp(&a.1));
-    texts.truncate(TEXTS_KEPT);
-    let texts: Vec<_> = texts
-        .into_iter()
-        .map(|(what, seconds)| format!("{seconds:.0} s: {what}"))
-        .collect();
     FinishedVerb {
-        unrecognized: (!texts.is_empty()).then(|| texts.join("; ")),
+        details: std::mem::take(&mut state.waited.details).summaries(),
         verb: verb.to_owned(),
         work: state.work.clone(),
         handle: state.handle.clone(),
@@ -469,6 +456,16 @@ impl Waiting {
         progress: Option<&Arc<BuildProgress>>,
         build_wait: Option<BuildWait>,
     ) {
+        self.update_with_reason(what, progress, build_wait, None);
+    }
+
+    pub(crate) fn update_with_reason(
+        &self,
+        what: &str,
+        progress: Option<&Arc<BuildProgress>>,
+        build_wait: Option<BuildWait>,
+        core_blocker: Option<String>,
+    ) {
         let Some((activity, id)) = &self.held else {
             return;
         };
@@ -494,9 +491,13 @@ impl Waiting {
         }
         let cause = build_wait.map_or_else(|| cause(what, false), BuildWait::cause);
         let changed_text = state.waits[index].what != what;
-        if changed_text || state.waits[index].cause != cause {
+        if changed_text
+            || state.waits[index].cause != cause
+            || state.waits[index].core_blocker != core_blocker
+        {
             state.charge_waits(now);
             state.waits[index].cause = cause;
+            state.waits[index].core_blocker = core_blocker;
         }
         if changed_text {
             what.clone_into(&mut state.waits[index].what);
@@ -682,56 +683,6 @@ mod tests {
                 total_bytes: Some(100 * GB),
                 packs: Some(vec![pack]),
             })
-        );
-    }
-
-    /// A cause of its own needs no text. A wait that no cause names keeps its text in the
-    /// record, so that it can be explained from the hub.
-    #[test]
-    fn an_unrecognized_wait_keeps_its_text_in_its_record() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
-
-        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
-        let steps = Steps::new(clock.clone());
-        let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
-        let entered = test.enter();
-        for (what, seconds) in [
-            ("a short thing", 2.0),
-            ("something new", 80.0),
-            (
-                "commands using the build directories in checkout before unpacking a cloud build pack",
-                30.0,
-            ),
-        ] {
-            let _waiting = waiting(what);
-            clock.advance(seconds);
-        }
-        drop(entered);
-        let hub = Arc::new(FakeHub::default());
-        let cache = crate::cache::ResultCache::new(
-            ignite_store::local::open_in_memory().unwrap(),
-            hub.clone(),
-            MachineId::new("cloud-machine").unwrap(),
-            clock,
-        );
-        cache.record_waits_and_disk(&test.test_snapshot(), "version");
-        let waits: Vec<_> = hub
-            .stored_records()
-            .into_iter()
-            .filter(|record| record.verb == "wait")
-            .map(|record| (record.family.unwrap(), record.wall_s, record.waiting_for))
-            .collect();
-        assert_eq!(
-            waits,
-            [
-                ("test:build-pack".to_owned(), 30.0, None),
-                (
-                    "test:other".to_owned(),
-                    82.0,
-                    Some("80 s: something new; 2 s: a short thing".to_owned())
-                ),
-            ]
         );
     }
 

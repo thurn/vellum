@@ -129,8 +129,8 @@ struct Wait {
     thread: Option<std::thread::ThreadId>,
     what: String,
     at: Timestamp,
-    /// A wait in the scheduler's queue for cores (see [`waiting_for_cores`]).
     cores: bool,
+    core_blocker: Option<String>,
     /// Reported by the verb process rather than held by a guard on a daemon thread.
     mirrored: bool,
     cause: std::borrow::Cow<'static, str>,
@@ -448,6 +448,7 @@ impl Activity {
             what: what.to_owned(),
             at,
             cores,
+            core_blocker: None,
             mirrored: false,
             cause: build_wait.map_or_else(|| waited::cause(what, cores), waited::BuildWait::cause),
             blocker: build.map(|progress| waited::BuildBlocker {
@@ -516,6 +517,7 @@ impl Activity {
                     what: what.clone(),
                     at: now,
                     cores: false,
+                    core_blocker: None,
                     mirrored: true,
                     cause: waited::cause(what, false),
                     blocker: None,
@@ -706,9 +708,7 @@ pub fn waiting(what: impl AsRef<str>) -> Waiting {
     waited::waiting_with_progress(what.as_ref(), None, None)
 }
 
-/// [`waiting`] for a request waiting in the scheduler's queue for `what`, such as `8 cores for
-/// idle work`. The view marks it ([`View::waiting_for_cores`]), so a loop whose round waits only
-/// because work of a higher class holds the cores is not reported as stuck.
+/// [`View::waiting_for_cores`] keeps a queued loop from being reported as stuck.
 #[must_use = "the wait ends when the guard is dropped"]
 pub fn waiting_for_cores(what: impl AsRef<str>) -> Waiting {
     Waiting {

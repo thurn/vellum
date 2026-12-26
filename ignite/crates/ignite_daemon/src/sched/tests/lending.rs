@@ -205,3 +205,90 @@ fn a_blocked_lint_check_leaves_the_listing_its_cores() {
     assert_eq!((step.granted[0].id, step.granted[0].cores), (listing, 4));
     assert_eq!(ledger.step(at(window + 1.0)).resized, []);
 }
+
+fn reader(cores: u32) -> GrantRequest {
+    GrantRequest {
+        grows: true,
+        shrinks: false,
+        ..growing(cores)
+    }
+}
+
+/// A six-second check waited 1,006 seconds while two checks that reread their core files
+/// averaged 1.0 and 0.11 cores. Each held two cores in this four-core reproduction.
+#[test]
+fn a_quiet_reader_lends_its_second_core_to_a_waiting_check() {
+    let mut limits = limits().for_one_session();
+    limits.cores = 4;
+    let mut ledger = Ledger::new(limits);
+    let busy = ledger.enqueue(reader(4), T0);
+    let quiet = ledger.enqueue(reader(4), T0);
+    let step = ledger.step(T0);
+    assert_eq!(
+        step.granted.iter().map(|g| g.cores).collect::<Vec<_>>(),
+        [2, 2]
+    );
+    let check = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let window = LEND_WINDOW_SECONDS;
+    let cpu = run_at(&mut ledger, quiet, 0.11, 0.0, window - 1.0, 0.0);
+    run_at(&mut ledger, busy, 1.0, 0.0, window - 1.0, 0.0);
+    assert!(ledger.step(at(window - 1.0)).granted.is_empty());
+
+    let cpu = run_at(&mut ledger, quiet, 0.11, window, window, cpu + 0.11);
+    ledger.observe_use(busy, at(window), window);
+    assert_eq!(ledger.status().committed, 3);
+    let step = ledger.step(at(window));
+    assert_eq!(
+        step.granted
+            .iter()
+            .map(|g| (g.id, g.cores))
+            .collect::<Vec<_>>(),
+        [(check, 1)]
+    );
+    assert!(step.resized.is_empty());
+    assert_eq!(ledger.status().committed, 4);
+
+    ledger.release(check);
+    ledger.release(busy);
+    // With no other demand the cloud scheduler must not grow the quiet reader into
+    // the cores it lent and discard the readings that let the next check start.
+    assert!(ledger.step(at(window + 1.0)).resized.is_empty());
+    run_at(
+        &mut ledger,
+        quiet,
+        2.0,
+        window + 1.0,
+        window + 5.0,
+        cpu + 2.0,
+    );
+    assert_eq!(ledger.status().committed, 2);
+    assert_eq!(ledger.step(at(window + 5.0)).resized, [(quiet, 4)]);
+}
+
+/// The two class floors and a reader using half its grant still count in full.
+#[test]
+fn only_the_quiet_grant_lends_beside_tip_batch_and_a_busy_reader() {
+    let mut limits = limits();
+    limits.cores = 10;
+    limits.floor.batch = 4;
+    let mut ledger = Ledger::new(limits);
+    let tip = ledger.enqueue(ask(Class::Tip, 2), T0);
+    let batch = ledger.enqueue(ask(Class::Batch, 4), T0);
+    let busy = ledger.enqueue(reader(2), T0);
+    let quiet = ledger.enqueue(reader(2), T0);
+    assert_eq!(ledger.step(T0).granted.len(), 4);
+    let window = LEND_WINDOW_SECONDS;
+    run_at(&mut ledger, busy, 1.0, 0.0, window, 0.0);
+    run_at(&mut ledger, quiet, 0.11, 0.0, window, 0.0);
+    let first = ledger.enqueue(ask(Class::Land, 1), at(window));
+    let second = ledger.enqueue(ask(Class::Land, 1), at(window));
+    let step = ledger.step(at(window));
+    assert_eq!(
+        step.granted.iter().map(|g| g.id).collect::<Vec<_>>(),
+        [first]
+    );
+    assert!(step.resized.is_empty());
+    assert!(ledger.holds(tip) && ledger.holds(batch) && ledger.holds(busy));
+    assert!(!ledger.holds(second));
+    assert_eq!(ledger.status().committed, 10);
+}

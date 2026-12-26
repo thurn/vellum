@@ -155,7 +155,8 @@ impl Ledger {
             let (ids, wants): (Vec<u64>, Vec<u32>) = self
                 .held
                 .iter()
-                .filter(|(_, h)| !h.stopping)
+                // Growing an idle build would discard the measurements that let it lend.
+                .filter(|(_, h)| !h.stopping && !h.usage.idle(h.cores))
                 .filter_map(|(&id, h)| Some((id, h.alone_to?.saturating_sub(h.cores))))
                 .filter(|&(_, missing)| missing > 0)
                 .unzip();

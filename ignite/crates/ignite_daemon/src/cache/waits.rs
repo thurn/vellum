@@ -36,9 +36,7 @@ impl ResultCache {
                 family: Some(format!("{}:{cause}", waited.verb)),
                 wall_s: *seconds,
                 disk,
-                waiting_for: (*cause == crate::steps::waited::OTHER)
-                    .then(|| waited.unrecognized.clone())
-                    .flatten(),
+                waiting_for: waited.details.get(cause.as_ref()).cloned(),
                 ..record.clone()
             });
         }

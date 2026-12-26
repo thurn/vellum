@@ -26,8 +26,8 @@ pub const LEND_WINDOW_SECONDS: f64 = 30.0;
 /// from swinging with each reading.
 pub const RECENT_SECONDS: f64 = 5.0;
 
-/// Cores kept beside a grant's measured use, so a command that uses 0.2 cores counts as 2 and a
-/// small rise in its use takes nothing from another grant.
+/// Extra capacity for a small rise in a command's use. A growing command using less than
+/// half a core already has room for a rise on its first core.
 const LEND_MARGIN: f64 = 1.0;
 
 /// Swap growth within [`SWAP_WINDOW_SECONDS`] beyond which no new work is admitted. The hour of
@@ -99,13 +99,17 @@ impl GrantUse {
             .is_some_and(|used| used < f64::from(cores) / 2.0)
     }
 
-    /// The cores the grant counts as using for admission, at most `cores`: its measured use
-    /// plus [`LEND_MARGIN`], rounded up, and at least one. A grant measured for less than
-    /// [`LEND_WINDOW_SECONDS`] counts all its cores.
-    pub fn lendable(&self, cores: u32) -> u32 {
+    /// A check using 0.11 cores still counted as two with the usual margin. Two such grants
+    /// could fill a four-core machine. Once a growing command has used less than half of even
+    /// its first core for the full window, keep that core and lend the rest. The recent rate
+    /// restores the margin when work resumes. Fixed commands keep their margin throughout.
+    pub fn lendable(&self, cores: u32, can_grow: bool) -> u32 {
         let Some(used) = self.measured() else {
             return cores;
         };
+        if can_grow && used < 0.5 {
+            return 1;
+        }
         let counted = (used + LEND_MARGIN).ceil().max(1.0);
         if counted >= f64::from(cores) {
             cores

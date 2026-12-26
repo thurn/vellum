@@ -18,13 +18,20 @@ impl Admission {
         *self.blocker.lock().unwrap_or_else(PoisonError::into_inner) = Some(blocker);
     }
 
-    /// What the request waits for now: the shared resource that is taken, or else its cores.
-    fn waits_for(&self) -> String {
-        let blocker = self.blocker.lock().unwrap_or_else(PoisonError::into_inner);
-        match blocker.as_ref().and_then(Blocker::resource) {
-            Some(name) => crate::steps::waited::resource_wait(name),
-            None => self.target.clone(),
-        }
+    /// Keep the displayed target stable as the pool changes. Resource waits already have
+    /// their own cause. For core waits, save the scheduler's decision with the elapsed time.
+    fn record_wait(&self, waiting: &mut Option<crate::steps::Waiting>) {
+        let blocker = self
+            .blocker
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let (what, reason) = match blocker.as_ref().and_then(Blocker::resource) {
+            Some(name) => (crate::steps::waited::resource_wait(name), None),
+            None => (self.target.clone(), blocker.map(|b| b.to_string())),
+        };
+        let wait = waiting.get_or_insert_with(|| crate::steps::waiting_for_cores(&what));
+        wait.update_with_reason(&what, None, None, reason);
     }
 
     pub(crate) fn describe(&self) -> Option<String> {
@@ -97,16 +104,63 @@ impl Scheduler {
                 self.advance(&mut state);
                 return None;
             }
-            let what = admission.waits_for();
-            match &waiting {
-                Some(waiting) => waiting.update(&what, None, None),
-                None => waiting = Some(crate::steps::waiting_for_cores(what)),
-            }
+            admission.record_wait(&mut waiting);
             state = self
                 .changed
                 .wait_timeout(state, CANCEL_RECHECK)
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::time::Timestamp;
+
+    use super::{Admission, Blocker};
+    use crate::steps::{Kind, Steps, Work};
+
+    #[test]
+    fn a_core_wait_records_each_blocker_without_restarting_the_wait() {
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let steps = Steps::new(clock.clone());
+        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+        let _entered = land.enter();
+        let admission = Admission {
+            target: "1 cores for land work (target)".to_owned(),
+            blocker: Mutex::new(None),
+        };
+        let mut waiting = None;
+        for (blocker, seconds) in [
+            (Blocker::Reclaiming, 3.0),
+            (
+                Blocker::SharedCores {
+                    total: 4,
+                    committed: 4,
+                    outside: 0,
+                },
+                27.0,
+            ),
+            (Blocker::Reclaiming, 2.0),
+        ] {
+            admission.blocked_by(blocker);
+            admission.record_wait(&mut waiting);
+            clock.advance(seconds);
+        }
+        assert_eq!(
+            land.view().waiting_for.as_deref(),
+            Some(admission.target.as_str())
+        );
+        drop(waiting);
+        let finished = land.test_snapshot();
+        assert_eq!(finished.by, [("cores".into(), 32.0)]);
+        assert_eq!(
+            finished.details["cores"],
+            "27 s: shared core pool exhausted (4 of 4 cores counted for Ignite grants, 0 for outside load); 5 s: lower-priority grants returning cores"
+        );
     }
 }
