@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   and `settle_entering_counters` runs once per move, after every entry choice,
   so a choice can only add to the sum. Rules tests in `entry_choices_counters`
   enter creatures with two sources of counters under an addition and a doubler.
+
 - A cost that depends on what a spell targets was added to or taken from the
   total after a minimum such as Trinisphere's, instead of before it (CR 601.2f).
   Lightning Bolt aimed at Boreal Elemental under Trinisphere was priced at
