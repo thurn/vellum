@@ -44,6 +44,19 @@ pub const ATTACHED_CANT_CREW: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "Enchanted creature can't ... transform." ([`Governed::Transform`]): Bound by Moonsilver's, a
+/// static ability of the Aura. No instruction and no daybound or nightbound ability turns the
+/// creature over ([CR 101.2]): "When a rule or effect allows or directs something to happen, and
+/// another effect states that it can't happen, the "can't" effect takes precedence." A permanent
+/// may still enter the battlefield transformed.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+pub const ATTACHED_CANT_TRANSFORM: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Transform(Objects::AttachedTo),
+    when: When::Never,
+};
+
 /// "As long as enchanted creature is face down, it can't be turned face up."
 /// ([`Governed::TurnFaceUp`]): Unable to Scream's.
 pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {

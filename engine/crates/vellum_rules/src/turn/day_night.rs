@@ -13,6 +13,7 @@ use vellum_card::definition::Shape;
 use vellum_card::{Act, TimeOfDay};
 use vellum_kernel::{DayNight, Number as _};
 
+use crate::actions::transform::cant_transform;
 use crate::bitboard::Bitboard;
 use crate::card::FaceIx;
 use crate::continuous::layers;
@@ -197,6 +198,7 @@ fn mismatches<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, now: DayNig
 
 /// Transforms each permanent that is front face up with daybound at night, or back face up
 /// with nightbound in the day (CR 702.145c, CR 702.145f), then raises their transform events.
+/// One that something keeps from transforming stays as it is (see CR 101.2).
 fn transform_mismatched<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -205,7 +207,7 @@ fn transform_mismatched<L: Layout>(
     let now = s.day_night();
     let mut mismatched = Bitboard::EMPTY;
     for &slot in s.battlefield() {
-        if mismatches(s, t, slot, now) {
+        if mismatches(s, t, slot, now) && !cant_transform(s, t, slot) {
             // Coverage reads granted abilities. Record them before the first
             // transformation makes the layer results stale for the whole battlefield.
             exercised(s, t, slot);

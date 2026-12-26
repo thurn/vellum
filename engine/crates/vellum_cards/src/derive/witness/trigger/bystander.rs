@@ -2,12 +2,18 @@
 //! the events no earlier opening gives a bystander: transforming, and becoming blocked where the
 //! trigger is one that an Equipment or Aura gives. A definition whose trigger listens to any
 //! permanent then triggers where the card does not.
+//!
+//! Another permanent transforms too for a trigger that listens to any permanent, and the permanent
+//! that the source is attached to for a trigger on it or a ban on its transforming.
 
-use vellum_card::{Ability, CardDef, Face, Modification, Objects, Subject, TriggerEvent, TurnStep};
+use vellum_card::{
+    Ability, CardDef, Face, Governed, Modification, Objects, Subject, Subtype, TriggerEvent,
+    TurnStep,
+};
 use vellum_scenario::{Action, P0, Permanent};
 
-use super::attached;
-use super::events::with_targets;
+use super::events::{add_mana_for, with_targets};
+use super::{attached, equip_ability, has_subtype, source_name};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::Opening;
@@ -21,12 +27,13 @@ pub(in crate::derive) fn bystander_openings(def: &'static CardDef) -> Vec<Openin
             continue;
         };
         let face = def.face(ix);
-        if face
-            .abilities
-            .iter()
-            .any(|a| triggers_on_this(a, |e| e == TriggerEvent::Transforms))
+        if (face.abilities.iter().filter_map(Ability::trigger))
+            .any(|trigger| !trigger.delayed && trigger.event == TriggerEvent::Transforms)
         {
             out.extend(another_transforms(def, place, face));
+        }
+        if face.abilities.iter().any(about_a_transforming_host) {
+            out.extend(attached_transforms(def, place, face));
         }
         if gives_blocked_trigger(face) {
             out.extend(another_is_blocked(def, place, face));
@@ -39,6 +46,16 @@ fn triggers_on_this(ability: &Ability, event: fn(TriggerEvent) -> bool) -> bool 
     ability
         .trigger()
         .is_some_and(|t| !t.delayed && matches!(t.subject, Subject::This) && event(t.event))
+}
+
+/// Whether `ability` triggers as the permanent it is attached to transforms, or keeps it from
+/// transforming.
+fn about_a_transforming_host(ability: &Ability) -> bool {
+    ability.trigger().is_some_and(|trigger| {
+        trigger.event == TriggerEvent::Transforms && matches!(trigger.subject, Subject::AttachedTo)
+    }) || ability
+        .rule()
+        .is_some_and(|rule| matches!(rule.what, Governed::Transform(Objects::AttachedTo)))
 }
 
 /// Whether `face` gives the permanent it is attached to a trigger on becoming blocked, such as
@@ -79,6 +96,36 @@ fn another_transforms(def: &'static CardDef, place: Place, face: &Face) -> Optio
         Stimulus::Try(Action::activate(P0, transforms, 0)),
         Stimulus::Keep,
     ]);
+    Some(opening)
+}
+
+/// Player 0 attaches the source to Chosen of Markov, then has the Chosen transform.
+fn attached_transforms(def: &'static CardDef, place: Place, face: &Face) -> Option<Opening> {
+    let (host, vampire) = (names::CHOSEN_OF_MARKOV, names::VICIOUS_CONQUISTADOR);
+    if [host, vampire].contains(&def.name) {
+        return None;
+    }
+    let aura = has_subtype(face, Subtype::Aura);
+    let place = if aura { Place::Hand } else { place };
+    let mut opening = Opening::new(def, place, "transform the attached permanent");
+    for card in [host, vampire] {
+        opening.permanent(P0, card);
+        opening.admit(def, card);
+    }
+    if aura {
+        add_mana_for(&mut opening, P0, def.name, 1);
+        opening.cast(def, P0, def.name);
+    } else {
+        for _ in 0..3 {
+            opening.permanent(P0, names::ISLAND);
+        }
+        let equip = Action::activate(P0, source_name(def, place), equip_ability(face)?);
+        opening.stimuli.push(Stimulus::Try(equip));
+    }
+    opening.aim(P0, host);
+    opening
+        .stimuli
+        .extend([Stimulus::Try(Action::activate(P0, host, 0)), Stimulus::Keep]);
     Some(opening)
 }
 

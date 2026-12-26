@@ -31,6 +31,7 @@ mod player_words;
 mod record;
 mod shared;
 mod spell_cost;
+pub mod turning_docs;
 mod when;
 mod words;
 pub use ability_sources::AbilitySources;
@@ -687,17 +688,10 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
     Crew(Objects),
-    /// Turning these permanents face up, by the special action ([CR 116.2b]) or by an effect
-    /// ([`crate::Effect::TurnFaceUp`]). With [`When::Never`], "As long as enchanted creature is
-    /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants
-    /// ([CR 101.2]). A permanent that is face up can't be turned face up anyway, so the change
-    /// needs no condition. Of
-    /// [`Objects::All`], "Permanents your opponents control can't be turned face up", which Karlov
-    /// Watchdog says during your turn.
-    ///
-    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-    /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
+    /// Turning these permanents face up. [Rules](turning_docs#turnfaceup).
     TurnFaceUp(Objects),
+    /// Transforming these permanents. [Rules](turning_docs#transform).
+    Transform(Objects),
     /// "The Aetherspark can't be attacked": creatures can't be declared attacking the
     /// planeswalker. [Rules](combat_docs#beattacked).
     BeAttacked(Objects),

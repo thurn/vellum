@@ -111,8 +111,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         } => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
-        // Any permanent's transforming, or its entering with the back face up.
-        Event::Transforms if matches!(trigger.subject, Subject::A(_)) => Event::EntersTransformed,
+        // Another permanent's transforming, or its entering with the back face up.
+        Event::Transforms if !matches!(trigger.subject, Subject::This) => Event::EntersTransformed,
         Event::Transforms => Event::EntersOrTransformsInto,
         // A permanent sacrificed becomes one that died however it did.
         // Creatures that die together are the nearest to those dealt excess damage together.

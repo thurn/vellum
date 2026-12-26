@@ -609,7 +609,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
         G::CantPhaseIn(o) => objects_of(o, G::CantPhaseIn),
-        G::BecomeSuspected(_) | G::Crew(_) => small::creature_ban(what),
+        G::BecomeSuspected(_) | G::Crew(_) | G::Transform(_) => small::creature_ban(what),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(o) => objects_of(o, G::IgnoreHexproof),

@@ -445,6 +445,12 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantCrew,
+    /// The permanent this is about can't transform (see [CR 101.2]): "the "can't" effect takes
+    /// precedence." Asked of each permanent an instruction, or a daybound or nightbound ability,
+    /// would transform, of its own abilities and those of what is attached to it.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantTransform,
     /// No creature can attack the players this applies to, nor a planeswalker they control (see
     /// [CR 508.1c]): "The active player checks each creature they control to see whether it's
     /// affected by any restrictions". Only a resolving effect starts it, on the player it

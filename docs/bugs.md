@@ -123,6 +123,14 @@ was not found and fixed in the same session. Newest first.
   alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
+- "You may transform it" asked its question even when the permanent could not
+  transform, such as one whose card has a single face. A player can't choose an
+  impossible option (CR 608.2d), so `interpret/may.rs` now asks only about
+  permanents that `transform::transformable` says would turn over. Guard: the
+  scenario "Vildin-Pack Alpha asks nothing about a Werewolf with one face" and
+  `a_permanent_that_cant_transform_is_not_asked_about`. No lint finds the class,
+  because each effect has its own reasons for being impossible.
+
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
   trigger's source filter checked card type and controller only, and Oracle's
