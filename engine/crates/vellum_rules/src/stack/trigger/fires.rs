@@ -581,12 +581,19 @@ pub(super) fn fires<L: Layout>(
         MatchedEvent::TappedTogether { object } => subject
             .matches(object, words)
             .then(|| info(None, you, L::Count::ZERO)),
-        // Excess noncombat damage dealt to a creature (see CR 120.4a). Batched ("one or more")
-        // triggers name none of them; unbatched ("a creature") triggers name it and carry the
-        // excess damage amount.
-        MatchedEvent::ExcessDamage { object, amount } => subject
-            .matches(object, words)
-            .then(|| info((!trigger.batched).then_some(object), you, amount)),
+        // Excess damage dealt to a permanent (see CR 120.10). Batched ("one or more") triggers name
+        // none of them; unbatched ("a creature") triggers name it and carry the excess damage.
+        MatchedEvent::ExcessDamage {
+            object,
+            amount,
+            combat,
+        } => ((!combat
+            || matches!(
+                classified,
+                ClassifiedTrigger::ExcessDamage { combat_too: true }
+            ))
+            && subject.matches(object, words))
+        .then(|| info((!trigger.batched).then_some(object), you, amount)),
         MatchedEvent::UntappedInStep { player, permanents } if whose(player) => {
             permanents::untapped_in_step(&subject, player, permanents, words)?
         }

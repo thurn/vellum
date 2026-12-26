@@ -176,6 +176,9 @@ pub enum Continuous<L: Layout = Small> {
     EntersWith(Spell<L>, CounterKind, L::Count),
     /// Replaces zone changes or counters, as the player's lasting effect says ([`replacing`]).
     Replacing(Seat, LastingReplacement),
+    /// [`Continuous::Replacing`] about a permanent as well, as "they enter as copies of the chosen
+    /// creature" is. It lasts whatever becomes of that permanent, and keeps the X it remembers.
+    ReplacingAbout(Seat, LastingReplacement, ObjectRef<L>, L::Count),
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
     DamageSource(Seat, ObjectRef<L>),
@@ -348,6 +351,9 @@ pub enum Payload<L: Layout = Small> {
     EntryChoice(Copiable<L>),
     /// What happens to the affected player or permanent the next time ([`one_time`]).
     OneTime(OneTime),
+    /// [`Payload::Replacing`] about this permanent as well ([`Continuous::ReplacingAbout`]), as it
+    /// was then, and the X it remembered: it may have left since.
+    ReplacingAbout(LastingReplacement, ObjectRef<L>, L::Count),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -683,6 +689,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Damage(..)
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
+                | Continuous::ReplacingAbout(..)
                 | Continuous::NextDraw(..)
                 | Continuous::SkipNextStep(..)
                 | Continuous::NextAdaptAsBare(_)

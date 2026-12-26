@@ -33,6 +33,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::InPhase(player, ..)
             | Continuous::Damage(player, _)
             | Continuous::Replacing(player, _)
+            | Continuous::ReplacingAbout(player, ..)
             | Continuous::NextDraw(player, _)
             | Continuous::SkipNextStep(player, _)
             | Continuous::DamageToPlayer(player, ..)
@@ -65,6 +66,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::Damage(_, effect) => Payload::Damage(effect),
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
             Continuous::Replacing(_, effect) => Payload::Replacing(effect),
+            Continuous::ReplacingAbout(_, effect, about, x) => {
+                Payload::ReplacingAbout(effect, about, x)
+            }
             Continuous::NextDraw(_, instead) => Payload::NextDraw(instead),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
             Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),

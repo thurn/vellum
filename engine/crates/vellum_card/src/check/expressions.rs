@@ -289,8 +289,10 @@ impl Scope<'_> {
                         ..
                     }
                     | Trigger {
-                        // Excess noncombat damage dealt to a creature (CR 120.4a).
-                        event: TriggerEvent::DealtExcessNoncombatDamage,
+                        // The excess damage dealt to one permanent (CR 120.10).
+                        event:
+                            TriggerEvent::DealtExcessNoncombatDamage
+                            | TriggerEvent::DealtExcessDamage,
                         batched: false,
                         ..
                     }

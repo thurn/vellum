@@ -604,6 +604,9 @@ impl Effect {
                         visit(Node::PlacedCounter(*kind));
                         amount.walk(visit);
                     }
+                    if let Some(of) = replacement.lasting_original() {
+                        of.walk(visit);
+                    }
                 }
                 if let Some(restriction) = self.restricted_mana() {
                     restriction.walk(visit);

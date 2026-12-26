@@ -135,6 +135,7 @@ impl<L: Layout> State<L> {
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
+                | Payload::ReplacingAbout(..)
                 | Payload::NextDraw(_)
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)

@@ -151,6 +151,12 @@ impl<L: Layout> Prevented<L> {
         (self.tokens, self.together) = (1, tokens);
     }
 
+    /// How many sources deal the amount being replaced together: the tokens of a stack
+    /// ([`Prevented::of_stack`]), or 1.
+    pub(super) fn sources(&self) -> u64 {
+        self.together
+    }
+
     /// Notes that the shield counters of `on` prevented some of the damage.
     pub(super) fn shield(&mut self, on: ObjectRef<L>) {
         self.shielded.insert(on.slot);

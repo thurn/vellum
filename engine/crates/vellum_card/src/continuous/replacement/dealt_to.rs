@@ -8,6 +8,15 @@ use crate::filter::Filter;
 use crate::index::AbilityIx;
 
 impl Replacement {
+    /// "If a source would deal damage to a permanent or player, it deals [N times] that damage
+    /// to that permanent or player instead." (Furnace of Rath)
+    pub const fn multiplies_damage(n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(&DamageMatch::ANY),
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
     /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
     /// Confinement), "you" being the permanent's controller.
     pub const fn prevents_damage_to(players: Players) -> Replacement {
@@ -75,6 +84,20 @@ impl Replacement {
         Replacement {
             replaces: Replaced::DamageToThis,
             rewrite: Rewrite::PreventAndTrigger(AbilityIx::new(then)),
+        }
+    }
+
+    /// "If [a source] would deal damage to [a recipient], prevent [n] of that damage"
+    /// ([`Rewrite::Prevent`]), of the damage `matching` accepts: combat damage or not, and each time
+    /// such a source would deal some ([CR 615.1]): "Some continuous effects are prevention
+    /// effects." Two permanents that say it prevent twice as much, and damage that can't be
+    /// prevented is dealt in full (see CR 615.12). Valkmira, Protector's Shield.
+    ///
+    /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+    pub const fn prevents_some_damage(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::Prevent(n),
         }
     }
 

@@ -6923,5 +6923,11 @@
     "card": "Purphoros, Bronze-Blooded",
     "scenario": "generated 62: put a permanent from hand with only P0 holding a match on the battlefield",
     "gap": "XMage asks a yes-or-no question before the choice of the card. The script has no answer to it, so the choice of the card is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mystic Reflection",
+    "scenario": "Clone enters as a copy of the creature Mystic Reflection chose",
+    "gap": "XMage applies Clone's own copy effect first and asks what it copies. Vellum applies Mystic Reflection's first, after which the permanent is no Clone, so it asks nothing and the exporter has no answer to the extra choice. Either order ends with the same copy."
   }
 ]

@@ -12,6 +12,7 @@ use vellum_card::{ColorChanges, FaceAbility, FaceIx};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::object::ObjectRef;
 use crate::state::State;
 
 use super::{Affects, Kinds, Payload};
@@ -38,6 +39,10 @@ pub struct LastingReplacementAt<L: Layout> {
     /// The player who controlled that spell or ability, "you" in it.
     pub player: Seat,
     pub effect: LastingReplacement,
+    /// The permanent it is about too, as it was as the effect began ([`super::Continuous::ReplacingAbout`]).
+    pub about: Option<ObjectRef<L>>,
+    /// The X that permanent remembered then, or 0.
+    pub x: L::Count,
 }
 
 impl<L: Layout> State<L> {
@@ -51,15 +56,32 @@ impl<L: Layout> State<L> {
     /// spells and abilities started, in the order they began. With none, one AND.
     #[inline]
     pub fn lasting_replacements(&self) -> impl Iterator<Item = LastingReplacementAt<L>> + '_ {
-        (self.effects.of(Kinds::REPLACING).iter()).filter_map(|e| match (e.affected, e.payload) {
-            (Affects::Player(player), Payload::Replacing(effect)) => Some(LastingReplacementAt {
+        (self.effects.of(Kinds::REPLACING).iter()).filter_map(|e| {
+            let (player, effect, about, x) = match (e.affected, e.payload) {
+                (Affects::Player(player), Payload::Replacing(effect)) => {
+                    (player, effect, None, L::Count::default())
+                }
+                (Affects::Player(player), Payload::ReplacingAbout(effect, about, x)) => {
+                    (player, effect, Some(about), x)
+                }
+                _ => return None,
+            };
+            Some(LastingReplacementAt {
                 source: e.source,
                 timestamp: e.timestamp,
                 player,
                 effect,
-            }),
-            _ => None,
+                about,
+                x,
+            })
         })
+    }
+
+    /// Whether a [`LastingReplacement`] in force is about `object`, which may have left since
+    /// ([`super::Continuous::ReplacingAbout`]).
+    pub(crate) fn replacing_about(&self, object: ObjectRef<L>) -> bool {
+        self.lasting_replacements()
+            .any(|at| at.about == Some(object))
     }
 
     /// Ends the replacement that `source` started at `timestamp`, as its one use is made: "the next
@@ -68,7 +90,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn use_up_lasting_replacement(&mut self, source: L::Card, timestamp: u16) {
         let done = self.effects.end(|e| {
-            !(matches!(e.payload, Payload::Replacing(_))
+            !(e.payload.kind() == Kinds::REPLACING
                 && e.source == source
                 && e.timestamp == timestamp)
         });

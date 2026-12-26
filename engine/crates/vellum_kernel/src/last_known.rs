@@ -549,7 +549,7 @@ impl<L: Layout> State<L> {
 
     /// Forgets the rows that no waiting trigger, stack entry or delayed trigger names (a waiting
     /// trigger or stack entry names what its source was attached to, too, and the entrants it
-    /// carries), and
+    /// carries) and that no lasting replacement is about ([`State::replacing_about`]), and
     /// the kept spells no waiting trigger or stack entry names: the rules call it
     /// as a player would receive priority, when no resolution is under way. The objects
     /// carried by a delayed ability are kept until that same point.
@@ -622,6 +622,7 @@ impl<L: Layout> State<L> {
                             .any(|target| target.as_object() == Some(r))
                 })
                 || self.carries_entrant(r)
+                || self.replacing_about(r)
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
         for row in self.last_known.iter().filter(|row| named(row.object())) {

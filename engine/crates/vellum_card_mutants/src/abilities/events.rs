@@ -67,6 +67,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Enters | Event::Dies | Event::LeavesWithoutDying | Event::ReturnedToHand => {
             Event::Leaves
         }
+        // Of combat damage too, or not.
+        Event::DealtExcessDamage => Event::DealtExcessNoncombatDamage,
         // Sacrificing the source instead of exploiting a creature.
         Event::Exploits => Event::Sacrifices,
         // Whatever the two mana values are.

@@ -105,12 +105,29 @@ impl Replacement {
         players: Players,
         rewrite: Rewrite,
     ) -> Replacement {
+        Replacement::counters_put_by(Players::You, objects, players, rewrite)
+    }
+
+    /// [`Replacement::counters_you_put`] of the counters that `by` put: "If an opponent would put
+    /// one or more counters on a permanent or player, they put half that many of each of those
+    /// kinds of counters on that permanent or player instead, rounded down" (Vorinclex, Monstrous
+    /// Raider). An object that enters with counters has them put by its controller, unless the
+    /// effect says who does ([CR 122.6a]): "If the effect doesn't specify a player, the object's
+    /// controller puts those counters on it."
+    ///
+    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
+    pub const fn counters_put_by(
+        by: Players,
+        objects: &'static Filter,
+        players: Players,
+        rewrite: Rewrite,
+    ) -> Replacement {
         Replacement {
             replaces: Replaced::Counters {
                 objects,
                 kind: None,
                 only_effects: false,
-                by: Some(Players::You),
+                by: Some(by),
                 players: Some(players),
             },
             rewrite,

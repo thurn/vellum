@@ -4,9 +4,11 @@
 use super::Kind;
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::render::Ctx;
 use crate::render::conditions::without_you;
 use crate::render::words::number;
+use crate::render::words::with_article;
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -50,11 +52,10 @@ impl Ctx {
 
     /// What a permanent met earlier in the turn: "a legendary creature", and "a Spider you
     /// controlled" of one that was yours then, and may no longer be.
-    pub(super) fn met_earlier(&mut self, other: Filter) -> String {
-        let kind = Kind::Permanent;
+    pub(in crate::render) fn met_earlier(&mut self, other: Filter) -> String {
         match without_you(other) {
-            Some(yours) => format!("{} you controlled", self.noun(yours, kind).indefinite(kind)),
-            None => self.noun(other, kind).indefinite(kind),
+            Some(yours) => format!("{} you controlled", self.met_kind(yours)),
+            None => self.met_kind(other),
         }
     }
 
@@ -72,5 +73,24 @@ impl Ctx {
             )
         };
         format!("controlled by a player who was dealt combat damage by {by} this turn")
+    }
+
+    /// "A legendary creature", or "a Giant, Wizard, or spell" of a filter that names spells beside
+    /// permanents.
+    fn met_kind(&mut self, other: Filter) -> String {
+        let kind = Kind::Permanent;
+        let named = match other {
+            Filter::AnyOf(kinds) if other.names_spells() => kinds,
+            _ => return self.noun(other, kind).indefinite(kind),
+        };
+        let mut words: Vec<String> = (named.iter())
+            .map(|&each| match each {
+                Filter::InZone(Zone::Stack) => "spell".to_owned(),
+                each => self.noun(each, kind).singular(kind),
+            })
+            .collect();
+        let last = words.pop().unwrap_or_default();
+        let comma = if words.len() > 1 { "," } else { "" };
+        with_article(&format!("{}{comma} or {last}", words.join(", ")))
     }
 }

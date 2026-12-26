@@ -169,6 +169,7 @@ impl Ctx {
             Count::Multiply(2) => "twice that many".to_owned(),
             Count::Multiply(n) => format!("{} times that many", number(n)),
             Count::Plus(n) => format!("that many plus {}", number(n)),
+            Count::Half => "half that many".to_owned(),
         };
         if let (None, Some(who), Some(kind), Filter::Not(Filter::Any)) =
             (by, players, kind, objects)
@@ -176,7 +177,12 @@ impl Ctx {
             return self.counters_got(who, kind, &many);
         }
         if let Some(by) = by {
-            return self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
+            let clause =
+                self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
+            return match count {
+                Count::Half => format!("{clause}, rounded down"),
+                Count::Multiply(_) | Count::Plus(_) => clause,
+            };
         }
         if only_effects {
             let that = noun.that_permanent();

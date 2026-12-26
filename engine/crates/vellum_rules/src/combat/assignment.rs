@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 510, CR 702.2c, CR 702.4, CR 702.19b, CR 702.19d
 
-use super::damage::{Gathered, held_poison::HeldPoison};
+use super::damage::{Gathered, excess_in_combat::ExcessInCombat, held_poison::HeldPoison};
 use super::{banding, damage, stacks};
 use super::{blockers_of, has, in_combat_now};
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -632,7 +632,8 @@ fn deal_keeping<L: Layout>(
     let mut shielded = Bitboard::<L::Slot>::EMPTY;
     let shields = t.can(Capability::CounterReplacements);
     let mut prevented = Prevented::while_replacing(s);
-    let mut parts = damage::excess_this_turn::asks(t).then(Vec::new);
+    let excess = ExcessInCombat::before(s, t);
+    let mut parts = (excess.is_some() || damage::excess_this_turn::asks(t)).then(Vec::new);
     let mut poison = HeldPoison::before(s, t, assigned.iter().map(|a| a.source));
     sink.together();
     let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
@@ -691,7 +692,12 @@ fn deal_keeping<L: Layout>(
     sink.apart();
     dealt?;
     if let Some(parts) = parts {
-        damage::excess_this_turn::note_combat(s, t, &parts)?;
+        if damage::excess_this_turn::asks(t) {
+            damage::excess_this_turn::note_combat(s, t, &parts)?;
+        }
+        if let Some(excess) = excess {
+            excess.offer(s, t, &parts)?;
+        }
     }
     if let Some(prevented) = prevented {
         prevented.put(&mut Game::new(s, t, sink))?;

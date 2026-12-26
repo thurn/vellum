@@ -4,7 +4,8 @@
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
 //! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens. Another kind
-//! is about the next objects to enter, and the event that has them ends it ([`enters_with`]).
+//! is about the next objects to enter, and the event that has them ends it ([`enters_with`],
+//! [`super::entering::named_copies`]).
 
 use vellum_card::{Amount, Duration, Replaced, Replacement, Rewrite, Words};
 use vellum_kernel::query::Copiable;
@@ -18,7 +19,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::{Entry, Sink};
-use crate::state::{Continuous, LastingReplacement, LastingReplacementAt, State, Zone};
+use crate::state::{Continuous, LastingReplacement, LastingReplacementAt, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
 /// [`Effect::ReplaceUntil`](vellum_card::Effect::ReplaceUntil): starts the replacement for the
@@ -38,6 +39,16 @@ pub(crate) fn instruction<L: Layout>(
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.lasting_replacement_part(replacement))
         .expect("the instruction is in the ability it came from");
+    // "They enter as copies of the chosen creature".
+    let about = if let Rewrite::EnterAsCopyOf(of) = replacement.rewrite {
+        let mut named = run.permanents(of);
+        let Some(original) = run.state().next_permanent(&mut named) else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some((ObjectRef::from(original), run.state().x_of(original.slot())))
+    } else {
+        None
+    };
     let (game, resolution) = run.resolving();
     let effect = LastingReplacement {
         face,
@@ -45,12 +56,11 @@ pub(crate) fn instruction<L: Layout>(
         part,
         colors: resolution.words(game).color_changes(),
     };
-    continuous::start(
-        game,
-        resolution,
-        Continuous::Replacing(controller, effect),
-        duration,
-    )?;
+    let effect = match about {
+        Some((about, x)) => Continuous::ReplacingAbout(controller, effect, about, x),
+        None => Continuous::Replacing(controller, effect),
+    };
+    continuous::start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
@@ -145,7 +155,7 @@ pub(super) fn enters_with<L: Layout>(
 }
 
 /// Ends each replacement that applied to one of `entering`, the objects the batch puts onto the
-/// battlefield ([`enters_with`]). One that applied only to an object that does not enter after all,
+/// battlefield ([`enters_with`], [`super::entering::named_copies`]). One that applied only to an object that does not enter after all,
 /// such as an Aura with nothing to enchant, waits for the next time.
 #[cold]
 #[inline(never)]

@@ -177,7 +177,12 @@ fn create_batch<L: Layout>(
     let mut tokens = Bitboard::EMPTY;
     // A copy of a double-faced permanent enters with the same face up (CR 707.8a).
     let mut face = FaceIx::FRONT;
-    if may_stack && count_u64 > 1 && stack::can_stack(t, &what) {
+    if may_stack
+        && count_u64 > 1
+        && stack::can_stack(t, &what)
+        // Each asks what the card it enters as a copy of asks.
+        && !crate::replacement::next_enters_as_copy(s, t)
+    {
         let slot = if let Some(slot) =
             L::Slot::pool().find(|&slot| s.object(slot).zone() == Zone::Nowhere)
         {

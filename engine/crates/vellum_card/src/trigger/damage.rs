@@ -346,4 +346,19 @@ impl Trigger {
             Subject::A(creature),
         )
     }
+
+    /// "Whenever [a permanent] is dealt excess damage", combat damage or not
+    /// ([`TriggerEvent::DealtExcessDamage`]), as on Aegar, the Freezing Flame. It triggers once for
+    /// each such permanent and each time damage is dealt, for what all the sources deal it at once
+    /// ([CR 120.10]): "If those sources together dealt an amount of damage to a creature greater
+    /// than lethal damage, excess damage equal to the difference was dealt to that creature. If
+    /// those sources together dealt an amount of damage to a planeswalker greater than that
+    /// planeswalker's loyalty before the damage was dealt, excess damage equal to the difference was
+    /// dealt to that planeswalker." The trigger's object is the permanent, and its amount the excess
+    /// damage ([`crate::Amount::Carried`]).
+    ///
+    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    pub const fn is_dealt_excess_damage(permanent: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::DealtExcessDamage, Subject::A(permanent))
+    }
 }

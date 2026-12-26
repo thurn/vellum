@@ -191,8 +191,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             About::Either,
             trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
         ),
-        // The permanents tapped, or the creatures dealt excess damage, any player's.
-        ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage
+        // The permanents tapped, or the permanents dealt excess damage, any player's.
+        ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage { .. }
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
         | ClassifiedTrigger::LastCounterRemoved(_)

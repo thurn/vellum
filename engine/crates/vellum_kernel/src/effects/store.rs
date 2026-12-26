@@ -104,6 +104,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
                 }
+                Payload::ReplacingAbout(.., x) => {
+                    fits_number::<M::Count>("the X of a permanent", x.to_i64())?;
+                }
                 Payload::DamageToPlayer(_, amount) => {
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
@@ -162,6 +165,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::InPhase(..)
                                 | Payload::Damage(_)
                                 | Payload::Replacing(_)
+                                | Payload::ReplacingAbout(..)
                                 | Payload::NextDraw(_)
                                 | Payload::OneTime(_)
                                 | Payload::DamageSource(_)
@@ -308,7 +312,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             ))
         };
         let replacing = || {
-            let e = (self.entries.iter()).find(|e| matches!(e.payload, Payload::Replacing(_)))?;
+            let mut found = self.of(Kinds::REPLACING).iter();
+            let e = found.find(|e| e.payload.kind() == Kinds::REPLACING)?;
             let Affects::Player(player) = e.affected else {
                 return None;
             };

@@ -173,6 +173,7 @@ impl Ctx {
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::DealtExcessNoncombatDamage
+            | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
@@ -561,6 +562,7 @@ impl Ctx {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::DealtExcessNoncombatDamage
+            | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
@@ -738,6 +740,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfBackupAbility => self.becomes_target(trigger),
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::DealtExcessNoncombatDamage
+            | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesTappedNotAttacking => objects::becomes(trigger).to_owned(),
             TriggerEvent::BecomesAttached {

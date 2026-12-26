@@ -276,7 +276,9 @@ impl Ability {
                     if_copied.walk(visit);
                 }
                 Rewrite::EntersTappedUnlessRevealOrControl(filter) => filter.walk(visit),
-                Rewrite::MayCreateCopiesOf(of) | Rewrite::BecomeCopyOf { of, .. } => of.walk(visit),
+                Rewrite::MayCreateCopiesOf(of)
+                | Rewrite::BecomeCopyOf { of, .. }
+                | Rewrite::EnterAsCopyOf(of) => of.walk(visit),
                 Rewrite::RevealOrControlCounter { filter, kind, .. } => {
                     visit(Node::PlacedCounter(*kind));
                     filter.walk(visit);
@@ -341,6 +343,8 @@ impl Ability {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::Prevent(_)
+                | Rewrite::HalveRoundedDown
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::PreventAndRemoveCounters(..)

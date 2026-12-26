@@ -1,13 +1,14 @@
 //! The check of "the next time one or more [objects] enter this turn, each enters with
-//! [counters]" ([`crate::Replacement::next_enter_with_counters`]).
+//! [counters]" ([`crate::Replacement::next_enter_with_counters`]) or "they enter as copies of [a
+//! target]" ([`crate::Replacement::next_enter_as_copies_of`]).
 
 use super::modifications::about_the_object;
-use super::{Amount, Checked, Filter, Malformed, Rewrite, Scope};
+use super::{Amount, Checked, Filter, Malformed, Objects, Rewrite, Scope};
 use crate::continuous::Duration;
 
 impl Scope<'_> {
     /// A lasting replacement of how the next objects that `filter` accepts enter: with a fixed
-    /// number of counters, this turn. The filter asks what the object would be on the battlefield
+    /// number of counters or as copies of a target, this turn. The filter asks what the object would be on the battlefield
     /// and whether you would control it.
     pub(super) const fn next_enter(
         self,
@@ -16,12 +17,21 @@ impl Scope<'_> {
         duration: Duration,
     ) -> Checked {
         if !matches!(duration, Duration::EndOfTurn)
-            || !matches!(rewrite, Rewrite::EntersWithCounters(_, Amount::Fixed(1..)))
+            || !matches!(
+                rewrite,
+                Rewrite::EntersWithCounters(_, Amount::Fixed(1..))
+                    | Rewrite::EnterAsCopyOf(Objects::Target(_))
+            )
             || !about_the_object(filter, true)
         {
             return Err(Malformed::NotYet(
-                "a replacement of how the next objects enter other than with a fixed number of counters this turn",
+                "a replacement of how the next objects enter other than with a fixed number of counters or as copies of a target this turn",
             ));
+        }
+        if let Rewrite::EnterAsCopyOf(of) = &rewrite
+            && let Err(malformed) = self.objects(of)
+        {
+            return Err(malformed);
         }
         self.filter(filter)
     }

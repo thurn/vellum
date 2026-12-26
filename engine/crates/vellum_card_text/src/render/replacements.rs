@@ -380,6 +380,9 @@ impl Ctx {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::AtLeast(*amount))]
             }
             (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
+            (Replaced::Damage(matching), Rewrite::Prevent(n)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::Prevented(n))]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
                 vec![self.prevented_to_mill(*matching, players, 1)]
             }
@@ -478,7 +481,7 @@ impl Ctx {
             }
             (
                 Replaced::Tokens { .. } | Replaced::Counters { .. },
-                Rewrite::Multiply(_) | Rewrite::Plus(_),
+                Rewrite::Multiply(_) | Rewrite::Plus(_) | Rewrite::HalveRoundedDown,
             ) => vec![self.replaced_number(replaces, Count::of(rewrite))],
             (
                 Replaced::None
@@ -552,6 +555,9 @@ impl Ctx {
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::Prevent(_)
+                | Rewrite::HalveRoundedDown
+                | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
@@ -753,18 +759,11 @@ impl Ctx {
             Count::Multiply(n) => format!("{} times that many of those tokens", number(n)),
             Count::Plus(1) => "those tokens plus an additional token".to_owned(),
             Count::Plus(n) => format!("that many tokens plus {}", number(n)),
+            Count::Half => "half that many of those tokens, rounded down,".to_owned(),
         };
         format!(
             "if an effect would create one or more tokens under {under} control, it creates {many} \
              instead"
-        )
-    }
-
-    /// "Land that entered the battlefield under your control this turn".
-    pub(super) fn lands_entered(&mut self, players: Players) -> String {
-        format!(
-            "land that entered the battlefield under {} control this turn",
-            self.possessive(players)
         )
     }
 }
@@ -774,15 +773,18 @@ impl Ctx {
 pub(super) enum Count {
     Multiply(u8),
     Plus(u8),
+    /// Half as many, rounded down.
+    Half,
 }
 
 impl Count {
-    /// The count `rewrite` makes: a `Plus` for every rewrite but `Multiply`, which the callers
-    /// pass only with `Multiply` or `Plus`.
+    /// The count `rewrite` makes: a `Plus` of 0 for a rewrite of no number, which no caller
+    /// passes.
     pub(super) fn of(rewrite: Rewrite) -> Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
             Rewrite::Plus(n) => Count::Plus(n),
+            Rewrite::HalveRoundedDown => Count::Half,
             Rewrite::OneThenChangeRule
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
@@ -834,6 +836,8 @@ impl Count {
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }

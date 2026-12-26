@@ -54,8 +54,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
 /// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and put one counter on its
-/// permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
+/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`]) if it is `preventable`, or prevent it and put one
+/// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
 /// ([`Rewrite::PreventAndMill`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
@@ -79,11 +79,12 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::Prevent(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf),
         } if a.kind() == AbilityKind::Replacement
-            && (preventable || change != Rewrite::PreventAll) =>
+            && (preventable || !matches!(change, Rewrite::PreventAll | Rewrite::Prevent(_))) =>
         {
             Some((matching, change))
         }
@@ -118,6 +119,8 @@ pub(super) fn changed<L: Layout>(
                     kind,
                     prevents: preventable,
                 }
+            } else if let Rewrite::Prevent(n) = rewrite {
+                Change::PreventEach(n)
             } else if let Rewrite::PreventAndMill(players) = rewrite {
                 Change::PreventForMill {
                     mills: (players, 1),
@@ -451,7 +454,8 @@ fn shown_by_its_card<L: Layout>(
 ///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
-/// are applied in the order they began, and multipliers, additions and minimums in the order found.
+/// are applied in the order they began, after an ability that prevents some of each damage
+/// ([`Change::PreventEach`]), which leaves the shields more, and multipliers, additions and minimums in the order found.
 /// Effects of two kinds give different
 /// damage in different orders (Furnace of Rath's ruling: "That player can either (a) prevent 4
 /// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
@@ -534,7 +538,8 @@ pub(super) fn choose<L: Layout>(
         prevention => prevention,
     };
     let shield = found()
-        .find(|c| c.change == Change::PreventSome)
+        .find(|c| matches!(c.change, Change::PreventEach(_)))
+        .or_else(|| found().find(|c| c.change == Change::PreventSome))
         .filter(|_| for_counters.is_none());
     let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
     // Damage that can't be prevented meets both, in either order alike.

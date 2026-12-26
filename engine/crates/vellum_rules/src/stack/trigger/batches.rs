@@ -145,9 +145,9 @@ pub(super) fn lost_together<L: Layout>(
     match_once(s, t, &MatchedEvent::LifeLostExactly { player, amount })
 }
 
-/// Matches the creature `object`, just dealt `amount` excess noncombat damage, against the
-/// abilities that trigger when "one or more" creatures (batched, once per damage event) or "a
-/// creature" (unbatched, once per creature) is dealt excess noncombat damage.
+/// Matches the permanent `object`, just dealt `amount` excess damage, `combat` damage or not,
+/// against the abilities that trigger when "one or more" creatures (batched, once per damage
+/// event) or "a creature" (unbatched, once per creature) is dealt excess damage.
 #[cold]
 #[inline(never)]
 pub(crate) fn dealt_excess<L: Layout>(
@@ -155,8 +155,13 @@ pub(crate) fn dealt_excess<L: Layout>(
     t: &GameTable,
     object: ObjectRef<L>,
     amount: L::Count,
+    combat: bool,
 ) -> Result<(), Full> {
-    let e = MatchedEvent::ExcessDamage { object, amount };
+    let e = MatchedEvent::ExcessDamage {
+        object,
+        amount,
+        combat,
+    };
     let mut visited = Vec::new();
     visit_kind(s, t, e.kind(), &mut |s, trigger, of, words| {
         if trigger.batched {

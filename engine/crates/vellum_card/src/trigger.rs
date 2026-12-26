@@ -577,14 +577,13 @@ pub enum TriggerEvent {
     ///
     /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
     Taps,
-    /// "Whenever one or more [subject] are dealt excess noncombat damage", always
-    /// [`Trigger::batched`]: once for all the damage one instruction deals. Excess damage is
-    /// what goes past lethal damage ([CR 120.10]): "If those sources together dealt an amount of
-    /// damage to a creature greater than lethal damage, excess damage equal to the difference
-    /// was dealt to that creature." Magmatic Galleon's.
-    ///
-    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    /// "Whenever one or more [subject] are dealt excess noncombat damage", once for all the damage
+    /// one instruction deals ([`Trigger::batched`]), or "whenever [subject] is", once for each:
+    /// damage past what is lethal (see CR 120.10). Magmatic Galleon's and Fall of Cair Andros's.
     DealtExcessNoncombatDamage,
+    /// "Whenever [subject] is dealt excess damage", in combat or not
+    /// ([`Trigger::is_dealt_excess_damage`]).
+    DealtExcessDamage,
     /// "Whenever you untap one or more [subject] during your untap step", always
     /// [`Trigger::batched`] and with [`Players::You`]: once for all that untap together
     /// ([CR 502.3]), with their number as [`crate::Amount::Carried`]. One that a stun counter or

@@ -275,18 +275,6 @@ impl Replacement {
         }
     }
 
-    /// "If [objects] would enter and it wasn't cast, put it into [instead] instead": "If a
-    /// nontoken creature would enter and it wasn't cast, exile it instead."
-    pub const fn enters_not_cast(objects: &'static Filter, instead: Zone) -> Replacement {
-        Replacement {
-            replaces: Replaced::Enters {
-                objects,
-                not_cast: true,
-            },
-            rewrite: Rewrite::ToZone(instead),
-        }
-    }
-
     /// "Each other [objects] enters with an additional [n] [kind] counters on it": Grumgully,
     /// the Generous's "Each other non-Human creature you control enters with an additional
     /// +1/+1 counter on it." and Metallic Mimic's "Each other creature you control of the chosen
@@ -314,15 +302,6 @@ impl Replacement {
                 not_cast: false,
             },
             rewrite: Rewrite::EntersWithCounters(kind, n),
-        }
-    }
-
-    /// "If a source would deal damage to a permanent or player, it deals [N times] that damage
-    /// to that permanent or player instead." (Furnace of Rath)
-    pub const fn multiplies_damage(n: u8) -> Replacement {
-        Replacement {
-            replaces: Replaced::Damage(&DamageMatch::ANY),
-            rewrite: Rewrite::Multiply(n),
         }
     }
 
@@ -387,7 +366,7 @@ pub enum Replaced {
     /// the word 'instead' are replacement effects." With [`Rewrite::Multiply`], "it deals
     /// double (triple) that damage instead" (Furnace of Rath, Fiery Emancipation); with
     /// [`Rewrite::Plus`], "it deals that much damage plus N instead" (Torbran, Thane of Red
-    /// Fell). With [`Rewrite::PreventAll`], [`Rewrite::PreventAndMill`] and
+    /// Fell). With [`Rewrite::PreventAll`], [`Rewrite::Prevent`], [`Rewrite::PreventAndMill`] and
     /// [`Rewrite::PreventAndBothDrawHalf`], a prevention effect.
     Damage(&'static DamageMatch),
     /// Damage any source would deal to these players, "you" being the permanent's controller.
@@ -714,6 +693,15 @@ pub enum Rewrite {
     /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
     /// still dealt.
     LeaveOneLoyalty,
+    /// Prevents N of the damage ([`Replaced::Damage`]) each time a source would deal some
+    /// ([`Replacement::prevents_some_damage`]).
+    Prevent(u8),
+    /// Halves the replaced number of counters ([`Replaced::Counters`]), rounded down: "half that
+    /// many of each of those kinds of counters ... rounded down". One counter becomes none.
+    HalveRoundedDown,
+    /// They enter as copies of the permanent these name ([`Replaced::NextEnter`],
+    /// [`Replacement::next_enter_as_copies_of`]).
+    EnterAsCopyOf(Objects),
     /// Keeps the damage from reducing a life total below this ([`Replacement::damage_life_floor`]).
     DamageLifeFloor(u8),
     /// Deals the damage ([`Replaced::DamageTo`], [`Replaced::Damage`]) to this permanent instead, a redirection effect

@@ -14,6 +14,8 @@ pub(super) const fn becomes(trigger: &Trigger) -> &'static str {
         }
         (TriggerEvent::BecomesTapped, true) => "become tapped",
         (TriggerEvent::BecomesTapped, false) => "becomes tapped",
+        (TriggerEvent::DealtExcessDamage, true) => "are dealt excess damage",
+        (TriggerEvent::DealtExcessDamage, false) => "is dealt excess damage",
         (_, true) => "are dealt excess noncombat damage",
         (_, false) => "is dealt excess noncombat damage",
     }

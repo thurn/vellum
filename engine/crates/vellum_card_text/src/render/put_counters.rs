@@ -33,11 +33,15 @@ impl Ctx {
             ),
             None => (noun.indefinite(Kind::Permanent), "it".to_owned()),
         };
-        let who = self.player(by);
+        let who = if matches!(by, Players::EachOpponent) {
+            "an opponent".to_owned()
+        } else {
+            self.player(by)
+        };
         let put = if matches!(by, Players::You) {
             "put"
         } else {
-            "puts"
+            "they put"
         };
         let rest = if every_kind {
             "of each of those kinds of counters"
