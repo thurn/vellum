@@ -567,7 +567,8 @@ impl RuleKind {
                 Governed::IgnoreHexproof(_)
                 | Governed::TriggerWard(_)
                 | Governed::CantBeTargetedByOpponents(_)
-                | Governed::IgnoreOpponentHexproof,
+                | Governed::IgnoreOpponentHexproof
+                | Governed::IgnoreOpponentHexproofFor(_),
                 _,
             ) => of_targeting(rule.what, rule.when).and_then(for_controller),
             (

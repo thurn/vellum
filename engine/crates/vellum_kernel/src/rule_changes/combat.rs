@@ -220,6 +220,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::IgnoreOpponentHexproof
+        | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }

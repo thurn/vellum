@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads rule changes about hexproof (see CR 702.11) and ward (see CR 702.21).
 
-use vellum_card::{Governed, Objects};
+use vellum_card::{Governed, Objects, Words};
 
 use super::makers;
 use crate::filter::Evaluate;
@@ -29,14 +29,51 @@ pub(crate) fn ignores_hexproof<L: Layout>(
     slot: L::Slot,
     you: Seat,
 ) -> bool {
-    ignores_opponent_hexproof(s, t, you)
+    ignores_opponents_permanent(s, t, slot, you)
         || (!t.rules_of(RuleKind::IgnoresHexproof).is_empty()
             && said_of(s, t, RuleKind::IgnoresHexproof, slot, Some(you)))
 }
 
-/// Whether `you` may target opponents and permanents opponents control with hexproof as though
-/// they didn't have hexproof (see [CR 702.11], see [CR 609.4]). Covers both player hexproof
-/// (including hexproof from a color) and permanent hexproof, without bypassing shroud or
+/// Whether `you` may target the permanent in `slot`, which an opponent controls, as though it
+/// didn't have hexproof, because a rule change for you says so of all their permanents
+/// ([`Governed::IgnoreOpponentHexproof`]) or of those a filter accepts
+/// ([`Governed::IgnoreOpponentHexproofFor`]). The filter is read each time targets are chosen or
+/// checked (see [CR 608.2b]): "If the spell or ability specifies targets, it checks whether the
+/// targets are still legal." One test while no card of the game says it.
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[inline]
+fn ignores_opponents_permanent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    you: Seat,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::IgnoresOpponentHexproof);
+    !of_kind.is_empty() && bypassed_for(s, t, of_kind, slot, you)
+}
+
+#[cold]
+#[inline(never)]
+fn bypassed_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of_kind: super::Rules,
+    slot: L::Slot,
+    you: Seat,
+) -> bool {
+    s.rules_for(you).common(of_kind).iter().any(|id| {
+        if let Governed::IgnoreOpponentHexproofFor(filter) = t.rule(id).what {
+            // Only a resolved effect says it, whose filter has no text to change.
+            filter.matches(s, t, slot, you, &Words::NONE)
+        } else {
+            true
+        }
+    })
+}
+
+/// Whether `you` may target opponents with hexproof as though they didn't have hexproof (see
+/// [CR 702.11], see [CR 609.4]), including hexproof from a color, without bypassing shroud or
 /// protection. One test while no card of the game says it.
 ///
 /// [CR 702.11]: https://yawgatog.com/resources/magic-rules/#R70211

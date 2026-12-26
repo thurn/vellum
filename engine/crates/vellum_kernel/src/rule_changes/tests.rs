@@ -429,3 +429,30 @@ fn only_a_static_ability_makes_creatures_attack_the_enchanted_creatures_controll
         Err(Unchecked::Rule)
     );
 }
+
+/// "Until end of turn, your opponents and creatures your opponents control with hexproof can be the
+/// targets of ... abilities you control" is for the player who says it, and its filter may read
+/// nothing of the object that said it, which has left when a target is chosen.
+#[test]
+fn hexproof_is_ignored_for_the_permanents_a_filter_can_find() {
+    let ignored = |players, filter| {
+        RuleKind::of(&RuleChange {
+            players,
+            what: Governed::IgnoreOpponentHexproofFor(filter),
+            when: When::AsUsual,
+        })
+    };
+    let creature = Filter::Types(vellum_card::Types::CREATURE);
+    assert_eq!(
+        ignored(Players::You, creature),
+        Ok(RuleKind::IgnoresOpponentHexproof)
+    );
+    assert_eq!(
+        ignored(Players::EachPlayer, creature),
+        Err(Unchecked::Players)
+    );
+    assert_eq!(
+        ignored(Players::You, Filter::OneOf(&Objects::This)),
+        Err(Unchecked::Filter)
+    );
+}

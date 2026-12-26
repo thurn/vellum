@@ -199,15 +199,6 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
-            // "Creatures your opponents control can be the targets of spells and abilities as
-            // though they didn't have hexproof."
-            Governed::IgnoreHexproof(objects) => {
-                let objects = self.group(objects);
-                return format!(
-                    "{objects} can be the targets of spells and abilities as though they didn't \
-                     have hexproof"
-                );
-            }
             // "Ward abilities of creatures your opponents control don't trigger."
             Governed::TriggerWard(objects) => {
                 let objects = self.group(objects);
@@ -232,7 +223,11 @@ impl Ctx {
             Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantBeTargetedByOpponents(_)
-            | Governed::IgnoreOpponentHexproof => return steps::opponent_rule(self, rule.what),
+            | Governed::IgnoreHexproof(_)
+            | Governed::IgnoreOpponentHexproof
+            | Governed::IgnoreOpponentHexproofFor(_) => {
+                return steps::opponent_rule(self, rule.what);
+            }
             Governed::TriggersAgain {
                 sources,
                 cause,

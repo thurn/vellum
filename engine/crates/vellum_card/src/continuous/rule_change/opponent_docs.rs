@@ -35,6 +35,15 @@
 //! hexproof (including hexproof from a color) and hexproof permanents they control, without
 //! bypassing shroud or protection. Kaya, Bane of the Dead says it.
 //!
+//! # `IgnoreOpponentHexproofFor`
+//!
+//! "Until end of turn, your opponents and creatures your opponents control with hexproof can be
+//! the targets of spells and abilities you control as though they didn't have hexproof."
+//! ([CR 702.11]). Made with [`crate::When::AsUsual`] for [`crate::Players::You`] by a spell or
+//! ability that resolves. Covers what `IgnoreOpponentHexproof` does for opponents, but only the
+//! permanents that the filter accepts as targets are chosen and again as the spell or ability
+//! resolves, so a land that stops being a creature is protected again. Detection Tower says it.
+//!
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 //! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
 //! [CR 701.9]: https://yawgatog.com/resources/magic-rules/#R7019

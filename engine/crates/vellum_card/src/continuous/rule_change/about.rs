@@ -175,6 +175,7 @@ impl Governed {
             | Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::IgnoreOpponentHexproof
+            | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::PreventDamage { .. }
             | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }

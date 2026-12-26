@@ -1,6 +1,6 @@
 //! Conditions, and the amounts they compare, that are read without an interpreter scene.
 //!
-//! Implements: none. Reads printed numbers and the sizes of a player's own zones.
+//! Implements: none. Reads printed numbers, a player's own zone sizes and a spell's X.
 
 use vellum_card::{Amount, Condition, Objects, Players, Zone};
 use vellum_kernel::memos::ObjectMarks;
@@ -10,13 +10,18 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{State, Tracker, ZoneKey};
 
-/// The value of `amount` for the player `you`, where it is a printed number or the number
-/// of cards in a zone of their own; none for any other. Counts have the same width as in
+/// The value of `amount` for the player `you`, where it is a printed number, the number of cards
+/// in a zone of their own, or the X announced for the spell in `slot` while it is on the stack
+/// (see CR 107.3a); none for any other. Counts have the same width as in
 /// `Scene::value`.
 #[inline]
-fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64> {
+fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount) -> Option<i64> {
     match amount {
         Amount::Fixed(n) => Some(i64::from(n)),
+        // "If X is 5 or more, this spell can't be countered": the X of a spell on the stack.
+        Amount::X => (s.spell(s.object_ref(slot)))
+            .and_then(|spell| s.spell_entry(spell))
+            .map(|entry| vellum_kernel::Number::to_i64(entry.x)),
         Amount::Count(&Objects::All {
             zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard),
             filter: Filter::Whose(&Players::You),
@@ -24,8 +29,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
             let cards = s.only_cards(s.zone(ZoneKey::Of(you, zone)));
             Some(vellum_kernel::Number::to_i64(s.count_objects(cards)))
         }
-        Amount::X
-        | Amount::ThatMany
+        Amount::ThatMany
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
@@ -131,7 +135,10 @@ pub(crate) fn without_a_scene<L: Layout>(
         }
         Condition::Compare(left, comparison, right) => {
             let you = s.controller(slot);
-            let (left, right) = (own_amount(s, you, left)?, own_amount(s, you, right)?);
+            let (left, right) = (
+                own_amount(s, slot, you, left)?,
+                own_amount(s, slot, you, right)?,
+            );
             Some(comparison.holds_wide(left, right))
         }
         Condition::Did

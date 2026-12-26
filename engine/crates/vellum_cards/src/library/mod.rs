@@ -232,6 +232,7 @@ pub mod roles;
 pub mod rooms;
 pub mod rulings;
 pub mod sacrificed_modified;
+pub mod scoped_exceptions;
 pub mod scry_and_triggers;
 pub mod seasons;
 pub mod second_halves;
@@ -301,6 +302,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
     ability_costs::BY_CARD,
     opponent_rules::BY_CARD,
+    scoped_exceptions::BY_CARD,
     once_names_and_searches::BY_CARD,
     own_subtypes::BY_CARD,
     again::BY_CARD,
