@@ -692,7 +692,10 @@ fn a_vanished_owner_releases_a_joined_waiter() {
         panic!("expected failure when owner vanishes, got {result:?}");
     };
     let text = fs::read_to_string(output).unwrap();
-    assert!(text.contains("the build stopped without a result"), "{text}");
+    assert!(
+        text.contains("the build stopped without a result"),
+        "{text}"
+    );
     {
         let state = lock(&f.manager.state);
         assert!(state.flights.is_empty());
