@@ -62,10 +62,8 @@ pub fn put_into<L: Layout>(
     }
     match game.state.object(object.slot).zone() {
         Zone::Library => {
-            if let Some(card) = game.state.card_in(object, Library) {
-                game.state.reorder_library(card, place)?;
-            }
-            return Ok(());
+            let card = game.state.card_in(object, Library);
+            return card.map_or(Ok(()), |card| game.state.reorder_library(card, place));
         }
         Zone::Stack => {
             let Some(spell) = game.state.spell(object) else {
@@ -84,6 +82,7 @@ pub fn put_into<L: Layout>(
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside
+        | Zone::Ante
         | Zone::Command => {}
     }
     let (cards, to) = (Bitboard::single(object.slot), Zone::Library);

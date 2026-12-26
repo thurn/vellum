@@ -132,6 +132,7 @@ pub(super) fn zone_list(zones: crate::ZoneSet, conjunction: &str) -> String {
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Command => crate::render::words::zone_name(zone).to_owned(),
         })
         .collect();

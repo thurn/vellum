@@ -618,7 +618,9 @@ impl<L: Layout> Scene<'_, L> {
                     Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile => {
                         s.only_cards(s.in_zone(zone))
                     }
-                    Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Command => s.in_zone(zone),
+                    Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante | Zone::Command => {
+                        s.in_zone(zone)
+                    }
                 };
                 self.passing(within, filter)
             }

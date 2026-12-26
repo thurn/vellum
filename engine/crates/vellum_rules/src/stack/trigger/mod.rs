@@ -238,7 +238,8 @@ pub(crate) fn away<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> 
             | Zone::Exile
             | Zone::Nowhere
             | Zone::Merged
-            | Zone::Outside) => s
+            | Zone::Outside
+            | Zone::Ante) => s
                 .players()
                 .in_seat_order()
                 .fold(Bitboard::EMPTY, |all, p| all | s.zone(ZoneKey::Of(p, zone))),

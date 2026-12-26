@@ -567,6 +567,7 @@ impl Scope<'_> {
                 | Zone::Nowhere
                 | Zone::Merged
                 | Zone::Outside
+                | Zone::Ante
                 | Zone::Command => Err(Malformed::ZoneOf),
             },
             Objects::CardsIn { players, .. }

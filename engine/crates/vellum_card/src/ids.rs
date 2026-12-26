@@ -102,6 +102,12 @@ pub enum Zone {
     ///
     /// [CR 400.11]: https://yawgatog.com/resources/magic-rules/#R40011
     Outside,
+    /// The ante zone ([CR 400.1]): "Some older cards also use the ante zone." All players
+    /// share it, and only a game played for ante puts cards there. No ability works there, so
+    /// no [`ZoneSet`] holds it.
+    ///
+    /// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
+    Ante,
 }
 
 impl Zone {
@@ -127,6 +133,7 @@ impl Zone {
                 | Zone::Merged
                 | Zone::Command
                 | Zone::Outside
+                | Zone::Ante
         )
     }
 }
@@ -154,7 +161,8 @@ impl ZoneSet {
     /// The zones a set can hold, each at the bit of its position in this list. The mask is a
     /// byte, which `Ability` is sized around, so the list holds at most eight zones. `Nowhere`
     /// is not a zone, and `Merged` is no place an ability functions in (a merged permanent's
-    /// cards are all in its one slot), so neither has a bit and a set never contains them.
+    /// cards are all in its one slot), so neither has a bit and a set never contains them. Nor
+    /// does `Ante`, where no ability functions.
     const HELD: [Zone; 7] = [
         Zone::Library,
         Zone::Hand,
@@ -188,7 +196,7 @@ impl ZoneSet {
     /// zone, so a new one does not compile until it is either put in the list or given no bit.
     const fn bit(zone: Zone) -> u8 {
         let held = match zone {
-            Zone::Nowhere | Zone::Merged | Zone::Outside => return 0,
+            Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante => return 0,
             Zone::Library
             | Zone::Hand
             | Zone::Battlefield

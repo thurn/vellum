@@ -647,6 +647,7 @@ impl<L: Layout> Relayout for State<L> {
             stacked,
             seating,
             command,
+            ante,
             base_powers,
         } = self;
         let emblems = self.emblem_slots().iter().map(slot).collect();
@@ -708,6 +709,7 @@ impl<L: Layout> Relayout for State<L> {
                 .expect("stacked tokens, which only a layout that holds them holds"),
             seating: relayout_seating::<L, M>(*seating),
             command: crate::command_zone::relayout::<L, M>(command, emblems),
+            ante: crate::ante::relayout::<L, M>(ante),
             grants: grants.relayout(),
             base_powers: queue(base_powers.as_slice(), |&power| number(power)),
             elsewhere: queue(

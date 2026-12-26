@@ -515,9 +515,12 @@ impl Ctx {
         };
         let graveyard = format!("{} graveyard", self.zone_owner(trigger.whose));
         let origin = |zone| match zone {
-            Zone::Battlefield | Zone::Stack | Zone::Merged | Zone::Outside | Zone::Command => {
-                format!("the {}", zone_name(zone))
-            }
+            Zone::Battlefield
+            | Zone::Stack
+            | Zone::Merged
+            | Zone::Outside
+            | Zone::Ante
+            | Zone::Command => format!("the {}", zone_name(zone)),
             Zone::Exile | Zone::Nowhere => zone_name(zone).to_owned(),
             Zone::Library | Zone::Hand | Zone::Graveyard => {
                 let whose = match trigger.whose {

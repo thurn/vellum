@@ -199,8 +199,9 @@ impl<L: Layout> State<L> {
             Zone::Stack => self.zones.stack.insert(slot),
             Zone::Hand => self.flags.derived_dirty |= self.layers_read_hands(),
             Zone::Command if Self::KEEPS_COMMAND_ZONE => self.enter_command_zone(slot),
+            Zone::Ante if Self::KEEPS_ANTE => self.enter_ante_zone(slot),
             Zone::Exile => self.flags.derived_dirty |= self.layers_read_exile(),
-            Zone::Nowhere | Zone::Merged | Zone::Command | Zone::Outside => {}
+            Zone::Nowhere | Zone::Merged | Zone::Command | Zone::Outside | Zone::Ante => {}
         }
         if Self::KEEPS_COMMAND_ZONE {
             self.note_commander_moved(slot, to);
@@ -354,7 +355,8 @@ impl<L: Layout> State<L> {
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Command
-            | Zone::Outside => panic!("a card arranged outside a graveyard or library"),
+            | Zone::Outside
+            | Zone::Ante => panic!("a card arranged outside a graveyard or library"),
         };
         let lowest = (piles.list(list).iter())
             .position(|&slot| among.contains(slot))
@@ -755,7 +757,8 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
             s.flags.derived_dirty |= s.layers_read_leaving_exile();
         }
         Zone::Command if State::<L>::KEEPS_COMMAND_ZONE => s.leave_command_zone(slot),
-        Zone::Nowhere | Zone::Merged | Zone::Command | Zone::Outside => {}
+        Zone::Ante if State::<L>::KEEPS_ANTE => s.leave_ante_zone(slot),
+        Zone::Nowhere | Zone::Merged | Zone::Command | Zone::Outside | Zone::Ante => {}
     }
     if (o.zone.index()) < Zone::OWNED {
         s.zones.members[owner][o.zone.index()].remove(slot);

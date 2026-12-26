@@ -84,6 +84,7 @@ impl Ctx {
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Command) => format!(
                 "if that spell is countered this way, put it into its owner's {} instead of \
                  putting it into its owner's graveyard",

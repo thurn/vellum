@@ -62,6 +62,11 @@ pub enum Misfit {
     /// A game with commanders requires a layout that keeps a command zone
     /// ([`crate::command_zone`]).
     Commanders,
+    /// A game for ante requires a layout that keeps an ante zone ([`crate::ante`]).
+    Ante,
+    /// The shared-deck format can't be played for ante in any layout, since a card in its
+    /// library has no owner.
+    AnteShared,
     /// A numeric quantity (power, toughness, counters, damage, mana, life or a tracker count)
     /// is outside what the layout's numeric type can represent.
     ValueOutOfRange {
@@ -80,6 +85,8 @@ impl fmt::Display for Misfit {
             Misfit::TokenStack => f.write_str("token stacks require the Large layout"),
             Misfit::BatchedTrigger => f.write_str("batched triggers require the Large layout"),
             Misfit::Commanders => f.write_str("commanders require the Large layout"),
+            Misfit::Ante => f.write_str("a game for ante requires the Large layout"),
+            Misfit::AnteShared => f.write_str("a shared deck can't be played for ante"),
             Misfit::DeckTooLarge {
                 player,
                 cards,
@@ -183,6 +190,7 @@ impl GameTable {
         if !State::<M>::KEEPS_COMMAND_ZONE && self.has_commanders() {
             return Err(Misfit::Commanders);
         }
+        self.ante_fits::<M>()?;
         if seats > M::Slot::PLAYERS {
             return Err(Misfit::TooManySeats {
                 seats,
@@ -276,10 +284,13 @@ impl<L: Layout> State<L> {
             seating: _,
             // Its own check says ([`State::command_fits`]).
             command: _,
+            // As the ante zone does ([`State::ante_fits`]).
+            ante: _,
             base_powers,
         } = self;
         t.fits::<M>()?;
         self.command_fits::<M>()?;
+        self.ante_fits::<M>()?;
         if !M::Outer::SUPPORTED && (self.in_subgame() || subgame_turns.get() != 0) {
             return Err(Misfit::Subgame);
         }

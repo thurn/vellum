@@ -74,7 +74,8 @@ pub(super) fn targeted<L: Layout>(
         | Zone::Command
         | Zone::Nowhere
         | Zone::Merged
-        | Zone::Outside => false,
+        | Zone::Outside
+        | Zone::Ante => false,
     };
     // An "or you" trigger is matched against all the targets together ([`super::yours`]).
     if trigger.or_you || !named || !whose(controller) || !subject.matches(object, words) {

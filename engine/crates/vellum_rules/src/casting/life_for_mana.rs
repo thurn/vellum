@@ -77,6 +77,7 @@ pub(super) fn payable<L: Layout>(
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside
+        | Zone::Ante
         | Zone::Command => false,
     };
     if !owed {

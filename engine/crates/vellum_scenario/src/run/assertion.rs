@@ -1,7 +1,7 @@
 //! Checks the facts a scenario asserts at an open decision or at the end of the game.
 
 use vellum_engine::card::Types;
-use vellum_engine::{Layout, Outcome, Seat, Step, Zone, ZoneKey, view};
+use vellum_engine::{Bitboard, Layout, Outcome, Seat, Step, Zone, ZoneKey, view};
 
 use super::Runner;
 use crate::{Assertion, Ending, StackItem};
@@ -314,6 +314,7 @@ impl<L: Layout> Runner<L> {
             | Zone::Command
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Nowhere => false,
         }
     }
@@ -333,14 +334,15 @@ impl<L: Layout> Runner<L> {
         // Count cards where they are at the question the script will answer.
         let n: usize = super::with_scratch(&mut self.events, |x| {
             let shown = view(&self.s, &self.t, x);
-            // The command zone is one zone for the whole game, not kept by owner: the
-            // cards in it that `player` owns.
-            let cards = if zone == Zone::Command {
-                shown
-                    .command_zone()
-                    .filter(|slot| shown.object(slot).owner() == Some(player))
-            } else {
-                shown.zone(ZoneKey::Of(player, zone))
+            // The command zone and the ante zone are each one zone for the whole game, not
+            // kept by owner: the cards in it that `player` owns.
+            let owned = |cards: Bitboard<L::Slot>| {
+                cards.filter(|slot| shown.object(slot).owner() == Some(player))
+            };
+            let cards = match zone {
+                Zone::Command => owned(shown.command_zone()),
+                Zone::Ante => owned(shown.ante_zone()),
+                _ => shown.zone(ZoneKey::Of(player, zone)),
             };
             cards
                 .filter(|slot| card.is_none_or(|c| shown.name(&self.t, slot) == c))

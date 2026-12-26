@@ -67,7 +67,7 @@ impl Standing {
             Zone::Exile => 4,
             Zone::Command => 5,
             Zone::Outside => 6,
-            Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => 0,
+            Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged | Zone::Ante => 0,
         }
     }
 

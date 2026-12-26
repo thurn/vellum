@@ -326,6 +326,8 @@ pub struct State<L: Layout = Small> {
     pub(crate) seating: L::Seating,
     /// The command zone and the commanders ([`crate::command_zone`]; ZST in `Small`).
     pub(crate) command: L::Command,
+    /// The ante zone ([`crate::ante`]; ZST in `Small`).
+    pub(crate) ante: L::Ante,
     /// The base power of each permanent, in battlefield order ([`State::base_power`]): stored with
     /// the layer results, and empty in a game with no card that reads one.
     pub(crate) base_powers: L::Queue<L::Pt, BATTLEFIELD>,
@@ -338,6 +340,7 @@ const _: () = {
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);
     assert!(size_of::<<Small as Layout>::Command>() == 0);
+    assert!(size_of::<<Small as Layout>::Ante>() == 0);
 };
 
 /// Max grant rows in [`Small`]; one past it stalls into [`crate::Large`].

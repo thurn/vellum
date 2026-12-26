@@ -23,6 +23,7 @@ use crate::subtypes::{GameSubtypes, SubtypeNumbers};
 use listeners::{Indexed, found_where_they_work};
 use lists::{Lists, gather_extra, gather_lists};
 
+mod ante;
 mod capability;
 mod cards;
 mod counted_mana;
@@ -262,6 +263,8 @@ pub struct GameTable {
     token_choices: Vec<usize>,
     /// [`GameTable::batches`].
     batches: bool,
+    /// [`GameTable::for_ante`].
+    ante: bool,
     /// Per game index of a card with an effect that lasts while what it affects has a counter,
     /// the kind of counter ([`GameTable::kept_by_counter`]).
     kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
@@ -590,6 +593,7 @@ impl GameTable {
             names,
             additional_face_names,
             batches: true,
+            ante: false,
             kept_by_counter,
             resolved_names,
             protections,
@@ -803,7 +807,7 @@ impl GameTable {
             std::ptr::from_ref(def).hash(h);
         }
         (&self.decks, &self.sideboards, &self.commanders).hash(h);
-        self.batches.hash(h);
+        (self.batches, self.ante).hash(h);
     }
 
     /// How many distinct cards the game has.

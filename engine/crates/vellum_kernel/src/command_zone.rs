@@ -449,8 +449,9 @@ impl<L: Layout> State<L> {
 
     /// Puts each seat's commanders where `zone` says, as the game is dealt or restarted: the
     /// command zone, as [CR 903.6] does at the start of every game; exile, for a commander
-    /// the restarting effect exempts from the restart and leaves there (see CR 728.5); or
-    /// nowhere, for the commander of a player who has left the game. Each is still its
+    /// the restarting effect exempts from the restart and leaves there (see CR 728.5); or, for
+    /// the commander of a player who has left the game, nowhere, or the ante zone if it is
+    /// there (see CR 800.4n). Each is still its
     /// owner's commander, which is an attribute of the card ([CR 903.3]): "The card retains
     /// this designation even when it changes zones." The new game counts no casts and no
     /// commander damage yet.
@@ -472,6 +473,9 @@ impl<L: Layout> State<L> {
                 };
                 if zone == Zone::Exile {
                     self.zones.members[player.index()][Zone::Exile.index()].insert(slot);
+                }
+                if zone == Zone::Ante {
+                    self.enter_ante_zone(slot);
                 }
                 let Some(c) = self.command.get_mut() else {
                     return;

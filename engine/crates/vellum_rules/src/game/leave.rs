@@ -38,7 +38,11 @@ use crate::table::{Capability, GameTable};
 
 mod question;
 
-/// The zones of a player's own that hold the objects they own, besides the stack.
+/// The zones of a player's own that hold the objects they own, besides the stack. The ante zone
+/// is not among them ([CR 800.4n]): "When a player leaves the game, objects that player owns in
+/// the ante zone do not leave the game."
+///
+/// [CR 800.4n]: https://yawgatog.com/resources/magic-rules/#R8004n
 const OWNED: [Zone; 5] = [
     Zone::Library,
     Zone::Hand,

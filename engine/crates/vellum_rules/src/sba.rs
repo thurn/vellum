@@ -426,6 +426,11 @@ fn doomed<L: Layout>(s: &State<L>, t: &GameTable) -> Doomed<L> {
         | s.in_zone(Zone::Hand)
         | s.in_zone(Zone::Graveyard)
         | s.in_zone(Zone::Exile);
+    let away = if State::<L>::KEEPS_ANTE {
+        away | s.ante_zone()
+    } else {
+        away
+    };
     let candidates = away & L::TOKEN_POOL;
     let tokens = if candidates.is_empty() {
         Bitboard::EMPTY

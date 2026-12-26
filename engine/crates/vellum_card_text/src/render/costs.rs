@@ -535,6 +535,7 @@ impl Ctx {
             | Zone::Exile
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Command => Kind::Card(None),
         };
         let from = match chosen.zone {
@@ -548,6 +549,7 @@ impl Ctx {
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Command => String::new(),
         };
         // "Tap two untapped creatures and/or lands you control": more than one taken from
