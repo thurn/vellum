@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   battlefield. It now matches the creature as it last existed there. Guard: the
   self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
   type stops the class.
+
 - A static ability that counts the cards you own in exile by a quality, such as
   "as long as you own a card in exile that has an Adventure", still counted a
   card that had just been exiled face down, though such a card has no
