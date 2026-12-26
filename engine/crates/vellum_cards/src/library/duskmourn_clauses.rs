@@ -46,10 +46,14 @@ const TAPPED_AS_IT_LEFT: &[Scenario] = &[
         .battlefield(P1, &[names::SWAMP, names::SWAMP, names::SWAMP])
         .hand(P1, &[names::MURDER])
         .actions(&[
+            // The opponent holds Murder, so they get priority before attacks.
+            THEM.passes(),
+            THEM.passes(),
+            ME.answers(DecisionKind::Attacker, Pick::Done),
             advance_to(1, TurnStep::End),
             ME.passes(),
+            // Neither player can respond to Murder, so it resolves as it is cast.
             THEM.casts(names::MURDER),
-            Resolve,
             ME.controls(names::NIM_ABOMINATION, 0),
             Resolve,
             ME.life(17),
@@ -69,14 +73,20 @@ const TAPPED_AS_IT_LEFT: &[Scenario] = &[
         )
         .hand(P1, &[names::MURDER])
         .actions(&[
+            // The opponent holds Murder, so they get priority before attacks.
+            THEM.passes(),
+            THEM.passes(),
+            ME.answers(DecisionKind::Attacker, Pick::Done),
             advance_to(1, TurnStep::End),
             ME.passes(),
             THEM.activates(names::BLINDING_MAGE, 0),
             THEM.targets(names::NIM_ABOMINATION),
             Resolve,
             ME.passes(),
+            // Both creatures are legal targets. Neither player can then respond, so Murder
+            // resolves at once.
             THEM.casts(names::MURDER),
-            Resolve,
+            THEM.targets(names::NIM_ABOMINATION),
             ME.controls(names::NIM_ABOMINATION, 0),
             Resolve,
             ME.life(20),

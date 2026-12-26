@@ -5,8 +5,8 @@
 
 use vellum_card::filter::stat::mana_value_is;
 use vellum_card::{
-    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Keywords, Modification, Node,
-    Objects, Players, Protection, Stat, StatValue, Types, Words,
+    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Modification, Node, Objects,
+    Players, Protection, Stat, StatValue, Types, Words,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::filter::matches_outside;
@@ -65,14 +65,15 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
             continue;
         };
         let mut found = blockers(def, *from);
-        // Every creature of some qualities, such as Dragons, has abilities. A second attacker
-        // without the protection then shows that the blocker could block.
+        // A second attacker without the protection shows that the blocker could block, and
+        // tells protection for this creature alone from protection for every creature.
         let mut companion = None;
-        if found.is_empty()
-            && let Protection::From(filter) = from
-        {
-            found.extend(keyword_creature(def, filter));
-            companion = Some(names::WIND_DRAKE);
+        if let Protection::From(filter) = from {
+            // Every creature of some qualities, such as Dragons, has abilities.
+            if found.is_empty() {
+                found.extend(keyword_creature(def, filter));
+            }
+            companion = Some(props::GREEN_CREATURE.card);
         }
         for blocker in found {
             let mut opening = Opening::new(
@@ -94,7 +95,7 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
     }
 }
 
-/// The cheapest creature that passes `filter`, has keywords at most and can block a flier.
+/// The cheapest creature that passes `filter` and has keywords at most.
 fn keyword_creature(def: &CardDef, filter: &Filter) -> Option<&'static str> {
     (CARDS.cards().iter().chain(CARDS.from_store()))
         .filter(|card| {
@@ -103,9 +104,6 @@ fn keyword_creature(def: &CardDef, filter: &Filter) -> Option<&'static str> {
                 && card.faces.len() == 1
                 && face.types.contains(Types::CREATURE)
                 && face.abilities.is_empty()
-                // It has to be able to block the flying companion.
-                && (face.keywords.contains(Keywords::FLYING)
-                    || face.keywords.contains(Keywords::REACH))
                 && face.power.is_some_and(|power| power > 0)
                 && matches_outside(filter, card, P0, &Words::NONE, 0)
         })

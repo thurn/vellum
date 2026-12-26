@@ -84,6 +84,11 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
                         out.push(opening);
                     }
                 }
+                (TriggerEvent::Casts, Subject::A(filter @ Filter::AnyOf(parts)))
+                    if parts.iter().all(|p| matches!(p, Filter::SubtypeWord(_))) =>
+                {
+                    one_subtype_casts(def, place, t.whose, filter, &mut out);
+                }
                 (TriggerEvent::BecomesUntapped, Subject::A(_)) => {
                     let mut opening = Opening::new(def, place, "untap a different permanent");
                     opening.start = opening.start.at(TURN - 1, P1, TurnStep::PostcombatMain);
@@ -104,6 +109,31 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
         }
     }
     out
+}
+
+/// "Whenever you cast a Spirit or Arcane spell": a cast of a spell that has each subtype
+/// without the others. A creature of the caster's is there for a spell that targets one.
+fn one_subtype_casts(
+    def: &'static CardDef,
+    place: Place,
+    whose: Players,
+    filter: Filter,
+    out: &mut Vec<Opening>,
+) {
+    for only in partners::exclusive_subjects(filter) {
+        for &player in players(whose) {
+            let Some(card) = recipe::cast_partner(def, player, only, Zone::Stack) else {
+                continue;
+            };
+            let mut opening = Opening::new(def, place, format!("cast {card}"));
+            opening.own_turn(player);
+            opening.permanent(player, props::GREEN_CREATURE.card);
+            add_mana_for(&mut opening, player, card, 1);
+            opening.cast(def, player, card);
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
+        }
+    }
 }
 
 /// An Aura must still be attached when the second permanent enters.

@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The card check of Evermind reported that no scenario exercised "Draw a card",
+  although its splice scenario drew that card. Splicing a card marked only its
+  splice ability as exercised, not the spell ability whose text the spell gains.
+  Both are now marked. Guard: Evermind's own card check, since a card with no
+  mana cost can only be exercised by splicing it.
+
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter

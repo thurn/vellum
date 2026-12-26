@@ -5,8 +5,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Effect,
-    Filter, Keywords, LayerSpec, Modification, Objects, Protection, PtSigns, Subtype, TriggerEvent,
-    Types, Zone,
+    Filter, Keywords, LayerSpec, Modification, Node, Objects, Protection, PtSigns, Subtype,
+    TriggerEvent, Types, Zone,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1, Permanent};
@@ -212,6 +212,25 @@ fn shrunk_by_an_aura(def: &'static CardDef, out: &mut Vec<Opening>) {
         "enchant a creature that survives the count",
     );
     add(&mut opening, def, P1, Permanent::new(large));
+    // A count of the cards in "your" hand differs from one of the opponent's only where the
+    // hands differ in size.
+    let counts_hands = front.abilities.iter().any(|a| {
+        let mut found = false;
+        a.walk(&mut |node| {
+            found |= matches!(
+                node,
+                Node::Objects(Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    ..
+                })
+            );
+        });
+        found
+    });
+    if counts_hands {
+        let setup = &mut opening.start.setup.players[P1.index()];
+        setup.hand = Vec::leak([setup.hand, &[names::ISLAND; 2]].concat());
+    }
     opening
         .stimuli
         .push(Stimulus::Try(Action::cast(P0, def.name)));

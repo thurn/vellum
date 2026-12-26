@@ -34,6 +34,7 @@ pub(in crate::derive) fn unaimed_partner(
         |card| {
             let face = card.front();
             (!face.types.contains(Types::LAND)
+                && face.has_mana_cost
                 && face.cost.mana_value() <= 5
                 && face.cost.x == 0
                 && face.cast_condition.is_none()
@@ -67,6 +68,8 @@ pub(in crate::derive) fn cast_partner(
     let fits = |partner: &&CardDef| {
         let face = partner.front();
         !face.types.contains(Types::LAND)
+            // A card with no mana cost, such as Evermind, can't be cast (see CR 118.6).
+            && face.has_mana_cost
             && (zone != Zone::Battlefield
                 || !face.types.intersects(Types::INSTANT.union(Types::SORCERY)))
             && face.cost.mana_value() <= 5
