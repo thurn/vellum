@@ -39,16 +39,10 @@ if [ "$cargo_home" != "$cargo_alias" ]; then
       echo "session_start: cannot create parent directory $(dirname "$cargo_alias") for $cargo_alias" >&2
       exit 1
     }
-    temp=$(mktemp -d "$(dirname "$cargo_alias")/ignite-cloud-cargo-home.XXXXXX") || {
-      echo "session_start: cannot create temporary directory in $(dirname "$cargo_alias") for $cargo_alias" >&2
-      exit 1
-    }
-    if ! err=$(ln -s "$cargo_home" "$temp/link" 2>&1 && mv -Tf "$temp/link" "$cargo_alias" 2>&1); then
-      rmdir "$temp" 2>/dev/null || true
+    if ! err=$(ln -sfn "$cargo_home" "$cargo_alias" 2>&1); then
       echo "session_start: cannot link $cargo_alias to $cargo_home: $err" >&2
       exit 1
     fi
-    rmdir "$temp"
   fi
 fi
 resolved=$(cd "$cargo_alias" 2>&1 && pwd -P) || {
