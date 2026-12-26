@@ -9,6 +9,7 @@ use crate::ids::Zone;
 impl Ctx {
     /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
     /// you: the permanents you control, your life, the cards in your hand.
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn holding(&mut self, amount: Amount) -> Option<(&'static str, String)> {
         match amount {
             Amount::Count(Objects::All {
