@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   matches. Guard: the card's own `card-scenarios` check generates these
   scenarios, but it runs only when the card or the generator changes, so a new
   God alone cannot fail it any more.
+
 - A delayed triggered ability that names two events ("when you next cast an
   instant or sorcery spell or activate a loyalty ability") could only trigger on
   the first: `match_delayed` read the head of `Trigger::also` alone. It now
@@ -31,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   "Repeated Reverberation copies a loyalty ability twice". The step and
   leaves-the-battlefield matchers of delayed abilities still read the head event
   only, which no card needs.
+
 - When several creatures in one token stack became renowned, each of two alike
   watching tokens ("whenever a creature you control becomes renowned, put a
   +1/+1 counter on this creature") got one counter instead of one for each
@@ -43,6 +45,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+
 - Chandra's Spitfire and Wildfire Elemental triggered twice when two sources
   dealt noncombat damage to one opponent at the same time. The definitions
   counted each source. They now watch for noncombat damage dealt to each
@@ -9648,6 +9651,7 @@ was not found and fixed in the same session. Newest first.
   `Players::ControllerOf(Objects::TriggeredOn)` now reads the row kept as the
   permanent left (see CR 608.2h) first. Guard: the stolen-creature scenario in
   Impending Doom's card file.
+
 - When the AI sampled a hidden library in a game for ante, a card that had
   changed owner lost its first owner to whatever card was dealt into its slot,
   and the slot told the AI where the real card was. `redeal` in
@@ -9657,6 +9661,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/ante_owners.rs`, which covers the
   shuffles, the arranging of a library and the sampling. No lint finds the
   class, because a slot's card is also written where its identity stays.
+
 - Pyre Zombie, Gigapede, Ghastly Remains and Master of Death asked for their
   cost after the card had left the graveyard in response, so a player could pay
   and get nothing. `.in_graveyard()` only limits where an ability triggers, and
