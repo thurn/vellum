@@ -7319,5 +7319,41 @@
     "card": "Omnath, Locus of Creation",
     "scenario": "A countered Omnath trigger is not counted as a resolution",
     "gap": "The script casts Stifle at the first time XMage's test player can, not in response to the second landfall trigger as Vellum does, so XMage's life total differs (20 where 24 is expected). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "generated 11: cast with options 1 from hand with exclusive partners",
+    "gap": "XMage asks whether to put the exiled card into the hand or onto the battlefield as a yes-or-no choice. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "generated 11: cast with options 1 from hand with exclusive partners",
+    "gap": "Forge does not ask the one-of choice between the hand and the battlefield in a form the harness answers, so the script cannot give Vellum's answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "generated 13: cast with options 1 from hand with exclusive partners",
+    "gap": "XMage asks whether to put the exiled card into the hand or onto the battlefield as a yes-or-no choice. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "generated 13: cast with options 1 from hand with exclusive partners",
+    "gap": "Forge does not ask the one-of choice between the hand and the battlefield in a form the harness answers, so the script cannot give Vellum's answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "mutating exiles past a land and an instant and takes the creature into hand",
+    "gap": "XMage asks whether to put the exiled card into the hand or onto the battlefield as a yes-or-no choice. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illuna, Apex of Wishes",
+    "scenario": "mutating exiles past a land and an instant and takes the creature into hand",
+    "gap": "Forge does not ask the one-of choice between the hand and the battlefield in a form the harness answers, so the script cannot give Vellum's answer."
   }
 ]

@@ -8132,5 +8132,21 @@
       "permanent"
     ],
     "extra": []
+  },
+  "Illuna, Apex of Wishes": {
+    "reason": "wording",
+    "note": "The card goes to the battlefield or its owner's hand, and its owner is you, because it is exiled from your library.",
+    "diff": [
+      "Illuna, Apex of Wishes: whenever ~ mutates , exile cards from the top of your library until you exile a nonland permanent card . [-put that card onto-] {+return it to+} the battlefield {+under its owner's control+} or [-into your-] {+return it to its owner's+} hand ."
+    ]
+  },
+  "Keruga, the Macrosage": {
+    "reason": "wording",
+    "note": "Both say that every card in the starting deck has mana value 3 or greater or is a land card.",
+    "missing": [
+      "contain",
+      "only"
+    ],
+    "extra": []
   }
 }
