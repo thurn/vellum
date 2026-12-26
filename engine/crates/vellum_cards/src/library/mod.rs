@@ -88,6 +88,7 @@ pub mod cycling_and_planeswalkers;
 pub mod damage;
 pub mod damage_and_life;
 pub mod damage_life_floors;
+mod damage_recipients;
 mod damaged_by_carried;
 pub mod delayed_triggers;
 mod delved_keywords;
@@ -541,6 +542,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     memory::BY_CARD,
     vehicle_history::BY_CARD,
     met_this_turn::BY_CARD,
+    damage_recipients::BY_CARD,
     damaged_by_carried::BY_CARD,
     excess_and_next_copies::BY_CARD,
     mana::BY_CARD,

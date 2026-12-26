@@ -9871,5 +9871,62 @@
       "state-based action for not being attached to a permanent. (See rule ",
       "704.5m.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Burn from Within",
+    "scenario": [
+      "a creature whose damage was prevented still goes to the graveyard"
+    ],
+    "reason": [
+      "BurnFromWithinEffect.apply adds the DiesReplacementEffect before it ",
+      "deals damage and never checks how much was dealt, so a creature whose ",
+      "damage was all prevented is exiled when it dies later that turn, ",
+      "though the card says so only of a creature that is dealt damage this ",
+      "way."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BurnFromWithin.java#BurnFromWithinEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Burn from Within",
+    "scenario": "a planeswalker that Burn from Within kills is not exiled",
+    "reason": [
+      "BurnFromWithinEffect.apply looks the target up with game.getPermanent ",
+      "and adds the DiesReplacementEffect without checking that it is a ",
+      "creature, so a planeswalker the damage kills is exiled, though the ",
+      "card says so only of a creature."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BurnFromWithin.java#BurnFromWithinEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

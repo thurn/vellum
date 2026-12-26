@@ -9443,5 +9443,15 @@
       "toughness",
       "type"
     ]
+  },
+  "Burn from Within": {
+    "reason": "wording",
+    "note": "The permanents the damage was dealt to are read, so \"if it's a creature card\" holds only for a creature that was dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }
