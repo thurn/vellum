@@ -18,7 +18,7 @@ use scenarios::{
 use vellum_cards::{CARDS, library, names};
 use vellum_engine::card::{ManaCost, Part, Prompt, Purpose, Shape};
 use vellum_engine::state::Pending;
-use vellum_engine::{Decision, GameTable, Layout, Observation, Scratch, State, view};
+use vellum_engine::{Decision, GameTable, Layout, Observation, Scratch, State, observe, view};
 use vellum_scenario::{DecisionVisitor, Scenario, visit_with_layout};
 use vellum_session::prompt::{Lies, PlaceName, PromptView, shape_name};
 use vellum_session::protocol::{CardHandling, DecisionView, Moment, Side, player_view};
@@ -115,7 +115,7 @@ impl DecisionVisitor for CollectPrompts<'_> {
         };
         let v = player_view(
             t,
-            Observation::new(view(s, t, &mut x), d.decider),
+            observe(s, t, &mut x, d.decider),
             Moment::Deciding(id, d, resolving),
             StopsSetting::SMART,
             &[],
@@ -648,10 +648,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
             let prompt = *decision.prompt;
             let purpose = prompt.purpose.name();
             // The session has yet to add the revision, marks and buttons. The rules
-            // supply the picks already announced for modes and damage division, and the
-            // session lists venture rooms, learn choices, alternative costs, kinds of
-            // counters to remove, tokens to create, forms to become and the answers of
-            // fabricate, endure and a counter put or removed in the modes' chooser.
+            // supply the picks already announced for modes and damage division. The
+            // session fills the body for prompts that show their choices in a modal
+            // chooser, a pile chooser or a division.
             assert_eq!(prompt.revision, 0, "{card}: {purpose}");
             assert!(
                 prompt.marks.is_empty() && prompt.buttons.is_empty(),
@@ -662,9 +661,15 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Room
                 | Purpose::Dungeon
                 | Purpose::Learn
+                | Purpose::SearchZone
+                | Purpose::ChoosePile
+                | Purpose::ChooseRevealedPile
+                | Purpose::ExiledPiles
                 | Purpose::RemoveCounterKind
+                | Purpose::AddCounterKind
                 | Purpose::CreateTokenKind
                 | Purpose::CardToCopy
+                | Purpose::ChooseKeyword
                 | Purpose::Form
                 | Purpose::Fabricate
                 | Purpose::Endure
@@ -705,12 +710,22 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
             reached.insert(purpose);
         }
     }
-    // The scenarios reach a prompt of every shape but the one no card asks yet.
-    for &shape in Shape::ALL {
-        let asked = shape != Shape::Divide;
+    // These shapes have card scenarios. The worked prompts in tests/prompt.rs
+    // cover shapes that the card scenarios may not reach, such as Throw.
+    for shape in [
+        Shape::Pick,
+        Shape::Order,
+        Shape::Split,
+        Shape::YesNo,
+        Shape::Number,
+        Shape::Mode,
+        Shape::Catalog,
+        Shape::Pay,
+        Shape::Declare,
+    ] {
         let seen = (Purpose::ALL.iter())
             .any(|purpose| purpose.shape() == shape && reached.contains(purpose.name()));
-        assert!(seen || !asked, "no scenario reaches a prompt of {shape:?}");
+        assert!(seen, "no scenario reaches a prompt of {shape:?}");
     }
 }
 
