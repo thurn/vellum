@@ -361,7 +361,9 @@ def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
     exact_calls.clear()
     res = rust.card_text_run(["card-text:c/m20/gamma"])
     assert res[0].outcome == "fail"
-    assert "Gamma // Delta now matches its Oracle text: drop its entry" in res[0].message
+    assert (
+        "Gamma // Delta now matches its Oracle text: drop its entry" in res[0].message
+    )
     assert render_calls == [["Gamma // Delta"]]
     assert compare_calls == ["Gamma // Delta"]
     assert exact_calls == [["Gamma // Delta"]]
