@@ -5591,5 +5591,12 @@
     "card": "Rigo, Streetwise Mentor",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coiling Stalker",
+    "scenario": "generated 14: activate ability 0 after blockers from hand",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "The scenario's last step is in the declare blockers step, but the exported test runs on to the end of combat. Coiling Stalker deals its combat damage there and its trigger asks for a target, which the script does not name. Forge plays the scenario."
   }
 ]
