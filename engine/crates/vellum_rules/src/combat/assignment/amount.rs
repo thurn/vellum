@@ -43,8 +43,8 @@ fn assigned_in_force<L: Layout>(
     of_kind: Rules,
 ) -> L::Count {
     let mut toughness = false;
-    let nothing = any_rule_in_force(s, t, slot, of_kind, &mut |what, _, _| {
-        let Governed::AssignsCombatDamage { by, .. } = what else {
+    let nothing = any_rule_in_force(s, t, slot, of_kind, &mut |id, _, _| {
+        let Governed::AssignsCombatDamage { by, .. } = t.rule(id).what else {
             unreachable!("a rule of kind `AssignsCombatDamage`");
         };
         toughness |= by == Assigns::Toughness;
@@ -110,8 +110,8 @@ pub(super) fn ask<L: Layout>(
         if !s.object(slot).is_blocked()
             || !assigns_now(s, slot)
             || assigned(s, t, slot).is_zero()
-            || !any_rule_in_force(s, t, slot, of_kind, &mut |what, _, _| {
-                is_as_though_unblocked(what)
+            || !any_rule_in_force(s, t, slot, of_kind, &mut |id, _, _| {
+                is_as_though_unblocked(t.rule(id).what)
             })
         {
             continue;

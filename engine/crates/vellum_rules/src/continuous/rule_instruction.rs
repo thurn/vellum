@@ -39,7 +39,12 @@ pub(crate) fn change_rule_instruction<L: Layout>(
         attackers,
     } = rule.what
     {
-        return blocks_if_able(run, rule, blockers, attackers, duration);
+        return paired_rule(run, rule, blockers, attackers, duration);
+    }
+    if let Governed::BlockedBy { attackers, by } = rule.what
+        && let Some(blockers) = by.targeted_blocker()
+    {
+        return paired_rule(run, rule, attackers, blockers, duration);
     }
     let about = run.game().table.rule_id(rule).and_then(|id| {
         // A rule of a set of permanents is kept for the player who made it, and its filter is
@@ -126,39 +131,36 @@ fn during_next_turns<L: Layout>(
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
-/// [`Governed::BlocksIfAble`]: "[blockers] block [attackers] this combat if able", a
-/// requirement of each blocker about each attacker (see [CR 509.1c]): "The defending player
-/// checks each creature they control to see whether it's affected by any requirements
-/// (effects that say a creature must block, or that it must block if some condition is
-/// met)." Both sides are read now, as the effect begins (see [CR 611.2c]): "the set of
-/// objects it affects is determined when that continuous effect begins." Each pair is an
-/// Effects entry on the blocker that names the attacker, and ends when either leaves the
-/// battlefield. The outcome is the blockers it is on.
+/// A blocker must block a particular attacker (see [CR 509.1c]), or an attacker cannot be
+/// blocked by a particular blocker (see [CR 509.1b]). Keep both identities as the effect
+/// begins (see [CR 611.2c]): "the set of objects it affects is determined when that continuous
+/// effect begins." A creature that leaves and returns is no longer either member of the pair (see
+/// [CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+/// memory of, or relation to, its previous existence."
 ///
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 #[cold]
 #[inline(never)]
-fn blocks_if_able<L: Layout>(
+fn paired_rule<L: Layout>(
     run: &mut Run<'_, '_, L>,
     rule: &'static RuleChange,
-    blockers: Objects,
-    attackers: Objects,
+    subjects: Objects,
+    partners: Objects,
     duration: Duration,
 ) -> Result<Outcome<L>, Full> {
     let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
-    let mut named = run.permanents(attackers);
-    let mut attacking = Vec::new();
-    while let Some(attacker) = run.state().next_permanent(&mut named) {
-        attacking.push(attacker);
-    }
-    let mut permanents = run.permanents(blockers);
+    let partners = run.permanents(partners);
+    let mut permanents = run.permanents(subjects);
     let mut about = Bitboard::EMPTY;
-    while let Some(blocker) = run.state().next_permanent(&mut permanents) {
-        for &attacker in &attacking {
-            about.insert(blocker.slot());
+    while let Some(subject) = run.state().next_permanent(&mut permanents) {
+        let mut remaining = partners;
+        while let Some(partner) = run.state().next_permanent(&mut remaining) {
+            about.insert(subject.slot());
             let (game, resolution) = run.resolving();
-            let change = Continuous::RuleWith(blocker.into(), id, attacker.into());
+            let change = Continuous::RuleWith(subject.into(), id, partner.into());
             start(game, resolution, change, duration)?;
         }
     }
